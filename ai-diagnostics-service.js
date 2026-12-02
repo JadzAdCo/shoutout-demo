@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.088";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.088";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.089";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.089";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -222,6 +222,16 @@
   ];
 
   const PACKAGE_INSTALL_CHECKS = [
+    {
+      version: "s3.3.089",
+      title: "s3.3.089 — Place SMARTview tab content from onboarded clubs",
+      checks: [
+        {label:"Place tab payload", file:"functions/bot-dee-tools.js", includes:["placeTabsFromClub", "placeTabsFromCards", "floqrPublicData.placeTabs"]},
+        {label:"Place tab list UI", file:"botdee-smartview.js", includes:["botdee-sv-place-list", "placeTabsHtml(payload)"]},
+        {label:"Traditional is not a club", file:"functions/headless-shoutout-core.js", includes:["reclaimTemplateNamedClub", "isTemplateOnlyName"]},
+        {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-089-place-card-tabs", "s3-3-089-shoutout-traditional-not-club", "s3.3.089"]}
+      ]
+    },
     {
       version: "s3.3.088",
       title: "s3.3.088 — Place SMARTview hide tags + stub tabs",
@@ -3967,6 +3977,24 @@
   ];
 
   const MANUAL_FEATURE_TESTS = [
+      {
+      id:"s3-3-089-place-card-tabs",
+      area:"BOT DEE",
+      feature:"Place SMARTview tab content",
+      changed:"s3.3.089 — Things to do / Security / Commute on Place SMARTview cards fill from onboarded FLOQR club fields (nights, age/dress, address). Empty when nothing is published. Never Google or Yelp.",
+      howToTest:"1) After Pages + Functions deploy, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until botdee-smartview.js / floqr-i18n.js / bot-dee-chat.js ?v=s3.3.089. Sign in. 2) Send: clubs in Washington DC. Destination and club Place cards: Things to do lists nights or club names; Security shows age/dress when published; Commute shows address. Links open club-profile.html?location= with no ?v= on Display URLs. 3) Send: I like fashion week in Milan — tabs can stay empty (Nothing here yet) if no Milan clubs are onboarded. 4) Room SMARTview destination chips stay visible. Display URLs have no ?v=.",
+      expected:"DC club cards show published nights/age/address in the three tabs. Milan-only destination can stay stub. No Google/Yelp links. Room chips unchanged.",
+      troubleshoot:"Tabs still stub on Decades/KATA → executeBotSession / attachVenueSearch not deployed, or cached botdee-smartview.js. Google link → reject; only ./club-profile.html?location= is allowed. Tags back on Place card → cached pre-088 CSS."
+    },
+      {
+      id:"s3-3-089-shoutout-traditional-not-club",
+      area:"BOT DEE",
+      feature:"ShoutOut Traditional is a board, not a club",
+      changed:"s3.3.089 — Tapping Traditional (default ShoutOut board) must not look up a venue named Traditional. Hello / greetings leave a stuck throw. Failed club resolve re-asks for the venue instead of repeating Club not found for Traditional.",
+      howToTest:"1) After Functions deploy, hard-refresh botdee.html ?v=s3.3.089. Sign in. 2) Send: throw a shoutout. Tap Traditional. BOT DEE must ask for a venue — not Club not found for Traditional. 3) Send Hello — a greeting, not another club-not-found. 4) Send: Show me other shoutout templates — lists Neon/Birthday/Gold/… and keeps the SMARTpreview chips. 5) Name Decades or Aurelia to continue. yes / ok still continue extras. Display URLs have no ?v=.",
+      expected:"Traditional sets the board. Club lookup uses a real venue slug. Hello greets. Other templates lists boards. Yes still confirms extras.",
+      troubleshoot:"Still Club not found for Traditional → executeBotSession / headless-shoutout-core not deployed. Hello still trapped → isGreetingPrompt skip missing. Other templates still club-not-found → isListTemplatesPrompt missing. yes ignored → do not treat ack as a greeting."
+    },
       {
       id:"s3-3-088-place-card-tabs",
       area:"BOT DEE",

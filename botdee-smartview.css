@@ -147,6 +147,36 @@
   color: var(--muted, #d8e8e8);
 }
 .botdee-sv-place-panel[hidden] { display: none; }
+.botdee-sv-place-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.botdee-sv-place-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.45rem;
+  padding: 0.18rem 0;
+  min-height: 32px;
+}
+.botdee-sv-place-label {
+  font-weight: 700;
+  color: inherit;
+}
+.botdee-sv-place-link,
+.botdee-sv-place-title {
+  color: inherit;
+  font-weight: 700;
+}
+.botdee-sv-place-link {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.botdee-sv-place-blurb {
+  flex: 1 1 8rem;
+}
 .botdee-sv-place .botdee-sv-mock {
   flex: 0 0 auto;
   max-width: 9.5rem;

@@ -236,6 +236,7 @@ async function tryHeadlessShoutOut(userPrompt, session, uiLanguage, allowedFeatu
   const threads = require("./bot-dee-thread");
   const tools = require("./bot-dee-tools");
   const uid = session?.userId || session?.request?.auth?.uid || "";
+  previousDraft = headless.reclaimTemplateNamedClub(previousDraft);
   const parsed = headless.parseShoutOutExecute(userPrompt);
   const fromThread = headless.fillFromConversation(conversationTurns, userPrompt);
   const askedTemplateId = previousDraft
@@ -257,14 +258,30 @@ async function tryHeadlessShoutOut(userPrompt, session, uiLanguage, allowedFeatu
     });
   }
   const filled = headless.combineHeadlessFill(parsed, fromThread);
-  const merged = headless.mergeInteractiveDraft(previousDraft, filled, {
+  const merged = headless.reclaimTemplateNamedClub(headless.mergeInteractiveDraft(previousDraft, filled, {
     freshThrow: !!(parsed.clubQuery && parsed.message)
-  });
+  }));
   const mergedId = merged.templateId || headless.DEFAULT_TEMPLATE_ID;
   const templateRow = askedRow && (askedRow.id === mergedId || askedRow.templateId === mergedId)
     ? askedRow
     : await tools.loadTemplateCollectableRow(merged.templateId);
   const earlyNeeds = headless.interactiveNeeds(merged, templateRow);
+  if (headless.isListTemplatesPrompt(userPrompt)) {
+    try { await threads.persistHeadlessShoutOutDraft(uid, merged); } catch (_) {}
+    const names = headless.listHeadlessTemplates().map(row => row.name).slice(0, 10).join("; ");
+    const view = shoutView.buildShoutOutSmartView({
+      draft: merged,
+      needs: earlyNeeds.length ? earlyNeeds : ["club"],
+      venueName: merged.clubQuery,
+      mode: "draft",
+      templateRow
+    });
+    return shoutOutSmartOutcome(
+      `Traditional is a ShoutOut board, not a club. Other boards: ${names}. Tap a chip or name the venue.`,
+      lang,
+      {model: "headless-draft", toolRounds: 0, smartViews: [view]}
+    );
+  }
   if (!merged.clubQuery) {
     try { await threads.persistHeadlessShoutOutDraft(uid, merged); } catch (_) {}
     const view = shoutView.buildShoutOutSmartView({
@@ -282,10 +299,15 @@ async function tryHeadlessShoutOut(userPrompt, session, uiLanguage, allowedFeatu
   }
   try {
     merged.clubQuery = await tools.requireClubLocationId(merged.clubQuery);
-  } catch (error) {
+  } catch (_error) {
+    const templateOnly = headless.isTemplateOnlyName(merged.clubQuery);
+    merged.clubQuery = "";
     try { await threads.persistHeadlessShoutOutDraft(uid, merged); } catch (_) {}
     const fallback = bot.shoutOutExecuteFallback(lang, allowed);
-    return shoutOutSmartOutcome(error.message || fallback.reply, lang, {
+    const reply = templateOnly
+      ? "That's a ShoutOut board, not a club. Which venue should this play on?"
+      : "I couldn't find that club. Name the venue (Decades, Aurelia, Lima Twist) or open Search.";
+    return shoutOutSmartOutcome(reply, lang, {
       results: fallback.results,
       model: "headless-draft",
       toolRounds: 0,
@@ -1384,7 +1406,17 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       declinedKeys: roomDeclined,
       roomId: stored.joinedRoomId || ""
     });
-    const previousShoutDraft = stored.headlessShoutOutDraft || null;
+    const headlessShout = require("./headless-shoutout-core");
+    let previousShoutDraft = stored.headlessShoutOutDraft || null;
+    if (previousShoutDraft) {
+      const cleanedDraft = headlessShout.reclaimTemplateNamedClub(previousShoutDraft);
+      if (cleanedDraft.clubQuery !== (previousShoutDraft.clubQuery || "")) {
+        previousShoutDraft = cleanedDraft;
+        try { await threads.persistHeadlessShoutOutDraft(uid, cleanedDraft); } catch (_) {}
+      } else {
+        previousShoutDraft = cleanedDraft;
+      }
+    }
     let previousShoutRow = null;
     if (previousShoutDraft) {
       try {
@@ -1393,10 +1425,18 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         previousShoutRow = null;
       }
     }
+    const chatLike = bot.isGreetingPrompt(userPrompt)
+      || bot.isIdentityPrompt(userPrompt)
+      || bot.isHelpPrompt(userPrompt);
     const shoutFollowUp = !!(previousShoutDraft
-      && require("./headless-shoutout-core").isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
+      && !chatLike
+      && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
     const placeQuoted = intentCore.isBotPlaceSelfQuote(userPrompt);
-    const shoutExecute = !placeQuoted && (bot.isShoutOutExecutePrompt(userPrompt) || shoutFollowUp);
+    const shoutExecute = !placeQuoted && !chatLike && (
+      bot.isShoutOutExecutePrompt(userPrompt)
+      || shoutFollowUp
+      || headlessShout.isListTemplatesPrompt(userPrompt)
+    );
     const previousVipDraft = stored.headlessVipDraft || null;
     const vipFollowUp = !!(previousVipDraft
       && require("./headless-vip-core").isInteractiveFollowUp(userPrompt, previousVipDraft));

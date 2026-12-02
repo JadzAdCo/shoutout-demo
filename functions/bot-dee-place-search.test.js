@@ -16,12 +16,17 @@ const KATA = {
     city: "Washington",
     country: "United States",
     fullAddress: "600 F Street NW, Washington, DC 20004, United States",
+    streetAddress: "600 F Street NW",
     description: "Asian fusion tapas, sushi, and experiential cocktails in a sleek Chinatown setting — fine dining early, vibrant nightlife energy later.",
     cuisine: "Asian fusion / sushi / tapas",
     categories: ["Restaurant", "Bar", "Lounge", "Nightlife", "Events", "ShoutOut"],
     amenities: ["Cocktails", "Private events", "Sushi / Asian fusion", "Bar seating"],
     activityStatus: "Active Chinatown Asian fusion restaurant / cocktail lounge",
     neighborhood: "Chinatown / Gallery Place",
+    agePolicy: "21+",
+    dressCode: "Smart casual",
+    hours: "Thu–Sat 5 PM–2 AM",
+    activityDates: ["Late Night Thu", "Weekend Sushi"],
     visibility: "public"
   }
 };
@@ -34,10 +39,18 @@ const DECADES = {
     city: "Washington",
     country: "United States",
     fullAddress: "1219 Connecticut Avenue NW, Washington, DC 20036, United States",
+    streetAddress: "1219 Connecticut Avenue NW",
     description: "Retro-themed nightclub with 6 floors, 8 bars, and 5 DJs.",
     categories: ["Clubs", "Retro", "Nightlife", "Events", "ShoutOut"],
     genres: ["Hip Hop", "Top 40"],
     activityStatus: "Active multi-level retro nightclub",
+    neighborhood: "Dupont Circle",
+    agePolicy: "18+",
+    dressCode: "Club attire",
+    hours: "Thu–Sat 10 PM–3 AM",
+    activityDates: ["Fridays at Decades", "Summer Beach Club"],
+    amenities: ["21+", "Coat check"],
+    events: [{eventName: "Jell-O Shot Night", eventDay: "Friday", eventTime: "10 PM", agePolicy: "21+"}],
     visibility: "public"
   }
 };
@@ -85,6 +98,34 @@ test("clubs in DC ranks Decades; cuisine hay includes sushi", () => {
   const ranked = tools.rankPublicClubs([KATA, DECADES], classified, 5);
   assert.ok(ranked.some(row => row.id === "decades-washington-dc"));
   assert.match(tools.clubHaystack(KATA.id, KATA.data), /sushi/i);
+});
+
+test("Place tabs use onboarded nights, age/dress, and address — never Google", () => {
+  const kataCard = tools.publicClubCard(KATA.id, KATA.data, 20);
+  const decadesCard = tools.publicClubCard(DECADES.id, DECADES.data, 18);
+  assert.equal(kataCard.profileHref, "./club-profile.html?location=kata-washington-dc");
+  assert.equal(kataCard.agePolicy, "21+");
+  const kataTabs = tools.placeTabsFromClub(kataCard);
+  assert.ok(kataTabs.things.some(row => row.title === "Late Night Thu"));
+  assert.ok(kataTabs.security.some(row => row.title === "21+" && row.labelKey === "botdee.place.age"));
+  assert.ok(kataTabs.security.some(row => row.title === "Smart casual" && row.labelKey === "botdee.place.dress"));
+  assert.ok(kataTabs.commute.some(row => /600 F Street NW/.test(row.title)));
+  assert.ok(kataTabs.commute.every(row => !row.href || /^\.\/club-profile\.html\?location=/.test(row.href)));
+  assert.ok(kataTabs.things.every(row => !/google|yelp|maps\.google/i.test(JSON.stringify(row))));
+  const kataView = tools.clubSmartView(kataCard);
+  assert.ok(kataView.floqrPublicData.placeTabs.things.length);
+  assert.ok(kataView.floqrPublicData.placeTabs.security.some(row => row.title === "21+"));
+  const destTabs = tools.placeTabsFromCards([kataCard, decadesCard]);
+  assert.ok(destTabs.things.some(row => row.title === "KATA DC" && row.href.includes("kata-washington-dc")));
+  assert.ok(destTabs.things.some(row => row.title === "Decades Nightclub"));
+  assert.ok(destTabs.security.some(row => row.title === "18+"));
+  assert.ok(destTabs.commute.some(row => /Dupont/.test(row.title) || /Connecticut/.test(row.title)));
+  const empty = tools.stampPlaceTabs({floqrPublicData: {}}, tools.placeTabsFromCards([]));
+  assert.deepEqual(empty.floqrPublicData.placeTabs, {things: [], security: [], commute: []});
+  const decadesTabs = tools.placeTabsFromClub(decadesCard);
+  assert.ok(decadesTabs.things.some(row => row.title === "Jell-O Shot Night"));
+  assert.ok(decadesTabs.security.some(row => row.title === "Coat check"));
+  assert.ok(!tools.placeTabItem("Maps", {href: "https://maps.google.com"}).href);
 });
 
 test("venue cards open the club public page without cache-bust v=", () => {

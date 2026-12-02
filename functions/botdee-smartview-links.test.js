@@ -107,9 +107,72 @@ test("place cards are compact templates without chrome photo wells", () => {
   assert.match(js, /data-sv-place-tag-list/);
   assert.match(js, /botdee\.place\.tabThings/);
   assert.match(js, /hiddenPlaceTagsAttr\(visual\.tags\)/);
-  assert.match(js, /\$\{placeTabsHtml\(\)\}/);
+  assert.match(js, /\$\{placeTabsHtml\(payload\)\}/);
+  assert.match(js, /botdee-sv-place-list/);
+  assert.match(js, /club-profile\.html/);
   assert.doesNotMatch(js, /class="botdee-sv-images"/);
   assert.match(read("botdee-smartview.css"), /\.botdee-sv-place-tabs/);
+  assert.match(read("botdee-smartview.css"), /\.botdee-sv-place-list/);
+});
+
+test("Place card tabs render onboarded items and stub empty panels", () => {
+  const {createContext, runInContext} = require("vm");
+  const ctx = createContext({
+    window: {},
+    location: {href: "https://jadzadco.github.io/shoutout-demo/botdee.html", origin: "https://jadzadco.github.io", pathname: "/shoutout-demo/botdee.html"},
+    document: null,
+    console,
+    URL,
+    URLSearchParams
+  });
+  ctx.window = ctx;
+  ctx.global = ctx;
+  ctx.FLOQRI18n = {t: (key, fallback) => fallback || key};
+  runInContext(read("botdee-smartview.js"), ctx);
+  const filled = ctx.FLOQRBotDeeSmartView.renderPlaceCard({
+    kind: "venue",
+    title: "KATA DC",
+    summary: "Chinatown sushi",
+    floqrPublicData: {
+      placeTabs: {
+        things: [{title: "Late Night Thu", blurb: "Thu–Sat 5 PM–2 AM"}],
+        security: [{title: "21+", labelKey: "botdee.place.age"}],
+        commute: [{title: "600 F Street NW", href: "./club-profile.html?location=kata-washington-dc"}]
+      }
+    },
+    actions: [],
+    sources: [{provider: "floqr", reuseRights: "club"}]
+  });
+  assert.match(filled, /Late Night Thu/);
+  assert.match(filled, /21\+/);
+  assert.match(filled, /600 F Street NW/);
+  assert.match(filled, /botdee-sv-place-list/);
+  assert.match(filled, /club-profile\.html\?location=kata-washington-dc/);
+  assert.doesNotMatch(filled, /maps\.google|yelp/i);
+  const empty = ctx.FLOQRBotDeeSmartView.renderPlaceCard({
+    kind: "venue",
+    title: "Milan",
+    floqrPublicData: {placeTabs: {things: [], security: [], commute: []}},
+    actions: [],
+    sources: [{provider: "floqr", reuseRights: "place"}]
+  });
+  assert.match(empty, /Nothing here yet/);
+  assert.doesNotMatch(empty, /botdee-sv-place-list/);
+  const blocked = ctx.FLOQRBotDeeSmartView.renderPlaceCard({
+    kind: "venue",
+    title: "Bad",
+    floqrPublicData: {
+      placeTabs: {
+        things: [{title: "Maps", href: "https://maps.google.com"}],
+        security: [],
+        commute: []
+      }
+    },
+    actions: [],
+    sources: [{provider: "floqr"}]
+  });
+  assert.match(blocked, /Maps/);
+  assert.doesNotMatch(blocked, /maps\.google/);
 });
 
 test("smartViewLoadCopy uses sign-in copy only for unauthenticated", () => {

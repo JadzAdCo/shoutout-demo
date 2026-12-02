@@ -210,13 +210,20 @@
     return new RegExp(`^(?:(?:hey|hi|hello|howdy|yo)\\s+)?${moodCore}(?:\\s+today)?${CHITCHAT_TAIL}$`).test(q);
   }
 
+  function isGreetingPrompt(raw) {
+    const q = normalizeChat(raw);
+    if (!q || q.length > 100) return false;
+    if (isMoodPrompt(q)) return true;
+    if (new RegExp(`^(?:hey|hi|hello|howdy|yo|sup|hiya|hola|bonjour|salut|ciao|hallo|hoi|ola|oi)${CHITCHAT_TAIL}$`).test(q)) return true;
+    if (new RegExp(`^(?:good morning|good afternoon|good evening|good night|what s up|whats up|what up)${CHITCHAT_TAIL}$`).test(q)) return true;
+    return false;
+  }
+
   function isChitchatPrompt(raw) {
     const q = normalizeChat(raw);
     if (!q || q.length > 100) return false;
     if (isAckPrompt(q)) return true;
-    if (isMoodPrompt(q)) return true;
-    if (new RegExp(`^(?:hey|hi|hello|howdy|yo|sup|hiya|hola)${CHITCHAT_TAIL}$`).test(q)) return true;
-    if (new RegExp(`^(?:good morning|good afternoon|good evening|good night|what s up|whats up|what up)${CHITCHAT_TAIL}$`).test(q)) return true;
+    if (isGreetingPrompt(q)) return true;
     return false;
   }
 
@@ -502,7 +509,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.3.088";
+    return "s3.3.089";
   }
 
   function isVersionSmartViewAlias(raw) {
