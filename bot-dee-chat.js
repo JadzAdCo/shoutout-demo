@@ -1362,8 +1362,10 @@
 
     // Local chatbot first only when durable threads are off (old Functions / flag 0).
     // Durable path always hits executeBotSession so refresh / another phone can resume.
-    if (!durableEnabled && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isVersionPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
-      const roomSession = !isVersionPrompt(text) && !isFeaturesSmartViewPrompt(text) && !isHelpPrompt(text) && !isPrivacyPrompt(text)
+    // Version always uses executeBotSession — localVersionPayload is Degraded by design
+    // (Functions/Gemini not in that request) and would lie next to a live ShoutOut draft.
+    if (!durableEnabled && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
+      const roomSession = !isFeaturesSmartViewPrompt(text) && !isHelpPrompt(text) && !isPrivacyPrompt(text)
         ? buildLocalRoomSession(text)
         : null;
       const featureCatalog = isFeaturesSmartViewPrompt(text)
@@ -1375,10 +1377,9 @@
       const reply = roomSession
         ? roomReplyText(roomSession)
         : (featurePack ? featurePack.reply : localBotReply(text, {resuming}));
-      const versionViews = isVersionPrompt(text) ? ensureVersionSmartViews(text, []) : [];
       const featureViews = featurePack && featurePack.smartViews ? featurePack.smartViews : [];
       const roomViews = roomSession ? ensureRoomSmartViews(text, roomSession.smartViews || []) : [];
-      appendBubble("bot", reply, [], [], versionViews.concat(featureViews, roomViews));
+      appendBubble("bot", reply, [], [], featureViews.concat(roomViews));
       pushHistory("model", reply);
       visitLiveTurns.push({role: "model", text: reply, conversationId: liveConversationId});
       setStatus("");

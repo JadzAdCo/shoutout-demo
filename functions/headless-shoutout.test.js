@@ -151,6 +151,8 @@ test("Traditional chip is a ShoutOut board, not a club", () => {
   assert.equal(headless.isTemplateOnlyName("Traditional"), true);
   assert.equal(headless.isTemplateOnlyName("Heist"), false);
   assert.equal(headless.isInteractiveFollowUp("hello", draft), false);
+  assert.equal(headless.isInteractiveFollowUp("version", draft), false);
+  assert.equal(headless.isInteractiveFollowUp("Ver", draft), false);
   assert.equal(headless.isInteractiveFollowUp("Traditional", draft), true);
   assert.equal(headless.looksLikeVenueName("WTF!!"), false);
   assert.equal(headless.looksLikeVenueName("I can not stand you... so embarrasing"), false);
@@ -498,6 +500,7 @@ test("startShoutOutCheckout and FloqR callable accept flat club + message", () =
   assert.match(session, /isInteractiveFollowUp\(userPrompt, previousShoutDraft, previousShoutRow\)/);
   assert.match(session, /reclaimTemplateNamedClub/);
   assert.match(session, /isGreetingPrompt\(userPrompt\)/);
+  assert.match(session, /isVersionPrompt\(userPrompt\)/);
   const tryFn = session.slice(session.indexOf("async function tryHeadlessShoutOut"), session.indexOf("function vipSmartOutcome"));
   assert.doesNotMatch(tryFn, /error\.message \|\| fallback\.reply/);
   assert.match(tryFn, /That's a ShoutOut board, not a club/);

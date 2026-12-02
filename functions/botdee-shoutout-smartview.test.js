@@ -208,6 +208,7 @@ test("BOT DEE session collects extras before mint; FloqR callable stays one-shot
   assert.match(session, /isInteractiveFollowUp\(userPrompt, previousShoutDraft, previousShoutRow\)/);
   assert.match(session, /reclaimTemplateNamedClub/);
   assert.match(session, /isGreetingPrompt\(userPrompt\)/);
+  assert.match(session, /isVersionPrompt\(userPrompt\)/);
   assert.match(session, /loadTemplateCollectableRow\(previousShoutDraft\.templateId\)/);
   const commerce = read("functions/commerce-functions.js");
   assert.doesNotMatch(commerce, /interactiveNeeds/);

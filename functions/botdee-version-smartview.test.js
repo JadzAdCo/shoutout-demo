@@ -130,6 +130,11 @@ test("localSession attaches Version SMARTview for aliases and longer version que
   assert.match(read("bot-dee-chat.js"), /if \(isVersionSmartViewAlias\(text\)\) return ""/);
   assert.match(read("functions/bot-dee-thread.js"), /allowEmpty:\s*options\.allowEmpty/);
   assert.match(read("functions/bot-dee-functions.js"), /allowEmpty:\s*versionCardOnly/);
+  assert.match(read("functions/bot-dee-functions.js"), /isVersionPrompt\(userPrompt\)/);
+  assert.doesNotMatch(
+    read("bot-dee-chat.js"),
+    /isIdentityPrompt\(text\) \|\| isVersionPrompt\(text\) \|\| isFeaturesSmartViewPrompt/
+  );
   assert.match(read("bot-dee-chat.js"), /role === "model" && !rawText && !media\.length/);
   assert.equal(bot.sanitizeBotReply("", {allowEmpty: true}), "");
   assert.equal(bot.sanitizeBotReply(""), bot.SEARCH_MISS_FALLBACK);
