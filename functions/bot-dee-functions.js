@@ -1458,7 +1458,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("reserve")
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
-    const vipExecute = !placeQuoted && !roomTakesPriority && !talkNow && !askIntentNow && (
+    const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow && (
       bot.isVipExecutePrompt(userPrompt)
       || vipFollowUp
       || (sessionWorkflow.intents || []).includes("reserve")
