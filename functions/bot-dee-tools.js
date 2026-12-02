@@ -1135,6 +1135,119 @@ function clubToResult(card) {
   };
 }
 
+function clubProfileHref(id) {
+  const locationId = text(id, 120);
+  if (!locationId) return "";
+  return `./club-profile.html?location=${encodeURIComponent(locationId)}`;
+}
+
+function placeTabItem(title, extra = {}) {
+  const row = {title: text(title, 120)};
+  if (!row.title) return null;
+  const blurb = text(extra.blurb || "", 180);
+  if (blurb) row.blurb = blurb;
+  const labelKey = text(extra.labelKey || "", 80);
+  if (labelKey && /^botdee\.place\.[a-z]+$/i.test(labelKey)) row.labelKey = labelKey;
+  const href = text(extra.href || "", 240);
+  if (href && /^\.\/club-profile\.html\?location=/.test(href) && !/[?&]v=/.test(href)) {
+    row.href = href;
+  }
+  return row;
+}
+
+function uniquePlaceTabItems(rows, limit = 6) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(rows) ? rows : []).forEach(row => {
+    if (!row || !row.title) return;
+    const key = `${row.labelKey || ""}|${row.title}|${row.href || ""}`.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (out.length < limit) out.push(row);
+  });
+  return out;
+}
+
+function amenityLooksSecurity(value) {
+  return /21\+|18\+|\bid\b|\bi\.d\.\b|\bsecurity\b|\bdoor\b|coat[\s-]?check|\bdress\b/i.test(String(value || ""));
+}
+
+function eventRowsFromClub(card) {
+  const raw = Array.isArray(card && card.events) ? card.events : [];
+  const out = [];
+  raw.forEach(ev => {
+    if (!ev) return;
+    if (typeof ev === "string") {
+      const item = placeTabItem(ev);
+      if (item) out.push(item);
+      return;
+    }
+    const item = placeTabItem(ev.eventName || ev.name, {
+      blurb: [ev.eventDay || ev.day, ev.eventTime || ev.time, ev.agePolicy].filter(Boolean).join(" · ")
+    });
+    if (item) out.push(item);
+  });
+  return out;
+}
+
+function placeTabsFromClub(card) {
+  const row = card && typeof card === "object" ? card : {};
+  const href = clubProfileHref(row.id);
+  const things = uniquePlaceTabItems([
+    ...eventRowsFromClub(row),
+    ...listish(row.activityDates).map(night => placeTabItem(night, {
+      blurb: [row.hours, (row.genres || []).slice(0, 3).join(" · ")].filter(Boolean).join(" · "),
+      href
+    })),
+    !listish(row.activityDates).length && !eventRowsFromClub(row).length && row.displayName
+      ? placeTabItem(row.displayName, {blurb: row.bio || row.city || "", href})
+      : null
+  ]);
+  const security = uniquePlaceTabItems([
+    row.agePolicy ? placeTabItem(row.agePolicy, {labelKey: "botdee.place.age"}) : null,
+    row.dressCode ? placeTabItem(row.dressCode, {labelKey: "botdee.place.dress"}) : null,
+    ...listish(row.amenities).filter(amenityLooksSecurity).map(value => placeTabItem(value))
+  ]);
+  const commute = uniquePlaceTabItems([
+    row.address ? placeTabItem(row.address, {blurb: [row.neighborhood, row.city].filter(Boolean).join(" · "), href}) : null,
+    !row.address && row.neighborhood ? placeTabItem(row.neighborhood, {blurb: row.city || "", href}) : null,
+    row.hours ? placeTabItem(row.hours, {labelKey: "botdee.place.hours"}) : null
+  ]);
+  return {things, security, commute};
+}
+
+function placeTabsFromCards(cards) {
+  const list = Array.isArray(cards) ? cards : [];
+  const things = uniquePlaceTabItems(list.map(card => placeTabItem(card && card.displayName, {
+    blurb: [card && card.city, ((card && card.genres) || []).slice(0, 2).join(" · ")].filter(Boolean).join(" · "),
+    href: clubProfileHref(card && card.id)
+  })));
+  const security = uniquePlaceTabItems(list.flatMap(card => ([
+    card && card.agePolicy ? placeTabItem(card.agePolicy, {labelKey: "botdee.place.age"}) : null,
+    card && card.dressCode ? placeTabItem(card.dressCode, {labelKey: "botdee.place.dress"}) : null
+  ])));
+  const commute = uniquePlaceTabItems(list.map(card => {
+    const title = (card && (card.neighborhood || card.address)) || "";
+    return placeTabItem(title, {
+      blurb: card && card.city || "",
+      href: clubProfileHref(card && card.id)
+    });
+  }));
+  return {things, security, commute};
+}
+
+function stampPlaceTabs(payload, tabs) {
+  if (!payload || typeof payload !== "object") return payload;
+  if (!payload.floqrPublicData || typeof payload.floqrPublicData !== "object") payload.floqrPublicData = {};
+  const next = tabs && typeof tabs === "object" ? tabs : {};
+  payload.floqrPublicData.placeTabs = {
+    things: uniquePlaceTabItems(next.things),
+    security: uniquePlaceTabItems(next.security),
+    commute: uniquePlaceTabItems(next.commute)
+  };
+  return payload;
+}
+
 function clubSmartView(card) {
   const cuisine = listish(card.cuisines && card.cuisines.length ? card.cuisines : card.cuisine).slice(0, 6);
   const payload = {
@@ -1164,6 +1277,7 @@ function clubSmartView(card) {
       payload.floqrPublicData.smartTags = visual.tags;
     }
   } catch (_) { /* catalog optional on this path */ }
+  stampPlaceTabs(payload, placeTabsFromClub(card));
   return payload;
 }
 
@@ -1563,7 +1677,11 @@ async function attachVenueSearch({query} = {}) {
   const smartViews = [];
   if (placeSearchAlongsideRoom(classified)) {
     const dest = destinationSmartView(classified);
-    if (dest) smartViews.push(await attachPublishedBackgroundUrl(applyPlaceVisualOverride(dest, overrideVisual)));
+    if (dest) {
+      const destView = applyPlaceVisualOverride(dest, overrideVisual);
+      stampPlaceTabs(destView, placeTabsFromCards(cards));
+      smartViews.push(await attachPublishedBackgroundUrl(destView));
+    }
   }
   for (const card of cards) {
     smartViews.push(await attachPublishedBackgroundUrl(applyPlaceVisualOverride(clubSmartView(card), overrideVisual)));
@@ -2017,7 +2135,26 @@ function publicClubCard(id, data = {}, score) {
     website: text(data.website || data.websiteUrl || data.officialWebsite || "", 240),
     photoURL: images[0] || "",
     imageUrls: images,
-    profileHref: `./club-profile.html?location=${encodeURIComponent(id)}`,
+    profileHref: clubProfileHref(id),
+    address: text(data.streetAddress || data.fullAddress || data.address || data.locationLabel || "", 180),
+    neighborhood: text(data.neighborhood || "", 80),
+    agePolicy: text(data.agePolicy || "", 40),
+    dressCode: text(data.dressCode || "", 60),
+    hours: text(data.hours || "", 120),
+    activityDates: listish(data.activityDates).slice(0, 8).map(item => text(item, 80)).filter(Boolean),
+    amenities: listish(data.amenities).slice(0, 8).map(item => text(item, 60)).filter(Boolean),
+    events: (Array.isArray(data.events) ? data.events : []).slice(0, 8).map(ev => {
+      if (!ev) return null;
+      if (typeof ev === "string") return {eventName: text(ev, 120)};
+      const eventName = text(ev.eventName || ev.name || "", 120);
+      if (!eventName) return null;
+      return {
+        eventName,
+        eventDay: text(ev.eventDay || ev.day || "", 40),
+        eventTime: text(ev.eventTime || ev.time || "", 40),
+        agePolicy: text(ev.agePolicy || "", 40)
+      };
+    }).filter(Boolean),
     score
   };
 }
@@ -2259,6 +2396,11 @@ module.exports = {
   attachVenueSearch,
   publicClubCard,
   clubSmartView,
+  clubProfileHref,
+  placeTabItem,
+  placeTabsFromClub,
+  placeTabsFromCards,
+  stampPlaceTabs,
   applyPlaceBackgroundOverride,
   applyPlaceVisualOverride,
   attachPublishedBackgroundUrl,

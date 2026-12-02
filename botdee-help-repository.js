@@ -1341,7 +1341,7 @@
     {
       id: "help-botdee-place-search",
       title: "Ask BOT DEE for FLOQR venues",
-      body: "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. Matching clubs open that compact card (not a photo well). Reserve a table at a club in Milan during Milan Fashion Week starts headless VIP reserV and uses the Milan Fashion Week SMARTbackground. If you only like Fashion Week in Milan, BOT DEE shows the Place card first, then a natural line after it — it does not speak product-internal labels. Pasting BOT DEE’s own Place copy is not a ShoutOut or VIP reserV request. If you just want to talk, BOT DEE jokes that Don Papi the founder said humans like talking to bots. Short greetings do not search venues. Intent is remembered for this BOT DEE session. Patron photos stay off unless you asked.",
+      body: "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. Matching clubs open that compact card (not a photo well). Things to do, Security, and Commute on the Place card show only what FLOQR already published for that venue or city — nights, age and dress, and address — and stay empty when nothing is published. Reserve a table at a club in Milan during Milan Fashion Week starts headless VIP reserV and uses the Milan Fashion Week SMARTbackground. If you only like Fashion Week in Milan, BOT DEE shows the Place card first, then a natural line after it — it does not speak product-internal labels. Pasting BOT DEE’s own Place copy is not a ShoutOut or VIP reserV request. If you just want to talk, BOT DEE jokes that Don Papi the founder said humans like talking to bots. Short greetings do not search venues. Intent is remembered for this BOT DEE session. Patron photos stay off unless you asked.",
       searchPhrases: [
         "sushi restaurants", "sushi in washington dc", "restaurants in dc",
         "clubs in washington dc", "dining search", "find a club", "japanese restaurant",
@@ -1349,7 +1349,7 @@
         "place smartview miami", "vip reserv miami",
         "lets talk miami", "talk miami",
         "milan fashion week", "reserve a table milan", "don papi talking to bots",
-        "place smartview intent"
+        "place smartview intent", "things to do", "place security", "place commute"
       ],
       links: [{label: "Open BOT DEE", href: pageUrl("./botdee.html")}],
       audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"],

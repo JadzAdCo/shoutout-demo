@@ -1,4 +1,4 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.088 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.089 (stable)
 
 - s3.3.088: Place SMARTview hides patron tags; Things to do / Security / Commute stubs
 - s3.3.087: Place SMARTview card then natural ask; pasted Place copy is not a ShoutOut

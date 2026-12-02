@@ -182,7 +182,29 @@
     return ` data-sv-place-tag-list="${esc(JSON.stringify(shown))}"`;
   }
 
-  function placeTabsHtml() {
+  function placeTabItemsFrom(payload, id) {
+    const tabs = payload && payload.floqrPublicData && payload.floqrPublicData.placeTabs;
+    const rows = tabs && Array.isArray(tabs[id]) ? tabs[id] : [];
+    return rows.filter(row => row && String(row.title || "").trim()).slice(0, 6);
+  }
+
+  function placeTabItemHtml(item) {
+    const title = String(item.title || "").trim();
+    if (!title) return "";
+    const rawHref = String(item.href || "").trim();
+    const allowed = /^\.\/club-profile\.html\?location=[^&]+$/.test(rawHref);
+    const href = allowed ? resolveSameOriginHref(rawHref) : "";
+    const label = item.labelKey
+      ? `<span class="botdee-sv-place-label">${esc(t(item.labelKey, item.label || ""))}</span>`
+      : "";
+    const name = href
+      ? `<a class="botdee-sv-place-link" href="${esc(href)}">${esc(title)}</a>`
+      : `<span class="botdee-sv-place-title">${esc(title)}</span>`;
+    const blurb = item.blurb ? `<span class="botdee-sv-place-blurb">${esc(item.blurb)}</span>` : "";
+    return `<li>${label}${name}${blurb}</li>`;
+  }
+
+  function placeTabsHtml(payload) {
     const tabs = [
       {id: "things", key: "botdee.place.tabThings", fallback: "Things to do"},
       {id: "security", key: "botdee.place.tabSecurity", fallback: "Security"},
@@ -192,9 +214,13 @@
     const buttons = tabs.map((tab, i) =>
       `<button type="button" class="botdee-sv-place-tab" role="tab" data-place-tab="${tab.id}" aria-selected="${i === 0 ? "true" : "false"}">${esc(t(tab.key, tab.fallback))}</button>`
     ).join("");
-    const panels = tabs.map((tab, i) =>
-      `<div class="botdee-sv-place-panel is-stub" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}>${esc(stub)}</div>`
-    ).join("");
+    const panels = tabs.map((tab, i) => {
+      const items = placeTabItemsFrom(payload, tab.id).map(placeTabItemHtml).filter(Boolean);
+      if (!items.length) {
+        return `<div class="botdee-sv-place-panel is-stub" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}>${esc(stub)}</div>`;
+      }
+      return `<div class="botdee-sv-place-panel" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}><ul class="botdee-sv-place-list">${items.join("")}</ul></div>`;
+    }).join("");
     return `<div class="botdee-sv-place-tabs" data-place-tabs="1"><div class="botdee-sv-place-tablist" role="tablist">${buttons}</div>${panels}</div>`;
   }
 
@@ -2541,7 +2567,7 @@
         ${mock ? `<p class="botdee-sv-mock">${esc(t("botdee.smartviewMockBadge", "Mock / not live licensed data"))}</p>` : ""}
       </header>
       ${payload.summary ? `<p class="botdee-sv-summary">${esc(payload.summary)}</p>` : ""}
-      ${placeTabsHtml()}
+      ${placeTabsHtml(payload)}
       ${ratings.length ? `<ul class="botdee-sv-ratings">${ratings.map(ratingRow).join("")}</ul>` : ""}
       ${cuisine.length ? `<p class="botdee-sv-cuisine">${esc(Array.isArray(cuisine) ? cuisine.join(" · ") : cuisine)}</p>` : ""}
       ${nhtsa && nhtsa.status === "missing" ? `<p class="botdee-sv-missing">${esc(nhtsa.note || "Safety rating unavailable for this year/trim.")}</p>` : ""}
