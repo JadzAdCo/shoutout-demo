@@ -155,6 +155,9 @@ test("Traditional chip is a ShoutOut board, not a club", () => {
   assert.equal(headless.looksLikeVenueName("WTF!!"), false);
   assert.equal(headless.looksLikeVenueName("I can not stand you... so embarrasing"), false);
   assert.equal(headless.looksLikeVenueName("KATA DC"), true);
+  assert.equal(headless.isListTemplatesPrompt("Show me other shoutout templates"), true);
+  assert.equal(headless.looksLikeVenueName("Show me other shoutout templates"), false);
+  assert.equal(headless.isInteractiveFollowUp("Show me other shoutout templates", draft), true);
   const heist = {};
   headless.applyBareInteractiveReply(draft, heist, "Heist");
   assert.equal(heist.clubQuery, "heist-washington-dc");
@@ -498,6 +501,8 @@ test("startShoutOutCheckout and FloqR callable accept flat club + message", () =
   const tryFn = session.slice(session.indexOf("async function tryHeadlessShoutOut"), session.indexOf("function vipSmartOutcome"));
   assert.doesNotMatch(tryFn, /error\.message \|\| fallback\.reply/);
   assert.match(tryFn, /That's a ShoutOut board, not a club/);
+  assert.match(tryFn, /isListTemplatesPrompt\(userPrompt\)/);
+  assert.match(read("functions/bot-dee-tools.js"), /isTemplateOnlyName\(askedClub\)/);
   assert.match(session, /loadTemplateCollectableRow\(previousShoutDraft\.templateId\)/);
   assert.match(session, /previousDraft\.templateId \|\| headless\.DEFAULT_TEMPLATE_ID/);
   assert.doesNotMatch(session, /previousDraft\?\.templateId \|\| parsed\.templateId/);

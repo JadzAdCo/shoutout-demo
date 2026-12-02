@@ -266,6 +266,22 @@ async function tryHeadlessShoutOut(userPrompt, session, uiLanguage, allowedFeatu
     ? askedRow
     : await tools.loadTemplateCollectableRow(merged.templateId);
   const earlyNeeds = headless.interactiveNeeds(merged, templateRow);
+  if (headless.isListTemplatesPrompt(userPrompt)) {
+    try { await threads.persistHeadlessShoutOutDraft(uid, merged); } catch (_) {}
+    const names = headless.listHeadlessTemplates().map(row => row.name).slice(0, 10).join("; ");
+    const view = shoutView.buildShoutOutSmartView({
+      draft: merged,
+      needs: earlyNeeds.length ? earlyNeeds : ["club"],
+      venueName: merged.clubQuery,
+      mode: "draft",
+      templateRow
+    });
+    return shoutOutSmartOutcome(
+      `Traditional is a ShoutOut board, not a club. Other boards: ${names}. Tap a chip or name the venue.`,
+      lang,
+      {model: "headless-draft", toolRounds: 0, smartViews: [view]}
+    );
+  }
   if (!merged.clubQuery) {
     try { await threads.persistHeadlessShoutOutDraft(uid, merged); } catch (_) {}
     const view = shoutView.buildShoutOutSmartView({
@@ -1416,7 +1432,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !chatLike
       && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
     const placeQuoted = intentCore.isBotPlaceSelfQuote(userPrompt);
-    const shoutExecute = !placeQuoted && !chatLike && (bot.isShoutOutExecutePrompt(userPrompt) || shoutFollowUp);
+    const shoutExecute = !placeQuoted && !chatLike && (
+      bot.isShoutOutExecutePrompt(userPrompt)
+      || shoutFollowUp
+      || headlessShout.isListTemplatesPrompt(userPrompt)
+    );
     const previousVipDraft = stored.headlessVipDraft || null;
     const vipFollowUp = !!(previousVipDraft
       && require("./headless-vip-core").isInteractiveFollowUp(userPrompt, previousVipDraft));

@@ -576,6 +576,16 @@ function isTemplateOnlyName(raw) {
   return !!extractStandaloneTemplate(source);
 }
 
+function isListTemplatesPrompt(raw) {
+  const source = String(raw || "").trim();
+  if (!source || source.length > 200) return false;
+  const folded = source.toLowerCase();
+  if (/^(?:templates|other templates|more templates|shoutout templates)$/i.test(folded)) return true;
+  const ask = /(?:show|see|list|what|which|other|more|available|all|autre|otras|andere|altri|outros|другие|άλλα|inne|أخرى)/i;
+  const board = /(?:template|templates|boards?|shoutouts?|vorlagen?|plantillas?|mod[eè]les?|modelli|modelos?|шаблон|πρότυπ|szablon|قالب|قوالب)/i;
+  return ask.test(source) && board.test(source);
+}
+
 function isChatLikeUtterance(raw) {
   const source = String(raw || "").trim();
   if (!source || source.length > 100) return false;
@@ -598,6 +608,7 @@ function looksLikeVenueName(raw) {
   const source = String(raw || "").trim();
   if (!source || source.length > 80) return false;
   if (isTemplateOnlyName(source)) return false;
+  if (isListTemplatesPrompt(source)) return false;
   if (extractAliasClub(source) || extractAtClub(source)) return true;
   if (isChatLikeUtterance(source)) return false;
   if (/[!?]{2,}/.test(source)) return false;
@@ -1016,6 +1027,7 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   if (!row.active && !row.clubQuery && !row.message && !row.jerseyName && !row.playerName) return false;
   if (isVipLikePrompt(raw)) return false;
   if (isChatLikeUtterance(raw)) return false;
+  if (isListTemplatesPrompt(raw)) return true;
   if (/\b(?:how|help|what is|instructions?|explain)\b/i.test(String(raw || "")) && !extractCelebrationMessage(raw)) {
     return false;
   }
@@ -1302,6 +1314,7 @@ module.exports = {
   extractAliasClub,
   isTemplateOnlyName,
   isChatLikeUtterance,
+  isListTemplatesPrompt,
   looksLikeVenueName,
   reclaimTemplateNamedClub,
   composeShoutOutPayload,

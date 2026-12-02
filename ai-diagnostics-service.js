@@ -3991,9 +3991,9 @@
       area:"BOT DEE",
       feature:"ShoutOut Traditional is a board, not a club",
       changed:"s3.3.089 — Tapping Traditional (default ShoutOut board) must not look up a venue named Traditional. Hello / greetings leave a stuck throw. Failed club resolve re-asks for the venue instead of repeating Club not found for Traditional.",
-      howToTest:"1) After Functions deploy, hard-refresh botdee.html ?v=s3.3.089. Sign in. 2) Send: throw a shoutout. Tap Traditional. BOT DEE must ask for a venue — not Club not found for Traditional. 3) Send Hello — a greeting, not another club-not-found. 4) Name Decades or Aurelia to continue the throw. 5) yes / ok still continue extras. Display URLs have no ?v=.",
-      expected:"Traditional sets the board. Club lookup uses a real venue slug. Hello greets. Yes still confirms extras.",
-      troubleshoot:"Still Club not found for Traditional → executeBotSession / headless-shoutout-core not deployed. Hello still trapped → isGreetingPrompt skip missing. yes ignored → do not treat ack as a greeting."
+      howToTest:"1) After Functions deploy, hard-refresh botdee.html ?v=s3.3.089. Sign in. 2) Send: throw a shoutout. Tap Traditional. BOT DEE must ask for a venue — not Club not found for Traditional. 3) Send Hello — a greeting, not another club-not-found. 4) Send: Show me other shoutout templates — lists Neon/Birthday/Gold/… and keeps the SMARTpreview chips. 5) Name Decades or Aurelia to continue. yes / ok still continue extras. Display URLs have no ?v=.",
+      expected:"Traditional sets the board. Club lookup uses a real venue slug. Hello greets. Other templates lists boards. Yes still confirms extras.",
+      troubleshoot:"Still Club not found for Traditional → executeBotSession / headless-shoutout-core not deployed. Hello still trapped → isGreetingPrompt skip missing. Other templates still club-not-found → isListTemplatesPrompt missing. yes ignored → do not treat ack as a greeting."
     },
       {
       id:"s3-3-088-place-card-tabs",

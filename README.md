@@ -1,5 +1,6 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.3.089 (stable)
 
+- s3.3.089: Place SMARTview tabs fill nights, age/dress, and address from onboarded clubs
 - s3.3.088: Place SMARTview hides patron tags; Things to do / Security / Commute stubs
 - s3.3.087: Place SMARTview card then natural ask; pasted Place copy is not a ShoutOut
 - s3.3.085: BOT DEE city and place tokens in all 11 languages

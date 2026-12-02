@@ -180,7 +180,8 @@ async function loadCollectableTemplateCards(ids, options = {}) {
 async function listShoutOutTemplates(args, sessionRequest) {
   await featureAccess.assertFeatureAccess(sessionRequest.auth, "shoutOut", sessionRequest);
   await featureGates.assertPatronFeature(sessionRequest.auth, "shoutOut");
-  const rawClub = text(args?.clubLocationId || args?.locationId || args?.locationName, 120);
+  const askedClub = text(args?.clubLocationId || args?.locationId || args?.locationName, 120);
+  const rawClub = headless.isTemplateOnlyName(askedClub) ? "" : askedClub;
   const clubLocationId = rawClub ? await requireClubLocationId(rawClub) : "";
   let venueTemplateIds = null;
   let venueName = "";
