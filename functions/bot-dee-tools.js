@@ -438,12 +438,15 @@ async function startShoutOutCheckout(args, sessionRequest) {
   try {
     clubLocationId = await requireClubLocationId(rawClub);
   } catch (error) {
+    const templateOnly = headless.isTemplateOnlyName(rawClub);
     return {
       ok: false,
       tool: "startShoutOutCheckout",
       needs: ["club"],
       composeHref: headless.shoutOutComposeHref(""),
-      error: error.message || `Club not found for "${rawClub}".`
+      error: templateOnly
+        ? "That's a ShoutOut board, not a club. Name the venue (Decades, Aurelia, Lima Twist) or open Search."
+        : (error.message || `Club not found for "${rawClub}".`)
     };
   }
   await featureGates.assertClubFeature(clubLocationId, "shoutOut");

@@ -568,6 +568,58 @@ function extractStandaloneTemplate(raw) {
   return TEMPLATE_ALIASES[folded] || "";
 }
 
+/** Traditional / Neon / … with no club alias. Heist stays a venue when asked for club. */
+function isTemplateOnlyName(raw) {
+  const source = String(raw || "").trim();
+  if (!source) return false;
+  if (extractAliasClub(source) || extractAtClub(source)) return false;
+  return !!extractStandaloneTemplate(source);
+}
+
+function isChatLikeUtterance(raw) {
+  const source = String(raw || "").trim();
+  if (!source || source.length > 100) return false;
+  const folded = source
+    .toLowerCase()
+    .replace(/[!?.,]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const greetings = [
+    "hello", "hi", "hey", "howdy", "yo", "sup", "hiya",
+    "hola", "bonjour", "salut", "ciao", "salve", "ola", "olá", "oi",
+    "hallo", "hoi", "czesc", "cześć",
+    "привет", "здравствуйте", "γεια", "γειά",
+    "مرحبا", "أهلا", "اهلا"
+  ];
+  return greetings.some(token => folded === token || folded.startsWith(`${token} `));
+}
+
+function looksLikeVenueName(raw) {
+  const source = String(raw || "").trim();
+  if (!source || source.length > 80) return false;
+  if (isTemplateOnlyName(source)) return false;
+  if (extractAliasClub(source) || extractAtClub(source)) return true;
+  if (isChatLikeUtterance(source)) return false;
+  if (/[!?]{2,}/.test(source)) return false;
+  const words = source.split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 8) return false;
+  if (words.length >= 4 && /[.!?]/.test(source)) return false;
+  return true;
+}
+
+/** Stuck drafts stored the Traditional chip as clubQuery — reclaim it as a board. */
+function reclaimTemplateNamedClub(draft) {
+  const row = clipInteractiveDraft(draft);
+  if (!row.clubQuery || !isTemplateOnlyName(row.clubQuery)) return row;
+  const named = extractStandaloneTemplate(row.clubQuery);
+  if (named && !row.templateChosen) {
+    row.templateId = named;
+    row.templateChosen = true;
+  }
+  row.clubQuery = "";
+  return clipInteractiveDraft(row);
+}
+
 function parseHandleHint(raw) {
   const source = String(raw || "");
   if (/\b(?:no|skip|without|don't include|do not include|dont include)\s+(?:my\s+)?(?:@?handle|attribution|floqr card)\b/i.test(source)) {
@@ -676,11 +728,15 @@ function applyBareInteractiveReply(draft, parsed, raw, templateRow) {
   const text = String(raw || "").trim();
   if (!text) return next;
   if (step === "club") {
+    if (isTemplateOnlyName(text)) {
+      next.templateId = extractStandaloneTemplate(text);
+      return next;
+    }
     if (!next.clubQuery) {
       next.clubQuery = extractAliasClub(text) || extractAtClub(text)
-        || (!extractCelebrationMessage(text) && text.length <= 80 ? text : "");
+        || (!extractCelebrationMessage(text) && looksLikeVenueName(text) ? text : "");
     }
-    if (next.clubQuery && extractStandaloneTemplate(text) && !extractTemplateHint(text)) {
+    if (next.clubQuery && extractStandaloneTemplate(text) && !extractTemplateHint(text) && extractAliasClub(text)) {
       next.templateId = "";
       next.dropStandaloneTemplate = true;
     }
@@ -959,6 +1015,7 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   const row = clipInteractiveDraft(draft);
   if (!row.active && !row.clubQuery && !row.message && !row.jerseyName && !row.playerName) return false;
   if (isVipLikePrompt(raw)) return false;
+  if (isChatLikeUtterance(raw)) return false;
   if (/\b(?:how|help|what is|instructions?|explain)\b/i.test(String(raw || "")) && !extractCelebrationMessage(raw)) {
     return false;
   }
@@ -1242,6 +1299,11 @@ module.exports = {
   parseHandleHint,
   parseMediaHint,
   extractStandaloneTemplate,
+  extractAliasClub,
+  isTemplateOnlyName,
+  isChatLikeUtterance,
+  looksLikeVenueName,
+  reclaimTemplateNamedClub,
   composeShoutOutPayload,
   pickScreenFormat,
   pickTemplate,

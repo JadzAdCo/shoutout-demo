@@ -138,6 +138,28 @@ test("context fills Traditional club and shoutout text without a magic sentence"
   assert.equal(headless.missingAsk(headless.interactiveNeeds(draft)).includes("throw it"), true);
 });
 
+test("Traditional chip is a ShoutOut board, not a club", () => {
+  const draft = headless.mergeInteractiveDraft({}, {message: "Happy birthday Maya"});
+  assert.deepEqual(headless.interactiveNeeds(draft), ["club"]);
+  const parsed = headless.parseShoutOutExecute("Traditional");
+  headless.applyBareInteractiveReply(draft, parsed, "Traditional");
+  assert.equal(parsed.templateId, "blackwhite");
+  assert.equal(parsed.clubQuery || "", "");
+  const stuck = headless.reclaimTemplateNamedClub({...draft, clubQuery: "Traditional"});
+  assert.equal(stuck.clubQuery, "");
+  assert.equal(stuck.templateId, "blackwhite");
+  assert.equal(headless.isTemplateOnlyName("Traditional"), true);
+  assert.equal(headless.isTemplateOnlyName("Heist"), false);
+  assert.equal(headless.isInteractiveFollowUp("hello", draft), false);
+  assert.equal(headless.isInteractiveFollowUp("Traditional", draft), true);
+  assert.equal(headless.looksLikeVenueName("WTF!!"), false);
+  assert.equal(headless.looksLikeVenueName("I can not stand you... so embarrasing"), false);
+  assert.equal(headless.looksLikeVenueName("KATA DC"), true);
+  const heist = {};
+  headless.applyBareInteractiveReply(draft, heist, "Heist");
+  assert.equal(heist.clubQuery, "heist-washington-dc");
+});
+
 test("ask only the next missing required field", () => {
   const missingClub = headless.mergeInteractiveDraft({}, {message: "Happy birthday Maya"});
   assert.deepEqual(headless.interactiveNeeds(missingClub), ["club"]);
@@ -471,6 +493,11 @@ test("startShoutOutCheckout and FloqR callable accept flat club + message", () =
   assert.match(session, /combineHeadlessFill\(parsed, fromThread\)/);
   assert.match(session, /applyBareInteractiveReply\(previousDraft, parsed, userPrompt, askedRow\)/);
   assert.match(session, /isInteractiveFollowUp\(userPrompt, previousShoutDraft, previousShoutRow\)/);
+  assert.match(session, /reclaimTemplateNamedClub/);
+  assert.match(session, /isGreetingPrompt\(userPrompt\)/);
+  const tryFn = session.slice(session.indexOf("async function tryHeadlessShoutOut"), session.indexOf("function vipSmartOutcome"));
+  assert.doesNotMatch(tryFn, /error\.message \|\| fallback\.reply/);
+  assert.match(tryFn, /That's a ShoutOut board, not a club/);
   assert.match(session, /loadTemplateCollectableRow\(previousShoutDraft\.templateId\)/);
   assert.match(session, /previousDraft\.templateId \|\| headless\.DEFAULT_TEMPLATE_ID/);
   assert.doesNotMatch(session, /previousDraft\?\.templateId \|\| parsed\.templateId/);

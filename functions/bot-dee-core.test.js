@@ -38,6 +38,9 @@ test("contextualSearch filters by classification role", () => {
 test("Hey / greetings are chitchat — not a dump of search hits", () => {
   assert.equal(bot.isChitchatPrompt("Hey"), true);
   assert.equal(bot.isChitchatPrompt("hey!"), true);
+  assert.equal(bot.isGreetingPrompt("Hello"), true);
+  assert.equal(bot.isGreetingPrompt("yes"), false);
+  assert.equal(bot.isAckPrompt("yes"), true);
   assert.equal(bot.isChitchatPrompt("Hello"), true);
   assert.equal(bot.isChitchatPrompt("hello!"), true);
   assert.equal(bot.isChitchatPrompt("Hi BOT DEE"), true);

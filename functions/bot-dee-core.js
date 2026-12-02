@@ -377,6 +377,19 @@ function isMoodPrompt(raw) {
 }
 
 /**
+ * Hi / hello / mood — not yes/ok (those stay ShoutOut follow-ups).
+ * Keep in sync with bot-dee-chat.js.
+ */
+function isGreetingPrompt(raw) {
+  const q = normalize(raw);
+  if (!q || q.length > 100) return false;
+  if (isMoodPrompt(q)) return true;
+  if (new RegExp(`^(?:hey|hi|hello|howdy|yo|sup|hiya|hola|bonjour|salut|ciao|hallo|hoi|ola|oi)${CHITCHAT_TAIL}$`).test(q)) return true;
+  if (new RegExp(`^(?:good morning|good afternoon|good evening|good night|what s up|whats up|what up)${CHITCHAT_TAIL}$`).test(q)) return true;
+  return false;
+}
+
+/**
  * Greetings / small talk — reply as a chatbot, never dump search hits.
  * Keep in sync with bot-dee-chat.js client mirror (Pages can greet before Functions deploy).
  */
@@ -384,10 +397,7 @@ function isChitchatPrompt(raw) {
   const q = normalize(raw);
   if (!q || q.length > 100) return false;
   if (isAckPrompt(q)) return true;
-  if (isMoodPrompt(q)) return true;
-  // hi / hello / hey (+ optional name)
-  if (new RegExp(`^(?:hey|hi|hello|howdy|yo|sup|hiya|hola)${CHITCHAT_TAIL}$`).test(q)) return true;
-  if (new RegExp(`^(?:good morning|good afternoon|good evening|good night|what s up|whats up|what up)${CHITCHAT_TAIL}$`).test(q)) return true;
+  if (isGreetingPrompt(q)) return true;
   return false;
 }
 
@@ -1262,6 +1272,7 @@ module.exports = {
   sanitizeUserPrompt,
   sanitizeHistory,
   isChitchatPrompt,
+  isGreetingPrompt,
   isMoodPrompt,
   isIdentityPrompt,
   isVersionPrompt,

@@ -228,7 +228,8 @@
       checks: [
         {label:"Place tab payload", file:"functions/bot-dee-tools.js", includes:["placeTabsFromClub", "placeTabsFromCards", "floqrPublicData.placeTabs"]},
         {label:"Place tab list UI", file:"botdee-smartview.js", includes:["botdee-sv-place-list", "placeTabsHtml(payload)"]},
-        {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-089-place-card-tabs", "s3.3.089"]}
+        {label:"Traditional is not a club", file:"functions/headless-shoutout-core.js", includes:["reclaimTemplateNamedClub", "isTemplateOnlyName"]},
+        {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-089-place-card-tabs", "s3-3-089-shoutout-traditional-not-club", "s3.3.089"]}
       ]
     },
     {
@@ -3984,6 +3985,15 @@
       howToTest:"1) After Pages + Functions deploy, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until botdee-smartview.js / floqr-i18n.js / bot-dee-chat.js ?v=s3.3.089. Sign in. 2) Send: clubs in Washington DC. Destination and club Place cards: Things to do lists nights or club names; Security shows age/dress when published; Commute shows address. Links open club-profile.html?location= with no ?v= on Display URLs. 3) Send: I like fashion week in Milan — tabs can stay empty (Nothing here yet) if no Milan clubs are onboarded. 4) Room SMARTview destination chips stay visible. Display URLs have no ?v=.",
       expected:"DC club cards show published nights/age/address in the three tabs. Milan-only destination can stay stub. No Google/Yelp links. Room chips unchanged.",
       troubleshoot:"Tabs still stub on Decades/KATA → executeBotSession / attachVenueSearch not deployed, or cached botdee-smartview.js. Google link → reject; only ./club-profile.html?location= is allowed. Tags back on Place card → cached pre-088 CSS."
+    },
+      {
+      id:"s3-3-089-shoutout-traditional-not-club",
+      area:"BOT DEE",
+      feature:"ShoutOut Traditional is a board, not a club",
+      changed:"s3.3.089 — Tapping Traditional (default ShoutOut board) must not look up a venue named Traditional. Hello / greetings leave a stuck throw. Failed club resolve re-asks for the venue instead of repeating Club not found for Traditional.",
+      howToTest:"1) After Functions deploy, hard-refresh botdee.html ?v=s3.3.089. Sign in. 2) Send: throw a shoutout. Tap Traditional. BOT DEE must ask for a venue — not Club not found for Traditional. 3) Send Hello — a greeting, not another club-not-found. 4) Name Decades or Aurelia to continue the throw. 5) yes / ok still continue extras. Display URLs have no ?v=.",
+      expected:"Traditional sets the board. Club lookup uses a real venue slug. Hello greets. Yes still confirms extras.",
+      troubleshoot:"Still Club not found for Traditional → executeBotSession / headless-shoutout-core not deployed. Hello still trapped → isGreetingPrompt skip missing. yes ignored → do not treat ack as a greeting."
     },
       {
       id:"s3-3-088-place-card-tabs",
