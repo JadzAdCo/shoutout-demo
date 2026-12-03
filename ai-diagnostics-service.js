@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.089";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.089";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.090";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.090";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -229,7 +229,7 @@
         {label:"Place tab payload", file:"functions/bot-dee-tools.js", includes:["placeTabsFromClub", "placeTabsFromCards", "floqrPublicData.placeTabs"]},
         {label:"Place tab list UI", file:"botdee-smartview.js", includes:["botdee-sv-place-list", "placeTabsHtml(payload)"]},
         {label:"Traditional is not a club", file:"functions/headless-shoutout-core.js", includes:["reclaimTemplateNamedClub", "isTemplateOnlyName"]},
-        {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-089-place-card-tabs", "s3-3-089-shoutout-traditional-not-club", "s3.3.089"]}
+        {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-090-botdee-grounding-settings", "s3-3-089-place-card-tabs", "s3-3-089-shoutout-traditional-not-club", "s3.3.090"]}
       ]
     },
     {
@@ -3977,6 +3977,15 @@
   ];
 
   const MANUAL_FEATURE_TESTS = [
+      {
+      id:"s3-3-090-botdee-grounding-settings",
+      area:"BOT DEE",
+      feature:"Grounding settings + questions skip ShoutOut",
+      changed:"s3.3.090 — A docked ShoutOut SMARTpreview must not treat a general question as a photo. Version SMARTview Technical Details lists every grounding control for Master Admin (FLOQR catalog only, Google Search tool off, provider slots mock-only).",
+      howToTest:"1) After Pages + Functions deploy, hard-refresh botdee.html until botdee-smartview.js / floqr-i18n.js / bot-dee-chat.js ?v=s3.3.090. Sign in as Master Admin. 2) Dock a Traditional / photo ShoutOut draft. Send: What are the two types of ages. BOT DEE must answer the question — not “That board needs a photo on compose.” 3) Send Version. Technical Details is open. Grounding settings lists Answer catalog = floqr_onboarded_only, Gemini Google Search tool = off, function calling AUTO, temperature 0.4, Catalog grounding role = patron, Places lookup = onboarded clubs only, and provider slots mock_only (Google Places, Gemini Search grounding, Yelp, Ticketmaster, Eventbrite) plus Legal gates blocked. No API keys. 4) A photo https URL still fills the compose slot. Display URLs have no ?v=.",
+      expected:"The ages question is answered in chat. Version Technical Details shows the grounding list. Photo URL still continues the draft.",
+      troubleshoot:"Still photo-compose copy → executeBotSession / headless-shoutout-core not deployed (catch-all follow-up). Grounding missing → cached botdee-smartview.js or Version payload without privileged.grounding (not Master Admin). Secret values on the card → reject; only names and 0|1 flags."
+    },
       {
       id:"s3-3-089-place-card-tabs",
       area:"BOT DEE",

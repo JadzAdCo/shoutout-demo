@@ -153,6 +153,14 @@ test("Traditional chip is a ShoutOut board, not a club", () => {
   assert.equal(headless.isInteractiveFollowUp("hello", draft), false);
   assert.equal(headless.isInteractiveFollowUp("version", draft), false);
   assert.equal(headless.isInteractiveFollowUp("Ver", draft), false);
+  assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", draft), false);
+  assert.equal(headless.looksLikeQuestion("What are the two types of ages"), true);
+  assert.equal(headless.looksLikeQuestion("ما هي أنواع الأعمار"), true);
+  assert.equal(headless.looksLikeQuestion("Ποια είναι τα είδη ηλικίας"), true);
+  assert.equal(headless.looksLikeQuestion("Какие бывают виды возраста"), true);
+  assert.equal(headless.looksLikeQuestion("Come celebrate Maya"), false);
+  assert.equal(headless.looksLikeQuestion("Was great seeing you"), false);
+  assert.equal(headless.looksLikeQuestion("Que viva Mexico"), false);
   assert.equal(headless.isInteractiveFollowUp("Traditional", draft), true);
   assert.equal(headless.looksLikeVenueName("WTF!!"), false);
   assert.equal(headless.looksLikeVenueName("I can not stand you... so embarrasing"), false);
@@ -160,6 +168,26 @@ test("Traditional chip is a ShoutOut board, not a club", () => {
   assert.equal(headless.isListTemplatesPrompt("Show me other shoutout templates"), true);
   assert.equal(headless.looksLikeVenueName("Show me other shoutout templates"), false);
   assert.equal(headless.isInteractiveFollowUp("Show me other shoutout templates", draft), true);
+  const composeDraft = headless.mergeInteractiveDraft({}, {
+    clubQuery: "vera-cocina-washington-dc",
+    message: "HAPPY",
+    templateId: "blackwhite",
+    mediaDecision: "compose"
+  });
+  assert.ok(headless.interactiveNeeds(composeDraft).includes("compose"));
+  assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", composeDraft), false);
+  assert.equal(headless.isInteractiveFollowUp("https://example.com/photo.jpg", composeDraft), true);
+  const missingCopy = headless.mergeInteractiveDraft({}, {
+    clubQuery: "vera-cocina-washington-dc"
+  });
+  assert.deepEqual(headless.interactiveNeeds(missingCopy), ["message"]);
+  assert.equal(headless.isInteractiveFollowUp("Come celebrate Maya", missingCopy), true);
+  assert.equal(headless.isInteractiveFollowUp("Was great seeing you", missingCopy), true);
+  assert.equal(headless.isInteractiveFollowUp("Que viva Mexico", missingCopy), true);
+  assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", missingCopy), false);
+  assert.equal(headless.textFillsNeed("Come celebrate Maya", "message"), true);
+  assert.equal(headless.textFillsNeed("What are the two types of ages", "message"), false);
+  assert.equal(headless.looksLikeVenueName("What are the two types of ages"), false);
   const heist = {};
   headless.applyBareInteractiveReply(draft, heist, "Heist");
   assert.equal(heist.clubQuery, "heist-washington-dc");
@@ -248,6 +276,8 @@ test("follow-up fills the asked collectableInput slot", () => {
   const kit = headless.parseShoutOutExecute("Morocco");
   headless.applyBareInteractiveReply(kitAsk, kit, "Morocco");
   assert.equal(kit.jerseyTeamId, "soccerMorocco");
+  assert.equal(headless.isInteractiveFollowUp("Morocco", kitAsk), true);
+  assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", kitAsk), false);
 });
 
 test("venue prompt Heist fills the club, not Locked Up", () => {
@@ -498,6 +528,7 @@ test("startShoutOutCheckout and FloqR callable accept flat club + message", () =
   assert.match(session, /combineHeadlessFill\(parsed, fromThread\)/);
   assert.match(session, /applyBareInteractiveReply\(previousDraft, parsed, userPrompt, askedRow\)/);
   assert.match(session, /isInteractiveFollowUp\(userPrompt, previousShoutDraft, previousShoutRow\)/);
+  assert.match(session, /looksLikeQuestion\(userPrompt\)/);
   assert.match(session, /reclaimTemplateNamedClub/);
   assert.match(session, /isGreetingPrompt\(userPrompt\)/);
   assert.match(session, /isVersionPrompt\(userPrompt\)/);

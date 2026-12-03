@@ -120,6 +120,74 @@ function probeVersionService(opts) {
   };
 }
 
+function buildGroundingSettings(opts) {
+  const options = opts && typeof opts === "object" ? opts : {};
+  const slots = require("./botdee-provider-slots");
+  const guard = require("./botdee-privilege-guard");
+  const matrix = slots.slotMatrix(options.slotOverrides, options.env, options.now);
+  const role = options.role || "patron";
+  return {
+    catalog: "floqr_onboarded_only",
+    googleSearchTool: "off",
+    functionCalling: "AUTO",
+    temperature: 0.4,
+    geminiGroundingRole: guard.geminiGroundingRole(role),
+    pendingShoutOut: "questions_skip_follow_up",
+    rows: [
+      {
+        id: "catalog",
+        label: "Answer catalog",
+        state: "floqr_onboarded_only",
+        note: "Places, clubs, and events come from onboarded FLOQR records. Not Google, Yelp, or Maps."
+      },
+      {
+        id: "google_search_tool",
+        label: "Gemini Google Search tool",
+        state: "off",
+        note: "executeBotSession does not attach googleSearch or groundingConfig."
+      },
+      {
+        id: "function_calling",
+        label: "Function calling",
+        state: "AUTO",
+        note: "FLOQR tools only. allowedFunctionNames is unset."
+      },
+      {
+        id: "temperature",
+        label: "Gemini temperature",
+        state: "0.4",
+        note: ""
+      },
+      {
+        id: "gemini_grounding_role",
+        label: "Catalog grounding role",
+        state: guard.geminiGroundingRole(role),
+        note: "Master Admin catalog search is grounded as patron so Master Admin-only rows never reach Gemini."
+      },
+      {
+        id: "pending_shoutout",
+        label: "Pending ShoutOut draft",
+        state: "questions_skip_follow_up",
+        note: "Questions and system cards do not fill photo or compose slots."
+      },
+      {
+        id: "places_lookup",
+        label: "Places / clubs lookup",
+        state: "lookupPublicProfiles_kind_club",
+        note: "Onboarded FLOQR venues only. Never Google, Yelp, or Maps."
+      }
+    ],
+    providers: matrix.map(row => slots.publicSlot(row)),
+    legalGates: (manifest.PROVIDER_GATES || []).map(row => ({
+      id: row.id,
+      label: row.label,
+      intended: row.intended,
+      status: row.status,
+      mode: row.mode
+    }))
+  };
+}
+
 function buildVersionSmartView(opts) {
   const options = opts && typeof opts === "object" ? opts : {};
   const nowMs = Number.isFinite(Number(options.now)) ? Number(options.now) : Date.now();
@@ -177,7 +245,13 @@ function buildVersionSmartView(opts) {
           deployed: !!(value && value.deployed)
         }])
       ),
-      limitations: Array.isArray(man.limitations) ? man.limitations.slice(0, 8) : []
+      limitations: Array.isArray(man.limitations) ? man.limitations.slice(0, 8) : [],
+      grounding: buildGroundingSettings({
+        role: options.role,
+        now: nowMs,
+        slotOverrides: options.slotOverrides,
+        env: options.env
+      })
     };
   }
   return payload;
@@ -193,5 +267,6 @@ module.exports = {
   changelogFromReadme,
   changelogItems,
   probeVersionService,
+  buildGroundingSettings,
   buildVersionSmartView
 };

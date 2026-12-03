@@ -98,6 +98,18 @@ test("Master Admin privileged block is server-gated; patrons cannot mint it clie
   assert.equal(master.privileged.deployedClaim, false);
   assert.ok(Array.isArray(master.privileged.phases));
   assert.ok(master.privileged.capabilities.executeBotSession);
+  const grounding = master.privileged.grounding;
+  assert.ok(grounding);
+  assert.equal(grounding.catalog, "floqr_onboarded_only");
+  assert.equal(grounding.googleSearchTool, "off");
+  assert.equal(grounding.functionCalling, "AUTO");
+  assert.equal(grounding.temperature, 0.4);
+  assert.equal(grounding.geminiGroundingRole, "patron");
+  assert.equal(grounding.pendingShoutOut, "questions_skip_follow_up");
+  assert.ok(grounding.providers.some(row => row.id === "gemini_grounding" && row.mode === "mock_only"));
+  assert.ok(grounding.legalGates.some(row => row.id === "google_places" && row.status === "blocked"));
+  assert.ok(grounding.rows.some(row => row.id === "google_search_tool" && row.state === "off"));
+  assert.ok(grounding.rows.some(row => row.id === "places_lookup" && /onboarded/i.test(row.note)));
   const patron = vs.buildVersionSmartView({role: "patron", privileged: {hack: true}});
   assert.equal(patron.privileged, undefined);
 });
@@ -146,6 +158,8 @@ test("client renderer + CSS inherit Site Chrome; live probe labels; People contr
   const chat = read("bot-dee-chat.js");
   assert.match(js, /function renderVersionCard\(/);
   assert.match(js, /function bindVersionCard\(/);
+  assert.match(js, /botdee-sv-version-grounding/);
+  assert.match(js, /botdee\.vs\.groundingHeading/);
   assert.match(js, /botDeeVersion/);
   assert.match(js, /localVersionPayload/);
   assert.match(js, /statusOperational/);
@@ -198,6 +212,24 @@ test("client mount paints Version SMARTview tabs without inventing health", () =
   assert.match(html, /data-status="operational"/);
   assert.match(html, /botdee\.vs\.statusOperational|Operational/);
   assert.match(html, /gemini-3\.6-flash/);
+  assert.doesNotMatch(html, /botdee-sv-version-grounding/);
+  const masterHtml = api.renderCard({
+    kind: "botDeeVersion",
+    botDee: {packageLabel: "s3.3.034"},
+    floqr: {backendPackage: "s3.3.034", frontendPackage: "s3.3.034"},
+    model: {configuredId: "gemini-3.6-flash", usedThisTurn: false, sessionPath: "local-version"},
+    service: {status: "operational", lastCheckAtIso: "2026-11-17T19:00:00.000Z"},
+    changelog: [],
+    privileged: {
+      deployedClaim: false,
+      grounding: vs.buildGroundingSettings({role: "master"})
+    }
+  });
+  assert.match(masterHtml, /botdee-sv-version-grounding/);
+  assert.match(masterHtml, /gemini_grounding|Gemini Search grounding/);
+  assert.match(masterHtml, /floqr_onboarded_only/);
+  assert.match(masterHtml, /botdee\.vs\.groundingSlots|Provider slots/);
+  assert.match(masterHtml, /botdee\.vs\.groundingGates|Legal gates/);
   assert.doesNotMatch(html, /Not checked|notChecked|Not used this turn|notUsedThisTurn/);
   const localHtml = api.renderCard(api.localVersionPayload());
   assert.match(localHtml, /s3\.3\.034/);

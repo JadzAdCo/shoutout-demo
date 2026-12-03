@@ -1433,6 +1433,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       || bot.isPrivilegeAskPrompt(userPrompt)
       || bot.isFeaturesSmartViewPrompt(userPrompt)
       || bot.isMoodPrompt(userPrompt);
+    const generalQuestion = headlessShout.looksLikeQuestion(userPrompt);
     const shoutFollowUp = !!(previousShoutDraft
       && !chatLike
       && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
@@ -1461,7 +1462,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow && (
       bot.isVipExecutePrompt(userPrompt)
       || vipFollowUp
-      || (sessionWorkflow.intents || []).includes("reserve")
+      || (!generalQuestion && (sessionWorkflow.intents || []).includes("reserve"))
     );
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;

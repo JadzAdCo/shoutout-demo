@@ -395,7 +395,28 @@ function extractColonMessage(raw) {
 }
 
 function looksLikeQuestion(raw) {
-  return /\?/.test(String(raw || "")) || /^(?:what|who|where|when|why|how|can you|could you)\b/i.test(String(raw || "").trim());
+  const source = String(raw || "").trim();
+  if (!source || source.length > 240) return false;
+  if (/[?؟？]/.test(source)) return true;
+  // English interrogative clause. Require a following word so merch lines like "How"
+  // stay copy. Do not use bare come/was/que — those are sign copy in English.
+  if (/^(?:what|who|where|when|why|how|which|whose|whom)(?:'s)?\s+\S+/i.test(source)) return true;
+  if (/^(?:can you|could you|would you|do you|does|did|is there|are there|tell me)\b/i.test(source)) return true;
+  if (/^(?:warum|wann|wo(?:her|hin)?|welche[rsn]?|was (?:ist|sind|machst|willst|hast)|wie (?:geht|ist|sind|heißt|heisst))\b/i.test(source)) {
+    return true;
+  }
+  if (/^(?:pourquoi|quand|o[uù]|quel(?:le|s|les)?|est-ce|comment (?:ça|ca|vas|allez))\b/i.test(source)) return true;
+  if (/^(?:quién|qui[eé]n|por qu[eé]|cu[aá]ndo|d[oó]nde|c[oó]mo\s|cu[aá]l(?:es)?|qu[eé] (?:es|son|pasa|tal|hora))\b/i.test(source)) {
+    return true;
+  }
+  if (/^(?:cosa|chi|perch[eé]|quando|dove|quale|come (?:stai|va|mai|si |posso))\b/i.test(source)) return true;
+  if (/^(?:o que|quem|por que|quando|onde|qual|como (?:est[aá]|vai|posso))\b/i.test(source)) return true;
+  if (/^(?:waarom|wanneer|waar|welke|wat (?:is|zijn)|hoe (?:is|gaat|kan))\b/i.test(source)) return true;
+  if (/^(?:kto|dlaczego|kiedy|gdzie|jak |kt[oó]r[yae]|co (?:to|jest|się))\b/i.test(source)) return true;
+  if (/^(?:что|кто|почему|зачем|когда|где|как|как(?:ой|ая|ие|ое))(?:\s|$)/i.test(source)) return true;
+  if (/^(?:τι|ποιος|ποια|γιατ[ιί]|π[όο]τε|πο[υύ]|π[ώω]ς|ποιο)(?:\s|$)/i.test(source)) return true;
+  if (/^(?:ماذا|ما هي|ما هما|ما هو|من|لماذا|متى|أين|كيف|أي|ايش)(?:\s|$)/.test(source)) return true;
+  return false;
 }
 
 function extractCelebrationMessage(raw) {
@@ -611,6 +632,7 @@ function looksLikeVenueName(raw) {
   if (isListTemplatesPrompt(source)) return false;
   if (extractAliasClub(source) || extractAtClub(source)) return true;
   if (isChatLikeUtterance(source)) return false;
+  if (looksLikeQuestion(source)) return false;
   if (/[!?]{2,}/.test(source)) return false;
   const words = source.split(/\s+/).filter(Boolean);
   if (!words.length || words.length > 8) return false;
@@ -1038,6 +1060,48 @@ function isSystemCardPrompt(raw) {
   }
 }
 
+function isHttpsPhotoUrl(raw) {
+  return /^https:\/\/\S+$/i.test(String(raw || "").trim());
+}
+
+function textFillsNeed(raw, need) {
+  const source = String(raw || "").trim();
+  if (!source) return false;
+  switch (String(need || "")) {
+    case "compose":
+    case "media":
+    case "facePhoto":
+    case "teamPhotos":
+      return isHttpsPhotoUrl(source);
+    case "club":
+      return !!(extractAliasClub(source) || looksLikeVenueName(source));
+    case "message":
+      return !!(extractCelebrationMessage(source)
+        || extractQuotedMessage(source)
+        || (source.length <= 400 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source)));
+    case "handle":
+      return !!(parseHandleHint(source));
+    case "jerseyTeamId":
+      return !!(extractJerseyTeam(source)
+        || (!extractStandaloneTemplate(source)
+          && source.length <= 40
+          && !looksLikeQuestion(source)
+          && !isHttpsPhotoUrl(source)));
+    case "jerseyName":
+      return !!(extractJerseyName(source)
+        || (/^[A-Za-z][A-Za-z'-]{0,15}$/.test(source) && !looksLikeQuestion(source)));
+    case "jerseyNumber":
+      return !!(extractJerseyNumber(source) || /^[A-Za-z0-9*]{1,2}$/.test(source));
+    case "playerName":
+      return !!(extractPlayerName(source)
+        || (/^[A-Za-z][A-Za-z0-9 .'-]{0,39}$/.test(source) && !looksLikeQuestion(source)));
+    case "company":
+      return source.length <= 18 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source);
+    default:
+      return source.length <= 80 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source);
+  }
+}
+
 function isInteractiveFollowUp(raw, draft, templateRow) {
   const row = clipInteractiveDraft(draft);
   if (!row.active && !row.clubQuery && !row.message && !row.jerseyName && !row.playerName) return false;
@@ -1045,9 +1109,6 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   if (isChatLikeUtterance(raw)) return false;
   if (isSystemCardPrompt(raw)) return false;
   if (isListTemplatesPrompt(raw)) return true;
-  if (/\b(?:how|help|what is|instructions?|explain)\b/i.test(String(raw || "")) && !extractCelebrationMessage(raw)) {
-    return false;
-  }
   const extras = parseShoutOutExtras(raw);
   if (extras.cancel || extras.confirmSubmit || extras.skipExtras) return true;
   if (extras.templateId || extras.handleDecision || extras.mediaDecision || extras.screenFormatId) return true;
@@ -1055,7 +1116,7 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   if (extractAliasClub(raw) || extractJerseyTeam(raw) || extractJerseyName(raw) || extractJerseyNumber(raw)) return true;
   if (extractCelebrationMessage(raw) || extractQuotedMessage(raw) || extractPlayerName(raw)) return true;
   const needs = interactiveNeeds(row, templateRow);
-  if (needs[0] && String(raw || "").trim()) return true;
+  if (needs[0] && textFillsNeed(raw, needs[0])) return true;
   return false;
 }
 
@@ -1332,7 +1393,9 @@ module.exports = {
   isTemplateOnlyName,
   isChatLikeUtterance,
   isListTemplatesPrompt,
+  looksLikeQuestion,
   looksLikeVenueName,
+  textFillsNeed,
   reclaimTemplateNamedClub,
   composeShoutOutPayload,
   pickScreenFormat,

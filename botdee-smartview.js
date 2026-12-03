@@ -633,12 +633,24 @@
     const phases = Array.isArray(priv.phases) ? priv.phases : [];
     const caps = priv.capabilities && typeof priv.capabilities === "object" ? priv.capabilities : {};
     const capKeys = Object.keys(caps).slice(0, 8);
+    const grounding = priv.grounding && typeof priv.grounding === "object" ? priv.grounding : null;
+    const groundRows = Array.isArray(grounding?.rows) ? grounding.rows : [];
+    const providers = Array.isArray(grounding?.providers) ? grounding.providers : [];
+    const gates = Array.isArray(grounding?.legalGates) ? grounding.legalGates : [];
+    const groundingHtml = grounding ? `<div class="botdee-sv-version-grounding">
+      <h4>${esc(t("botdee.vs.groundingHeading", "Grounding settings"))}</h4>
+      <p>${esc(t("botdee.vs.groundingNote", "These controls decide what BOT DEE may use to answer. Live Google Search is off."))}</p>
+      ${groundRows.length ? `<ul>${groundRows.map(row => `<li><strong>${esc(row.label || row.id || "")}</strong>: ${esc(row.state || "")}${row.note ? ` — ${esc(row.note)}` : ""}</li>`).join("")}</ul>` : ""}
+      ${providers.length ? `<h5>${esc(t("botdee.vs.groundingSlots", "Provider slots"))}</h5><ul>${providers.map(row => `<li>${esc(row.label || row.id || "")}: ${esc(row.mode || "mock_only")} · enabled=${row.enabled === 1 ? "1" : "0"} · secret=${row.secretPresent === 1 ? "1" : "0"} · evidence=${esc(row.legalEvidenceRef || "none")} · http=${row.httpAllowed ? "1" : "0"}</li>`).join("")}</ul>` : ""}
+      ${gates.length ? `<h5>${esc(t("botdee.vs.groundingGates", "Legal gates"))}</h5><ul>${gates.map(row => `<li>${esc(row.label || row.id || "")}: ${esc(row.status || "")} / ${esc(row.mode || "")}</li>`).join("")}</ul>` : ""}
+    </div>` : "";
     return `<div class="botdee-sv-version-priv">
       <h4>${esc(t("botdee.vs.privilegedHeading", "Privileged diagnostics"))}</h4>
       <p>${esc(t("botdee.vs.privilegedNote", "Master Admin only. These flags do not prove a production deploy."))}</p>
       <p>${esc(t("botdee.vs.deployedClaim", "Deployed claim"))}: ${esc(priv.deployedClaim === true ? "true" : "false")}</p>
       ${phases.length ? `<ul>${phases.map(row => `<li>${esc(row.name || "")}: ${row.deployed ? "deployed" : "not-deployed"}</li>`).join("")}</ul>` : ""}
       ${capKeys.length ? `<ul>${capKeys.map(key => `<li>${esc(key)}: ${esc(caps[key].state || "")}</li>`).join("")}</ul>` : ""}
+      ${groundingHtml}
     </div>`;
   }
 
@@ -665,6 +677,7 @@
     const changelog = Array.isArray(view.changelog) ? view.changelog : [];
     const when = formatWhen(view.generatedAtIso);
     const status = statusCopy(view);
+    const openTech = !!(view.privileged && view.privileged.grounding);
     return `<article class="botdee-sv-version" data-kind="botDeeVersion" data-tab="overview">
       <h2 class="botdee-sv-version-title"><span class="botdee-sv-version-spark" aria-hidden="true">✦</span>${esc(t("botdee.vs.title", "BOT DEE — Version SMARTview"))}</h2>
       <div class="botdee-sv-version-id"><div class="botdee-sv-version-robot" aria-hidden="true">🤖</div><div class="botdee-sv-version-id-copy"><strong>${esc(t("botdee.vs.identityName", "BOT DEE"))} ✓</strong><p class="botdee-sv-version-sub">${esc(t("botdee.vs.identitySub", "System & Version Information"))}</p></div><span class="botdee-sv-version-pill" data-status="${esc(statusKey(view))}">${esc(status)}</span></div>
@@ -682,8 +695,8 @@
       <div class="botdee-sv-version-panel" data-vs-panel="overview" role="tabpanel">
         <h3>${esc(t("botdee.vs.aboutHeading", "About BOT DEE"))}</h3>
         <p>${esc(t("botdee.vs.aboutBody", "BOT DEE is FLOQR's in-app assistant for discovery, reservations, and other authorized actions across people, venues, events, and services."))}</p>
-        <button type="button" class="botdee-sv-version-expand" data-vs-expand aria-expanded="false">${esc(t("botdee.vs.technical", "Technical Details"))} ▾</button>
-        <div class="botdee-sv-version-tech" data-vs-tech hidden>
+        <button type="button" class="botdee-sv-version-expand" data-vs-expand aria-expanded="${openTech ? "true" : "false"}">${esc(t("botdee.vs.technical", "Technical Details"))} ▾</button>
+        <div class="botdee-sv-version-tech" data-vs-tech ${openTech ? "" : "hidden"}>
           <p>          ${esc(t("botdee.vs.techEnv", "Deployment environment"))}: ${esc(view.environment || t("botdee.vs.unavailable", "Unavailable"))}<br/>
           ${esc(t("botdee.vs.techBuild", "Build identifier"))}: ${esc(botLabel)}<br/>
           ${esc(t("botdee.vs.frontendLabel", "FLOQR frontend"))}: ${esc(frontend || unavailable)}<br/>
