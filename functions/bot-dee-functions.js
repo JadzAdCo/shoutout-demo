@@ -1446,7 +1446,6 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     const previousVipDraft = stored.headlessVipDraft || null;
     const vipFollowUp = !!(previousVipDraft
       && !chatLike
-      && !generalQuestion
       && require("./headless-vip-core").isInteractiveFollowUp(userPrompt, previousVipDraft));
     const roomClassified = roomAttached.classified || {};
     const roomTakesPriority = !!(roomAttached.handled && (
@@ -1460,10 +1459,10 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("reserve")
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
-    const vipExecute = !placeQuoted && !chatLike && !generalQuestion && !roomTakesPriority && !talkNow && !askIntentNow && (
+    const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow && (
       bot.isVipExecutePrompt(userPrompt)
       || vipFollowUp
-      || (sessionWorkflow.intents || []).includes("reserve")
+      || (!generalQuestion && (sessionWorkflow.intents || []).includes("reserve"))
     );
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;

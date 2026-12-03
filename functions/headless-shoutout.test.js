@@ -158,6 +158,9 @@ test("Traditional chip is a ShoutOut board, not a club", () => {
   assert.equal(headless.looksLikeQuestion("ما هي أنواع الأعمار"), true);
   assert.equal(headless.looksLikeQuestion("Ποια είναι τα είδη ηλικίας"), true);
   assert.equal(headless.looksLikeQuestion("Какие бывают виды возраста"), true);
+  assert.equal(headless.looksLikeQuestion("Come celebrate Maya"), false);
+  assert.equal(headless.looksLikeQuestion("Was great seeing you"), false);
+  assert.equal(headless.looksLikeQuestion("Que viva Mexico"), false);
   assert.equal(headless.isInteractiveFollowUp("Traditional", draft), true);
   assert.equal(headless.looksLikeVenueName("WTF!!"), false);
   assert.equal(headless.looksLikeVenueName("I can not stand you... so embarrasing"), false);
@@ -174,6 +177,16 @@ test("Traditional chip is a ShoutOut board, not a club", () => {
   assert.ok(headless.interactiveNeeds(composeDraft).includes("compose"));
   assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", composeDraft), false);
   assert.equal(headless.isInteractiveFollowUp("https://example.com/photo.jpg", composeDraft), true);
+  const missingCopy = headless.mergeInteractiveDraft({}, {
+    clubQuery: "vera-cocina-washington-dc"
+  });
+  assert.deepEqual(headless.interactiveNeeds(missingCopy), ["message"]);
+  assert.equal(headless.isInteractiveFollowUp("Come celebrate Maya", missingCopy), true);
+  assert.equal(headless.isInteractiveFollowUp("Was great seeing you", missingCopy), true);
+  assert.equal(headless.isInteractiveFollowUp("Que viva Mexico", missingCopy), true);
+  assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", missingCopy), false);
+  assert.equal(headless.textFillsNeed("Come celebrate Maya", "message"), true);
+  assert.equal(headless.textFillsNeed("What are the two types of ages", "message"), false);
   assert.equal(headless.looksLikeVenueName("What are the two types of ages"), false);
   const heist = {};
   headless.applyBareInteractiveReply(draft, heist, "Heist");
@@ -263,6 +276,8 @@ test("follow-up fills the asked collectableInput slot", () => {
   const kit = headless.parseShoutOutExecute("Morocco");
   headless.applyBareInteractiveReply(kitAsk, kit, "Morocco");
   assert.equal(kit.jerseyTeamId, "soccerMorocco");
+  assert.equal(headless.isInteractiveFollowUp("Morocco", kitAsk), true);
+  assert.equal(headless.isInteractiveFollowUp("What are the two types of ages", kitAsk), false);
 });
 
 test("venue prompt Heist fills the club, not Locked Up", () => {

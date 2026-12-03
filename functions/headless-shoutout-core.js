@@ -398,16 +398,21 @@ function looksLikeQuestion(raw) {
   const source = String(raw || "").trim();
   if (!source || source.length > 240) return false;
   if (/[?؟？]/.test(source)) return true;
-  if (/^(?:what|who|where|when|why|how|which|whose|whom|can you|could you|would you|do you|does|did|is there|are there|tell me)\b/i.test(source)) {
+  // English interrogative clause. Require a following word so merch lines like "How"
+  // stay copy. Do not use bare come/was/que — those are sign copy in English.
+  if (/^(?:what|who|where|when|why|how|which|whose|whom)(?:'s)?\s+\S+/i.test(source)) return true;
+  if (/^(?:can you|could you|would you|do you|does|did|is there|are there|tell me)\b/i.test(source)) return true;
+  if (/^(?:warum|wann|wo(?:her|hin)?|welche[rsn]?|was (?:ist|sind|machst|willst|hast)|wie (?:geht|ist|sind|heißt|heisst))\b/i.test(source)) {
     return true;
   }
-  if (/^(?:was|wer|warum|wann|wo(?:her|hin)?|wie|welche[rsn]?)\b/i.test(source)) return true;
-  if (/^(?:quoi|qui|pourquoi|quand|o[uù]|comment|quel(?:le|s|les)?|est-ce)\b/i.test(source)) return true;
-  if (/^(?:qu[eé]|qui[eé]n|por qu[eé]|cu[aá]ndo|d[oó]nde|c[oó]mo|cu[aá]l(?:es)?)\b/i.test(source)) return true;
-  if (/^(?:cosa|chi|perch[eé]|quando|dove|come|quale)\b/i.test(source)) return true;
-  if (/^(?:o que|quem|por que|quando|onde|como|qual)\b/i.test(source)) return true;
-  if (/^(?:wat|wie|waarom|wanneer|waar|hoe|welke)\b/i.test(source)) return true;
-  if (/^(?:co|kto|dlaczego|kiedy|gdzie|jak|kt[oó]r[yae])\b/i.test(source)) return true;
+  if (/^(?:pourquoi|quand|o[uù]|quel(?:le|s|les)?|est-ce|comment (?:ça|ca|vas|allez))\b/i.test(source)) return true;
+  if (/^(?:quién|qui[eé]n|por qu[eé]|cu[aá]ndo|d[oó]nde|c[oó]mo\s|cu[aá]l(?:es)?|qu[eé] (?:es|son|pasa|tal|hora))\b/i.test(source)) {
+    return true;
+  }
+  if (/^(?:cosa|chi|perch[eé]|quando|dove|quale|come (?:stai|va|mai|si |posso))\b/i.test(source)) return true;
+  if (/^(?:o que|quem|por que|quando|onde|qual|como (?:est[aá]|vai|posso))\b/i.test(source)) return true;
+  if (/^(?:waarom|wanneer|waar|welke|wat (?:is|zijn)|hoe (?:is|gaat|kan))\b/i.test(source)) return true;
+  if (/^(?:kto|dlaczego|kiedy|gdzie|jak |kt[oó]r[yae]|co (?:to|jest|się))\b/i.test(source)) return true;
   if (/^(?:что|кто|почему|зачем|когда|где|как|как(?:ой|ая|ие|ое))(?:\s|$)/i.test(source)) return true;
   if (/^(?:τι|ποιος|ποια|γιατ[ιί]|π[όο]τε|πο[υύ]|π[ώω]ς|ποιο)(?:\s|$)/i.test(source)) return true;
   if (/^(?:ماذا|ما هي|ما هما|ما هو|من|لماذا|متى|أين|كيف|أي|ايش)(?:\s|$)/.test(source)) return true;
@@ -1071,11 +1076,17 @@ function textFillsNeed(raw, need) {
     case "club":
       return !!(extractAliasClub(source) || looksLikeVenueName(source));
     case "message":
-      return !!(extractCelebrationMessage(source) || extractQuotedMessage(source));
+      return !!(extractCelebrationMessage(source)
+        || extractQuotedMessage(source)
+        || (source.length <= 400 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source)));
     case "handle":
       return !!(parseHandleHint(source));
     case "jerseyTeamId":
-      return !!extractJerseyTeam(source);
+      return !!(extractJerseyTeam(source)
+        || (!extractStandaloneTemplate(source)
+          && source.length <= 40
+          && !looksLikeQuestion(source)
+          && !isHttpsPhotoUrl(source)));
     case "jerseyName":
       return !!(extractJerseyName(source)
         || (/^[A-Za-z][A-Za-z'-]{0,15}$/.test(source) && !looksLikeQuestion(source)));
@@ -1087,7 +1098,7 @@ function textFillsNeed(raw, need) {
     case "company":
       return source.length <= 18 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source);
     default:
-      return false;
+      return source.length <= 80 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source);
   }
 }
 
@@ -1098,9 +1109,6 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   if (isChatLikeUtterance(raw)) return false;
   if (isSystemCardPrompt(raw)) return false;
   if (isListTemplatesPrompt(raw)) return true;
-  if (looksLikeQuestion(raw) && !extractCelebrationMessage(raw) && !isHttpsPhotoUrl(raw)) {
-    return false;
-  }
   const extras = parseShoutOutExtras(raw);
   if (extras.cancel || extras.confirmSubmit || extras.skipExtras) return true;
   if (extras.templateId || extras.handleDecision || extras.mediaDecision || extras.screenFormatId) return true;
