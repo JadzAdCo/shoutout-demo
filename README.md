@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.089 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.090 (stable)
 
+- s3.3.090: Questions skip a pending ShoutOut; Version Technical Details lists grounding settings
 - s3.3.089: Place SMARTview tabs fill nights, age/dress, and address from onboarded clubs
 - s3.3.088: Place SMARTview hides patron tags; Things to do / Security / Commute stubs
 - s3.3.087: Place SMARTview card then natural ask; pasted Place copy is not a ShoutOut

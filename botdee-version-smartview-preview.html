@@ -19,9 +19,9 @@
       document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
     }catch(_){}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=s3.3.089"/>
-  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.3.089"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.3.089"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.3.090"/>
+  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.3.090"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.3.090"/>
   <style>
     body { margin: 0; max-width: 430px; margin-inline: auto; padding: 12px 14px 88px; }
     .preview-note { font-size: 12px; opacity: 0.75; margin: 0 0 10px; }
@@ -66,7 +66,7 @@
   </style>
 </head>
 <body class="botdee-page" data-floqr-public>
-  <p class="preview-note">Local QA only — not a Search tile. Live stamps, Not checked (never Operational). Switch Site Chrome to confirm tokens.</p>
+  <p class="preview-note">Local QA only — not a Search tile. Master Admin Technical Details is open with Grounding settings. Switch Site Chrome to confirm tokens.</p>
   <div class="chrome-row" id="chromeRow"></div>
   <div class="botdee-bubble botdee-bubble-user preview-user">
     <div class="botdee-bubble-text">Version</div>
@@ -79,11 +79,11 @@
     <input id="message" aria-label="Message BOT DEE" placeholder="Message BOT DEE..."/>
     <button class="preview-send" type="submit" aria-label="Send">➤</button>
   </form>
-  <script src="./floqr-i18n.js?v=s3.3.089"></script>
-  <script src="./floqr-nav.js?v=s3.3.089"></script>
-<script src="./floqr-save-busy.js?v=s3.3.089"></script>
-  <script src="./floqr-chrome-scheme.js?v=s3.3.089"></script>
-  <script src="./botdee-smartview.js?v=s3.3.089"></script>
+  <script src="./floqr-i18n.js?v=s3.3.090"></script>
+  <script src="./floqr-nav.js?v=s3.3.090"></script>
+<script src="./floqr-save-busy.js?v=s3.3.090"></script>
+  <script src="./floqr-chrome-scheme.js?v=s3.3.090"></script>
+  <script src="./botdee-smartview.js?v=s3.3.090"></script>
   <script>
     if (new URLSearchParams(location.search).has("shot")) {
       document.documentElement.setAttribute("data-shot", "1");
@@ -100,20 +100,62 @@
       });
       row.appendChild(b);
     });
+    const stamp = (window.FLOQRNav && FLOQRNav.appVersion) || "s3.3.090";
     const payload = {
       schemaVersion: "floqr.botDeeVersionSmartView/1",
       kind: "botDeeVersion",
       generatedAtIso: new Date().toISOString(),
-      botDee: {packageLabel: (window.FLOQRNav && FLOQRNav.appVersion) || "s3.3.032", packageVersion: "3.3.032"},
-      floqr: {backendPackage: "s3.3.032", frontendPackage: (window.FLOQRNav && FLOQRNav.appVersion) || "s3.3.032"},
-      model: {configuredId: "gemini-3.6-flash", sessionPath: "local-version", sessionModel: null, usedThisTurn: false},
-      service: {status: "not_checked", lastCheckAtIso: null},
+      botDee: {packageLabel: stamp, packageVersion: "3.3.090"},
+      floqr: {backendPackage: stamp, frontendPackage: stamp},
+      model: {configuredId: "gemini-3.6-flash", sessionPath: "local-version", sessionModel: "gemini-3.6-flash", usedThisTurn: false},
+      service: {status: "operational", lastCheckAtIso: new Date().toISOString()},
       changelog: [
-        {id: "s3.3.055", text: "s3.3.055: Headless VIP reserV: book/hold a table phrasing, night rail, 2D map, cancel unmounts dock"},
-        {id: "s3.3.054", text: "s3.3.054: BOT DEE people search is identity-only (not bios) and compact picker cards"},
-        {id: "s3.3.051", text: "s3.3.051: BOT DEE natural Cancun trip talk opens Room SMARTview (same card as Open Room SMARTview Cancun Trip)"}
+        {id: "s3.3.090", text: "s3.3.090: Questions skip a pending ShoutOut; Version Technical Details lists grounding settings"}
       ],
-      environment: "pr_not_production"
+      environment: "pr_not_production",
+      privileged: {
+        deployedClaim: false,
+        grounding: {
+          catalog: "floqr_onboarded_only",
+          googleSearchTool: "off",
+          functionCalling: "AUTO",
+          temperature: 0.4,
+          geminiGroundingRole: "patron",
+          pendingShoutOut: "questions_skip_follow_up",
+          rows: [
+            {id: "catalog", label: "Answer catalog", state: "floqr_onboarded_only", note: "Places, clubs, and events come from onboarded FLOQR records. Not Google, Yelp, or Maps."},
+            {id: "google_search_tool", label: "Gemini Google Search tool", state: "off", note: "executeBotSession does not attach googleSearch or groundingConfig."},
+            {id: "function_calling", label: "Function calling", state: "AUTO", note: "FLOQR tools only. allowedFunctionNames is unset."},
+            {id: "temperature", label: "Gemini temperature", state: "0.4", note: ""},
+            {id: "gemini_grounding_role", label: "Catalog grounding role", state: "patron", note: "Master Admin catalog search is grounded as patron so Master Admin-only rows never reach Gemini."},
+            {id: "pending_shoutout", label: "Pending ShoutOut draft", state: "questions_skip_follow_up", note: "Questions and system cards do not fill photo or compose slots."},
+            {id: "places_lookup", label: "Places / clubs lookup", state: "lookupPublicProfiles_kind_club", note: "Onboarded FLOQR venues only. Never Google, Yelp, or Maps."}
+          ],
+          providers: [
+            {id: "google_places", label: "Google Places/Maps", mode: "mock_only", enabled: 0, secretPresent: 0, legalEvidenceRef: "", httpAllowed: false},
+            {id: "gemini_grounding", label: "Gemini Search grounding", mode: "mock_only", enabled: 0, secretPresent: 0, legalEvidenceRef: "", httpAllowed: false},
+            {id: "yelp", label: "Yelp Places", mode: "mock_only", enabled: 0, secretPresent: 0, legalEvidenceRef: "", httpAllowed: false},
+            {id: "ticketmaster_discovery", label: "Ticketmaster Discovery", mode: "mock_only", enabled: 0, secretPresent: 0, legalEvidenceRef: "", httpAllowed: false},
+            {id: "ticketmaster_partner", label: "Ticketmaster Partner", mode: "mock_only", enabled: 0, secretPresent: 0, legalEvidenceRef: "", httpAllowed: false},
+            {id: "eventbrite", label: "Eventbrite", mode: "mock_only", enabled: 0, secretPresent: 0, legalEvidenceRef: "", httpAllowed: false}
+          ],
+          legalGates: [
+            {id: "google_places", label: "Google Places/Maps", status: "blocked", mode: "mock_only"},
+            {id: "gemini_grounding", label: "Gemini grounded search", status: "blocked", mode: "mock_only"},
+            {id: "yelp", label: "Yelp", status: "blocked", mode: "mock_only"},
+            {id: "ticketmaster_discovery", label: "Ticketmaster Discovery", status: "blocked", mode: "mock_only"},
+            {id: "ticketmaster_partner", label: "Ticketmaster Partner", status: "blocked", mode: "mock_only"},
+            {id: "eventbrite", label: "Eventbrite", status: "blocked", mode: "mock_only"},
+            {id: "airbnb", label: "Airbnb", status: "blocked", mode: "mock_only"},
+            {id: "opentable", label: "OpenTable", status: "blocked", mode: "mock_only"},
+            {id: "resy", label: "Resy", status: "blocked", mode: "mock_only"},
+            {id: "tesla", label: "Tesla", status: "blocked", mode: "mock_only"},
+            {id: "nhtsa_iihs", label: "NHTSA / IIHS", status: "blocked", mode: "mock_only"},
+            {id: "mls_idx", label: "Real estate MLS/IDX/RESO", status: "blocked", mode: "mock_only"},
+            {id: "hotels_flights", label: "Hotels / flights / travel", status: "blocked", mode: "mock_only"}
+          ]
+        }
+      }
     };
     FLOQRBotDeeSmartView.mount(document.getElementById("host"), [payload]);
     const panel = new URLSearchParams(location.search).get("panel");

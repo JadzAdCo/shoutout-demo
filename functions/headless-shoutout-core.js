@@ -395,7 +395,23 @@ function extractColonMessage(raw) {
 }
 
 function looksLikeQuestion(raw) {
-  return /\?/.test(String(raw || "")) || /^(?:what|who|where|when|why|how|can you|could you)\b/i.test(String(raw || "").trim());
+  const source = String(raw || "").trim();
+  if (!source || source.length > 240) return false;
+  if (/[?؟？]/.test(source)) return true;
+  if (/^(?:what|who|where|when|why|how|which|whose|whom|can you|could you|would you|do you|does|did|is there|are there|tell me)\b/i.test(source)) {
+    return true;
+  }
+  if (/^(?:was|wer|warum|wann|wo(?:her|hin)?|wie|welche[rsn]?)\b/i.test(source)) return true;
+  if (/^(?:quoi|qui|pourquoi|quand|o[uù]|comment|quel(?:le|s|les)?|est-ce)\b/i.test(source)) return true;
+  if (/^(?:qu[eé]|qui[eé]n|por qu[eé]|cu[aá]ndo|d[oó]nde|c[oó]mo|cu[aá]l(?:es)?)\b/i.test(source)) return true;
+  if (/^(?:cosa|chi|perch[eé]|quando|dove|come|quale)\b/i.test(source)) return true;
+  if (/^(?:o que|quem|por que|quando|onde|como|qual)\b/i.test(source)) return true;
+  if (/^(?:wat|wie|waarom|wanneer|waar|hoe|welke)\b/i.test(source)) return true;
+  if (/^(?:co|kto|dlaczego|kiedy|gdzie|jak|kt[oó]r[yae])\b/i.test(source)) return true;
+  if (/^(?:что|кто|почему|зачем|когда|где|как|как(?:ой|ая|ие|ое))(?:\s|$)/i.test(source)) return true;
+  if (/^(?:τι|ποιος|ποια|γιατ[ιί]|π[όο]τε|πο[υύ]|π[ώω]ς|ποιο)(?:\s|$)/i.test(source)) return true;
+  if (/^(?:ماذا|ما هي|ما هما|ما هو|من|لماذا|متى|أين|كيف|أي|ايش)(?:\s|$)/.test(source)) return true;
+  return false;
 }
 
 function extractCelebrationMessage(raw) {
@@ -611,6 +627,7 @@ function looksLikeVenueName(raw) {
   if (isListTemplatesPrompt(source)) return false;
   if (extractAliasClub(source) || extractAtClub(source)) return true;
   if (isChatLikeUtterance(source)) return false;
+  if (looksLikeQuestion(source)) return false;
   if (/[!?]{2,}/.test(source)) return false;
   const words = source.split(/\s+/).filter(Boolean);
   if (!words.length || words.length > 8) return false;
@@ -1038,6 +1055,42 @@ function isSystemCardPrompt(raw) {
   }
 }
 
+function isHttpsPhotoUrl(raw) {
+  return /^https:\/\/\S+$/i.test(String(raw || "").trim());
+}
+
+function textFillsNeed(raw, need) {
+  const source = String(raw || "").trim();
+  if (!source) return false;
+  switch (String(need || "")) {
+    case "compose":
+    case "media":
+    case "facePhoto":
+    case "teamPhotos":
+      return isHttpsPhotoUrl(source);
+    case "club":
+      return !!(extractAliasClub(source) || looksLikeVenueName(source));
+    case "message":
+      return !!(extractCelebrationMessage(source) || extractQuotedMessage(source));
+    case "handle":
+      return !!(parseHandleHint(source));
+    case "jerseyTeamId":
+      return !!extractJerseyTeam(source);
+    case "jerseyName":
+      return !!(extractJerseyName(source)
+        || (/^[A-Za-z][A-Za-z'-]{0,15}$/.test(source) && !looksLikeQuestion(source)));
+    case "jerseyNumber":
+      return !!(extractJerseyNumber(source) || /^[A-Za-z0-9*]{1,2}$/.test(source));
+    case "playerName":
+      return !!(extractPlayerName(source)
+        || (/^[A-Za-z][A-Za-z0-9 .'-]{0,39}$/.test(source) && !looksLikeQuestion(source)));
+    case "company":
+      return source.length <= 18 && !looksLikeQuestion(source) && !isHttpsPhotoUrl(source);
+    default:
+      return false;
+  }
+}
+
 function isInteractiveFollowUp(raw, draft, templateRow) {
   const row = clipInteractiveDraft(draft);
   if (!row.active && !row.clubQuery && !row.message && !row.jerseyName && !row.playerName) return false;
@@ -1045,7 +1098,7 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   if (isChatLikeUtterance(raw)) return false;
   if (isSystemCardPrompt(raw)) return false;
   if (isListTemplatesPrompt(raw)) return true;
-  if (/\b(?:how|help|what is|instructions?|explain)\b/i.test(String(raw || "")) && !extractCelebrationMessage(raw)) {
+  if (looksLikeQuestion(raw) && !extractCelebrationMessage(raw) && !isHttpsPhotoUrl(raw)) {
     return false;
   }
   const extras = parseShoutOutExtras(raw);
@@ -1055,7 +1108,7 @@ function isInteractiveFollowUp(raw, draft, templateRow) {
   if (extractAliasClub(raw) || extractJerseyTeam(raw) || extractJerseyName(raw) || extractJerseyNumber(raw)) return true;
   if (extractCelebrationMessage(raw) || extractQuotedMessage(raw) || extractPlayerName(raw)) return true;
   const needs = interactiveNeeds(row, templateRow);
-  if (needs[0] && String(raw || "").trim()) return true;
+  if (needs[0] && textFillsNeed(raw, needs[0])) return true;
   return false;
 }
 
@@ -1332,7 +1385,9 @@ module.exports = {
   isTemplateOnlyName,
   isChatLikeUtterance,
   isListTemplatesPrompt,
+  looksLikeQuestion,
   looksLikeVenueName,
+  textFillsNeed,
   reclaimTemplateNamedClub,
   composeShoutOutPayload,
   pickScreenFormat,

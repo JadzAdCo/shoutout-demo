@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.090",
+    "text": "s3.3.090: Questions skip a pending ShoutOut; Version Technical Details lists grounding settings",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.089",
     "text": "s3.3.089: Place SMARTview tabs fill nights, age/dress, and address from onboarded clubs",
     "audiences": [

@@ -919,6 +919,29 @@ body.botdee-sv-overlay-open { overflow: hidden; }
   color: var(--accent, #00d4fe);
   font-size: 0.82rem;
 }
+.botdee-sv-version-grounding {
+  margin-top: 0.65rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed color-mix(in srgb, var(--accent, #00d4fe) 22%, transparent);
+}
+.botdee-sv-version-grounding h4 {
+  margin: 0 0 0.35rem;
+  color: var(--accent, #00d4fe);
+  font-size: 0.82rem;
+}
+.botdee-sv-version-grounding h5 {
+  margin: 0.55rem 0 0;
+  color: var(--accent, #00d4fe);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.botdee-sv-version-grounding ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+.botdee-sv-version-grounding li {
+  margin: 0.2rem 0;
+}
 @media (max-width: 390px) {
   .botdee-sv-version { padding: 0.8rem 0.75rem; }
   .botdee-sv-version-tabs button { font-size: 0.68rem; width: auto; }
