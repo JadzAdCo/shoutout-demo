@@ -1022,11 +1022,28 @@ function isVipLikePrompt(raw) {
     && /\b(?:table|vip|section|mezzanine)\b/i.test(String(raw || ""));
 }
 
+function isSystemCardPrompt(raw) {
+  try {
+    const bot = require("./bot-dee-core");
+    return !!(bot.isVersionPrompt(raw)
+      || bot.isIdentityPrompt(raw)
+      || bot.isHelpPrompt(raw)
+      || bot.isPrivacyPrompt(raw)
+      || bot.isPrivilegeAskPrompt(raw)
+      || bot.isFeaturesSmartViewPrompt(raw)
+      || bot.isMoodPrompt(raw)
+      || bot.isGreetingPrompt(raw));
+  } catch (_) {
+    return false;
+  }
+}
+
 function isInteractiveFollowUp(raw, draft, templateRow) {
   const row = clipInteractiveDraft(draft);
   if (!row.active && !row.clubQuery && !row.message && !row.jerseyName && !row.playerName) return false;
   if (isVipLikePrompt(raw)) return false;
   if (isChatLikeUtterance(raw)) return false;
+  if (isSystemCardPrompt(raw)) return false;
   if (isListTemplatesPrompt(raw)) return true;
   if (/\b(?:how|help|what is|instructions?|explain)\b/i.test(String(raw || "")) && !extractCelebrationMessage(raw)) {
     return false;
