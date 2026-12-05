@@ -442,6 +442,12 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
   ], miamiStamped.floqrPublicData.smartTags, miamiWorkflow, "bg-miami");
   assert.equal(miamiOverlay.id, "bg-miami");
   assert.equal(tools.cardReserveCityPlaceId(miamiStamped.floqrPublicData.smartTags, "bg-miami"), "miami");
+  assert.equal(tools.cardReserveCityPlaceId(["miami", "beach", "milan"], "bg-miami"), "miami");
+  const miamiBareTagsOverlay = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-milan", data: {tags: ["milan", "destination:milan"], imageBase64: "m".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
+    {id: "bg-miami", data: {tags: ["miami", "beach", "destination:miami"], imageBase64: "i".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], ["miami", "beach", "milan"], miamiWorkflow, "bg-miami");
+  assert.equal(miamiBareTagsOverlay.id, "bg-miami");
 
   assert.equal(
     tools.cardReserveCityPlaceId(["vip", "nightlife", "destination:milan", "milan"], "bg-vip-nightlife"),

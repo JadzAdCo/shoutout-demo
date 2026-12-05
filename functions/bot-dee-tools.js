@@ -1514,13 +1514,10 @@ function singleGeographicPlaceTagFromCard(tags) {
     seen.add(place);
     unique.push(place);
   });
-  if (unique.length === 1) return unique[0];
-  const cities = reserveCityPlaceTags(tags).map(normalizeReserveCityToken);
-  if (cities.length === 1) return cities[0];
-  return "";
+  return unique.length === 1 ? unique[0] : "";
 }
 
-/** Reserve-city cards: destination:* and city tags beat generic backgrounds; catalog placeId only on bg id. */
+/** Reserve-city cards: destination:* and catalog bg place beat session-stamped city tags. */
 function cardReserveCityPlaceId(tags, backgroundId) {
   const merged = mergeSmartViewTags(tags);
   for (let i = 0; i < merged.length; i += 1) {
@@ -1529,11 +1526,9 @@ function cardReserveCityPlaceId(tags, backgroundId) {
       return resolveCatalogPlaceId(tag.slice("destination:".length));
     }
   }
-  const fromGeo = singleGeographicPlaceTagFromCard(tags);
-  if (fromGeo) return fromGeo;
   const fromBg = cityPlaceIdFromBackgroundId(backgroundId);
   if (fromBg) return fromBg;
-  return "";
+  return singleGeographicPlaceTagFromCard(tags);
 }
 
 function reserveCityCanonicalBackgroundId(cardCity) {
