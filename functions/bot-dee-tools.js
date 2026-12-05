@@ -1450,31 +1450,94 @@ function cityPlaceIdFromBackgroundId(backgroundId) {
     const place = require("./smartvisuals-resolver").backgroundPlaceId(id);
     if (place) return normalizeReserveCityToken(place);
   } catch (_) { /* catalog optional */ }
-  const m = id.match(/^bg-(.+?)(?:-fashion-week)?$/i);
-  return m ? normalizeReserveCityToken(m[1]) : "";
+  return "";
 }
 
-/** Reserve-city cards: one city per card — background id and destination:* beat session-stamped places. */
-function cardReserveCityPlaceId(tags, backgroundId) {
+function resolveCatalogPlaceId(placeToken) {
+  const norm = normalizeReserveCityToken(placeToken);
+  if (!norm) return "";
+  try {
+    const resolver = require("./smartvisuals-resolver");
+    const catalog = resolver.loadCatalog();
+    const aliases = (catalog.taxonomy && catalog.taxonomy.placeAliases) || {};
+    const keys = Object.keys(aliases);
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      if (normalizeReserveCityToken(key) !== norm) continue;
+      const row = aliases[key];
+      if (row && row.placeId) return normalizeReserveCityToken(row.placeId);
+    }
+  } catch (_) { /* catalog optional */ }
+  return norm;
+}
+
+function catalogBackgroundIdForPlaceId(placeToken) {
+  const placeId = resolveCatalogPlaceId(placeToken);
+  if (!placeId) return "";
+  try {
+    const catalog = require("./smartvisuals-resolver").loadCatalog();
+    const aliases = (catalog.taxonomy && catalog.taxonomy.placeAliases) || {};
+    const keys = Object.keys(aliases);
+    for (let i = 0; i < keys.length; i += 1) {
+      const row = aliases[keys[i]];
+      if (!row || !row.backgroundId) continue;
+      if (normalizeReserveCityToken(row.placeId) !== placeId) continue;
+      const bgId = String(row.backgroundId).trim();
+      if (bgId && !isFashionWeekBackgroundId(bgId)) return bgId;
+    }
+    const assets = (catalog.assets || []).filter(row => row && row.type === "background" && row.approvalStatus === "published");
+    const directId = `bg-${placeId}`;
+    const direct = assets.find(row => row.id === directId && row.placeId && !isFashionWeekBackgroundId(row.id));
+    if (direct) return direct.id;
+    const match = assets.find(row => row.placeId
+      && normalizeReserveCityToken(row.placeId) === placeId
+      && !isFashionWeekBackgroundId(row.id));
+    return match ? String(match.id).trim() : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function singleGeographicPlaceTagFromCard(tags) {
   const merged = mergeSmartViewTags(tags);
+  const hits = [];
   for (let i = 0; i < merged.length; i += 1) {
     const tag = merged[i];
-    if (tag.indexOf("destination:") === 0) {
-      return normalizeReserveCityToken(tag.slice("destination:".length));
-    }
+    if (tag.indexOf("destination:") === 0) continue;
+    const placeId = resolveCatalogPlaceId(tag);
+    if (placeId && catalogBackgroundIdForPlaceId(placeId)) hits.push(placeId);
   }
-  const fromBg = cityPlaceIdFromBackgroundId(backgroundId);
-  if (fromBg) return fromBg;
+  const unique = [];
+  const seen = new Set();
+  hits.forEach(place => {
+    if (!place || seen.has(place)) return;
+    seen.add(place);
+    unique.push(place);
+  });
+  if (unique.length === 1) return unique[0];
   const cities = reserveCityPlaceTags(tags).map(normalizeReserveCityToken);
   if (cities.length === 1) return cities[0];
   return "";
 }
 
+/** Reserve-city cards: destination:* and city tags beat generic backgrounds; catalog placeId only on bg id. */
+function cardReserveCityPlaceId(tags, backgroundId) {
+  const merged = mergeSmartViewTags(tags);
+  for (let i = 0; i < merged.length; i += 1) {
+    const tag = merged[i];
+    if (tag.indexOf("destination:") === 0) {
+      return resolveCatalogPlaceId(tag.slice("destination:".length));
+    }
+  }
+  const fromGeo = singleGeographicPlaceTagFromCard(tags);
+  if (fromGeo) return fromGeo;
+  const fromBg = cityPlaceIdFromBackgroundId(backgroundId);
+  if (fromBg) return fromBg;
+  return "";
+}
+
 function reserveCityCanonicalBackgroundId(cardCity) {
-  const city = normalizeReserveCityToken(cardCity);
-  if (!city) return "";
-  if (city === "miami") return "bg-miami";
-  return cityBackgroundIdFromPlaceTags([city]);
+  return catalogBackgroundIdForPlaceId(cardCity);
 }
 
 function catalogBackgroundIdForTags(tags, workflow) {
@@ -2563,6 +2626,8 @@ module.exports = {
   applyTaggedCatalogBackground,
   bestPublishedOverlayFromDocs,
   cardReserveCityPlaceId,
+  catalogBackgroundIdForPlaceId,
+  cityPlaceIdFromBackgroundId,
   isFashionWeekBackgroundId,
   isReserveCityOnlyWorkflow,
   publishedBackgroundDataUrl,

@@ -443,6 +443,18 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
   assert.equal(miamiOverlay.id, "bg-miami");
   assert.equal(tools.cardReserveCityPlaceId(miamiStamped.floqrPublicData.smartTags, "bg-miami"), "miami");
 
+  assert.equal(
+    tools.cardReserveCityPlaceId(["vip", "nightlife", "destination:milan", "milan"], "bg-vip-nightlife"),
+    "milan"
+  );
+  assert.equal(tools.cityPlaceIdFromBackgroundId("bg-vip-nightlife"), "");
+  assert.equal(tools.catalogBackgroundIdForPlaceId("bali"), "bg-bali");
+  const baliReserve = {intents: ["reserve"], places: ["bali"], topics: [], backgroundHint: ""};
+  const baliOverlay = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-bali", data: {tags: ["bali", "travel", "destination:bali"], imageBase64: "b".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], ["bali", "destination:bali"], baliReserve, "bg-bali");
+  assert.equal(baliOverlay.id, "bg-bali");
+
   const workflow = require("./botdee-session-intent").classifySessionWorkflow("I like fashion week in Milan");
   const fashion = tools.applyTaggedCatalogBackground({
     kind: "venue",
