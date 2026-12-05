@@ -1679,3 +1679,124 @@ body.botdee-sv-overlay-open { overflow: hidden; }
   color: var(--floqr-ink, #001617);
   border-color: var(--accent, #00d4fe);
 }
+
+/* Session pop-out — same BOT DEE thread. Close returns to the inline chat.
+   The card keeps its own controls; they are not replaced by this button. */
+.botdee-sv-pop-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0.15rem 0 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 11px;
+  border: 1px solid var(--accent, #00d4fe);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.botdee-sv-place { cursor: pointer; }
+.botdee-session-popout-canvas .botdee-sv-pop-open { display: none; }
+.botdee-session-popout {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  box-sizing: border-box;
+  background: var(--floqr-bg, #05080a);
+  color: var(--text, #efffff);
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    calc(env(safe-area-inset-bottom) + var(--botdee-kb, 0px))
+    env(safe-area-inset-left);
+}
+.botdee-session-popout[hidden] { display: none !important; }
+.botdee-session-popout-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.4rem 0.7rem 0;
+}
+.botdee-session-popout-close {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  margin: 0 0 0.25rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent, #00d4fe);
+  background: color-mix(in srgb, var(--accent, #00d4fe) 14%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.botdee-session-popout-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.botdee-session-popout-canvas > .botdee-sv-place,
+.botdee-session-popout-canvas > .botdee-sv-room {
+  box-sizing: border-box;
+  min-height: 100%;
+}
+.botdee-session-popout-canvas .botdee-so-dock,
+.botdee-session-popout-canvas .botdee-vip-dock.is-open {
+  max-height: none;
+}
+.botdee-session-popout-chat {
+  flex: 0 0 auto;
+  height: 11.5rem;
+  min-height: 9.5rem;
+  max-height: 34%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-top: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 45%, transparent);
+}
+.botdee-session-popout-chat-label {
+  margin: 0;
+  padding: 0.4rem 0.75rem 0;
+  font-weight: 800;
+  color: var(--accent, #00d4fe);
+}
+.botdee-session-popout-chat-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0.35rem 0.7rem 0.55rem;
+}
+.botdee-session-popout-chat-body .botdee-transcript {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+body.botdee-session-popout-open { overflow: hidden; }
+@media (max-width: 600px) {
+  .botdee-session-popout-chat {
+    height: 10.25rem;
+    min-height: 9.25rem;
+    max-height: 36%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .botdee-session-popout { transition: none; }
+}

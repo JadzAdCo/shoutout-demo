@@ -941,6 +941,23 @@ Xibo’s *Trigger on page load error* is usually a **trigger code**; put the URL
 
 ---
 
+## BOT DEE session pop-out (Room SMARTview + Place SMARTview)
+
+**Purpose:** A Room SMARTview opened from the live BOT DEE turn fills the screen in-app. Place SMARTview, People SMARTview, and Version SMARTview stay inline in the thread and scroll with it. Tapping an inline Place SMARTview fills the screen with that same card. Close only returns to the inline thread. The pop-out is the same transcript, composer, and conversation id — not a second chat and not `window.open`.
+
+| Layer | Wiring |
+|---|---|
+| UI | `#botDeeSessionPopout` on `botdee.html` (fixed, `100dvh`, safe areas). Top: the Room or Place card with its existing controls (Join Now, Invite, itinerary, place tabs, public-page links). The frame adds Close (`botdee.pop.close`) and nothing else. Bottom: the live `#botDeeTranscript`, status, and `#botDeeChatForm`, labeled BOT DEE. Headless VIP reserV / ShoutOut docks move with the room stage and keep their own controls. |
+| Client | `botdee-smartview.js` `openSessionPopout` / `closeSessionPopout` / `armRoomPopout`. `bot-dee-chat.js` arms the room pop-out only on a live reply that includes `kind: "botDeeRoom"` (history restore does not). Place cards stay inline until tap or **Open this place**. Esc or Close restores the moved nodes to the chat page. Same `conversationId` (`FLOQRBotDeeChat.getConversationId`). |
+| Backend | None. Does not change `isVipExecutePrompt`, `tryHeadlessVip`, or the `executeBotSession` VIP branch. |
+| Data | No new collection or field. No IP. The thread stays on `botDeeThreads`. |
+| URL / contract | `botdee.html` (no `?v=` on this navigation). Display boards never get `?v=`. Asset cache-bust on `botdee-smartview.js` / `.css`, `bot-dee-chat.js`, and `floqr-i18n.js` only. |
+| Security | Same satellite session and `data-floqr-feature="botDee"`. Pop-out does not add a write path. |
+| Help | `help-botdee-session-popout` (patron / serviceMember / venueAdmin / masterAdmin, 11 langs). |
+| Deploy | Pages only when published. No Functions deploy for this chrome. |
+
+---
+
 ## SMARTvisuals (stencils + backgrounds)
 
 **s3.3.086 Studio:** `#svStudioPlaceAssign` lists saved Place SMARTview cards (click to edit). Published Review photos overlay the catalog id and appear in the SMARTbackground list. Opening a library asset keeps that SMARTbackground — it does not snap to a saved venue override (Bali on Milan Fashion Week). Same-place kit rows collapse when a photo overlay exists.

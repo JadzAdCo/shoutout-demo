@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.3.089"/>
   <link rel="stylesheet" href="./botdee-search.css?v=s3.3.089"/>
   <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.3.089"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.3.089"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.3.090"/>
   <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.3.089"/>
   <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.3.089"/>
   <link rel="preload" href="./smartvisuals/catalog.json" as="fetch" crossorigin="anonymous"/>
@@ -117,6 +117,20 @@
     </div>
   </section>
 </main>
+<div id="botDeeSessionPopout" class="botdee-session-popout" hidden role="dialog" aria-modal="true" aria-labelledby="botDeeSessionPopoutTitle">
+  <div class="botdee-session-popout-stage">
+    <h2 id="botDeeSessionPopoutTitle" class="visually-hidden" data-session-popout-title>Room SMARTview</h2>
+    <button type="button" class="botdee-session-popout-close" data-session-popout-close>
+      <span aria-hidden="true">×</span>
+      <span data-i18n="botdee.pop.close">Close</span>
+    </button>
+    <div class="botdee-session-popout-canvas" data-session-popout-canvas></div>
+  </div>
+  <section class="botdee-session-popout-chat" aria-label="BOT DEE">
+    <p class="botdee-session-popout-chat-label" data-i18n="page.botdee.title">BOT DEE</p>
+    <div class="botdee-session-popout-chat-body" data-session-popout-chat></div>
+  </section>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-check-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
@@ -143,8 +157,8 @@
 <script src="./smartvisuals-view.js?v=s3.3.089"></script>
 <script src="./features-smartview-core.js?v=s3.3.089"></script>
 <script src="./floqr-features-smartview.js?v=s3.3.089"></script>
-<script src="./botdee-smartview.js?v=s3.3.089"></script>
-<script src="./bot-dee-chat.js?v=s3.3.089"></script>
+<script src="./botdee-smartview.js?v=s3.3.090"></script>
+<script src="./bot-dee-chat.js?v=s3.3.090"></script>
 <script src="./botdee-page.js?v=s3.3.089"></script>
 </body>
 </html>
