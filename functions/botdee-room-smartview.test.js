@@ -360,6 +360,10 @@ test("BOT DEE Room SMARTview Cancun and Paris resolve to kit art when catalog is
   assert.match(miamiHtml, /<span class="botdee-sv-tag">miami<\/span>/);
   assert.equal(room.classifyRoomIntent("Open a room smart card for reservations in Miami").route, "setup");
   assert.equal(bot.isVipExecutePrompt("Open a room smart card for reservations in Miami"), false);
+  const milanTalk = room.classifyRoomIntent("Let's talk about reservations for Milan");
+  assert.equal(milanTalk.route, "setup");
+  assert.equal(milanTalk.cityReservation, true);
+  assert.equal(bot.isVipExecutePrompt("Let's talk about reservations for Milan"), false);
 });
 
 test("Miami room-card prompt canonicalizes to Miami, not the chat prompt", () => {

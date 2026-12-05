@@ -449,6 +449,38 @@ function isCancunTripAsk(normalized) {
   );
 }
 
+function hasReservationLanguage(raw, normalized) {
+  const folded = normalized || normalizeUtterance(raw);
+  if (/\breserv/.test(folded)) return true;
+  try {
+    const row = require("./botdee-session-intent").classifySessionWorkflow(String(raw || ""));
+    return (row.intents || []).includes("reserve");
+  } catch (_) {
+    return false;
+  }
+}
+
+/** City + reservation talk without a named beta club — Room SMARTview before headless VIP. */
+function isCityReservationRoomAsk(raw) {
+  const normalized = normalizeUtterance(raw);
+  if (!normalized || normalized.length < 6) return false;
+  if (/\b(?:how|help|what is|where do i|instructions?|explain)\b/.test(normalized)) return false;
+  if (/\b(?:hotel|flight|airline|airbnb)\b/.test(normalized)) return false;
+  if (isNightlifeOnlyAsk(normalized)) return false;
+  if (!hasReservationLanguage(raw, normalized)) return false;
+  let places = [];
+  try {
+    places = require("./botdee-session-intent").classifySessionWorkflow(String(raw || "")).places || [];
+  } catch (_) {
+    places = [];
+  }
+  if (!places.length) return false;
+  try {
+    if (require("./headless-vip-core").resolveClubQuery(String(raw || ""))) return false;
+  } catch (_) { /* headless optional on classifier path */ }
+  return true;
+}
+
 const CANCUN_TRIP_TITLE = "Cancun Trip";
 const CANCUN_TRIP_DESCRIPTION = "Let's plan our Cancun trip together with BOT-DEE.";
 
@@ -552,6 +584,8 @@ function classifyRoomIntent(raw, opts) {
     level = "strong";
   } else if (isCancunTripAsk(normalized)) {
     level = "explicit";
+  } else if (isCityReservationRoomAsk(raw)) {
+    level = "explicit";
   } else if (includesAny(normalized, CONTEXTUAL) || split || share) {
     level = "contextual";
   } else {
@@ -566,6 +600,7 @@ function classifyRoomIntent(raw, opts) {
     route = hasActiveRoom ? "command" : "offer";
   }
 
+  const cityReservation = level === "explicit" && isCityReservationRoomAsk(raw);
   const row = {
     ...empty,
     level,
@@ -576,7 +611,8 @@ function classifyRoomIntent(raw, opts) {
     share,
     split,
     namedNeedles,
-    shareFacts: share ? shareableFactsFromUtterance(raw) : []
+    shareFacts: share ? shareableFactsFromUtterance(raw) : [],
+    cityReservation
   };
   row.declineKey = declineKey(row);
   if (declined.has(row.declineKey) && (route === "offer" || route === "share_preview")) {
@@ -605,6 +641,12 @@ function replyFor(classified) {
     return {
       key: "botdee.room.confirmedLive",
       text: "BOT DEE session is open. Invite Mingl friends from the card. Guests can invite too, up to host plus 7. Joining does not charge anyone."
+    };
+  }
+  if (row.route === "setup" && row.cityReservation) {
+    return {
+      key: "botdee.rs.reservationCityIntro",
+      text: "Here’s a Room SMARTview to plan reservations in this city with Mingl friends. Confirm to open the session. Pick a club, night, and table together — VIP reserV checkout opens only after that. Joining does not charge anyone."
     };
   }
   if (row.route === "setup") {
@@ -687,6 +729,19 @@ function destinationAuthorized(raw, cleaned) {
   return {authorizedTitle: label, authorizedDescription: description};
 }
 
+function cityReservationAuthorized(raw) {
+  if (!isCityReservationRoomAsk(raw)) return null;
+  const intentCore = require("./botdee-session-intent");
+  const workflow = intentCore.classifySessionWorkflow(String(raw || ""));
+  const placeId = (workflow.places || [])[0] || "";
+  const label = intentCore.placeLabel(placeId) || placeId;
+  if (!label) return null;
+  return {
+    authorizedTitle: label,
+    authorizedDescription: `Let's plan reservations in ${label} with BOT DEE.`
+  };
+}
+
 function authorizedFromUtterance(raw, classified) {
   if (classified && classified.injection) {
     return {authorizedTitle: "", authorizedDescription: ""};
@@ -694,6 +749,8 @@ function authorizedFromUtterance(raw, classified) {
   if (isCancunTripAsk(normalizeUtterance(raw))) {
     return {authorizedTitle: CANCUN_TRIP_TITLE, authorizedDescription: CANCUN_TRIP_DESCRIPTION};
   }
+  const cityReserv = cityReservationAuthorized(raw);
+  if (cityReserv) return cityReserv;
   const cleaned = text(String(raw || "").replace(/https?:\/\/\S+/gi, " ").replace(/\s+/g, " "), 120);
   if (!cleaned) return {authorizedTitle: "", authorizedDescription: ""};
   const dest = destinationAuthorized(raw, cleaned);
@@ -777,6 +834,7 @@ const api = {
   classifyRoomIntent,
   isRoomSmartViewPrompt,
   isCancunTripAsk,
+  isCityReservationRoomAsk,
   isNightlifeOnlyAsk,
   buildRoomSmartView,
   buildRoomSession,

@@ -264,10 +264,12 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   assert.ok(local.smartViews.some(row => row && Array.isArray(row.floqrPublicData?.smartTags) && row.floqrPublicData.smartTags.includes("miami")));
 });
 
-test("VIP reservations in Miami still attach Place SMARTview", () => {
-  const vip = require("./headless-vip-core");
+test("VIP reservations in Miami opens Room SMARTview with Place attach", () => {
+  const room = require("./botdee-room-smartview");
+  const vipMod = require("./headless-vip-core");
   const q = "VIP reservations in Miami";
-  assert.equal(vip.isVipExecutePrompt(q), true);
+  assert.equal(room.isCityReservationRoomAsk(q), true);
+  assert.equal(vipMod.isVipExecutePrompt(q), false);
   const classified = tools.classifyPlaceSearchIntent(q);
   assert.equal(classified.intent, "venue");
   assert.ok(classified.placeTokens.includes("miami"));
@@ -277,7 +279,8 @@ test("VIP reservations in Miami still attach Place SMARTview", () => {
   assert.ok(dest.floqrPublicData.smartTags.includes("miami"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
-  assert.equal(local.provider, "local-vip");
+  assert.equal(local.provider, "local-room-smartview");
+  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeRoom"));
   assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
   assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-miami"));
 });
@@ -342,6 +345,123 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
   assert.ok(classified.placeTokens.includes("milan"));
   const dest = tools.destinationSmartView(classified);
   assert.match(dest.title, /Milan/i);
+  const reserveMilan = require("./botdee-session-intent").classifySessionWorkflow(
+    "Let's talk about reservations for Milan"
+  );
+  const reserveTagged = tools.applyTaggedCatalogBackground({
+    kind: "venue",
+    title: "Milan",
+    floqrPublicData: {
+      smartBackgroundId: "bg-milan",
+      smartTags: ["milan", "fashion", "destination:milan"]
+    }
+  }, reserveMilan);
+  assert.equal(reserveTagged.floqrPublicData.smartBackgroundId, "bg-milan");
+
+  const classifiedMilan = tools.classifyPlaceSearchIntent("reservations in Milan");
+  const bareDest = tools.destinationSmartView(classifiedMilan);
+  assert.equal(bareDest.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
+  const withWorkflow = tools.destinationSmartView(classifiedMilan, reserveMilan);
+  assert.equal(withWorkflow.floqrPublicData.smartBackgroundId, "bg-milan");
+  const repaired = tools.applyTaggedCatalogBackground({
+    kind: "venue",
+    title: "Milan",
+    floqrPublicData: {
+      smartBackgroundId: bareDest.floqrPublicData.smartBackgroundId,
+      smartBackgroundUrl: "data:image/jpeg;base64,AAAA",
+      smartTags: bareDest.floqrPublicData.smartTags
+    }
+  }, reserveMilan);
+  assert.equal(repaired.floqrPublicData.smartBackgroundId, "bg-milan");
+  assert.equal(repaired.floqrPublicData.smartBackgroundUrl, undefined);
+  const parisReserve = require("./botdee-session-intent").classifySessionWorkflow(
+    "talk about reservations in Paris"
+  );
+  const parisCard = tools.applyTaggedCatalogBackground({
+    kind: "venue",
+    floqrPublicData: {
+      smartBackgroundId: "bg-paris-fashion-week",
+      smartBackgroundUrl: "data:image/jpeg;base64,BBBB",
+      smartTags: ["paris", "fashion"]
+    }
+  }, parisReserve);
+  assert.equal(parisCard.floqrPublicData.smartBackgroundId, "bg-paris");
+  assert.equal(parisCard.floqrPublicData.smartBackgroundUrl, undefined);
+
+  const mergedParisMilan = {
+    intents: ["reserve"],
+    places: ["milan", "paris"],
+    topics: [],
+    backgroundHint: ""
+  };
+  const miamiCard = tools.applyTaggedCatalogBackground({
+    kind: "venue",
+    title: "Miami Beach",
+    floqrPublicData: {
+      smartBackgroundId: "bg-miami",
+      smartTags: ["miami", "miami beach"]
+    }
+  }, mergedParisMilan);
+  assert.equal(miamiCard.floqrPublicData.smartBackgroundId, "bg-miami");
+
+  const milanCityCard = tools.applyTaggedCatalogBackground({
+    kind: "venue",
+    title: "Milan",
+    floqrPublicData: {
+      smartBackgroundId: "bg-milan",
+      smartTags: ["milan", "fashion", "destination:milan"]
+    }
+  }, mergedParisMilan);
+  assert.equal(milanCityCard.floqrPublicData.smartBackgroundId, "bg-milan");
+
+  const overlayPick = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-milan-fashion-week", data: {tags: ["milan", "fashion", "fashion-week"], imageBase64: "f".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
+    {id: "bg-milan", data: {tags: ["milan", "destination:milan"], imageBase64: "m".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], ["milan", "fashion", "destination:milan"], reserveMilan, "bg-milan");
+  assert.equal(overlayPick.id, "bg-milan");
+  assert.notEqual(overlayPick.id, "bg-milan-fashion-week");
+
+  const intentCore = require("./botdee-session-intent");
+  const miamiWorkflow = {
+    intents: ["reserve"],
+    places: ["milan", "miami"],
+    topics: [],
+    backgroundHint: ""
+  };
+  const miamiStamped = intentCore.stampPlacePayload({
+    kind: "venue",
+    title: "Miami Beach",
+    floqrPublicData: {
+      smartBackgroundId: "bg-miami",
+      smartTags: ["miami", "beach", "destination:miami"]
+    }
+  }, miamiWorkflow);
+  const miamiOverlay = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-milan", data: {tags: ["milan", "destination:milan"], imageBase64: "m".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
+    {id: "bg-miami", data: {tags: ["miami", "beach", "destination:miami"], imageBase64: "i".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], miamiStamped.floqrPublicData.smartTags, miamiWorkflow, "bg-miami");
+  assert.equal(miamiOverlay.id, "bg-miami");
+  assert.equal(tools.cardReserveCityPlaceId(miamiStamped.floqrPublicData.smartTags, "bg-miami"), "miami");
+  assert.equal(tools.cardReserveCityPlaceId(["miami", "beach", "milan"], "bg-miami"), "miami");
+  const miamiBareTagsOverlay = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-milan", data: {tags: ["milan", "destination:milan"], imageBase64: "m".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
+    {id: "bg-miami", data: {tags: ["miami", "beach", "destination:miami"], imageBase64: "i".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], ["miami", "beach", "milan"], miamiWorkflow, "bg-miami");
+  assert.equal(miamiBareTagsOverlay.id, "bg-miami");
+
+  assert.equal(
+    tools.cardReserveCityPlaceId(["vip", "nightlife", "destination:milan", "milan"], "bg-vip-nightlife"),
+    "milan"
+  );
+  assert.equal(tools.cityPlaceIdFromBackgroundId("bg-vip-nightlife"), "");
+  assert.equal(tools.catalogBackgroundIdForPlaceId("bali"), "bg-bali");
+  const baliReserve = {intents: ["reserve"], places: ["bali"], topics: [], backgroundHint: ""};
+  const baliOverlay = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-bali", data: {tags: ["bali", "travel", "destination:bali"], imageBase64: "b".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], ["bali", "destination:bali"], baliReserve, "bg-bali");
+  assert.equal(baliOverlay.id, "bg-bali");
+
+  const workflow = require("./botdee-session-intent").classifySessionWorkflow("I like fashion week in Milan");
   const fashion = tools.applyTaggedCatalogBackground({
     kind: "venue",
     title: "milan Fashion Week",
@@ -349,10 +469,8 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
       smartBackgroundId: "bg-bali",
       smartTags: tags
     }
-  });
+  }, workflow);
   assert.equal(fashion.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
-
-  const workflow = require("./botdee-session-intent").classifySessionWorkflow("I like fashion week in Milan");
   const stamped = tools.destinationSmartView(classified, workflow);
   assert.equal(stamped.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
   assert.equal(stamped.floqrPublicData.smartStencilId, "st-people");

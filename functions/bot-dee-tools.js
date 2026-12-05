@@ -1410,10 +1410,138 @@ function publishedBackgroundDataUrl(row) {
   return "";
 }
 
-function catalogBackgroundIdForTags(tags) {
+function isReserveCityOnlyWorkflow(workflow) {
+  return !!(workflow
+    && (workflow.intents || []).includes("reserve")
+    && !(workflow.topics || []).includes("fashion-week"));
+}
+
+function isFashionWeekBackgroundId(id) {
+  return /-fashion-week$/i.test(String(id || "").trim());
+}
+
+const CITY_PLACE_TAGS = ["milan", "paris", "london", "new-york", "miami", "bali", "nyc", "miami beach", "new york"];
+
+function cityBackgroundIdFromPlaceTags(tags) {
   const set = new Set(mergeSmartViewTags(tags));
-  const fashion = set.has("fashion-week") || set.has("runway")
-    || (set.has("fashion") && (set.has("event") || set.has("milan") || set.has("paris") || set.has("london")));
+  if (set.has("paris")) return "bg-paris";
+  if (set.has("london")) return "bg-london";
+  if (set.has("new-york") || set.has("nyc") || set.has("new york")) return "bg-new-york";
+  if (set.has("miami") || set.has("miami beach")) return "bg-miami";
+  if (set.has("milan")) return "bg-milan";
+  return "";
+}
+
+function reserveCityPlaceTags(tags) {
+  return mergeSmartViewTags(tags).filter(tag => CITY_PLACE_TAGS.includes(tag));
+}
+
+function normalizeReserveCityToken(token) {
+  const t = String(token || "").trim().toLowerCase().replace(/\s+/g, "-");
+  if (t === "miami-beach" || t === "miami_beach") return "miami";
+  if (t === "nyc" || t === "new-york") return "new-york";
+  return t;
+}
+
+function cityPlaceIdFromBackgroundId(backgroundId) {
+  const id = String(backgroundId || "").trim();
+  if (!id || isFashionWeekBackgroundId(id)) return "";
+  try {
+    const place = require("./smartvisuals-resolver").backgroundPlaceId(id);
+    if (place) return normalizeReserveCityToken(place);
+  } catch (_) { /* catalog optional */ }
+  return "";
+}
+
+function resolveCatalogPlaceId(placeToken) {
+  const norm = normalizeReserveCityToken(placeToken);
+  if (!norm) return "";
+  try {
+    const resolver = require("./smartvisuals-resolver");
+    const catalog = resolver.loadCatalog();
+    const aliases = (catalog.taxonomy && catalog.taxonomy.placeAliases) || {};
+    const keys = Object.keys(aliases);
+    for (let i = 0; i < keys.length; i += 1) {
+      const key = keys[i];
+      if (normalizeReserveCityToken(key) !== norm) continue;
+      const row = aliases[key];
+      if (row && row.placeId) return normalizeReserveCityToken(row.placeId);
+    }
+  } catch (_) { /* catalog optional */ }
+  return norm;
+}
+
+function catalogBackgroundIdForPlaceId(placeToken) {
+  const placeId = resolveCatalogPlaceId(placeToken);
+  if (!placeId) return "";
+  try {
+    const catalog = require("./smartvisuals-resolver").loadCatalog();
+    const aliases = (catalog.taxonomy && catalog.taxonomy.placeAliases) || {};
+    const keys = Object.keys(aliases);
+    for (let i = 0; i < keys.length; i += 1) {
+      const row = aliases[keys[i]];
+      if (!row || !row.backgroundId) continue;
+      if (normalizeReserveCityToken(row.placeId) !== placeId) continue;
+      const bgId = String(row.backgroundId).trim();
+      if (bgId && !isFashionWeekBackgroundId(bgId)) return bgId;
+    }
+    const assets = (catalog.assets || []).filter(row => row && row.type === "background" && row.approvalStatus === "published");
+    const directId = `bg-${placeId}`;
+    const direct = assets.find(row => row.id === directId && row.placeId && !isFashionWeekBackgroundId(row.id));
+    if (direct) return direct.id;
+    const match = assets.find(row => row.placeId
+      && normalizeReserveCityToken(row.placeId) === placeId
+      && !isFashionWeekBackgroundId(row.id));
+    return match ? String(match.id).trim() : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function singleGeographicPlaceTagFromCard(tags) {
+  const merged = mergeSmartViewTags(tags);
+  const hits = [];
+  for (let i = 0; i < merged.length; i += 1) {
+    const tag = merged[i];
+    if (tag.indexOf("destination:") === 0) continue;
+    const placeId = resolveCatalogPlaceId(tag);
+    if (placeId && catalogBackgroundIdForPlaceId(placeId)) hits.push(placeId);
+  }
+  const unique = [];
+  const seen = new Set();
+  hits.forEach(place => {
+    if (!place || seen.has(place)) return;
+    seen.add(place);
+    unique.push(place);
+  });
+  return unique.length === 1 ? unique[0] : "";
+}
+
+/** Reserve-city cards: destination:* and catalog bg place beat session-stamped city tags. */
+function cardReserveCityPlaceId(tags, backgroundId) {
+  const merged = mergeSmartViewTags(tags);
+  for (let i = 0; i < merged.length; i += 1) {
+    const tag = merged[i];
+    if (tag.indexOf("destination:") === 0) {
+      return resolveCatalogPlaceId(tag.slice("destination:".length));
+    }
+  }
+  const fromBg = cityPlaceIdFromBackgroundId(backgroundId);
+  if (fromBg) return fromBg;
+  return singleGeographicPlaceTagFromCard(tags);
+}
+
+function reserveCityCanonicalBackgroundId(cardCity) {
+  return catalogBackgroundIdForPlaceId(cardCity);
+}
+
+function catalogBackgroundIdForTags(tags, workflow) {
+  const set = new Set(mergeSmartViewTags(tags));
+  const reserveCityOnly = isReserveCityOnlyWorkflow(workflow);
+  const fashion = !reserveCityOnly && (
+    set.has("fashion-week") || set.has("runway")
+    || (set.has("fashion") && (set.has("event") || set.has("milan") || set.has("paris") || set.has("london")))
+  );
   if (fashion) {
     if (set.has("paris")) return "bg-paris-fashion-week";
     if (set.has("london")) return "bg-london-fashion-week";
@@ -1428,64 +1556,140 @@ function placeTagsOf(payload) {
   return mergeSmartViewTags(publicData.smartTags, payload && payload.tags);
 }
 
-function applyTaggedCatalogBackground(payload) {
+function applyTaggedCatalogBackground(payload, workflow) {
   if (!payload) return payload;
-  const tagged = catalogBackgroundIdForTags(placeTagsOf(payload));
-  if (!tagged) return payload;
-  payload.floqrPublicData = Object.assign({}, payload.floqrPublicData || {}, {smartBackgroundId: tagged});
+  const tags = placeTagsOf(payload);
+  const publicData = Object.assign({}, payload.floqrPublicData || {});
+  if (isReserveCityOnlyWorkflow(workflow)) {
+    const current = String(publicData.smartBackgroundId || "").trim();
+    const fashionTagged = catalogBackgroundIdForTags(tags, null);
+    const isFashionStamp = isFashionWeekBackgroundId(current)
+      || (fashionTagged && current === fashionTagged);
+    if (!isFashionStamp) {
+      payload.floqrPublicData = publicData;
+      return payload;
+    }
+    const cityBg = cityBackgroundIdFromPlaceTags(tags);
+    if (cityBg) {
+      publicData.smartBackgroundId = cityBg;
+    }
+    delete publicData.smartBackgroundUrl;
+    payload.floqrPublicData = publicData;
+    return payload;
+  }
+  const tagged = catalogBackgroundIdForTags(tags, workflow);
+  if (!tagged) {
+    payload.floqrPublicData = publicData;
+    return payload;
+  }
+  payload.floqrPublicData = Object.assign({}, publicData, {smartBackgroundId: tagged});
   return payload;
 }
 
-async function loadPublishedOverlay(id, tags) {
+function bestPublishedOverlayFromDocs(docs, tags, workflow, cardBackgroundId) {
+  const wanted = mergeSmartViewTags(tags);
+  const reserveCityOnly = isReserveCityOnlyWorkflow(workflow);
+  if (reserveCityOnly) {
+    const cardCity = cardReserveCityPlaceId(tags, cardBackgroundId);
+    const wantId = reserveCityCanonicalBackgroundId(cardCity);
+    if (!cardCity || !wantId) return null;
+    let fallback = null;
+    const list = Array.isArray(docs) ? docs : [];
+    for (let i = 0; i < list.length; i += 1) {
+      const entry = list[i];
+      const docId = String(entry.id || "").trim();
+      if (isFashionWeekBackgroundId(docId)) continue;
+      const overlayCity = cityPlaceIdFromBackgroundId(docId);
+      if (overlayCity && overlayCity !== cardCity) continue;
+      const url = publishedBackgroundDataUrl(entry.data && typeof entry.data === "object" ? entry.data : {});
+      if (!url) continue;
+      if (docId === wantId) return {id: docId, url};
+      const have = mergeSmartViewTags(entry.data && entry.data.tags);
+      const dest = `destination:${cardCity}`;
+      if (overlayCity === cardCity || have.includes(dest)) fallback = {id: docId, url};
+    }
+    return fallback;
+  }
+  const place = wanted.find(tag => CITY_PLACE_TAGS.includes(tag));
+  const topic = wanted.find(tag => ["fashion-week", "runway", "fashion"].includes(tag));
+  if (!place && !topic) return null;
+  let best = null;
+  let bestScore = 0;
+  (Array.isArray(docs) ? docs : []).forEach(entry => {
+    const docId = String(entry.id || "").trim();
+    const data = entry.data && typeof entry.data === "object" ? entry.data : {};
+    const have = mergeSmartViewTags(data.tags);
+    const score = wanted.filter(tag => have.includes(tag)).length;
+    const url = publishedBackgroundDataUrl(data);
+    if (!url || score <= bestScore) return;
+    best = {id: docId, url};
+    bestScore = score;
+  });
+  return bestScore >= 2 ? best : null;
+}
+
+async function loadPublishedOverlay(id, tags, workflow) {
+  const reserveCityOnly = isReserveCityOnlyWorkflow(workflow);
   const keys = [];
   const primary = String(id || "").trim();
-  if (primary) keys.push(primary);
-  const tagged = catalogBackgroundIdForTags(tags);
+  if (primary && !(reserveCityOnly && isFashionWeekBackgroundId(primary))) keys.push(primary);
+  const tagged = catalogBackgroundIdForTags(tags, workflow);
   if (tagged && !keys.includes(tagged)) keys.push(tagged);
   for (const key of keys) {
     try {
       const snap = await db.collection("smartVisualPublished").doc(key).get();
       if (!snap.exists) continue;
+      if (reserveCityOnly && isFashionWeekBackgroundId(key)) continue;
       const url = publishedBackgroundDataUrl(snap.data() || {});
       if (url) return {id: key, url};
     } catch (_) { /* overlay optional */ }
   }
   const wanted = mergeSmartViewTags(tags);
-  const place = wanted.find(tag => ["milan", "paris", "london", "new-york", "miami", "bali"].includes(tag));
+  const cardCity = reserveCityOnly ? cardReserveCityPlaceId(tags, primary) : "";
+  const place = wanted.find(tag => CITY_PLACE_TAGS.includes(tag));
   const topic = wanted.find(tag => ["fashion-week", "runway", "fashion"].includes(tag));
-  if (!place && !topic) return null;
+  if (reserveCityOnly && !cardCity) return null;
+  if (!reserveCityOnly && !place && !topic) return null;
   try {
-    const field = place || topic;
+    const field = reserveCityOnly ? cardCity : (place || topic);
+    if (!field) return null;
     const snap = await db.collection("smartVisualPublished").where("tags", "array-contains", field).limit(24).get();
-    let best = null;
-    let bestScore = 0;
-    snap.docs.forEach(doc => {
-      const data = doc.data() || {};
-      const have = mergeSmartViewTags(data.tags);
-      const score = wanted.filter(tag => have.includes(tag)).length;
-      const url = publishedBackgroundDataUrl(data);
-      if (url && score > bestScore) {
-        best = {id: doc.id, url};
-        bestScore = score;
-      }
-    });
-    if (bestScore >= 2) return best;
+    return bestPublishedOverlayFromDocs(
+      snap.docs.map(doc => ({id: doc.id, data: doc.data() || {}})),
+      tags,
+      workflow,
+      primary
+    );
   } catch (_) { /* tag query optional if index missing */ }
   return null;
 }
 
-async function attachPublishedBackgroundUrl(payload) {
+async function attachPublishedBackgroundUrl(payload, workflow) {
   if (!payload) return payload;
-  applyTaggedCatalogBackground(payload);
+  applyTaggedCatalogBackground(payload, workflow);
   const publicData = payload.floqrPublicData || {};
   const id = String(publicData.smartBackgroundId || "").trim();
   const tags = placeTagsOf(payload);
   if (!id && !tags.length) return payload;
   try {
-    const overlay = await loadPublishedOverlay(id, tags);
+    const overlay = await loadPublishedOverlay(id, tags, workflow);
     if (!overlay || !overlay.url) return payload;
+    const overlayId = String(overlay.id || id || "").trim();
+    if (isReserveCityOnlyWorkflow(workflow)) {
+      if (isFashionWeekBackgroundId(overlayId)) return payload;
+      const cardCity = cardReserveCityPlaceId(tags, id);
+      const wantId = reserveCityCanonicalBackgroundId(cardCity);
+      const overlayCity = cityPlaceIdFromBackgroundId(overlayId);
+      if (cardCity && overlayCity && overlayCity !== cardCity) return payload;
+      if (cardCity && wantId && overlayId !== wantId && overlayCity !== cardCity) return payload;
+      payload.floqrPublicData = Object.assign({}, publicData, {
+        smartBackgroundId: wantId || id,
+        smartBackgroundUrl: overlay.url
+      });
+      return payload;
+    }
     payload.floqrPublicData = Object.assign({}, publicData, {
-      smartBackgroundId: overlay.id || id,
+      smartBackgroundId: overlayId,
       smartBackgroundUrl: overlay.url
     });
   } catch (_) { /* published overlay optional until Functions deploy */ }
@@ -1505,8 +1709,8 @@ async function stampPublishedPlaceViews(views, workflow) {
     }
     let next = view;
     if (intent && workflow) next = intent.stampPlacePayload(next, workflow);
-    applyTaggedCatalogBackground(next);
-    out.push(await attachPublishedBackgroundUrl(next));
+    applyTaggedCatalogBackground(next, workflow);
+    out.push(await attachPublishedBackgroundUrl(next, workflow));
   }
   return out;
 }
@@ -1617,7 +1821,7 @@ function destinationSmartView(classified, workflow) {
   try {
     require("./botdee-session-intent").stampPlacePayload(payload, workflow);
   } catch (_) { /* workflow stamp optional */ }
-  applyTaggedCatalogBackground(payload);
+  applyTaggedCatalogBackground(payload, workflow);
   return payload;
 }
 
@@ -1653,7 +1857,7 @@ async function searchPublicClubs(classified, limit = 5) {
   return rankPublicClubs([...byId.values()], classified, limit);
 }
 
-async function attachVenueSearch({query} = {}) {
+async function attachVenueSearch({query, workflow} = {}) {
   await primeCityCatalog();
   const classified = classifyPlaceSearchIntent(query);
   if (classified.intent === "none") return {handled: false, classified};
@@ -1680,15 +1884,18 @@ async function attachVenueSearch({query} = {}) {
   } catch (_) { /* packaged resolver still stamps a SMARTbackground */ }
   const smartViews = [];
   if (placeSearchAlongsideRoom(classified)) {
-    const dest = destinationSmartView(classified);
+    const dest = destinationSmartView(classified, workflow);
     if (dest) {
       const destView = applyPlaceVisualOverride(dest, overrideVisual);
       stampPlaceTabs(destView, placeTabsFromCards(cards));
-      smartViews.push(await attachPublishedBackgroundUrl(destView));
+      smartViews.push(await attachPublishedBackgroundUrl(destView, workflow));
     }
   }
   for (const card of cards) {
-    smartViews.push(await attachPublishedBackgroundUrl(applyPlaceVisualOverride(clubSmartView(card), overrideVisual)));
+    smartViews.push(await attachPublishedBackgroundUrl(
+      applyPlaceVisualOverride(clubSmartView(card), overrideVisual),
+      workflow
+    ));
   }
   return {
     handled: true,
@@ -2412,6 +2619,12 @@ module.exports = {
   catalogPlaceIdFromTokens,
   catalogBackgroundIdForTags,
   applyTaggedCatalogBackground,
+  bestPublishedOverlayFromDocs,
+  cardReserveCityPlaceId,
+  catalogBackgroundIdForPlaceId,
+  cityPlaceIdFromBackgroundId,
+  isFashionWeekBackgroundId,
+  isReserveCityOnlyWorkflow,
   publishedBackgroundDataUrl,
   loadPlaceBackgroundOverride,
   loadPlaceVisualOverride,
