@@ -82,7 +82,7 @@ test("reserve-city overlay scoring ignores fashion-week published ids", () => {
   const pick = tools.bestPublishedOverlayFromDocs([
     {id: "bg-milan-fashion-week", data: {tags: ["milan", "fashion", "fashion-week"], imageBase64: "x".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
     {id: "bg-paris-fashion-week", data: {tags: ["paris", "fashion"], imageBase64: "y".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
-  ], ["milan", "fashion", "runway"], workflow);
+  ], ["milan", "fashion", "runway"], workflow, "bg-milan");
   assert.equal(pick, null);
 });
 

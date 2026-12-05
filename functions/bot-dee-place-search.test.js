@@ -417,9 +417,31 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
   const overlayPick = tools.bestPublishedOverlayFromDocs([
     {id: "bg-milan-fashion-week", data: {tags: ["milan", "fashion", "fashion-week"], imageBase64: "f".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
     {id: "bg-milan", data: {tags: ["milan", "destination:milan"], imageBase64: "m".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
-  ], ["milan", "fashion", "destination:milan"], reserveMilan);
+  ], ["milan", "fashion", "destination:milan"], reserveMilan, "bg-milan");
   assert.equal(overlayPick.id, "bg-milan");
   assert.notEqual(overlayPick.id, "bg-milan-fashion-week");
+
+  const intentCore = require("./botdee-session-intent");
+  const miamiWorkflow = {
+    intents: ["reserve"],
+    places: ["milan", "miami"],
+    topics: [],
+    backgroundHint: ""
+  };
+  const miamiStamped = intentCore.stampPlacePayload({
+    kind: "venue",
+    title: "Miami Beach",
+    floqrPublicData: {
+      smartBackgroundId: "bg-miami",
+      smartTags: ["miami", "beach", "destination:miami"]
+    }
+  }, miamiWorkflow);
+  const miamiOverlay = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-milan", data: {tags: ["milan", "destination:milan"], imageBase64: "m".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
+    {id: "bg-miami", data: {tags: ["miami", "beach", "destination:miami"], imageBase64: "i".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], miamiStamped.floqrPublicData.smartTags, miamiWorkflow, "bg-miami");
+  assert.equal(miamiOverlay.id, "bg-miami");
+  assert.equal(tools.cardReserveCityPlaceId(miamiStamped.floqrPublicData.smartTags, "bg-miami"), "miami");
 
   const workflow = require("./botdee-session-intent").classifySessionWorkflow("I like fashion week in Milan");
   const fashion = tools.applyTaggedCatalogBackground({

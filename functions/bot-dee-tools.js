@@ -1436,6 +1436,47 @@ function reserveCityPlaceTags(tags) {
   return mergeSmartViewTags(tags).filter(tag => CITY_PLACE_TAGS.includes(tag));
 }
 
+function normalizeReserveCityToken(token) {
+  const t = String(token || "").trim().toLowerCase().replace(/\s+/g, "-");
+  if (t === "miami-beach" || t === "miami_beach") return "miami";
+  if (t === "nyc" || t === "new-york") return "new-york";
+  return t;
+}
+
+function cityPlaceIdFromBackgroundId(backgroundId) {
+  const id = String(backgroundId || "").trim();
+  if (!id || isFashionWeekBackgroundId(id)) return "";
+  try {
+    const place = require("./smartvisuals-resolver").backgroundPlaceId(id);
+    if (place) return normalizeReserveCityToken(place);
+  } catch (_) { /* catalog optional */ }
+  const m = id.match(/^bg-(.+?)(?:-fashion-week)?$/i);
+  return m ? normalizeReserveCityToken(m[1]) : "";
+}
+
+/** Reserve-city cards: one city per card — background id and destination:* beat session-stamped places. */
+function cardReserveCityPlaceId(tags, backgroundId) {
+  const merged = mergeSmartViewTags(tags);
+  for (let i = 0; i < merged.length; i += 1) {
+    const tag = merged[i];
+    if (tag.indexOf("destination:") === 0) {
+      return normalizeReserveCityToken(tag.slice("destination:".length));
+    }
+  }
+  const fromBg = cityPlaceIdFromBackgroundId(backgroundId);
+  if (fromBg) return fromBg;
+  const cities = reserveCityPlaceTags(tags).map(normalizeReserveCityToken);
+  if (cities.length === 1) return cities[0];
+  return "";
+}
+
+function reserveCityCanonicalBackgroundId(cardCity) {
+  const city = normalizeReserveCityToken(cardCity);
+  if (!city) return "";
+  if (city === "miami") return "bg-miami";
+  return cityBackgroundIdFromPlaceTags([city]);
+}
+
 function catalogBackgroundIdForTags(tags, workflow) {
   const set = new Set(mergeSmartViewTags(tags));
   const reserveCityOnly = isReserveCityOnlyWorkflow(workflow);
@@ -1487,31 +1528,46 @@ function applyTaggedCatalogBackground(payload, workflow) {
   return payload;
 }
 
-function bestPublishedOverlayFromDocs(docs, tags, workflow) {
+function bestPublishedOverlayFromDocs(docs, tags, workflow, cardBackgroundId) {
   const wanted = mergeSmartViewTags(tags);
   const reserveCityOnly = isReserveCityOnlyWorkflow(workflow);
+  if (reserveCityOnly) {
+    const cardCity = cardReserveCityPlaceId(tags, cardBackgroundId);
+    const wantId = reserveCityCanonicalBackgroundId(cardCity);
+    if (!cardCity || !wantId) return null;
+    let fallback = null;
+    const list = Array.isArray(docs) ? docs : [];
+    for (let i = 0; i < list.length; i += 1) {
+      const entry = list[i];
+      const docId = String(entry.id || "").trim();
+      if (isFashionWeekBackgroundId(docId)) continue;
+      const overlayCity = cityPlaceIdFromBackgroundId(docId);
+      if (overlayCity && overlayCity !== cardCity) continue;
+      const url = publishedBackgroundDataUrl(entry.data && typeof entry.data === "object" ? entry.data : {});
+      if (!url) continue;
+      if (docId === wantId) return {id: docId, url};
+      const have = mergeSmartViewTags(entry.data && entry.data.tags);
+      const dest = `destination:${cardCity}`;
+      if (overlayCity === cardCity || have.includes(dest)) fallback = {id: docId, url};
+    }
+    return fallback;
+  }
   const place = wanted.find(tag => CITY_PLACE_TAGS.includes(tag));
   const topic = wanted.find(tag => ["fashion-week", "runway", "fashion"].includes(tag));
-  if (reserveCityOnly && !place) return null;
   if (!place && !topic) return null;
-  const placeWanted = reserveCityOnly ? reserveCityPlaceTags(tags) : [];
   let best = null;
   let bestScore = 0;
   (Array.isArray(docs) ? docs : []).forEach(entry => {
     const docId = String(entry.id || "").trim();
     const data = entry.data && typeof entry.data === "object" ? entry.data : {};
-    if (reserveCityOnly && isFashionWeekBackgroundId(docId)) return;
     const have = mergeSmartViewTags(data.tags);
-    const score = reserveCityOnly
-      ? placeWanted.filter(tag => have.includes(tag)).length
-      : wanted.filter(tag => have.includes(tag)).length;
+    const score = wanted.filter(tag => have.includes(tag)).length;
     const url = publishedBackgroundDataUrl(data);
     if (!url || score <= bestScore) return;
     best = {id: docId, url};
     bestScore = score;
   });
-  const minScore = reserveCityOnly ? 1 : 2;
-  return bestScore >= minScore ? best : null;
+  return bestScore >= 2 ? best : null;
 }
 
 async function loadPublishedOverlay(id, tags, workflow) {
@@ -1531,18 +1587,20 @@ async function loadPublishedOverlay(id, tags, workflow) {
     } catch (_) { /* overlay optional */ }
   }
   const wanted = mergeSmartViewTags(tags);
+  const cardCity = reserveCityOnly ? cardReserveCityPlaceId(tags, primary) : "";
   const place = wanted.find(tag => CITY_PLACE_TAGS.includes(tag));
   const topic = wanted.find(tag => ["fashion-week", "runway", "fashion"].includes(tag));
-  if (reserveCityOnly && !place) return null;
-  if (!place && !topic) return null;
+  if (reserveCityOnly && !cardCity) return null;
+  if (!reserveCityOnly && !place && !topic) return null;
   try {
-    const field = reserveCityOnly ? place : (place || topic);
+    const field = reserveCityOnly ? cardCity : (place || topic);
     if (!field) return null;
     const snap = await db.collection("smartVisualPublished").where("tags", "array-contains", field).limit(24).get();
     return bestPublishedOverlayFromDocs(
       snap.docs.map(doc => ({id: doc.id, data: doc.data() || {}})),
       tags,
-      workflow
+      workflow,
+      primary
     );
   } catch (_) { /* tag query optional if index missing */ }
   return null;
@@ -1559,7 +1617,19 @@ async function attachPublishedBackgroundUrl(payload, workflow) {
     const overlay = await loadPublishedOverlay(id, tags, workflow);
     if (!overlay || !overlay.url) return payload;
     const overlayId = String(overlay.id || id || "").trim();
-    if (isReserveCityOnlyWorkflow(workflow) && isFashionWeekBackgroundId(overlayId)) return payload;
+    if (isReserveCityOnlyWorkflow(workflow)) {
+      if (isFashionWeekBackgroundId(overlayId)) return payload;
+      const cardCity = cardReserveCityPlaceId(tags, id);
+      const wantId = reserveCityCanonicalBackgroundId(cardCity);
+      const overlayCity = cityPlaceIdFromBackgroundId(overlayId);
+      if (cardCity && overlayCity && overlayCity !== cardCity) return payload;
+      if (cardCity && wantId && overlayId !== wantId && overlayCity !== cardCity) return payload;
+      payload.floqrPublicData = Object.assign({}, publicData, {
+        smartBackgroundId: wantId || id,
+        smartBackgroundUrl: overlay.url
+      });
+      return payload;
+    }
     payload.floqrPublicData = Object.assign({}, publicData, {
       smartBackgroundId: overlayId,
       smartBackgroundUrl: overlay.url
@@ -2492,6 +2562,7 @@ module.exports = {
   catalogBackgroundIdForTags,
   applyTaggedCatalogBackground,
   bestPublishedOverlayFromDocs,
+  cardReserveCityPlaceId,
   isFashionWeekBackgroundId,
   isReserveCityOnlyWorkflow,
   publishedBackgroundDataUrl,
