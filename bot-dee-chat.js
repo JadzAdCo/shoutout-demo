@@ -509,7 +509,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.3.089";
+    return "s3.3.091";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1379,6 +1379,9 @@
         : (featurePack ? featurePack.reply : localBotReply(text, {resuming}));
       const featureViews = featurePack && featurePack.smartViews ? featurePack.smartViews : [];
       const roomViews = roomSession ? ensureRoomSmartViews(text, roomSession.smartViews || []) : [];
+      if (roomViews.some(row => row && row.kind === "botDeeRoom")) {
+        global.FLOQRBotDeeSmartView?.armRoomPopout?.();
+      }
       appendBubble("bot", reply, [], [], featureViews.concat(roomViews));
       pushHistory("model", reply);
       visitLiveTurns.push({role: "model", text: reply, conversationId: liveConversationId});
@@ -1388,7 +1391,7 @@
       } else {
         markActive();
       }
-      input?.focus();
+      focusComposerUnlessPopout();
       return;
     }
 
@@ -1437,6 +1440,9 @@
         await loadFeaturesCatalog();
       }
       const views = ensureFeaturesSmartViews(text, ensureVersionSmartViews(text, ensureRoomSmartViews(text, data.smartViews)));
+      if (views.some(row => row && row.kind === "botDeeRoom")) {
+        global.FLOQRBotDeeSmartView?.armRoomPopout?.();
+      }
       const versionCardOnly = isVersionSmartViewAlias(text)
         && views.some(row => row && row.kind === "botDeeVersion");
       const peopleCard = hasPeopleSmartView(views);
@@ -1492,8 +1498,13 @@
       console.warn("BOT DEE chat failed", code || error?.message || error);
     } finally {
       setBusy(false);
-      input?.focus();
+      focusComposerUnlessPopout();
     }
+  }
+
+  function focusComposerUnlessPopout() {
+    if (global.FLOQRBotDeeSmartView?.sessionPopoutOpen?.()) return;
+    byId("botDeeChatInput")?.focus();
   }
 
   function bindForm() {

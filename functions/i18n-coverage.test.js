@@ -10,7 +10,7 @@ const { analyze, CHROME_LANGS, HELP_LANGS } = require(reportPath);
 
 test("chrome packs match en key count for every supported language", () => {
   const { chrome } = analyze();
-  assert.equal(chrome.enKeys, 2064); // s3.3.089 Place tab labels (age / dress / hours)
+  assert.equal(chrome.enKeys, 2069); // s3.3.091 session pop-out close / open place / open room / place title
   for (const row of chrome.rows) {
     assert.equal(row.keys, chrome.enKeys, `chrome ${row.lang} keys`);
     assert.equal(row.missing, 0, `chrome ${row.lang} missing`);
@@ -25,7 +25,7 @@ test("chrome packs match en key count for every supported language", () => {
 
 test("help packs cover the canonical help ids for every localized language", () => {
   const { help } = analyze();
-  assert.equal(help.canonical, 134); // master-only help-botdee-city-tokens is not a public pack
+  assert.equal(help.canonical, 135); // s3.3.090 help-botdee-session-popout; master-only help-botdee-city-tokens stays out
   for (const code of HELP_LANGS) {
     assert.ok(help.packsPresent.includes(code), `missing help pack ${code}`);
   }
@@ -38,11 +38,11 @@ test("help packs cover the canonical help ids for every localized language", () 
   assert.equal(help.gaps.length, 0, JSON.stringify(help.gaps));
 });
 
-test("floqr-i18n and help VERSION are s3.3.089", () => {
+test("floqr-i18n and help VERSION are s3.3.091", () => {
   const fs = require("fs");
   const root = path.join(__dirname, "..");
   const i18n = fs.readFileSync(path.join(root, "floqr-i18n.js"), "utf8");
   const help = fs.readFileSync(path.join(root, "floqr-i18n-help.js"), "utf8");
-  assert.match(i18n, /const VERSION\s*=\s*"s3.3.089"/);
-  assert.match(help, /const VERSION\s*=\s*"s3.3.089"/);
+  assert.match(i18n, /const VERSION\s*=\s*"s3.3.091"/);
+  assert.match(help, /const VERSION\s*=\s*"s3.3.091"/);
 });

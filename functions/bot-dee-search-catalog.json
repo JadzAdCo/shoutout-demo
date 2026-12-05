@@ -678,6 +678,27 @@
       ]
     },
     {
+      "sourceId": "help:help-botdee-session-popout",
+      "id": "help-botdee-session-popout",
+      "kind": "help",
+      "label": "Room and Place pop-out",
+      "blurb": "When BOT DEE opens a Room SMARTview, the card fills the screen and keeps its own controls, including Join Now, Invite, and the itinerary. Close only returns you to this BOT DEE chat. The composer stays at the bottom of the same session, with the same messages. Place SMARTview, Pe",
+      "href": "./botdee.html",
+      "phrases": [
+        "room and place pop-out",
+        "when bot dee opens a room smartview the card fills the screen and keeps its own controls including join now invite and the itinerary. close only returns you to ",
+        "room pop-out",
+        "place pop-out",
+        "open this place",
+        "close room smartview",
+        "same bot dee session",
+        "place smartview tap",
+        "room smartview full screen",
+        "open bot dee",
+        "help-botdee-session-popout"
+      ]
+    },
+    {
       "sourceId": "help:help-botdee-smartcard",
       "id": "help-botdee-smartcard",
       "kind": "help",

@@ -1027,6 +1027,19 @@
       page: "botdee.html#botDeeChatPage"
     },
     {
+      id: "help-botdee-session-popout",
+      title: "Room and Place pop-out",
+      body: "When BOT DEE opens a Room SMARTview, the card fills the screen and keeps its own controls, including Join Now, Invite, and the itinerary. Close only returns you to this BOT DEE chat. The composer stays at the bottom of the same session, with the same messages. Place SMARTview, People SMARTview, and Version SMARTview stay in the thread and scroll with it. Tap a Place SMARTview to fill the screen with that card and its controls, read it, then Close. Close puts those SMARTviews back in the thread.",
+      searchPhrases: [
+        "room pop-out", "place pop-out", "open this place", "close room smartview",
+        "same bot dee session", "place smartview tap", "room smartview full screen"
+      ],
+      links: [{label: "Open BOT DEE", href: pageUrl("./botdee.html")}],
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"],
+      source: "help-repository-seed",
+      page: "botdee.html#botDeeChatPage"
+    },
+    {
       id: "help-botdee-room-smartview",
       title: "Room SMARTview",
       body: "In BOT DEE chat, say Open Room SMARTview, Start a group chat, or plan a Cancun trip in plain words. Confirm shows Join Now or Set a schedule. Join Now opens a Mingl-friends session now and does not paint Search. Set a schedule is when the BOT DEE room starts — not Shared Itinerary — and turns on Search SMARTnotification for you and invited Mingl friends. Invite Mingl friends only — host plus 7 guests. Guests can invite too. Joining is not a payment and does not open a shared tab. BOT DEE never takes card numbers. Private BOT DEE messages stay private. Site Chrome follows your Appearance theme. A live room stays open until the host taps End Room, about four hours after it opens, or everyone has been gone about 15 minutes. Pausing private BOT DEE chat is separate.",

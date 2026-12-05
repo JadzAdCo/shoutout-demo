@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.089";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.089";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.091";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.091";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -222,6 +222,16 @@
   ];
 
   const PACKAGE_INSTALL_CHECKS = [
+    {
+      version: "s3.3.090",
+      title: "s3.3.090 — BOT DEE Room and Place session pop-out",
+      checks: [
+        {label:"Pop-out shell", file:"botdee.html", includes:["id=\"botDeeSessionPopout\"", "data-session-popout-close", "data-session-popout-chat"]},
+        {label:"Same transcript moves", file:"botdee-smartview.js", includes:["function openSessionPopout", "function closeSessionPopout", "botDeeTranscript", "data-rs-join-now"]},
+        {label:"Live room arms pop-out", file:"bot-dee-chat.js", includes:["armRoomPopout", "focusComposerUnlessPopout"]},
+        {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-090-botdee-session-popout", "s3.3.090"]}
+      ]
+    },
     {
       version: "s3.3.089",
       title: "s3.3.089 — Place SMARTview tab content from onboarded clubs",
@@ -4057,6 +4067,15 @@
       howToTest:"1) After Don says merge: Pages + Functions (`[firebase-deploy] [firebase-deploy-botdee] [firebase-deploy-smartvisuals]`). Hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until botdee-smartview.js / smartvisuals-resolver.js ?v=s3.3.082. 2) Join a Room SMARTview, then type Miami. Expect Place SMARTview titled Miami with bg-miami (or the Studio-published JPEG if Review Publish already ran for Miami) — not Bali lagoon/plane, not milan/fashion/travel/bali chips. Copy may still say FLOQR doesn't list that kind of spot if no onboarded Miami club. 3) Phone ~390. Display URLs have no ?v=. Mark Succeed/Failed.",
       expected:"Miami Place SMARTview shows the published Miami SMARTbackground and Miami tags only.",
       troubleshoot:"Still Bali/plane → Functions executeBotSession not this SHA (keepClassified / loadPlaceVisualOverride place id) or cached botdee-smartview.js. Still leftover SVG after Studio JPEG publish → smartVisualPublished missing (approveSmartVisualDraft deploy) or stamp skipped (payload too large). Mixed tags → old applyPlaceVisualOverride merge still live."
+    },
+      {
+      id:"s3-3-090-botdee-session-popout",
+      area:"BOT DEE",
+      feature:"Room and Place cards open in the same BOT DEE session",
+      changed:"s3.3.090 — A live Room SMARTview fills the screen and keeps Join Now, Invite, itinerary, and the other card controls. Close only returns to the inline thread. Place SMARTview stays in the thread until tapped, then fills the screen with that card’s controls. Chat and the composer stay on the bottom of the same session. People and Version SMARTviews stay inline.",
+      howToTest:"1) Pages publish is not part of this change until Don says merge. On botdee.html, sign in with BOT DEE. 2) Send Open Room SMARTview. The card fills the screen and still shows Join Now, Invite, and Set a schedule. Set a schedule opens in front of the card. Close returns to the thread with the card still there. 3) Send a city such as Miami. The Place SMARTview stays in the thread. Tap it, including from the chat under an open room. The same card fills the screen with Things to do, Security, and Commute. Close returns to the thread. 4) While the pop-out is open, type in the composer at the bottom and Send. The new line appears in that same thread. 5) Phone width about 390. Display URLs have no ?v=. Mark Succeed or Failed.",
+      expected:"Room and Place cards keep their controls in a full-screen pop-out. Close returns to the same BOT DEE thread. SMARTviews that were inline are still inline.",
+      troubleshoot:"Card missing Join Now inside the pop-out → cached botdee-smartview.js hid .botdee-sv-room controls. Second chat or blank composer → transcript was cloned instead of moved (openSessionPopout). Place opens by itself → armRoomPopout ran for a venue card. Close does nothing → #botDeeSessionPopout missing on botdee.html."
     },
       {
       id:"s3-3-081-botdee-after-invite-join",

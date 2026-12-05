@@ -1138,10 +1138,46 @@
       </div>`;
       const input = overlay.querySelector("[data-rs-schedule-input]");
       const save = overlay.querySelector("[data-rs-schedule-save]");
+      const doc = overlay.ownerDocument || document;
+      const focusable = () => [...overlay.querySelectorAll("button, input, textarea, select, a[href]")].filter(el => {
+        if (!el || el.disabled || el.hidden) return false;
+        if (el.closest?.("[hidden]")) return false;
+        return true;
+      });
+      const onKey = event => {
+        if (!overlay.isConnected) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          close(null);
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const items = focusable();
+        if (!items.length) {
+          event.preventDefault();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = doc.activeElement;
+        const outside = !overlay.contains(active);
+        if (event.shiftKey && (active === first || outside)) {
+          event.preventDefault();
+          event.stopPropagation();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || outside)) {
+          event.preventDefault();
+          event.stopPropagation();
+          first.focus();
+        }
+      };
       const close = value => {
-        overlay.remove();
+        doc.removeEventListener("keydown", onKey, true);
+        if (overlay.parentNode) overlay.remove();
         resolve(value);
       };
+      doc.addEventListener("keydown", onKey, true);
       const sync = () => {
         const ms = input.value ? new Date(input.value).getTime() : 0;
         save.disabled = !(ms > Date.now() + 30 * 1000);
@@ -1310,6 +1346,7 @@
       </div>` : "";
     return `<article class="botdee-sv-room" data-kind="botDeeRoom" data-rs-mode="${esc(view.mode || "")}" data-rs-decline="${esc(view.declineKey || "")}" data-rs-active="${activeRoom ? "1" : "0"}" data-rs-room="${esc(view.roomId || "")}" data-rs-status="${esc(view.status || "")}" data-rs-host="${viewerHost ? "1" : "0"}" data-rs-title="${esc(view.authorizedTitle || "")}" data-rs-desc="${esc(view.authorizedDescription || "")}">
       <h2 class="botdee-sv-room-title">${esc(t("botdee.rs.title", "Room SMARTview"))}</h2>
+      <button type="button" class="botdee-sv-pop-open" data-session-open="room">${esc(t("botdee.pop.openRoom", "Open Room SMARTview"))}</button>
       ${visualHero}
       <div class="botdee-sv-room-head">
         <div class="botdee-sv-room-thumb" aria-hidden="true">♣</div>
@@ -1590,6 +1627,11 @@
   function bindRoomCard(card) {
     if (!card || card.dataset.rsBound === "1") return;
     card.dataset.rsBound = "1";
+    card.addEventListener("click", event => {
+      if (isPopoutCanvasCard(card)) return;
+      if (event.target.closest("button, a, input, textarea, select, label")) return;
+      openSessionPopout({kind: "room", card});
+    });
     const toast = card.querySelector("[data-rs-toast]");
     const showToast = message => {
       if (!toast) return;
@@ -2566,6 +2608,7 @@
         ${stencil}
         ${mock ? `<p class="botdee-sv-mock">${esc(t("botdee.smartviewMockBadge", "Mock / not live licensed data"))}</p>` : ""}
       </header>
+      <button type="button" class="botdee-sv-pop-open" data-session-open="place">${esc(t("botdee.pop.openPlace", "Open this place"))}</button>
       ${payload.summary ? `<p class="botdee-sv-summary">${esc(payload.summary)}</p>` : ""}
       ${placeTabsHtml(payload)}
       ${ratings.length ? `<ul class="botdee-sv-ratings">${ratings.map(ratingRow).join("")}</ul>` : ""}
@@ -3148,6 +3191,266 @@
     log.scrollTop = log.scrollHeight;
   }
 
+  /* In-app session pop-out. Same transcript, composer, and session id.
+     Close only puts the patron back in the inline thread. Room and Place
+     cards keep every control they already have. */
+  let popoutState = null;
+  let pendingRoomPopout = false;
+
+  function sessionPopoutRoot() {
+    return global.document?.getElementById("botDeeSessionPopout") || null;
+  }
+
+  function sessionPopoutOpen() {
+    return !!popoutState;
+  }
+
+  function parkNode(node) {
+    if (!node || !node.parentNode) return null;
+    const marker = global.document.createComment("floqr-session-popout");
+    node.parentNode.insertBefore(marker, node);
+    return {node, marker};
+  }
+
+  function unparkNode(home) {
+    if (!home || !home.node || !home.marker) return;
+    const parent = home.marker.parentNode;
+    if (parent) parent.insertBefore(home.node, home.marker);
+    home.marker.remove?.();
+    if (home.marker.parentNode) home.marker.parentNode.removeChild(home.marker);
+  }
+
+  function moveParked(home, parent) {
+    if (!home || !parent) return;
+    parent.appendChild(home.node);
+  }
+
+  function popoutLabel(kind) {
+    if (kind === "place") return t("botdee.pop.placeTitle", "Place SMARTview");
+    return t("botdee.rs.title", "Room SMARTview");
+  }
+
+  function selectPlaceTab(card, tabId) {
+    const id = String(tabId || "").trim();
+    if (!card || !id) return;
+    const host = card.querySelector("[data-place-tabs]");
+    if (!host) return;
+    host.querySelectorAll("[data-place-tab]").forEach(btn => {
+      btn.setAttribute("aria-selected", btn.getAttribute("data-place-tab") === id ? "true" : "false");
+    });
+    host.querySelectorAll("[data-place-panel]").forEach(panel => {
+      panel.hidden = panel.getAttribute("data-place-panel") !== id;
+    });
+  }
+
+  function placeCloneForPopout(card, tabId) {
+    const clone = card.cloneNode(true);
+    clone.classList.add("botdee-sv-place-popped");
+    clone.removeAttribute("data-sv-place-pop-bound");
+    clone.querySelectorAll("[data-place-tabs]").forEach(host => {
+      host.removeAttribute("data-place-tabs-bound");
+      if (host.dataset) delete host.dataset.placeTabsBound;
+    });
+    clone.querySelectorAll("[data-session-open]").forEach(btn => {
+      btn.removeAttribute("data-session-open-bound");
+      if (btn.dataset) delete btn.dataset.sessionOpenBound;
+    });
+    return {clone, tabId};
+  }
+
+  function closeSessionPopout(opts) {
+    const state = popoutState;
+    if (!state) return;
+    const root = sessionPopoutRoot();
+    const options = opts && typeof opts === "object" ? opts : {};
+    if (state.placeClone && state.placeClone.parentNode) state.placeClone.parentNode.removeChild(state.placeClone);
+    const homes = state.homes || [];
+    for (let i = homes.length - 1; i >= 0; i -= 1) unparkNode(homes[i]);
+    popoutState = null;
+    if (root) root.hidden = true;
+    global.document?.body?.classList.remove("botdee-session-popout-open");
+    const shell = global.document?.querySelector(".botdee-shell");
+    if (shell) shell.inert = false;
+    bindTranscriptPopouts(global.document?.getElementById("botDeeTranscript"));
+    if (options.focus === false) return;
+    const back = state.returnFocus;
+    if (back && back.isConnected && typeof back.focus === "function") {
+      try { back.focus(); return; } catch (_) { /* composer fallback */ }
+    }
+    try { global.document?.getElementById("botDeeChatInput")?.focus(); } catch (_) { /* ignore */ }
+  }
+
+  function openSessionPopout(detail) {
+    const doc = global.document;
+    const root = sessionPopoutRoot();
+    const card = detail && detail.card;
+    const kind = detail && detail.kind === "place" ? "place" : "room";
+    if (!doc || !root || !card) return false;
+    if (popoutState) closeSessionPopout({focus: false});
+    const canvas = root.querySelector("[data-session-popout-canvas]");
+    const chat = root.querySelector("[data-session-popout-chat]");
+    if (!canvas || !chat) return false;
+    const homes = [];
+    const take = (id, parent) => {
+      const node = doc.getElementById(id);
+      const home = parkNode(node);
+      if (!home) return;
+      homes.push(home);
+      moveParked(home, parent);
+    };
+    const returnFocus = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
+    take("botDeeTranscript", chat);
+    take("botDeeChatStatus", chat);
+    take("botDeeChatForm", chat);
+    let placeClone = null;
+    if (kind === "room") {
+      const home = parkNode(card);
+      if (home) {
+        homes.push(home);
+        moveParked(home, canvas);
+      }
+      take("botDeeVipPreviewDock", canvas);
+      take("botDeeShoutOutPreviewDock", canvas);
+    } else {
+      const built = placeCloneForPopout(card, detail.tabId);
+      placeClone = built.clone;
+      canvas.appendChild(placeClone);
+      bindPlaceTabs(canvas);
+      selectPlaceTab(placeClone, built.tabId);
+      take("botDeeVipPreviewDock", chat);
+      take("botDeeShoutOutPreviewDock", chat);
+    }
+    const title = root.querySelector("[data-session-popout-title]");
+    if (title) title.textContent = popoutLabel(kind);
+    root.hidden = false;
+    doc.body?.classList.add("botdee-session-popout-open");
+    const shell = doc.querySelector(".botdee-shell");
+    if (shell) shell.inert = true;
+    const log = doc.getElementById("botDeeTranscript");
+    if (log) log.scrollTop = log.scrollHeight;
+    popoutState = {kind, homes, placeClone, returnFocus};
+    bindTranscriptPopouts(doc.getElementById("botDeeTranscript"));
+    try { root.querySelector("[data-session-popout-close]")?.focus(); } catch (_) { /* ignore */ }
+    return true;
+  }
+
+  function armRoomPopout() {
+    pendingRoomPopout = true;
+  }
+
+  function consumeRoomPopout(el, list) {
+    if (!pendingRoomPopout) return;
+    if (!Array.isArray(list) || !list.some(isRoomPayload)) return;
+    const card = el?.querySelector?.(".botdee-sv-room");
+    if (!card) return;
+    pendingRoomPopout = false;
+    openSessionPopout({kind: "room", card});
+  }
+
+  function isPopoutCanvasCard(card) {
+    return !!card?.closest?.("[data-session-popout-canvas]");
+  }
+
+  function higherOverlayOpen(doc) {
+    if (!doc?.querySelector) return false;
+    if (doc.querySelector(".botdee-sv-schedule-overlay")) return true;
+    return [...doc.querySelectorAll(".botdee-sv-overlay")].some(node => node && !node.hidden);
+  }
+
+  function bindTranscriptPopouts(root) {
+    if (!root?.querySelectorAll) return;
+    root.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
+    bindPlacePopout(root);
+    bindSessionOpen(root);
+  }
+
+  function bindSessionOpen(root) {
+    if (!root?.querySelectorAll) return;
+    root.querySelectorAll("[data-session-open]").forEach(btn => {
+      if (btn.dataset.sessionOpenBound === "1") return;
+      btn.dataset.sessionOpenBound = "1";
+      btn.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const card = btn.closest(".botdee-sv-room, .botdee-sv-place");
+        if (!card || isPopoutCanvasCard(card)) return;
+        const kind = btn.getAttribute("data-session-open") === "room" ? "room" : "place";
+        openSessionPopout({kind, card});
+      });
+    });
+  }
+
+  function bindPlacePopout(root) {
+    if (!root?.querySelectorAll) return;
+    root.querySelectorAll(".botdee-sv-place").forEach(card => {
+      if (isPopoutCanvasCard(card)) return;
+      if (card.dataset.svPlacePopBound === "1") return;
+      card.dataset.svPlacePopBound = "1";
+      if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
+      const openFrom = event => {
+        if (event.target.closest("a, .botdee-sv-pop-open")) return;
+        const tab = event.target.closest("[data-place-tab]");
+        openSessionPopout({
+          kind: "place",
+          card,
+          tabId: tab ? tab.getAttribute("data-place-tab") : ""
+        });
+      };
+      card.addEventListener("click", openFrom);
+      card.addEventListener("keydown", event => {
+        if (event.target !== card) return;
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openSessionPopout({kind: "place", card});
+      });
+    });
+  }
+
+  function popoutFocusable(root) {
+    if (!root?.querySelectorAll) return [];
+    return [...root.querySelectorAll("button, a[href], textarea, input, select")].filter(el => {
+      if (!el || el.disabled || el.hidden) return false;
+      if (el.closest?.("[hidden]")) return false;
+      if (typeof el.offsetParent !== "undefined" && el.offsetParent === null) return false;
+      return true;
+    });
+  }
+
+  function bindSessionPopoutChrome() {
+    const doc = global.document;
+    if (!doc || doc.__floqrSessionPopoutBound || typeof doc.addEventListener !== "function") return;
+    doc.__floqrSessionPopoutBound = true;
+    doc.addEventListener("click", event => {
+      const btn = event.target?.closest?.("[data-session-popout-close]");
+      if (!btn || !popoutState) return;
+      event.preventDefault();
+      closeSessionPopout();
+    });
+    doc.addEventListener("keydown", event => {
+      if (!popoutState) return;
+      if (event.defaultPrevented || higherOverlayOpen(doc)) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeSessionPopout();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const root = sessionPopoutRoot();
+      const focusable = popoutFocusable(root);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = doc.activeElement;
+      if (event.shiftKey && (active === first || !root.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !root.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
   function mount(el, views, peopleSearch) {
     if (!el) return;
     const list = Array.isArray(views) ? views : [];
@@ -3239,6 +3542,8 @@
       }
     });
     el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
+    bindPlacePopout(el);
+    bindSessionOpen(el);
     el.querySelectorAll(".botdee-sv-shoutout").forEach(card => bindShoutOutCard(card));
     const vipViews = list.filter(isVipPayload);
     let vipIndex = 0;
@@ -3263,9 +3568,11 @@
       if (uid) unsubs.push(listenSubject(el, uid));
     });
     liveByHost.set(el, unsubs);
+    consumeRoomPopout(el, list);
   }
 
   if (global.document) bindOverlayDocument(global.document);
+  bindSessionPopoutChrome();
   bindVipPopoutListener();
   if (global.document && !global.__floqrSmartViewChromeBound) {
     global.__floqrSmartViewChromeBound = true;
@@ -3303,6 +3610,10 @@
     peopleHeroMedia,
     isCompactCard,
     mount,
+    openSessionPopout,
+    closeSessionPopout,
+    armRoomPopout,
+    sessionPopoutOpen,
     resolveSameOriginHref,
     wireActionLinks,
     captureChatState,

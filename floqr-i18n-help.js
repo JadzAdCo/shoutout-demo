@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.3.089";
+  const VERSION = "s3.3.091";
   const packs = {
     "ru": {
       "help-smartvisuals-create": {
@@ -64,6 +64,10 @@
       "help-botdee-version-smartview-tabs": {
         title: "Вкладки Version SMARTview",
         body: "Обзор описывает BOT DEE и открывает технические сведения, не покидая чат. Что нового показывает только проверенные изменения BOT DEE и Gemini — не Master Admin, не инструменты бета-тестеров и не другие заметки продуктов FLOQR. Справка повторяет команду Ver / Vers / Version. Смена вкладки или раскрытие сохраняет неотправленный черновик и прокрутку. Карточка берёт ваш Site Chrome — второй темы нет."
+      },
+      "help-botdee-session-popout": {
+        title: "Окно Room и Place",
+        body: "Когда BOT DEE открывает Room SMARTview, карточка заполняет экран и сохраняет свои элементы, включая Войти сейчас, Пригласить и маршрут. Закрыть только возвращает вас в этот чат BOT DEE. Поле ввода остаётся внизу той же сессии, с теми же сообщениями. Place SMARTview, People SMARTview и Version SMARTview остаются в ленте и прокручиваются вместе с ней. Нажмите Place SMARTview, чтобы карточка со своими элементами заполнила экран, прочитайте её, затем Закрыть. Закрыть возвращает эти SMARTviews в ленту."
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
@@ -603,6 +607,10 @@
         title: "Version SMARTview-tabbladen",
         body: "Overzicht beschrijft BOT DEE en opent Technische details zonder de chat te verlaten. Nieuw toont alleen geverifieerde BOT DEE- en Gemini-wijzigingen — geen Master Admin, bèta-testertools of andere FLOQR-productnotities. Help herhaalt het commando Ver / Vers / Version. Tab wisselen of uitklappen bewaart je onverzonden concept en scroll. De kaart gebruikt jouw Site Chrome — er is geen tweede thema."
       },
+      "help-botdee-session-popout": {
+        title: "Room- en Place-venster",
+        body: "Als BOT DEE een Room SMARTview opent, vult de kaart het scherm en houdt ze haar eigen knoppen, waaronder Nu deelnemen, Uitnodigen en de reislijst. Sluiten brengt u alleen terug naar deze BOT DEE-chat. De composer blijft onderaan dezelfde sessie, met dezelfde berichten. Place SMARTview, People SMARTview en Version SMARTview blijven in de draad en scrollen mee. Tik een Place SMARTview om het scherm te vullen met die kaart en haar knoppen, lees ze, en dan Sluiten. Sluiten zet die SMARTviews terug in de draad."
+      },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
         body: "Zeg in de BOT DEE-chat Open Room SMARTview, Start a group chat, of plan een Cancun-reis in gewone woorden. Daarna: Nu deelnemen of Plan instellen. Nu deelnemen opent nu een Mingl-vrienden-sessie en zet geen kaart op Search. Plan instellen is wanneer de BOT DEE-room start — niet Shared Itinerary — en zet Search SMARTnotification aan voor jou en uitgenodigde Mingl-vrienden. Nodig alleen Mingl-vrienden uit — host plus 7 gasten. Gasten kunnen ook uitnodigen. Deelnemen is geen betaling en opent geen gedeelde rekening. BOT DEE neemt nooit kaartnummers. Privé-BOT DEE-berichten blijven privé. Site Chrome volgt Appearance. Een live room blijft open tot End Room, tot ongeveer vier uur na opening, of tot iedereen zo’n 15 minuten weg is. De pauze van privé-BOT DEE-chat is apart."
@@ -1140,6 +1148,10 @@
       "help-botdee-version-smartview-tabs": {
         title: "Onglets Version SMARTview",
         body: "Aperçu décrit BOT DEE et ouvre les Détails techniques sans quitter le chat. Nouveautés n’affiche que les changements BOT DEE et Gemini vérifiés — pas Master Admin, les outils bêta-testeur, ni les autres notes produit FLOQR. Aide répète la commande Ver / Vers / Version. Changer d’onglet ou déplier garde le brouillon non envoyé et le défilement. La carte utilise votre Site Chrome — pas de second thème."
+      },
+      "help-botdee-session-popout": {
+        title: "Fenêtre Room et Place",
+        body: "Quand BOT DEE ouvre un Room SMARTview, la carte remplit l’écran et garde ses propres commandes, dont Rejoindre maintenant, Inviter et l’itinéraire. Fermer vous ramène seulement à ce chat BOT DEE. Le compositeur reste en bas de la même session, avec les mêmes messages. Place SMARTview, People SMARTview et Version SMARTview restent dans le fil et défilent avec lui. Touchez un Place SMARTview pour remplir l’écran avec cette carte et ses commandes, lisez-la, puis Fermer. Fermer remet ces SMARTviews dans le fil."
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
@@ -1679,6 +1691,10 @@
         title: "Version-SMARTview-Reiter",
         body: "Übersicht beschreibt BOT DEE und öffnet Technische Details ohne den Chat zu verlassen. Neuigkeiten listet nur geprüfte BOT-DEE- und Gemini-Änderungen — nicht Master Admin, Beta-Tester-Werkzeuge oder andere FLOQR-Produkthinweise. Hilfe wiederholt den Befehl Ver / Vers / Version. Reiterwechsel oder Aufklappen behält den ungesendeten Entwurf und den Scroll. Die Karte nutzt Ihr Site Chrome — kein zweites Thema."
       },
+      "help-botdee-session-popout": {
+        title: "Room- und Place-Fenster",
+        body: "Wenn BOT DEE ein Room SMARTview öffnet, füllt die Karte den Bildschirm und behält ihre eigenen Steuerelemente, darunter Jetzt beitreten, Einladen und den Reiseplan. Schließen bringt Sie nur zu diesem BOT DEE-Chat zurück. Der Composer bleibt unten in derselben Sitzung, mit denselben Nachrichten. Place SMARTview, People SMARTview und Version SMARTview bleiben im Verlauf und scrollen mit. Tippen Sie ein Place SMARTview an, damit diese Karte mit ihren Steuerelementen den Bildschirm füllt, lesen Sie sie, dann Schließen. Schließen setzt diese SMARTviews wieder in den Verlauf."
+      },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
         body: "Im BOT DEE-Chat sagen Sie Open Room SMARTview, Start a group chat oder planen Sie eine Cancun-Reise in einfachen Worten. Danach: Jetzt beitreten oder Zeitplan festlegen. Jetzt beitreten öffnet eine Mingl-Freunde-Session sofort und legt keine Karte auf Search. Zeitplan festlegen ist der Start der BOT DEE-Room — nicht Shared Itinerary — und schaltet Search SMARTnotification für Sie und eingeladene Mingl-Freunde ein. Nur Mingl-Freunde einladen — Host plus 7 Gäste. Gäste können auch einladen. Beitreten ist keine Zahlung und öffnet keine geteilte Rechnung. BOT DEE nimmt nie Kartennummern. Private BOT DEE-Nachrichten bleiben privat. Site Chrome folgt Appearance. Eine Live-Room bleibt offen, bis der Host End Room tippt, etwa vier Stunden nach dem Öffnen, oder alle etwa 15 Minuten weg sind. Die Pause des privaten BOT DEE-Chats ist getrennt."
@@ -2216,6 +2232,10 @@
       "help-botdee-version-smartview-tabs": {
         title: "Pestañas de Version SMARTview",
         body: "Resumen describe BOT DEE y abre Detalles técnicos sin salir del chat. Novedades lista solo cambios verificados de BOT DEE y Gemini — no Master Admin, herramientas de beta testers ni otras notas de producto FLOQR. Ayuda repite el comando Ver / Vers / Version. Cambiar de pestaña o expandir conserva el borrador no enviado y el scroll. La tarjeta usa su Site Chrome — no hay un segundo tema."
+      },
+      "help-botdee-session-popout": {
+        title: "Ventana de Room y Place",
+        body: "Cuando BOT DEE abre un Room SMARTview, la tarjeta llena la pantalla y conserva sus propios controles, incluidos Unirse ahora, Invitar y el itinerario. Cerrar solo le devuelve a este chat de BOT DEE. El compositor queda abajo en la misma sesión, con los mismos mensajes. Place SMARTview, People SMARTview y Version SMARTview siguen en el hilo y se desplazan con él. Toque un Place SMARTview para llenar la pantalla con esa tarjeta y sus controles, léala y luego Cerrar. Cerrar devuelve esos SMARTviews al hilo."
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
@@ -2755,6 +2775,10 @@
         title: "Schede Version SMARTview",
         body: "Panoramica descrive BOT DEE e apre Dettagli tecnici senza uscire dalla chat. Novità elenca solo i cambiamenti verificati di BOT DEE e Gemini — non Master Admin, strumenti beta tester o altre note di prodotto FLOQR. Aiuto ripete il comando Ver / Vers / Version. Cambiare scheda o espandere tiene la bozza non inviata e lo scorrimento. La scheda usa il tuo Site Chrome — non c’è un secondo tema."
       },
+      "help-botdee-session-popout": {
+        title: "Finestra Room e Place",
+        body: "Quando BOT DEE apre un Room SMARTview, la scheda riempie lo schermo e tiene i propri controlli, tra cui Entra ora, Invita e l’itinerario. Chiudi riporta solo a questa chat BOT DEE. Il compositore resta in basso nella stessa sessione, con gli stessi messaggi. Place SMARTview, People SMARTview e Version SMARTview restano nel filo e scorrono con esso. Tocca un Place SMARTview per riempire lo schermo con quella scheda e i suoi controlli, leggila, poi Chiudi. Chiudi rimette questi SMARTviews nel filo."
+      },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
         body: "Nella chat BOT DEE di’ Open Room SMARTview, Start a group chat, o pianifica un viaggio a Cancun in parole semplici. Poi: Entra ora o Imposta un orario. Entra ora apre una sessione di amici Mingl subito e non mette una scheda su Search. Imposta un orario è quando inizia la room BOT DEE — non Shared Itinerary — e attiva SMARTnotification di Search per te e gli amici Mingl invitati. Invita solo amici Mingl — host più 7 ospiti. Anche gli ospiti possono invitare. Unirsi non è un pagamento e non apre un conto condiviso. BOT DEE non prende mai numeri di carta. I messaggi BOT DEE privati restano privati. Site Chrome segue Appearance. Una room live resta aperta fino a End Room, circa quattro ore dopo l’apertura, o se tutti sono assenti da circa 15 minuti. La pausa della chat BOT DEE privata è distinta."
@@ -3292,6 +3316,10 @@
       "help-botdee-version-smartview-tabs": {
         title: "Abas do Version SMARTview",
         body: "Visão geral descreve o BOT DEE e abre Detalhes técnicos sem sair do chat. Novidades lista só mudanças verificadas de BOT DEE e Gemini — não Master Admin, ferramentas de beta tester nem outras notas de produto FLOQR. Ajuda repete o comando Ver / Vers / Version. Trocar de aba ou expandir mantém o rascunho não enviado e a rolagem. O cartão usa o seu Site Chrome — não há um segundo tema."
+      },
+      "help-botdee-session-popout": {
+        title: "Janela Room e Place",
+        body: "Quando o BOT DEE abre um Room SMARTview, o cartão enche o ecrã e mantém os seus controlos, incluindo Entrar agora, Convidar e o itinerário. Fechar só o devolve a este chat BOT DEE. O compositor fica em baixo na mesma sessão, com as mesmas mensagens. Place SMARTview, People SMARTview e Version SMARTview ficam no fio e deslocam-se com ele. Toque num Place SMARTview para encher o ecrã com esse cartão e os seus controlos, leia-o e depois Fechar. Fechar repõe esses SMARTviews no fio."
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
@@ -3831,6 +3859,10 @@
         title: "Καρτέλες Version SMARTview",
         body: "Η Επισκόπηση περιγράφει το BOT DEE και ανοίγει Τεχνικές λεπτομέρειες χωρίς να φύγετε από τη συνομιλία. Νέα δείχνει μόνο επαληθευμένες αλλαγές BOT DEE και Gemini — όχι Master Admin, εργαλεία beta tester ή άλλες σημειώσεις προϊόντος FLOQR. Βοήθεια επαναλαμβάνει την εντολή Ver / Vers / Version. Αλλαγή καρτέλας ή ανάπτυξη κρατά το μη σταλμένο πρόχειρο και την κύλιση. Η κάρτα χρησιμοποιεί το Site Chrome σας — δεν υπάρχει δεύτερο θέμα."
       },
+      "help-botdee-session-popout": {
+        title: "Παράθυρο Room και Place",
+        body: "Όταν ο BOT DEE ανοίγει ένα Room SMARTview, η κάρτα γεμίζει την οθόνη και κρατά τα δικά της χειριστήρια, όπως Συμμετοχή τώρα, Πρόσκληση και το δρομολόγιο. Το Κλείσιμο επιστρέφει μόνο σε αυτή τη συνομιλία BOT DEE. Ο συνθέτης μένει κάτω στην ίδια συνεδρία, με τα ίδια μηνύματα. Τα Place SMARTview, People SMARTview και Version SMARTview μένουν στο νήμα και κυλούν μαζί του. Πατήστε ένα Place SMARTview για να γεμίσει η οθόνη με αυτή την κάρτα και τα χειριστήριά της, διαβάστε την και μετά Κλείσιμο. Το Κλείσιμο επιστρέφει αυτά τα SMARTviews στο νήμα."
+      },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
         body: "Στη συνομιλία BOT DEE πείτε Open Room SMARTview, Start a group chat ή σχεδιάστε ταξίδι Cancun με απλά λόγια. Έπειτα: Συμμετοχή τώρα ή Ορισμός προγράμματος. Η συμμετοχή τώρα ανοίγει συνεδρία φίλων Mingl τώρα και δεν βάζει κάρτα στο Search. Ορισμός προγράμματος είναι η έναρξη του BOT DEE room — όχι Shared Itinerary — και ενεργοποιεί Search SMARTnotification για εσάς και προσκεκλημένους φίλους Mingl. Προσκαλέστε μόνο φίλους Mingl — host συν 7 επισκέπτες. Οι επισκέπτες μπορούν επίσης να προσκαλούν. Η είσοδος δεν είναι πληρωμή και δεν ανοίγει κοινό λογαριασμό. Το BOT DEE δεν παίρνει ποτέ αριθμούς κάρτας. Τα ιδιωτικά μηνύματα BOT DEE μένουν ιδιωτικά. Το Site Chrome ακολουθεί Appearance. Ένα live room μένει ανοιχτό μέχρι End Room, περίπου τέσσερις ώρες μετά το άνοιγμα, ή αν όλοι έχουν φύγει περίπου 15 λεπτά. Η παύση ιδιωτικής συνομιλίας BOT DEE είναι ξεχωριστή."
@@ -4369,6 +4401,10 @@
         title: "Karty Version SMARTview",
         body: "Przegląd opisuje BOT DEE i otwiera Szczegóły techniczne bez opuszczania czatu. Nowości wypisuje tylko zweryfikowane zmiany BOT DEE i Gemini — nie Master Admin, narzędzia beta testerów ani inne notatki produktów FLOQR. Pomoc powtarza polecenie Ver / Vers / Version. Zmiana karty lub rozwinięcie zostawia niewysłany szkic i przewijanie. Karta używa Twojego Site Chrome — nie ma drugiego motywu."
       },
+      "help-botdee-session-popout": {
+        title: "Okno Room i Place",
+        body: "Gdy BOT DEE otwiera Room SMARTview, karta wypełnia ekran i zachowuje własne elementy, w tym Dołącz teraz, Zaproś i plan. Zamknij tylko wraca do tego czatu BOT DEE. Pole wiadomości zostaje na dole tej samej sesji, z tymi samymi wiadomościami. Place SMARTview, People SMARTview i Version SMARTview zostają w wątku i przewijają się z nim. Stuknij Place SMARTview, aby karta z własnymi elementami wypełniła ekran, przeczytaj ją, potem Zamknij. Zamknij wraca te SMARTviews do wątku."
+      },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
         body: "W czacie BOT DEE powiedz Open Room SMARTview, Start a group chat albo zaplanuj wyjazd do Cancun zwykłymi słowami. Potem: Dołącz teraz lub Ustaw harmonogram. Dołącz teraz otwiera sesję znajomych Mingl od razu i nie kładzie karty na Search. Ustaw harmonogram to start room BOT DEE — nie Shared Itinerary — i włącza Search SMARTnotification dla Ciebie i zaproszonych znajomych Mingl. Zaproś tylko znajomych Mingl — host plus 7 gości. Goście też mogą zapraszać. Dołączenie to nie płatność i nie otwiera wspólnego rachunku. BOT DEE nigdy nie bierze numerów kart. Prywatne wiadomości BOT DEE zostają prywatne. Site Chrome idzie za Appearance. Live room zostaje otwarty do End Room, około czterech godzin po otwarciu, albo gdy wszyscy nieobecni są około 15 minut. Pauza prywatnego czatu BOT DEE jest osobna."
@@ -4906,6 +4942,10 @@
       "help-botdee-version-smartview-tabs": {
         title: "علامات Version SMARTview",
         body: "نظرة عامة تصف BOT DEE وتفتح التفاصيل التقنية دون مغادرة الدردشة. ما الجديد يعرض تغييرات BOT DEE وGemini الموثّقة فقط — وليس Master Admin أو أدوات مختبري بيتا أو ملاحظات منتجات FLOQR الأخرى. المساعدة تكرر أمر Ver / Vers / Version. تبديل العلامات أو توسيع التفاصيل يبقي المسودة غير المُرسلة والتمرير. البطاقة تستخدم Site Chrome لديك — لا يوجد مظهر ثانٍ."
+      },
+      "help-botdee-session-popout": {
+        title: "نافذة Room وPlace",
+        body: "عندما يفتح BOT DEE بطاقة Room SMARTview تملأ الشاشة وتحتفظ بعناصرها، ومنها انضم الآن والدعوة وخط السير. الإغلاق يعيدك فقط إلى دردشة BOT DEE هذه. يبقى حقل الكتابة أسفل الجلسة نفسها، مع الرسائل نفسها. تبقى Place SMARTview وPeople SMARTview وVersion SMARTview في المحادثة وتتحرك معها عند التمرير. اضغط Place SMARTview لتملأ البطاقة وعناصرها الشاشة، اقرأها، ثم إغلاق. الإغلاق يعيد بطاقات SMARTview هذه إلى المحادثة."
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
