@@ -1528,6 +1528,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       try {
         venueAttached = await placeTools.attachVenueSearch({
           query: placeQuery,
+          workflow: sessionWorkflow,
           request
         });
         if (venueAttached && Array.isArray(venueAttached.smartViews)) {

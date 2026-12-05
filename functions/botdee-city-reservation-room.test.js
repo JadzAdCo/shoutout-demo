@@ -55,6 +55,24 @@ test("native-script Milan matches city catalog alongside reservation talk", () =
   assert.equal(room.isCityReservationRoomAsk(mixed), true);
 });
 
+test("stampPublishedPlaceViews restores city background on reservation cards", async () => {
+  const tools = require("./bot-dee-tools");
+  const workflow = intent.classifySessionWorkflow(MILAN_TALK);
+  const classified = tools.classifyPlaceSearchIntent("reservations in Milan");
+  const before = tools.destinationSmartView(classified);
+  assert.equal(before.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
+  const damaged = {
+    kind: "venue",
+    title: "Milan",
+    floqrPublicData: Object.assign({}, before.floqrPublicData, {
+      smartBackgroundUrl: "data:image/jpeg;base64,CCCC"
+    })
+  };
+  const after = await tools.stampPublishedPlaceViews([damaged], workflow);
+  assert.equal(after[0].floqrPublicData.smartBackgroundId, "bg-milan");
+  assert.equal(after[0].floqrPublicData.smartBackgroundUrl, undefined);
+});
+
 test("reservation Milan workflow stamps city without fashion-week topic", () => {
   const workflow = intent.classifySessionWorkflow(MILAN_TALK);
   assert.ok(workflow.intents.includes("reserve"));
