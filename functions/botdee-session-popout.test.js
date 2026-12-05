@@ -267,6 +267,13 @@ test("session pop-out keeps card controls and the same transcript", () => {
   assert.doesNotMatch(read("botdee.html"), /botdee\.html\?[^"']*v=/);
   assert.match(read("bot-dee-chat.js"), /armRoomPopout/);
   assert.match(read("botdee-help-repository.js"), /help-botdee-session-popout/);
+  const css = read("botdee-smartview.css");
+  assert.match(css, /\.botdee-sv-overlay \{[\s\S]*?z-index:\s*100/);
+  assert.match(css, /\.botdee-sv-schedule-overlay \{[\s\S]*?z-index:\s*100/);
+  assert.match(css, /\.botdee-session-popout \{[\s\S]*?z-index:\s*90/);
+  assert.doesNotMatch(js.slice(js.indexOf("function bindSessionOpen"), js.indexOf("function bindPlacePopout")), /#botDeeSessionPopout/);
+  assert.doesNotMatch(js.slice(js.indexOf("function bindPlacePopout"), js.indexOf("function popoutFocusable")), /#botDeeSessionPopout/);
+  assert.match(js.slice(js.indexOf("function bindRoomCard"), js.indexOf("function bindRoomCard") + 500), /isPopoutCanvasCard/);
 
   const document = createDocument();
   const context = vm.createContext({
@@ -348,4 +355,33 @@ test("session pop-out keeps card controls and the same transcript", () => {
   assert.equal(canvas.querySelector(".botdee-sv-place"), null);
   assert.equal(place.parentNode, document._host);
   assert.equal(place.querySelector("[data-place-tab='things']").textContent, "Things to do");
+
+  function fireClick(el) {
+    const event = {target: el, preventDefault() {}, stopPropagation() {}};
+    let node = el;
+    while (node) {
+      (node.listeners?.click || []).forEach(fn => fn(event));
+      node = node.parentNode;
+    }
+  }
+
+  assert.equal(api.openSessionPopout({kind: "room", card: room}), true);
+  fireClick(place);
+  assert.equal(api.sessionPopoutOpen(), true);
+  assert.equal(place.parentNode, document._host, "tapping a Place in the bottom thread pops that card");
+  assert.ok(canvas.querySelector(".botdee-sv-place"));
+  assert.equal(room.parentNode, document._host);
+  api.closeSessionPopout();
+
+  const late = document.createElement("article");
+  late.setAttribute("class", "botdee-sv-place");
+  late.textContent = "Late place";
+  assert.equal(api.openSessionPopout({kind: "room", card: room}), true);
+  document.getElementById("botDeeTranscript").appendChild(late);
+  api.closeSessionPopout();
+  fireClick(late);
+  assert.equal(api.sessionPopoutOpen(), true);
+  assert.ok(canvas.querySelector(".botdee-sv-place"));
+  assert.equal(late.parentNode, document.getElementById("botDeeTranscript"));
+  api.closeSessionPopout();
 });

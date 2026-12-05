@@ -172,6 +172,12 @@
       "serviceMember",
       "venueAdmin"
     ],
+    "help-botdee-session-popout": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
     "help-botdee-smartcard": [
       "masterAdmin",
       "patron",

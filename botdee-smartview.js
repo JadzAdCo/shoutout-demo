@@ -1152,6 +1152,11 @@
       overlay.addEventListener("click", event => {
         if (event.target === overlay) close(null);
       });
+      overlay.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        close(null);
+      });
       save.addEventListener("click", () => {
         const ms = new Date(input.value).getTime();
         if (!(ms > Date.now() + 30 * 1000)) return;
@@ -1592,7 +1597,7 @@
     if (!card || card.dataset.rsBound === "1") return;
     card.dataset.rsBound = "1";
     card.addEventListener("click", event => {
-      if (card.closest("#botDeeSessionPopout")) return;
+      if (isPopoutCanvasCard(card)) return;
       if (event.target.closest("button, a, input, textarea, select, label")) return;
       openSessionPopout({kind: "room", card});
     });
@@ -3235,6 +3240,7 @@
     global.document?.body?.classList.remove("botdee-session-popout-open");
     const shell = global.document?.querySelector(".botdee-shell");
     if (shell) shell.inert = false;
+    bindTranscriptPopouts(global.document?.getElementById("botDeeTranscript"));
     if (options.focus === false) return;
     const back = state.returnFocus;
     if (back && back.isConnected && typeof back.focus === "function") {
@@ -3292,6 +3298,7 @@
     const log = doc.getElementById("botDeeTranscript");
     if (log) log.scrollTop = log.scrollHeight;
     popoutState = {kind, homes, placeClone, returnFocus};
+    bindTranscriptPopouts(doc.getElementById("botDeeTranscript"));
     try { root.querySelector("[data-session-popout-close]")?.focus(); } catch (_) { /* ignore */ }
     return true;
   }
@@ -3309,6 +3316,23 @@
     openSessionPopout({kind: "room", card});
   }
 
+  function isPopoutCanvasCard(card) {
+    return !!card?.closest?.("[data-session-popout-canvas]");
+  }
+
+  function higherOverlayOpen(doc) {
+    if (!doc?.querySelector) return false;
+    if (doc.querySelector(".botdee-sv-schedule-overlay")) return true;
+    return [...doc.querySelectorAll(".botdee-sv-overlay")].some(node => node && !node.hidden);
+  }
+
+  function bindTranscriptPopouts(root) {
+    if (!root?.querySelectorAll) return;
+    root.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
+    bindPlacePopout(root);
+    bindSessionOpen(root);
+  }
+
   function bindSessionOpen(root) {
     if (!root?.querySelectorAll) return;
     root.querySelectorAll("[data-session-open]").forEach(btn => {
@@ -3318,7 +3342,7 @@
         event.preventDefault();
         event.stopPropagation();
         const card = btn.closest(".botdee-sv-room, .botdee-sv-place");
-        if (!card || card.closest("#botDeeSessionPopout")) return;
+        if (!card || isPopoutCanvasCard(card)) return;
         const kind = btn.getAttribute("data-session-open") === "room" ? "room" : "place";
         openSessionPopout({kind, card});
       });
@@ -3328,7 +3352,7 @@
   function bindPlacePopout(root) {
     if (!root?.querySelectorAll) return;
     root.querySelectorAll(".botdee-sv-place").forEach(card => {
-      if (card.closest("#botDeeSessionPopout")) return;
+      if (isPopoutCanvasCard(card)) return;
       if (card.dataset.svPlacePopBound === "1") return;
       card.dataset.svPlacePopBound = "1";
       if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
@@ -3373,6 +3397,7 @@
     });
     doc.addEventListener("keydown", event => {
       if (!popoutState) return;
+      if (event.defaultPrevented || higherOverlayOpen(doc)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeSessionPopout();

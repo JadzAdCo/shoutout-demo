@@ -526,7 +526,8 @@
 .botdee-sv-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  /* Above the session pop-out (z-index 90) so People / summary sheets stay usable. */
+  z-index: 100;
   background: color-mix(in srgb, var(--floqr-ink, #010708) 94%, transparent);
   color: var(--text, #fff);
   display: flex;
@@ -1075,7 +1076,8 @@ body.botdee-sv-overlay-open { overflow: hidden; }
 .botdee-sv-schedule-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  /* Above the session pop-out (z-index 90) so Set a schedule stays reachable. */
+  z-index: 100;
   background: color-mix(in srgb, var(--floqr-ink, #05080a) 55%, transparent);
   display: flex;
   align-items: flex-end;
