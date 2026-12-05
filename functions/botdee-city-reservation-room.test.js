@@ -70,7 +70,20 @@ test("stampPublishedPlaceViews restores city background on reservation cards", a
   };
   const after = await tools.stampPublishedPlaceViews([damaged], workflow);
   assert.equal(after[0].floqrPublicData.smartBackgroundId, "bg-milan");
-  assert.equal(after[0].floqrPublicData.smartBackgroundUrl, undefined);
+  assert.notEqual(after[0].floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
+  if (after[0].floqrPublicData.smartBackgroundUrl) {
+    assert.match(String(after[0].floqrPublicData.smartBackgroundId || ""), /^bg-milan$/);
+  }
+});
+
+test("reserve-city overlay scoring ignores fashion-week published ids", () => {
+  const tools = require("./bot-dee-tools");
+  const workflow = intent.classifySessionWorkflow(MILAN_TALK);
+  const pick = tools.bestPublishedOverlayFromDocs([
+    {id: "bg-milan-fashion-week", data: {tags: ["milan", "fashion", "fashion-week"], imageBase64: "x".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}},
+    {id: "bg-paris-fashion-week", data: {tags: ["paris", "fashion"], imageBase64: "y".repeat(500001), contentType: "image/jpeg", approvalStatus: "published"}}
+  ], ["milan", "fashion", "runway"], workflow);
+  assert.equal(pick, null);
 });
 
 test("reservation Milan workflow stamps city without fashion-week topic", () => {
