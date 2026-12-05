@@ -271,6 +271,12 @@ test("session pop-out keeps card controls and the same transcript", () => {
   assert.match(css, /\.botdee-sv-overlay \{[\s\S]*?z-index:\s*100/);
   assert.match(css, /\.botdee-sv-schedule-overlay \{[\s\S]*?z-index:\s*100/);
   assert.match(css, /\.botdee-session-popout \{[\s\S]*?z-index:\s*90/);
+  const ask = js.slice(js.indexOf("function askScheduleTime"), js.indexOf("function renderRoomFacts"));
+  assert.match(ask, /addEventListener\("keydown", onKey, true\)/);
+  assert.match(ask, /event\.key === "Escape"/);
+  assert.match(ask, /event\.stopPropagation\(\)/);
+  assert.match(ask, /event\.key !== "Tab"/);
+  assert.match(ask, /removeEventListener\("keydown", onKey, true\)/);
   assert.doesNotMatch(js.slice(js.indexOf("function bindSessionOpen"), js.indexOf("function bindPlacePopout")), /#botDeeSessionPopout/);
   assert.doesNotMatch(js.slice(js.indexOf("function bindPlacePopout"), js.indexOf("function popoutFocusable")), /#botDeeSessionPopout/);
   assert.match(js.slice(js.indexOf("function bindRoomCard"), js.indexOf("function bindRoomCard") + 500), /isPopoutCanvasCard/);

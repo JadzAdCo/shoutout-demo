@@ -1138,10 +1138,46 @@
       </div>`;
       const input = overlay.querySelector("[data-rs-schedule-input]");
       const save = overlay.querySelector("[data-rs-schedule-save]");
+      const doc = overlay.ownerDocument || document;
+      const focusable = () => [...overlay.querySelectorAll("button, input, textarea, select, a[href]")].filter(el => {
+        if (!el || el.disabled || el.hidden) return false;
+        if (el.closest?.("[hidden]")) return false;
+        return true;
+      });
+      const onKey = event => {
+        if (!overlay.isConnected) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          close(null);
+          return;
+        }
+        if (event.key !== "Tab") return;
+        const items = focusable();
+        if (!items.length) {
+          event.preventDefault();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = doc.activeElement;
+        const outside = !overlay.contains(active);
+        if (event.shiftKey && (active === first || outside)) {
+          event.preventDefault();
+          event.stopPropagation();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || outside)) {
+          event.preventDefault();
+          event.stopPropagation();
+          first.focus();
+        }
+      };
       const close = value => {
-        overlay.remove();
+        doc.removeEventListener("keydown", onKey, true);
+        if (overlay.parentNode) overlay.remove();
         resolve(value);
       };
+      doc.addEventListener("keydown", onKey, true);
       const sync = () => {
         const ms = input.value ? new Date(input.value).getTime() : 0;
         save.disabled = !(ms > Date.now() + 30 * 1000);
@@ -1151,11 +1187,6 @@
       overlay.querySelector("[data-rs-schedule-cancel]").addEventListener("click", () => close(null));
       overlay.addEventListener("click", event => {
         if (event.target === overlay) close(null);
-      });
-      overlay.addEventListener("keydown", event => {
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        close(null);
       });
       save.addEventListener("click", () => {
         const ms = new Date(input.value).getTime();
