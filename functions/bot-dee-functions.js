@@ -1458,11 +1458,17 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("reserve")
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
-    const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow && (
-      bot.isVipExecutePrompt(userPrompt)
-      || vipFollowUp
-      || (sessionWorkflow.intents || []).includes("reserve")
-    );
+    const cityReservationRoomAsk = roomMod.isCityReservationRoomAsk(userPrompt);
+    const headlessVipMod = require("./headless-vip-core");
+    const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow
+      && !cityReservationRoomAsk && (
+        bot.isVipExecutePrompt(userPrompt)
+        || vipFollowUp
+        || (
+          (sessionWorkflow.intents || []).includes("reserve")
+          && headlessVipMod.resolveClubQuery(userPrompt)
+        )
+      );
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;
     if (!outcome && collabUtterance) {

@@ -46,6 +46,8 @@ test("VIP execute prompts vs how-to", () => {
   assert.equal(vip.isVipExecutePrompt("open a room smart card"), false);
   assert.equal(vip.isVipExecutePrompt("open a room smart card with reservations"), false);
   assert.equal(vip.isVipExecutePrompt("Open a room smart card for reservations in Miami"), false);
+  assert.equal(vip.isVipExecutePrompt("Let's talk about reservations for Milan"), false);
+  assert.equal(vip.isVipExecutePrompt("hold a table at Aurelia Friday V1"), true);
 });
 
 test("VIP card nights and 2D area map", () => {

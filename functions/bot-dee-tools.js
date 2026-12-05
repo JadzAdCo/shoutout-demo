@@ -1410,10 +1410,15 @@ function publishedBackgroundDataUrl(row) {
   return "";
 }
 
-function catalogBackgroundIdForTags(tags) {
+function catalogBackgroundIdForTags(tags, workflow) {
   const set = new Set(mergeSmartViewTags(tags));
-  const fashion = set.has("fashion-week") || set.has("runway")
-    || (set.has("fashion") && (set.has("event") || set.has("milan") || set.has("paris") || set.has("london")));
+  const reserveCityOnly = workflow
+    && (workflow.intents || []).includes("reserve")
+    && !(workflow.topics || []).includes("fashion-week");
+  const fashion = !reserveCityOnly && (
+    set.has("fashion-week") || set.has("runway")
+    || (set.has("fashion") && (set.has("event") || set.has("milan") || set.has("paris") || set.has("london")))
+  );
   if (fashion) {
     if (set.has("paris")) return "bg-paris-fashion-week";
     if (set.has("london")) return "bg-london-fashion-week";
@@ -1428,19 +1433,19 @@ function placeTagsOf(payload) {
   return mergeSmartViewTags(publicData.smartTags, payload && payload.tags);
 }
 
-function applyTaggedCatalogBackground(payload) {
+function applyTaggedCatalogBackground(payload, workflow) {
   if (!payload) return payload;
-  const tagged = catalogBackgroundIdForTags(placeTagsOf(payload));
+  const tagged = catalogBackgroundIdForTags(placeTagsOf(payload), workflow);
   if (!tagged) return payload;
   payload.floqrPublicData = Object.assign({}, payload.floqrPublicData || {}, {smartBackgroundId: tagged});
   return payload;
 }
 
-async function loadPublishedOverlay(id, tags) {
+async function loadPublishedOverlay(id, tags, workflow) {
   const keys = [];
   const primary = String(id || "").trim();
   if (primary) keys.push(primary);
-  const tagged = catalogBackgroundIdForTags(tags);
+  const tagged = catalogBackgroundIdForTags(tags, workflow);
   if (tagged && !keys.includes(tagged)) keys.push(tagged);
   for (const key of keys) {
     try {
@@ -1453,9 +1458,14 @@ async function loadPublishedOverlay(id, tags) {
   const wanted = mergeSmartViewTags(tags);
   const place = wanted.find(tag => ["milan", "paris", "london", "new-york", "miami", "bali"].includes(tag));
   const topic = wanted.find(tag => ["fashion-week", "runway", "fashion"].includes(tag));
+  const reserveCityOnly = workflow
+    && (workflow.intents || []).includes("reserve")
+    && !(workflow.topics || []).includes("fashion-week");
+  if (reserveCityOnly && !place) return null;
   if (!place && !topic) return null;
   try {
-    const field = place || topic;
+    const field = reserveCityOnly ? place : (place || topic);
+    if (!field) return null;
     const snap = await db.collection("smartVisualPublished").where("tags", "array-contains", field).limit(24).get();
     let best = null;
     let bestScore = 0;
@@ -1474,15 +1484,15 @@ async function loadPublishedOverlay(id, tags) {
   return null;
 }
 
-async function attachPublishedBackgroundUrl(payload) {
+async function attachPublishedBackgroundUrl(payload, workflow) {
   if (!payload) return payload;
-  applyTaggedCatalogBackground(payload);
+  applyTaggedCatalogBackground(payload, workflow);
   const publicData = payload.floqrPublicData || {};
   const id = String(publicData.smartBackgroundId || "").trim();
   const tags = placeTagsOf(payload);
   if (!id && !tags.length) return payload;
   try {
-    const overlay = await loadPublishedOverlay(id, tags);
+    const overlay = await loadPublishedOverlay(id, tags, workflow);
     if (!overlay || !overlay.url) return payload;
     payload.floqrPublicData = Object.assign({}, publicData, {
       smartBackgroundId: overlay.id || id,
@@ -1505,8 +1515,8 @@ async function stampPublishedPlaceViews(views, workflow) {
     }
     let next = view;
     if (intent && workflow) next = intent.stampPlacePayload(next, workflow);
-    applyTaggedCatalogBackground(next);
-    out.push(await attachPublishedBackgroundUrl(next));
+    applyTaggedCatalogBackground(next, workflow);
+    out.push(await attachPublishedBackgroundUrl(next, workflow));
   }
   return out;
 }
@@ -1617,7 +1627,7 @@ function destinationSmartView(classified, workflow) {
   try {
     require("./botdee-session-intent").stampPlacePayload(payload, workflow);
   } catch (_) { /* workflow stamp optional */ }
-  applyTaggedCatalogBackground(payload);
+  applyTaggedCatalogBackground(payload, workflow);
   return payload;
 }
 

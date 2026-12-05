@@ -264,10 +264,12 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   assert.ok(local.smartViews.some(row => row && Array.isArray(row.floqrPublicData?.smartTags) && row.floqrPublicData.smartTags.includes("miami")));
 });
 
-test("VIP reservations in Miami still attach Place SMARTview", () => {
-  const vip = require("./headless-vip-core");
+test("VIP reservations in Miami opens Room SMARTview with Place attach", () => {
+  const room = require("./botdee-room-smartview");
+  const vipMod = require("./headless-vip-core");
   const q = "VIP reservations in Miami";
-  assert.equal(vip.isVipExecutePrompt(q), true);
+  assert.equal(room.isCityReservationRoomAsk(q), true);
+  assert.equal(vipMod.isVipExecutePrompt(q), false);
   const classified = tools.classifyPlaceSearchIntent(q);
   assert.equal(classified.intent, "venue");
   assert.ok(classified.placeTokens.includes("miami"));
@@ -277,7 +279,8 @@ test("VIP reservations in Miami still attach Place SMARTview", () => {
   assert.ok(dest.floqrPublicData.smartTags.includes("miami"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
-  assert.equal(local.provider, "local-vip");
+  assert.equal(local.provider, "local-room-smartview");
+  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeRoom"));
   assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
   assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-miami"));
 });
@@ -342,6 +345,20 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
   assert.ok(classified.placeTokens.includes("milan"));
   const dest = tools.destinationSmartView(classified);
   assert.match(dest.title, /Milan/i);
+  const reserveMilan = require("./botdee-session-intent").classifySessionWorkflow(
+    "Let's talk about reservations for Milan"
+  );
+  const reserveTagged = tools.applyTaggedCatalogBackground({
+    kind: "venue",
+    title: "Milan",
+    floqrPublicData: {
+      smartBackgroundId: "bg-milan",
+      smartTags: ["milan", "fashion", "destination:milan"]
+    }
+  }, reserveMilan);
+  assert.equal(reserveTagged.floqrPublicData.smartBackgroundId, "bg-milan");
+
+  const workflow = require("./botdee-session-intent").classifySessionWorkflow("I like fashion week in Milan");
   const fashion = tools.applyTaggedCatalogBackground({
     kind: "venue",
     title: "milan Fashion Week",
@@ -349,10 +366,8 @@ test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover
       smartBackgroundId: "bg-bali",
       smartTags: tags
     }
-  });
+  }, workflow);
   assert.equal(fashion.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
-
-  const workflow = require("./botdee-session-intent").classifySessionWorkflow("I like fashion week in Milan");
   const stamped = tools.destinationSmartView(classified, workflow);
   assert.equal(stamped.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
   assert.equal(stamped.floqrPublicData.smartStencilId, "st-people");
