@@ -1,0 +1,2 @@
+# CI-only: satisfies Functions workflow path filter for tagged deploys. Not read by runtime code.
+firebase-deploy-botdee 2026-12-06T17:36:00Z main s3.3.091
