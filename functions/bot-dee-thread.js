@@ -411,6 +411,9 @@ function snapshotToState(snap, uid, settings, nowMs) {
     headlessVipDraft: staleGeneration ? null : (data.headlessVipDraft && typeof data.headlessVipDraft === "object"
       ? data.headlessVipDraft
       : null),
+    reservationRoomDraft: staleGeneration ? null : (data.reservationRoomDraft && typeof data.reservationRoomDraft === "object"
+      ? data.reservationRoomDraft
+      : null),
     sessionWorkflow: staleGeneration ? null : (data.sessionWorkflow && typeof data.sessionWorkflow === "object"
       ? data.sessionWorkflow
       : null),
@@ -812,6 +815,25 @@ async function persistHeadlessShoutOutDraft(uid, draft) {
   return {ok: true};
 }
 
+async function persistReservationRoomDraft(uid, draft) {
+  const ref = threadRef(uid);
+  if (!ref) return {ok: false, error: "missing_uid"};
+  const now = Date.now();
+  const reserv = require("./botdee-reservation-room");
+  if (!draft) {
+    await ref.set({
+      reservationRoomDraft: admin.firestore.FieldValue.delete(),
+      updatedAtMs: now
+    }, {merge: true});
+    return {ok: true, cleared: true};
+  }
+  await ref.set({
+    reservationRoomDraft: reserv.clipReservationDraft(draft),
+    updatedAtMs: now
+  }, {merge: true});
+  return {ok: true};
+}
+
 async function persistHeadlessVipDraft(uid, draft) {
   const ref = threadRef(uid);
   if (!ref) return {ok: false, error: "missing_uid"};
@@ -1049,6 +1071,7 @@ module.exports = {
   persistSessionWorkflow,
   persistHeadlessShoutOutDraft,
   persistHeadlessVipDraft,
+  persistReservationRoomDraft,
   persistJoinedRoomId,
   persistModelTurn,
   persistArchiveTurns,

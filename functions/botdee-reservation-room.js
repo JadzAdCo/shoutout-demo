@@ -1,0 +1,447 @@
+/* Room SMARTreservation — VIP reserV mini room in BOT DEE chat.
+   Reservation utterances attach only the mini room card (no Place / venue SMARTview). */
+"use strict";
+
+const intentCore = require("./botdee-session-intent");
+const headless = require("./headless-vip-core");
+const vipView = require("./botdee-vip-smartview");
+
+const SCHEMA_VERSION = "floqr.botDeeReservationRoom/1";
+const KIND = "botDeeReservationRoom";
+
+const NON_RESERVATION_EXPLAINERS = [
+  "tell me about group reservations",
+  "tell me about group reservation",
+  "what are group reservations",
+  "how do group reservations work",
+  "was sind gruppenreservierungen",
+  "qu est ce qu une reservation de groupe",
+  "que son las reservas de grupo"
+];
+
+const MONTH_MAP = Object.freeze({
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12
+});
+
+function text(value, max = 240) {
+  return String(value == null ? "" : value).trim().slice(0, max);
+}
+
+function fold(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function botCore() {
+  return require("./bot-dee-core");
+}
+
+function includesNonTriggerExplainer(raw) {
+  const q = fold(raw);
+  return NON_RESERVATION_EXPLAINERS.some(line => q.includes(fold(line)));
+}
+
+function explicitMinglRoomOnly(raw) {
+  const normalized = String(raw || "").toLowerCase().replace(/\s+/g, " ");
+  if (/\broom smartview\b/.test(normalized) && !/\b(?:vip|table|reserv)\b/.test(normalized)) {
+    return true;
+  }
+  if (/^(?:start|open|create|make|launch|show)\s+(?:a\s+)?(?:group chat|room smartview)\b/.test(normalized)) {
+    return !/\breserv/.test(normalized);
+  }
+  return false;
+}
+
+/** Product name alone ("VIP reserV") is not a reservation-room open. */
+function hasReservationTriggerLanguage(raw) {
+  const src = String(raw || "");
+  const q = fold(src);
+  if (!q) return false;
+  if (/^vip\s*reserv(?:ation)?s?$/.test(q)) return false;
+  if (/\b(?:book|hold)\b/.test(q)) return true;
+  if (/\breservations?\s+(?:for|in|at)\b/.test(q)) return true;
+  if (/\b(?:reserve|reserving)\s+(?:a|an|the|my|our)\b/.test(q)) return true;
+  if (/\b(?:talk|plan|discuss)\b.{0,32}\breservations?\b/.test(q)) return true;
+  if (/\bdo\s+(?:a|an|my)\s+reservation\b/.test(q)) return true;
+  if (/\b(?:table|booth|section|mezzanine)s?\b/.test(q) && /\b(?:at|for|on|in)\b/.test(q)) return true;
+  if (/\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.test(q)
+    && /\b(?:table|vip|hold|book|reserv)/.test(q)) {
+    return true;
+  }
+  try {
+    if (require("./headless-vip-core").resolveClubQuery(src)) return true;
+  } catch (_) { /* optional */ }
+  const places = (intentCore.classifySessionWorkflow(src).places || []);
+  if (places.length && /\breservations?\b/.test(q)) return true;
+  return false;
+}
+
+function isReservationRoomUtterance(raw, opts) {
+  const source = text(raw, 2000);
+  if (!source || source.length < 3) return false;
+  const bot = botCore();
+  if (bot.isAckPrompt(source)) return false;
+  if (bot.isGreetingPrompt(source)) return false;
+  if (bot.isMoodPrompt(source)) return false;
+  if (bot.isHelpPrompt(source) || bot.isPrivacyPrompt(source)) return false;
+  if (/\b(?:how|help|what is|where do i|instructions?|explain|good to know)\b/i.test(source)
+    && !/\b(?:vip|table|reserv)\b/i.test(source)) {
+    return false;
+  }
+  if (includesNonTriggerExplainer(source)) return false;
+  if (intentCore.isBotPlaceSelfQuote(source)) return false;
+  if (explicitMinglRoomOnly(source)) return false;
+  const workflow = (opts && opts.workflow) || intentCore.classifySessionWorkflow(source);
+  if (!(workflow.intents || []).includes("reserve")) return false;
+  return hasReservationTriggerLanguage(source);
+}
+
+function parseNamedNight(raw, nowMs = Date.now()) {
+  const fromIso = headless.parseNight(raw);
+  if (fromIso) return fromIso;
+  const src = String(raw || "");
+  const re = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(20\d{2}))?\b/i;
+  const m = src.match(re);
+  if (!m) return "";
+  const month = MONTH_MAP[m[1].toLowerCase().replace(/\./g, "")];
+  const day = Number(m[2]);
+  let year = m[3] ? Number(m[3]) : new Date(nowMs).getFullYear();
+  if (!month || !day) return "";
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (dt.getUTCMonth() + 1 !== month || dt.getUTCDate() !== day) return "__invalid__";
+  const mm = String(month).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
+function parseEventTime(raw) {
+  const src = String(raw || "");
+  const h24 = src.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if (h24) {
+    return {value: `${String(h24[1]).padStart(2, "0")}:${h24[2]}`, invalid: false};
+  }
+  const h12 = src.match(/\b(1[0-2]|0?[1-9])\s*(?::([0-5]\d))?\s*(am|pm)\b/i);
+  if (h12) {
+    let hour = Number(h12[1]) % 12;
+    if (/pm/i.test(h12[3])) hour += 12;
+    const min = h12[2] ? h12[2] : "00";
+    return {value: `${String(hour).padStart(2, "0")}:${min}`, invalid: false};
+  }
+  if (/\b(?:noon|midday)\b/i.test(src)) return {value: "12:00", invalid: false};
+  if (/\bmidnight\b/i.test(src)) return {value: "00:00", invalid: false};
+  return {value: "", invalid: false};
+}
+
+function validateNightIso(iso, nowMs = Date.now()) {
+  if (iso === "__invalid__") return {iso: "", invalid: true};
+  if (!iso) return {iso: "", invalid: false};
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return {iso: "", invalid: true};
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== mo || dt.getUTCDate() !== d) {
+    return {iso: "", invalid: true};
+  }
+  const today = headless.tonightIso(nowMs);
+  if (iso < today) return {iso, invalid: true};
+  return {iso, invalid: false};
+}
+
+function parseReservationFacts(raw, nowMs = Date.now()) {
+  const parsed = headless.parseVipExecute(raw);
+  const nightRaw = parseNamedNight(raw, nowMs);
+  const nightCheck = validateNightIso(nightRaw || parsed.night, nowMs);
+  const timeParsed = parseEventTime(raw);
+  const timeInvalid = /\b(?:at|@)\s*\d/.test(raw) && !timeParsed.value
+    && /\b(?:am|pm|:\d{2})\b/i.test(raw);
+  const places = intentCore.classifySessionWorkflow(raw).places || [];
+  return {
+    clubQuery: parsed.clubQuery,
+    clubLocationId: parsed.clubQuery,
+    venueName: parsed.clubQuery ? headless.clubDisplayName(parsed.clubQuery) : "",
+    night: nightCheck.iso,
+    nightInvalid: nightCheck.invalid,
+    partySize: parsed.partySize,
+    sectionQuery: parsed.sectionQuery,
+    eventTime: timeParsed.value,
+    timeInvalid: !!timeInvalid,
+    cityPlaceId: places[0] || ""
+  };
+}
+
+function roomTitle(facts, workflow) {
+  if (facts.venueName) return facts.venueName;
+  const placeId = facts.cityPlaceId || (workflow.places || [])[0] || "";
+  if (placeId) return intentCore.placeLabel(placeId) || placeId;
+  return "VIP reserV";
+}
+
+function roomSubtitle(facts) {
+  const bits = ["Room SMARTreservation", "VIP reserV"];
+  if (facts.cityPlaceId && !facts.venueName) {
+    bits.push(intentCore.placeLabel(facts.cityPlaceId) || facts.cityPlaceId);
+  }
+  return bits.join(" · ");
+}
+
+function backgroundHints(facts, workflow) {
+  const tools = require("./bot-dee-tools");
+  const placeId = facts.cityPlaceId || (workflow.places || [])[0] || "";
+  if (facts.clubQuery) {
+    return {backgroundId: "", clubLocationId: facts.clubQuery, cityPlaceId: placeId};
+  }
+  let backgroundId = "";
+  if (placeId) {
+    try {
+      backgroundId = tools.catalogBackgroundIdForPlaceId(placeId) || "";
+    } catch (_) { /* catalog optional */ }
+  }
+  return {backgroundId, clubLocationId: "", cityPlaceId: placeId};
+}
+
+function isBookingModeReply(raw) {
+  const q = fold(raw);
+  if (!q) return false;
+  if (/\bheadless\b/.test(q) || /\bauto(?:matic)?\b/.test(q) && /\bbook/.test(q)) return true;
+  if (/\binteractive\b/.test(q) || /\bstep by step\b/.test(q) || /\bmanual\b/.test(q)) return true;
+  return false;
+}
+
+function bookingModeFromReply(raw) {
+  const q = fold(raw);
+  if (!q) return "";
+  if (/\bheadless\b/.test(q) || (/\bauto/.test(q) && /\bbook/.test(q))) return "headless";
+  if (/\binteractive\b/.test(q) || /\bstep by step\b/.test(q) || /\bmanual\b/.test(q)) return "interactive";
+  return "";
+}
+
+function mergeDraft(previous, facts, bookingMode) {
+  const prev = previous && typeof previous === "object" ? previous : {};
+  const next = parseReservationFacts(prev.source || "");
+  Object.assign(next, facts);
+  return {
+    ...prev,
+    ...facts,
+    bookingMode: bookingMode || prev.bookingMode || "",
+    needsBookingMode: !(bookingMode || prev.bookingMode),
+    roomOpen: prev.roomOpen === true
+  };
+}
+
+function buildVipDraftFromFacts(facts) {
+  const draft = headless.clipInteractiveDraft({
+    clubQuery: facts.clubLocationId || facts.clubQuery || "",
+    night: facts.night || "",
+    sectionQuery: facts.sectionQuery || "",
+    partySize: facts.partySize || headless.DEFAULT_PARTY,
+    sectionId: "",
+    sectionLabel: ""
+  });
+  if (draft.clubQuery && draft.sectionQuery) {
+    const match = headless.applySectionMatch(draft, draft.sectionQuery).draft;
+    return match;
+  }
+  return draft;
+}
+
+function buildReservationRoomView(opts = {}) {
+  const options = opts && typeof opts === "object" ? opts : {};
+  const utterance = text(options.utterance, 2000);
+  const workflow = options.workflow || intentCore.classifySessionWorkflow(utterance);
+  const facts = options.facts || parseReservationFacts(utterance, options.nowMs);
+  const hints = backgroundHints(facts, workflow);
+  const title = roomTitle(facts, workflow);
+  const vipDraft = buildVipDraftFromFacts(facts);
+  const bookingMode = text(options.bookingMode, 24);
+  const needsBookingMode = options.needsBookingMode !== false && !bookingMode;
+  const vipSmart = vipView.buildVipSmartView({
+    draft: vipDraft,
+    venueName: facts.venueName || title,
+    mode: "draft",
+    surface: "reservation-room"
+  });
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    kind: KIND,
+    generatedAtIso: new Date(Number(options.nowMs) || Date.now()).toISOString(),
+    title,
+    subtitle: roomSubtitle(facts),
+    miniLine: title,
+    cityPlaceId: hints.cityPlaceId,
+    clubLocationId: hints.clubLocationId,
+    backgroundId: hints.backgroundId,
+    backgroundUrl: text(options.backgroundUrl, 500),
+    clubImageUrl: text(options.clubImageUrl, 500),
+    facts: {
+      night: facts.night,
+      nightInvalid: !!facts.nightInvalid,
+      eventTime: facts.eventTime,
+      timeInvalid: !!facts.timeInvalid,
+      partySize: facts.partySize || 0,
+      venueName: facts.venueName || "",
+      clubLocationId: facts.clubLocationId || ""
+    },
+    bookingMode,
+    needsBookingMode,
+    vip: vipSmart,
+    openOnAttach: false
+  };
+}
+
+function introReplyKey() {
+  return "botdee.rsv.intro";
+}
+
+function introReplyText() {
+  return "Here’s a Room SMARTreservation for VIP reserV. Tap the card to open the room — pick interactive or headless before booking runs.";
+}
+
+function bookingModeAskKey() {
+  return "botdee.rsv.bookingModeAsk";
+}
+
+function bookingModeAskText() {
+  return "Before booking runs, do you want VIP reserV interactive (you pick each step) or headless (BOT DEE books from the facts in the room)?";
+}
+
+function shouldOpenReservationSession(raw, opts = {}) {
+  const options = opts && typeof opts === "object" ? opts : {};
+  if (isReservationRoomUtterance(raw, options)) return true;
+  if (options.previousDraft && bookingModeFromReply(raw)) return true;
+  return false;
+}
+
+async function enrichReservationRoomView(view) {
+  if (!view || typeof view !== "object") return view;
+  const next = Object.assign({}, view);
+  if (!next.clubImageUrl && next.clubLocationId) {
+    try {
+      const admin = require("firebase-admin");
+      const snap = await admin.firestore().collection("clubLocations").doc(next.clubLocationId).get();
+      if (snap.exists) {
+        const tools = require("./bot-dee-tools");
+        const urls = tools.imageUrlsFromClub(snap.data() || {});
+        if (urls[0]) next.clubImageUrl = urls[0];
+      }
+    } catch (_) { /* optional */ }
+  }
+  if (!next.backgroundUrl && next.backgroundId) {
+    try {
+      const resolver = require("./smartvisuals-resolver");
+      const catalog = resolver.loadCatalog();
+      const urls = resolver.urlsFor({backgroundId: next.backgroundId}, catalog);
+      if (urls && urls.backgroundUrl) next.backgroundUrl = urls.backgroundUrl;
+    } catch (_) { /* optional */ }
+  }
+  next.heroUrl = text(next.clubImageUrl || next.backgroundUrl, 500);
+  return next;
+}
+
+function buildReservationRoomSession(raw, opts = {}) {
+  const options = opts && typeof opts === "object" ? opts : {};
+  if (!shouldOpenReservationSession(raw, options)) {
+    return {handled: false};
+  }
+  const workflow = options.workflow || intentCore.classifySessionWorkflow(raw);
+  const facts = parseReservationFacts(raw, options.nowMs);
+  const previous = options.previousDraft;
+  const modeFromReply = bookingModeFromReply(raw);
+  const bookingMode = modeFromReply || (previous && previous.bookingMode) || "";
+  const draft = mergeDraft(previous, facts, bookingMode);
+  const view = buildReservationRoomView({
+    utterance: raw,
+    workflow,
+    facts,
+    bookingMode,
+    needsBookingMode: !bookingMode,
+    backgroundUrl: options.backgroundUrl,
+    clubImageUrl: options.clubImageUrl,
+    nowMs: options.nowMs
+  });
+  const smartViews = [view];
+  let replyKey = introReplyKey();
+  let reply = introReplyText();
+  if (view.needsBookingMode) {
+    replyKey = bookingModeAskKey();
+    reply = bookingModeAskText();
+  } else if (modeFromReply) {
+    replyKey = modeFromReply === "headless" ? "botdee.rsv.modeHeadless" : "botdee.rsv.modeInteractive";
+    reply = modeFromReply === "headless"
+      ? "Headless VIP reserV — I’ll book from the facts in your room. Say hold it when the table is ready."
+      : "Interactive VIP reserV — pick club, night, table, and party size in the room.";
+  } else if (previous && previous.needsBookingMode === false) {
+    replyKey = "botdee.rsv.reopen";
+    reply = "Your Room SMARTreservation is still here — tap the card to continue VIP reserV in the room.";
+  }
+  return {
+    handled: true,
+    workflow,
+    facts: draft,
+    bookingMode,
+    needsBookingMode: !bookingMode,
+    reply,
+    replyKey,
+    smartViews,
+    provider: "local-reservation-room",
+    model: "reservationRoom",
+    geminiOnView: false,
+    skipPlaceAttach: true
+  };
+}
+
+function clipReservationDraft(draft) {
+  if (!draft || typeof draft !== "object") return null;
+  return {
+    clubLocationId: text(draft.clubLocationId || draft.clubQuery, 120),
+    cityPlaceId: text(draft.cityPlaceId, 80),
+    night: text(draft.night, 12),
+    nightInvalid: !!draft.nightInvalid,
+    eventTime: text(draft.eventTime, 8),
+    timeInvalid: !!draft.timeInvalid,
+    partySize: Math.max(0, Math.min(40, Math.floor(Number(draft.partySize) || 0))),
+    bookingMode: text(draft.bookingMode, 24),
+    needsBookingMode: !!draft.needsBookingMode,
+    roomOpen: !!draft.roomOpen,
+    venueName: text(draft.venueName, 80)
+  };
+}
+
+module.exports = {
+  SCHEMA_VERSION,
+  KIND,
+  clipReservationDraft,
+  NON_RESERVATION_EXPLAINERS,
+  isReservationRoomUtterance,
+  parseNamedNight,
+  parseEventTime,
+  validateNightIso,
+  parseReservationFacts,
+  buildReservationRoomView,
+  enrichReservationRoomView,
+  shouldOpenReservationSession,
+  buildReservationRoomSession,
+  isBookingModeReply,
+  bookingModeFromReply,
+  mergeDraft,
+  buildVipDraftFromFacts,
+  introReplyKey,
+  bookingModeAskKey
+};

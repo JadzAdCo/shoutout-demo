@@ -667,12 +667,53 @@ function isPrivateBotDeeOutcome(outcome) {
   const provider = String(outcome.provider || "");
   const model = String(outcome.model || "");
   if (provider === "headless-vip" || provider === "headless-shoutout") return true;
+  if (provider === "local-reservation-room") return true;
   if (provider === "people-smartcard") return true;
   if (model === "roomJoinFailed") return true;
   if (Array.isArray(outcome.smartViews) && outcome.smartViews.some(row => row && (row.kind === "botDeeVip" || row.kind === "botDeeShoutOut"))) {
     return true;
   }
   return false;
+}
+
+function stripPlaceSmartViews(views) {
+  return (Array.isArray(views) ? views : []).filter(row => {
+    if (!row || typeof row !== "object") return false;
+    if (row.kind === "botDeeReservationRoom") return true;
+    if (row.kind === "botDeeVip" || row.kind === "botDeeShoutOut" || row.kind === "botDeeRoom") return true;
+    if (row.kind === "venue" || row.kind === "place" || row.kind === "botDeePlace") return false;
+    if (row.floqrPublicData && (row.floqrPublicData.smartBackgroundId || row.floqrPublicData.placeTabs)) return false;
+    return true;
+  });
+}
+
+async function mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs) {
+  if (!stored.reservationRoomDraft) return outcome;
+  const reservMod = require("./botdee-reservation-room");
+  const next = outcome && typeof outcome === "object" ? {...outcome} : {reply: "", smartViews: []};
+  let vipNested = null;
+  const inline = Array.isArray(next.smartViews) ? next.smartViews : [];
+  const vipInline = inline.find(row => row && row.kind === "botDeeVip");
+  if (vipInline) {
+    vipNested = vipInline;
+    next.smartViews = inline.filter(row => !row || row.kind !== "botDeeVip");
+  } else if (next.reservationVipView) {
+    vipNested = next.reservationVipView;
+  }
+  const facts = Object.assign({}, stored.reservationRoomDraft);
+  const view = reservMod.buildReservationRoomView({
+    utterance: userPrompt,
+    facts,
+    bookingMode: facts.bookingMode,
+    needsBookingMode: facts.needsBookingMode,
+    nowMs: receivedAtMs
+  });
+  if (vipNested) view.vip = vipNested;
+  const enriched = await reservMod.enrichReservationRoomView(view);
+  next.smartViews = [enriched].concat(stripPlaceSmartViews(next.smartViews));
+  next.skipPlaceAttach = true;
+  delete next.reservationVipView;
+  return next;
 }
 
 async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, previousDraft, joinedRoomId) {
@@ -1088,6 +1129,20 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
       uiLanguage: lang
     };
   }
+  const reserv = require("./botdee-reservation-room").buildReservationRoomSession(userPrompt, {history});
+  if (reserv.handled) {
+    return {
+      reply: reserv.reply,
+      results: [],
+      provider: reserv.provider,
+      model: reserv.model,
+      toolRounds: 0,
+      uiLanguage: lang,
+      smartViews: reserv.smartViews || [],
+      replyKey: reserv.replyKey,
+      skipPlaceAttach: true
+    };
+  }
   const room = require("./botdee-room-smartview").buildRoomSession(userPrompt, {
     hasActiveRoom: false,
     declinedKeys: Array.isArray(roomSmartViewDeclined) ? roomSmartViewDeclined : []
@@ -1103,7 +1158,7 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
   const placeTools = require("./bot-dee-tools");
   const placeClassified = placeTools.classifyPlaceSearchFromConversation(userPrompt, history);
   const placeViews = placeTools.destinationPlaceViews(placeTools.placeAttachQuery(placeClassified, userPrompt), null, null);
-  if (!roomTakesPriority && bot.isVipExecutePrompt(userPrompt)) {
+  if (!roomTakesPriority && bot.isVipExecutePrompt(userPrompt) && !reserv.handled) {
     const pack = bot.vipExecuteFallback(lang, allowed);
     return {
       reply: pack.reply,
@@ -1401,11 +1456,25 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         outcome = joinFailureOutcome("not_found", uiLanguage);
       }
     }
-    const roomAttached = roomMod.buildRoomSession(userPrompt, {
-      hasActiveRoom: !!stored.joinedRoomId,
-      declinedKeys: roomDeclined,
-      roomId: stored.joinedRoomId || ""
+    const reservMod = require("./botdee-reservation-room");
+    const previousResDraft = stored.reservationRoomDraft || null;
+    const reservationAttached = reservMod.buildReservationRoomSession(userPrompt, {
+      workflow: turnWorkflow,
+      previousDraft: previousResDraft,
+      nowMs: receivedAtMs
     });
+    const reservationRoomAsk = reservMod.isReservationRoomUtterance(userPrompt, {workflow: turnWorkflow});
+    const skipPlaceForReservation = !!(
+      (reservationAttached.handled && reservationAttached.skipPlaceAttach)
+      || (previousResDraft && (previousResDraft.roomOpen || previousResDraft.bookingMode))
+    );
+    const roomAttached = reservationRoomAsk
+      ? {handled: false, classified: {}}
+      : roomMod.buildRoomSession(userPrompt, {
+        hasActiveRoom: !!stored.joinedRoomId,
+        declinedKeys: roomDeclined,
+        roomId: stored.joinedRoomId || ""
+      });
     const headlessShout = require("./headless-shoutout-core");
     let previousShoutDraft = stored.headlessShoutOutDraft || null;
     if (previousShoutDraft) {
@@ -1458,15 +1527,15 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("reserve")
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
-    const cityReservationRoomAsk = roomMod.isCityReservationRoomAsk(userPrompt);
     const headlessVipMod = require("./headless-vip-core");
     const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow
-      && !cityReservationRoomAsk && (
+      && !reservationRoomAsk && !reservationAttached.handled && (
         bot.isVipExecutePrompt(userPrompt)
         || vipFollowUp
         || (
           (sessionWorkflow.intents || []).includes("reserve")
           && headlessVipMod.resolveClubQuery(userPrompt)
+          && !reservationRoomAsk
         )
       );
     let venueAttached = null;
@@ -1524,7 +1593,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         geminiOnView: false
       };
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && (!vipExecute || attachPlaceWithRoom) && (!roomAttached.handled || attachPlaceWithRoom)) {
+    if (!skipPlaceSearch && !outcome && !shoutExecute && !skipPlaceForReservation
+      && (!vipExecute || attachPlaceWithRoom) && (!roomAttached.handled || attachPlaceWithRoom)) {
       try {
         venueAttached = await placeTools.attachVenueSearch({
           query: placeQuery,
@@ -1538,7 +1608,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE venue search attach failed", error?.message || error);
       }
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !roomAttached.handled && !(venueAttached && venueAttached.handled)) {
+    if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !skipPlaceForReservation
+      && !roomAttached.handled && !(venueAttached && venueAttached.handled)) {
       try {
         peopleAttached = await peopleCards.attachPeopleSearch({
           query: userPrompt,
@@ -1571,11 +1642,41 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           history
         });
       }
+    } else if (!outcome && reservationAttached.handled) {
+      let views = Array.isArray(reservationAttached.smartViews) ? reservationAttached.smartViews.slice() : [];
+      if (views[0]) views[0] = await reservMod.enrichReservationRoomView(views[0]);
+      const draft = Object.assign({}, reservationAttached.facts || {}, {
+        needsBookingMode: !!reservationAttached.needsBookingMode,
+        bookingMode: reservationAttached.bookingMode || ""
+      });
+      try {
+        await threads.persistReservationRoomDraft(uid, draft);
+        await threads.persistHeadlessVipDraft(uid, reservMod.buildVipDraftFromFacts(draft));
+        stored.reservationRoomDraft = draft;
+      } catch (error) {
+        console.warn("BOT DEE reservation room persist failed", error?.message || error);
+      }
+      outcome = {
+        reply: reservationAttached.reply,
+        replyKey: reservationAttached.replyKey,
+        results: [],
+        provider: reservationAttached.provider,
+        model: reservationAttached.model,
+        toolRounds: 0,
+        uiLanguage,
+        smartViews: views,
+        sessionWorkflow,
+        geminiOnView: false,
+        skipPlaceAttach: true
+      };
     } else if (vipExecute) {
       try {
         outcome = await tryHeadlessVip(
           userPrompt, session, uiLanguage, allowedFeatures, previousVipDraft, stored.joinedRoomId
         );
+        if (outcome && stored.reservationRoomDraft) {
+          outcome = await mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs);
+        }
       } catch (error) {
         console.warn("BOT DEE headless VIP failed", error?.message || error);
         outcome = vipSmartOutcome(
@@ -1998,9 +2099,16 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         history
       });
     }
+    if (outcome && (outcome.skipPlaceAttach || skipPlaceForReservation)) {
+      venueAttached = null;
+    }
     outcome = mergePlaceSmartViews(outcome, venueAttached);
     if (outcome && Array.isArray(outcome.smartViews)) {
-      outcome.smartViews = await placeTools.stampPublishedPlaceViews(outcome.smartViews, sessionWorkflow);
+      if (outcome.skipPlaceAttach || skipPlaceForReservation || reservationRoomAsk) {
+        outcome.smartViews = stripPlaceSmartViews(outcome.smartViews);
+      } else {
+        outcome.smartViews = await placeTools.stampPublishedPlaceViews(outcome.smartViews, sessionWorkflow);
+      }
     }
     outcome.sessionWorkflow = sessionWorkflow;
     const versionCardOnly = Array.isArray(outcome.smartViews)
