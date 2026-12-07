@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.091 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.092 (stable)
 
+- s3.3.092: BOT DEE Room SMARTreservation mini card + 60/40 session popout (no Place on same command)
 - s3.3.091: BOT DEE Room and Place SMARTview session pop-out on botdee.html; Close returns to the same thread
 - s3.3.090: Room SMARTview and Place SMARTview fill the screen in the same BOT DEE chat. Close returns to that thread
 - s3.3.089: Place SMARTview tabs fill nights, age/dress, and address from onboarded clubs

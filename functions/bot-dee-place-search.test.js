@@ -257,18 +257,20 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   assert.ok(dest.floqrPublicData.smartTags.includes("miami"));
   assert.equal(tools.catalogPlaceIdFromTokens(["miami"]), "miami");
 
+  const reserv = require("./botdee-reservation-room");
+  assert.equal(reserv.isReservationRoomUtterance(q), true);
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
-  assert.equal(local.provider, "local-room-smartview");
-  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeRoom"));
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
-  assert.ok(local.smartViews.some(row => row && Array.isArray(row.floqrPublicData?.smartTags) && row.floqrPublicData.smartTags.includes("miami")));
+  assert.equal(local.provider, "local-reservation-room");
+  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "botDeeRoom"));
 });
 
-test("VIP reservations in Miami opens Room SMARTview with Place attach", () => {
-  const room = require("./botdee-room-smartview");
+test("VIP reservations in Miami opens Room SMARTreservation without Place attach", () => {
+  const reserv = require("./botdee-reservation-room");
   const vipMod = require("./headless-vip-core");
   const q = "VIP reservations in Miami";
-  assert.equal(room.isCityReservationRoomAsk(q), true);
+  assert.equal(reserv.isReservationRoomUtterance(q), true);
   assert.equal(vipMod.isVipExecutePrompt(q), false);
   const classified = tools.classifyPlaceSearchIntent(q);
   assert.equal(classified.intent, "venue");
@@ -279,10 +281,9 @@ test("VIP reservations in Miami opens Room SMARTview with Place attach", () => {
   assert.ok(dest.floqrPublicData.smartTags.includes("miami"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
-  assert.equal(local.provider, "local-room-smartview");
-  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeRoom"));
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
-  assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-miami"));
+  assert.equal(local.provider, "local-reservation-room");
+  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
 });
 
 test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {

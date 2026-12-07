@@ -2659,5 +2659,6 @@ module.exports = {
   loadPatronShoutOutAttribution,
   notifyClubPendingHeadlessShoutOut,
   normalizeClubNeedle,
-  CLUB_NAME_ALIASES
+  CLUB_NAME_ALIASES,
+  imageUrlsFromClub
 };

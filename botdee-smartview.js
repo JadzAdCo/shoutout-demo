@@ -763,6 +763,71 @@
     return !!(payload && typeof payload === "object" && payload.kind === "botDeeRoom");
   }
 
+  function isReservationRoomPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeeReservationRoom");
+  }
+
+  function reservationHeroStyle(view) {
+    const url = String(view.heroUrl || view.clubImageUrl || view.backgroundUrl || "").trim();
+    return url ? ` style="--botdee-rsv-bg:url('${esc(url)}')"` : "";
+  }
+
+  function renderReservationMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const line = esc(view.miniLine || view.title || t("botdee.rsv.title", "Room SMARTreservation"));
+    return `<article class="botdee-sv-rsv-mini" data-kind="botDeeReservationRoom"${reservationHeroStyle(view)}>
+      <button type="button" class="botdee-sv-rsv-mini-hit" data-session-open="reservation" aria-label="${esc(t("botdee.rsv.open", "Open VIP reserV room"))}">
+        <span class="botdee-sv-rsv-mini-wash" aria-hidden="true"></span>
+        <span class="botdee-sv-rsv-mini-line">${line}</span>
+        <span class="botdee-sv-rsv-mini-kind">${esc(t("botdee.rsv.title", "Room SMARTreservation"))}</span>
+      </button>
+    </article>`;
+  }
+
+  function renderReservationFactsPanel(view) {
+    const f = view.facts || {};
+    const night = esc(f.night || "—");
+    const time = esc(f.eventTime || "—");
+    const party = f.partySize ? esc(String(f.partySize)) : "—";
+    const nightClass = f.nightInvalid ? " botdee-rsv-invalid" : "";
+    const timeClass = f.timeInvalid ? " botdee-rsv-invalid" : "";
+    const club = esc(f.venueName || t("botdee.rsv.chooseClub", "Choose a club"));
+    const modeRow = view.needsBookingMode
+      ? `<div class="botdee-rsv-mode">
+          <p>${esc(t("botdee.rsv.bookingModeAsk", "Before booking runs, do you want VIP reserV interactive (you pick each step) or headless (BOT DEE books from the facts in the room)?"))}</p>
+          <button type="button" class="botdee-sv-room-btn botdee-sv-room-main" data-rsv-mode="interactive">${esc(t("botdee.rsv.interactiveBtn", "Interactive"))}</button>
+          <button type="button" class="botdee-sv-room-btn" data-rsv-mode="headless">${esc(t("botdee.rsv.headlessBtn", "Headless"))}</button>
+        </div>`
+      : "";
+    return `<div class="botdee-sv-rsv-panel" data-rsv-panel>
+      <h2 class="botdee-sv-rsv-panel-title">${esc(t("botdee.rsv.title", "Room SMARTreservation"))}</h2>
+      <p class="botdee-sv-rsv-panel-sub">${esc(view.subtitle || "VIP reserV")}</p>
+      <dl class="botdee-sv-rsv-facts">
+        <div><dt>${esc(t("botdee.vip.chooseVenue", "Choose a venue"))}</dt><dd>${club}</dd></div>
+        <div><dt>${esc(t("botdee.vip.night", "Night"))}</dt><dd class="${nightClass.trim()}">${night}</dd></div>
+        <div><dt>${esc(t("botdee.rsv.time", "Time"))}</dt><dd class="${timeClass.trim()}">${time}</dd></div>
+        <div><dt>${esc(t("botdee.vip.party", "Party"))}</dt><dd>${party}</dd></div>
+      </dl>
+      ${modeRow}
+    </div>`;
+  }
+
+  function bindReservationMiniCard(card, view) {
+    if (!card || card.dataset.rsvBound === "1") return;
+    card.dataset.rsvBound = "1";
+    card._rsvView = view;
+    card.querySelectorAll("[data-rsv-mode]").forEach(btn => {
+      btn.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const mode = btn.getAttribute("data-rsv-mode") || "";
+        if (mode && global.FLOQRBotDeeChat?.sendMessage) {
+          global.FLOQRBotDeeChat.sendMessage(mode);
+        }
+      });
+    });
+  }
+
   function isShoutOutPayload(payload) {
     return !!(payload && typeof payload === "object" && payload.kind === "botDeeShoutOut");
   }
@@ -2528,6 +2593,10 @@
 
   function applyVipPreviewFromViews(views) {
     const list = Array.isArray(views) ? views : [];
+    const rsv = list.find(isReservationRoomPayload);
+    if (rsv && rsv.vip && isLiveVipPreview(rsv.vip)) {
+      dockVipPreview(rsv.vip);
+    }
     const vips = list.filter(isVipPayload);
     const live = vips.find(isLiveVipPreview);
     if (live) {
@@ -2622,6 +2691,7 @@
     if (!payload || typeof payload !== "object") return "";
     if (isVersionPayload(payload)) return renderVersionCard(payload);
     if (isFeaturesPayload(payload)) return renderFeaturesCard(payload);
+    if (isReservationRoomPayload(payload)) return renderReservationMiniCard(payload);
     if (isRoomPayload(payload)) return renderRoomCard(payload);
     if (isShoutOutPayload(payload)) return renderShoutOutCard(payload);
     if (isVipPayload(payload)) return renderVipCard(payload);
@@ -3227,6 +3297,7 @@
 
   function popoutLabel(kind) {
     if (kind === "place") return t("botdee.pop.placeTitle", "Place SMARTview");
+    if (kind === "reservation") return t("botdee.rsv.title", "Room SMARTreservation");
     return t("botdee.rs.title", "Room SMARTview");
   }
 
@@ -3267,7 +3338,10 @@
     const homes = state.homes || [];
     for (let i = homes.length - 1; i >= 0; i -= 1) unparkNode(homes[i]);
     popoutState = null;
-    if (root) root.hidden = true;
+    if (root) {
+      root.hidden = true;
+      root.classList.remove("botdee-session-popout-rsv");
+    }
     global.document?.body?.classList.remove("botdee-session-popout-open");
     const shell = global.document?.querySelector(".botdee-shell");
     if (shell) shell.inert = false;
@@ -3284,7 +3358,9 @@
     const doc = global.document;
     const root = sessionPopoutRoot();
     const card = detail && detail.card;
-    const kind = detail && detail.kind === "place" ? "place" : "room";
+    const kind = detail && detail.kind === "place"
+      ? "place"
+      : (detail && detail.kind === "reservation" ? "reservation" : "room");
     if (!doc || !root || !card) return false;
     if (popoutState) closeSessionPopout({focus: false});
     const canvas = root.querySelector("[data-session-popout-canvas]");
@@ -3303,7 +3379,17 @@
     take("botDeeChatStatus", chat);
     take("botDeeChatForm", chat);
     let placeClone = null;
-    if (kind === "room") {
+    root.classList.toggle("botdee-session-popout-rsv", kind === "reservation");
+    if (kind === "reservation") {
+      const view = card._rsvView || detail.view || {};
+      const panel = doc.createElement("div");
+      panel.innerHTML = renderReservationFactsPanel(view);
+      canvas.appendChild(panel.firstElementChild || panel);
+      take("botDeeVipPreviewDock", canvas);
+      take("botDeeShoutOutPreviewDock", canvas);
+      if (view.vip) dockVipPreview(view.vip);
+      bindReservationMiniCard(panel.querySelector("[data-rsv-panel]")?.parentElement || canvas, view);
+    } else if (kind === "room") {
       const home = parkNode(card);
       if (home) {
         homes.push(home);
@@ -3359,6 +3445,13 @@
 
   function bindTranscriptPopouts(root) {
     if (!root?.querySelectorAll) return;
+    root.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => {
+      const view = list.find(isReservationRoomPayload);
+      if (view) {
+        card._rsvView = view;
+        bindReservationMiniCard(card, view);
+      }
+    });
     root.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(root);
     bindSessionOpen(root);
@@ -3372,10 +3465,11 @@
       btn.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const card = btn.closest(".botdee-sv-room, .botdee-sv-place");
+        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-rsv-mini");
         if (!card || isPopoutCanvasCard(card)) return;
-        const kind = btn.getAttribute("data-session-open") === "room" ? "room" : "place";
-        openSessionPopout({kind, card});
+        const token = btn.getAttribute("data-session-open") || "room";
+        const kind = token === "place" ? "place" : (token === "reservation" ? "reservation" : "room");
+        openSessionPopout({kind, card, view: card._rsvView});
       });
     });
   }
@@ -3541,6 +3635,7 @@
         global.FLOQRFeaturesSmartView.mountPayload(host, payload);
       }
     });
+    el.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => bindReservationMiniCard(card));
     el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(el);
     bindSessionOpen(el);
@@ -3591,8 +3686,10 @@
     isFeaturesPayload,
     renderFeaturesCard,
     renderRoomCard,
+    renderReservationMiniCard,
     isVersionPayload,
     isRoomPayload,
+    isReservationRoomPayload,
     isShoutOutPayload,
     renderShoutOutCard,
     shoutOutLedSrc,

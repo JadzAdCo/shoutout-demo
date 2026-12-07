@@ -584,8 +584,6 @@ function classifyRoomIntent(raw, opts) {
     level = "strong";
   } else if (isCancunTripAsk(normalized)) {
     level = "explicit";
-  } else if (isCityReservationRoomAsk(raw)) {
-    level = "explicit";
   } else if (includesAny(normalized, CONTEXTUAL) || split || share) {
     level = "contextual";
   } else {
@@ -600,7 +598,7 @@ function classifyRoomIntent(raw, opts) {
     route = hasActiveRoom ? "command" : "offer";
   }
 
-  const cityReservation = level === "explicit" && isCityReservationRoomAsk(raw);
+  const cityReservation = false;
   const row = {
     ...empty,
     level,

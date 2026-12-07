@@ -30,12 +30,12 @@ test("Mezzanine at Aurelia lists V1–V4 and AURELIA SUITE, not a miss", () => {
 
 test("VIP execute prompts vs how-to", () => {
   assert.equal(vip.isVipExecutePrompt("VIP reserV"), true);
-  assert.equal(vip.isVipExecutePrompt("hold a table at Aurelia"), true);
-  assert.equal(vip.isVipExecutePrompt("book a table"), true);
-  assert.equal(vip.isVipExecutePrompt("do a reservation"), true);
-  assert.equal(vip.isVipExecutePrompt("I want a reservation at Aurelia"), true);
-  assert.equal(vip.isVipExecutePrompt("Do a visit reservation at Aurelia"), true);
-  assert.equal(vip.isVipExecutePrompt("VIP reserv at Aurelia"), true);
+  assert.equal(vip.isVipExecutePrompt("hold a table at Aurelia"), false);
+  assert.equal(vip.isVipExecutePrompt("book a table"), false);
+  assert.equal(vip.isVipExecutePrompt("do a reservation"), false);
+  assert.equal(vip.isVipExecutePrompt("I want a reservation at Aurelia"), false);
+  assert.equal(vip.isVipExecutePrompt("Do a visit reservation at Aurelia"), false);
+  assert.equal(vip.isVipExecutePrompt("VIP reserv at Aurelia"), false);
   assert.equal(vip.isVipExecutePrompt("how do I book a VIP table"), false);
   assert.equal(vip.isVipExecutePrompt("throw a shoutout at Aurelia"), false);
   assert.equal(vip.isVipExecutePrompt(
@@ -47,7 +47,7 @@ test("VIP execute prompts vs how-to", () => {
   assert.equal(vip.isVipExecutePrompt("open a room smart card with reservations"), false);
   assert.equal(vip.isVipExecutePrompt("Open a room smart card for reservations in Miami"), false);
   assert.equal(vip.isVipExecutePrompt("Let's talk about reservations for Milan"), false);
-  assert.equal(vip.isVipExecutePrompt("hold a table at Aurelia Friday V1"), true);
+  assert.equal(vip.isVipExecutePrompt("hold a table at Aurelia Friday V1"), false);
 });
 
 test("VIP card nights and 2D area map", () => {

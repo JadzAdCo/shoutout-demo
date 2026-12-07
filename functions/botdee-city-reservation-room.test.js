@@ -4,45 +4,67 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
+const reserv = require("./botdee-reservation-room");
 const room = require("./botdee-room-smartview");
 const vip = require("./headless-vip-core");
 const intent = require("./botdee-session-intent");
 const city = require("./botdee-city-tokens");
+const bot = require("./bot-dee-core");
 
 const MILAN_TALK = "Let's talk about reservations for Milan";
 const MILAN_TALK_LOWER = "Let's talk about reservations in milan";
-const AURELIA_HOLD = "hold a table at Aurelia Friday V1";
+const AURELIA_DEC27 = "reserve a table at Aurelia on December 27th at 10pm";
+const MIAMI_VIP = "VIP reservations in Miami";
 
-test("city reservation talk opens Room SMARTview, not headless VIP", () => {
-  assert.equal(room.isCityReservationRoomAsk(MILAN_TALK), true);
-  assert.equal(room.isCityReservationRoomAsk(MILAN_TALK_LOWER), true);
+test("city reservation talk opens Room SMARTreservation only (no Place attach)", () => {
+  assert.equal(reserv.isReservationRoomUtterance(MILAN_TALK), true);
+  assert.equal(reserv.isReservationRoomUtterance(MILAN_TALK_LOWER), true);
   assert.equal(vip.isVipExecutePrompt(MILAN_TALK), false);
   assert.equal(vip.isVipExecutePrompt(MILAN_TALK_LOWER), false);
 
-  const classified = room.classifyRoomIntent(MILAN_TALK);
-  assert.equal(classified.handled, true);
-  assert.equal(classified.route, "setup");
-  assert.equal(classified.cityReservation, true);
-
-  const session = room.buildRoomSession(MILAN_TALK);
+  const session = reserv.buildReservationRoomSession(MILAN_TALK);
   assert.equal(session.handled, true);
-  assert.equal(session.provider, "local-room-smartview");
-  assert.ok(session.smartViews.some(row => row && row.kind === "botDeeRoom"));
-  assert.equal(session.smartViews[0].authorizedTitle, "Milan");
-  assert.match(session.smartViews[0].authorizedDescription, /reservations in Milan/i);
+  assert.equal(session.provider, "local-reservation-room");
+  assert.equal(session.skipPlaceAttach, true);
+  assert.ok(session.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
+  assert.ok(!session.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!session.smartViews.some(row => row && row.kind === "botDeeRoom"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", MILAN_TALK);
-  assert.equal(local.provider, "local-room-smartview");
-  assert.ok(!local.smartViews.some(row => row && row.kind === "botDeeVip"));
-  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeRoom"));
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /milan/i.test(row.title || "")));
+  assert.equal(local.provider, "local-reservation-room");
+  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "botDeeRoom"));
 });
 
-test("named club reservation still reaches headless VIP", () => {
-  assert.equal(room.isCityReservationRoomAsk(AURELIA_HOLD), false);
-  assert.equal(vip.isVipExecutePrompt(AURELIA_HOLD), true);
-  const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", AURELIA_HOLD);
-  assert.notEqual(local.provider, "local-room-smartview");
+test("named club + date prefills reservation room facts", () => {
+  assert.equal(reserv.isReservationRoomUtterance(AURELIA_DEC27), true);
+  const facts = reserv.parseReservationFacts(AURELIA_DEC27);
+  assert.equal(facts.clubQuery, "temp-democlub-1");
+  assert.match(facts.venueName, /aurelia/i);
+  assert.equal(facts.nightInvalid, false);
+  assert.match(facts.night, /-12-27$/);
+  assert.equal(facts.timeInvalid, false);
+  assert.match(facts.eventTime, /^22:00$/);
+
+  const session = reserv.buildReservationRoomSession(AURELIA_DEC27);
+  assert.equal(session.handled, true);
+  assert.equal(session.smartViews[0].facts.venueName, facts.venueName);
+  assert.equal(session.smartViews[0].facts.night, facts.night);
+});
+
+test("invalid night is flagged on the reservation card", () => {
+  const raw = "VIP table in Miami on February 30th";
+  const facts = reserv.parseReservationFacts(raw);
+  assert.equal(facts.nightInvalid, true);
+  const view = reserv.buildReservationRoomView({utterance: raw, facts});
+  assert.equal(view.facts.nightInvalid, true);
+});
+
+test("ack prompts do not open a new reservation card", () => {
+  assert.equal(bot.isAckPrompt("good to know"), true);
+  assert.equal(reserv.isReservationRoomUtterance("good to know"), false);
+  assert.equal(reserv.buildReservationRoomSession("good to know").handled, false);
 });
 
 test("native-script Milan matches city catalog alongside reservation talk", () => {
@@ -52,7 +74,7 @@ test("native-script Milan matches city catalog alongside reservation talk", () =
   const hay = city.normalizePlaceNeedle(arPlace);
   assert.ok(hay && hay.includes("ميلانو"));
   const mixed = `${arPlace} reservations`;
-  assert.equal(room.isCityReservationRoomAsk(mixed), true);
+  assert.equal(reserv.isReservationRoomUtterance(mixed), true);
 });
 
 test("stampPublishedPlaceViews restores city background on reservation cards", async () => {
@@ -103,5 +125,15 @@ test("reservation Milan workflow stamps city without fashion-week topic", () => 
   const toolsSrc = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
   const sessionSrc = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
   assert.match(toolsSrc, /reserveCityOnly/);
-  assert.match(sessionSrc, /isCityReservationRoomAsk/);
+  assert.match(sessionSrc, /skipPlaceForReservation/);
+  assert.match(sessionSrc, /botdee-reservation-room/);
+});
+
+test("Miami VIP reservation uses local-reservation-room in localSession", () => {
+  assert.equal(reserv.isReservationRoomUtterance(MIAMI_VIP), true);
+  const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", MIAMI_VIP);
+  assert.equal(local.provider, "local-reservation-room");
+  assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.equal(room.isCityReservationRoomAsk(MIAMI_VIP), true);
 });

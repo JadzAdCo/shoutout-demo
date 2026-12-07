@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.092",
+    "text": "s3.3.092: BOT DEE Room SMARTreservation mini card + 60/40 session popout (no Place on same command)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.091",
     "text": "s3.3.091: BOT DEE Room and Place SMARTview session pop-out on botdee.html; Close returns to the same thread",
     "audiences": [
