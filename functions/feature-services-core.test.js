@@ -69,6 +69,16 @@ test("client catalog mirrors the server catalog (keys, routes, defaults)", () =>
   assert.deepEqual(JSON.parse(JSON.stringify(client.CATALOG.map(pick))), core.FEATURE_CATALOG.map(pick));
 });
 
+test("patron gate rows cover every catalog feature with a patronGate key", () => {
+  const expected = core.FEATURE_CATALOG
+    .filter(row => String(row.patronGate || "").trim())
+    .map(row => row.patronGate);
+  assert.deepEqual([...core.listPatronGateRows().map(row => row.gate)], [...expected]);
+  assert.equal(Object.keys(core.patronGateDefaults()).length, expected.length);
+  const client = loadClientModule();
+  assert.deepEqual([...client.listPatronGateRows().map(row => row.gate)], [...expected]);
+});
+
 const MATRIX = {
   live: core.normalizeFeature("mingl", {IsFeatureEnabled: 1, IsTestFeature: 0}),
   test: core.normalizeFeature("mingl", {IsFeatureEnabled: 1, IsTestFeature: 1}),
@@ -410,11 +420,17 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   const html = read("master-admin.html");
   assert.match(html, /data-group="featuresServices"/);
   assert.match(html, /data-panel="featuresReleaseControl"/);
+  assert.match(html, /data-panel="featuresPatronAccess"/);
   assert.match(html, /data-panel="featuresBetaTesting"/);
   assert.match(html, /data-panel="featuresAuditTrail"/);
   assert.match(html, /<section id="featuresReleaseControl"/);
+  assert.match(html, /<section id="featuresPatronAccess"/);
   assert.match(html, /<section id="featuresBetaTesting"/);
   assert.match(html, /<section id="featuresAuditTrail"/);
+  const entityMgmtSection = html.match(/<section id="entityManagement"[\s\S]*?<\/section>/);
+  assert.ok(entityMgmtSection, "entityManagement section");
+  assert.doesNotMatch(entityMgmtSection[0], /globalPatronGatesForm/);
+  assert.match(html, /id="featuresPatronAccess"[\s\S]*id="globalPatronGatesForm"/);
   assert.match(html, /master-feature-services\.js\?v=s3\.\d+\.\d+/);
   assert.match(html, /id="betaInviteFeatures"/);
   assert.match(html, /id="betaInviteSubmitBtn"/);
@@ -441,8 +457,12 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(read("admin.css"), /beta-testers-table/);
   assert.match(read("global-profile-status.js"), /ensureAuth|initializeApp/);
   assert.match(read("sos2fa.js"), /"featuresReleaseControl"/);
+  assert.match(read("sos2fa.js"), /"featuresPatronAccess"/);
+  assert.match(read("sos2fa.js"), /"featuresVipPayments"/);
   assert.match(read("sos2fa.js"), /"featuresBetaTesting"/);
   assert.match(read("sos2fa.js"), /"featuresAuditTrail"/);
+  assert.match(read("master-admin-app.js"), /featuresPatronAccess/);
+  assert.match(read("entity-management.js"), /onPanel/);
   assert.match(read("master-admin-app.js"), /FEATURES_MGMT_PANEL_IDS/);
   assert.match(read("master-admin-app.js"), /Features Mgmt/);
   assert.match(read("master-admin-app.js"), /panelId === "featuresServices"/);

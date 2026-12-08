@@ -9,15 +9,15 @@ const FEATURE_CATALOG = Object.freeze([
   {key: "mingl", label: "Mingl", patronGate: "mingl", route: "./?start=mingl", sortOrder: 20, IsFeatureEnabled: 0, IsTestFeature: 1},
   {key: "bartr", label: "Trade by BartR", patronGate: "bartr", route: "./commerce.html?from=search", sortOrder: 30, IsFeatureEnabled: 0, IsTestFeature: 1},
   {key: "rydr", label: "RydR", patronGate: "rydr", route: "./rydr.html?from=search", sortOrder: 40, IsFeatureEnabled: 0, IsTestFeature: 1},
-  {key: "floqCast", label: "floqCast", patronGate: "", route: "./floqcast-search.html?from=search", sortOrder: 50, IsFeatureEnabled: 0, IsTestFeature: 1},
+  {key: "floqCast", label: "floqCast", patronGate: "floqCast", route: "./floqcast-search.html?from=search", sortOrder: 50, IsFeatureEnabled: 0, IsTestFeature: 1},
   {key: "botDee", label: "BOT DEE", patronGate: "botDee", route: "./botdee.html", sortOrder: 60, IsFeatureEnabled: 1, IsTestFeature: 1},
-  {key: "vipReservations", label: "VIP reserV", patronGate: "", route: "./vip.html?from=search", sortOrder: 70, IsFeatureEnabled: 0, IsTestFeature: 1},
+  {key: "vipReservations", label: "VIP reserV", patronGate: "vipReservations", route: "./vip.html?from=search", sortOrder: 70, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Live: Club Admin Passes + patron door QR (VIP Show pass still uses vipReservations).
-  {key: "passes", label: "Passes", patronGate: "", route: "./patron-portal.html?tab=passes", sortOrder: 75, IsFeatureEnabled: 1, IsTestFeature: 0},
+  {key: "passes", label: "Passes", patronGate: "passes", route: "./patron-portal.html?tab=passes", sortOrder: 75, IsFeatureEnabled: 1, IsTestFeature: 0},
   // Site chrome beta — Nightlife/Traditional theme; no Search tile. Preference datapoint: users.isSiteChrome.
-  {key: "siteChrome", label: "Site chrome", patronGate: "", route: "./patron-portal.html?tab=appearance", sortOrder: 80, IsFeatureEnabled: 0, IsTestFeature: 1},
+  {key: "siteChrome", label: "Site chrome", patronGate: "siteChrome", route: "./patron-portal.html?tab=appearance", sortOrder: 80, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Si-nema virtual sets from FloqMedia Spatial Studio grants. Search tile gated like floqCast.
-  {key: "sinema", label: "Si-nema", patronGate: "", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "sinema", label: "Si-nema", patronGate: "sinema", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));
@@ -358,6 +358,23 @@ function buildAuditRecord({
   };
 }
 
+/** Patron global kill switches (platformSettings/patronFeatureGates) — one row per catalog patronGate. */
+function listPatronGateRows() {
+  return FEATURE_CATALOG.filter(row => String(row.patronGate || "").trim())
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map(row => ({
+      gate: row.patronGate,
+      label: row.label,
+      sortOrder: row.sortOrder,
+      featureKey: row.key
+    }));
+}
+
+function patronGateDefaults() {
+  return Object.fromEntries(listPatronGateRows().map(row => [row.gate, true]));
+}
+
 /** AU-9: recompute the chain oldest → newest; any edit, delete, or reorder breaks it. */
 function verifyChain(rowsAscending = []) {
   let prev = null;
@@ -373,6 +390,8 @@ function verifyChain(rowsAscending = []) {
 
 module.exports = {
   FEATURE_CATALOG,
+  listPatronGateRows,
+  patronGateDefaults,
   FEATURE_KEYS,
   FEATURE_KEY_ALIASES,
   COLLECTIONS,

@@ -5,6 +5,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const {assertSos2faSession, writeEntityManagementAudit} = require("./sos2fa-functions");
 const {SERVER_ADMIN_EMAILS, isServerAdminAuth} = require("./admin-trust");
+const {patronGateDefaults, listPatronGateRows} = require("./feature-services-core");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -13,7 +14,7 @@ const db = admin.firestore();
 const MASTER_ADMIN_EMAILS = SERVER_ADMIN_EMAILS;
 const SUPER_ADMIN_EMAILS = SERVER_ADMIN_EMAILS;
 
-const DEFAULT_PATRON_GATES = {bartr:true, rydr:true, mingl:true, botDee:true, shoutOut:true};
+const DEFAULT_PATRON_GATES = patronGateDefaults();
 /* Keep in sync with feature-gates.js DEFAULT_VENUE_GATES (client).
  * vipReservations + passes are opt-in (default false). Older server catalogs
  * omitted them, so setVenueFeatureGates silently dropped VIP / Passes ticks. */
@@ -46,8 +47,8 @@ function isSuperAdminAuth(authContext = {}) {
 }
 
 function normalizePatronGates(raw = {}) {
-  const out = {...DEFAULT_PATRON_GATES};
-  Object.keys(DEFAULT_PATRON_GATES).forEach(key => {
+  const out = {...patronGateDefaults()};
+  Object.keys(out).forEach(key => {
     if (Object.prototype.hasOwnProperty.call(raw || {}, key)) out[key] = raw[key] !== false;
   });
   // Legacy patronFeatureGates.floqAi → botDee for one release.
@@ -376,6 +377,7 @@ exports.__featureGateHelpers = {
   SUPER_ADMIN_EMAILS,
   MASTER_ADMIN_EMAILS,
   DEFAULT_PATRON_GATES,
+  listPatronGateRows,
   DEFAULT_VENUE_GATES,
   isSuperAdminAuth,
   normalizePatronGates,

@@ -14,14 +14,14 @@
     {key: "mingl", label: "Mingl", patronGate: "mingl", buttonIds: ["minglBtnCard", "confirmGoMinglBtn"], route: "./?start=mingl", sortOrder: 20, IsFeatureEnabled: 0, IsTestFeature: 1},
     {key: "bartr", label: "Trade by BartR", patronGate: "bartr", buttonIds: ["bartrBtnCard", "confirmGoBartrBtn"], route: "./commerce.html?from=search", sortOrder: 30, IsFeatureEnabled: 0, IsTestFeature: 1},
     {key: "rydr", label: "RydR", patronGate: "rydr", buttonIds: ["rydrBtnCard"], route: "./rydr.html?from=search", sortOrder: 40, IsFeatureEnabled: 0, IsTestFeature: 1},
-    {key: "floqCast", label: "floqCast", patronGate: "", buttonIds: ["floqcastBtnCard"], route: "./floqcast-search.html?from=search", sortOrder: 50, IsFeatureEnabled: 0, IsTestFeature: 1},
+    {key: "floqCast", label: "floqCast", patronGate: "floqCast", buttonIds: ["floqcastBtnCard"], route: "./floqcast-search.html?from=search", sortOrder: 50, IsFeatureEnabled: 0, IsTestFeature: 1},
     {key: "botDee", label: "BOT DEE", patronGate: "botDee", buttonIds: ["intentSearchBtnCard"], route: "./botdee.html", sortOrder: 60, IsFeatureEnabled: 1, IsTestFeature: 1},
-    {key: "vipReservations", label: "VIP reserV", patronGate: "", buttonIds: ["vipReservBtnCard"], route: "./vip.html?from=search", sortOrder: 70, IsFeatureEnabled: 0, IsTestFeature: 1},
-    {key: "passes", label: "Passes", patronGate: "", buttonIds: [], route: "./patron-portal.html?tab=passes", sortOrder: 75, IsFeatureEnabled: 1, IsTestFeature: 0},
+    {key: "vipReservations", label: "VIP reserV", patronGate: "vipReservations", buttonIds: ["vipReservBtnCard"], route: "./vip.html?from=search", sortOrder: 70, IsFeatureEnabled: 0, IsTestFeature: 1},
+    {key: "passes", label: "Passes", patronGate: "passes", buttonIds: [], route: "./patron-portal.html?tab=passes", sortOrder: 75, IsFeatureEnabled: 1, IsTestFeature: 0},
     // No Search tile — Site chrome toggle lives in My Profile → Appearance.
-    {key: "siteChrome", label: "Site chrome", patronGate: "", buttonIds: [], route: "./patron-portal.html?tab=appearance", sortOrder: 80, IsFeatureEnabled: 0, IsTestFeature: 1},
+    {key: "siteChrome", label: "Site chrome", patronGate: "siteChrome", buttonIds: [], route: "./patron-portal.html?tab=appearance", sortOrder: 80, IsFeatureEnabled: 0, IsTestFeature: 1},
     // Search tile `sinemaBtnCard` — Master Admin / granted beta see it when Enable Feature=1.
-    {key: "sinema", label: "Si-nema", patronGate: "", buttonIds: ["sinemaBtnCard"], route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "sinema", label: "Si-nema", patronGate: "sinema", buttonIds: ["sinemaBtnCard"], route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => key !== "shoutOut"));
@@ -243,12 +243,25 @@
   function patronGateAllows(base) {
     const gates = root.FLOQRFeatureGates;
     if (!base.patronGate || !gates?.patronMayUse) return true;
-    // Test (beta) tiles and profile links follow Features & Services: searchVisible / beta grant.
-    // VIP and Si-nema already skip this because patronGate is empty. Mingl must
-    // not stay hidden on Search or the avatar menu when a tester is granted mingl
-    // but the legacy platformSettings/patronFeatureGates.mingl kill switch is off.
-    if (stateOf(features[canonicalizeFeatureKey(base.key)]) === "test") return true;
+    // Global patron access (live + test): platformSettings/patronFeatureGates;
+    // Super Admin exempt. F&S beta grants / searchVisible still apply first via link.show.
     return gates.patronMayUse(base.patronGate, viewerUser, viewerProfile);
+  }
+
+  function listPatronGateRows() {
+    return CATALOG.filter(row => String(row.patronGate || "").trim())
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(row => ({
+        gate: row.patronGate,
+        label: row.label,
+        sortOrder: row.sortOrder,
+        featureKey: row.key
+      }));
+  }
+
+  function patronGateDefaults() {
+    return Object.fromEntries(listPatronGateRows().map(row => [row.gate, true]));
   }
 
   /** Search tiles, profile avatar menus, and My Profile tabs share this F&S gate. */
@@ -503,6 +516,8 @@
 
   root.FLOQRFeatureServices = {
     CATALOG,
+    listPatronGateRows,
+    patronGateDefaults,
     BETA_ELIGIBLE_KEYS,
     canonicalizeFeatureKey,
     normalize,

@@ -655,6 +655,21 @@ Xibo’s *Trigger on page load error* is usually a **trigger code**; put the URL
 
 ---
 
+## Patron feature access (Entity Management)
+
+**Purpose:** Master Admin → Features Mgmt → **Patron feature access** subtab (`#featuresPatronAccess`) — global on/off for Search tiles and profile links per Features & Services catalog product (not venue-scoped).
+
+| Layer | Wiring |
+|---|---|
+| UI | `master-admin.html` → Features Mgmt subtab **Patron feature access** (`#featuresPatronAccess`, `#globalPatronGatesForm`, `#featuresPatronAccessStatus`); checkboxes from `FLOQRFeatureServices.listPatronGateRows()` (labels + `sortOrder` from `FEATURE_CATALOG`) |
+| Client | `entity-management.js` `renderGlobalPatronGates` / `saveGlobalPatronGates` → `setPatronFeatureGates`; `feature-gates.js` `patronMayUse` (Super Admin exempt); `floqr-feature-services.js` `patronGateAllows` on **live and test** features via `featureLinkAllowed` / `applySearchUi` / `applyFeatureLinks` |
+| Catalog | `patronGate` on every product row in `functions/feature-services-core.js` + `floqr-feature-services.js` (`floqCast`, `vipReservations`, `passes`, `siteChrome`, `sinema`, …); defaults `patronGateDefaults()` |
+| Backend | `functions/feature-gate-functions.js` `setPatronFeatureGates` (SOS2FA); `normalizePatronGates` uses same defaults as client |
+| Data | `platformSettings/patronFeatureGates` — `{ [patronGate]: true\|false, updatedAt, updatedBy* }`; merge write |
+| Behavior | Off checkbox ⇒ `patronMayUse` false ⇒ tile/link hidden for all signed-in patrons except Super Admin. Test (beta) tiles still require F&S `searchVisible` / beta grant first; then global gate applies. Live features (e.g. ShoutOut, Passes) respect gate only (no beta grant). |
+
+---
+
 ## SOS2FA (Entity Management unlock)
 
 **Purpose:** Gate Master Admin Entity Management / onboarding with SMS and/or email OTP (and optional TOTP).
@@ -1166,7 +1181,7 @@ When adding a section, use this skeleton:
 
 ## Search category icon row (spots)
 
-Visible order on Search (`index.html` `.search-icon-row`): **1 ShoutOut** · **2 Mingl** · **3 BOT DEE** · **4 VIP reserV** · **5 Settings** · **6 floqCast** · **7 Si-nema**. `#minglBtnCard` (`data-feature-key="mingl"`, chrome `data-floqr-chrome-icon="mingl"`) stays `hidden` until Features & Services `searchVisible` / `linkState` (test = granted beta tester or Master Admin). **s3.3.052:** test tiles **and** profile avatar / My Profile `data-floqr-feature-link="mingl"` links no longer AND the legacy `platformSettings/patronFeatureGates` kill switch — that uniquely hid Mingl while VIP/Si-nema (empty `patronGate`) showed. Search + `applyFeatureLinks` share `featureLinkAllowed`. Search reads `betaTesters/{signed-in uid}` only; a Mingl tick on a duplicate Lorna Auth account does not unhide the tile or profile Mingl Chat link for the other uid. BartR / RydR stay text cards after the icon row. Mingl face: v3 clean vector `images/chrome/mingl-svg/logos/mingl-color-master.svg` → transparent PNGs + `mingl-*.jpg` chrome tiles (`scripts/build-mingl-v3-logo.py`). Colorless SVG kit remains in `images/chrome/mingl-svg/` for compact / FloqMedia lockups. Resume `@mingl-icon$`.
+Visible order on Search (`index.html` `.search-icon-row`): **1 ShoutOut** · **2 Mingl** · **3 BOT DEE** · **4 VIP reserV** · **5 Settings** · **6 floqCast** · **7 Si-nema**. `#minglBtnCard` (`data-feature-key="mingl"`, chrome `data-floqr-chrome-icon="mingl"`) stays `hidden` until Features & Services `searchVisible` / `linkState` (test = granted beta tester or Master Admin). **s3.4.000:** every catalog product has a `patronGate`; Entity Management **Patron feature access** lists all of them. `patronGateAllows` applies `patronMayUse` for **live and test** (Super Admin exempt). Search + `applyFeatureLinks` share `featureLinkAllowed`. Search reads `betaTesters/{signed-in uid}` only; a Mingl tick on a duplicate Lorna Auth account does not unhide the tile or profile Mingl Chat link for the other uid. BartR / RydR stay text cards after the icon row. Mingl face: v3 clean vector `images/chrome/mingl-svg/logos/mingl-color-master.svg` → transparent PNGs + `mingl-*.jpg` chrome tiles (`scripts/build-mingl-v3-logo.py`). Colorless SVG kit remains in `images/chrome/mingl-svg/` for compact / FloqMedia lockups. Resume `@mingl-icon$`.
 
 ## Mingl Chat / Gist Site chrome
 

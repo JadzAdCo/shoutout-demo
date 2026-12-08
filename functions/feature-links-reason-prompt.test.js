@@ -107,7 +107,7 @@ test("linkState matrix: off / test granted / test non-tester / test master / liv
   assert.equal(client.linkState("nope", {who: who.master, rows: {}}).show, false);
 });
 
-test("Search applySearchUi unhides Mingl for a granted tester even when the legacy patron gate is off", async () => {
+test("Search applySearchUi hides granted test tiles when global patron access is off", async () => {
   const classList = (initial = ["hidden"]) => {
     const set = new Set(initial);
     return {
@@ -165,12 +165,11 @@ test("Search applySearchUi unhides Mingl for a granted tester even when the lega
   };
   await client.load({db, user: {uid: "lorna-signed-in", email: "lorna@gmail.com"}, profile: {}});
   client.applySearchUi(doc);
-  assert.equal(minglEl.classList.contains("hidden"), false, "Mingl tile unhides for the signed-in uid grant");
-  assert.equal(minglEl.disabled, false);
-  assert.equal(vipEl.classList.contains("hidden"), false, "VIP still shows (empty patronGate)");
+  assert.equal(minglEl.classList.contains("hidden"), true, "Mingl stays hidden when patronMayUse is false");
+  assert.equal(vipEl.classList.contains("hidden"), true, "VIP stays hidden when patronMayUse is false");
 });
 
-test("applyFeatureLinks unhides data-floqr-feature-link=mingl on the profile menu when the legacy patron gate is off", async () => {
+test("applyFeatureLinks hides profile links when global patron access is off", async () => {
   const classList = (initial = ["hidden"]) => {
     const set = new Set(initial);
     return {
@@ -233,9 +232,9 @@ test("applyFeatureLinks unhides data-floqr-feature-link=mingl on the profile men
   };
   await client.load({db, user: {uid: "lorna-signed-in", email: "lorna@gmail.com"}, profile: {}});
   const out = client.applyFeatureLinks(scope);
-  assert.equal(minglLink.classList.contains("hidden"), false, "avatar menu Mingl link unhides for the signed-in uid grant");
-  assert.equal(minglLink.hidden, false);
-  assert.equal(out[0]?.visible, true);
+  assert.equal(minglLink.classList.contains("hidden"), true, "avatar menu Mingl link stays hidden when patronMayUse is false");
+  assert.equal(minglLink.hidden, true);
+  assert.equal(out[0]?.visible, false);
 });
 
 test("Search tile visibility is per signed-in betaTesters uid, not another Lorna account", async () => {
@@ -289,7 +288,8 @@ test("Search tile visibility is per signed-in betaTesters uid, not another Lorna
 test("every feature link surface goes through linkState", () => {
   const guard = read("floqr-feature-services.js");
   assert.match(guard, /linkState\(base\.key, \{surface: "search"\}\)/, "Search tiles use linkState with search semantics");
-  assert.match(guard, /stateOf\(features\[canonicalizeFeatureKey\(base\.key\)\]\) === "test"\) return true/, "test tiles skip the legacy patronFeatureGates AND");
+  assert.match(guard, /function patronGateAllows\(/, "global patron access applies via patronGateAllows");
+  assert.doesNotMatch(guard, /stateOf\(features\[canonicalizeFeatureKey\(base\.key\)\]\) === "test"\) return true/, "test tiles no longer skip patronFeatureGates");
   assert.match(guard, /function featureLinkAllowed\(/, "Search tiles and profile links share one F&S helper");
   assert.match(guard, /function applyFeatureLinks\(/);
   assert.match(guard, /root\.FLOQRTabGates|gates\.apply\(/, "hidden via FLOQRTabGates");
