@@ -26,7 +26,7 @@ const placeMini = {
   title: "Paris",
   miniLine: "Paris",
   heroUrl: "",
-  placeView: {kind: "venue", title: "Paris"}
+  placeView: {kind: "travel", title: "Paris"}
 };
 
 test("ambiguous attach: zero people → city-or-person key and place mini only", () => {

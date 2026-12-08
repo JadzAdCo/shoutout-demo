@@ -449,12 +449,13 @@ function vipSmartOutcome(reply, lang, extra = {}) {
 
 function mergePlaceSmartViews(outcome, venueAttached) {
   if (!outcome || !venueAttached || !venueAttached.handled) return outcome;
+  const isPlaceSmartView = row => row && (row.kind === "venue" || row.kind === "travel");
   const placeViews = (venueAttached.smartViews || [])
-    .filter(row => row && row.kind === "venue")
+    .filter(isPlaceSmartView)
     .slice(0, 4);
   if (!placeViews.length) return outcome;
   const existing = Array.isArray(outcome.smartViews) ? outcome.smartViews.slice() : [];
-  if (existing.some(row => row && row.kind === "venue")) return outcome;
+  if (existing.some(isPlaceSmartView)) return outcome;
   return {
     ...outcome,
     smartViews: [...existing, ...placeViews],

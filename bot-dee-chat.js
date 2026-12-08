@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.3.100";
+    return "s3.3.101";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1589,17 +1589,22 @@
       const versionCardOnly = isVersionSmartViewAlias(text)
         && views.some(row => row && row.kind === "botDeeVersion");
       const peopleCard = hasPeopleSmartView(views);
+      const replyVarsOk = data.replyVars && typeof data.replyVars === "object" && !Array.isArray(data.replyVars)
+        && Object.keys(data.replyVars).length > 0;
+      const plainReply = displayReply(data.reply);
       const reply = versionCardOnly
         ? ""
         : peopleSearch?.replyKey
-          ? t(peopleSearch.replyKey, displayReply(data.reply))
-          : (data.replyKey && data.replyVars && typeof data.replyVars === "object")
-            ? t(data.replyKey, data.replyVars)
-          : (data.replyKey || roomView?.replyKey)
-            ? t(data.replyKey || roomView.replyKey, displayReply(data.reply))
-            : (peopleCard && looksLikeProfileFieldDump(data.reply)
-              ? t("botdee.sc.oneResult", "Here is their SMARTview.")
-              : displayReply(data.reply));
+          ? t(peopleSearch.replyKey, plainReply)
+          : plainReply
+            ? plainReply
+            : (data.replyKey && replyVarsOk)
+              ? t(data.replyKey, data.replyVars)
+              : (data.replyKey || roomView?.replyKey)
+                ? t(data.replyKey || roomView.replyKey, plainReply)
+                : (peopleCard && looksLikeProfileFieldDump(data.reply)
+                  ? t("botdee.sc.oneResult", "Here is their SMARTview.")
+                  : plainReply);
       if (data.shoutOutPreview === "closed") {
         global.FLOQRBotDeeSmartView?.clearShoutOutPreviewDock?.();
       }

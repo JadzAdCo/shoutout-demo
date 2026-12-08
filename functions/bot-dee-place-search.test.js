@@ -98,6 +98,27 @@ test("tell me about paris → place not people", () => {
   assert.deepEqual(pl.placeTokens, ["paris"]);
   const needle = require("./botdee-place-needle");
   assert.equal(needle.hasClearDestinationPhrasing("Tell me about paris"), true);
+  const dest = tools.destinationSmartView(pl);
+  assert.equal(dest.kind, "travel");
+  assert.equal(dest.canonicalFloqrPageId, "");
+});
+
+test("city-only Tell me about Paris attaches one travel Place card, not venue club cards", () => {
+  const q = "Tell me about Paris";
+  const classified = tools.classifyPlaceSearchIntent(q);
+  const places = require("./smartview-places-core");
+  assert.equal(places.isCityOnlyPlaceExplore(classified, q), true);
+  const dest = tools.destinationSmartView(classified);
+  assert.equal(dest.kind, "travel");
+  assert.match(dest.title, /Paris/i);
+  const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
+  assert.ok(local.handled !== false || local.smartViews?.length);
+  const placeViews = (local.smartViews || []).filter(row => row && (row.kind === "travel" || row.kind === "venue"));
+  assert.equal(placeViews.length, 1, "Paris city-only should attach exactly one place card");
+  assert.equal(placeViews[0].kind, "travel");
+  assert.ok(!placeViews[0].canonicalFloqrPageId);
+  const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
+  assert.match(attach, /const overrideKind = cityOnly \? "travel" : "venue"/);
 });
 
 test("tell me about milan → place venue", () => {
@@ -290,7 +311,7 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   assert.equal(ranked[0].id, "liv-miami-fl");
 
   const dest = tools.destinationSmartView(classified);
-  assert.equal(dest.kind, "venue");
+  assert.equal(dest.kind, "travel");
   assert.match(dest.title, /Miami/i);
   assert.equal(dest.floqrPublicData.smartBackgroundId, "bg-miami");
   assert.ok(dest.floqrPublicData.smartTags.includes("miami"));
@@ -301,7 +322,7 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
   assert.equal(local.provider, "local-reservation-room");
   assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
-  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!local.smartViews.some(row => row && (row.kind === "venue" || row.kind === "travel")));
   assert.ok(!local.smartViews.some(row => row && row.kind === "botDeeRoom"));
 });
 
@@ -322,7 +343,7 @@ test("VIP reservations in Miami opens Room SMARTreservation without Place attach
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
   assert.equal(local.provider, "local-reservation-room");
   assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
-  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!local.smartViews.some(row => row && (row.kind === "venue" || row.kind === "travel")));
 });
 
 test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
@@ -342,7 +363,7 @@ test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
   assert.ok(dateFollow.placeTokens.includes("miami"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", "at Aurelia", {history});
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
+  assert.ok(local.smartViews.some(row => row && row.kind === "travel" && /miami/i.test(row.title || "")));
 
   const helpers = require("./bot-dee-functions").__botDeeHelpers;
   const vipOnly = {
@@ -355,13 +376,13 @@ test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
     venueSearch: {intent: "venue", count: 1}
   });
   assert.equal(merged.smartViews[0].kind, "botDeeVip");
-  assert.equal(merged.smartViews[1].kind, "venue");
+  assert.equal(merged.smartViews[1].kind, "travel");
   assert.equal(merged.smartViews[1].floqrPublicData.smartBackgroundId, "bg-miami");
   const again = helpers.mergePlaceSmartViews(merged, {
     handled: true,
     smartViews: [tools.destinationSmartView(follow)]
   });
-  assert.equal(again.smartViews.filter(row => row.kind === "venue").length, 1);
+  assert.equal(again.smartViews.filter(row => row.kind === "travel").length, 1);
 });
 
 test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover night SVG", () => {
@@ -563,8 +584,8 @@ test("Let's plan for Bali is a Bali Place SMARTview, not leftover Miami", () => 
   assert.match(tools.placeAttachQuery(follow, q), /bali/i);
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q, {history});
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /bali/i.test(row.title || "")));
-  assert.ok(!local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
+  assert.ok(local.smartViews.some(row => row && row.kind === "travel" && /bali/i.test(row.title || "")));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "travel" && /miami/i.test(row.title || "")));
   assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-bali"));
 });
 
@@ -599,10 +620,10 @@ test("Miami and let's talk Miami attach Place SMARTview", () => {
     const dest = tools.destinationSmartView(classified);
     assert.match(dest.title, /Miami/i);
     assert.equal(dest.floqrPublicData.smartBackgroundId, "bg-miami");
-    assert.equal(dest.kind, "venue");
+    assert.equal(dest.kind, "travel");
     assert.doesNotMatch(String(dest.summary || ""), /Place SMARTview for/i);
     const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
-    assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")), q);
+    assert.ok(local.smartViews.some(row => row && row.kind === "travel" && /miami/i.test(row.title || "")), q);
     assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-miami"), q);
   }
   const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
