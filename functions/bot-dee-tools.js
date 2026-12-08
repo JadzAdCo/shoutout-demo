@@ -1721,7 +1721,8 @@ async function stampPublishedPlaceViews(views, workflow) {
   })();
   const out = [];
   for (const view of list) {
-    if (!view || view.kind !== "venue") {
+    const placeKind = view && (view.kind === "venue" || view.kind === "travel");
+    if (!placeKind) {
       out.push(view);
       continue;
     }
@@ -1827,7 +1828,7 @@ function destinationSmartView(classified, workflow) {
   if (!token && !(workflow && workflow.topics && workflow.topics.length)) return null;
   const city = titleCasePlace(token || (workflow.topics || [])[0] || "Place");
   const payload = {
-    kind: "venue",
+    kind: "travel",
     title: city,
     summary: "",
     images: [],
@@ -2029,7 +2030,7 @@ async function attachAmbiguousPlaceResponse({
   const placeDoc = await loadPublishedSmartViewPlace(placeTokens);
   let overrideVisual = emptyPlaceVisualOverride();
   try {
-    overrideVisual = await loadPlaceVisualOverride("venue", catalogPlaceIdFromTokens(placeTokens));
+    overrideVisual = await loadPlaceVisualOverride("travel", catalogPlaceIdFromTokens(placeTokens));
   } catch (_) { /* packaged resolver */ }
   const destView = buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisual, normNeedle);
   if (!destView) return {handled: false, classified};
@@ -2105,8 +2106,12 @@ async function attachVenueSearch({query, workflow} = {}) {
   }
   const media = [];
   let overrideVisual = emptyPlaceVisualOverride();
+  const overrideKind = cityOnly ? "travel" : "venue";
   try {
-    overrideVisual = await loadPlaceVisualOverride("venue", catalogPlaceIdFromTokens(classified.placeTokens));
+    overrideVisual = await loadPlaceVisualOverride(
+      overrideKind,
+      catalogPlaceIdFromTokens(classified.placeTokens)
+    );
   } catch (_) { /* packaged resolver still stamps a SMARTbackground */ }
   const smartViews = [];
   if (placeSearchAlongsideRoom(classified)) {
@@ -2833,7 +2838,7 @@ async function buildMiniPlaceLinkForQuery(query, workflow) {
   const placeDoc = await loadPublishedSmartViewPlace(classified.placeTokens);
   let overrideVisual = emptyPlaceVisualOverride();
   try {
-    overrideVisual = await loadPlaceVisualOverride("venue", catalogPlaceIdFromTokens(classified.placeTokens));
+    overrideVisual = await loadPlaceVisualOverride("travel", catalogPlaceIdFromTokens(classified.placeTokens));
   } catch (_) { /* packaged fallback */ }
   const destView = buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisual, query);
   if (!destView) return null;

@@ -84,7 +84,7 @@ test("stampPublishedPlaceViews restores city background on reservation cards", a
   const before = tools.destinationSmartView(classified);
   assert.equal(before.floqrPublicData.smartBackgroundId, "bg-milan-fashion-week");
   const damaged = {
-    kind: "venue",
+    kind: "travel",
     title: "Milan",
     floqrPublicData: Object.assign({}, before.floqrPublicData, {
       smartBackgroundUrl: "data:image/jpeg;base64,CCCC"
