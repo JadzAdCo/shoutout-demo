@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.099 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.100 (stable)
 
+- s3.3.100: BOT DEE parser-first routing (language_help → Gemini; place_info + intro)
 - s3.3.099: bugfix: BOT DEE Place vs People routing (deterministic s3.3.098 + intent parser s3.3.099 off)
 - s3.3.097: BOT DEE 11-lang place/people lookup phrases (botdee-lookup-phrases-pack)
 - s3.3.096: BOT DEE ambiguous city-or-person probes People first; mini People + Place SMARTlinks

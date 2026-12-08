@@ -585,7 +585,7 @@ test("Hey is not a venue search even after Miami in history", () => {
   assert.ok(!Array.isArray(local.smartViews) || !local.smartViews.length);
   const session = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
   assert.match(session, /skipPlaceSearchPrompt\(userPrompt\)/);
-  assert.match(session, /!skipPlaceSearch && !outcome && !shoutExecute/);
+  assert.match(session, /!skipPlaceSearch && !shoutExecute/);
 });
 
 test("Miami and let's talk Miami attach Place SMARTview", () => {

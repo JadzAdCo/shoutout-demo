@@ -144,7 +144,7 @@ test("session intercepts headless VIP and fuzzy createVipHold", () => {
   assert.match(session, /clubDisplayName/);
   assert.match(session, /Tap Hold it/);
   assert.match(session, /VIP reserV could not place that hold/);
-  assert.match(session, /vipExecute = !placeQuoted && !chatLike && !roomTakesPriority/);
+  assert.match(session, /vipExecute = parserForceVip \|\| \(!placeQuoted && !chatLike && !roomTakesPriority/);
   const shoutIdx = session.indexOf("} else if (shoutExecute) {");
   const vipIdx = session.indexOf("} else if (vipExecute) {");
   const roomIdx = session.indexOf("} else if (roomAttached.handled) {");

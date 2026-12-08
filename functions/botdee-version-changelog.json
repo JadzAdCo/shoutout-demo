@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.100",
+    "text": "s3.3.100: BOT DEE parser-first routing — language_help → Gemini chat; place_info Place card + short intro (GO: set BOTDEE_INTENT_PARSER=on on Functions deploy)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.099",
     "text": "s3.3.099: BOT DEE Gemini intent parser for Place vs People (off by default; shadow/on via BOTDEE_INTENT_PARSER)",
     "audiences": [

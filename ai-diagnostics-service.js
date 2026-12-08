@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.099";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.099";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.100";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.100";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -3996,6 +3996,15 @@
       howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until botdee-lookup-phrases-pack.js / bot-dee-chat.js ?v=s3.3.097. Sign in with BOT DEE beta. 2) Parle-moi de Paris — Place SMARTview + tellAbout-style reply; no People none. 3) Tell me about Don Papi — People SMARTcard (English regression). 4) Who is Paris — ambiguous flow unchanged (096). Display URLs have no ?v=.",
       expected:"Non-English about-phrasing attaches Place for catalog cities. People path for multi-word names unchanged. Gemini does not contradict attached SMARTviews.",
       troubleshoot:"Still English-only strip → cached bot-dee-chat without pack script. Native city miss → botdee-city-tokens alias, not phrases. Functions tests: botdee-lookup-phrases.test.js."
+    },
+      {
+      id:"s3-3-100-botdee-parser-first",
+      area:"BOT DEE",
+      feature:"Parser-first routing (s3.3.100)",
+      changed:"s3.3.100 — With BOTDEE_INTENT_PARSER=on, executeBotSession runs planParserRoute before local chitchat/Room/VIP/ShoutOut gates. language_help (How do you say in French… paris?) → Gemini chat, not a Place card. place_info → Place card + short Gemini intro (geminiOnView). Default code keeps parser off; set env on Functions for GO. verify/parser-live-eval.js --mock for gate.",
+      howToTest:"1) Functions deploy with BOTDEE_INTENT_PARSER=shadow on staging first; confirm botdee_intent_parser logs have no message text. 2) Flip to on. Hard-refresh botdee.html. 3) How do you say in French what do you think of paris? — Gemini prose (languageHelp model), not tellAbout Place-only card. 4) Tell me about Paris — Place card + short intro text after/beside card (geminiOnView). 5) With parser off, cd functions && node ../verify/routing-probe.js → 25/25. Display URLs have no ?v=.",
+      expected:"Translation prompts reach Gemini when parser on. Place destination still gets SMARTview. Parser off leaves Phase 1 routing unchanged.",
+      troubleshoot:"Paris translation still card-only → parser not on or language_help misclassified; check Functions env. routing-probe fails → Phase 1 regression; fix before enabling parser. No Gemini intro on place → runGeminiSession / API key on instance."
     },
       {
       id:"s3-3-096-botdee-ambiguous-people-probe",
