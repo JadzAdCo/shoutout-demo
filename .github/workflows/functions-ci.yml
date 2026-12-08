@@ -56,6 +56,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: BOT DEE shared pack in sync
+        working-directory: .
+        run: node scripts/sync-botdee-shared.js --check
+
       - name: Run tests
         run: npm test
 

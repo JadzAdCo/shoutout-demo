@@ -10,6 +10,7 @@ const SCHEMA_VERSION = "floqr.peopleSmartCard/6";
 const SELF_QUERY = /^(me|myself|my profile|my account|my info|my information|about me|who am i|what(?:'s| is| do you) know (?:about|of) (?:me|myself)|tell me about (?:me|myself)|describe (?:me|myself)|what can you tell me about (?:me|myself))$/i;
 
 const lookupPhrases = require("./botdee-lookup-phrases");
+const GREEK_NAME_ARTICLE = /^(?:ο|η|οι|τον|την|τη|του|της)\s+/iu;
 const PERSON_SUFFIX = /\s+(?:on floqr|on mingl|on here|(?:['’]s)?\s*(?:public )?profile)\s*$/i;
 const STOP_AFTER = /^(working|on (?:duty|tonight)|the (?:dj|club)|playing|singing|available)\b/i;
 const GENERIC_PERSON = /^(this person|that person|them|him|her|someone|anybody|anyone)$/i;
@@ -23,13 +24,10 @@ function text(value, max = 160) {
   return String(value == null ? "" : value).replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-/** Accents + curly quotes/apostrophes so José / O’Brien / Who’s classify as names. */
+/** Shared fold (accents, all combining marks, Arabic hamza, ł, curly quotes) so
+    José / O’Brien / Who’s / أحمد / Paryżu classify the same on server and client. */
 function foldNameChars(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[\u2018\u2019\u201B\u2032`´]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"');
+  return lookupPhrases.foldText(value);
 }
 
 function peoplePromptText(raw) {
@@ -37,20 +35,22 @@ function peoplePromptText(raw) {
 }
 
 function normalizeQuery(raw) {
-  return peoplePromptText(raw).toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+  return peoplePromptText(raw).toLowerCase().replace(/[?!.,؟¿¡،]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function extractPersonNeedle(raw) {
   const original = peoplePromptText(raw);
   const n = normalizeQuery(original);
   if (!n) return "";
-  if (SELF_QUERY.test(n)) return "";
+  if (SELF_QUERY.test(n) || lookupPhrases.isSelfQuery(original)) return "";
   let rest = lookupPhrases.stripPeopleLookupPrefix(original);
   if (!rest) rest = lookupPhrases.matchFindSuffix(original) || "";
   if (!rest) rest = original;
   rest = String(rest).replace(PERSON_SUFFIX, "").trim();
+  // Greek puts an article before names ("Ποιος είναι ο Γιώργος") — not part of the name.
+  rest = rest.replace(GREEK_NAME_ARTICLE, "").trim();
   rest = rest.replace(/['’]s$/i, "").trim();
-  rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,]+$/g, "").trim();
+  rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,؟¿¡،]+$/g, "").trim();
   const needle = normalizeQuery(rest);
   if (!needle || needle.length < 2) return "";
   if (STOP_AFTER.test(needle) || GENERIC_PERSON.test(needle)) return "";
@@ -59,7 +59,7 @@ function extractPersonNeedle(raw) {
 }
 
 function isPersonNameNeedle(rest) {
-  const trimmed = foldNameChars(String(rest || "")).replace(/[?!]+$/g, "").trim();
+  const trimmed = foldNameChars(String(rest || "")).replace(/[?!؟¡]+$/g, "").trim();
   if (!trimmed) return false;
   if (/^@[\w.-]+$/.test(trimmed.replace(/^@+/, "@"))) return true;
   const needle = normalizeQuery(trimmed);
@@ -68,7 +68,8 @@ function isPersonNameNeedle(rest) {
   if (VENUE_NEEDLE.test(needle) || PRODUCT_NEEDLE.test(needle) || OPERATIONAL.test(needle)) return false;
   const tokens = needle.split(" ").filter(Boolean);
   if (!tokens.length || tokens.length > 4) return false;
-  return tokens.every(token => /^@?[\w.'-]+$/.test(token)
+  // Unicode letters: Latin, Cyrillic, Greek, Arabic … (was ASCII \w — blocked every non-Latin name).
+  return tokens.every(token => lookupPhrases.isNameToken(token)
     && !NAME_STOP.test(token)
     && !NAME_ROLE.test(token));
 }
@@ -98,12 +99,16 @@ function isNamedNetworkSuffix(raw) {
   return isPersonNameNeedle(match[1]);
 }
 
-function isAmbiguousCityOrPersonNeedle(needle, raw) {
+/** "Who is Paris" / "Qui est Paris" / "من هو باريس": the WHOLE needle is a catalog city
+    alias that could also be a person's name, and the prompt is not clear destination phrasing.
+    "Who is Paris Hilton" is a person (whole-needle rule), never ambiguous. */
+function isAmbiguousCityOrPersonNeedle(needle, raw, catalog) {
   const placeNeedle = require("./botdee-place-needle");
-  if (!placeNeedle.needleResolvesToCatalogPlace(needle)) return false;
-  if (placeNeedle.hasClearDestinationPhrasing(raw)) return false;
-  if (!isPersonNameNeedle(needle)) return false;
-  return normalizeQuery(needle).split(" ").filter(Boolean).length === 1;
+  const city = require("./botdee-city-tokens");
+  const cat = catalog || placeNeedle.defaultCatalog();
+  if (!city.matchWholeNeedle(needle, cat).placeIds.length) return false;
+  if (placeNeedle.hasClearDestinationPhrasing(raw, cat)) return false;
+  return isPersonNameNeedle(needle);
 }
 
 function isPeopleLookupPrompt(raw) {
@@ -119,10 +124,11 @@ function isPeopleLookupPrompt(raw) {
     || isNamedNetworkSuffix(original);
 }
 
-function classifyPeopleSearchIntent(raw) {
+function classifyPeopleSearchIntent(raw, opts = {}) {
   const n = normalizeQuery(raw);
   if (!n || n.length < 2) return {intent: "none", needle: "", self: false};
-  if (SELF_QUERY.test(n) || /^(what do you know (?:about|of) me|tell me about my (?:public )?profile|what can you tell me about me)$/.test(n)) {
+  if (SELF_QUERY.test(n) || /^(what do you know (?:about|of) me|tell me about my (?:public )?profile|what can you tell me about me)$/.test(n)
+    || lookupPhrases.isSelfQuery(raw)) {
     return {intent: "self", needle: "me", self: true};
   }
   const original = peoplePromptText(raw);
@@ -130,10 +136,11 @@ function classifyPeopleSearchIntent(raw) {
   const needle = extractPersonNeedle(raw);
   if (needle) {
     const placeNeedle = require("./botdee-place-needle");
-    if (placeNeedle.hasClearDestinationPhrasing(raw)) {
+    const catalog = opts.catalog || placeNeedle.defaultCatalog();
+    if (placeNeedle.hasClearDestinationPhrasing(raw, catalog)) {
       return {intent: "none", needle: "", self: false};
     }
-    if (isAmbiguousCityOrPersonNeedle(needle, raw)) {
+    if (isAmbiguousCityOrPersonNeedle(needle, raw, catalog)) {
       return {intent: "place_ambiguous", needle, self: false};
     }
   }
@@ -162,7 +169,7 @@ function canonicalPeopleLookupQuery(classified) {
   if (!classified || classified.intent === "none") return "";
   if (classified.intent === "self") return "Who am I?";
   if (classified.intent === "empty") return "Who is this person?";
-  const needle = text(classified.needle, 120).replace(/[?!.,]+$/g, "").trim();
+  const needle = text(classified.needle, 120).replace(/[?!.,؟¿¡،]+$/g, "").trim();
   if (!needle) return "Who is this person?";
   return `Who is ${needle}?`;
 }

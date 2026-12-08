@@ -729,12 +729,10 @@ async function createFloqCastCheckout(args, sessionRequest) {
   return {ok: true, tool: "createFloqCastCheckout", clubLocationId: clubLocationId || null, ...result};
 }
 
+/* s3.3.098: shared Unicode fold — the old ASCII-only [^a-z0-9] erased Arabic, Cyrillic
+   and Greek names and cities before People / Place matching ever saw them. */
 function foldNameChars(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[\u2018\u2019\u201B\u2032`´]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"');
+  return require("./botdee-lookup-phrases").foldText(value);
 }
 
 function normalizeNeedle(value) {
@@ -742,7 +740,7 @@ function normalizeNeedle(value) {
     .toLowerCase()
     .replace(/^@+/, "")
     .replace(/['"]/g, "")
-    .replace(/[^a-z0-9@\s._/-]+/g, " ")
+    .replace(/[^\p{L}\p{N}@\s._/-]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -937,31 +935,17 @@ const CUISINE_ALIASES = Object.freeze({
 
 const PROFILE_DATAPOINT_ASK = /\b(my|public)\s+profile\b|\bprofile\s+(food|music|travel|hobbies|photos?)\b|\b(food|music|travel|hobbies)\s+(on|in)\s+(my|the)\s+(public\s+)?profile\b/i;
 
-let cityCatalogCache = null;
-let cityCatalogAtMs = 0;
-const CITY_CATALOG_TTL_MS = 60 * 1000;
-
+/* s3.3.098: one live catalog for every classifier (botdee-city-catalog). */
 function activeCityCatalog() {
-  const city = require("./botdee-city-tokens");
-  return cityCatalogCache || city.mergeCatalog([]);
+  return require("./botdee-city-catalog").active();
 }
 
 function invalidateCityCatalog() {
-  cityCatalogCache = null;
-  cityCatalogAtMs = 0;
+  require("./botdee-city-catalog").invalidate();
 }
 
 async function primeCityCatalog() {
-  const city = require("./botdee-city-tokens");
-  if (cityCatalogCache && Date.now() - cityCatalogAtMs < CITY_CATALOG_TTL_MS) return cityCatalogCache;
-  let docs = [];
-  try {
-    const snap = await db.collection("botDeeCityTokens").limit(400).get();
-    docs = snap.docs.map(doc => ({placeId: doc.id, ...(doc.data() || {})}));
-  } catch (_) { /* packaged catalog still matches */ }
-  cityCatalogCache = city.mergeCatalog(docs);
-  cityCatalogAtMs = Date.now();
-  return cityCatalogCache;
+  return require("./botdee-city-catalog").prime(db);
 }
 
 function matchPlaces(needle) {
@@ -1061,15 +1045,21 @@ function classifyPlaceIntentFromNeedle(raw, sourceNeedle) {
 function classifyPlaceSearchIntent(raw) {
   if (skipPlaceSearchPrompt(raw)) return emptyPlaceIntent();
   const placeNeedle = require("./botdee-place-needle");
-  const stripped = placeNeedle.stripDestinationLookupPrefix(raw);
-  if (stripped && placeNeedle.needleResolvesToCatalogPlace(stripped)) {
-    return classifyPlaceIntentFromNeedle(raw, stripped);
+  const catalog = activeCityCatalog();
+  const clear = placeNeedle.clearDestinationNeedle(raw, catalog);
+  if (clear) {
+    return classifyPlaceIntentFromNeedle(raw, clear);
   }
-  const people = require("./botdee-smartcard-core").classifyPeopleSearchIntent(raw);
+  const people = require("./botdee-smartcard-core").classifyPeopleSearchIntent(raw, {catalog});
   if (people.intent === "self" || people.intent === "empty") {
     return emptyPlaceIntent();
   }
-  if (people.intent === "person" && placeNeedle.needleResolvesToCatalogPlace(people.needle)) {
+  // s3.3.098: "Who is Paris" belongs to attachAmbiguousPlaceResponse, never to the
+  // full-card venue attach (which used to run first and win).
+  if (people.intent === "place_ambiguous") {
+    return emptyPlaceIntent();
+  }
+  if (people.intent === "person" && placeNeedle.needleResolvesToCatalogPlace(people.needle, catalog)) {
     return classifyPlaceIntentFromNeedle(raw, people.needle);
   }
   if (people.intent === "person") {
@@ -1796,6 +1786,13 @@ function classifyPlaceSearchFromConversation(currentPrompt, history, opts = {}) 
   if (skipPlaceSearchPrompt(currentPrompt)) return emptyPlaceIntent();
   const current = classifyPlaceSearchIntent(currentPrompt);
   if (placeSearchAlongsideRoom(current)) return current;
+  // s3.3.098: a People-owned turn ("Who is Paris", "Who is Paris Hilton", "who am I")
+  // must not be re-promoted to a venue by the bare token scan below.
+  const peopleOwned = require("./botdee-smartcard-core")
+    .classifyPeopleSearchIntent(currentPrompt, {catalog: activeCityCatalog()}).intent;
+  if (peopleOwned === "place_ambiguous" || peopleOwned === "person" || peopleOwned === "self" || peopleOwned === "empty") {
+    return current;
+  }
   const namedNow = extractPlaceTokens(normalizeNeedle(currentPrompt));
   if (namedNow.length) {
     return {
@@ -2090,10 +2087,10 @@ async function attachVenueSearch({query, workflow} = {}) {
   const destCity = titleCasePlace((classified.placeTokens || []).find(Boolean));
   const placeDoc = await loadPublishedSmartViewPlace(classified.placeTokens);
   const placeNeedleMod = require("./botdee-place-needle");
-  const tellAboutCity = cityOnly && (
-    placeNeedleMod.hasClearDestinationPhrasing(query)
-    || places.isCityOnlyPlaceExplore(classified, query)
-  );
+  // s3.3.098: tellAbout copy for every city-only Place answer (clear destination phrasing
+  // or a bare city). Ambiguous "who is {city}" never reaches here (classifier returns none).
+  const tellAboutCity = cityOnly && !!destCity;
+  void placeNeedleMod;
   let replyKey = found ? "botdee.place.found" : "botdee.place.none";
   let replyVars = null;
   let reply = found
@@ -2808,7 +2805,27 @@ async function runProductTool(name, args, sessionRequest) {
   }
 }
 
+/* s3.3.098 Gemini boundary: when a turn names a catalog place and People did not
+   classify a real person, Gemini gets no lookupPublicProfiles tool and one guard line. */
+const PLACE_GUARD_INSTRUCTION = "Routing guard: the patron named a city or destination from the FLOQR catalog. "
+  + "Do not look up people or public profiles for that name. If it is unclear whether they mean the place "
+  + "or a person, ask which one they mean. Never reply that no public profile matched.";
+
+function geminiRoutingHints(userPrompt, peopleIntent) {
+  const intent = String(peopleIntent && peopleIntent.intent || "none");
+  const placeTokens = extractPlaceTokens(normalizeNeedle(userPrompt));
+  const blockProfileLookup = placeTokens.length > 0 && intent !== "person" && intent !== "self";
+  return {
+    blockProfileLookup,
+    placeTokens,
+    placeGuardInstruction: blockProfileLookup ? PLACE_GUARD_INSTRUCTION : ""
+  };
+}
+
 module.exports = {
+  geminiRoutingHints,
+  PLACE_GUARD_INSTRUCTION,
+  activeCityCatalog,
   TOOL_RUNNERS,
   runProductTool,
   listShoutOutTemplates,

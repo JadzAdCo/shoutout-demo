@@ -93,18 +93,20 @@ async function loadAllowedFeatures(auth) {
   return {keys, labels, viewer, featureFlags};
 }
 
-async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext}) {
+async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
   const ai = new GoogleGenAI({apiKey});
   const contents = modelContext
     ? bot.contextToContents(modelContext, userPrompt)
     : bot.historyToContents(history, userPrompt);
-  const tools = [{
-    functionDeclarations: bot.toolDeclarations(allowed, {
-      omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
-    })
-  }];
+  const hints = routingHints || {};
+  // s3.3.098: a turn that names a catalog place and is not a clear person lookup must not
+  // reach lookupPublicProfiles — the tool is removed, not just discouraged in the prompt.
+  const declarations = (bot.toolDeclarations(allowed, {
+    omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
+  }) || []).filter(decl => !(hints.blockProfileLookup && decl && decl.name === "lookupPublicProfiles"));
+  const tools = [{functionDeclarations: declarations}];
   let lastSearch = null;
   const actionLinks = [];
   const mediaItems = [];
@@ -116,7 +118,10 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
       model: bot.TEXT_MODEL,
       contents,
       config: {
-        systemInstruction: bot.systemInstruction(role, lang, allowed, personalization),
+        systemInstruction: [
+          bot.systemInstruction(role, lang, allowed, personalization),
+          hints.placeGuardInstruction || ""
+        ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
         // "Please set allowed_function_names only when function calling mode is ANY"
@@ -1557,8 +1562,15 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     }
     let peopleAttached = null;
     let ambiguousPlaceAttached = null;
-    const peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
     const placeTools = require("./bot-dee-tools");
+    // s3.3.098: load the Firestore city overlay BEFORE any classifier runs, so admin-added
+    // cities and disabled cities are honoured on the very first turn of a cold instance.
+    try {
+      await placeTools.primeCityCatalog();
+    } catch (error) {
+      console.warn("BOT DEE city catalog prime failed", error?.message || error);
+    }
+    let peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
     const skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
     const allowHistoryPlace = !!(vipFollowUp
       || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft)));
@@ -1566,7 +1578,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       ? {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []}
       : placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {allowHistoryPlace});
     const attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
-    const placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
+    let placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
+    let peopleQueryOverride = "";
     if (!outcome && talkNow) {
       outcome = {
         reply: intentCore.talkJoke(),
@@ -1604,22 +1617,9 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         geminiOnView: false
       };
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !skipPlaceForReservation
-      && (!vipExecute || attachPlaceWithRoom) && (!roomAttached.handled || attachPlaceWithRoom)) {
-      try {
-        venueAttached = await placeTools.attachVenueSearch({
-          query: placeQuery,
-          workflow: sessionWorkflow,
-          request
-        });
-        if (venueAttached && Array.isArray(venueAttached.smartViews)) {
-          venueAttached.smartViews = await placeTools.stampPublishedPlaceViews(venueAttached.smartViews, sessionWorkflow);
-        }
-      } catch (error) {
-        console.warn("BOT DEE venue search attach failed", error?.message || error);
-      }
-    }
-    if (!skipPlaceSearch && !outcome && peopleIntent.intent === "place_ambiguous") {
+    // s3.3.098: ambiguous city-or-person runs FIRST and blocks the full-card venue attach.
+    if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !roomAttached.handled
+      && peopleIntent.intent === "place_ambiguous") {
       try {
         ambiguousPlaceAttached = await placeTools.attachAmbiguousPlaceResponse({
           query: userPrompt,
@@ -1639,12 +1639,28 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE ambiguous place attach failed", error?.message || error);
       }
     }
+    if (!skipPlaceSearch && !outcome && !shoutExecute && !skipPlaceForReservation
+      && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)
+      && (!vipExecute || attachPlaceWithRoom) && (!roomAttached.handled || attachPlaceWithRoom)) {
+      try {
+        venueAttached = await placeTools.attachVenueSearch({
+          query: placeQuery,
+          workflow: sessionWorkflow,
+          request
+        });
+        if (venueAttached && Array.isArray(venueAttached.smartViews)) {
+          venueAttached.smartViews = await placeTools.stampPublishedPlaceViews(venueAttached.smartViews, sessionWorkflow);
+        }
+      } catch (error) {
+        console.warn("BOT DEE venue search attach failed", error?.message || error);
+      }
+    }
     if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !skipPlaceForReservation
       && !roomAttached.handled && !(venueAttached && venueAttached.handled)
       && peopleIntent.intent !== "place_ambiguous" && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)) {
       try {
         peopleAttached = await peopleCards.attachPeopleSearch({
-          query: userPrompt,
+          query: peopleQueryOverride || userPrompt,
           viewerUid: uid,
           uiLanguage,
           request,
@@ -1652,6 +1668,31 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         });
       } catch (error) {
         console.warn("BOT DEE people SMARTcard attach failed", error?.message || error);
+      }
+    }
+    // s3.3.098 safety net: a People lookup that found nobody, whose needle MENTIONS a catalog
+    // city ("Paris Hilton" with no such patron, "Paris arrondissements"), asks city-or-person
+    // with a mini Place card instead of "No eligible public profile matched."
+    const peopleFoundNobody = !!(peopleAttached && peopleAttached.handled
+      && peopleAttached.peopleSearch && peopleAttached.peopleSearch.mode === "none");
+    if (peopleFoundNobody && peopleIntent.intent === "person"
+      && require("./botdee-place-needle").needleMentionsCatalogPlace(peopleIntent.needle || "")) {
+      try {
+        const cityNet = await placeTools.attachAmbiguousPlaceResponse({
+          query: userPrompt,
+          needle: peopleIntent.needle,
+          workflow: sessionWorkflow,
+          viewerUid: null, // People already searched and found nobody — no second probe
+          uiLanguage,
+          request
+        });
+        if (cityNet && cityNet.handled) {
+          cityNet.smartViews = await placeTools.stampPublishedPlaceViews(cityNet.smartViews || [], sessionWorkflow);
+          ambiguousPlaceAttached = cityNet;
+          peopleAttached = null;
+        }
+      } catch (error) {
+        console.warn("BOT DEE people→city safety net failed", error?.message || error);
       }
     }
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
@@ -2030,21 +2071,6 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           geminiOnView: false
         };
       }
-    } else if (venueAttached && venueAttached.handled) {
-      outcome = {
-        reply: venueAttached.reply,
-        results: [],
-        media: venueAttached.media || [],
-        provider: "floqr-venues",
-        model: "placeSearch",
-        toolRounds: 0,
-        uiLanguage,
-        smartViews: venueAttached.smartViews || [],
-        replyKey: venueAttached.replyKey,
-        replyVars: venueAttached.replyVars,
-        venueSearch: venueAttached.venueSearch,
-        geminiOnView: false
-      };
     } else if (ambiguousPlaceAttached && ambiguousPlaceAttached.handled) {
       outcome = {
         reply: ambiguousPlaceAttached.reply,
@@ -2058,6 +2084,21 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         replyKey: ambiguousPlaceAttached.replyKey,
         replyVars: ambiguousPlaceAttached.replyVars,
         venueSearch: ambiguousPlaceAttached.venueSearch,
+        geminiOnView: false
+      };
+    } else if (venueAttached && venueAttached.handled) {
+      outcome = {
+        reply: venueAttached.reply,
+        results: [],
+        media: venueAttached.media || [],
+        provider: "floqr-venues",
+        model: "placeSearch",
+        toolRounds: 0,
+        uiLanguage,
+        smartViews: venueAttached.smartViews || [],
+        replyKey: venueAttached.replyKey,
+        replyVars: venueAttached.replyVars,
+        venueSearch: venueAttached.venueSearch,
         geminiOnView: false
       };
     } else if (peopleAttached && peopleAttached.handled) {
@@ -2132,7 +2173,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
       try {
         outcome = await runGeminiSession({
-          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: placeTools.geminiRoutingHints(userPrompt, peopleIntent)
         });
       } catch (error) {
         console.warn("BOT DEE Gemini failed; using contextualSearch fallback", error?.message || error);
@@ -2164,6 +2206,13 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     }
     outcome.sessionWorkflow = sessionWorkflow;
+    // s3.3.098: keep the browser classifier on the same live city catalog as the server.
+    try {
+      const catalogMod = require("./botdee-city-catalog");
+      const payload = catalogMod.clientPayload();
+      const clientRev = Number(request.data && request.data.cityCatalogRevision);
+      if (!Number.isFinite(clientRev) || clientRev !== payload.revision) outcome.cityCatalog = payload;
+    } catch (_) { /* packaged client fallback */ }
     const versionCardOnly = Array.isArray(outcome.smartViews)
       && outcome.smartViews.some(row => row && row.kind === "botDeeVersion")
       && !String(outcome.reply || "").trim();

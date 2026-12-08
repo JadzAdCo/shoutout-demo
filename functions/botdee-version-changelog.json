@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.098",
+    "text": "s3.3.098: BOT DEE Place vs People routing — live city catalog, ambiguous-first attach, Unicode fold, whole-needle rule, sync phrase pack in functions/",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.097",
     "text": "s3.3.097: BOT DEE 11-lang place/people lookup phrases (botdee-lookup-phrases-pack)",
     "audiences": [
