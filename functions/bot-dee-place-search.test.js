@@ -75,6 +75,45 @@ test("sushi in Washington DC is a dining place intent, not people", () => {
   assert.equal(cards.classifyPeopleSearchIntent("Sushi restaurants in Washington DC").intent, "none");
 });
 
+test("multilingual tell-about paris routes to place venue (s3.3.097)", () => {
+  for (const q of [
+    "Parle-moi de Paris",
+    "Dime sobre París",
+    "Erzähl mir von Mailand",
+    "Расскажи про Париж",
+    "حدثني عن باريس"
+  ]) {
+    assert.equal(cards.classifyPeopleSearchIntent(q).intent, "none", q);
+    const pl = tools.classifyPlaceSearchIntent(q);
+    assert.equal(pl.intent, "venue", q);
+    assert.ok(pl.placeTokens.includes("paris") || pl.placeTokens.includes("milan"), q);
+  }
+});
+
+test("tell me about paris → place not people", () => {
+  const p = cards.classifyPeopleSearchIntent("Tell me about paris");
+  assert.equal(p.intent, "none");
+  const pl = tools.classifyPlaceSearchIntent("Tell me about paris");
+  assert.equal(pl.intent, "venue");
+  assert.deepEqual(pl.placeTokens, ["paris"]);
+  const needle = require("./botdee-place-needle");
+  assert.equal(needle.hasClearDestinationPhrasing("Tell me about paris"), true);
+});
+
+test("tell me about milan → place venue", () => {
+  assert.equal(cards.classifyPeopleSearchIntent("Tell me about milan").intent, "none");
+  const pl = tools.classifyPlaceSearchIntent("tell me about milan");
+  assert.equal(pl.intent, "venue");
+  assert.ok(pl.placeTokens.includes("milan"));
+});
+
+test("tell me about Don Papi → people person, place none", () => {
+  const p = cards.classifyPeopleSearchIntent("tell me about Don Papi");
+  assert.equal(p.intent, "person");
+  assert.match(p.needle, /Don Papi/i);
+  assert.equal(tools.classifyPlaceSearchIntent("tell me about Don Papi").intent, "none");
+});
+
 test("clubs in DC is a venue intent; who-is stays people-only", () => {
   assert.equal(tools.classifyPlaceSearchIntent("clubs in Washington DC").intent, "venue");
   assert.equal(tools.classifyPlaceSearchIntent("Who is Lorna?").intent, "none");

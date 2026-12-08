@@ -774,6 +774,62 @@
     return !!(payload && typeof payload === "object" && payload.kind === "botDeeReservationRoom");
   }
 
+  function isPlaceMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeePlaceMini");
+  }
+
+  function isPeopleMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeePeopleMini");
+  }
+
+  function placeMiniHeroStyle(view) {
+    const url = String(view.heroUrl || "").trim();
+    return url ? ` style="--botdee-place-mini-bg:url('${esc(url)}')"` : "";
+  }
+
+  function renderPlaceMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const place = String(view.title || view.miniLine || "").trim();
+    const line = esc(view.miniLine || view.title || t("botdee.pop.placeTitle", "Place SMARTview"));
+    const label = t("botdee.place.openCity", "Open Place SMARTview for {place}").replace("{place}", place || "…");
+    return `<article class="botdee-sv-place-mini" data-kind="botDeePlaceMini"${placeMiniHeroStyle(view)}>
+      <button type="button" class="botdee-sv-place-mini-hit" data-session-open="place" aria-label="${esc(label)}">
+        <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
+        <span class="botdee-sv-place-mini-line">${line}</span>
+        <span class="botdee-sv-place-mini-kind">${esc(t("botdee.pop.placeTitle", "Place SMARTview"))}</span>
+      </button>
+    </article>`;
+  }
+
+  function bindPlaceMiniCard(card, view) {
+    if (!card || !view) return;
+    card._placeView = view.placeView || view;
+  }
+
+  function peopleMiniHeroStyle(view) {
+    const url = String(view.heroUrl || "").trim();
+    return url ? ` style="--botdee-people-mini-bg:url('${esc(url)}')"` : "";
+  }
+
+  function renderPeopleMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const name = String(view.title || view.miniLine || "").trim();
+    const line = esc(view.miniLine || view.title || t("botdee.sc.cardLabel", "People SMARTcard"));
+    const label = t("botdee.place.openPerson", "Open People SMARTview for {name}").replace("{name}", name || "…");
+    return `<article class="botdee-sv-people-mini" data-kind="botDeePeopleMini"${peopleMiniHeroStyle(view)}>
+      <button type="button" class="botdee-sv-people-mini-hit" data-session-open="people" aria-label="${esc(label)}">
+        <span class="botdee-sv-people-mini-wash" aria-hidden="true"></span>
+        <span class="botdee-sv-people-mini-line">${line}</span>
+        <span class="botdee-sv-people-mini-kind">${esc(t("botdee.sc.cardLabel", "People SMARTcard"))}</span>
+      </button>
+    </article>`;
+  }
+
+  function bindPeopleMiniCard(card, view) {
+    if (!card || !view) return;
+    card._peopleView = view.peopleView || view;
+  }
+
   function reservationHeroStyle(view) {
     const url = String(view.heroUrl || view.clubImageUrl || view.backgroundUrl || "").trim();
     return url ? ` style="--botdee-rsv-bg:url('${esc(url)}')"` : "";
@@ -2699,6 +2755,8 @@
     if (isVersionPayload(payload)) return renderVersionCard(payload);
     if (isFeaturesPayload(payload)) return renderFeaturesCard(payload);
     if (isReservationRoomPayload(payload)) return renderReservationMiniCard(payload);
+    if (isPlaceMiniPayload(payload)) return renderPlaceMiniCard(payload);
+    if (isPeopleMiniPayload(payload)) return renderPeopleMiniCard(payload);
     if (isRoomPayload(payload)) return renderRoomCard(payload);
     if (isShoutOutPayload(payload)) return renderShoutOutCard(payload);
     if (isVipPayload(payload)) return renderVipCard(payload);
@@ -3304,6 +3362,7 @@
 
   function popoutLabel(kind) {
     if (kind === "place") return t("botdee.pop.placeTitle", "Place SMARTview");
+    if (kind === "people") return t("botdee.sc.cardLabel", "People SMARTcard");
     if (kind === "reservation") return t("botdee.rsv.title", "Room SMARTreservation");
     return t("botdee.rs.title", "Room SMARTview");
   }
@@ -3367,7 +3426,9 @@
     const card = detail && detail.card;
     const kind = detail && detail.kind === "place"
       ? "place"
-      : (detail && detail.kind === "reservation" ? "reservation" : "room");
+      : (detail && detail.kind === "people"
+        ? "people"
+        : (detail && detail.kind === "reservation" ? "reservation" : "room"));
     if (!doc || !root || !card) return false;
     if (popoutState) closeSessionPopout({focus: false});
     const canvas = root.querySelector("[data-session-popout-canvas]");
@@ -3404,6 +3465,15 @@
       }
       take("botDeeVipPreviewDock", canvas);
       take("botDeeShoutOutPreviewDock", canvas);
+    } else if (kind === "people") {
+      const home = parkNode(card);
+      if (home) {
+        homes.push(home);
+        moveParked(home, canvas);
+      }
+      if (card._peopleView) bindCompactCard(card, card._peopleView, canvas);
+      take("botDeeVipPreviewDock", chat);
+      take("botDeeShoutOutPreviewDock", chat);
     } else {
       const built = placeCloneForPopout(card, detail.tabId);
       placeClone = built.clone;
@@ -3472,10 +3542,33 @@
       btn.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-rsv-mini");
+        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-place-mini, .botdee-sv-people-mini, .botdee-sv-rsv-mini");
         if (!card || isPopoutCanvasCard(card)) return;
         const token = btn.getAttribute("data-session-open") || "room";
-        const kind = token === "place" ? "place" : (token === "reservation" ? "reservation" : "room");
+        const kind = token === "place"
+          ? "place"
+          : (token === "people"
+            ? "people"
+            : (token === "reservation" ? "reservation" : "room"));
+        if (kind === "place" && card.classList.contains("botdee-sv-place-mini") && card._placeView) {
+          const shell = global.document.createElement("div");
+          shell.innerHTML = renderPlaceCard(card._placeView);
+          const full = shell.firstElementChild;
+          if (full) {
+            openSessionPopout({kind: "place", card: full});
+            return;
+          }
+        }
+        if (kind === "people" && card.classList.contains("botdee-sv-people-mini") && card._peopleView) {
+          const shell = global.document.createElement("div");
+          shell.innerHTML = renderCompactPeopleCard(card._peopleView);
+          const full = shell.firstElementChild;
+          if (full) {
+            full._peopleView = card._peopleView;
+            openSessionPopout({kind: "people", card: full});
+            return;
+          }
+        }
         openSessionPopout({kind, card, view: card._rsvView});
       });
     });
@@ -3643,6 +3736,18 @@
       }
     });
     el.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => bindReservationMiniCard(card));
+    let placeMiniIndex = 0;
+    const placeMinis = list.filter(isPlaceMiniPayload);
+    el.querySelectorAll(".botdee-sv-place-mini").forEach(card => {
+      bindPlaceMiniCard(card, placeMinis[placeMiniIndex] || {});
+      placeMiniIndex += 1;
+    });
+    let peopleMiniIndex = 0;
+    const peopleMinis = list.filter(isPeopleMiniPayload);
+    el.querySelectorAll(".botdee-sv-people-mini").forEach(card => {
+      bindPeopleMiniCard(card, peopleMinis[peopleMiniIndex] || {});
+      peopleMiniIndex += 1;
+    });
     el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(el);
     bindSessionOpen(el);

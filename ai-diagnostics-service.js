@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.093";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.093";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.099";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.099";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -830,7 +830,8 @@
       version: "s3.3.038",
       title: "s3.3.038 — People lookup paints a People SMARTview card in chat",
       checks: [
-        {label:"Know-of classifier", file:"functions/botdee-smartcard-core.js", includes:["KNOW_OF", "canonicalPeopleLookupQuery", "peopleCardHasPrivilegeField"]},
+        {label:"Lookup phrases (11 langs)", file:"botdee-lookup-phrases-pack.js", includes:["stripDestinationLookupPrefix", "DESTINATION_ABOUT_BY_LANG", "PEOPLE_WHO_IS_BY_LANG"]},
+        {label:"Know-of classifier", file:"functions/botdee-smartcard-core.js", includes:["botdee-lookup-phrases", "canonicalPeopleLookupQuery", "peopleCardHasPrivilegeField"]},
         {label:"Session returns peopleSearch", file:"functions/bot-dee-functions.js", includes:["peopleSearch: outcome.peopleSearch", "classifyPeopleSearchIntent(userPrompt)"]},
         {label:"Chat mounts People card", file:"bot-dee-chat.js", includes:["ensurePeopleSmartViews", "searchPeopleSmartCards", "looksLikeProfileFieldDump"]},
         {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-038-people-lookup-chat-card"]}
@@ -3987,6 +3988,33 @@
   ];
 
   const MANUAL_FEATURE_TESTS = [
+      {
+      id:"s3-3-097-botdee-multilingual-lookup-phrases",
+      area:"BOT DEE",
+      feature:"11-lang place/people lookup phrases",
+      changed:"s3.3.097 — Packaged stems in botdee-lookup-phrases-pack.js (en de fr es it pt ru el pl nl ar) for destination-about and people who-is/know-of/find. Unicode normalize keeps native script; strip longest phrase first. Server: botdee-place-needle.js + botdee-smartcard-core.js. Client: botdee.html loads pack before bot-dee-chat.js. Fr Parle-moi de Paris / ar حدثني عن باريس route Place before People like English tell me about paris.",
+      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until botdee-lookup-phrases-pack.js / bot-dee-chat.js ?v=s3.3.097. Sign in with BOT DEE beta. 2) Parle-moi de Paris — Place SMARTview + tellAbout-style reply; no People none. 3) Tell me about Don Papi — People SMARTcard (English regression). 4) Who is Paris — ambiguous flow unchanged (096). Display URLs have no ?v=.",
+      expected:"Non-English about-phrasing attaches Place for catalog cities. People path for multi-word names unchanged. Gemini does not contradict attached SMARTviews.",
+      troubleshoot:"Still English-only strip → cached bot-dee-chat without pack script. Native city miss → botdee-city-tokens alias, not phrases. Functions tests: botdee-lookup-phrases.test.js."
+    },
+      {
+      id:"s3-3-096-botdee-ambiguous-people-probe",
+      area:"BOT DEE",
+      feature:"Ambiguous city-or-person people probe",
+      changed:"s3.3.096 — Who is Paris (catalog city + person-name needle) probes Mingl-eligible People search first. When matches exist: botdee.place.ambiguousCityOrPersonWithPeople, mini People SMARTlink per match plus mini Place link; no winner until tap. Zero matches keeps s3.3.095 city-or-person + Place mini only. Tell me about paris unchanged (full Place, no People minis).",
+      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until ?v=s3.3.096 on floqr-i18n / bot-dee-chat / botdee-smartview. Sign in with BOT DEE beta. 2) Tell me about paris — full Place card + tellAbout; no People mini links. 3) Who is Paris — if public Paris profiles match: disambiguation copy with people below + People mini links + Place mini; if none: prior city-or-person + Place mini only. 4) Tap a mini opens SMARTview popout. 5) Tell me about Don Papi — People SMARTcard. Display URLs have no ?v=.",
+      expected:"Ambiguous catalog names never botdee.sc.none. People probe uses same haystack as searchPeopleSmartCards. Multi-match shows city + people minis without auto-opening a card.",
+      troubleshoot:"People minis missing but profiles exist → probeEligiblePeopleViews / Functions deploy. Still harsh People none on cities → stale attachAmbiguousPlaceResponse. Wrong copy key → replyKey not 096 i18n."
+    },
+      {
+      id:"s3-3-095-botdee-place-conversational",
+      area:"BOT DEE",
+      feature:"Conversational Place vs People routing",
+      changed:"s3.3.095 — Tell me about {city} returns friendly botdee.place.tellAbout copy plus full Place SMARTview (not silent attach or botdee.sc.none). Who is Paris / single-token city names that match the catalog use botdee.place.ambiguousCityOrPerson plus inline Place SMARTlink mini (tap opens full card with published SMARTbackground). People path unchanged for Don Papi and multi-word names.",
+      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until floqr-i18n.js / bot-dee-chat.js / botdee-smartview.js ?v=s3.3.095. Sign in with BOT DEE beta. 2) Tell me about paris — conversational intro + Place card; never No eligible public profile matched. 3) Who is Paris — disambiguation question + mini Place SMARTlink; tap opens full Place SMARTview. 4) Tell me about Don Papi — People SMARTcard. 5) Paris alone — full Place card + tellAbout-style reply. Display URLs have no ?v=.",
+      expected:"City destination phrasing is patron-friendly with Place SMARTview. Ambiguous city/person names disambiguate with mini link. People none only on genuine person misses.",
+      troubleshoot:"Harsh People none on cities → stale Functions or bot-dee-chat ensurePeopleSmartViews. No mini link on Who is Paris → botdee-smartview.js place mini not published. Missing translated intro → floqr-i18n.js ?v= not 095."
+    },
       {
       id:"s3-3-089-place-card-tabs",
       area:"BOT DEE",

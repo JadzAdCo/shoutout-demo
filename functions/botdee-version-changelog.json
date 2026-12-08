@@ -1,5 +1,33 @@
 [
   {
+    "id": "s3.3.099",
+    "text": "s3.3.099: BOT DEE Gemini intent parser for Place vs People (off by default; shadow/on via BOTDEE_INTENT_PARSER)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.098",
+    "text": "s3.3.098: BOT DEE Place vs People routing — live city catalog, ambiguous-first attach, Unicode fold, whole-needle rule, sync phrase pack in functions/",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.097",
+    "text": "s3.3.097: BOT DEE 11-lang place/people lookup phrases (botdee-lookup-phrases-pack)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.096",
+    "text": "s3.3.096: BOT DEE ambiguous city-or-person probes People first; mini People + Place SMARTlinks",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.093",
     "text": "s3.3.093: BOT DEE Place SMARTview Phases A–C (router, smartViewPlaces, Studio place content)",
     "audiences": [

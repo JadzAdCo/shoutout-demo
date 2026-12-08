@@ -240,12 +240,14 @@
 
   /** Keep in sync with functions/botdee-smartcard-core.js classifyPeopleSearchIntent. */
   const PEOPLE_SELF_QUERY = /^(me|myself|my profile|my account|my info|my information|about me|who am i|what(?:'s| is| do you) know (?:about|of) (?:me|myself)|tell me about (?:me|myself)|describe (?:me|myself)|what can you tell me about (?:me|myself))$/i;
-  const PEOPLE_WHO_IS = /^(?:who(?:'s| is| s))\s+/i;
-  const PEOPLE_DO_YOU_KNOW = /^(?:do you know|did you meet)\s+/i;
-  const PEOPLE_KNOW_OF = /^(?:what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe)\s+/i;
-  const PEOPLE_WHAT_ABOUT = /^(?:and\s+)?(?:what|how) about\s+/i;
-  const PEOPLE_PROFILE_OF = /^(?:what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|look up|lookup)\s+/i;
-  const PEOPLE_PREFIX = /^(?:who(?:'s| is| s)|do you know|did you meet|look up|lookup|find|search for|what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe|(?:and\s+)?(?:what|how) about)\s+/i;
+  /** 11-lang phrase strip — keep in sync with botdee-lookup-phrases-pack.js + functions/botdee-lookup-phrases.js */
+  const lookupPhrases = typeof globalThis !== "undefined" && globalThis.BOTDEELookupPhrases
+    ? globalThis.BOTDEELookupPhrases
+    : null;
+  if (!lookupPhrases && typeof console !== "undefined") {
+    // s3.3.098: botdee.html must load botdee-lookup-phrases-pack.js BEFORE this file.
+    console.error("[BOT DEE] BOTDEELookupPhrases missing — client People/Place guards degraded");
+  }
   const PEOPLE_SUFFIX = /\s+(?:on floqr|on mingl|on here|(?:['’]s)?\s*(?:public )?profile)\s*$/i;
   const PEOPLE_STOP_AFTER = /^(working|on (?:duty|tonight)|the (?:dj|club)|playing|singing|available)\b/i;
   const PEOPLE_GENERIC = /^(this person|that person|them|him|her|someone|anybody|anyone)$/i;
@@ -255,10 +257,118 @@
   const PEOPLE_NAME_STOP = /^(my|mine|our|your|their|his|her|this|that|these|those|who|what|where|when|how|the|a|an|you|me|us|it|we|they)$/;
   const PEOPLE_NAME_ROLE = /^(djs?|clubs?|venues?|events?|shoutouts?|vips?|tables?|reservations?|bookings?|bottle|service|composer)$/;
 
+  /** Packaged fallback only. s3.3.098: replaced at runtime by the server's live catalog
+      (executeBotSession → outcome.cityCatalog), so Master Admin cities and disabled cities match the server. */
+  let BOTDEE_PLACE_CATALOG_REVISION = -1;
+  let BOTDEE_PLACE_CATALOG = [{"e":1,"c":["washington","dc"],"m":["washington","washington dc","washington d.c.","washington, dc","dc","district of columbia","d.c.","вашингтон","вашингтон окр","ουάσινγκτον","waszyngton","واشنطن"]},{"e":1,"c":["chinatown"],"m":["chinatown","barrio chino","bairro chinês","чайна-таун","τσάιναταουν","تشايناتاون"]},{"e":1,"c":["dupont"],"m":["dupont","dupont circle","дюпон","ντιπόν","دوبونت"]},{"e":1,"c":["new york","nyc","manhattan"],"m":["new york","nyc","manhattan","new york city","nueva york","nova york","нью-йорк","манхэттен","νέα υόρκη","μανχάταν","nowy jork","نيويورك","مانهاتن"]},{"e":1,"c":["miami"],"m":["miami","майами","μαϊάμι","ميامي"]},{"e":1,"c":["miami","miami beach"],"m":["miami beach","south beach","sobe","майами-бич","μάιαμι μπιτς","ميامي بيتش"]},{"e":1,"c":["paris"],"m":["paris","parís","parigi","париж","παρίσι","paryż","parijs","باريس"]},{"e":1,"c":["ibiza"],"m":["ibiza","ибица","ίμπιζα","إيبيزا"]},{"e":1,"c":["london"],"m":["london","londres","londra","лондон","λονδίνο","londyn","londen","لندن"]},{"e":1,"c":["atlanta"],"m":["atlanta","атланта","ατλάντα","أتلانتا"]},{"e":1,"c":["vegas","las vegas"],"m":["las vegas","vegas","лас-вегас","λας βέγκας","لاس فيغاس"]},{"e":1,"c":["cancun"],"m":["cancun","cancún","канкун","κανκούν","كانكون"]},{"e":1,"c":["mykonos"],"m":["mykonos","miconos","micono","миконос","μύκονος","ميكونوس"]},{"e":1,"c":["bali"],"m":["bali","бали","μπαλί","بالي"]},{"e":1,"c":["monaco","monte carlo"],"m":["monaco","monte carlo","monte-carlo","monaco-ville","mónaco","montecarlo","mônaco","монако","монте-карло","μονακό","μοντε καρλο","monako","موناكو","مونت كارلو"]},{"e":1,"c":["milan"],"m":["milan","milano","mailand","milán","milão","милан","μιλάνο","mediolan","milaan","ميلانو"]},{"e":1,"c":["barcelona"],"m":["barcelona","barcelone","barcellona","барселона","βαρκελώνη","برشلونة"]},{"e":1,"c":["madrid"],"m":["madrid","мадрид","μαδρίτη","madryt","مدريد"]},{"e":1,"c":["lisbon"],"m":["lisbon","lisboa","lissabon","lisbonne","lisbona","лиссабон","λισαβόνα","lizbona","لشبونة"]},{"e":1,"c":["seattle"],"m":["seattle","сиэтл","σιάτλ","سياتل"]},{"e":1,"c":["thailand"],"m":["thailand","thaïlande","tailandia","thailandia","tailândia","таиланд","ταϊλάνδη","tajlandia","تايلاند"]}];
+
+  function applyServerCityCatalog(payload) {
+    if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return;
+    BOTDEE_PLACE_CATALOG = payload.rows.map(row => ({e: row.e === 0 ? 0 : 1, c: row.c || [], m: row.m || []}));
+    BOTDEE_PLACE_CATALOG_REVISION = Number(payload.revision || 0);
+  }
+
+  function foldShared(value) {
+    if (lookupPhrases && lookupPhrases.foldText) return lookupPhrases.foldText(value);
+    return String(value || "").normalize("NFD").replace(/\p{M}+/gu, "");
+  }
+
+  function normalizePlaceNeedleClient(value) {
+    return foldShared(value)
+      .toLowerCase()
+      .replace(/^@+/, "")
+      .replace(/['"]/g, "")
+      .replace(/[^\p{L}\p{N}@\s._/-]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  const ARABIC_RE_CLIENT = /[؀-ۿ]/;
+  const ARABIC_PROCLITIC_CLIENT = "(?:[وف]?(?:[بلك])?(?:ال)?)";
+
+  function escapeReClient(value) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  /** Mirrors functions/botdee-city-tokens.js placePhraseHit. */
+  function placePhraseHitClient(hay, alias) {
+    const a = normalizePlaceNeedleClient(alias);
+    if (!a) return false;
+    const pre = ARABIC_RE_CLIENT.test(a) ? ARABIC_PROCLITIC_CLIENT : "";
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${pre}${escapeReClient(a)}(?:$|[^\\p{L}\\p{N}])`, "iu");
+    return re.test(` ${hay} `);
+  }
+
+  /** Mirrors functions/botdee-city-tokens.js placeWholeHit. */
+  function placeWholeHitClient(needle, alias) {
+    const a = normalizePlaceNeedleClient(alias);
+    const n = normalizePlaceNeedleClient(needle);
+    if (!a || !n) return false;
+    if (n === a) return true;
+    if (!ARABIC_RE_CLIENT.test(a)) return false;
+    return new RegExp(`^${ARABIC_PROCLITIC_CLIENT}${escapeReClient(a)}$`, "u").test(n);
+  }
+
+  function catalogHits(hay) {
+    const hits = [];
+    BOTDEE_PLACE_CATALOG.forEach(row => {
+      if (!row.e) return;
+      (row.m || []).forEach(alias => {
+        if (placePhraseHitClient(hay, alias)) hits.push(normalizePlaceNeedleClient(alias));
+      });
+    });
+    return hits;
+  }
+
+  function needleIsWholeCatalogPlace(needle) {
+    return BOTDEE_PLACE_CATALOG.some(row => row.e && (row.m || []).some(alias => placeWholeHitClient(needle, alias)));
+  }
+
+  function destinationVariants(raw) {
+    if (lookupPhrases && lookupPhrases.stripDestinationLookupPrefixVariants) {
+      return lookupPhrases.stripDestinationLookupPrefixVariants(raw);
+    }
+    return [];
+  }
+
+  /** Mirrors functions/botdee-place-needle.js hasClearDestinationPhrasing. */
+  function hasClearDestinationPhrasing(raw) {
+    return destinationVariants(raw).some(inner => needleResolvesToCatalogPlace(inner));
+  }
+
+  /** Mirrors functions/botdee-smartcard-core.js isAmbiguousCityOrPersonNeedle. */
+  function isAmbiguousCityOrPersonNeedle(needle, raw) {
+    if (!needleIsWholeCatalogPlace(needle)) return false;
+    if (hasClearDestinationPhrasing(raw)) return false;
+    return isPeopleNameNeedle(needle);
+  }
+
+  /** Mirrors functions/botdee-place-needle.js needleResolvesToCatalogPlace:
+      whole alias, or alias + destination-context words only ("paris nightlife").
+      "Paris Hilton" is NOT a place. */
+  function needleResolvesToCatalogPlace(needle) {
+    const hay = normalizePlaceNeedleClient(needle);
+    if (!hay || hay.length < 2) return false;
+    if (needleIsWholeCatalogPlace(hay)) return true;
+    const hits = catalogHits(hay);
+    if (!hits.length) return false;
+    let rest = ` ${hay} `;
+    hits.slice().sort((a, b) => b.length - a.length).forEach(alias => {
+      rest = rest.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escapeReClient(alias)}(?=$|[^\\p{L}\\p{N}])`, "gu"), "$1 ");
+    });
+    const leftover = rest.split(/\s+/).filter(Boolean);
+    return leftover.every(token => lookupPhrases && lookupPhrases.isDestinationContextWord
+      && lookupPhrases.isDestinationContextWord(token));
+  }
+
+  function hasPlaceSmartView(views) {
+    return (Array.isArray(views) ? views : []).some(row => (
+      row && (row.category === "Places" || row.placeId || row.floqrPublicData?.place)
+    ));
+  }
+
   function foldPeopleNameChars(value) {
-    return String(value || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    return foldShared(value)
       .replace(/[\u2018\u2019\u201B\u2032`´]/g, "'")
       .replace(/[\u201C\u201D]/g, '"');
   }
@@ -268,15 +378,23 @@
   }
 
   function normalizePeopleQuery(raw) {
-    return peoplePromptText(raw).toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+    return peoplePromptText(raw).toLowerCase().replace(/[?!.,؟¿¡،]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function extractPeopleNeedle(raw) {
     const original = peoplePromptText(raw);
     const n = normalizePeopleQuery(original);
     if (!n || PEOPLE_SELF_QUERY.test(n)) return "";
-    let rest = original.replace(PEOPLE_PREFIX, "").replace(PEOPLE_SUFFIX, "").trim();
-    rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,]+$/g, "").trim();
+    if (lookupPhrases && lookupPhrases.isSelfQuery && lookupPhrases.isSelfQuery(original)) return "";
+    let rest = lookupPhrases ? lookupPhrases.stripPeopleLookupPrefix(original) : "";
+    if (!rest && lookupPhrases && lookupPhrases.matchFindSuffix) {
+      rest = lookupPhrases.matchFindSuffix(original) || "";
+    }
+    if (!rest) rest = original;
+    rest = String(rest).replace(PEOPLE_SUFFIX, "").trim();
+    rest = rest.replace(/^(?:ο|η|οι|τον|την|τη|του|της)\s+/iu, "").trim();
+    rest = rest.replace(/['’]s$/i, "").trim();
+    rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,؟¿¡،]+$/g, "").trim();
     const needle = normalizePeopleQuery(rest);
     if (!needle || needle.length < 2) return "";
     if (PEOPLE_STOP_AFTER.test(needle) || PEOPLE_GENERIC.test(needle)) return "";
@@ -285,7 +403,7 @@
   }
 
   function isPeopleNameNeedle(rest) {
-    const trimmed = foldPeopleNameChars(String(rest || "")).replace(/[?!]+$/g, "").trim();
+    const trimmed = foldPeopleNameChars(String(rest || "")).replace(/[?!؟¡]+$/g, "").trim();
     if (!trimmed) return false;
     if (/^@[\w.-]+$/.test(trimmed.replace(/^@+/, "@"))) return true;
     const needle = normalizePeopleQuery(trimmed);
@@ -294,20 +412,22 @@
     if (PEOPLE_VENUE.test(needle) || PEOPLE_PRODUCT.test(needle) || PEOPLE_OPS.test(needle)) return false;
     const tokens = needle.split(" ").filter(Boolean);
     if (!tokens.length || tokens.length > 4) return false;
-    return tokens.every(token => /^@?[\w.'-]+$/.test(token)
+    // Unicode names (Arabic, Cyrillic, Greek …) — mirrors botdee-smartcard-core isPersonNameNeedle.
+    const nameToken = lookupPhrases && lookupPhrases.isNameToken
+      ? lookupPhrases.isNameToken
+      : (token => /^@?[\p{L}\p{N}][\p{L}\p{N}.'_-]*$/u.test(token));
+    return tokens.every(token => nameToken(token)
       && !PEOPLE_NAME_STOP.test(token)
       && !PEOPLE_NAME_ROLE.test(token));
   }
 
   function remainderAfterPeoplePrefix(raw) {
-    return peoplePromptText(raw)
-      .replace(PEOPLE_WHO_IS, "")
-      .replace(PEOPLE_DO_YOU_KNOW, "")
-      .replace(PEOPLE_KNOW_OF, "")
-      .replace(PEOPLE_WHAT_ABOUT, "")
-      .replace(PEOPLE_PROFILE_OF, "")
-      .replace(PEOPLE_SUFFIX, "")
-      .trim();
+    const original = peoplePromptText(raw);
+    let rest = lookupPhrases ? lookupPhrases.stripPeopleLookupPrefix(original) : "";
+    if (!rest && lookupPhrases && lookupPhrases.matchFindSuffix) {
+      rest = lookupPhrases.matchFindSuffix(original);
+    }
+    return String(rest || "").replace(PEOPLE_SUFFIX, "").trim();
   }
 
   function isNamedPeopleProfileSuffix(raw) {
@@ -324,14 +444,20 @@
 
   function isPeopleLookupPrompt(raw) {
     const original = peoplePromptText(raw);
-    if (PEOPLE_WHO_IS.test(original) || PEOPLE_DO_YOU_KNOW.test(original)
-      || PEOPLE_KNOW_OF.test(original) || PEOPLE_WHAT_ABOUT.test(original)
-      || PEOPLE_PROFILE_OF.test(original)) {
+    if (lookupPhrases && (
+      lookupPhrases.testsWhoIs(original)
+      || lookupPhrases.testsDoYouKnow(original)
+      || lookupPhrases.testsKnowOf(original)
+      || lookupPhrases.testsWhatAbout(original)
+      || lookupPhrases.testsProfileOf(original)
+    )) {
       const rest = remainderAfterPeoplePrefix(original);
       return isPeopleNameNeedle(rest) || PEOPLE_GENERIC.test(normalizePeopleQuery(rest));
     }
-    const findMatch = original.match(/^(?:find|search for)\s+(.+)$/i);
-    return (findMatch && isPeopleNameNeedle(findMatch[1]))
+    const findSuffix = lookupPhrases && lookupPhrases.matchFindSuffix
+      ? lookupPhrases.matchFindSuffix(original)
+      : "";
+    return (findSuffix && isPeopleNameNeedle(findSuffix))
       || isNamedPeopleProfileSuffix(original)
       || isNamedPeopleNetworkSuffix(original);
   }
@@ -340,11 +466,18 @@
     const original = peoplePromptText(raw);
     const n = normalizePeopleQuery(original);
     if (!n || n.length < 2) return {intent: "none", needle: "", self: false};
-    if (PEOPLE_SELF_QUERY.test(n) || /^(what do you know (?:about|of) me|tell me about my (?:public )?profile|what can you tell me about me)$/.test(n)) {
+    if (PEOPLE_SELF_QUERY.test(n) || /^(what do you know (?:about|of) me|tell me about my (?:public )?profile|what can you tell me about me)$/.test(n)
+      || (lookupPhrases && lookupPhrases.isSelfQuery && lookupPhrases.isSelfQuery(original))) {
       return {intent: "self", needle: "me", self: true};
     }
     if (!isPeopleLookupPrompt(original)) return {intent: "none", needle: "", self: false};
     const needle = extractPeopleNeedle(raw);
+    if (needle && hasClearDestinationPhrasing(raw)) {
+      return {intent: "none", needle: "", self: false};
+    }
+    if (needle && isAmbiguousCityOrPersonNeedle(needle, raw)) {
+      return {intent: "place_ambiguous", needle, self: false};
+    }
     if (needle && isPeopleNameNeedle(needle)) return {intent: "person", needle, self: false};
     const rest = normalizePeopleQuery(remainderAfterPeoplePrefix(original));
     if (PEOPLE_GENERIC.test(rest)) return {intent: "empty", needle: "", self: false};
@@ -355,7 +488,7 @@
     if (!classified || classified.intent === "none") return "";
     if (classified.intent === "self") return "Who am I?";
     if (classified.intent === "empty") return "Who is this person?";
-    const needle = String(classified.needle || "").replace(/[?!.,]+$/g, "").trim();
+    const needle = String(classified.needle || "").replace(/[?!.,؟¿¡،]+$/g, "").trim();
     if (!needle) return "Who is this person?";
     return `Who is ${needle}?`;
   }
@@ -391,7 +524,8 @@
 
   function stripPeopleFieldDump(session, classified) {
     const row = session && typeof session === "object" ? session : {};
-    if (!classified || classified.intent === "none") return row;
+    if (!classified || classified.intent === "none" || classified.intent === "place_ambiguous") return row;
+    if (needleResolvesToCatalogPlace(classified.needle)) return row;
     const cardsOn = hasPeopleSmartView(row.smartViews);
     const dump = looksLikeProfileFieldDump(row.reply);
     const helpDump = Array.isArray(row.results) && row.results.length;
@@ -409,7 +543,14 @@
     /* People matches come from searchPeopleSmartCards (identity fields only). Never haystack bios. */
     const classified = classifyPeopleSearchIntent(text);
     const session = data && typeof data === "object" ? data : {};
-    if (classified.intent === "none") return session;
+    if (classified.intent === "none" || classified.intent === "place_ambiguous") return session;
+    if (hasPlaceSmartView(session.smartViews) || session.provider === "floqr-venues"
+      || session.model === "placeSearch" || session.model === "placeAmbiguous") {
+      return session;
+    }
+    if (classified.intent !== "none" && needleResolvesToCatalogPlace(classified.needle)) {
+      return session;
+    }
     if (peopleSearchAlreadyHandled(session)) return stripPeopleFieldDump(session, classified);
     const searchFn = callable("searchPeopleSmartCards");
     if (searchFn) {
@@ -509,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.3.093";
+    return "s3.3.099";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1424,9 +1565,11 @@
         uiLanguage: currentUiLanguage(),
         roomSmartViewDeclined: loadRoomDeclined(),
         joinToken: pendingJoinToken || undefined,
-        roomId: pendingJoinRoomId || undefined
+        roomId: pendingJoinRoomId || undefined,
+        cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION
       };
       const rawData = (await fn(payload))?.data || {};
+      applyServerCityCatalog(rawData.cityCatalog);
       pendingJoinToken = "";
       pendingJoinRoomId = "";
       applyHasUsed(rawData, 1);
