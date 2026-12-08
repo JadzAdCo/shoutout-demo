@@ -9,12 +9,7 @@ const PAGE_SIZE = 4;
 const SCHEMA_VERSION = "floqr.peopleSmartCard/6";
 const SELF_QUERY = /^(me|myself|my profile|my account|my info|my information|about me|who am i|what(?:'s| is| do you) know (?:about|of) (?:me|myself)|tell me about (?:me|myself)|describe (?:me|myself)|what can you tell me about (?:me|myself))$/i;
 
-const WHO_IS = /^(?:who(?:'s| is| s))\s+/i;
-const DO_YOU_KNOW = /^(?:do you know|did you meet)\s+/i;
-const KNOW_OF = /^(?:what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe)\s+/i;
-const WHAT_ABOUT = /^(?:and\s+)?(?:what|how) about\s+/i;
-const PROFILE_OF = /^(?:what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|look up|lookup)\s+/i;
-const PERSON_PREFIX = /^(?:who(?:'s| is| s)|do you know|did you meet|look up|lookup|find|search for|what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe|(?:and\s+)?(?:what|how) about)\s+/i;
+const lookupPhrases = require("./botdee-lookup-phrases");
 const PERSON_SUFFIX = /\s+(?:on floqr|on mingl|on here|(?:['’]s)?\s*(?:public )?profile)\s*$/i;
 const STOP_AFTER = /^(working|on (?:duty|tonight)|the (?:dj|club)|playing|singing|available)\b/i;
 const GENERIC_PERSON = /^(this person|that person|them|him|her|someone|anybody|anyone)$/i;
@@ -50,7 +45,11 @@ function extractPersonNeedle(raw) {
   const n = normalizeQuery(original);
   if (!n) return "";
   if (SELF_QUERY.test(n)) return "";
-  let rest = original.replace(PERSON_PREFIX, "").replace(PERSON_SUFFIX, "").trim();
+  let rest = lookupPhrases.stripPeopleLookupPrefix(original);
+  if (!rest) rest = lookupPhrases.matchFindSuffix(original) || "";
+  if (!rest) rest = original;
+  rest = String(rest).replace(PERSON_SUFFIX, "").trim();
+  rest = rest.replace(/['’]s$/i, "").trim();
   rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,]+$/g, "").trim();
   const needle = normalizeQuery(rest);
   if (!needle || needle.length < 2) return "";
@@ -75,20 +74,16 @@ function isPersonNameNeedle(rest) {
 }
 
 function isFindPersonPrompt(raw) {
-  const match = peoplePromptText(raw).match(/^(?:find|search for)\s+(.+)$/i);
-  if (!match) return false;
-  return isPersonNameNeedle(match[1]);
+  const suffix = lookupPhrases.matchFindSuffix(peoplePromptText(raw));
+  if (!suffix) return false;
+  return isPersonNameNeedle(suffix);
 }
 
 function remainderAfterLookupPrefix(raw) {
-  return peoplePromptText(raw)
-    .replace(WHO_IS, "")
-    .replace(DO_YOU_KNOW, "")
-    .replace(KNOW_OF, "")
-    .replace(WHAT_ABOUT, "")
-    .replace(PROFILE_OF, "")
-    .replace(PERSON_SUFFIX, "")
-    .trim();
+  const original = peoplePromptText(raw);
+  let rest = lookupPhrases.stripPeopleLookupPrefix(original);
+  if (!rest) rest = lookupPhrases.matchFindSuffix(original);
+  return String(rest || "").replace(PERSON_SUFFIX, "").trim();
 }
 
 function isNamedProfileSuffix(raw) {
@@ -113,8 +108,9 @@ function isAmbiguousCityOrPersonNeedle(needle, raw) {
 
 function isPeopleLookupPrompt(raw) {
   const original = peoplePromptText(raw);
-  if (WHO_IS.test(original) || DO_YOU_KNOW.test(original) || KNOW_OF.test(original)
-    || WHAT_ABOUT.test(original) || PROFILE_OF.test(original)) {
+  if (lookupPhrases.testsWhoIs(original) || lookupPhrases.testsDoYouKnow(original)
+    || lookupPhrases.testsKnowOf(original) || lookupPhrases.testsWhatAbout(original)
+    || lookupPhrases.testsProfileOf(original)) {
     const rest = remainderAfterLookupPrefix(original);
     return isPersonNameNeedle(rest) || GENERIC_PERSON.test(normalizeQuery(rest));
   }

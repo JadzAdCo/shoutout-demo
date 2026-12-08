@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.096 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.097 (stable)
 
+- s3.3.097: BOT DEE 11-lang place/people lookup phrases (botdee-lookup-phrases-pack)
 - s3.3.096: BOT DEE ambiguous city-or-person probes People first; mini People + Place SMARTlinks
 - s3.3.093: BOT DEE Place SMARTview Phases A–C (router, smartViewPlaces, Studio place content)
 - s3.3.092: BOT DEE Room SMARTreservation mini card + 60/40 session popout (no Place on same command)

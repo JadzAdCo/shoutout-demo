@@ -3,16 +3,14 @@
 
 const city = require("./botdee-city-tokens");
 const places = require("./smartview-places-core");
-
-const DESTINATION_PREFIX = /^(?:what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe|(?:and\s+)?(?:what|how) about)\s+(.+)$/i;
+const lookup = require("./botdee-lookup-phrases");
 
 function defaultCatalog() {
   return city.mergeCatalog([]);
 }
 
 function stripDestinationLookupPrefix(raw) {
-  const m = String(raw || "").trim().match(DESTINATION_PREFIX);
-  return m ? m[1].trim() : "";
+  return lookup.stripDestinationLookupPrefix(raw);
 }
 
 function hasClearDestinationPhrasing(raw, catalog) {
@@ -32,7 +30,6 @@ function needleResolvesToCatalogPlace(needle, catalog) {
 }
 
 module.exports = {
-  DESTINATION_PREFIX,
   stripDestinationLookupPrefix,
   hasClearDestinationPhrasing,
   needleResolvesToCatalogPlace,

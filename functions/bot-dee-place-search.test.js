@@ -75,6 +75,21 @@ test("sushi in Washington DC is a dining place intent, not people", () => {
   assert.equal(cards.classifyPeopleSearchIntent("Sushi restaurants in Washington DC").intent, "none");
 });
 
+test("multilingual tell-about paris routes to place venue (s3.3.097)", () => {
+  for (const q of [
+    "Parle-moi de Paris",
+    "Dime sobre París",
+    "Erzähl mir von Mailand",
+    "Расскажи про Париж",
+    "حدثني عن باريس"
+  ]) {
+    assert.equal(cards.classifyPeopleSearchIntent(q).intent, "none", q);
+    const pl = tools.classifyPlaceSearchIntent(q);
+    assert.equal(pl.intent, "venue", q);
+    assert.ok(pl.placeTokens.includes("paris") || pl.placeTokens.includes("milan"), q);
+  }
+});
+
 test("tell me about paris → place not people", () => {
   const p = cards.classifyPeopleSearchIntent("Tell me about paris");
   assert.equal(p.intent, "none");

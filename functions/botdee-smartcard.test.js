@@ -381,8 +381,10 @@ test("executeBotSession attaches people search before Gemini and skips mock cata
 test("chat client classifies the same know-of prompts as the server", () => {
   const chat = fs.readFileSync(path.join(__dirname, "..", "bot-dee-chat.js"), "utf8");
   assert.match(chat, /function classifyPeopleSearchIntent/);
-  assert.match(chat, /PEOPLE_KNOW_OF/);
-  assert.match(chat, /PEOPLE_WHAT_ABOUT/);
+  assert.match(chat, /lookupPhrases\.testsKnowOf/);
+  assert.match(chat, /BOTDEELookupPhrases/);
+  const page = fs.readFileSync(path.join(__dirname, "..", "botdee.html"), "utf8");
+  assert.match(page, /botdee-lookup-phrases-pack\.js/);
   assert.match(chat, /foldPeopleNameChars/);
   assert.match(chat, /ensurePeopleSmartViews/);
   assert.match(chat, /searchPeopleSmartCards/);
