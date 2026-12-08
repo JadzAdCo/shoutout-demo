@@ -1156,7 +1156,12 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
     || roomClassified.command === "invite"
   ));
   const placeTools = require("./bot-dee-tools");
-  const vipDraftHint = !!(history && history.length && bot.isVipExecutePrompt(String(history[0]?.text || "")));
+  const vipDraftHint = !!(Array.isArray(history) && history.some(turn => {
+    if (turn.role !== "user") return false;
+    const line = String(turn.text || "");
+    return (/\bvip\b/i.test(line) && /\breserv/i.test(line))
+      || bot.isVipExecutePrompt(line);
+  }));
   const placeClassified = placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {
     allowHistoryPlace: vipDraftHint || bot.isVipExecutePrompt(userPrompt)
   });

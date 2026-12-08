@@ -1111,6 +1111,22 @@
           "label": "FloqMedia Stripe für Aurelia (Demo Club) einrichten",
           "blurb": "Aurelia (temp-democlub-1) nutzt FloqMedia Stripe (FloqR Checkout) als Standard-VIP-Anzahlung — Gäste zahlen auf FloqRs Plattform-Stripe; danach gilt der Tisch als gebucht. Master-Admin-Schritte: 1) Master Admin → Features Mgmt → VIP reserV Payments öffnen. 2) VIP Reservations net"
         },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio ist die Master-Admin-Bibliothek für SMARTstencils und SMARTbackgrounds. Gespeicherte Place-SMARTview-Karten stehen rechts — Klick zum Bearbeiten der Zuweisung oder für Place-SMARTview-Inhalt (Aliase, Aktivitäten, Sicherheit). Entwürfe brauchen Namen, Sanitizer,"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio ist die Master-Admin-Bibliothek für SMARTstencils und SMARTbackgrounds. Gespeicherte Place-SMARTview-Karten stehen rechts — Klick zum Bearbeiten der Zuweisung oder für Place-SMARTview-Inhalt (Aliase, Aktivitäten, Sicherheit). Entwürfe brauchen Namen, Sanitizer,"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Place-SMARTview-Inhalt",
+          "blurb": "Bearbeiten Sie smartViewPlaces für eine kanonische Stadt. Aliase je Zeile — Monaco und Monte Carlo sind ein Ort; Washington DC akzeptiert DC, D.C. und District of Columbia. Aktivitäten (3–5 Zeilen) für den BOT-DEE-Tab Things; Sicherheitstext für Security. Speichern und Veröffentl"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Place-SMARTview-Inhalt",
+          "blurb": "Bearbeiten Sie smartViewPlaces für eine kanonische Stadt. Aliase je Zeile — Monaco und Monte Carlo sind ein Ort; Washington DC akzeptiert DC, D.C. und District of Columbia. Aktivitäten (3–5 Zeilen) für den BOT-DEE-Tab Things; Sicherheitstext für Security. Speichern und Veröffentl"
+        },
         "intent:shoutout": {
           "label": "Einen ShoutOut senden",
           "blurb": "Sende eine Live-Nachricht auf ein FloqR-Display."
@@ -2261,6 +2277,22 @@
         "intent:help-vip-floqr-stripe-aurelia": {
           "label": "Configurer FloqMedia Stripe pour Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) utilise FloqMedia Stripe (FloqR Checkout) comme collecteur d’acompte VIP par défaut — les patrons paient sur le Stripe plateforme FloqR, puis la table passe en réservée. Étapes Master Admin : 1) Ouvrir Master Admin → Features Mgmt → VIP reserV Payments. "
+        },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio est la bibliothèque Master Admin pour SMARTstencils et SMARTbackgrounds. Les cartes Place SMARTview enregistrées sont à droite — cliquez pour l’assignation ou le contenu Place (alias, activités, sécurité). Brouillons : nom, assainisseur, SOS2FA et motif avant r"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio est la bibliothèque Master Admin pour SMARTstencils et SMARTbackgrounds. Les cartes Place SMARTview enregistrées sont à droite — cliquez pour l’assignation ou le contenu Place (alias, activités, sécurité). Brouillons : nom, assainisseur, SOS2FA et motif avant r"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Contenu Place SMARTview",
+          "blurb": "Éditez smartViewPlaces pour une ville canonique. Alias, une ligne chacun — Monaco et Monte-Carlo partagent le même id ; Washington DC accepte DC, D.C. et District of Columbia. Activités (3–5 lignes) pour l’onglet Things BOT DEE ; texte Sécurité pour l’onglet Security. Enregistrer"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Contenu Place SMARTview",
+          "blurb": "Éditez smartViewPlaces pour une ville canonique. Alias, une ligne chacun — Monaco et Monte-Carlo partagent le même id ; Washington DC accepte DC, D.C. et District of Columbia. Activités (3–5 lignes) pour l’onglet Things BOT DEE ; texte Sécurité pour l’onglet Security. Enregistrer"
         },
         "intent:shoutout": {
           "label": "Lancer un ShoutOut",
@@ -3413,6 +3445,22 @@
           "label": "Configurar FloqMedia Stripe para Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) como cobrador de depósito VIP por defecto — los patronos pagan en el Stripe de plataforma FloqR y luego la mesa queda reservada. Pasos Master Admin: 1) Abrir Master Admin → Features Mgmt → VIP reserV Payments. 2) Con"
         },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio es la biblioteca Master Admin de SMARTstencils y SMARTbackgrounds. Las tarjetas Place SMARTview guardadas aparecen a la derecha — clic para asignación o contenido Place (alias, cosas que hacer, seguridad). Borradores: nombre, sanitizador, SOS2FA y motivo antes "
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio es la biblioteca Master Admin de SMARTstencils y SMARTbackgrounds. Las tarjetas Place SMARTview guardadas aparecen a la derecha — clic para asignación o contenido Place (alias, cosas que hacer, seguridad). Borradores: nombre, sanitizador, SOS2FA y motivo antes "
+        },
+        "help:help-smartview-place-content": {
+          "label": "Contenido Place SMARTview",
+          "blurb": "Edite smartViewPlaces para una ciudad canónica. Alias, uno por línea — Mónaco y Monte Carlo comparten id; Washington DC acepta DC, D.C. y District of Columbia. Cosas que hacer (3–5 líneas) para la pestaña Things de BOT DEE; texto de Security para la pestaña Security. Guardar y pu"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Contenido Place SMARTview",
+          "blurb": "Edite smartViewPlaces para una ciudad canónica. Alias, uno por línea — Mónaco y Monte Carlo comparten id; Washington DC acepta DC, D.C. y District of Columbia. Cosas que hacer (3–5 líneas) para la pestaña Things de BOT DEE; texto de Security para la pestaña Security. Guardar y pu"
+        },
         "intent:shoutout": {
           "label": "Enviar un ShoutOut",
           "blurb": "Envía un mensaje en vivo a una pantalla FloqR."
@@ -4563,6 +4611,22 @@
         "intent:help-vip-floqr-stripe-aurelia": {
           "label": "Configurare FloqMedia Stripe per Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) come collettore deposito VIP predefinito — i patron pagano sullo Stripe piattaforma FloqR, poi il tavolo risulta prenotato. Passi Master Admin: 1) Aprire Master Admin → Features Mgmt → VIP reserV Payments. 2) Verific"
+        },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio è la libreria Master Admin per SMARTstencils e SMARTbackgrounds. Le carte Place SMARTview salvate sono a destra — clic per assegnazione o contenuto Place (alias, attività, sicurezza). Bozze: nome, sanitizer, SOS2FA e motivo prima della revisione. Pubblica: sele"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio è la libreria Master Admin per SMARTstencils e SMARTbackgrounds. Le carte Place SMARTview salvate sono a destra — clic per assegnazione o contenuto Place (alias, attività, sicurezza). Bozze: nome, sanitizer, SOS2FA e motivo prima della revisione. Pubblica: sele"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Contenuto Place SMARTview",
+          "blurb": "Modifica smartViewPlaces per una città canonica. Alias, uno per riga — Monaco e Monte Carlo condividono l’id; Washington DC accetta DC, D.C. e District of Columbia. Attività (3–5 righe) per il tab Things di BOT DEE; testo Security per il tab Security. Salva e pubblica con SOS2FA "
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Contenuto Place SMARTview",
+          "blurb": "Modifica smartViewPlaces per una città canonica. Alias, uno per riga — Monaco e Monte Carlo condividono l’id; Washington DC accetta DC, D.C. e District of Columbia. Attività (3–5 righe) per il tab Things di BOT DEE; testo Security per il tab Security. Salva e pubblica con SOS2FA "
         },
         "intent:shoutout": {
           "label": "Invia uno ShoutOut",
@@ -5715,6 +5779,22 @@
           "label": "Configurar FloqMedia Stripe para Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) como cobrador padrão de depósito VIP — os patronos pagam no Stripe da plataforma FloqR e a mesa fica reservada. Passos Master Admin: 1) Abrir Master Admin → Features Mgmt → VIP reserV Payments. 2) Confirmar VIP Reser"
         },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio é a biblioteca Master Admin de SMARTstencils e SMARTbackgrounds. Os cartões Place SMARTview guardados ficam à direita — clique para atribuição ou conteúdo Place (aliases, coisas a fazer, segurança). Rascunhos: nome, sanitizador, SOS2FA e motivo antes da revisão"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio é a biblioteca Master Admin de SMARTstencils e SMARTbackgrounds. Os cartões Place SMARTview guardados ficam à direita — clique para atribuição ou conteúdo Place (aliases, coisas a fazer, segurança). Rascunhos: nome, sanitizador, SOS2FA e motivo antes da revisão"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Conteúdo Place SMARTview",
+          "blurb": "Edite smartViewPlaces para uma cidade canónica. Aliases, um por linha — Mónaco e Monte Carlo partilham o id; Washington DC aceita DC, D.C. e District of Columbia. Coisas a fazer (3–5 linhas) para o separador Things do BOT DEE; texto Security para o separador Security. Guardar e p"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Conteúdo Place SMARTview",
+          "blurb": "Edite smartViewPlaces para uma cidade canónica. Aliases, um por linha — Mónaco e Monte Carlo partilham o id; Washington DC aceita DC, D.C. e District of Columbia. Coisas a fazer (3–5 linhas) para o separador Things do BOT DEE; texto Security para o separador Security. Guardar e p"
+        },
         "intent:shoutout": {
           "label": "Enviar um ShoutOut",
           "blurb": "Envie uma mensagem ao vivo para um display FloqR."
@@ -6865,6 +6945,22 @@
         "intent:help-vip-floqr-stripe-aurelia": {
           "label": "Настроить FloqMedia Stripe для Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) по умолчанию использует FloqMedia Stripe (FloqR Checkout) для VIP-депозита — гости платят на платформенном Stripe FloqR, затем стол считается забронированным. Шаги Master Admin: 1) Откройте Master Admin → Features Mgmt → VIP reserV Payments. 2) Убедитесь"
+        },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio — библиотека Master Admin для SMARTstencils и SMARTbackgrounds. Сохранённые карточки Place SMARTview справа — нажмите для назначения или контента Place (алиасы, дела, безопасность). Черновики: имя, санитайзер, SOS2FA и причина перед ревью. Публикация: выберите "
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio — библиотека Master Admin для SMARTstencils и SMARTbackgrounds. Сохранённые карточки Place SMARTview справа — нажмите для назначения или контента Place (алиасы, дела, безопасность). Черновики: имя, санитайзер, SOS2FA и причина перед ревью. Публикация: выберите "
+        },
+        "help:help-smartview-place-content": {
+          "label": "Контент Place SMARTview",
+          "blurb": "Редактируйте smartViewPlaces для канонического города. Алиасы — по одному в строке: Monaco и Monte Carlo — один id; Washington DC — DC, D.C., District of Columbia. Дела (3–5 строк) для вкладки Things BOT DEE; текст Security для вкладки Security. Сохранение и публикация с SOS2FA +"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Контент Place SMARTview",
+          "blurb": "Редактируйте smartViewPlaces для канонического города. Алиасы — по одному в строке: Monaco и Monte Carlo — один id; Washington DC — DC, D.C., District of Columbia. Дела (3–5 строк) для вкладки Things BOT DEE; текст Security для вкладки Security. Сохранение и публикация с SOS2FA +"
         },
         "intent:shoutout": {
           "label": "Отправить ShoutOut",
@@ -8017,6 +8113,22 @@
           "label": "Ρύθμιση FloqMedia Stripe για Aurelia (Demo Club)",
           "blurb": "Η Aurelia (temp-democlub-1) χρησιμοποιεί FloqMedia Stripe (FloqR Checkout) ως προεπιλεγμένο συλλέκτη προκαταβολής VIP — οι πελάτες πληρώνουν στο platform Stripe του FloqR και μετά το τραπέζι σημειώνεται ως booked. Βήματα Master Admin: 1) Ανοίξτε Master Admin → Features Mgmt → VIP"
         },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "Το SMARTvisual Studio είναι η βιβλιοθήκη Master Admin για SMARTstencils και SMARTbackgrounds. Οι αποθηκευμένες κάρτες Place SMARTview είναι δεξιά — κλικ για ανάθεση ή περιεχόμενο Place (ψευδώνυμα, δραστηριότητες, ασφάλεια). Πρόχειρα: όνομα, sanitizer, SOS2FA και λόγος πριν την αν"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "Το SMARTvisual Studio είναι η βιβλιοθήκη Master Admin για SMARTstencils και SMARTbackgrounds. Οι αποθηκευμένες κάρτες Place SMARTview είναι δεξιά — κλικ για ανάθεση ή περιεχόμενο Place (ψευδώνυμα, δραστηριότητες, ασφάλεια). Πρόχειρα: όνομα, sanitizer, SOS2FA και λόγος πριν την αν"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Περιεχόμενο Place SMARTview",
+          "blurb": "Επεξεργαστείτε smartViewPlaces για κανονική πόλη. Ψευδώνυμα, ένα ανά γραμμή — Monaco και Monte Carlo μοιράζονται id· Washington DC δέχεται DC, D.C. και District of Columbia. Δραστηριότητες (3–5 γραμμές) για την καρτέλα Things του BOT DEE· κείμενο Security για την καρτέλα Security"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Περιεχόμενο Place SMARTview",
+          "blurb": "Επεξεργαστείτε smartViewPlaces για κανονική πόλη. Ψευδώνυμα, ένα ανά γραμμή — Monaco και Monte Carlo μοιράζονται id· Washington DC δέχεται DC, D.C. και District of Columbia. Δραστηριότητες (3–5 γραμμές) για την καρτέλα Things του BOT DEE· κείμενο Security για την καρτέλα Security"
+        },
         "intent:shoutout": {
           "label": "Στείλτε ένα ShoutOut",
           "blurb": "Στείλτε ζωντανό μήνυμα σε οθόνη FloqR."
@@ -9167,6 +9279,22 @@
         "intent:help-vip-floqr-stripe-aurelia": {
           "label": "Skonfiguruj FloqMedia Stripe dla Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) domyślnie używa FloqMedia Stripe (FloqR Checkout) jako kolektora depozytu VIP — patroni płacą na platformowym Stripe FloqR, potem stolik jest zarezerwowany. Kroki Master Admin: 1) Otwórz Master Admin → Features Mgmt → VIP reserV Payments. 2) Potwierdź, ż"
+        },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio to biblioteka Master Admin dla SMARTstencils i SMARTbackgrounds. Zapisane karty Place SMARTview są po prawej — kliknij, by edytować przypisanie lub treść Place (aliasy, atrakcje, bezpieczeństwo). Szkice: nazwa, sanitizer, SOS2FA i powód przed recenzją. Publikac"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio to biblioteka Master Admin dla SMARTstencils i SMARTbackgrounds. Zapisane karty Place SMARTview są po prawej — kliknij, by edytować przypisanie lub treść Place (aliasy, atrakcje, bezpieczeństwo). Szkice: nazwa, sanitizer, SOS2FA i powód przed recenzją. Publikac"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Treść Place SMARTview",
+          "blurb": "Edytuj smartViewPlaces dla kanonicznego miasta. Aliasy, jeden w wierszu — Monaco i Monte Carlo dzielą id; Washington DC akceptuje DC, D.C. i District of Columbia. Atrakcje (3–5 linii) dla zakładki Things BOT DEE; tekst Security dla zakładki Security. Zapis i publikacja z SOS2FA +"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Treść Place SMARTview",
+          "blurb": "Edytuj smartViewPlaces dla kanonicznego miasta. Aliasy, jeden w wierszu — Monaco i Monte Carlo dzielą id; Washington DC akceptuje DC, D.C. i District of Columbia. Atrakcje (3–5 linii) dla zakładki Things BOT DEE; tekst Security dla zakładki Security. Zapis i publikacja z SOS2FA +"
         },
         "intent:shoutout": {
           "label": "Wyślij ShoutOut",
@@ -10319,6 +10447,22 @@
           "label": "FloqMedia Stripe instellen voor Aurelia (Demo Club)",
           "blurb": "Aurelia (temp-democlub-1) gebruikt FloqMedia Stripe (FloqR Checkout) als standaard VIP-borgcollector — gasten betalen op FloqR’s platform-Stripe; daarna is de tafel geboekt. Master Admin-stappen: 1) Open Master Admin → Features Mgmt → VIP reserV Payments. 2) Bevestig dat VIP Rese"
         },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio is de Master Admin-bibliotheek voor SMARTstencils en SMARTbackgrounds. Opgeslagen Place SMARTview-kaarten staan rechts — klik voor toewijzing of Place-inhoud (aliassen, dingen om te doen, veiligheid). Concepten: naam, sanitizer, SOS2FA en reden vóór review. Pub"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio is de Master Admin-bibliotheek voor SMARTstencils en SMARTbackgrounds. Opgeslagen Place SMARTview-kaarten staan rechts — klik voor toewijzing of Place-inhoud (aliassen, dingen om te doen, veiligheid). Concepten: naam, sanitizer, SOS2FA en reden vóór review. Pub"
+        },
+        "help:help-smartview-place-content": {
+          "label": "Place SMARTview-inhoud",
+          "blurb": "Bewerk smartViewPlaces voor een canonieke stad. Aliassen, één per regel — Monaco en Monte Carlo delen hetzelfde id; Washington DC accepteert DC, D.C. en District of Columbia. Dingen om te doen (3–5 regels) voor het BOT DEE-tabblad Things; Security-tekst voor het tabblad Security."
+        },
+        "intent:help-smartview-place-content": {
+          "label": "Place SMARTview-inhoud",
+          "blurb": "Bewerk smartViewPlaces voor een canonieke stad. Aliassen, één per regel — Monaco en Monte Carlo delen hetzelfde id; Washington DC accepteert DC, D.C. en District of Columbia. Dingen om te doen (3–5 regels) voor het BOT DEE-tabblad Things; Security-tekst voor het tabblad Security."
+        },
         "intent:shoutout": {
           "label": "Een ShoutOut sturen",
           "blurb": "Stuur een live bericht naar een FloqR-display."
@@ -11469,6 +11613,22 @@
         "intent:help-vip-floqr-stripe-aurelia": {
           "label": "إعداد FloqMedia Stripe لنادي Aurelia (Demo Club)",
           "blurb": "يستخدم Aurelia (temp-democlub-1) FloqMedia Stripe (FloqR Checkout) كجامع عربون VIP الافتراضي — يدفع الرواد على Stripe منصة FloqR ثم تُعلَّم الطاولة محجوزة. خطوات Master Admin: 1) افتح Master Admin ← Features Mgmt ← VIP reserV Payments. 2) تأكد من تفعيل VIP Reservations على الشبكة"
+        },
+        "help:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio هي مكتبة Master Admin لـ SMARTstencils وSMARTbackgrounds. بطاقات Place SMARTview المحفوظة على اليمين — انقر لتعديل التعيين أو محتوى Place (أسماء بديلة، أنشطة، أمان). المسودات تحتاج اسمًا ومنظّفًا وSOS2FA وسببًا قبل المراجعة. النشر: اختر المسودة في الطابور ثم Pu"
+        },
+        "intent:help-smartvisuals-studio": {
+          "label": "SMARTvisual Studio",
+          "blurb": "SMARTvisual Studio هي مكتبة Master Admin لـ SMARTstencils وSMARTbackgrounds. بطاقات Place SMARTview المحفوظة على اليمين — انقر لتعديل التعيين أو محتوى Place (أسماء بديلة، أنشطة، أمان). المسودات تحتاج اسمًا ومنظّفًا وSOS2FA وسببًا قبل المراجعة. النشر: اختر المسودة في الطابور ثم Pu"
+        },
+        "help:help-smartview-place-content": {
+          "label": "محتوى Place SMARTview",
+          "blurb": "حرّر smartViewPlaces لمدينة قياسية. اسم بديل في كل سطر — موناكو ومونت كارلو يتشاركان المعرف؛ واشنطن العاصمة تقبل DC وD.C. وDistrict of Columbia. أنشطة (3–5 أسطر) لتبويب Things في BOT DEE؛ نص Security لتبويب Security. الحفظ والنشر بـ SOS2FA + سبب. بعد النشر يعرض BOT DEE Things وSe"
+        },
+        "intent:help-smartview-place-content": {
+          "label": "محتوى Place SMARTview",
+          "blurb": "حرّر smartViewPlaces لمدينة قياسية. اسم بديل في كل سطر — موناكو ومونت كارلو يتشاركان المعرف؛ واشنطن العاصمة تقبل DC وD.C. وDistrict of Columbia. أنشطة (3–5 أسطر) لتبويب Things في BOT DEE؛ نص Security لتبويب Security. الحفظ والنشر بـ SOS2FA + سبب. بعد النشر يعرض BOT DEE Things وSe"
         },
         "intent:shoutout": {
           "label": "إرسال ShoutOut",

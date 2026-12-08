@@ -174,5 +174,13 @@
   "help-botdee-knows-of-me": {
     "title": "Τι γνωρίζει το BOT DEE για μένα",
     "body": "Τα γεγονότα με την έγκρισή σας βρίσκονται σε Λειτουργίες & παραγγελίες → Το BOT DEE μου. Η λίστα είναι κενή αν η μνήμη είναι off ή δεν υπάρχουν δεδομένα. Εξαγωγή ή διαγραφή εδώ. Το BOT DEE δεν αποθηκεύει IP. Το Mingl δεν αντιγράφεται."
+  },
+  "help-smartvisuals-studio": {
+    "title": "SMARTvisual Studio",
+    "body": "Το SMARTvisual Studio είναι η βιβλιοθήκη Master Admin για SMARTstencils και SMARTbackgrounds. Οι αποθηκευμένες κάρτες Place SMARTview είναι δεξιά — κλικ για ανάθεση ή περιεχόμενο Place (ψευδώνυμα, δραστηριότητες, ασφάλεια). Πρόχειρα: όνομα, sanitizer, SOS2FA και λόγος πριν την αναθεώρηση. Δημοσίευση: επιλέξτε πρόχειρο στην ουρά και Publish (SOS2FA + λόγος). SMARTbackgrounds: SVG, JPEG, PNG ή WebP· SMARTstencils μόνο SVG."
+  },
+  "help-smartview-place-content": {
+    "title": "Περιεχόμενο Place SMARTview",
+    "body": "Επεξεργαστείτε smartViewPlaces για κανονική πόλη. Ψευδώνυμα, ένα ανά γραμμή — Monaco και Monte Carlo μοιράζονται id· Washington DC δέχεται DC, D.C. και District of Columbia. Δραστηριότητες (3–5 γραμμές) για την καρτέλα Things του BOT DEE· κείμενο Security για την καρτέλα Security. Αποθήκευση και δημοσίευση με SOS2FA + λόγο. Μετά τη δημοσίευση το BOT DEE δείχνει Things και Security σε ερωτήματα μόνο πόλης."
   }
 }

@@ -174,5 +174,13 @@
   "help-botdee-knows-of-me": {
     "title": "Wat BOT DEE van mij weet",
     "body": "Feiten met uw toestemming staan onder Functies & bestellingen → Mijn BOT DEE. De lijst is leeg als geheugen uit staat of er niets is opgeslagen. Exporteer of wis hier. BOT DEE slaat geen IP-adres op. Mingl wordt niet gekopieerd."
+  },
+  "help-smartvisuals-studio": {
+    "title": "SMARTvisual Studio",
+    "body": "SMARTvisual Studio is de Master Admin-bibliotheek voor SMARTstencils en SMARTbackgrounds. Opgeslagen Place SMARTview-kaarten staan rechts — klik voor toewijzing of Place-inhoud (aliassen, dingen om te doen, veiligheid). Concepten: naam, sanitizer, SOS2FA en reden vóór review. Publiceren: concept in de wachtrij kiezen en Publish (SOS2FA + reden). SMARTbackgrounds: SVG, JPEG, PNG of WebP; SMARTstencils alleen SVG."
+  },
+  "help-smartview-place-content": {
+    "title": "Place SMARTview-inhoud",
+    "body": "Bewerk smartViewPlaces voor een canonieke stad. Aliassen, één per regel — Monaco en Monte Carlo delen hetzelfde id; Washington DC accepteert DC, D.C. en District of Columbia. Dingen om te doen (3–5 regels) voor het BOT DEE-tabblad Things; Security-tekst voor het tabblad Security. Opslaan en publiceren met SOS2FA + reden. Na publicatie toont BOT DEE Things en Security bij alleen-stad-vragen."
   }
 }

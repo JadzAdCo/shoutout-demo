@@ -194,7 +194,15 @@
   {
     "id": "help-smartvisuals-studio",
     "audiences": [
-      "masterAdmin"
+      "masterAdmin",
+      "venueAdmin"
+    ]
+  },
+  {
+    "id": "help-smartview-place-content",
+    "audiences": [
+      "masterAdmin",
+      "venueAdmin"
     ]
   },
   {

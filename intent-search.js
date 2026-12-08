@@ -358,6 +358,24 @@
       patterns: [/place\s*smartview\s*(stencil|tag)/, /smart\s*stencil\s+assign/]
     },
     {
+      id: "help-smartvisuals-studio",
+      kind: "help",
+      label: "SMARTvisual Studio",
+      blurb: "Master Admin library for SMARTstencils, SMARTbackgrounds, and saved Place SMARTview cards.",
+      links: [{label: "SMARTvisual Studio", href: pageUrl("./master-admin.html", {hash: "smartvisualStudio"})}],
+      searchPhrases: ["smartvisual studio", "smartstencils", "smartbackgrounds", "place smartview library"],
+      patterns: [/smartvisual\s+studio/, /smart\s*stencils?\s+library/]
+    },
+    {
+      id: "help-smartview-place-content",
+      kind: "help",
+      label: "Place SMARTview content",
+      blurb: "Aliases, things to do, and security copy for smartViewPlaces in Master Admin Studio.",
+      links: [{label: "SMARTvisual Studio", href: pageUrl("./master-admin.html", {hash: "smartvisualStudio"})}],
+      searchPhrases: ["place smartview content", "monaco monte carlo alias", "washington dc alias", "things to do tab", "place security tab"],
+      patterns: [/place\s*smartview\s*content/, /things\s+to\s+do\s+place/]
+    },
+    {
       id: "help-post-ad",
       kind: "help",
       label: "Post an ad on FLOQR",
@@ -1225,6 +1243,8 @@
     "help-smartvisuals-notification": ["patron"], "help-smartvisuals-room": ["patron"],
     "help-smartvisuals-create": ["masterAdmin"],
     "help-smartvisuals-place-assign": ["masterAdmin"],
+    "help-smartvisuals-studio": ["masterAdmin", "venueAdmin"],
+    "help-smartview-place-content": ["masterAdmin", "venueAdmin"],
     "help-donpapi-led-wall": ["patron"], "help-role-profiles": ["patron"], "help-app-language": ["patron"],
     "help-my-profile": ["patron"], "help-profile-account-type": ["patron"], "help-profile-height": ["patron"], "help-floqr-handle": ["patron"], "help-profile-country": ["patron"], "help-profile-mobile": ["patron"], "help-prior-travels": ["patron"], "help-future-travel": ["patron"], "help-taxi-pickup-address": ["patron"],
     "help-dj": ["patron"], "help-promoter": ["patron"], "help-hospitality": ["patron"],

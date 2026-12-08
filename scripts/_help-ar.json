@@ -174,5 +174,13 @@
   "help-botdee-knows-of-me": {
     "title": "ما يعرفه BOT DEE عني",
     "body": "الحقائق المحفوظة بموافقتك في الميزات والطلبات → BOT DEE الخاص بي. القائمة فارغة إذا كانت الذاكرة مغلقة أو لا توجد بيانات. صدّر أو احذف هنا. لا يخزّن BOT DEE عنوان IP. لا يُنسخ Mingl."
+  },
+  "help-smartvisuals-studio": {
+    "title": "SMARTvisual Studio",
+    "body": "SMARTvisual Studio هي مكتبة Master Admin لـ SMARTstencils وSMARTbackgrounds. بطاقات Place SMARTview المحفوظة على اليمين — انقر لتعديل التعيين أو محتوى Place (أسماء بديلة، أنشطة، أمان). المسودات تحتاج اسمًا ومنظّفًا وSOS2FA وسببًا قبل المراجعة. النشر: اختر المسودة في الطابور ثم Publish (SOS2FA + سبب). SMARTbackgrounds: SVG أو JPEG أو PNG أو WebP؛ SMARTstencils SVG فقط."
+  },
+  "help-smartview-place-content": {
+    "title": "محتوى Place SMARTview",
+    "body": "حرّر smartViewPlaces لمدينة قياسية. اسم بديل في كل سطر — موناكو ومونت كارلو يتشاركان المعرف؛ واشنطن العاصمة تقبل DC وD.C. وDistrict of Columbia. أنشطة (3–5 أسطر) لتبويب Things في BOT DEE؛ نص Security لتبويب Security. الحفظ والنشر بـ SOS2FA + سبب. بعد النشر يعرض BOT DEE Things وSecurity عند سؤال المدينة فقط."
   }
 }

@@ -174,5 +174,13 @@
   "help-botdee-knows-of-me": {
     "title": "Что BOT DEE знает обо мне",
     "body": "Факты с вашего согласия — в разделе Функции и заказы → Мой BOT DEE. Список пуст, если память выключена или фактов нет. Экспорт или удаление здесь. BOT DEE не сохраняет IP. Mingl не копируется."
+  },
+  "help-smartvisuals-studio": {
+    "title": "SMARTvisual Studio",
+    "body": "SMARTvisual Studio — библиотека Master Admin для SMARTstencils и SMARTbackgrounds. Сохранённые карточки Place SMARTview справа — нажмите для назначения или контента Place (алиасы, дела, безопасность). Черновики: имя, санитайзер, SOS2FA и причина перед ревью. Публикация: выберите черновик в очереди и Publish (SOS2FA + причина). SMARTbackgrounds: SVG, JPEG, PNG или WebP; SMARTstencils только SVG."
+  },
+  "help-smartview-place-content": {
+    "title": "Контент Place SMARTview",
+    "body": "Редактируйте smartViewPlaces для канонического города. Алиасы — по одному в строке: Monaco и Monte Carlo — один id; Washington DC — DC, D.C., District of Columbia. Дела (3–5 строк) для вкладки Things BOT DEE; текст Security для вкладки Security. Сохранение и публикация с SOS2FA + причиной. После публикации BOT DEE показывает Things и Security при запросе только города."
   }
 }

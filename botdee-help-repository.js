@@ -1070,6 +1070,26 @@
       page: "index.html#categoryPage"
     },
     {
+      id: "help-smartvisuals-studio",
+      title: "SMARTvisual Studio",
+      body: "SMARTvisual Studio is the Master Admin library for SMARTstencils and SMARTbackgrounds. Search and preview packaged art as images. Saved Place SMARTview cards are listed on the right — click one to edit packaged assignment or open Place SMARTview content (aliases, things to do, security). Published SMARTbackgrounds appear in the library list. Drafts need a name, sanitizer, SOS2FA, and a reason before review. Review / Publish: select a queued draft so Asset detail shows that file, then Publish (SOS2FA + reason). SMARTbackgrounds accept SVG, JPEG, PNG, or WebP; SMARTstencils stay SVG. Patrons only see published registry assets until Pages ships the file. Ads stay a separate labeled slot.",
+      searchPhrases: ["smartvisual studio", "smartstencils", "smartbackgrounds", "place smartview content", "master admin smartvisuals"],
+      links: [{label: "SMARTvisual Studio", href: pageUrl("./master-admin.html", {hash: "smartvisualStudio"})}],
+      audiences: ["venueAdmin", "masterAdmin"],
+      source: "help-repository-seed",
+      page: "master-admin.html"
+    },
+    {
+      id: "help-smartview-place-content",
+      title: "Place SMARTview content",
+      body: "Edit Firestore smartViewPlaces for a canonical city (paris, milan, miami, monaco, washington-dc). Aliases: one per line — Monaco and Monte Carlo map to the same place; Washington DC accepts DC, D.C., and District of Columbia. Things to do: three to five lines shown on the BOT DEE Place Things tab. Security tab copy is patron-facing safety guidance. Save with SOS2FA + reason; Publish makes rows live for BOT DEE (city-only chat shows Things and Security when published). Seed script scripts/seed-smartview-places.js can merge defaults — run with --apply only when appropriate.",
+      searchPhrases: ["place smartview content", "smartview places", "monaco monte carlo alias", "washington dc alias", "things to do place tab", "place security tab"],
+      links: [{label: "SMARTvisual Studio", href: pageUrl("./master-admin.html", {hash: "smartvisualStudio"})}],
+      audiences: ["venueAdmin", "masterAdmin"],
+      source: "help-repository-seed",
+      page: "master-admin.html"
+    },
+    {
       id: "help-smartvisuals-room",
       title: "Room SMARTview with SMARTvisuals",
       body: "Room SMARTview shows the invitation: schedule, RSVP or live status, and Join Now. Join Now on Search opens BOT DEE (not Mingl chat) with room= and t=. Type in that BOT DEE room — that is the group chat. SMARTstencils and SMARTbackgrounds follow the authorized room title — Cancun Trip uses travel art, not a real Cancun photo. Private BOT DEE chat is never used to pick art. A labeled Ad below is a sample from those tags. It stays empty for private chat or injection and is not a live advertiser.",
@@ -1354,7 +1374,7 @@
     {
       id: "help-botdee-place-search",
       title: "Ask BOT DEE for FLOQR venues",
-      body: "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. Matching clubs open that compact card (not a photo well). Things to do, Security, and Commute on the Place card show only what FLOQR already published for that venue or city — nights, age and dress, and address — and stay empty when nothing is published. Reserve a table at a club in Milan during Milan Fashion Week starts headless VIP reserV and uses the Milan Fashion Week SMARTbackground. If you only like Fashion Week in Milan, BOT DEE shows the Place card first, then a natural line after it — it does not speak product-internal labels. Pasting BOT DEE’s own Place copy is not a ShoutOut or VIP reserV request. If you just want to talk, BOT DEE jokes that Don Papi the founder said humans like talking to bots. Short greetings do not search venues. Intent is remembered for this BOT DEE session. Patron photos stay off unless you asked.",
+      body: "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. City-only prompts (Miami or let's talk Miami) attach the Place SMARTview card without listing onboarded clubs until you ask for clubs or a venue name. Explicit club or dining queries list matching venues plus the destination Place card. VIP reserV follow-ups (for example at Aurelia after reservations in Miami) keep the earlier city Place SMARTview when you answer with a club or date. Matching clubs open the compact card (not a photo well). Things to do, Security, and Commute on the Place card show only what FLOQR already published for that city in smartViewPlaces or venue data — and stay empty when nothing is published. Reserve a table at a club in Milan during Milan Fashion Week starts headless VIP reserV and uses the Milan Fashion Week SMARTbackground. If you only like Fashion Week in Milan, BOT DEE shows the Place card first, then a natural line after it — it does not speak product-internal labels. Pasting BOT DEE's own Place copy is not a ShoutOut or VIP reserV request. If you just want to talk, BOT DEE jokes that Don Papi the founder said humans like talking to bots. Short greetings do not search venues. Intent is remembered for this BOT DEE session. Patron photos stay off unless you asked.",
       searchPhrases: [
         "sushi restaurants", "sushi in washington dc", "restaurants in dc",
         "clubs in washington dc", "dining search", "find a club", "japanese restaurant",

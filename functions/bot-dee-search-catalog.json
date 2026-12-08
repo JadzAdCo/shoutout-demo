@@ -366,7 +366,7 @@
       "id": "help-botdee-place-search",
       "kind": "help",
       "label": "Ask BOT DEE for FLOQR venues",
-      "blurb": "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. Matching clu",
+      "blurb": "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. City-only pr",
       "href": "./botdee.html",
       "phrases": [
         "ask bot dee for floqr venues",
@@ -2247,6 +2247,25 @@
       ]
     },
     {
+      "sourceId": "help:help-smartview-place-content",
+      "id": "help-smartview-place-content",
+      "kind": "help",
+      "label": "Place SMARTview content",
+      "blurb": "Edit Firestore smartViewPlaces for a canonical city (paris, milan, miami, monaco, washington-dc). Aliases: one per line — Monaco and Monte Carlo map to the same place; Washington DC accepts DC, D.C., and District of Columbia. Things to do: three to five lines shown on the BOT DEE",
+      "href": "./master-admin.html?hash=smartvisualStudio",
+      "phrases": [
+        "place smartview content",
+        "edit firestore smartviewplaces for a canonical city paris milan miami monaco washington-dc . aliases one per line monaco and monte carlo map to the same place w",
+        "smartview places",
+        "monaco monte carlo alias",
+        "washington dc alias",
+        "things to do place tab",
+        "place security tab",
+        "smartvisual studio",
+        "help-smartview-place-content"
+      ]
+    },
+    {
       "sourceId": "help:help-smartvisuals-notification",
       "id": "help-smartvisuals-notification",
       "kind": "help",
@@ -2294,6 +2313,23 @@
         "exclusive mingl room deals",
         "open bot dee",
         "help-smartvisuals-room"
+      ]
+    },
+    {
+      "sourceId": "help:help-smartvisuals-studio",
+      "id": "help-smartvisuals-studio",
+      "kind": "help",
+      "label": "SMARTvisual Studio",
+      "blurb": "SMARTvisual Studio is the Master Admin library for SMARTstencils and SMARTbackgrounds. Search and preview packaged art as images. Saved Place SMARTview cards are listed on the right — click one to edit packaged assignment or open Place SMARTview content (aliases, things to do, se",
+      "href": "./master-admin.html?hash=smartvisualStudio",
+      "phrases": [
+        "smartvisual studio",
+        "smartvisual studio is the master admin library for smartstencils and smartbackgrounds. search and preview packaged art as images. saved place smartview cards ar",
+        "smartstencils",
+        "smartbackgrounds",
+        "place smartview content",
+        "master admin smartvisuals",
+        "help-smartvisuals-studio"
       ]
     },
     {
@@ -3918,6 +3954,23 @@
       ]
     },
     {
+      "sourceId": "intent:help-smartview-place-content",
+      "id": "help-smartview-place-content",
+      "kind": "help",
+      "label": "Place SMARTview content",
+      "blurb": "Aliases, things to do, and security copy for smartViewPlaces in Master Admin Studio.",
+      "href": "./botdee.html",
+      "phrases": [
+        "place smartview content",
+        "aliases things to do and security copy for smartviewplaces in master admin studio.",
+        "monaco monte carlo alias",
+        "washington dc alias",
+        "things to do tab",
+        "place security tab",
+        "help-smartview-place-content"
+      ]
+    },
+    {
       "sourceId": "intent:help-smartvisuals-create",
       "id": "help-smartvisuals-create",
       "kind": "help",
@@ -3988,6 +4041,22 @@
         "join at scheduled time",
         "cancun trip room",
         "help-smartvisuals-room"
+      ]
+    },
+    {
+      "sourceId": "intent:help-smartvisuals-studio",
+      "id": "help-smartvisuals-studio",
+      "kind": "help",
+      "label": "SMARTvisual Studio",
+      "blurb": "Master Admin library for SMARTstencils, SMARTbackgrounds, and saved Place SMARTview cards.",
+      "href": "./botdee.html",
+      "phrases": [
+        "smartvisual studio",
+        "master admin library for smartstencils smartbackgrounds and saved place smartview cards.",
+        "smartstencils",
+        "smartbackgrounds",
+        "place smartview library",
+        "help-smartvisuals-studio"
       ]
     },
     {

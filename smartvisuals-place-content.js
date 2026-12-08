@@ -47,7 +47,10 @@
     const published = row?.published === 1;
     host.innerHTML = `
       <section class="sv-studio-place-content card" data-place-content="${esc(canonicalId)}">
-        <h4>${esc(t("sv.placeContentHead", "Place SMARTview content"))} — <code>${esc(canonicalId)}</code></h4>
+        <h4 data-floqr-help-id="help-smartview-place-content"
+            data-floqr-help-title="Place SMARTview content"
+            data-floqr-help-search="place smartview content|aliases|things to do|security tab|monaco monte carlo|washington dc"
+            data-floqr-help-body="Edit smartViewPlaces for this canonical city. Aliases (Monaco/Monte Carlo, DC variants), things-to-do lines, and security copy publish to BOT DEE Place tabs after Save and Publish (SOS2FA + reason).">${esc(t("sv.placeContentHead", "Place SMARTview content"))} — <code>${esc(canonicalId)}</code></h4>
         <p class="sub small">${esc(t("sv.placeContentHint", "Aliases (one per line), things to do, and security copy feed BOT DEE Place tabs. SOS2FA + reason required to save or publish."))}</p>
         <label>${esc(t("sv.placeDisplayName", "Display name"))}
           <input type="text" id="svPlaceDisplayName" maxlength="120" value="${esc(row?.displayName || canonicalId)}"/>

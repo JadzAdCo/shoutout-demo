@@ -7,7 +7,7 @@ const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
 const HELP_JS = path.join(ROOT, "floqr-i18n-help.js");
-const VERSION = "s3.0.86";
+const VERSION = (fs.readFileSync(HELP_JS, "utf8").match(/VERSION\s*=\s*"([^"]+)"/) || [])[1] || "s3.3.093";
 const LANGS = ["ru", "nl", "fr", "de", "es", "it", "pt", "el", "pl", "ar"];
 const CANONICAL = Object.keys(
   JSON.parse(fs.readFileSync(path.join(__dirname, "_help-en.json"), "utf8"))
