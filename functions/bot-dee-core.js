@@ -595,12 +595,16 @@ function flag01(value, fallback) {
 
 function normalizeBotDeeSettings(raw) {
   const row = raw && typeof raw === "object" ? raw : {};
+  let intentParserMode = "";
+  const ipm = String(row.intentParserMode || "").trim().toLowerCase();
+  if (ipm === "on" || ipm === "shadow" || ipm === "off") intentParserMode = ipm;
   return {
     conversationIdleSeconds: clampIdleSeconds(
       row.conversationIdleSeconds != null ? row.conversationIdleSeconds : DEFAULT_IDLE_SECONDS
     ),
     durableThreads: flag01(row.durableThreads, DEFAULT_DURABLE_THREADS),
-    revision: Math.max(0, Math.floor(Number(row.revision) || 0))
+    revision: Math.max(0, Math.floor(Number(row.revision) || 0)),
+    ...(intentParserMode ? {intentParserMode} : {})
   };
 }
 
