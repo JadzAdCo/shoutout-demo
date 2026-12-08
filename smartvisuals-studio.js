@@ -32,11 +32,12 @@
   let tagFilter = "";
   let selectedId = "";
   let selectedDraftId = "";
-  let selectedRoomKey = "placeSmartView:venue";
+  let selectedRoomKey = "";
   let reviewDrafts = [];
   let placeOverrides = [];
   let reviewSeq = 0;
-  const PLACE_KINDS = ["venue", "restaurant", "hotel", "event", "travel"];
+  let lastPreviewKind = "";
+  const PLACE_KINDS = ["restaurant", "hotel", "event", "travel"];
 
   function byId(id) {
     return document.getElementById(id);
@@ -286,17 +287,40 @@
     applyAssetToPlaceForm(asset);
   }
 
+  function placeIdFromRoomKey(roomKey) {
+    return String(roomKey || "").replace(/^placeSmartView:/, "");
+  }
+
+  function firstCatalogPlaceRoomKey() {
+    const asset = assets().find(a => a && a.placeId);
+    return asset ? `placeSmartView:${String(asset.placeId)}` : "";
+  }
+
+  function roomKeyForAsset(asset) {
+    const resolver = root.FLOQRSmartVisualsResolver;
+    const placeId = asset?.placeId
+      || (asset?.id && resolver?.backgroundPlaceId ? resolver.backgroundPlaceId(asset.id, catalog) : "");
+    if (placeId) return `placeSmartView:${placeId}`;
+    return selectedRoomKey || firstCatalogPlaceRoomKey();
+  }
+
+  function placeKindFromRoomKey(roomKey) {
+    const suffix = placeIdFromRoomKey(roomKey);
+    return PLACE_KINDS.includes(suffix) ? suffix : "travel";
+  }
+
   function roomKeyFromFields() {
-    const raw = byId("svStudioPlaceKey")?.value || selectedRoomKey || "placeSmartView:venue";
+    const raw = byId("svStudioPlaceKey")?.value || selectedRoomKey || "";
+    if (!raw) return "";
     return String(raw).startsWith("placeSmartView:") ? raw : `placeSmartView:${raw}`;
   }
 
   function placeAssignFields() {
     const roomKey = roomKeyFromFields();
-    const suffix = roomKey.replace(/^placeSmartView:/, "");
+    const suffix = placeIdFromRoomKey(roomKey);
     return {
       roomKey,
-      kind: PLACE_KINDS.includes(suffix) ? suffix : "venue",
+      kind: PLACE_KINDS.includes(suffix) ? suffix : "travel",
       backgroundId: byId("svStudioPlaceBackground")?.value || "",
       stencilId: byId("svStudioPlaceStencil")?.value || "",
       tags: normalizeTags(byId("svStudioPlaceTags")?.value || "")
@@ -305,7 +329,6 @@
 
   function kindLabel(kind) {
     const map = {
-      venue: t("botdee.sv.kindVenue", "Venue"),
       restaurant: t("botdee.sv.kindRestaurant", "Restaurant"),
       hotel: t("botdee.sv.kindHotel", "Hotel"),
       event: t("botdee.sv.kindEvent", "Event"),
@@ -349,12 +372,18 @@
   function applyAssetToPlaceForm(asset) {
     if (!byId("svStudioPlaceBackground")) renderPlaceAssign();
     const pick = defaultPlacePick(asset);
+    const roomKey = roomKeyForAsset(asset);
+    if (roomKey) selectedRoomKey = roomKey;
     applyFieldsToForm({
-      roomKey: selectedRoomKey,
+      roomKey,
       backgroundId: pick.backgroundId,
       stencilId: byId("svStudioPlaceStencil")?.value || pick.stencilId,
       tags: byId("svStudioPlaceTags")?.value || pick.tags
     });
+    const previewHost = byId("svStudioLivePreview");
+    if (previewHost && !previewHost.hidden && lastPreviewKind === "place") {
+      previewPlaceCard(asset, previewHost);
+    }
   }
 
   function loadSavedAssignment(roomKey) {
@@ -445,6 +474,7 @@
     const host = byId("svStudioLivePreview");
     if (!host) return;
     host.hidden = false;
+    lastPreviewKind = kind || "";
     if (kind === "place") {
       previewPlaceCard(asset, host);
       return;
@@ -470,24 +500,30 @@
     }
     if (catalog) root.FLOQRSmartVisualsCatalog = catalog;
     const pick = placeAssignFields();
-    const kind = pick.kind || "venue";
+    const resolver = root.FLOQRSmartVisualsResolver;
+    const roomKey = pick.roomKey || roomKeyForAsset(asset);
+    const placeId = placeIdFromRoomKey(roomKey);
+    const kind = pick.kind || placeKindFromRoomKey(roomKey);
+    const title = String(asset?.name || "").trim()
+      || (resolver?.humanizePlace ? resolver.humanizePlace(placeId) : "")
+      || t("sv.untitled", "Mingl Room");
+    const floqrPublicData = {
+      smartBackgroundId: pick.backgroundId,
+      smartStencilId: pick.stencilId,
+      smartTags: pick.tags
+    };
+    if (resolver?.resolvePlaceCard) {
+      resolver.resolvePlaceCard({kind, title, tags: pick.tags, floqrPublicData}, catalog);
+    }
     const html = api.renderCard({
       kind,
-      title: kind === "venue" ? "Aurelia" : t("sv.untitled", "Mingl Room"),
-      summary: kind === "venue"
-        ? "FLOQR demo club. SmartView is a compact wrapper — the club public page is canonical."
-        : "",
+      title,
+      summary: "",
       ratings: [{provider: "FLOQR", value: 4.8}],
-      actions: [{id: "open-public-page", href: "./club-profile.html?location=temp-democlub-1", label: "Open FLOQR Public Page"}],
+      actions: [],
       sources: [{provider: "FLOQR", reuseRights: "approved"}],
-      canonicalFloqrPageId: "temp-democlub-1",
       tags: pick.tags,
-      floqrPublicData: {
-        city: "Washington, DC",
-        smartBackgroundId: pick.backgroundId,
-        smartStencilId: pick.stencilId,
-        smartTags: pick.tags
-      }
+      floqrPublicData
     });
     host.hidden = false;
     host.innerHTML = `<div class="sv-studio-place-preview">${html}</div>`;
@@ -907,6 +943,9 @@
     }
     bindCreate();
     await overlayPublishedDrafts();
+    if (!selectedRoomKey) {
+      selectedRoomKey = firstCatalogPlaceRoomKey();
+    }
     renderPlaceAssign();
     setPage(page);
     const search = byId("svStudioSearch");
