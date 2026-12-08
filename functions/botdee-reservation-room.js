@@ -68,11 +68,26 @@ function explicitMinglRoomOnly(raw) {
   return false;
 }
 
+/** Booking verbs and “book a table” phrases in the 11 supported languages.
+    Bare nouns (“reservation”, “reserva”, “حجز”) are not enough on their own. */
+const RESERVE_ACT_ALIASES = Object.freeze([
+  "book a table", "hold a table", "reserve",
+  "reservieren", "tisch reserv",
+  "réserver", "reserver", "reservation de table",
+  "reservar", "reservar mesa", "reservar uma mesa",
+  "prenotare", "riservare",
+  "забронировать", "стол в клубе",
+  "κλείσε τραπέζι",
+  "zarezerwować",
+  "reserveren", "tafel reserveren",
+  "احجز"
+]);
+
 /** Product name alone ("VIP reserV") is not a reservation-room open. */
 function hasReservationTriggerLanguage(raw) {
   const src = String(raw || "");
   const q = fold(src);
-  if (!q) return false;
+  if (!q && !String(src).trim()) return false;
   if (/^vip\s*reserv(?:ation)?s?$/.test(q)) return false;
   if (/\b(?:book|hold)\b/.test(q)) return true;
   if (/\breservations?\s+(?:for|in|at)\b/.test(q)) return true;
@@ -87,8 +102,10 @@ function hasReservationTriggerLanguage(raw) {
   try {
     if (require("./headless-vip-core").resolveClubQuery(src)) return true;
   } catch (_) { /* optional */ }
+  const hay = intentCore.haystack(src);
+  if (intentCore.hasAlias(hay, RESERVE_ACT_ALIASES)) return true;
   const places = (intentCore.classifySessionWorkflow(src).places || []);
-  if (places.length && /\breservations?\b/.test(q)) return true;
+  if (places.length && intentCore.hasAlias(hay, intentCore.ALIASES.reserve)) return true;
   return false;
 }
 

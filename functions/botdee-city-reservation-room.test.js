@@ -127,6 +127,37 @@ test("reservation Milan workflow stamps city without fashion-week topic", () => 
   assert.match(toolsSrc, /reserveCityOnly/);
   assert.match(sessionSrc, /skipPlaceForReservation/);
   assert.match(sessionSrc, /botdee-reservation-room/);
+  assert.match(sessionSrc, /kind === "travel"/);
+  assert.match(sessionSrc, /shouldOpenReservationSession/);
+});
+
+test("non-English reservation acts open the mini room and do not start headless VIP", () => {
+  const lines = [
+    "Ich möchte in Berlin reservieren",
+    "quiero reservar en Miami",
+    "je veux réserver une table",
+    "хочу забронировать стол",
+    "احجز في ميامي",
+    "κράτηση στην Μαϊάμι"
+  ];
+  for (const line of lines) {
+    assert.equal(reserv.isReservationRoomUtterance(line), true, line);
+    assert.equal(vip.isVipExecutePrompt(line), false, line);
+    const session = reserv.buildReservationRoomSession(line);
+    assert.equal(session.handled, true, line);
+    assert.equal(session.provider, "local-reservation-room", line);
+  }
+  assert.equal(reserv.isReservationRoomUtterance("tell me about reservations"), false);
+  assert.equal(reserv.isReservationRoomUtterance("VIP reserV"), false);
+});
+
+test("parser place outcome yields when the line is a reservation", () => {
+  const router = require("./botdee-parser-router");
+  const src = fs.readFileSync(path.join(__dirname, "botdee-parser-router.js"), "utf8");
+  assert.match(src, /kind: "reservation"/);
+  assert.equal(reserv.shouldOpenReservationSession(MILAN_TALK), true);
+  assert.equal(reserv.shouldOpenReservationSession("Good to know"), false);
+  assert.equal(router.executeParserPlan, require("./botdee-parser-router").executeParserPlan);
 });
 
 test("Miami VIP reservation uses local-reservation-room in localSession", () => {

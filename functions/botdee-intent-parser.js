@@ -83,6 +83,7 @@ const SYSTEM_INSTRUCTION = [
   "Return ONLY the JSON object described by the schema. Never answer the patron.",
   "Rules:",
   "- A bare city or destination, or a request to describe one, is place_info.",
+  "- A request to reserve, book, or hold a table, booth, or VIP reservation (any supported language, including a city or club name) is vip_reservation, never place_info.",
   "- 'Who is X' where X is a well-known city or country and nothing else marks it as a person is ambiguous_place_or_person.",
   "- A full personal name that contains a city (Paris Hilton, Milan Kundera, Denzel Washington) is person_lookup, never a place.",
   "- Questions about the patron themself (who am I, my profile, tell me about me) are self.",

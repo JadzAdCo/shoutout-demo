@@ -688,7 +688,7 @@ function stripPlaceSmartViews(views) {
     if (!row || typeof row !== "object") return false;
     if (row.kind === "botDeeReservationRoom") return true;
     if (row.kind === "botDeeVip" || row.kind === "botDeeShoutOut" || row.kind === "botDeeRoom") return true;
-    if (row.kind === "venue" || row.kind === "place" || row.kind === "botDeePlace") return false;
+    if (row.kind === "venue" || row.kind === "place" || row.kind === "travel" || row.kind === "botDeePlace" || row.kind === "botDeePlaceMini") return false;
     if (row.floqrPublicData && (row.floqrPublicData.smartBackgroundId || row.floqrPublicData.placeTabs)) return false;
     return true;
   });
@@ -1503,12 +1503,15 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           placeTools: placeToolsParser,
           runGeminiSession,
           localSession,
+          reservationDraft: stored.reservationRoomDraft || null,
           localSessionOpts: {
             active, uiLanguage, allowedFeatures, featureFlags, personalization,
             roomSmartViewDeclined: roomDeclined, functionsReachable: true, geminiConfigured: !!apiKey, history
           }
         });
-        if (parserResult.kind === "outcome") {
+        if (parserResult.kind === "reservation") {
+          outcome = null;
+        } else if (parserResult.kind === "outcome") {
           outcome = parserResult.outcome;
         } else if (parserResult.kind === "force" && parserResult.flags) {
           parserForceRoom = !!parserResult.flags.parserForceRoom;
@@ -1528,6 +1531,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       nowMs: receivedAtMs
     });
     const reservationRoomAsk = reservMod.isReservationRoomUtterance(userPrompt, {workflow: turnWorkflow});
+    if (outcome && reservMod.shouldOpenReservationSession(userPrompt, {workflow: turnWorkflow, previousDraft: previousResDraft})) {
+      const alreadyRoom = Array.isArray(outcome.smartViews)
+        && outcome.smartViews.some(row => row && row.kind === "botDeeReservationRoom");
+      if (!alreadyRoom) outcome = null;
+    }
     const skipPlaceForReservation = !!(
       (reservationAttached.handled && reservationAttached.skipPlaceAttach)
       || (previousResDraft && (previousResDraft.roomOpen || previousResDraft.bookingMode))
@@ -1594,16 +1602,16 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
     const headlessVipMod = require("./headless-vip-core");
-    const vipExecute = parserForceVip || (!placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow
-      && !reservationRoomAsk && !reservationAttached.handled && (
+    const vipExecute = !reservationRoomAsk && !reservationAttached.handled && (
+      parserForceVip || (!placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow && (
         bot.isVipExecutePrompt(userPrompt)
         || vipFollowUp
         || (
           (sessionWorkflow.intents || []).includes("reserve")
           && headlessVipMod.resolveClubQuery(userPrompt)
-          && !reservationRoomAsk
         )
-      ));
+      ))
+    );
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;
     if (!outcome && collabUtterance) {
