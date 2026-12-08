@@ -682,6 +682,7 @@
     applyPendingManage();
     renderSearchResults();
     renderManagePanel();
+    renderGlobalPatronGates();
   }
 
   function onPanel(panelId) {
@@ -694,6 +695,7 @@
     if (options.locations) await refreshCatalog(options.locations);
     else await refreshCatalog();
     try { await gates()?.loadPatronGates?.(db); } catch (e) {}
+    renderGlobalPatronGates();
     renderSearchResults();
     renderManagePanel();
     renderClubAdminUrlFilter();
