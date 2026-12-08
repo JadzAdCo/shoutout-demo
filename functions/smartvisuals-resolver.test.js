@@ -218,6 +218,8 @@ test("SMARTbackground raster JPEG/PNG/WebP is accepted; stencils stay SVG", () =
   assert.doesNotMatch(html, /id="svStudioLicense"/);
   assert.doesNotMatch(read("functions/smartvisuals-functions.js"), /Rights \/ source is required/);
   assert.match(read("smartvisuals-studio.js"), /readUpload/);
+  assert.match(read("smartvisuals-studio.js"), /MAX_SMARTBACKGROUND_RASTER_BYTES/);
+  assert.match(read("smartvisuals-studio.js"), /uploadRejectMessage/);
   assert.match(read("smartvisuals-studio.js"), /imageBase64/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /SVG rejected:/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /svStudioLicense/);

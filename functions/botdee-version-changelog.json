@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.3.102",
+    "text": "s3.3.102: SMARTvisual Studio raster upload limit UX (500 KB hint + friendly too-large message)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.3.102: SMARTvisual Studio raster upload limit UX (500 KB hint + friendly too-large message)"
+  },
+  {
     "id": "s3.3.101",
     "text": "s3.3.101: SMARTvisual Studio Place preview (city/kind card; no venue/Aurelia stub)",
     "audiences": [
