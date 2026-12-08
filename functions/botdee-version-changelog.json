@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.099",
+    "text": "s3.3.099: BOT DEE Gemini intent parser for Place vs People (off by default; shadow/on via BOTDEE_INTENT_PARSER)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.098",
     "text": "s3.3.098: BOT DEE Place vs People routing — live city catalog, ambiguous-first attach, Unicode fold, whole-needle rule, sync phrase pack in functions/",
     "audiences": [

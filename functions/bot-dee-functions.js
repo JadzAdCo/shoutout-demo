@@ -1580,6 +1580,24 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     const attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
     let placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
     let peopleQueryOverride = "";
+    // s3.3.099 Phase 2: Gemini parses intent + mentions; workflows still decide.
+    // off (default) → skipped; shadow → logged only; on → used when valid + confident.
+    if (!outcome && !skipPlaceSearch && !shoutExecute && !vipExecute && !roomAttached.handled) {
+      try {
+        const parsedRoute = await require("./botdee-intent-parser").routeWithParser({
+          settings, apiKey, userPrompt, history, uiLanguage, localPeople: peopleIntent, skip: false
+        });
+        if (parsedRoute) {
+          peopleIntent = parsedRoute.people;
+          if (parsedRoute.placeQuery) placeQuery = parsedRoute.placeQuery;
+          if (parsedRoute.people.intent === "person") {
+            peopleQueryOverride = require("./botdee-smartcard-core").canonicalPeopleLookupQuery(parsedRoute.people);
+          }
+        }
+      } catch (error) {
+        console.warn("BOT DEE intent parser failed; local routing kept", error?.message || error);
+      }
+    }
     if (!outcome && talkNow) {
       outcome = {
         reply: intentCore.talkJoke(),
