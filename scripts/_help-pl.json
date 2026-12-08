@@ -174,5 +174,13 @@
   "help-botdee-knows-of-me": {
     "title": "Co BOT DEE wie o mnie",
     "body": "Fakty zapisane za zgodą są w Funkcje i zamówienia → Mój BOT DEE. Lista jest pusta, gdy pamięć jest wyłączona lub brak danych. Eksport lub usuń tutaj. BOT DEE nie zapisuje IP. Mingl nie jest kopiowany."
+  },
+  "help-smartvisuals-studio": {
+    "title": "SMARTvisual Studio",
+    "body": "SMARTvisual Studio to biblioteka Master Admin dla SMARTstencils i SMARTbackgrounds. Zapisane karty Place SMARTview są po prawej — kliknij, by edytować przypisanie lub treść Place (aliasy, atrakcje, bezpieczeństwo). Szkice: nazwa, sanitizer, SOS2FA i powód przed recenzją. Publikacja: wybierz szkic z kolejki i Publish (SOS2FA + powód). SMARTbackgrounds: SVG, JPEG, PNG lub WebP; SMARTstencils tylko SVG."
+  },
+  "help-smartview-place-content": {
+    "title": "Treść Place SMARTview",
+    "body": "Edytuj smartViewPlaces dla kanonicznego miasta. Aliasy, jeden w wierszu — Monaco i Monte Carlo dzielą id; Washington DC akceptuje DC, D.C. i District of Columbia. Atrakcje (3–5 linii) dla zakładki Things BOT DEE; tekst Security dla zakładki Security. Zapis i publikacja z SOS2FA + powodem. Po publikacji BOT DEE pokazuje Things i Security przy zapytaniach tylko o miasto."
   }
 }

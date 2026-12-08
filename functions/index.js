@@ -175,5 +175,9 @@ module.exports = {
   publishSmartVisualDraft: require("./smartvisuals-functions").publishSmartVisualDraft,
   approveSmartVisualDraft: require("./smartvisuals-functions").approveSmartVisualDraft,
   setSmartVisualOverride: require("./smartvisuals-functions").setSmartVisualOverride,
-  getSmartVisualAdPolicy: require("./smartvisuals-functions").getSmartVisualAdPolicy
+  getSmartVisualAdPolicy: require("./smartvisuals-functions").getSmartVisualAdPolicy,
+  listSmartViewPlaces: require("./smartview-places-functions").listSmartViewPlaces,
+  getSmartViewPlace: require("./smartview-places-functions").getSmartViewPlace,
+  saveSmartViewPlace: require("./smartview-places-functions").saveSmartViewPlace,
+  publishSmartViewPlace: require("./smartview-places-functions").publishSmartViewPlace
 };

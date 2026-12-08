@@ -292,14 +292,14 @@ test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
     {role: "model", text: "Which club?"},
     {role: "user", text: "at Aurelia"}
   ];
-  const follow = tools.classifyPlaceSearchFromConversation("at Aurelia", history);
+  const follow = tools.classifyPlaceSearchFromConversation("at Aurelia", history, {allowHistoryPlace: true});
   assert.equal(tools.placeSearchAlongsideRoom(follow), true);
   assert.ok(follow.placeTokens.includes("miami"));
   assert.match(tools.placeAttachQuery(follow, "at Aurelia"), /miami/i);
 
   const dateFollow = tools.classifyPlaceSearchFromConversation("2026-11-26", history.concat([
     {role: "model", text: "Pick a night"}
-  ]));
+  ]), {allowHistoryPlace: true});
   assert.ok(dateFollow.placeTokens.includes("miami"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", "at Aurelia", {history});
@@ -569,7 +569,7 @@ test("Miami and let's talk Miami attach Place SMARTview", () => {
   const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
   assert.match(attach, /if \(placeSearchAlongsideRoom\(classified\)\) \{[\s\S]*destinationSmartView/);
   assert.match(attach, /const destCity = titleCasePlace/);
-  assert.match(attach, /Place SMARTview\. I can look at onboarded FLOQR clubs there/);
+  assert.match(attach, /Place SMARTview\.\$\{cityOnly \? "" : " Say clubs or a venue name for onboarded FLOQR listings\."\}/);
 });
 
 test("Gemini dining path is kind=club and does not pitch products", () => {

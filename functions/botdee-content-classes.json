@@ -513,6 +513,10 @@
     "help-sinema-virtual-set": [
       "patron"
     ],
+    "help-smartview-place-content": [
+      "masterAdmin",
+      "venueAdmin"
+    ],
     "help-smartvisuals-create": [
       "masterAdmin"
     ],
@@ -530,7 +534,8 @@
       "venueAdmin"
     ],
     "help-smartvisuals-studio": [
-      "masterAdmin"
+      "masterAdmin",
+      "venueAdmin"
     ],
     "help-soccer-jersey": [
       "patron"
@@ -819,6 +824,10 @@
     "help-shoutout": [
       "patron"
     ],
+    "help-smartview-place-content": [
+      "masterAdmin",
+      "venueAdmin"
+    ],
     "help-smartvisuals-create": [
       "masterAdmin"
     ],
@@ -830,6 +839,10 @@
     ],
     "help-smartvisuals-room": [
       "patron"
+    ],
+    "help-smartvisuals-studio": [
+      "masterAdmin",
+      "venueAdmin"
     ],
     "help-soccer-jersey": [
       "patron"

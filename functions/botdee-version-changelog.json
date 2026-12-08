@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.093",
+    "text": "s3.3.093: BOT DEE Place SMARTview Phases A–C (router, smartViewPlaces, Studio place content)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.092",
     "text": "s3.3.092: BOT DEE Room SMARTreservation mini card + 60/40 session popout (no Place on same command)",
     "audiences": [

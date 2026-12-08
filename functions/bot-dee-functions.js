@@ -1156,7 +1156,15 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
     || roomClassified.command === "invite"
   ));
   const placeTools = require("./bot-dee-tools");
-  const placeClassified = placeTools.classifyPlaceSearchFromConversation(userPrompt, history);
+  const vipDraftHint = !!(Array.isArray(history) && history.some(turn => {
+    if (turn.role !== "user") return false;
+    const line = String(turn.text || "");
+    return (/\bvip\b/i.test(line) && /\breserv/i.test(line))
+      || bot.isVipExecutePrompt(line);
+  }));
+  const placeClassified = placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {
+    allowHistoryPlace: vipDraftHint || bot.isVipExecutePrompt(userPrompt)
+  });
   const placeViews = placeTools.destinationPlaceViews(placeTools.placeAttachQuery(placeClassified, userPrompt), null, null);
   if (!roomTakesPriority && bot.isVipExecutePrompt(userPrompt) && !reserv.handled) {
     const pack = bot.vipExecuteFallback(lang, allowed);
@@ -1551,9 +1559,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     const peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
     const placeTools = require("./bot-dee-tools");
     const skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
+    const allowHistoryPlace = !!(vipFollowUp
+      || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft)));
     const placeClassified = skipPlaceSearch
       ? {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []}
-      : placeTools.classifyPlaceSearchFromConversation(userPrompt, history);
+      : placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {allowHistoryPlace});
     const attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
     const placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
     if (!outcome && talkNow) {

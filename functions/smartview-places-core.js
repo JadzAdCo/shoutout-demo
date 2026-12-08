@@ -1,0 +1,196 @@
+"use strict";
+/* Place SMARTview Firestore docs (smartViewPlaces/{canonicalId}) — patron slices + Master Admin CRUD helpers. */
+
+const city = require("./botdee-city-tokens");
+
+const COLLECTION = "smartViewPlaces";
+const SMART_TYPE = "SMARTview";
+const CATEGORY = "Places";
+
+function text(value, max) {
+  return String(value == null ? "" : value).trim().slice(0, max || 400);
+}
+
+function flag01(value, defaultOne) {
+  const n = Number(value);
+  if (n === 0 || n === 1) return n;
+  return defaultOne ? 1 : 0;
+}
+
+function stringList(raw, maxItems, maxLen) {
+  const out = [];
+  const rows = Array.isArray(raw) ? raw : (typeof raw === "string" ? raw.split(/\n|,/) : []);
+  rows.forEach(row => {
+    const value = text(row, maxLen || 200);
+    if (!value) return;
+    if (!out.includes(value) && out.length < (maxItems || 8)) out.push(value);
+  });
+  return out;
+}
+
+function resolveCanonicalPlaceId(needle, catalog) {
+  const match = city.matchPlacesWithCatalog(needle, catalog || []);
+  const tokens = match.tokens || [];
+  if (!tokens.length) return "";
+  for (const row of catalog || []) {
+    if (row.enabled === 0) continue;
+    if ((row.canonicalTokens || []).some(token => tokens.includes(token))) return row.placeId;
+    if (tokens.some(token => (row.canonicalTokens || []).includes(token))) return row.placeId;
+  }
+  const packaged = city.findPackagedByAlias(tokens[0]);
+  if (packaged) return packaged.placeId;
+  return city.slugFromToken(tokens[0]);
+}
+
+function resolveCanonicalFromPlaceTokens(placeTokens, catalog) {
+  const tokens = Array.isArray(placeTokens) ? placeTokens.filter(Boolean) : [];
+  if (!tokens.length) return "";
+  for (const row of catalog || []) {
+    if (row.enabled === 0) continue;
+    if ((row.canonicalTokens || []).some(token => tokens.includes(token))) return row.placeId;
+  }
+  const needle = tokens.join(" ");
+  return resolveCanonicalPlaceId(needle, catalog);
+}
+
+function aliasSetForCanonical(canonicalId, catalog) {
+  const row = (catalog || []).find(entry => entry.placeId === canonicalId);
+  if (!row) return new Set([normalizeCityKey(canonicalId)]);
+  const aliases = new Set();
+  (row.matchAliases || []).forEach(alias => {
+    const key = normalizeCityKey(alias);
+    if (key) aliases.add(key);
+  });
+  (row.canonicalTokens || []).forEach(token => {
+    const key = normalizeCityKey(token);
+    if (key) aliases.add(key);
+  });
+  aliases.add(normalizeCityKey(canonicalId.replace(/-/g, " ")));
+  return aliases;
+}
+
+function normalizeCityKey(value) {
+  return city.normalizePlaceNeedle(value).replace(/\s+/g, " ").trim();
+}
+
+function clubCityCanonicalId(data, catalog) {
+  const cityRaw = [data.city, data.publicCity].filter(Boolean).join(" ");
+  if (!cityRaw) return "";
+  return resolveCanonicalPlaceId(cityRaw, catalog);
+}
+
+function clubMatchesPlaceCanonical(data, canonicalId, catalog) {
+  if (!canonicalId) return false;
+  const clubCanon = clubCityCanonicalId(data, catalog);
+  if (clubCanon && clubCanon === canonicalId) return true;
+  const aliases = aliasSetForCanonical(canonicalId, catalog);
+  const hay = normalizeCityKey([data.city, data.publicCity, data.state, data.neighborhood].filter(Boolean).join(" "));
+  if (!hay) return false;
+  for (const alias of aliases) {
+    if (!alias) continue;
+    if (hay === alias) return true;
+    if (city.placePhraseHit(hay, alias)) return true;
+  }
+  return false;
+}
+
+function sanitizePlaceDoc(data, canonicalId) {
+  const id = text(canonicalId || data.canonicalId || data.placeId, 64);
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)) return {ok: false, error: "canonical_id_invalid"};
+  const displayName = text(data.displayName, 120) || id.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  return {
+    ok: true,
+    row: {
+      canonicalId: id,
+      SMARTtype: SMART_TYPE,
+      SMARTviewCategory: CATEGORY,
+      displayName,
+      aliases: stringList(data.aliases, 32, 80),
+      IsThingstodo: flag01(data.IsThingstodo, 1),
+      thingsToDo: stringList(data.thingsToDo, 8, 240),
+      Isbackground: flag01(data.Isbackground, 0),
+      backgroundMedia: text(data.backgroundMedia, 120),
+      smartViewCss: text(data.smartViewCss, 4000),
+      securityDetails: text(data.securityDetails, 2000),
+      clubs: stringList(data.clubs, 4, 80),
+      lounges: stringList(data.lounges, 4, 80),
+      events: stringList(data.events, 4, 80),
+      published: flag01(data.published, 0),
+      revision: Number(data.revision || 0)
+    }
+  };
+}
+
+function placeTabsFromDoc(doc) {
+  const row = doc && typeof doc === "object" ? doc : {};
+  const things = (row.IsThingstodo === 1 && Array.isArray(row.thingsToDo) ? row.thingsToDo : [])
+    .map(title => ({title: text(title, 200)}))
+    .filter(item => item.title);
+  const security = [];
+  const secText = text(row.securityDetails, 2000);
+  if (secText) {
+    secText.split(/\n+/).forEach(line => {
+      const title = text(line, 240);
+      if (title) security.push({title});
+    });
+  }
+  return {things, security, commute: []};
+}
+
+function publicPatronSlice(row) {
+  if (!row || row.published !== 1) return null;
+  return {
+    canonicalId: row.canonicalId,
+    displayName: row.displayName,
+    aliases: Array.isArray(row.aliases) ? row.aliases.slice(0, 32) : [],
+    IsThingstodo: row.IsThingstodo === 1 ? 1 : 0,
+    thingsToDo: row.IsThingstodo === 1 ? (row.thingsToDo || []).slice(0, 8) : [],
+    Isbackground: row.Isbackground === 1 ? 1 : 0,
+    backgroundMedia: row.Isbackground === 1 ? text(row.backgroundMedia, 120) : "",
+    smartViewCss: text(row.smartViewCss, 4000),
+    securityDetails: text(row.securityDetails, 2000),
+    published: 1
+  };
+}
+
+function isCityOnlyPlaceExplore(classified, raw) {
+  if (!classified || classified.intent === "none") return false;
+  if (!(classified.placeTokens || []).length) return false;
+  const needle = city.normalizePlaceNeedle(raw) || "";
+  if (/\b(?:room smart|smart\s*card|smartview|reservation room)\b/.test(needle)) return false;
+  if (/\breservations?\b/.test(needle) && /\b(?:room|vip)\b/.test(needle)) return false;
+  if (/\b(?:club|clubs|lounge|lounges|bar|bars|venue|venues|nightclub|restaurants?|dining|sushi|tapas|eat|food)\b/.test(needle)) {
+    return false;
+  }
+  if (classified.intent === "dining") return false;
+  if ((classified.cuisineTokens || []).length) return false;
+  if ((classified.leftoverTokens || []).length) return false;
+  return true;
+}
+
+function isExplicitVenueOrDiningExplore(classified, raw) {
+  if (!classified || classified.intent === "none") return false;
+  if (classified.intent === "dining") return true;
+  if ((classified.cuisineTokens || []).length) return true;
+  if ((classified.leftoverTokens || []).length) return true;
+  const needle = city.normalizePlaceNeedle(raw) || "";
+  return /\b(?:club|clubs|lounge|lounges|bar|bars|venue|venues|nightclub|restaurant|restaurants|dining|sushi|tapas|eat|food)\b/.test(needle);
+}
+
+module.exports = {
+  COLLECTION,
+  SMART_TYPE,
+  CATEGORY,
+  text,
+  stringList,
+  sanitizePlaceDoc,
+  resolveCanonicalPlaceId,
+  resolveCanonicalFromPlaceTokens,
+  aliasSetForCanonical,
+  clubMatchesPlaceCanonical,
+  clubCityCanonicalId,
+  placeTabsFromDoc,
+  publicPatronSlice,
+  isCityOnlyPlaceExplore,
+  isExplicitVenueOrDiningExplore
+};

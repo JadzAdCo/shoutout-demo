@@ -445,6 +445,9 @@ function isVersionPrompt(raw) {
   if (/\bwhat\s+limitations?\b/.test(q)) return true;
   if (/\bwhich\s+integrations?\s+(?:are\s+)?approved\b/.test(q)) return true;
   if (/\bwhat\s+version\s+are\s+you\s+running\b/.test(q)) return true;
+  try {
+    if (require("./botdee-version-smartview").isRecentUpdateMetaPrompt(raw)) return true;
+  } catch (_) {}
   return false;
 }
 

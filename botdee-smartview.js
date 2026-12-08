@@ -183,7 +183,14 @@
   }
 
   function placeTabItemsFrom(payload, id) {
-    const tabs = payload && payload.floqrPublicData && payload.floqrPublicData.placeTabs;
+    const pd = payload && payload.floqrPublicData ? payload.floqrPublicData : {};
+    if (id === "things" && Array.isArray(pd.thingsToDo) && pd.thingsToDo.length) {
+      return pd.thingsToDo.map(title => ({title: String(title || "").trim()})).filter(row => row.title).slice(0, 8);
+    }
+    if (id === "security" && pd.securityDetails) {
+      return String(pd.securityDetails).split(/\n+/).map(line => ({title: line.trim()})).filter(row => row.title).slice(0, 8);
+    }
+    const tabs = pd.placeTabs;
     const rows = tabs && Array.isArray(tabs[id]) ? tabs[id] : [];
     return rows.filter(row => row && String(row.title || "").trim()).slice(0, 6);
   }

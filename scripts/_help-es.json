@@ -174,5 +174,13 @@
   "help-botdee-knows-of-me": {
     "title": "Lo que BOT DEE sabe de mí",
     "body": "Los hechos guardados con su consentimiento están en Funciones y pedidos → Mi BOT DEE. La lista está vacía si la memoria está apagada o no hay datos. Exporte o borre aquí. BOT DEE nunca guarda su dirección IP. Mingl no se copia."
+  },
+  "help-smartvisuals-studio": {
+    "title": "SMARTvisual Studio",
+    "body": "SMARTvisual Studio es la biblioteca Master Admin de SMARTstencils y SMARTbackgrounds. Las tarjetas Place SMARTview guardadas aparecen a la derecha — clic para asignación o contenido Place (alias, cosas que hacer, seguridad). Borradores: nombre, sanitizador, SOS2FA y motivo antes de revisión. Publicar: seleccionar borrador en cola y Publish (SOS2FA + motivo). SMARTbackgrounds: SVG, JPEG, PNG o WebP; SMARTstencils solo SVG."
+  },
+  "help-smartview-place-content": {
+    "title": "Contenido Place SMARTview",
+    "body": "Edite smartViewPlaces para una ciudad canónica. Alias, uno por línea — Mónaco y Monte Carlo comparten id; Washington DC acepta DC, D.C. y District of Columbia. Cosas que hacer (3–5 líneas) para la pestaña Things de BOT DEE; texto de Security para la pestaña Security. Guardar y publicar con SOS2FA + motivo. Tras publicar, BOT DEE muestra Things y Security en consultas solo de ciudad."
   }
 }
