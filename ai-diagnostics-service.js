@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.095";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.095";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.096";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.096";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -3987,6 +3987,15 @@
   ];
 
   const MANUAL_FEATURE_TESTS = [
+      {
+      id:"s3-3-096-botdee-ambiguous-people-probe",
+      area:"BOT DEE",
+      feature:"Ambiguous city-or-person people probe",
+      changed:"s3.3.096 — Who is Paris (catalog city + person-name needle) probes Mingl-eligible People search first. When matches exist: botdee.place.ambiguousCityOrPersonWithPeople, mini People SMARTlink per match plus mini Place link; no winner until tap. Zero matches keeps s3.3.095 city-or-person + Place mini only. Tell me about paris unchanged (full Place, no People minis).",
+      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until ?v=s3.3.096 on floqr-i18n / bot-dee-chat / botdee-smartview. Sign in with BOT DEE beta. 2) Tell me about paris — full Place card + tellAbout; no People mini links. 3) Who is Paris — if public Paris profiles match: disambiguation copy with people below + People mini links + Place mini; if none: prior city-or-person + Place mini only. 4) Tap a mini opens SMARTview popout. 5) Tell me about Don Papi — People SMARTcard. Display URLs have no ?v=.",
+      expected:"Ambiguous catalog names never botdee.sc.none. People probe uses same haystack as searchPeopleSmartCards. Multi-match shows city + people minis without auto-opening a card.",
+      troubleshoot:"People minis missing but profiles exist → probeEligiblePeopleViews / Functions deploy. Still harsh People none on cities → stale attachAmbiguousPlaceResponse. Wrong copy key → replyKey not 096 i18n."
+    },
       {
       id:"s3-3-095-botdee-place-conversational",
       area:"BOT DEE",

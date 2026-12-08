@@ -1624,7 +1624,10 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         ambiguousPlaceAttached = await placeTools.attachAmbiguousPlaceResponse({
           query: userPrompt,
           needle: peopleIntent.needle,
-          workflow: sessionWorkflow
+          workflow: sessionWorkflow,
+          viewerUid: uid,
+          uiLanguage,
+          request
         });
         if (ambiguousPlaceAttached && Array.isArray(ambiguousPlaceAttached.smartViews)) {
           ambiguousPlaceAttached.smartViews = await placeTools.stampPublishedPlaceViews(

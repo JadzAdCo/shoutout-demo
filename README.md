@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.093 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.096 (stable)
 
+- s3.3.096: BOT DEE ambiguous city-or-person probes People first; mini People + Place SMARTlinks
 - s3.3.093: BOT DEE Place SMARTview Phases A–C (router, smartViewPlaces, Studio place content)
 - s3.3.092: BOT DEE Room SMARTreservation mini card + 60/40 session popout (no Place on same command)
 - s3.3.091: BOT DEE Room and Place SMARTview session pop-out on botdee.html; Close returns to the same thread

@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.3.096",
+    "text": "s3.3.096: BOT DEE ambiguous city-or-person probes People first; mini People + Place SMARTlinks",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.093",
     "text": "s3.3.093: BOT DEE Place SMARTview Phases A–C (router, smartViewPlaces, Studio place content)",
     "audiences": [

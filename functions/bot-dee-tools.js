@@ -1955,7 +1955,66 @@ function placeMiniSmartView(fullView) {
   };
 }
 
-async function attachAmbiguousPlaceResponse({query, needle, workflow} = {}) {
+function peopleMiniSmartView(fullView) {
+  if (!fullView) return null;
+  const cards = require("./botdee-smartcard-core");
+  const peopleV2 = fullView.floqrPublicData && fullView.floqrPublicData.peopleV2;
+  const compact = peopleV2 && peopleV2.presentation === "peopleSmartCard"
+    ? fullView
+    : cards.asSmartCardView(fullView);
+  if (!compact) return null;
+  const people = compact.floqrPublicData && compact.floqrPublicData.peopleV2
+    ? compact.floqrPublicData.peopleV2
+    : {};
+  const photo = people.photo && people.photo.url ? String(people.photo.url) : "";
+  const hero = photo.length > 900000 ? "" : photo;
+  return {
+    kind: "botDeePeopleMini",
+    title: people.displayName || compact.title || "",
+    miniLine: people.displayName || compact.title || "",
+    heroUrl: hero,
+    peopleView: compact
+  };
+}
+
+function buildAmbiguousPlaceAttachResult({destCity, placeMini, peopleMinis, classified}) {
+  const people = (Array.isArray(peopleMinis) ? peopleMinis : []).filter(Boolean);
+  const hasPeople = people.length > 0;
+  const smartViews = hasPeople ? people.concat(placeMini) : [placeMini];
+  const replyKey = hasPeople
+    ? "botdee.place.ambiguousCityOrPersonWithPeople"
+    : "botdee.place.ambiguousCityOrPerson";
+  return {
+    handled: true,
+    classified,
+    reply: hasPeople
+      ? `Which ${destCity} are you talking about, the city or these people below?`
+      : `Which ${destCity} did you mean — the city or a person?`,
+    replyKey,
+    replyVars: {place: destCity},
+    smartViews,
+    results: [],
+    media: [],
+    venueSearch: {
+      intent: "ambiguous",
+      replyKey,
+      count: smartViews.length,
+      cityOnly: hasPeople ? 0 : 1,
+      mode: hasPeople ? "ambiguous_with_people" : "ambiguous",
+      peopleCount: people.length
+    }
+  };
+}
+
+async function attachAmbiguousPlaceResponse({
+  query,
+  needle,
+  workflow,
+  viewerUid,
+  uiLanguage,
+  request,
+  probePeople
+} = {}) {
   await primeCityCatalog();
   const cityMod = require("./botdee-city-tokens");
   const normNeedle = cityMod.normalizePlaceNeedle(needle) || normalizeNeedle(needle);
@@ -1980,23 +2039,31 @@ async function attachAmbiguousPlaceResponse({query, needle, workflow} = {}) {
   const stamped = await attachPublishedBackgroundUrl(destView, workflow);
   const mini = placeMiniSmartView(stamped);
   if (!mini) return {handled: false, classified};
-  return {
-    handled: true,
-    classified,
-    reply: `Which ${destCity} did you mean — the city or a person?`,
-    replyKey: "botdee.place.ambiguousCityOrPerson",
-    replyVars: {place: destCity},
-    smartViews: [mini],
-    results: [],
-    media: [],
-    venueSearch: {
-      intent: "ambiguous",
-      replyKey: "botdee.place.ambiguousCityOrPerson",
-      count: 1,
-      cityOnly: 1,
-      mode: "ambiguous"
-    }
-  };
+
+  let peopleMinis = [];
+  if (viewerUid) {
+    const probe = probePeople || (async () => {
+      const peopleCards = require("./botdee-smartcard-functions");
+      return peopleCards.probeEligiblePeopleViews({
+        needle: normNeedle,
+        viewerUid,
+        uiLanguage,
+        request,
+        limit: 6
+      });
+    });
+    const rawViews = await probe();
+    peopleMinis = (Array.isArray(rawViews) ? rawViews : [])
+      .map(peopleMiniSmartView)
+      .filter(Boolean);
+  }
+
+  return buildAmbiguousPlaceAttachResult({
+    destCity,
+    placeMini: mini,
+    peopleMinis,
+    classified
+  });
 }
 
 async function attachVenueSearch({query, workflow} = {}) {
@@ -2775,6 +2842,9 @@ module.exports = {
   scoreClubForPlace,
   rankPublicClubs,
   attachAmbiguousPlaceResponse,
+  buildAmbiguousPlaceAttachResult,
+  peopleMiniSmartView,
+  placeMiniSmartView,
   attachVenueSearch,
   publicClubCard,
   clubSmartView,

@@ -79,6 +79,47 @@ function viewerLocaleOf(request, viewerData) {
   );
 }
 
+/** Mingl-eligible public profiles for a needle — same path as searchPeopleSmartCards (no second index). */
+async function probeEligiblePeopleViews({needle, viewerUid, uiLanguage, request, limit = 6} = {}) {
+  const norm = String(needle || "").trim();
+  if (!norm || !viewerUid) return [];
+  let looked;
+  try {
+    looked = await tools.lookupPublicProfiles({
+      query: norm,
+      kind: "user",
+      limit: Math.min(Math.max(Number(limit) || 6, 1), 12)
+    }, request);
+  } catch (error) {
+    console.warn("ambiguous place people probe failed", error?.message || error);
+    return [];
+  }
+  if (!looked || looked.ok === false) return [];
+  const profiles = Array.isArray(looked.profiles) ? looked.profiles : [];
+  const matches = [];
+  for (const row of profiles) {
+    if (!row || row.kind !== "user" || !row.id) continue;
+    const isViewer = row.id === viewerUid;
+    let loaded;
+    try {
+      loaded = await loadAuthorizedPeopleView({
+        viewerUid,
+        subjectUid: row.id,
+        uiLanguage,
+        allowPrivateSelf: isViewer
+      });
+    } catch (_) {
+      continue;
+    }
+    if (loaded && loaded.blocked) continue;
+    if (loaded && loaded.hidden) continue;
+    if (!(loaded && loaded.view)) continue;
+    matches.push(loaded.view);
+    if (matches.length >= limit) break;
+  }
+  return matches;
+}
+
 async function loadAuthorizedPeopleView({viewerUid, subjectUid, uiLanguage, allowPrivateSelf}) {
   if (!subjectUid) return null;
   const blocked = await isBlocked(viewerUid, subjectUid);
@@ -241,6 +282,7 @@ async function attachPeopleSearch({query, viewerUid, uiLanguage, request, page})
 
 exports.attachPeopleSearch = attachPeopleSearch;
 exports.loadAuthorizedPeopleView = loadAuthorizedPeopleView;
+exports.probeEligiblePeopleViews = probeEligiblePeopleViews;
 exports.runPeopleSearch = runPeopleSearch;
 exports.classifyPeopleSearchIntent = cards.classifyPeopleSearchIntent;
 exports.canonicalPeopleLookupQuery = cards.canonicalPeopleLookupQuery;

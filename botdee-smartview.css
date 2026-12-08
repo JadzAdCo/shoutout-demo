@@ -1885,6 +1885,53 @@ body.botdee-sv-overlay-open { overflow: hidden; }
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.botdee-sv-people-mini {
+  position: relative;
+  margin: 0.35rem 0 0.5rem;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 38%, transparent);
+  background: #0c1014;
+}
+.botdee-sv-people-mini-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 72px;
+  padding: 0.75rem 1rem;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, #000 60%, transparent), color-mix(in srgb, var(--accent, #00d4fe) 12%, #0a1218)),
+    var(--botdee-people-mini-bg, none) center / cover no-repeat;
+}
+.botdee-sv-people-mini-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, color-mix(in srgb, #000 75%, transparent), color-mix(in srgb, #000 40%, transparent));
+  pointer-events: none;
+}
+.botdee-sv-people-mini-line,
+.botdee-sv-people-mini-kind {
+  position: relative;
+  z-index: 1;
+}
+.botdee-sv-people-mini-line {
+  font-weight: 800;
+  font-size: 1rem;
+}
+.botdee-sv-people-mini-kind {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent, #00d4fe);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .botdee-sv-rsv-panel {
   box-sizing: border-box;
   min-height: 100%;
