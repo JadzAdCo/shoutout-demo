@@ -111,6 +111,14 @@ test("profile help prompts are not people lookups", () => {
   assert.equal(onNet.intent, "person");
 });
 
+test("catalog cities with tell me about are not people lookups", () => {
+  assert.equal(cards.classifyPeopleSearchIntent("Tell me about paris").intent, "none");
+  assert.equal(cards.classifyPeopleSearchIntent("tell me about milan").intent, "none");
+  const papi = cards.classifyPeopleSearchIntent("Who is Don Papi");
+  assert.equal(papi.intent, "person");
+  assert.match(papi.needle, /Don Papi/i);
+});
+
 test("tell me about / know-of require a person-name needle", () => {
   assert.equal(cards.classifyPeopleSearchIntent("tell me about group reservations").intent, "none");
   assert.equal(cards.classifyPeopleSearchIntent("tell me about how to book VIP").intent, "none");

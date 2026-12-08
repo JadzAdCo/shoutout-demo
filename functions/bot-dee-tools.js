@@ -1034,15 +1034,9 @@ function skipPlaceSearchPrompt(raw) {
   }
 }
 
-function classifyPlaceSearchIntent(raw) {
-  if (skipPlaceSearchPrompt(raw)) return emptyPlaceIntent();
-  const people = require("./botdee-smartcard-core").classifyPeopleSearchIntent(raw);
-  if (people.intent === "self" || people.intent === "person" || people.intent === "empty") {
-    return emptyPlaceIntent();
-  }
-  if (PROFILE_DATAPOINT_ASK.test(String(raw || ""))) return emptyPlaceIntent();
+function classifyPlaceIntentFromNeedle(raw, sourceNeedle) {
   const city = require("./botdee-city-tokens");
-  const needle = city.normalizePlaceNeedle(raw) || normalizeNeedle(raw);
+  const needle = city.normalizePlaceNeedle(sourceNeedle || raw) || normalizeNeedle(sourceNeedle || raw);
   if (!needle || needle.length < 2) return emptyPlaceIntent();
   const rawTokens = needle.split(/\s+/).filter(token => token.length > 1 && !PLACE_STOP.has(token));
   const diningHit = rawTokens.some(token => DINING_CUES.has(token))
@@ -1062,6 +1056,29 @@ function classifyPlaceSearchIntent(raw) {
     cuisineTokens,
     leftoverTokens
   };
+}
+
+function classifyPlaceSearchIntent(raw) {
+  if (skipPlaceSearchPrompt(raw)) return emptyPlaceIntent();
+  const placeNeedle = require("./botdee-place-needle");
+  const stripped = placeNeedle.stripDestinationLookupPrefix(raw);
+  if (stripped && placeNeedle.needleResolvesToCatalogPlace(stripped)) {
+    return classifyPlaceIntentFromNeedle(raw, stripped);
+  }
+  const people = require("./botdee-smartcard-core").classifyPeopleSearchIntent(raw);
+  if (people.intent === "self" || people.intent === "empty") {
+    return emptyPlaceIntent();
+  }
+  if (people.intent === "person" && placeNeedle.needleResolvesToCatalogPlace(people.needle)) {
+    return classifyPlaceIntentFromNeedle(raw, people.needle);
+  }
+  if (people.intent === "person") {
+    return emptyPlaceIntent();
+  }
+  if (PROFILE_DATAPOINT_ASK.test(String(raw || ""))) return emptyPlaceIntent();
+  const city = require("./botdee-city-tokens");
+  const needle = city.normalizePlaceNeedle(raw) || normalizeNeedle(raw);
+  return classifyPlaceIntentFromNeedle(raw, needle);
 }
 
 function clubHaystack(id, data = {}) {
@@ -2665,6 +2682,9 @@ module.exports = {
   createFloqCastCheckout,
   lookupPublicProfiles,
   classifyPlaceSearchIntent,
+  classifyPlaceIntentFromNeedle,
+  needleResolvesToCatalogPlace: require("./botdee-place-needle").needleResolvesToCatalogPlace,
+  stripDestinationLookupPrefix: require("./botdee-place-needle").stripDestinationLookupPrefix,
   classifyPlaceSearchFromConversation,
   primeCityCatalog,
   invalidateCityCatalog,

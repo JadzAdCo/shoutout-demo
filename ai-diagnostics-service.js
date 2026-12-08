@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.093";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.093";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.094";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.094";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -3987,6 +3987,15 @@
   ];
 
   const MANUAL_FEATURE_TESTS = [
+      {
+      id:"s3-3-094-tell-me-about-city-place",
+      area:"BOT DEE",
+      feature:"Tell me about {city} → Place SMARTview",
+      changed:"s3.3.094 — Polite destination wrappers (tell me about / what do you know about / describe) route to Place SMARTview when the needle is a catalog city, not People lookup. Paris, Milan, Monaco, etc. must not show No eligible public profile matched.",
+      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until bot-dee-chat.js ?v=s3.3.094. Sign in with BOT DEE beta access. 2) Send: Tell me about paris — Place SMARTview with Things to do (seeded landmarks when smartViewPlaces/paris is live), not People none. 3) Send: Tell me about milan — Milan Place card. 4) Send: Monte Carlo — single Monaco place card (aliases). 5) Send: What do you know about Don Banyong (or another test patron with a public profile) — People SMARTcard, not Place. 6) Regression: Paris alone — still one Place card. Display URLs have no ?v=.",
+      expected:"Cities under tell me about / know-about wrappers show Place SMARTview. Real patron names still show People card. Bare city names unchanged.",
+      troubleshoot:"Still People none on Paris → Functions classifyPlaceSearchIntent / botdee-place-needle not deployed. Client overwrites reply → cached bot-dee-chat.js before 094 ensurePeopleSmartViews guard. Don Banyong shows Place → needleResolvesToCatalogPlace false for person names only."
+    },
       {
       id:"s3-3-089-place-card-tabs",
       area:"BOT DEE",

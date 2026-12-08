@@ -255,6 +255,50 @@
   const PEOPLE_NAME_STOP = /^(my|mine|our|your|their|his|her|this|that|these|those|who|what|where|when|how|the|a|an|you|me|us|it|we|they)$/;
   const PEOPLE_NAME_ROLE = /^(djs?|clubs?|venues?|events?|shoutouts?|vips?|tables?|reservations?|bookings?|bottle|service|composer)$/;
 
+  /** Packaged city catalog only — keep in sync with functions/botdee-place-needle.js + botdee-city-tokens PACKAGED. */
+  const BOTDEE_PLACE_CATALOG = [{"e":1,"c":["washington","dc"],"m":["washington","washington dc","washington d.c.","washington, dc","dc","district of columbia","d.c.","вашингтон","вашингтон окр","ουάσινγκτον","waszyngton","واشنطن"]},{"e":1,"c":["chinatown"],"m":["chinatown","barrio chino","bairro chinês","чайна-таун","τσάιναταουν","تشايناتاون"]},{"e":1,"c":["dupont"],"m":["dupont","dupont circle","дюпон","ντιπόν","دوبونت"]},{"e":1,"c":["new york","nyc","manhattan"],"m":["new york","nyc","manhattan","new york city","nueva york","nova york","нью-йорк","манхэттен","νέα υόρκη","μανχάταν","nowy jork","نيويورك","مانهاتن"]},{"e":1,"c":["miami"],"m":["miami","майами","μαϊάμι","ميامي"]},{"e":1,"c":["miami","miami beach"],"m":["miami beach","south beach","sobe","майами-бич","μάιαμι μπιτς","ميامي بيتش"]},{"e":1,"c":["paris"],"m":["paris","parís","parigi","париж","παρίσι","paryż","parijs","باريس"]},{"e":1,"c":["ibiza"],"m":["ibiza","ибица","ίμπιζα","إيبيزا"]},{"e":1,"c":["london"],"m":["london","londres","londra","лондон","λονδίνο","londyn","londen","لندن"]},{"e":1,"c":["atlanta"],"m":["atlanta","атланта","ατλάντα","أتلانتا"]},{"e":1,"c":["vegas","las vegas"],"m":["las vegas","vegas","лас-вегас","λας βέγκας","لاس فيغاس"]},{"e":1,"c":["cancun"],"m":["cancun","cancún","канкун","κανκούν","كانكون"]},{"e":1,"c":["mykonos"],"m":["mykonos","miconos","micono","миконос","μύκονος","ميكونوس"]},{"e":1,"c":["bali"],"m":["bali","бали","μπαλί","بالي"]},{"e":1,"c":["monaco","monte carlo"],"m":["monaco","monte carlo","monte-carlo","monaco-ville","mónaco","montecarlo","mônaco","монако","монте-карло","μονακό","μοντε καρλο","monako","موناكو","مونت كارلو"]},{"e":1,"c":["milan"],"m":["milan","milano","mailand","milán","milão","милан","μιλάνο","mediolan","milaan","ميلانو"]},{"e":1,"c":["barcelona"],"m":["barcelona","barcelone","barcellona","барселона","βαρκελώνη","برشلونة"]},{"e":1,"c":["madrid"],"m":["madrid","мадрид","μαδρίτη","madryt","مدريد"]},{"e":1,"c":["lisbon"],"m":["lisbon","lisboa","lissabon","lisbonne","lisbona","лиссабон","λισαβόνα","lizbona","لشبونة"]},{"e":1,"c":["seattle"],"m":["seattle","сиэтл","σιάτλ","سياتل"]},{"e":1,"c":["thailand"],"m":["thailand","thaïlande","tailandia","thailandia","tailândia","таиланд","ταϊλάνδη","tajlandia","تايلاند"]}];
+
+  function normalizePlaceNeedleClient(value) {
+    return String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[\u2018\u2019\u201B\u2032`´]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .toLowerCase()
+      .replace(/^@+/, "")
+      .replace(/['"]/g, "")
+      .replace(/[^\p{L}\p{N}@\s._/-]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function placePhraseHitClient(hay, alias) {
+    const a = normalizePlaceNeedleClient(alias);
+    if (!a) return false;
+    const esc = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:$|[^\\p{L}\\p{N}])`, "iu");
+    return re.test(` ${hay} `);
+  }
+
+  function needleResolvesToCatalogPlace(needle) {
+    const hay = normalizePlaceNeedleClient(needle);
+    if (!hay || hay.length < 2) return false;
+    const tokens = [];
+    BOTDEE_PLACE_CATALOG.forEach(row => {
+      if (!row.e) return;
+      const hit = (row.m || []).some(alias => placePhraseHitClient(hay, alias));
+      if (!hit) return;
+      (row.c || []).forEach(token => tokens.push(token));
+    });
+    return tokens.length > 0;
+  }
+
+  function hasPlaceSmartView(views) {
+    return (Array.isArray(views) ? views : []).some(row => (
+      row && (row.category === "Places" || row.placeId || row.floqrPublicData?.place)
+    ));
+  }
+
   function foldPeopleNameChars(value) {
     return String(value || "")
       .normalize("NFD")
@@ -345,6 +389,9 @@
     }
     if (!isPeopleLookupPrompt(original)) return {intent: "none", needle: "", self: false};
     const needle = extractPeopleNeedle(raw);
+    if (needle && needleResolvesToCatalogPlace(needle)) {
+      return {intent: "none", needle: "", self: false};
+    }
     if (needle && isPeopleNameNeedle(needle)) return {intent: "person", needle, self: false};
     const rest = normalizePeopleQuery(remainderAfterPeoplePrefix(original));
     if (PEOPLE_GENERIC.test(rest)) return {intent: "empty", needle: "", self: false};
@@ -410,6 +457,12 @@
     const classified = classifyPeopleSearchIntent(text);
     const session = data && typeof data === "object" ? data : {};
     if (classified.intent === "none") return session;
+    if (hasPlaceSmartView(session.smartViews) || session.provider === "floqr-venues" || session.model === "placeSearch") {
+      return session;
+    }
+    if (classified.intent !== "none" && needleResolvesToCatalogPlace(classified.needle)) {
+      return session;
+    }
     if (peopleSearchAlreadyHandled(session)) return stripPeopleFieldDump(session, classified);
     const searchFn = callable("searchPeopleSmartCards");
     if (searchFn) {

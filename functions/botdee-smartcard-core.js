@@ -124,6 +124,12 @@ function classifyPeopleSearchIntent(raw) {
   const original = peoplePromptText(raw);
   if (!isPeopleLookupPrompt(original)) return {intent: "none", needle: "", self: false};
   const needle = extractPersonNeedle(raw);
+  if (needle) {
+    const placeNeedle = require("./botdee-place-needle");
+    if (placeNeedle.needleResolvesToCatalogPlace(needle)) {
+      return {intent: "none", needle: "", self: false};
+    }
+  }
   if (needle && isPersonNameNeedle(needle)) return {intent: "person", needle, self: false};
   const rest = normalizeQuery(remainderAfterLookupPrefix(original));
   if (GENERIC_PERSON.test(rest)) return {intent: "empty", needle: "", self: false};
