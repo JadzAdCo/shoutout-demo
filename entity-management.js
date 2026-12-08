@@ -557,13 +557,19 @@
     });
   }
 
+  function patronGateRowsForPanel() {
+    const svc = window.FLOQRFeatureServices;
+    if (svc?.listPatronGateRows) return svc.listPatronGateRows();
+    return gates()?.listPatronGateRows?.() || [];
+  }
+
   function renderGlobalPatronGates() {
     const wrap = byId("globalPatronGatesForm");
     if (!wrap) return;
     const current = gates()?.getPatronGates?.() || gates()?.DEFAULT_PATRON_GATES || {};
-    wrap.innerHTML = Object.entries(gates()?.PATRON_GATE_LABELS || {}).map(([key, label]) => `
-      <label class="entity-gate-toggle"><input type="checkbox" data-patron-gate="${esc(key)}" ${current[key] !== false ? "checked" : ""}/> ${esc(label)}</label>
-    `).join("") + `<p class="sub small">Super Admin remains exempt from these global disables.</p>`;
+    wrap.innerHTML = patronGateRowsForPanel().map(row => `
+      <label class="entity-gate-toggle"><input type="checkbox" data-patron-gate="${esc(row.gate)}" ${current[row.gate] !== false ? "checked" : ""}/> ${esc(row.label)}</label>
+    `).join("") + `<p class="sub small">Unchecked means hidden on Search and profile menus for patrons. Super Admin is always exempt.</p>`;
   }
 
   async function saveGlobalPatronGates() {
@@ -572,10 +578,10 @@
       next[input.dataset.patronGate] = !!input.checked;
     });
     try {
-      setStatus("Saving global patron feature gates...");
+      setStatus("Saving patron feature access...");
       await invokeCallable("setPatronFeatureGates", {gates:next});
       gates()?.setCachedPatronGates?.(next);
-      setStatus("Global patron feature gates saved. Super Admin remains exempt.");
+      setStatus("Patron feature access saved. Super Admin remains exempt.");
       renderGlobalPatronGates();
     } catch (e) {
       setStatus(e.message || String(e));

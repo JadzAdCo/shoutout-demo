@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.4.000",
+    "text": "s3.4.000: Entity Management patron access panel + full feature catalog gates",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.100",
     "text": "s3.3.100: BOT DEE parser-first routing — language_help → Gemini chat; place_info Place card + short intro (GO: set BOTDEE_INTENT_PARSER=on on Functions deploy)",
     "audiences": [

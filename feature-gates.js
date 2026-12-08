@@ -5,14 +5,6 @@
   const SUPER_ADMIN_EMAILS = (root.SHOUTOUT_SUPER_ADMIN_EMAILS || ["bans.don@gmail.com"]).map(x => String(x).toLowerCase());
   const MASTER_ADMIN_EMAILS = (root.SHOUTOUT_MASTER_ADMIN_EMAILS || root.SHOUTOUT_ADMIN_EMAILS || []).map(x => String(x).toLowerCase());
 
-  const DEFAULT_PATRON_GATES = Object.freeze({
-    bartr: true,
-    rydr: true,
-    mingl: true,
-    botDee: true,
-    shoutOut: true
-  });
-
   const DEFAULT_VENUE_GATES = Object.freeze({
     uberAds: true,
     windowAds: true,
@@ -25,14 +17,6 @@
     passes: false
   });
 
-  const PATRON_GATE_LABELS = Object.freeze({
-    bartr: "BartR",
-    rydr: "RydR",
-    mingl: "Mingl",
-    botDee: "BOT DEE (Quick Search and Help)",
-    shoutOut: "ShoutOut"
-  });
-
   const VENUE_GATE_LABELS = Object.freeze({
     uberAds: "UberAds",
     windowAds: "WindowAds",
@@ -43,9 +27,34 @@
     passes: "Door Passes (QR)"
   });
 
-  let cachedPatronGates = { ...DEFAULT_PATRON_GATES };
+  let cachedPatronGates = null;
   let patronGatesLoaded = false;
   let venueGateCache = new Map();
+
+  function listPatronGateRows() {
+    const svc = root.FLOQRFeatureServices;
+    if (svc?.listPatronGateRows) return svc.listPatronGateRows();
+    return [
+      {gate: "shoutOut", label: "ShoutOut", sortOrder: 10},
+      {gate: "mingl", label: "Mingl", sortOrder: 20},
+      {gate: "bartr", label: "Trade by BartR", sortOrder: 30},
+      {gate: "rydr", label: "RydR", sortOrder: 40},
+      {gate: "floqCast", label: "floqCast", sortOrder: 50},
+      {gate: "botDee", label: "BOT DEE", sortOrder: 60},
+      {gate: "vipReservations", label: "VIP reserV", sortOrder: 70},
+      {gate: "passes", label: "Passes", sortOrder: 75},
+      {gate: "siteChrome", label: "Site chrome", sortOrder: 80},
+      {gate: "sinema", label: "Si-nema", sortOrder: 85}
+    ];
+  }
+
+  function buildDefaultPatronGates() {
+    return Object.fromEntries(listPatronGateRows().map(row => [row.gate, true]));
+  }
+
+  function buildPatronGateLabels() {
+    return Object.fromEntries(listPatronGateRows().map(row => [row.gate, row.label]));
+  }
 
   function emailOf(userOrEmail) {
     if (!userOrEmail) return "";
@@ -67,8 +76,8 @@
   }
 
   function normalizePatronGates(raw = {}) {
-    const out = { ...DEFAULT_PATRON_GATES };
-    Object.keys(DEFAULT_PATRON_GATES).forEach(key => {
+    const out = buildDefaultPatronGates();
+    Object.keys(out).forEach(key => {
       if (raw && Object.prototype.hasOwnProperty.call(raw, key)) out[key] = raw[key] !== false;
     });
     // Legacy patronFeatureGates.floqAi → botDee for one release.
@@ -114,9 +123,14 @@
     return true;
   }
 
+  function ensurePatronGateCache() {
+    if (!cachedPatronGates) cachedPatronGates = buildDefaultPatronGates();
+    return cachedPatronGates;
+  }
+
   function patronMayUse(featureKey, userOrEmail, profile = null) {
     if (isSuperAdmin(userOrEmail, profile)) return true;
-    const gates = cachedPatronGates;
+    const gates = ensurePatronGateCache();
     return gates[featureKey] !== false;
   }
 
@@ -127,20 +141,20 @@
   }
 
   async function loadPatronGates(db) {
-    if (!db) return cachedPatronGates;
+    if (!db) return ensurePatronGateCache();
     try {
       const snap = await db.collection("platformSettings").doc("patronFeatureGates").get();
       if (snap.exists) cachedPatronGates = normalizePatronGates(snap.data() || {});
-      else cachedPatronGates = { ...DEFAULT_PATRON_GATES };
+      else cachedPatronGates = buildDefaultPatronGates();
       patronGatesLoaded = true;
     } catch (e) {
-      cachedPatronGates = { ...DEFAULT_PATRON_GATES };
+      cachedPatronGates = buildDefaultPatronGates();
     }
     return cachedPatronGates;
   }
 
   function getPatronGates() {
-    return { ...cachedPatronGates };
+    return { ...ensurePatronGateCache() };
   }
 
   function setCachedPatronGates(raw) {
@@ -186,7 +200,10 @@
       ["rydr", ["rydrBtnCard"]],
       ["mingl", ["minglBtnCard", "confirmGoMinglBtn"]],
       ["shoutOut", ["shoutoutBtnCard", "clubShoutoutBtn"]],
-      ["botDee", ["botDeeMark", "botDeeHelpBtn", "intentSearchOpenBtn", "askFloqrOpenBtn"]]
+      ["floqCast", ["floqcastBtnCard"]],
+      ["vipReservations", ["vipReservBtnCard"]],
+      ["sinema", ["sinemaBtnCard"]],
+      ["botDee", ["botDeeMark", "botDeeHelpBtn", "intentSearchOpenBtn", "askFloqrOpenBtn", "intentSearchBtnCard"]]
     ];
     map.forEach(([key, ids]) => {
       const allowed = patronMayUse(key, userOrEmail, profile);
@@ -202,14 +219,22 @@
       const allowed = patronMayUse("botDee", userOrEmail, profile);
       el.classList.toggle("hidden", !allowed);
     });
+    root.FLOQRFeatureServices?.applySearchUi?.();
+    root.FLOQRFeatureServices?.applyFeatureLinks?.();
   }
 
   root.FLOQRFeatureGates = {
     SUPER_ADMIN_EMAILS,
-    DEFAULT_PATRON_GATES,
+    get DEFAULT_PATRON_GATES() {
+      return buildDefaultPatronGates();
+    },
     DEFAULT_VENUE_GATES,
-    PATRON_GATE_LABELS,
+    get PATRON_GATE_LABELS() {
+      return buildPatronGateLabels();
+    },
     VENUE_GATE_LABELS,
+    listPatronGateRows,
+    buildDefaultPatronGates,
     isSuperAdmin,
     isMasterAdminEmail,
     normalizePatronGates,

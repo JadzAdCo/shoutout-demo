@@ -69,6 +69,16 @@ test("client catalog mirrors the server catalog (keys, routes, defaults)", () =>
   assert.deepEqual(JSON.parse(JSON.stringify(client.CATALOG.map(pick))), core.FEATURE_CATALOG.map(pick));
 });
 
+test("patron gate rows cover every catalog feature with a patronGate key", () => {
+  const expected = core.FEATURE_CATALOG
+    .filter(row => String(row.patronGate || "").trim())
+    .map(row => row.patronGate);
+  assert.deepEqual([...core.listPatronGateRows().map(row => row.gate)], [...expected]);
+  assert.equal(Object.keys(core.patronGateDefaults()).length, expected.length);
+  const client = loadClientModule();
+  assert.deepEqual([...client.listPatronGateRows().map(row => row.gate)], [...expected]);
+});
+
 const MATRIX = {
   live: core.normalizeFeature("mingl", {IsFeatureEnabled: 1, IsTestFeature: 0}),
   test: core.normalizeFeature("mingl", {IsFeatureEnabled: 1, IsTestFeature: 1}),
