@@ -72,6 +72,10 @@ async function executeParserPlan(plan, ctx) {
   const request = ctx.request;
   const uid = ctx.uid;
   const userPrompt = ctx.userPrompt;
+  const reserv = require("./botdee-reservation-room");
+  if (reserv.shouldOpenReservationSession(userPrompt, {previousDraft: ctx.reservationDraft})) {
+    return {kind: "reservation"};
+  }
 
   if (dispatch === "room" || dispatch === "vip" || dispatch === "shoutout") {
     return {kind: "force", flags: {parserForceRoom: dispatch === "room", parserForceVip: dispatch === "vip", parserForceShout: dispatch === "shoutout"}};

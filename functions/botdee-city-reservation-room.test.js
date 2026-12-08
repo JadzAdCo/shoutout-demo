@@ -127,6 +127,17 @@ test("reservation Milan workflow stamps city without fashion-week topic", () => 
   assert.match(toolsSrc, /reserveCityOnly/);
   assert.match(sessionSrc, /skipPlaceForReservation/);
   assert.match(sessionSrc, /botdee-reservation-room/);
+  assert.match(sessionSrc, /kind === "travel"/);
+  assert.match(sessionSrc, /shouldOpenReservationSession/);
+});
+
+test("parser place outcome yields when the line is a reservation", () => {
+  const router = require("./botdee-parser-router");
+  const src = fs.readFileSync(path.join(__dirname, "botdee-parser-router.js"), "utf8");
+  assert.match(src, /kind: "reservation"/);
+  assert.equal(reserv.shouldOpenReservationSession(MILAN_TALK), true);
+  assert.equal(reserv.shouldOpenReservationSession("Good to know"), false);
+  assert.equal(router.executeParserPlan, require("./botdee-parser-router").executeParserPlan);
 });
 
 test("Miami VIP reservation uses local-reservation-room in localSession", () => {
