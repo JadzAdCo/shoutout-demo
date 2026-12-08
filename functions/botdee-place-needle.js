@@ -15,6 +15,12 @@ function stripDestinationLookupPrefix(raw) {
   return m ? m[1].trim() : "";
 }
 
+function hasClearDestinationPhrasing(raw, catalog) {
+  const inner = stripDestinationLookupPrefix(raw);
+  if (!inner) return false;
+  return needleResolvesToCatalogPlace(inner, catalog);
+}
+
 function needleResolvesToCatalogPlace(needle, catalog) {
   const cat = catalog || defaultCatalog();
   const n = city.normalizePlaceNeedle(needle);
@@ -28,6 +34,7 @@ function needleResolvesToCatalogPlace(needle, catalog) {
 module.exports = {
   DESTINATION_PREFIX,
   stripDestinationLookupPrefix,
+  hasClearDestinationPhrasing,
   needleResolvesToCatalogPlace,
   defaultCatalog
 };

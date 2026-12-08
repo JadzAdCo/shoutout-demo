@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.094";
-  const PREVIEW_LINKS_PACKAGE = "s3.3.094";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.3.095";
+  const PREVIEW_LINKS_PACKAGE = "s3.3.095";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -3988,13 +3988,13 @@
 
   const MANUAL_FEATURE_TESTS = [
       {
-      id:"s3-3-094-tell-me-about-city-place",
+      id:"s3-3-095-botdee-place-conversational",
       area:"BOT DEE",
-      feature:"Tell me about {city} → Place SMARTview",
-      changed:"s3.3.094 — Polite destination wrappers (tell me about / what do you know about / describe) route to Place SMARTview when the needle is a catalog city, not People lookup. Paris, Milan, Monaco, etc. must not show No eligible public profile matched.",
-      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until bot-dee-chat.js ?v=s3.3.094. Sign in with BOT DEE beta access. 2) Send: Tell me about paris — Place SMARTview with Things to do (seeded landmarks when smartViewPlaces/paris is live), not People none. 3) Send: Tell me about milan — Milan Place card. 4) Send: Monte Carlo — single Monaco place card (aliases). 5) Send: What do you know about Don Banyong (or another test patron with a public profile) — People SMARTcard, not Place. 6) Regression: Paris alone — still one Place card. Display URLs have no ?v=.",
-      expected:"Cities under tell me about / know-about wrappers show Place SMARTview. Real patron names still show People card. Bare city names unchanged.",
-      troubleshoot:"Still People none on Paris → Functions classifyPlaceSearchIntent / botdee-place-needle not deployed. Client overwrites reply → cached bot-dee-chat.js before 094 ensurePeopleSmartViews guard. Don Banyong shows Place → needleResolvesToCatalogPlace false for person names only."
+      feature:"Conversational Place vs People routing",
+      changed:"s3.3.095 — Tell me about {city} returns friendly botdee.place.tellAbout copy plus full Place SMARTview (not silent attach or botdee.sc.none). Who is Paris / single-token city names that match the catalog use botdee.place.ambiguousCityOrPerson plus inline Place SMARTlink mini (tap opens full card with published SMARTbackground). People path unchanged for Don Papi and multi-word names.",
+      howToTest:"1) After Functions deploy + Pages publish, hard-refresh https://jadzadco.github.io/shoutout-demo/botdee.html until floqr-i18n.js / bot-dee-chat.js / botdee-smartview.js ?v=s3.3.095. Sign in with BOT DEE beta. 2) Tell me about paris — conversational intro + Place card; never No eligible public profile matched. 3) Who is Paris — disambiguation question + mini Place SMARTlink; tap opens full Place SMARTview. 4) Tell me about Don Papi — People SMARTcard. 5) Paris alone — full Place card + tellAbout-style reply. Display URLs have no ?v=.",
+      expected:"City destination phrasing is patron-friendly with Place SMARTview. Ambiguous city/person names disambiguate with mini link. People none only on genuine person misses.",
+      troubleshoot:"Harsh People none on cities → stale Functions or bot-dee-chat ensurePeopleSmartViews. No mini link on Who is Paris → botdee-smartview.js place mini not published. Missing translated intro → floqr-i18n.js ?v= not 095."
     },
       {
       id:"s3-3-089-place-card-tabs",

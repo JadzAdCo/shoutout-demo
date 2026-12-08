@@ -1928,6 +1928,77 @@ function applySmartViewPlaceDoc(dest, placeDoc) {
   return dest;
 }
 
+function buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisual, query) {
+  let dest = destinationSmartView(classified, workflow);
+  if (!dest) return null;
+  dest = applySmartViewPlaceDoc(dest, placeDoc);
+  const destView = applyPlaceVisualOverride(dest, overrideVisual);
+  const places = require("./smartview-places-core");
+  if (places.isCityOnlyPlaceExplore(classified, query || classified.needle)) {
+    stampPlaceTabs(destView, placeDoc
+      ? places.placeTabsFromDoc(placeDoc)
+      : {things: [], security: [], commute: []});
+  }
+  return destView;
+}
+
+function placeMiniSmartView(fullView) {
+  if (!fullView) return null;
+  const pd = fullView.floqrPublicData || {};
+  const hero = String(pd.smartBackgroundUrl || pd.heroUrl || "").trim();
+  return {
+    kind: "botDeePlaceMini",
+    title: fullView.title || "",
+    miniLine: fullView.title || "",
+    heroUrl: hero.length > 900000 ? "" : hero,
+    placeView: fullView
+  };
+}
+
+async function attachAmbiguousPlaceResponse({query, needle, workflow} = {}) {
+  await primeCityCatalog();
+  const cityMod = require("./botdee-city-tokens");
+  const normNeedle = cityMod.normalizePlaceNeedle(needle) || normalizeNeedle(needle);
+  const placeTokens = extractPlaceTokens(normNeedle);
+  if (!placeTokens.length) return {handled: false};
+  const classified = {
+    intent: "venue",
+    needle: normNeedle,
+    tokens: placeTokens,
+    placeTokens,
+    cuisineTokens: [],
+    leftoverTokens: []
+  };
+  const destCity = titleCasePlace(placeTokens.find(Boolean));
+  const placeDoc = await loadPublishedSmartViewPlace(placeTokens);
+  let overrideVisual = emptyPlaceVisualOverride();
+  try {
+    overrideVisual = await loadPlaceVisualOverride("venue", catalogPlaceIdFromTokens(placeTokens));
+  } catch (_) { /* packaged resolver */ }
+  const destView = buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisual, normNeedle);
+  if (!destView) return {handled: false, classified};
+  const stamped = await attachPublishedBackgroundUrl(destView, workflow);
+  const mini = placeMiniSmartView(stamped);
+  if (!mini) return {handled: false, classified};
+  return {
+    handled: true,
+    classified,
+    reply: `Which ${destCity} did you mean — the city or a person?`,
+    replyKey: "botdee.place.ambiguousCityOrPerson",
+    replyVars: {place: destCity},
+    smartViews: [mini],
+    results: [],
+    media: [],
+    venueSearch: {
+      intent: "ambiguous",
+      replyKey: "botdee.place.ambiguousCityOrPerson",
+      count: 1,
+      cityOnly: 1,
+      mode: "ambiguous"
+    }
+  };
+}
+
 async function attachVenueSearch({query, workflow} = {}) {
   await primeCityCatalog();
   const classified = classifyPlaceSearchIntent(query);
@@ -1951,11 +2022,23 @@ async function attachVenueSearch({query, workflow} = {}) {
   const found = cards.length > 0;
   const destCity = titleCasePlace((classified.placeTokens || []).find(Boolean));
   const placeDoc = await loadPublishedSmartViewPlace(classified.placeTokens);
-  const reply = found
+  const placeNeedleMod = require("./botdee-place-needle");
+  const tellAboutCity = cityOnly && (
+    placeNeedleMod.hasClearDestinationPhrasing(query)
+    || places.isCityOnlyPlaceExplore(classified, query)
+  );
+  let replyKey = found ? "botdee.place.found" : "botdee.place.none";
+  let replyVars = null;
+  let reply = found
     ? (names.length ? `Here are FLOQR venues that match: ${names.join(", ")}.` : "Here are FLOQR venues that match.")
     : (placeSearchAlongsideRoom(classified) && destCity
       ? `${destCity} · Place SMARTview.${cityOnly ? "" : " Say clubs or a venue name for onboarded FLOQR listings."}`
       : "FLOQR doesn't list that kind of spot there yet. I only search onboarded venues — not a general restaurant guide.");
+  if (tellAboutCity && destCity) {
+    replyKey = "botdee.place.tellAbout";
+    replyVars = {place: destCity};
+    reply = `${destCity} is a wonderful destination. I've added a Place SMARTview with things to do and practical details — tap the card to explore.`;
+  }
   const media = [];
   let overrideVisual = emptyPlaceVisualOverride();
   try {
@@ -1963,17 +2046,9 @@ async function attachVenueSearch({query, workflow} = {}) {
   } catch (_) { /* packaged resolver still stamps a SMARTbackground */ }
   const smartViews = [];
   if (placeSearchAlongsideRoom(classified)) {
-    let dest = destinationSmartView(classified, workflow);
-    if (dest) {
-      dest = applySmartViewPlaceDoc(dest, placeDoc);
-      const destView = applyPlaceVisualOverride(dest, overrideVisual);
-      if (cityOnly) {
-        stampPlaceTabs(destView, placeDoc
-          ? require("./smartview-places-core").placeTabsFromDoc(placeDoc)
-          : {things: [], security: [], commute: []});
-      } else {
-        stampPlaceTabs(destView, placeTabsFromCards(cards));
-      }
+    const destView = buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisual, query);
+    if (destView) {
+      if (!cityOnly) stampPlaceTabs(destView, placeTabsFromCards(cards));
       smartViews.push(await attachPublishedBackgroundUrl(destView, workflow));
     }
   }
@@ -1990,13 +2065,14 @@ async function attachVenueSearch({query, workflow} = {}) {
     handled,
     classified,
     reply: handled ? reply : "",
-    replyKey: found ? "botdee.place.found" : "botdee.place.none",
+    replyKey: tellAboutCity ? replyKey : (found ? "botdee.place.found" : "botdee.place.none"),
+    replyVars: replyVars || undefined,
     results: [],
     smartViews,
     media,
     venueSearch: handled ? {
       intent: classified.intent,
-      replyKey: found ? "botdee.place.found" : "botdee.place.none",
+      replyKey: tellAboutCity ? replyKey : (found ? "botdee.place.found" : "botdee.place.none"),
       count: smartViews.length,
       cityOnly: cityOnly ? 1 : 0
     } : undefined
@@ -2685,6 +2761,7 @@ module.exports = {
   classifyPlaceIntentFromNeedle,
   needleResolvesToCatalogPlace: require("./botdee-place-needle").needleResolvesToCatalogPlace,
   stripDestinationLookupPrefix: require("./botdee-place-needle").stripDestinationLookupPrefix,
+  hasClearDestinationPhrasing: require("./botdee-place-needle").hasClearDestinationPhrasing,
   classifyPlaceSearchFromConversation,
   primeCityCatalog,
   invalidateCityCatalog,
@@ -2697,6 +2774,7 @@ module.exports = {
   clubHaystack,
   scoreClubForPlace,
   rankPublicClubs,
+  attachAmbiguousPlaceResponse,
   attachVenueSearch,
   publicClubCard,
   clubSmartView,

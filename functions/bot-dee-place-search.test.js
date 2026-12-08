@@ -81,6 +81,8 @@ test("tell me about paris → place not people", () => {
   const pl = tools.classifyPlaceSearchIntent("Tell me about paris");
   assert.equal(pl.intent, "venue");
   assert.deepEqual(pl.placeTokens, ["paris"]);
+  const needle = require("./botdee-place-needle");
+  assert.equal(needle.hasClearDestinationPhrasing("Tell me about paris"), true);
 });
 
 test("tell me about milan → place venue", () => {

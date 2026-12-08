@@ -774,6 +774,34 @@
     return !!(payload && typeof payload === "object" && payload.kind === "botDeeReservationRoom");
   }
 
+  function isPlaceMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeePlaceMini");
+  }
+
+  function placeMiniHeroStyle(view) {
+    const url = String(view.heroUrl || "").trim();
+    return url ? ` style="--botdee-place-mini-bg:url('${esc(url)}')"` : "";
+  }
+
+  function renderPlaceMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const place = String(view.title || view.miniLine || "").trim();
+    const line = esc(view.miniLine || view.title || t("botdee.pop.placeTitle", "Place SMARTview"));
+    const label = t("botdee.place.openCity", "Open Place SMARTview for {place}").replace("{place}", place || "…");
+    return `<article class="botdee-sv-place-mini" data-kind="botDeePlaceMini"${placeMiniHeroStyle(view)}>
+      <button type="button" class="botdee-sv-place-mini-hit" data-session-open="place" aria-label="${esc(label)}">
+        <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
+        <span class="botdee-sv-place-mini-line">${line}</span>
+        <span class="botdee-sv-place-mini-kind">${esc(t("botdee.pop.placeTitle", "Place SMARTview"))}</span>
+      </button>
+    </article>`;
+  }
+
+  function bindPlaceMiniCard(card, view) {
+    if (!card || !view) return;
+    card._placeView = view.placeView || view;
+  }
+
   function reservationHeroStyle(view) {
     const url = String(view.heroUrl || view.clubImageUrl || view.backgroundUrl || "").trim();
     return url ? ` style="--botdee-rsv-bg:url('${esc(url)}')"` : "";
@@ -2699,6 +2727,7 @@
     if (isVersionPayload(payload)) return renderVersionCard(payload);
     if (isFeaturesPayload(payload)) return renderFeaturesCard(payload);
     if (isReservationRoomPayload(payload)) return renderReservationMiniCard(payload);
+    if (isPlaceMiniPayload(payload)) return renderPlaceMiniCard(payload);
     if (isRoomPayload(payload)) return renderRoomCard(payload);
     if (isShoutOutPayload(payload)) return renderShoutOutCard(payload);
     if (isVipPayload(payload)) return renderVipCard(payload);
@@ -3472,10 +3501,19 @@
       btn.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-rsv-mini");
+        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-place-mini, .botdee-sv-rsv-mini");
         if (!card || isPopoutCanvasCard(card)) return;
         const token = btn.getAttribute("data-session-open") || "room";
         const kind = token === "place" ? "place" : (token === "reservation" ? "reservation" : "room");
+        if (kind === "place" && card.classList.contains("botdee-sv-place-mini") && card._placeView) {
+          const shell = global.document.createElement("div");
+          shell.innerHTML = renderPlaceCard(card._placeView);
+          const full = shell.firstElementChild;
+          if (full) {
+            openSessionPopout({kind: "place", card: full});
+            return;
+          }
+        }
         openSessionPopout({kind, card, view: card._rsvView});
       });
     });
@@ -3643,6 +3681,12 @@
       }
     });
     el.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => bindReservationMiniCard(card));
+    let placeMiniIndex = 0;
+    const placeMinis = list.filter(isPlaceMiniPayload);
+    el.querySelectorAll(".botdee-sv-place-mini").forEach(card => {
+      bindPlaceMiniCard(card, placeMinis[placeMiniIndex] || {});
+      placeMiniIndex += 1;
+    });
     el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(el);
     bindSessionOpen(el);

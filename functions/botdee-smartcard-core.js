@@ -103,6 +103,14 @@ function isNamedNetworkSuffix(raw) {
   return isPersonNameNeedle(match[1]);
 }
 
+function isAmbiguousCityOrPersonNeedle(needle, raw) {
+  const placeNeedle = require("./botdee-place-needle");
+  if (!placeNeedle.needleResolvesToCatalogPlace(needle)) return false;
+  if (placeNeedle.hasClearDestinationPhrasing(raw)) return false;
+  if (!isPersonNameNeedle(needle)) return false;
+  return normalizeQuery(needle).split(" ").filter(Boolean).length === 1;
+}
+
 function isPeopleLookupPrompt(raw) {
   const original = peoplePromptText(raw);
   if (WHO_IS.test(original) || DO_YOU_KNOW.test(original) || KNOW_OF.test(original)
@@ -126,8 +134,11 @@ function classifyPeopleSearchIntent(raw) {
   const needle = extractPersonNeedle(raw);
   if (needle) {
     const placeNeedle = require("./botdee-place-needle");
-    if (placeNeedle.needleResolvesToCatalogPlace(needle)) {
+    if (placeNeedle.hasClearDestinationPhrasing(raw)) {
       return {intent: "none", needle: "", self: false};
+    }
+    if (isAmbiguousCityOrPersonNeedle(needle, raw)) {
+      return {intent: "place_ambiguous", needle, self: false};
     }
   }
   if (needle && isPersonNameNeedle(needle)) return {intent: "person", needle, self: false};
@@ -375,6 +386,7 @@ module.exports = {
   PAGE_SIZE,
   SCHEMA_VERSION,
   classifyPeopleSearchIntent,
+  isAmbiguousCityOrPersonNeedle,
   extractPersonNeedle,
   foldNameChars,
   isPersonNameNeedle,

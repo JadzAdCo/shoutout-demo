@@ -1556,6 +1556,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     }
     let peopleAttached = null;
+    let ambiguousPlaceAttached = null;
     const peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
     const placeTools = require("./bot-dee-tools");
     const skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
@@ -1618,8 +1619,26 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE venue search attach failed", error?.message || error);
       }
     }
+    if (!skipPlaceSearch && !outcome && peopleIntent.intent === "place_ambiguous") {
+      try {
+        ambiguousPlaceAttached = await placeTools.attachAmbiguousPlaceResponse({
+          query: userPrompt,
+          needle: peopleIntent.needle,
+          workflow: sessionWorkflow
+        });
+        if (ambiguousPlaceAttached && Array.isArray(ambiguousPlaceAttached.smartViews)) {
+          ambiguousPlaceAttached.smartViews = await placeTools.stampPublishedPlaceViews(
+            ambiguousPlaceAttached.smartViews,
+            sessionWorkflow
+          );
+        }
+      } catch (error) {
+        console.warn("BOT DEE ambiguous place attach failed", error?.message || error);
+      }
+    }
     if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !skipPlaceForReservation
-      && !roomAttached.handled && !(venueAttached && venueAttached.handled)) {
+      && !roomAttached.handled && !(venueAttached && venueAttached.handled)
+      && peopleIntent.intent !== "place_ambiguous" && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)) {
       try {
         peopleAttached = await peopleCards.attachPeopleSearch({
           query: userPrompt,
@@ -2019,7 +2038,23 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         uiLanguage,
         smartViews: venueAttached.smartViews || [],
         replyKey: venueAttached.replyKey,
+        replyVars: venueAttached.replyVars,
         venueSearch: venueAttached.venueSearch,
+        geminiOnView: false
+      };
+    } else if (ambiguousPlaceAttached && ambiguousPlaceAttached.handled) {
+      outcome = {
+        reply: ambiguousPlaceAttached.reply,
+        results: [],
+        media: ambiguousPlaceAttached.media || [],
+        provider: "floqr-venues",
+        model: "placeAmbiguous",
+        toolRounds: 0,
+        uiLanguage,
+        smartViews: ambiguousPlaceAttached.smartViews || [],
+        replyKey: ambiguousPlaceAttached.replyKey,
+        replyVars: ambiguousPlaceAttached.replyVars,
+        venueSearch: ambiguousPlaceAttached.venueSearch,
         geminiOnView: false
       };
     } else if (peopleAttached && peopleAttached.handled) {
@@ -2034,25 +2069,30 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         peopleSearch: peopleAttached.peopleSearch,
         geminiOnView: false
       };
-    } else if (peopleIntent.intent !== "none") {
+    } else if (peopleIntent.intent !== "none" && peopleIntent.intent !== "place_ambiguous") {
       const peopleCore = require("./botdee-smartcard-core");
-      outcome = {
-        reply: peopleCore.fallbackReply("error"),
-        results: [],
-        provider: "people-smartcard",
-        model: "peopleSearch",
-        toolRounds: 0,
-        uiLanguage,
-        smartViews: [],
-        peopleSearch: {
-          schemaVersion: peopleCore.SCHEMA_VERSION,
-          mode: "error",
-          intent: peopleIntent.intent,
-          geminiOnView: false,
-          replyKey: peopleCore.replyKeyForMode("error")
-        },
-        geminiOnView: false
-      };
+      const placeNeedle = require("./botdee-place-needle");
+      if (placeNeedle.needleResolvesToCatalogPlace(peopleIntent.needle || "")) {
+        outcome = null;
+      } else {
+        outcome = {
+          reply: peopleCore.fallbackReply("error"),
+          results: [],
+          provider: "people-smartcard",
+          model: "peopleSearch",
+          toolRounds: 0,
+          uiLanguage,
+          smartViews: [],
+          peopleSearch: {
+            schemaVersion: peopleCore.SCHEMA_VERSION,
+            mode: "error",
+            intent: peopleIntent.intent,
+            geminiOnView: false,
+            replyKey: peopleCore.replyKeyForMode("error")
+          },
+          geminiOnView: false
+        };
+      }
     } else if (
       bot.isPrivilegeAskPrompt(userPrompt)
       || bot.isAckPrompt(userPrompt)

@@ -243,6 +243,7 @@
   const PEOPLE_WHO_IS = /^(?:who(?:'s| is| s))\s+/i;
   const PEOPLE_DO_YOU_KNOW = /^(?:do you know|did you meet)\s+/i;
   const PEOPLE_KNOW_OF = /^(?:what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe)\s+/i;
+  const DESTINATION_LOOKUP_PREFIX = /^(?:what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe|(?:and\s+)?(?:what|how) about)\s+(.+)$/i;
   const PEOPLE_WHAT_ABOUT = /^(?:and\s+)?(?:what|how) about\s+/i;
   const PEOPLE_PROFILE_OF = /^(?:what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|look up|lookup)\s+/i;
   const PEOPLE_PREFIX = /^(?:who(?:'s| is| s)|do you know|did you meet|look up|lookup|find|search for|what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe|(?:and\s+)?(?:what|how) about)\s+/i;
@@ -278,6 +279,23 @@
     const esc = a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:$|[^\\p{L}\\p{N}])`, "iu");
     return re.test(` ${hay} `);
+  }
+
+  function stripDestinationLookupPrefix(raw) {
+    const m = String(raw || "").trim().match(DESTINATION_LOOKUP_PREFIX);
+    return m ? m[1].trim() : "";
+  }
+
+  function hasClearDestinationPhrasing(raw) {
+    const inner = stripDestinationLookupPrefix(raw);
+    return !!(inner && needleResolvesToCatalogPlace(inner));
+  }
+
+  function isAmbiguousCityOrPersonNeedle(needle, raw) {
+    if (!needleResolvesToCatalogPlace(needle)) return false;
+    if (hasClearDestinationPhrasing(raw)) return false;
+    if (!isPeopleNameNeedle(needle)) return false;
+    return normalizePeopleQuery(needle).split(" ").filter(Boolean).length === 1;
   }
 
   function needleResolvesToCatalogPlace(needle) {
@@ -389,8 +407,11 @@
     }
     if (!isPeopleLookupPrompt(original)) return {intent: "none", needle: "", self: false};
     const needle = extractPeopleNeedle(raw);
-    if (needle && needleResolvesToCatalogPlace(needle)) {
+    if (needle && hasClearDestinationPhrasing(raw)) {
       return {intent: "none", needle: "", self: false};
+    }
+    if (needle && isAmbiguousCityOrPersonNeedle(needle, raw)) {
+      return {intent: "place_ambiguous", needle, self: false};
     }
     if (needle && isPeopleNameNeedle(needle)) return {intent: "person", needle, self: false};
     const rest = normalizePeopleQuery(remainderAfterPeoplePrefix(original));
@@ -438,7 +459,8 @@
 
   function stripPeopleFieldDump(session, classified) {
     const row = session && typeof session === "object" ? session : {};
-    if (!classified || classified.intent === "none") return row;
+    if (!classified || classified.intent === "none" || classified.intent === "place_ambiguous") return row;
+    if (needleResolvesToCatalogPlace(classified.needle)) return row;
     const cardsOn = hasPeopleSmartView(row.smartViews);
     const dump = looksLikeProfileFieldDump(row.reply);
     const helpDump = Array.isArray(row.results) && row.results.length;
@@ -456,8 +478,9 @@
     /* People matches come from searchPeopleSmartCards (identity fields only). Never haystack bios. */
     const classified = classifyPeopleSearchIntent(text);
     const session = data && typeof data === "object" ? data : {};
-    if (classified.intent === "none") return session;
-    if (hasPlaceSmartView(session.smartViews) || session.provider === "floqr-venues" || session.model === "placeSearch") {
+    if (classified.intent === "none" || classified.intent === "place_ambiguous") return session;
+    if (hasPlaceSmartView(session.smartViews) || session.provider === "floqr-venues"
+      || session.model === "placeSearch" || session.model === "placeAmbiguous") {
       return session;
     }
     if (classified.intent !== "none" && needleResolvesToCatalogPlace(classified.needle)) {

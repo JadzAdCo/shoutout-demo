@@ -117,9 +117,15 @@ async function loadAuthorizedPeopleView({viewerUid, subjectUid, uiLanguage, allo
 async function runPeopleSearch({query, page, uiLanguage, viewerUid, request}) {
   const started = Date.now();
   const classified = cards.classifyPeopleSearchIntent(query);
-  if (classified.intent === "none") {
+  if (classified.intent === "none" || classified.intent === "place_ambiguous") {
     return {handled: false, classified};
   }
+  try {
+    const placeNeedle = require("./botdee-place-needle");
+    if (classified.intent === "person" && placeNeedle.needleResolvesToCatalogPlace(classified.needle)) {
+      return {handled: false, classified};
+    }
+  } catch (_) { /* optional */ }
   if (classified.intent === "empty") {
     const routed = cards.routePeopleSearch({matches: [], page});
     const meta = cards.peopleSearchMeta(routed, classified, query);

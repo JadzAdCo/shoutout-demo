@@ -119,6 +119,13 @@ test("catalog cities with tell me about are not people lookups", () => {
   assert.match(papi.needle, /Don Papi/i);
 });
 
+test("who is Paris is ambiguous city or person not a people lookup", () => {
+  const paris = cards.classifyPeopleSearchIntent("Who is Paris");
+  assert.equal(paris.intent, "place_ambiguous");
+  assert.match(paris.needle, /paris/i);
+  assert.equal(cards.classifyPeopleSearchIntent("Who is Don Papi").intent, "person");
+});
+
 test("tell me about / know-of require a person-name needle", () => {
   assert.equal(cards.classifyPeopleSearchIntent("tell me about group reservations").intent, "none");
   assert.equal(cards.classifyPeopleSearchIntent("tell me about how to book VIP").intent, "none");
@@ -380,8 +387,10 @@ test("chat client classifies the same know-of prompts as the server", () => {
   assert.match(chat, /ensurePeopleSmartViews/);
   assert.match(chat, /searchPeopleSmartCards/);
   assert.match(chat, /looksLikeProfileFieldDump/);
-  assert.match(chat, /if \(classified\.intent === "none"\) return session;/);
-  assert.match(chat, /if \(!classified \|\| classified\.intent === "none"\) return row;/);
+  assert.match(chat, /place_ambiguous/);
+  assert.match(chat, /needleResolvesToCatalogPlace/);
+  assert.match(chat, /classified\.intent === "none" \|\| classified\.intent === "place_ambiguous"\) return session/);
+  assert.match(chat, /classified\.intent === "none" \|\| classified\.intent === "place_ambiguous"\) return row/);
   assert.match(chat, /isPeopleNameNeedle\(needle\)/);
   assert.match(chat, /isNamedPeopleProfileSuffix/);
   assert.doesNotMatch(chat, /Instagram\|Handle/);
