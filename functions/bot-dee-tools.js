@@ -2811,10 +2811,11 @@ const PLACE_GUARD_INSTRUCTION = "Routing guard: the patron named a city or desti
   + "Do not look up people or public profiles for that name. If it is unclear whether they mean the place "
   + "or a person, ask which one they mean. Never reply that no public profile matched.";
 
-function geminiRoutingHints(userPrompt, peopleIntent) {
+function geminiRoutingHints(userPrompt, peopleIntent, {chatIntent} = {}) {
   const intent = String(peopleIntent && peopleIntent.intent || "none");
   const placeTokens = extractPlaceTokens(normalizeNeedle(userPrompt));
-  const blockProfileLookup = placeTokens.length > 0 && intent !== "person" && intent !== "self";
+  const chatOnly = chatIntent === "language_help" || chatIntent === "chitchat" || chatIntent === "help" || chatIntent === "other";
+  const blockProfileLookup = !chatOnly && placeTokens.length > 0 && intent !== "person" && intent !== "self";
   return {
     blockProfileLookup,
     placeTokens,
@@ -2822,9 +2823,28 @@ function geminiRoutingHints(userPrompt, peopleIntent) {
   };
 }
 
+/** Mini Place SMARTview link only — never a full destination card (s3.3.100 chat follow-up). */
+async function buildMiniPlaceLinkForQuery(query, workflow) {
+  await primeCityCatalog();
+  const classified = classifyPlaceSearchIntent(query);
+  if (classified.intent === "none" || !(classified.placeTokens || []).length) return null;
+  const places = require("./smartview-places-core");
+  if (!places.isCityOnlyPlaceExplore(classified, placeAttachQuery(classified, query))) return null;
+  const placeDoc = await loadPublishedSmartViewPlace(classified.placeTokens);
+  let overrideVisual = emptyPlaceVisualOverride();
+  try {
+    overrideVisual = await loadPlaceVisualOverride("venue", catalogPlaceIdFromTokens(classified.placeTokens));
+  } catch (_) { /* packaged fallback */ }
+  const destView = buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisual, query);
+  if (!destView) return null;
+  const stamped = await attachPublishedBackgroundUrl(destView, workflow);
+  return placeMiniSmartView(stamped);
+}
+
 module.exports = {
   geminiRoutingHints,
   PLACE_GUARD_INSTRUCTION,
+  buildMiniPlaceLinkForQuery,
   activeCityCatalog,
   TOOL_RUNNERS,
   runProductTool,

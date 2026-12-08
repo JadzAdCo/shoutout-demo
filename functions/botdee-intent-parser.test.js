@@ -1,6 +1,6 @@
 "use strict";
 
-/* s3.3.099 Phase 2 — intent parser contract. Gemini is mocked: these tests pin the
+/* s3.3.099–100 — intent parser contract. Gemini is mocked: these tests pin the
    validation, the deterministic resolver and the fallback rules, not the model. */
 
 const test = require("node:test");
@@ -78,12 +78,30 @@ test("venue / dining search keep the venue workflow query shape", () => {
   assert.equal(r.placeQuery, "sushi in miami");
 });
 
-test("needsParser skips cheap confident turns", () => {
+test("needsParser calls model by default; cheap skips only when env flag on", () => {
+  delete process.env.BOTDEE_INTENT_PARSER_SKIP_CHEAP;
+  assert.equal(parser.needsParser({userPrompt: "Paris"}), true);
+  assert.equal(parser.needsParser({userPrompt: "Tell me about paris"}), true);
+  assert.equal(parser.needsParser({userPrompt: "@donbans"}), true);
+  assert.equal(parser.needsParser({userPrompt: "Who is Paris"}), true);
+  process.env.BOTDEE_INTENT_PARSER_SKIP_CHEAP = "1";
   assert.equal(parser.needsParser({userPrompt: "Paris"}), false);
   assert.equal(parser.needsParser({userPrompt: "Tell me about paris"}), false);
   assert.equal(parser.needsParser({userPrompt: "@donbans"}), false);
-  assert.equal(parser.needsParser({userPrompt: "Who is Paris"}), true);
   assert.equal(parser.needsParser({userPrompt: "anything", skip: true}), false);
+  delete process.env.BOTDEE_INTENT_PARSER_SKIP_CHEAP;
+});
+
+test("language_help resolves to gemini dispatch not place card", () => {
+  const r = parser.resolveParsedIntent(parser.validateParsed({
+    intent: "language_help",
+    placeMention: "Paris",
+    placeCanonicalEnglish: "Paris",
+    language: "en",
+    confidence: 0.92
+  }));
+  assert.equal(r.dispatch, "gemini");
+  assert.equal(r.chatIntent, "language_help");
 });
 
 test("mode off: never calls the model", async () => {

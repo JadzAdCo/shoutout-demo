@@ -5,7 +5,7 @@
    s3.3.047: Mingl session invites + shared tab.
    s3.3.063: Place SMARTview attachVenueSearch SMARTbackground stamp.
    s3.3.087: stampPublishedPlaceViews after workflow (Milan Fashion Week published photo).
-   s3.3.098–099: Place vs People routing. */
+   s3.3.098–100: Place vs People routing + parser-first (BOTDEE_INTENT_PARSER). */
 "use strict";
 
 const admin = require("firebase-admin");
@@ -1470,6 +1470,55 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         outcome = joinFailureOutcome("not_found", uiLanguage);
       }
     }
+    const parserRouter = require("./botdee-parser-router");
+    let parserForceRoom = false;
+    let parserForceVip = false;
+    let parserForceShout = false;
+  if (!outcome) {
+    const placeToolsParser = require("./bot-dee-tools");
+    try {
+      await placeToolsParser.primeCityCatalog();
+    } catch (error) {
+      console.warn("BOT DEE city catalog prime failed (parser-first)", error?.message || error);
+    }
+    try {
+      const parserPlan = await parserRouter.planParserRoute({
+        settings, apiKey, userPrompt, history, uiLanguage, localPeople: {intent: "none"}, skip: false
+      });
+      if (parserPlan && parserPlan.execute) {
+        const parserResult = await parserRouter.executeParserPlan(parserPlan, {
+          apiKey,
+          role,
+          history,
+          userPrompt,
+          session,
+          uiLanguage,
+          allowedFeatures,
+          personalization,
+          modelContext,
+          sessionWorkflow,
+          request,
+          uid,
+          placeTools: placeToolsParser,
+          runGeminiSession,
+          localSession,
+          localSessionOpts: {
+            active, uiLanguage, allowedFeatures, featureFlags, personalization,
+            roomSmartViewDeclined: roomDeclined, functionsReachable: true, geminiConfigured: !!apiKey, history
+          }
+        });
+        if (parserResult.kind === "outcome") {
+          outcome = parserResult.outcome;
+        } else if (parserResult.kind === "force" && parserResult.flags) {
+          parserForceRoom = !!parserResult.flags.parserForceRoom;
+          parserForceVip = !!parserResult.flags.parserForceVip;
+          parserForceShout = !!parserResult.flags.parserForceShout;
+        }
+      }
+    } catch (error) {
+      console.warn("BOT DEE parser-first failed; local routing kept", error?.message || error);
+    }
+  }
     const reservMod = require("./botdee-reservation-room");
     const previousResDraft = stored.reservationRoomDraft || null;
     const reservationAttached = reservMod.buildReservationRoomSession(userPrompt, {
@@ -1484,11 +1533,13 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     );
     const roomAttached = reservationRoomAsk
       ? {handled: false, classified: {}}
-      : roomMod.buildRoomSession(userPrompt, {
-        hasActiveRoom: !!stored.joinedRoomId,
-        declinedKeys: roomDeclined,
-        roomId: stored.joinedRoomId || ""
-      });
+      : (parserForceRoom || !outcome)
+        ? roomMod.buildRoomSession(userPrompt, {
+          hasActiveRoom: !!stored.joinedRoomId,
+          declinedKeys: roomDeclined,
+          roomId: stored.joinedRoomId || ""
+        })
+        : {handled: false, classified: {}};
     const headlessShout = require("./headless-shoutout-core");
     let previousShoutDraft = stored.headlessShoutOutDraft || null;
     if (previousShoutDraft) {
@@ -1520,11 +1571,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !chatLike
       && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
     const placeQuoted = intentCore.isBotPlaceSelfQuote(userPrompt);
-    const shoutExecute = !placeQuoted && !chatLike && (
+    const shoutExecute = parserForceShout || (!placeQuoted && !chatLike && (
       bot.isShoutOutExecutePrompt(userPrompt)
       || shoutFollowUp
       || headlessShout.isListTemplatesPrompt(userPrompt)
-    );
+    ));
     const previousVipDraft = stored.headlessVipDraft || null;
     const vipFollowUp = !!(previousVipDraft
       && !chatLike
@@ -1542,7 +1593,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
     const headlessVipMod = require("./headless-vip-core");
-    const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow
+    const vipExecute = parserForceVip || (!placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow
       && !reservationRoomAsk && !reservationAttached.handled && (
         bot.isVipExecutePrompt(userPrompt)
         || vipFollowUp
@@ -1551,7 +1602,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           && headlessVipMod.resolveClubQuery(userPrompt)
           && !reservationRoomAsk
         )
-      );
+      ));
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;
     if (!outcome && collabUtterance) {
@@ -1564,42 +1615,29 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     let peopleAttached = null;
     let ambiguousPlaceAttached = null;
     const placeTools = require("./bot-dee-tools");
-    // s3.3.098: load the Firestore city overlay BEFORE any classifier runs, so admin-added
-    // cities and disabled cities are honoured on the very first turn of a cold instance.
+    let peopleIntent = {intent: "none", needle: "", self: false};
+    let skipPlaceSearch = false;
+    let allowHistoryPlace = false;
+    let placeClassified = {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []};
+    let attachPlaceWithRoom = false;
+    let placeQuery = "";
+    let peopleQueryOverride = "";
+    if (!outcome) {
     try {
       await placeTools.primeCityCatalog();
     } catch (error) {
       console.warn("BOT DEE city catalog prime failed", error?.message || error);
     }
-    let peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
-    const skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
-    const allowHistoryPlace = !!(vipFollowUp
+    peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
+    skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
+    allowHistoryPlace = !!(vipFollowUp
       || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft)));
-    const placeClassified = skipPlaceSearch
+    placeClassified = skipPlaceSearch
       ? {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []}
       : placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {allowHistoryPlace});
-    const attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
-    let placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
-    let peopleQueryOverride = "";
-    // s3.3.099 Phase 2: Gemini parses intent + mentions; workflows still decide.
-    // off (default) → skipped; shadow → logged only; on → used when valid + confident.
-    if (!outcome && !skipPlaceSearch && !shoutExecute && !vipExecute && !roomAttached.handled) {
-      try {
-        const parsedRoute = await require("./botdee-intent-parser").routeWithParser({
-          settings, apiKey, userPrompt, history, uiLanguage, localPeople: peopleIntent, skip: false
-        });
-        if (parsedRoute) {
-          peopleIntent = parsedRoute.people;
-          if (parsedRoute.placeQuery) placeQuery = parsedRoute.placeQuery;
-          if (parsedRoute.people.intent === "person") {
-            peopleQueryOverride = require("./botdee-smartcard-core").canonicalPeopleLookupQuery(parsedRoute.people);
-          }
-        }
-      } catch (error) {
-        console.warn("BOT DEE intent parser failed; local routing kept", error?.message || error);
-      }
-    }
-    if (!outcome && talkNow) {
+    attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
+    placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
+    if (talkNow) {
       outcome = {
         reply: intentCore.talkJoke(),
         results: [],
@@ -1612,7 +1650,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         geminiOnView: false
       };
     }
-    if (!outcome && askIntentNow) {
+    if (askIntentNow) {
       const views = await placeTools.stampPublishedPlaceViews(
         placeTools.destinationPlaceViews(placeQuery, null, sessionWorkflow),
         sessionWorkflow
@@ -1637,7 +1675,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       };
     }
     // s3.3.098: ambiguous city-or-person runs FIRST and blocks the full-card venue attach.
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !roomAttached.handled
+    if (!skipPlaceSearch && !shoutExecute && !vipExecute && !roomAttached.handled
       && peopleIntent.intent === "place_ambiguous") {
       try {
         ambiguousPlaceAttached = await placeTools.attachAmbiguousPlaceResponse({
@@ -1658,7 +1696,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE ambiguous place attach failed", error?.message || error);
       }
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !skipPlaceForReservation
+    if (!skipPlaceSearch && !shoutExecute && !skipPlaceForReservation
       && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)
       && (!vipExecute || attachPlaceWithRoom) && (!roomAttached.handled || attachPlaceWithRoom)) {
       try {
@@ -1674,7 +1712,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE venue search attach failed", error?.message || error);
       }
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !skipPlaceForReservation
+    if (!skipPlaceSearch && !shoutExecute && !vipExecute && !skipPlaceForReservation
       && !roomAttached.handled && !(venueAttached && venueAttached.handled)
       && peopleIntent.intent !== "place_ambiguous" && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)) {
       try {
@@ -1713,6 +1751,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       } catch (error) {
         console.warn("BOT DEE people→city safety net failed", error?.message || error);
       }
+    }
     }
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
