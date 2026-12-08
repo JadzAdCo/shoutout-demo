@@ -38,6 +38,18 @@
   let reviewSeq = 0;
   let lastPreviewKind = "";
   const PLACE_KINDS = ["restaurant", "hotel", "event", "travel"];
+  const MAX_SMARTBACKGROUND_RASTER_BYTES = 500 * 1024;
+  const MAX_SMARTBACKGROUND_RASTER_KB = MAX_SMARTBACKGROUND_RASTER_BYTES / 1024;
+
+  function uploadRejectMessage(reason) {
+    if (reason === "too-large") {
+      return t(
+        "sv.studioFileTooLarge",
+        "This file is too large. SMARTbackground raster images (JPEG, PNG, WebP) must be {maxKb} KB or smaller."
+      ).replace(/\{maxKb\}/g, String(MAX_SMARTBACKGROUND_RASTER_KB));
+    }
+    return t("sv.studioSvgDenied", "File rejected: {reason}").replace("{reason}", reason);
+  }
 
   function byId(id) {
     return document.getElementById(id);
@@ -836,6 +848,25 @@
     const form = byId("svStudioCreateForm");
     if (!form || form.dataset.bound === "1") return;
     form.dataset.bound = "1";
+    const fileInput = byId("svStudioSvg");
+    fileInput?.addEventListener("change", () => {
+      const status = byId("svStudioCreateStatus");
+      const file = fileInput.files?.[0];
+      const assetType = byId("svStudioType")?.value || "stencil";
+      if (!file) {
+        if (status) status.textContent = "";
+        return;
+      }
+      if (isSvgFile(file) || assetType === "stencil") {
+        if (status) status.textContent = "";
+        return;
+      }
+      if (file.size > MAX_SMARTBACKGROUND_RASTER_BYTES) {
+        if (status) status.textContent = uploadRejectMessage("too-large");
+      } else if (status) {
+        status.textContent = "";
+      }
+    });
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const status = byId("svStudioCreateStatus");
@@ -849,7 +880,7 @@
       }
       const media = await readUpload(file, assetType);
       if (!media.ok) {
-        if (status) status.textContent = t("sv.studioSvgDenied", "File rejected: {reason}").replace("{reason}", media.reason);
+        if (status) status.textContent = uploadRejectMessage(media.reason);
         return;
       }
       if (!reasonPrompt?.ask) {
@@ -921,7 +952,7 @@
     }
     if (assetType === "stencil") return {ok: false, reason: "stencil-requires-svg"};
     const buf = new Uint8Array(await file.arrayBuffer());
-    if (buf.length > 500 * 1024) return {ok: false, reason: "too-large"};
+    if (buf.length > MAX_SMARTBACKGROUND_RASTER_BYTES) return {ok: false, reason: "too-large"};
     const sniff = sniffRasterBytes(buf);
     if (!sniff.ok) return sniff;
     let binary = "";

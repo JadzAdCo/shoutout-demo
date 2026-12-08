@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.3.101 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.3.102 (stable)
 
+- s3.3.102: SMARTvisual Studio raster upload limit UX (500 KB hint + friendly too-large message)
 - s3.3.101: SMARTvisual Studio Place preview (city/kind card; no venue stub)
 - s3.3.100: BOT DEE parser-first routing (language_help → Gemini; place_info + intro)
 - s3.3.099: bugfix: BOT DEE Place vs People routing (deterministic s3.3.098 + intent parser s3.3.099 off)
