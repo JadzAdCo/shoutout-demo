@@ -101,3 +101,30 @@ test("parser still forces VIP when the line is not a reservation room", async ()
   assert.equal(result.kind, "force");
   assert.equal(result.flags.parserForceVip, true);
 });
+
+test("parser vip on a non-English reservation opens the mini room", async () => {
+  const prompts = [
+    "Ich möchte in Berlin reservieren",
+    "quiero reservar en Miami",
+    "احجز في ميامي"
+  ];
+  for (const userPrompt of prompts) {
+    const plan = {
+      execute: true,
+      parsed: parser.validateParsed({intent: "vip_reservation", language: "en", confidence: 0.9}),
+      resolved: {dispatch: "vip", people: {intent: "none"}, placeQuery: "", source: "parser"}
+    };
+    const result = await router.executeParserPlan(plan, {userPrompt});
+    assert.equal(result.kind, "reservation", userPrompt);
+  }
+});
+
+test("parser vip does not force headless when reserve intent is not a room open", async () => {
+  const plan = {
+    execute: true,
+    parsed: parser.validateParsed({intent: "vip_reservation", language: "en", confidence: 0.9}),
+    resolved: {dispatch: "vip", people: {intent: "none"}, placeQuery: "", source: "parser"}
+  };
+  const result = await router.executeParserPlan(plan, {userPrompt: "tell me about reservations"});
+  assert.equal(result.kind, "fallback");
+});

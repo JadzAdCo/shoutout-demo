@@ -73,8 +73,13 @@ async function executeParserPlan(plan, ctx) {
   const uid = ctx.uid;
   const userPrompt = ctx.userPrompt;
   const reserv = require("./botdee-reservation-room");
-  if (reserv.shouldOpenReservationSession(userPrompt, {previousDraft: ctx.reservationDraft})) {
+  const intentCore = require("./botdee-session-intent");
+  const reserveWorkflow = ctx.sessionWorkflow || intentCore.classifySessionWorkflow(userPrompt);
+  if (reserv.shouldOpenReservationSession(userPrompt, {previousDraft: ctx.reservationDraft, workflow: reserveWorkflow})) {
     return {kind: "reservation"};
+  }
+  if (dispatch === "vip" && (reserveWorkflow.intents || []).includes("reserve")) {
+    return {kind: "fallback"};
   }
 
   if (dispatch === "room" || dispatch === "vip" || dispatch === "shoutout") {
