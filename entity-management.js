@@ -21,6 +21,11 @@
     if (el) el.textContent = msg || "";
   }
 
+  function setPatronAccessStatus(msg) {
+    const el = byId("featuresPatronAccessStatus");
+    if (el) el.textContent = msg || "";
+  }
+
   function masterAdminUrl(locationId = "") {
     const id = String(locationId || "").trim();
     if (window.FLOQRNav?.adminPortalUrl) return window.FLOQRNav.adminPortalUrl(id);
@@ -578,13 +583,13 @@
       next[input.dataset.patronGate] = !!input.checked;
     });
     try {
-      setStatus("Saving patron feature access...");
+      setPatronAccessStatus("Saving patron feature access...");
       await invokeCallable("setPatronFeatureGates", {gates:next});
       gates()?.setCachedPatronGates?.(next);
-      setStatus("Patron feature access saved. Super Admin remains exempt.");
+      setPatronAccessStatus("Patron feature access saved. Super Admin remains exempt.");
       renderGlobalPatronGates();
     } catch (e) {
-      setStatus(e.message || String(e));
+      setPatronAccessStatus(e.message || String(e));
     }
   }
 
@@ -677,7 +682,10 @@
     applyPendingManage();
     renderSearchResults();
     renderManagePanel();
-    renderGlobalPatronGates();
+  }
+
+  function onPanel(panelId) {
+    if (panelId === "featuresPatronAccess") renderGlobalPatronGates();
   }
 
   async function mount(options = {}) {
@@ -686,7 +694,6 @@
     if (options.locations) await refreshCatalog(options.locations);
     else await refreshCatalog();
     try { await gates()?.loadPatronGates?.(db); } catch (e) {}
-    renderGlobalPatronGates();
     renderSearchResults();
     renderManagePanel();
     renderClubAdminUrlFilter();
@@ -731,5 +738,5 @@
     renderSearchResults();
   }
 
-  window.FLOQREntityManagement = {mount, updateLocations, refreshCatalog, selectEntity, renderClubAdminUrlFilter, onSos2faUnlocked};
+  window.FLOQREntityManagement = {mount, updateLocations, refreshCatalog, selectEntity, renderClubAdminUrlFilter, onSos2faUnlocked, onPanel};
 })();

@@ -657,11 +657,11 @@ Xibo’s *Trigger on page load error* is usually a **trigger code**; put the URL
 
 ## Patron feature access (Entity Management)
 
-**Purpose:** Master Admin → Entity Management → **Patron feature access** — global on/off for Search tiles and profile links per Features & Services catalog product (not venue-scoped).
+**Purpose:** Master Admin → Features Mgmt → **Patron feature access** subtab (`#featuresPatronAccess`) — global on/off for Search tiles and profile links per Features & Services catalog product (not venue-scoped).
 
 | Layer | Wiring |
 |---|---|
-| UI | `master-admin.html` card `#globalPatronGatesForm` + **Save patron access**; checkboxes built from `FLOQRFeatureServices.listPatronGateRows()` (labels + `sortOrder` from `FEATURE_CATALOG`) |
+| UI | `master-admin.html` → Features Mgmt subtab **Patron feature access** (`#featuresPatronAccess`, `#globalPatronGatesForm`, `#featuresPatronAccessStatus`); checkboxes from `FLOQRFeatureServices.listPatronGateRows()` (labels + `sortOrder` from `FEATURE_CATALOG`) |
 | Client | `entity-management.js` `renderGlobalPatronGates` / `saveGlobalPatronGates` → `setPatronFeatureGates`; `feature-gates.js` `patronMayUse` (Super Admin exempt); `floqr-feature-services.js` `patronGateAllows` on **live and test** features via `featureLinkAllowed` / `applySearchUi` / `applyFeatureLinks` |
 | Catalog | `patronGate` on every product row in `functions/feature-services-core.js` + `floqr-feature-services.js` (`floqCast`, `vipReservations`, `passes`, `siteChrome`, `sinema`, …); defaults `patronGateDefaults()` |
 | Backend | `functions/feature-gate-functions.js` `setPatronFeatureGates` (SOS2FA); `normalizePatronGates` uses same defaults as client |
