@@ -38,6 +38,12 @@ function firebaseToolsLibDir() {
     const home = os.homedir();
     candidates.push(path.join(home, ".npm-global", "lib", "node_modules", "firebase-tools", "lib"));
     candidates.push(path.join(home, ".nvm", "versions", "node", process.version, "lib", "node_modules", "firebase-tools", "lib"));
+    try {
+      const npmGlobal = childProcess.execFileSync("npm", ["root", "-g"], {encoding: "utf8"}).trim();
+      if (npmGlobal) candidates.push(path.join(npmGlobal, "firebase-tools", "lib"));
+    } catch (_) {
+      /* npm not on PATH */
+    }
   }
 
   for (const dir of candidates) {
@@ -72,10 +78,13 @@ async function firestoreFromCli(projectId, opts = {}) {
     const libDir = firebaseToolsLibDir();
     const {fauth, scopes, api} = loadFirebaseToolsModules(libDir);
     const account = fauth.getGlobalDefaultAccount();
-    const refreshToken = account && account.tokens && account.tokens.refresh_token;
+    let refreshToken = account && account.tokens && account.tokens.refresh_token;
+    const ciToken = String(process.env.FIREBASE_TOKEN || "").trim();
+    if (!refreshToken && ciToken) refreshToken = ciToken;
     if (!refreshToken) {
       throw new Error(
-        "Firebase CLI has no refresh token. Run: firebase login (or firebase MCP firebase_login on cloud agents)."
+        "Firebase CLI has no refresh token. Run: firebase login, firebase login:ci (set FIREBASE_TOKEN on the agent), " +
+          "or set GOOGLE_APPLICATION_CREDENTIALS to a service account JSON path."
       );
     }
     await fauth.getAccessToken(refreshToken, [scopes.CLOUD_PLATFORM, scopes.FIREBASE_PLATFORM]);
