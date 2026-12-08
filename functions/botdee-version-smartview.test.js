@@ -11,6 +11,12 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const vs = require("./botdee-version-smartview");
 const bot = require("./bot-dee-core");
 
+test("recently updated meta routes to version, not place", () => {
+  assert.equal(vs.isRecentUpdateMetaPrompt("Hello, heard you been recently updated"), true);
+  assert.equal(bot.isVersionPrompt("Hello, heard you been recently updated"), true);
+  assert.equal(vs.isRecentUpdateMetaPrompt("Paris"), false);
+});
+
 test("exact Ver/Vers/Version aliases match; version history does not", () => {
   ["ver", "Vers", "VERSION", " ver ", "Version?", "VERS??"].forEach(raw => {
     assert.equal(vs.isVersionSmartViewAlias(raw), true, raw);

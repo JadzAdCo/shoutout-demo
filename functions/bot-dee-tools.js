@@ -1107,7 +1107,18 @@ function scoreClubForPlace(id, data, classified) {
   if (!isClubPublic(data)) return 0;
   const hay = normalizeNeedle(clubHaystack(id, data));
   if (!hay) return 0;
-  if (!hayHasPlace(hay, classified.placeTokens || [])) return 0;
+  try {
+    const places = require("./smartview-places-core");
+    const catalog = activeCityCatalog();
+    const canonicalId = places.resolveCanonicalFromPlaceTokens(classified.placeTokens || [], catalog);
+    if (canonicalId) {
+      if (!places.clubMatchesPlaceCanonical(data, canonicalId, catalog)) return 0;
+    } else if (!hayHasPlace(hay, classified.placeTokens || [])) {
+      return 0;
+    }
+  } catch (_) {
+    if (!hayHasPlace(hay, classified.placeTokens || [])) return 0;
+  }
   const leftover = classified.leftoverTokens || [];
   if (leftover.length && leftover.some(token => !hay.includes(token))) return 0;
   if (classified.intent === "dining" && !diningOverlap(hay, classified)) return 0;
@@ -1764,7 +1775,7 @@ function userTextsFromHistory(history) {
   return texts.slice(-12);
 }
 
-function classifyPlaceSearchFromConversation(currentPrompt, history) {
+function classifyPlaceSearchFromConversation(currentPrompt, history, opts = {}) {
   if (skipPlaceSearchPrompt(currentPrompt)) return emptyPlaceIntent();
   const current = classifyPlaceSearchIntent(currentPrompt);
   if (placeSearchAlongsideRoom(current)) return current;
@@ -1779,6 +1790,7 @@ function classifyPlaceSearchFromConversation(currentPrompt, history) {
       leftoverTokens: []
     };
   }
+  if (!opts || !opts.allowHistoryPlace) return current;
   const needle = String(currentPrompt || "").trim();
   const texts = userTextsFromHistory(history);
   for (let i = texts.length - 1; i >= 0; i -= 1) {
@@ -1845,8 +1857,15 @@ async function searchPublicClubs(classified, limit = 5) {
   const byId = new Map();
   const snap = await db.collection("clubLocations").limit(PUBLIC_PROFILE_SCAN).get();
   snap.docs.forEach(doc => byId.set(doc.id, {id: doc.id, data: doc.data() || {}}));
-  const labels = cityQueryLabels(classified && classified.placeTokens);
-  for (const label of labels.slice(0, 5)) {
+  const catalog = activeCityCatalog();
+  const places = require("./smartview-places-core");
+  const canonicalId = places.resolveCanonicalFromPlaceTokens(classified && classified.placeTokens, catalog);
+  const labels = canonicalId
+    ? [...places.aliasSetForCanonical(canonicalId, catalog)]
+      .map(alias => alias.split(/\s+/).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" "))
+      .filter(label => label.length > 1)
+    : cityQueryLabels(classified && classified.placeTokens);
+  for (const label of labels.slice(0, 8)) {
     try {
       const extra = await db.collection("clubLocations").where("city", "==", label).limit(40).get();
       extra.docs.forEach(doc => {
@@ -1857,25 +1876,68 @@ async function searchPublicClubs(classified, limit = 5) {
   return rankPublicClubs([...byId.values()], classified, limit);
 }
 
+async function loadPublishedSmartViewPlace(placeTokens) {
+  const places = require("./smartview-places-core");
+  const catalog = await primeCityCatalog();
+  const canonicalId = places.resolveCanonicalFromPlaceTokens(placeTokens, catalog);
+  if (!canonicalId) return null;
+  try {
+    const snap = await db.collection(places.COLLECTION).doc(canonicalId).get();
+    if (!snap.exists) return null;
+    return places.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
+  } catch (_) {
+    return null;
+  }
+}
+
+function applySmartViewPlaceDoc(dest, placeDoc) {
+  if (!dest || !placeDoc) return dest;
+  const pd = dest.floqrPublicData || {};
+  if (placeDoc.displayName) dest.title = placeDoc.displayName;
+  pd.smartViewCanonicalId = placeDoc.canonicalId;
+  if (placeDoc.IsThingstodo === 1 && Array.isArray(placeDoc.thingsToDo)) {
+    pd.thingsToDo = placeDoc.thingsToDo.slice(0, 8);
+  }
+  if (placeDoc.securityDetails) pd.securityDetails = placeDoc.securityDetails;
+  if (placeDoc.smartViewCss) pd.smartViewCss = placeDoc.smartViewCss;
+  const tabs = require("./smartview-places-core").placeTabsFromDoc(placeDoc);
+  if (tabs.things.length || tabs.security.length) {
+    pd.placeTabs = Object.assign({}, pd.placeTabs || {}, {
+      things: tabs.things,
+      security: tabs.security
+    });
+  }
+  dest.floqrPublicData = pd;
+  return dest;
+}
+
 async function attachVenueSearch({query, workflow} = {}) {
   await primeCityCatalog();
   const classified = classifyPlaceSearchIntent(query);
   if (classified.intent === "none") return {handled: false, classified};
+  const places = require("./smartview-places-core");
+  const cityOnly = places.isCityOnlyPlaceExplore(classified, query);
+  const explicitVenue = places.isExplicitVenueOrDiningExplore(classified, query);
+  if (!cityOnly && !explicitVenue) return {handled: false, classified};
+
   let ranked = [];
-  try {
-    ranked = await searchPublicClubs(classified, 5);
-  } catch (error) {
-    console.warn("BOT DEE attachVenueSearch failed", error?.message || error);
-    return {handled: false, classified, error: String(error?.message || error).slice(0, 180)};
+  if (explicitVenue) {
+    try {
+      ranked = await searchPublicClubs(classified, 5);
+    } catch (error) {
+      console.warn("BOT DEE attachVenueSearch failed", error?.message || error);
+      return {handled: false, classified, error: String(error?.message || error).slice(0, 180)};
+    }
   }
   const cards = ranked.map(row => publicClubCard(row.id, row.data, row.score));
   const names = cards.map(card => card.displayName).filter(Boolean);
   const found = cards.length > 0;
   const destCity = titleCasePlace((classified.placeTokens || []).find(Boolean));
+  const placeDoc = await loadPublishedSmartViewPlace(classified.placeTokens);
   const reply = found
     ? (names.length ? `Here are FLOQR venues that match: ${names.join(", ")}.` : "Here are FLOQR venues that match.")
     : (placeSearchAlongsideRoom(classified) && destCity
-      ? `${destCity} · Place SMARTview. I can look at onboarded FLOQR clubs there — say clubs or a venue name.`
+      ? `${destCity} · Place SMARTview.${cityOnly ? "" : " Say clubs or a venue name for onboarded FLOQR listings."}`
       : "FLOQR doesn't list that kind of spot there yet. I only search onboarded venues — not a general restaurant guide.");
   const media = [];
   let overrideVisual = emptyPlaceVisualOverride();
@@ -1884,32 +1946,43 @@ async function attachVenueSearch({query, workflow} = {}) {
   } catch (_) { /* packaged resolver still stamps a SMARTbackground */ }
   const smartViews = [];
   if (placeSearchAlongsideRoom(classified)) {
-    const dest = destinationSmartView(classified, workflow);
+    let dest = destinationSmartView(classified, workflow);
     if (dest) {
+      dest = applySmartViewPlaceDoc(dest, placeDoc);
       const destView = applyPlaceVisualOverride(dest, overrideVisual);
-      stampPlaceTabs(destView, placeTabsFromCards(cards));
+      if (cityOnly) {
+        stampPlaceTabs(destView, placeDoc
+          ? require("./smartview-places-core").placeTabsFromDoc(placeDoc)
+          : {things: [], security: [], commute: []});
+      } else {
+        stampPlaceTabs(destView, placeTabsFromCards(cards));
+      }
       smartViews.push(await attachPublishedBackgroundUrl(destView, workflow));
     }
   }
-  for (const card of cards) {
-    smartViews.push(await attachPublishedBackgroundUrl(
-      applyPlaceVisualOverride(clubSmartView(card), overrideVisual),
-      workflow
-    ));
+  if (!cityOnly) {
+    for (const card of cards) {
+      smartViews.push(await attachPublishedBackgroundUrl(
+        applyPlaceVisualOverride(clubSmartView(card), overrideVisual),
+        workflow
+      ));
+    }
   }
+  const handled = smartViews.length > 0 && (cityOnly || explicitVenue);
   return {
-    handled: true,
+    handled,
     classified,
-    reply,
+    reply: handled ? reply : "",
     replyKey: found ? "botdee.place.found" : "botdee.place.none",
     results: [],
     smartViews,
     media,
-    venueSearch: {
+    venueSearch: handled ? {
       intent: classified.intent,
       replyKey: found ? "botdee.place.found" : "botdee.place.none",
-      count: smartViews.length
-    }
+      count: smartViews.length,
+      cityOnly: cityOnly ? 1 : 0
+    } : undefined
   };
 }
 

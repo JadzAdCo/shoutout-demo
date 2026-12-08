@@ -1,0 +1,165 @@
+"use strict";
+
+const admin = require("firebase-admin");
+const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {FieldValue} = admin.firestore;
+const {__featureServiceHelpers: audit} = require("./feature-services-functions");
+const {assertSos2faSession} = require("./sos2fa-functions");
+const {isServerAdminAuth} = require("./admin-trust");
+
+const REASON_MIN = 8;
+const core = require("./smartview-places-core");
+const city = require("./botdee-city-tokens");
+
+if (!admin.apps.length) admin.initializeApp();
+const db = admin.firestore();
+
+const CALL_OPTS = {region: "us-central1", timeoutSeconds: 45, memory: "256MiB"};
+const COL = core.COLLECTION;
+
+async function loadCatalog() {
+  const snap = await db.collection("botDeeCityTokens").limit(400).get();
+  const docs = snap.docs.map(doc => ({placeId: doc.id, ...(doc.data() || {})}));
+  return city.mergeCatalog(docs);
+}
+
+function asHttps(error) {
+  if (error instanceof HttpsError) return error;
+  return new HttpsError("internal", error?.message || "Request failed.");
+}
+
+exports.listSmartViewPlaces = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(COL).orderBy("displayName").limit(200).get();
+    const rows = snap.docs.map(doc => {
+      const data = doc.data() || {};
+      return {
+        canonicalId: doc.id,
+        displayName: data.displayName || doc.id,
+        published: data.published === 1 ? 1 : 0,
+        aliases: Array.isArray(data.aliases) ? data.aliases.slice(0, 12) : [],
+        revision: Number(data.revision || 0)
+      };
+    });
+    return {ok: true, rows};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.getSmartViewPlace = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const canonicalId = core.text(request.data?.canonicalId, 64);
+    if (!canonicalId) throw new HttpsError("invalid-argument", "canonicalId required.");
+    const snap = await db.collection(COL).doc(canonicalId).get();
+    if (!snap.exists) return {ok: true, row: null};
+    return {ok: true, row: {canonicalId: snap.id, ...(snap.data() || {})}};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.saveSmartViewPlace = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
+    }
+    const sanitized = core.sanitizePlaceDoc(request.data || {}, request.data?.canonicalId);
+    if (!sanitized.ok) throw new HttpsError("invalid-argument", "Invalid place SMARTview fields.");
+    const ref = db.collection(COL).doc(sanitized.row.canonicalId);
+    const beforeSnap = await ref.get();
+    const before = beforeSnap.exists ? beforeSnap.data() : null;
+    const nowMs = Date.now();
+    const after = {
+      ...sanitized.row,
+      revision: Number(before && before.revision || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16),
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    if (before && before.published === 1 && request.data?.published !== 1) {
+      after.published = 1;
+    }
+    await ref.set(after, {merge: true});
+    await audit.writeChainedAudit(audit.auditRecord(request, {
+      eventType: "smartview.place_saved",
+      outcome: "success",
+      targetType: COL,
+      targetId: after.canonicalId,
+      before,
+      after: {canonicalId: after.canonicalId, published: after.published, displayName: after.displayName},
+      reason: after.lastChangeReason
+    }));
+    return {ok: true, row: after};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.publishSmartViewPlace = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
+    }
+    const canonicalId = core.text(request.data?.canonicalId, 64);
+    if (!canonicalId) throw new HttpsError("invalid-argument", "canonicalId required.");
+    const ref = db.collection(COL).doc(canonicalId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("failed-precondition", "Save the place draft first.");
+    const before = snap.data() || {};
+    const nowMs = Date.now();
+    const after = {
+      ...before,
+      published: 1,
+      revision: Number(before.revision || 0) + 1,
+      publishedAtMs: nowMs,
+      publishedAtIso: new Date(nowMs).toISOString(),
+      publishedByUid: request.auth.uid,
+      publishedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16),
+      updatedAt: FieldValue.serverTimestamp()
+    };
+    await ref.set(after, {merge: true});
+    await audit.writeChainedAudit(audit.auditRecord(request, {
+      eventType: "smartview.place_published",
+      outcome: "success",
+      targetType: COL,
+      targetId: canonicalId,
+      before: {published: before.published},
+      after: {published: 1},
+      reason: after.lastChangeReason
+    }));
+    return {ok: true, row: after};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.__smartViewPlacesHelpers = {
+  loadCatalog,
+  loadPublishedPlaceDoc: async canonicalId => {
+    const id = core.text(canonicalId, 64);
+    if (!id) return null;
+    const snap = await db.collection(COL).doc(id).get();
+    if (!snap.exists) return null;
+    const slice = core.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
+    return slice;
+  }
+};

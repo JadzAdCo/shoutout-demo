@@ -20,6 +20,33 @@ function isVersionSmartViewAlias(raw) {
   return q === "ver" || q === "vers" || q === "version";
 }
 
+/** Multilingual “recently updated / heard you updated” → Version SMARTview (no place attach). */
+function isRecentUpdateMetaPrompt(raw) {
+  const q = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[?؟！。]+$/g, "")
+    .trim();
+  if (!q || q.length > 220) return false;
+  if (/\b(?:paris|milan|miami|london|vegas|monaco|washington|dc)\b/.test(q) && !/\b(?:updated|update|version|build)\b/.test(q)) {
+    return false;
+  }
+  const patterns = [
+    /\b(recently updated|been updated|heard you.{0,28}updated|you(?:'ve| have) been updated|any updates)\b/,
+    /\b(récemment mis à jour|été mis à jour|as[- ]tu été mis à jour|tu as été mis à jour)\b/,
+    /\b(kürzlich aktualisiert|wurdest du aktualisiert)\b/,
+    /\b(actualizad[oa] recientemente|has sido actualizad)\b/,
+    /\b(aggiornat[oa] di recente)\b/,
+    /\b(atualizad[oa] recentemente)\b/,
+    /\b(недавно обновлен|ты обновлен)\b/u,
+    /\b(πρόσφατα ενημερώθηκ)\b/u,
+    /\b(niedawno zaktualizowan)\b/,
+    /\b(onlangs bijgewerkt)\b/,
+    /\b(تم تحديثك|حدثت مؤخرا)\b/u
+  ];
+  return patterns.some(re => re.test(q));
+}
+
 function isMasterRole(role) {
   const value = String(role || "").trim();
   return value === "master" || value === "masterAdmin" || value === "superAdmin";
@@ -187,6 +214,7 @@ module.exports = {
   SCHEMA_VERSION,
   KIND,
   isVersionSmartViewAlias,
+  isRecentUpdateMetaPrompt,
   isMasterRole,
   parseChangelogText,
   changelogFromBundle,

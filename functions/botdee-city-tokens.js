@@ -16,7 +16,7 @@ const PACKAGED = Object.freeze([
     canonicalTokens: ["washington", "dc"],
     consumed: ["washington", "dc", "district", "columbia"],
     aliasesByLang: {
-      en: ["washington", "washington dc", "dc", "district of columbia"],
+      en: ["washington", "washington dc", "washington d.c.", "washington, dc", "dc", "district of columbia", "d.c."],
       de: ["washington", "washington dc"],
       fr: ["washington", "washington dc"],
       es: ["washington", "washington dc"],
@@ -167,6 +167,18 @@ const PACKAGED = Object.freeze([
     aliasesByLang: {
       en: ["bali"], de: ["bali"], fr: ["bali"], es: ["bali"], it: ["bali"],
       pt: ["bali"], ru: ["бали"], el: ["μπαλί"], pl: ["bali"], nl: ["bali"], ar: ["بالي"]
+    }
+  },
+  {
+    placeId: "monaco",
+    canonicalTokens: ["monaco", "monte carlo"],
+    consumed: ["monaco", "monte", "carlo"],
+    aliasesByLang: {
+      en: ["monaco", "monte carlo", "monte-carlo", "monaco-ville"],
+      de: ["monaco", "monte carlo"], fr: ["monaco", "monte-carlo", "monte carlo"],
+      es: ["mónaco", "montecarlo"], it: ["monaco", "montecarlo"], pt: ["mônaco", "monte carlo"],
+      ru: ["монако", "монте-карло"], el: ["μονακό", "μοντε καρλο"], pl: ["monako", "monte carlo"],
+      nl: ["monaco", "monte carlo"], ar: ["موناكو", "مونت كارلو"]
     }
   },
   {

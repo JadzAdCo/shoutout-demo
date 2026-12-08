@@ -109,6 +109,7 @@
     ["featureServices", "internal", 0, "Feature switches"],
     ["botDeeSettings", "internal", 0, "BOT DEE conversation settings (idle pause); signed-in read, Functions-write"],
     ["botDeeCityTokens", "internal", 0, "BOT DEE city/place tokens (aliases in 11 langs); Master Admin read, Functions-write; no Gemini auto-learn; no IP"],
+    ["smartViewPlaces", "public", 0, "Published Place SMARTview slices (thingsToDo, securityDetails, aliases); Master Admin read full doc; patron reads via executeBotSession only; Functions-write; no IP"],
     ["botDeeThreads", "ownMaster", 1, "BOT DEE chat thread per signed-in uid (last 12 turns + idle clock + consent + hasUsedBotDee 0|1 + personalization + userbotdeelastUsedtime + chatTitles + headlessShoutOutDraft + headlessVipDraft + reservationRoomDraft + sessionWorkflow + joinedRoomId + joinedRoomConversationId); spoken replies privilege-stripped (no Master Admin / Super Admin / SOS2FA / claims / beta-tester / Club Admin status); redaction does not log leaked text; Functions-write"],
     ["botDeeRooms", "ownMaster", 1, "BOT DEE Mingl session (hostUid, memberUids, status scheduled|open|ended|expired|cancelled, scheduledStart, liveOpened, smartNotification 0|1, expiresAt, sharedIntent); Functions-write; member-read; Search list is callable-only; no IP; no email/phone"],
     ["botDeeRooms/turns", "ownMaster", 1, "Shared Room SMARTview turns for joined BOT DEE sessions; Functions-write; no IP"],
