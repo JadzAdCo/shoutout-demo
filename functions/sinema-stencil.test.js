@@ -201,7 +201,7 @@ test("API: writes go through an owner check, client ids are not trusted", () => 
   assert.doesNotMatch(fn, /\.doc\([^)]*\)\.set\(built\./);
 });
 test("help: Si-nema help is in every FloqR language and visible to every audience tier", () => {
-  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements", "help-sinema-ad-screens", "help-sinema-render"];
+  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements", "help-sinema-ad-screens"];
   const repo = read("../botdee-help-repository.js");
   const i18n = read("../floqr-i18n-help.js");
   for (const id of ids) {

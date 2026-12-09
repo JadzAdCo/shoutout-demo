@@ -986,17 +986,6 @@
       audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
     },
     {
-      id: "help-sinema-render",
-      title: "Rendering a Si-nema shot",
-      body: "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide clip. Gemini Omni works from the start and end frames and is used for close-ups. Each try is counted on the shot with its estimated cost, and there is a daily spending limit. Screens stay on a plain pattern until the brand's approved creative is added. Shots with a cast member cannot be rendered until that person's age check is done.",
-      searchPhrases: ["render shot", "guide clip", "guide frame", "luma", "gemini omni", "video model", "render cost", "daily render limit", "retake"],
-      links: [
-        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
-      ],
-      source: "help-repository-seed",
-      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
-    },
-    {
       id: "help-floqr-oidc-floqmedia",
       title: "FloqR account for Spatial Studio",
       body: "Spatial Studio on FloqMedia uses your existing FloqR account. There is no FloqMedia signup. Guest drafts stay in the FloqMedia browser until you confirm attaching them to this FloqR account. FloqR issues a one-time authorization code (PKCE). Access tokens are not stored in the spatial project file.",
