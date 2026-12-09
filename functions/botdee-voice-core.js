@@ -1,0 +1,211 @@
+/* BOT DEE Voice (Gemini Live) — pure helpers: Live config, wire setup, voice session ids, throttle math.
+   Beta feature key `botDeeVoice` (Features & Services). Voice is a second INPUT for BOT DEE, not a second brain:
+   Gemini Live hears and speaks; every real answer goes through the `ask_botdee` tool → executeBotSession.
+   Design notes: docs/FEATURE-WIRING.md → "BOT DEE Voice (beta)". */
+"use strict";
+
+const crypto = require("crypto");
+
+const LIVE_MODEL = process.env.FLOQR_GEMINI_LIVE_MODEL || "gemini-3.8-live";
+/** @google/genai ^2.31 sends ephemeral tokens to BidiGenerateContentConstrained on v1alpha. */
+const LIVE_API_VERSION = process.env.FLOQR_GEMINI_LIVE_API_VERSION || "v1alpha";
+const FEATURE_KEY = "botDeeVoice";
+const SESSIONS = "botDeeVoiceSessions";
+const THROTTLE = "botDeeVoiceThrottle";
+const VOICE_SESSION_ID_RE = /^vs_[0-9a-f]{32}$/;
+const MODES = Object.freeze(["private", "room"]);
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // matches Live resumption handle validity (2 h)
+const TOKEN_TTL_MS = 30 * 60 * 1000;
+const TOKEN_NEW_SESSION_MS = 60 * 1000;
+const THROTTLE_WINDOW_MS = 10 * 60 * 1000;
+const THROTTLE_MAX = 30; // tokens per uid per 10 min (reconnects every ~10 min need a fresh one-use token)
+const MAX_SEED_TURNS = 12; // = bot-dee-core MAX_HISTORY
+const MAX_SEED_CHARS = 600;
+const SUPPORTED_LANGS = Object.freeze(["en", "de", "fr", "es", "it", "pt", "ru", "el", "pl", "nl", "ar"]);
+const LANG_NAMES = Object.freeze({
+  en: "English", de: "German", fr: "French", es: "Spanish", it: "Italian", pt: "Portuguese",
+  ru: "Russian", el: "Greek", pl: "Polish", nl: "Dutch", ar: "Arabic"
+});
+
+const ASK_BOTDEE = Object.freeze({
+  name: "ask_botdee",
+  behavior: "NON_BLOCKING",
+  description: "Send what the user asked to BOT DEE, the FLOQR assistant, and get the answer to speak. "
+    + "Use for every real request: venues, nights, events, ShoutOuts, VIP tables, reservations, rooms, people, "
+    + "help, account and anything you are unsure about. Never answer those yourself.",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      utterance: {
+        type: "STRING",
+        description: "The user's request in their own words, cleaned of fillers, in the language they spoke."
+      }
+    },
+    required: ["utterance"]
+  }
+});
+
+function normalizeMode(raw) {
+  return String(raw || "").trim() === "room" ? "room" : "private";
+}
+
+function normalizeLang(raw) {
+  const code = String(raw || "").trim().slice(0, 2).toLowerCase();
+  return SUPPORTED_LANGS.includes(code) ? code : "en";
+}
+
+function mintVoiceSessionId() {
+  return `vs_${crypto.randomBytes(16).toString("hex")}`;
+}
+
+function clipVoiceSessionId(raw) {
+  const id = String(raw || "").trim();
+  return VOICE_SESSION_ID_RE.test(id) ? id : "";
+}
+
+/**
+ * Voice persona. Live is the ears and mouth; BOT DEE (executeBotSession) is the brain.
+ * Room mode = shared Room SMARTview / Room SMARTreservation session: only respond when addressed by name,
+ * so music, friends talking, or a venue PA never becomes a BOT DEE turn.
+ */
+function voiceSystemInstruction({lang, mode} = {}) {
+  const code = normalizeLang(lang);
+  const lines = [
+    "You are the voice of BOT DEE, the FLOQR nightlife assistant. Speak naturally, warmly and briefly.",
+    `Reply in ${LANG_NAMES[code]} unless the user clearly speaks another language.`,
+    "For every real request, call ask_botdee with what the user asked, then speak its result.",
+    "While ask_botdee runs you may say one short filler such as \"One sec\". Never invent venues, prices, tables, times, people or bookings.",
+    "Speak the ask_botdee result faithfully and briefly. Do not read out links, codes or ids. If it mentions a card on screen, say it is on screen.",
+    "You never book, hold, pay, invite, kick or confirm anything yourself. Buttons on screen do that.",
+    "If the audio is unclear, empty, a single filler word, or cut off, ask the user to repeat. Do not call ask_botdee for unclear audio.",
+    "If the user only says thanks or goodbye, answer briefly without calling ask_botdee."
+  ];
+  if (normalizeMode(mode) === "room") {
+    lines.push(
+      "You are in a shared room with friends and possibly music or a crowd.",
+      "Stay completely silent unless the user addresses you by name (BOT DEE, Bot D, Botdee) in that same utterance.",
+      "Ignore other conversation, lyrics, announcements and background voices. Never call ask_botdee for speech that does not address BOT DEE.",
+      "When addressed, pass only the part after your name to ask_botdee."
+    );
+  }
+  return lines.join("\n");
+}
+
+/** SDK LiveConnectConfig (used to lock the ephemeral token). */
+function buildLiveConfig({lang, mode} = {}) {
+  const room = normalizeMode(mode) === "room";
+  return {
+    responseModalities: ["AUDIO"],
+    systemInstruction: voiceSystemInstruction({lang, mode}),
+    tools: [{functionDeclarations: [ASK_BOTDEE]}],
+    inputAudioTranscription: {},
+    outputAudioTranscription: {},
+    sessionResumption: {},
+    contextWindowCompression: {slidingWindow: {}},
+    realtimeInputConfig: {
+      automaticActivityDetection: {
+        disabled: false,
+        // LOW start = fewer false starts from music / crowd. Room is stricter on end-of-speech too.
+        startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
+        endOfSpeechSensitivity: room ? "END_SENSITIVITY_LOW" : "END_SENSITIVITY_HIGH",
+        prefixPaddingMs: room ? 300 : 200,
+        silenceDurationMs: room ? 800 : 700
+      }
+    }
+  };
+}
+
+/** Raw WebSocket `setup` message for the browser (BidiGenerateContentConstrained). */
+function toWireSetup(model, config, handle) {
+  const cfg = config || {};
+  const setup = {
+    model: `models/${String(model || LIVE_MODEL).replace(/^models\//, "")}`,
+    generationConfig: {responseModalities: cfg.responseModalities || ["AUDIO"]},
+    systemInstruction: {parts: [{text: String(cfg.systemInstruction || "")}]},
+    tools: cfg.tools || [],
+    realtimeInputConfig: cfg.realtimeInputConfig || {},
+    inputAudioTranscription: cfg.inputAudioTranscription || {},
+    outputAudioTranscription: cfg.outputAudioTranscription || {},
+    sessionResumption: handle ? {handle: String(handle)} : {},
+    contextWindowCompression: cfg.contextWindowCompression || {slidingWindow: {}}
+  };
+  return {setup};
+}
+
+/** Last BOT DEE turns → Live `clientContent.turns` so voice picks up where text chat left off. */
+function seedTurns(history) {
+  const rows = Array.isArray(history) ? history : [];
+  return rows
+    .filter(row => row && (row.role === "user" || row.role === "model") && String(row.text || "").trim())
+    .slice(-MAX_SEED_TURNS)
+    .map(row => ({role: row.role, parts: [{text: String(row.text).trim().slice(0, MAX_SEED_CHARS)}]}));
+}
+
+/** Sliding-window rate limit state transition (pure; caller runs it in a transaction). */
+function nextThrottle(prev, nowMs) {
+  const row = prev && typeof prev === "object" ? prev : {};
+  const start = Number(row.windowStartMs) || 0;
+  const fresh = !start || nowMs - start >= THROTTLE_WINDOW_MS;
+  const count = fresh ? 1 : (Number(row.count) || 0) + 1;
+  return {
+    allowed: count <= THROTTLE_MAX,
+    row: {windowStartMs: fresh ? nowMs : start, count, updatedAtMs: nowMs}
+  };
+}
+
+/** Can this stored voice session be resumed by this uid now? */
+function sessionResumable(row, uid, nowMs) {
+  if (!row || typeof row !== "object") return false;
+  if (String(row.uid || "") !== String(uid || "")) return false;
+  if (row.status !== "active") return false;
+  return Number(row.expiresAtMs) > nowMs;
+}
+
+function clampInt(raw, max) {
+  const n = Math.floor(Number(raw) || 0);
+  return Math.max(0, Math.min(max, n));
+}
+
+/** Client-reported end stats (counts only — no transcript, no audio, no IP). */
+function endStats(raw) {
+  const row = raw && typeof raw === "object" ? raw : {};
+  return {
+    seconds: clampInt(row.seconds, 4 * 60 * 60),
+    askCount: clampInt(row.askCount, 1000),
+    interruptions: clampInt(row.interruptions, 1000),
+    reconnects: clampInt(row.reconnects, 100)
+  };
+}
+
+function endReason(raw) {
+  const value = String(raw || "").trim();
+  return ["user", "idle", "error", "pagehide", "denied"].includes(value) ? value : "user";
+}
+
+module.exports = {
+  LIVE_MODEL,
+  LIVE_API_VERSION,
+  FEATURE_KEY,
+  SESSIONS,
+  THROTTLE,
+  VOICE_SESSION_ID_RE,
+  MODES,
+  SESSION_TTL_MS,
+  TOKEN_TTL_MS,
+  TOKEN_NEW_SESSION_MS,
+  THROTTLE_WINDOW_MS,
+  THROTTLE_MAX,
+  ASK_BOTDEE,
+  normalizeMode,
+  normalizeLang,
+  mintVoiceSessionId,
+  clipVoiceSessionId,
+  voiceSystemInstruction,
+  buildLiveConfig,
+  toWireSetup,
+  seedTurns,
+  nextThrottle,
+  sessionResumable,
+  endStats,
+  endReason
+};
