@@ -25,7 +25,7 @@ test("chrome packs match en key count for every supported language", () => {
 
 test("help packs cover the canonical help ids for every localized language", () => {
   const { help } = analyze();
-  assert.equal(help.canonical, 141); // s3.4.004 help ids + Si-nema ad screens
+  assert.equal(help.canonical, 142); // s3.4.004 help ids + Si-nema ad screens and render
   for (const code of HELP_LANGS) {
     assert.ok(help.packsPresent.includes(code), `missing help pack ${code}`);
   }
