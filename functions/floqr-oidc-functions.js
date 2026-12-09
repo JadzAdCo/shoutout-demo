@@ -66,7 +66,10 @@ exports.issueFloqrOidcAuthCode = onCall(CALL_OPTS, async (request) => {
     displayName: displayName(request.auth),
     email: core.text(request.auth?.token?.email, 200),
     nonce: parsed.nonce,
-    guestAttachDraft: core.attachDraftId(request.data || {})
+    guestAttachDraft: core.attachDraftId(request.data || {}),
+    emailVerified: request.auth?.token?.email_verified === true,
+    masterAdmin: request.auth?.token?.masterAdmin === true,
+    superAdmin: request.auth?.token?.superAdmin === true
   });
   await db.collection(CODES).doc(issued.code).set(issued.record);
   const url = new URL(parsed.redirectUri);

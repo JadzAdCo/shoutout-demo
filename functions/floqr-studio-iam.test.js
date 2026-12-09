@@ -129,6 +129,31 @@ test("studio caller: verified subject runs the same feature gate", async () => {
   assert.equal((await access.verifyStudioCaller(studioReq(expired), "sinema", { secret: SECRET, nowMs: NOW, assertFeatureAccess: allow })).status, 401);
 });
 
+test("studio caller: admin claims from the FloqR token reach the gate like callables", () => {
+  const p = pkce();
+  const { code, record } = oidc.issueAuthCode({
+    redirectUri: "https://studio.floqmedia.com/auth/callback",
+    codeChallenge: p.challenge,
+    uid: "uid_admin",
+    email: "admin@example.com",
+    emailVerified: true,
+    masterAdmin: true
+  }, { nowMs: NOW });
+  const out = oidc.exchangeAuthCode({
+    grant_type: "authorization_code", code, redirect_uri: "https://studio.floqmedia.com/auth/callback",
+    client_id: oidc.CLIENT_ID, code_verifier: p.verifier
+  }, record, SECRET, { nowMs: NOW + 1000 });
+  const auth = access.authFromClaims(oidc.decodeJwtPayload(out.token.id_token));
+  assert.equal(auth.token.masterAdmin, true);
+  assert.equal(auth.token.email_verified, true);
+  assert.equal(auth.token.superAdmin, false);
+  const { isServerAdminAuth } = require("./admin-trust");
+  assert.equal(isServerAdminAuth(auth), true);
+  const patron = access.authFromClaims({ sub: "uid_p", email: "p@example.com" });
+  assert.equal(isServerAdminAuth(patron), false);
+  assert.match(read("floqr-oidc-functions.js"), /masterAdmin: request\.auth\?\.token\?\.masterAdmin === true/);
+});
+
 test("exchange function: wired, single-use in a transaction, deploy list", () => {
   const fn = read("floqr-oidc-functions.js");
   assert.match(fn, /exports\.floqmediaOidcExchange = onRequest\(HTTP_OPTS/);

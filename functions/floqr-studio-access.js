@@ -10,7 +10,16 @@ const oidc = require("./floqr-oidc-core");
 function authFromClaims(payload = {}) {
   const uid = oidc.text(payload.sub, 128);
   if (!uid) return null;
-  return { uid, token: { email: oidc.text(payload.email, 200), floqrStudio: true } };
+  return {
+    uid,
+    token: {
+      email: oidc.text(payload.email, 200),
+      email_verified: payload.email_verified === true,
+      masterAdmin: payload.floqr_master_admin === true,
+      superAdmin: payload.floqr_super_admin === true,
+      floqrStudio: true
+    }
+  };
 }
 
 /**
