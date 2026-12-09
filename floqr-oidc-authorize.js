@@ -78,7 +78,8 @@
         code_challenge_method: q.code_challenge_method,
         state: q.state,
         nonce: q.nonce,
-        attachGuestDraft: !!(guest && guest.checked)
+        attachGuestDraft: !!(guest && guest.checked),
+        draft_id: q.draft_id || ""
       });
       const redirect = res?.data?.redirect;
       if (!redirect) throw new Error("missing_redirect");

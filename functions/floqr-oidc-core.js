@@ -1,7 +1,7 @@
 /* FloqR OIDC public client for FloqMedia Spatial Studio.
    Authorization code + PKCE S256. JWT payload includes sub, iss, exp.
-   FloqMedia does not verify the signature in the browser; production cloud
-   save still needs a server that verifies it. Do not put tokens in spatial
+   FloqMedia does not verify the signature in the browser. floqmediaOidcExchange
+   verifies it on FloqR before the token reaches the browser. Do not put tokens in spatial
    project files. Design: docs/FLOQR-OIDC-FLOQMEDIA.md */
 "use strict";
 
@@ -21,6 +21,17 @@ const PRODUCTION_REDIRECTS = Object.freeze([
   "https://www.floqmedia.com/spatial-studio/auth/callback",
   "https://floqmedia.com/spatial-studio/auth/callback"
 ]);
+
+/** Callbacks that may use floqmediaOidcExchange. No localhost: the exchange is production-only. */
+const EXCHANGE_REDIRECTS = Object.freeze([
+  "https://studio.floqmedia.com/auth/callback",
+  "https://www.floqmedia.com/spatial-studio/auth/callback",
+  "https://floqmedia.com/spatial-studio/auth/callback"
+]);
+
+/** Headers a FloqMedia Studio page may send to FloqR HTTP endpoints. */
+const STUDIO_ALLOWED_HEADERS = "Content-Type, Authorization, X-Floqr-Authorization";
+const DRAFT_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
 function text(value, max = 400) {
   return String(value == null ? "" : value).trim().slice(0, max);
@@ -96,7 +107,7 @@ function decodeJwtPayload(token) {
   }
 }
 
-function verifyJwt(token, secret, { nowMs, issuer } = {}) {
+function verifyJwt(token, secret, { nowMs, issuer, audience } = {}) {
   const parts = String(token || "").split(".");
   if (parts.length !== 3) return { ok: false, reason: "malformed" };
   if (!secret) return { ok: false, reason: "oidc_secret_missing" };
@@ -111,7 +122,41 @@ function verifyJwt(token, secret, { nowMs, issuer } = {}) {
   const nowSec = Math.floor((Number(nowMs) || Date.now()) / 1000);
   if (Number(payload.exp) <= nowSec) return { ok: false, reason: "expired" };
   if (issuer && payload.iss !== issuerOf(issuer)) return { ok: false, reason: "iss_mismatch" };
+  if (audience) {
+    const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!aud.includes(audience)) return { ok: false, reason: "aud_mismatch" };
+  }
   return { ok: true, payload };
+}
+
+/** Bearer token from a Studio request. X-Floqr-Authorization is the documented header;
+    Authorization is still read so existing callers keep working. */
+function bearerFromHeaders(getHeader) {
+  const read = (name) => String((typeof getHeader === "function" ? getHeader(name) : "") || "").trim();
+  for (const name of ["x-floqr-authorization", "authorization"]) {
+    const value = read(name);
+    if (value.toLowerCase().startsWith("bearer ")) {
+      const token = value.slice(7).trim();
+      if (token) return token;
+    }
+  }
+  return "";
+}
+
+/** Checks floqmediaOidcExchange runs on the token it is about to return. */
+function verifyExchangedToken(token, secret, { nowMs, issuer, nonce } = {}) {
+  const verified = verifyJwt(token, secret, { nowMs, issuer: issuer || DEFAULT_ISSUER, audience: CLIENT_ID });
+  if (!verified.ok) return verified;
+  const expected = text(nonce, 128);
+  if (expected && verified.payload.nonce !== expected) return { ok: false, reason: "nonce_mismatch" };
+  return verified;
+}
+
+/** A guest draft id is kept only when the patron ticked the attach box. */
+function attachDraftId(input = {}) {
+  if (input.attachGuestDraft !== true) return "";
+  const id = text(input.draft_id, 80);
+  return DRAFT_ID.test(id) ? id : "";
 }
 
 function validateAuthorizeRequest(query, opts = {}) {
@@ -164,6 +209,7 @@ function issueAuthCode(params, { nowMs } = {}) {
       displayName: text(params.displayName, 120),
       email: text(params.email, 200),
       nonce: text(params.nonce, 128),
+      guestAttachDraft: text(params.guestAttachDraft, 80),
       createdAtMs: now,
       expiresAtMs: now + CODE_TTL_MS,
       usedAtMs: 0
@@ -181,6 +227,7 @@ function exchangeAuthCode(body, storeRecord, secret, opts = {}) {
 
   if (grantType !== "authorization_code") return { ok: false, status: 400, error: "unsupported_grant_type" };
   if (clientId !== CLIENT_ID) return { ok: false, status: 400, error: "invalid_client" };
+  if (opts.onlyRedirects && !opts.onlyRedirects.includes(redirectUri)) return { ok: false, status: 400, error: "invalid_grant" };
   if (!PKCE_CHAR.test(verifier)) return { ok: false, status: 400, error: "invalid_grant" };
   if (!storeRecord) return { ok: false, status: 400, error: "invalid_grant" };
   if (storeRecord.usedAtMs) return { ok: false, status: 400, error: "invalid_grant" };
@@ -197,7 +244,8 @@ function exchangeAuthCode(body, storeRecord, secret, opts = {}) {
     nonce: storeRecord.nonce || undefined,
     name: storeRecord.displayName || undefined,
     preferred_username: storeRecord.displayName || storeRecord.email || undefined,
-    email: storeRecord.email || undefined
+    email: storeRecord.email || undefined,
+    guest_attach_draft: storeRecord.guestAttachDraft || undefined
   };
   Object.keys(payload).forEach((key) => {
     if (payload[key] === undefined) delete payload[key];
@@ -217,7 +265,7 @@ function exchangeAuthCode(body, storeRecord, secret, opts = {}) {
 
 function corsOrigin(origin, opts = {}) {
   const allowed = new Set(
-    allowedRedirects(opts).map((uri) => {
+    (opts.redirects || allowedRedirects(opts)).map((uri) => {
       try {
         return new URL(uri).origin;
       } catch (_) {
@@ -241,6 +289,8 @@ module.exports = {
   CODE_TTL_MS,
   ACCESS_TTL_SEC,
   PRODUCTION_REDIRECTS,
+  EXCHANGE_REDIRECTS,
+  STUDIO_ALLOWED_HEADERS,
   text,
   issuerOf,
   allowedRedirects,
@@ -249,6 +299,9 @@ module.exports = {
   signJwt,
   decodeJwtPayload,
   verifyJwt,
+  bearerFromHeaders,
+  verifyExchangedToken,
+  attachDraftId,
   validateAuthorizeRequest,
   issueAuthCode,
   exchangeAuthCode,

@@ -65,7 +65,8 @@ exports.issueFloqrOidcAuthCode = onCall(CALL_OPTS, async (request) => {
     uid,
     displayName: displayName(request.auth),
     email: core.text(request.auth?.token?.email, 200),
-    nonce: parsed.nonce
+    nonce: parsed.nonce,
+    guestAttachDraft: core.attachDraftId(request.data || {})
   });
   await db.collection(CODES).doc(issued.code).set(issued.record);
   const url = new URL(parsed.redirectUri);
@@ -74,15 +75,29 @@ exports.issueFloqrOidcAuthCode = onCall(CALL_OPTS, async (request) => {
   return { code: issued.code, redirect: url.toString(), expiresInSec: Math.floor(core.CODE_TTL_MS / 1000) };
 });
 
-function applyCors(req, res) {
-  const origin = core.corsOrigin(req.get("origin") || "", oidcOpts());
+function applyCors(req, res, opts = oidcOpts()) {
+  const origin = core.corsOrigin(req.get("origin") || "", opts);
   if (origin) {
     res.set("Access-Control-Allow-Origin", origin);
     res.set("Vary", "Origin");
     res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Headers", core.STUDIO_ALLOWED_HEADERS);
   }
   return origin;
+}
+
+/** Single-use: the code is read and marked used in one transaction. */
+async function redeemCode(body, opts) {
+  const code = core.text(body.code, 128);
+  if (!code) return { ok: false, status: 400, error: "invalid_grant" };
+  const ref = db.collection(CODES).doc(code);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const record = snap.exists ? snap.data() : null;
+    const exchanged = core.exchangeAuthCode(body, record, jwtSecret(), opts);
+    if (exchanged.ok) tx.set(ref, { usedAtMs: exchanged.usedAtMs }, { merge: true });
+    return exchanged;
+  });
 }
 
 function parseTokenBody(req) {
@@ -101,15 +116,50 @@ exports.floqrOidcToken = onRequest(HTTP_OPTS, async (req, res) => {
     return;
   }
   const body = parseTokenBody(req);
-  const code = core.text(body.code, 128);
-  const snap = code ? await db.collection(CODES).doc(code).get() : { exists: false };
-  const record = snap.exists ? snap.data() : null;
-  const exchanged = core.exchangeAuthCode(body, record, jwtSecret(), { issuer: core.DEFAULT_ISSUER });
+  const exchanged = await redeemCode(body, { issuer: core.DEFAULT_ISSUER });
   if (!exchanged.ok) {
     res.status(exchanged.status || 400).json({ error: exchanged.error || "invalid_grant" });
     return;
   }
-  await db.collection(CODES).doc(code).set({ usedAtMs: exchanged.usedAtMs }, { merge: true });
+  res.status(200).json(exchanged.token);
+});
+
+/* The Studio callback posts here (docs/floqr-authentication.md in floqmedia.com).
+   Production callbacks only. The token is verified (HS256, iss, aud, sub, exp,
+   nonce) before it is returned. The code, verifier and token are never logged. */
+exports.floqmediaOidcExchange = onRequest(HTTP_OPTS, async (req, res) => {
+  const origin = applyCors(req, res, { redirects: core.EXCHANGE_REDIRECTS });
+  if (req.method === "OPTIONS") {
+    res.status(origin ? 204 : 403).send("");
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "invalid_request" });
+    return;
+  }
+  if (!origin) {
+    res.status(403).json({ error: "origin_denied" });
+    return;
+  }
+  const secret = jwtSecret();
+  if (!secret) {
+    res.status(500).json({ error: "server_error" });
+    return;
+  }
+  const body = parseTokenBody(req);
+  const exchanged = await redeemCode(body, { issuer: core.DEFAULT_ISSUER, onlyRedirects: core.EXCHANGE_REDIRECTS });
+  if (!exchanged.ok) {
+    res.status(exchanged.status || 400).json({ error: exchanged.error || "invalid_grant" });
+    return;
+  }
+  const checked = core.verifyExchangedToken(exchanged.token.id_token, secret, {
+    issuer: core.DEFAULT_ISSUER,
+    nonce: body.nonce
+  });
+  if (!checked.ok) {
+    res.status(400).json({ error: "invalid_grant" });
+    return;
+  }
   res.status(200).json(exchanged.token);
 });
 
