@@ -1265,3 +1265,19 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Tests | `functions/botdee-voice.test.js` (catalog gate, persona and room rules, wire setup, ids, throttle, spoken text, Live URL, PCM decode, wiring). |
 | Deploy | Functions (`startBotDeeVoice`, `endBotDeeVoice`, `executeBotSession`) + Firestore rules + Pages. Then Master Admin enables `botDeeVoice` and grants testers. |
 | Pending | Help entry `help-botdee-voice` (11 langs) and a Diagnostics manual test; latency and cost logging; a hold-to-talk option if room mode proves noisy in venues. |
+
+## Room travel (beta, `roomTravel`) — Duffel / LiteAPI / Viator, mock-only (s3.3.101)
+
+**Purpose:** Flights, hotels and experiences inside the BOT DEE Room (Room Flight / Hotel SMARTreservation). Beta ships **mock-only**: no vendor HTTP, no payment. Partners chosen for self-serve access and partner-as-merchant-of-record: **Duffel** (flights), **LiteAPI / Nuitee** (hotels), **Viator** (tours, experiences). Phase 2 rows (Expedia Rapid, Booking.com Demand API, Priceline Partner Network) are listed in the legal gate only.
+
+| Layer | Wiring |
+|---|---|
+| Gate | Features & Services key `roomTravel` (catalog `functions/feature-services-core.js` + mirror `floqr-feature-services.js`, `buttonIds: []`, no Search tile). Default `IsFeatureEnabled 0 / IsTestFeature 1`. Master Admin → Features Mgmt → Release Control → Enable Feature = 1 (Beta stays 1), then tick **Travel** per beta tester. Server checks `botDee` + `roomTravel`. |
+| Legal gate | `functions/botdee-upgrade-manifest.js` `PROVIDER_GATES`: `duffel_flights`, `liteapi_hotels`, `viator_experiences` (tier beta) and `expedia_rapid`, `booking_demand`, `priceline_ppn` (tier phase2). All `blocked` / `mock_only`. The old generic `hotels_flights` row is removed; `canonicalProviderId("hotels_flights")` → `liteapi_hotels` so an old Firestore gate doc still resolves. |
+| Fill slots | `functions/botdee-provider-slots.js`: secrets `BOTDEE_DUFFEL_ACCESS_TOKEN`, `BOTDEE_LITEAPI_API_KEY`, `BOTDEE_VIATOR_API_KEY` (names only; values via `scripts/seed-accounts-profile.js --only botDeeProviders`). Evidence refs that look like Duffel / LiteAPI keys or a bare UUID are rejected. A filled slot still has `httpAllowed: false`. |
+| Core | `functions/botdee-travel-partners.js`: partner catalog, `mockSearch` (beta partner per kind; car / vacation_rental / package → `phase2_only`), `resolvePhoto` (provider photo, else city SMARTbackground via `bot-dee-tools.cityBackgroundIdFromPlaceTags`), `orderPlan` (one partner order per payer, partner charges, markup 0, FLOQR Room fee as a separate Stripe charge split equally, host last, refunds to the paying card, no hold for flight / hotel / vacation rental), `bundlePlan` (separate orders shown together, `packageSeller: null`, `combinedPrice: false`). |
+| Backend | `functions/botdee-travel-functions.js` → callable `searchRoomTravel` (us-central1; Auth + `botDee` + `roomTravel`; input `{kind, city, startDate, endDate, partySize}`; returns mock offers). Exported from `functions/index.js`. |
+| Data | None stored yet. Itinerary capture (`tripItineraries`) and Room travel orders arrive in later PRs with `data-classification-core.js` rows. |
+| Tests | `functions/botdee-travel-partners.test.js` (gate, legal rows, fill slots, mock search, photo fallback, order plan, bundle, callable gating). |
+| Deploy | Functions (`searchRoomTravel`) + Pages (`floqr-feature-services.js`, `master-feature-services.js`). Then Master Admin enables `roomTravel` and grants testers. |
+| Go-live | Per partner: sandbox account → record evidence in Version and legal gates → fill slot → a separate reviewed PR adds the live adapter. Duffel card mode = airline is merchant of record, no fare markup, platform liable for chargebacks. Viator Basic = redirect only; booking in-Room needs Full + Booking approval. |

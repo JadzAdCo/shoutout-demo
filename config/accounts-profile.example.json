@@ -505,6 +505,36 @@
           "format": "single-line token, 8+ characters, no spaces",
           "target": "Firebase secret BOTDEE_EVENTBRITE_API_KEY",
           "readByCodeToday": false
+        },
+        "duffel": {
+          "value": "",
+          "description": "Duffel access token (test mode first)",
+          "whereToGet": "duffel.com → Developers → Access tokens. Room travel beta (roomTravel) stays mock until legal evidence is recorded.",
+          "secret": true,
+          "required": false,
+          "format": "single-line token, 8+ characters, no spaces",
+          "target": "Firebase secret BOTDEE_DUFFEL_ACCESS_TOKEN",
+          "readByCodeToday": false
+        },
+        "liteapi": {
+          "value": "",
+          "description": "LiteAPI sandbox API key",
+          "whereToGet": "liteapi.travel dashboard → Profile → sandbox key.",
+          "secret": true,
+          "required": false,
+          "format": "single-line token, 8+ characters, no spaces",
+          "target": "Firebase secret BOTDEE_LITEAPI_API_KEY",
+          "readByCodeToday": false
+        },
+        "viator": {
+          "value": "",
+          "description": "Viator Partner API key",
+          "whereToGet": "Viator Partner Program → API key (Basic affiliate first; Full + Booking needs approval).",
+          "secret": true,
+          "required": false,
+          "format": "single-line token, 8+ characters, no spaces",
+          "target": "Firebase secret BOTDEE_VIATOR_API_KEY",
+          "readByCodeToday": false
         }
       },
       "manual": {

@@ -196,6 +196,7 @@
       vipReservations: "VIP",
       siteChrome: "Chrome",
       botDeeVoice: "Voice",
+      roomTravel: "Travel",
       traditionalTheme: "Chrome"
     };
     return map[key] || featureLabel(key);
