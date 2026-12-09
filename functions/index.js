@@ -86,6 +86,7 @@ module.exports = {
   ...require("./spatial-grant-functions"),
   floqmediaPlanTrace: require("./floqmedia-plan-trace-functions").floqmediaPlanTrace,
   ...require("./sinema-functions"),
+  sinemaStudioApi: require("./sinema-stencil-functions").sinemaStudioApi,
   listMyPasses: require("./passes-functions").listMyPasses,
   listClubPasses: require("./passes-functions").listClubPasses,
   issuePass: require("./passes-functions").issuePass,

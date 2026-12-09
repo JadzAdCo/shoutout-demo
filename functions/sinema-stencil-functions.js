@@ -1,0 +1,152 @@
+/* Si-nema stencil library API for FloqMedia Spatial Studio.
+   One HTTP endpoint, called with the FloqR OIDC bearer in X-Floqr-Authorization.
+   Every call verifies the bearer and the "sinema" feature gate (beta testers and
+   Master Admins while the feature is in test). Records are Functions-write only. */
+"use strict";
+
+const admin = require("firebase-admin");
+const { onRequest } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const oidc = require("./floqr-oidc-core");
+const access = require("./floqr-studio-access");
+const core = require("./sinema-stencil-core");
+const { __featureServiceHelpers: featureAccess } = require("./feature-services-functions");
+
+if (!admin.apps.length) admin.initializeApp();
+const db = admin.firestore();
+
+const FLOQR_OIDC_JWT_SECRET = defineSecret("FLOQR_OIDC_JWT_SECRET");
+const HTTP_OPTS = { region: "us-central1", cors: false, invoker: "public", timeoutSeconds: 30, memory: "256MiB", secrets: [FLOQR_OIDC_JWT_SECRET] };
+const C = Object.freeze({
+  grants: "spatialGrantRefs",
+  stencils: "sinemaStencils",
+  cast: "sinemaCastProfiles",
+  shots: "sinemaShots"
+});
+
+function jwtSecret() {
+  try {
+    return String(FLOQR_OIDC_JWT_SECRET.value() || process.env.FLOQR_OIDC_JWT_SECRET || "").trim();
+  } catch (_) {
+    return String(process.env.FLOQR_OIDC_JWT_SECRET || "").trim();
+  }
+}
+
+function applyCors(req, res) {
+  const origin = oidc.corsOrigin(req.get("origin") || "", {
+    allowLocalhost: process.env.FLOQR_OIDC_ALLOW_LOCALHOST === "1"
+  });
+  if (origin) {
+    res.set("Access-Control-Allow-Origin", origin);
+    res.set("Vary", "Origin");
+    res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.set("Access-Control-Allow-Headers", oidc.STUDIO_ALLOWED_HEADERS);
+  }
+  return origin;
+}
+
+async function ownedByTag(collection, uid, tag) {
+  const snap = await db.collection(collection)
+    .where("ownerFloqrSubject", "==", uid).where("tag", "==", tag).limit(1).get();
+  return snap.empty ? null : snap.docs[0].data();
+}
+
+async function listOwned(collection, uid, limit = 100) {
+  const snap = await db.collection(collection).where("ownerFloqrSubject", "==", uid).limit(limit).get();
+  return snap.docs.map((doc) => doc.data());
+}
+
+async function loadOwned(collection, idField, uid, id) {
+  const clean = oidc.text(id, 80);
+  if (!clean) return null;
+  const snap = await db.collection(collection).doc(clean).get();
+  const row = snap.exists ? snap.data() : null;
+  return row && row.ownerFloqrSubject === uid && row[idField] === clean ? row : null;
+}
+
+const ACTIONS = {
+  async "stencil.save"(uid, data) {
+    const grantId = oidc.text(data.grantId, 80);
+    const grantSnap = grantId ? await db.collection(C.grants).doc(grantId).get() : null;
+    const existing = await ownedByTag(C.stencils, uid, oidc.text(data.tag, 40));
+    const built = core.buildPlaceStencil(grantSnap?.exists ? grantSnap.data() : null, {
+      ...data, stencilId: existing?.stencilId || data.stencilId
+    }, { ownerFloqrSubject: uid });
+    if (!built.ok) return [400, { error: built.reason }];
+    await db.collection(C.stencils).doc(built.stencil.stencilId).set(built.stencil);
+    return [200, { stencil: built.stencil }];
+  },
+  async "stencil.list"(uid) {
+    return [200, { stencils: (await listOwned(C.stencils, uid)).filter((s) => s.status === "active") }];
+  },
+  async "stencil.archive"(uid, data) {
+    const row = await loadOwned(C.stencils, "stencilId", uid, data.stencilId);
+    if (!row) return [404, { error: "missing" }];
+    await db.collection(C.stencils).doc(row.stencilId).set({ status: "archived", updatedAtMs: Date.now() }, { merge: true });
+    return [200, { stencilId: row.stencilId, status: "archived" }];
+  },
+  async "cast.save"(uid, data) {
+    const previous = data.castId ? await loadOwned(C.cast, "castId", uid, data.castId) : await ownedByTag(C.cast, uid, oidc.text(data.tag, 60));
+    const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous });
+    if (!built.ok) return [400, { error: built.reason }];
+    await db.collection(C.cast).doc(built.profile.castId).set(built.profile);
+    return [200, { profile: built.profile, usable: core.castUsable(built.profile) }];
+  },
+  async "cast.list"(uid) {
+    const rows = await listOwned(C.cast, uid, 20);
+    return [200, { profiles: rows.map((p) => ({ ...p, usable: core.castUsable(p) })) }];
+  },
+  async "cast.withdrawConsent"(uid, data) {
+    const row = await loadOwned(C.cast, "castId", uid, data.castId);
+    const out = core.withdrawCastConsent(row, { ownerFloqrSubject: uid });
+    if (!out.ok) return [out.reason === "missing" ? 404 : 400, { error: out.reason }];
+    await db.collection(C.cast).doc(out.profile.castId).set(out.profile);
+    return [200, { profile: out.profile }];
+  },
+  async "shot.save"(uid, data) {
+    const [stencils, cast] = await Promise.all([listOwned(C.stencils, uid), listOwned(C.cast, uid, 20)]);
+    const built = core.buildShotRecord(data, {
+      stencilsByTag: new Map(stencils.map((s) => [s.tag, s])),
+      castByTag: new Map(cast.map((p) => [p.tag, p]))
+    });
+    if (!built.ok) return [400, { error: built.reason }];
+    const productionId = oidc.text(data.productionId, 80);
+    const row = { ...built.shot, ownerFloqrSubject: uid, productionId, updatedAtMs: Date.now() };
+    await db.collection(C.shots).doc(row.shotId).set(row);
+    return [200, { shot: row }];
+  }
+};
+
+exports.sinemaStudioApi = onRequest(HTTP_OPTS, async (req, res) => {
+  applyCors(req, res);
+  if (req.method === "OPTIONS") {
+    res.status(204).send("");
+    return;
+  }
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "invalid_request" });
+    return;
+  }
+  const caller = await access.verifyStudioCaller(req, "sinema", {
+    secret: jwtSecret(),
+    assertFeatureAccess: featureAccess.assertFeatureAccess
+  });
+  if (!caller.ok) {
+    res.status(caller.status).json({ error: caller.error });
+    return;
+  }
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const handler = ACTIONS[oidc.text(body.action, 40)];
+  if (!handler) {
+    res.status(400).json({ error: "unknown_action" });
+    return;
+  }
+  try {
+    const [status, payload] = await handler(caller.uid, body.data && typeof body.data === "object" ? body.data : {});
+    res.status(status).json(payload);
+  } catch (err) {
+    console.error("sinemaStudioApi failed", { action: oidc.text(body.action, 40), message: String(err?.message || err).slice(0, 200) });
+    res.status(500).json({ error: "server_error" });
+  }
+});
+
