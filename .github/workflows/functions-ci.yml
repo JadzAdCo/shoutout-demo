@@ -191,6 +191,7 @@ jobs:
             add_fns \
               issueFloqrOidcAuthCode \
               floqrOidcToken \
+              floqmediaOidcExchange \
               recordSpatialGrantRef \
               listMySpatialGrants \
               revokeSpatialGrantRef \
