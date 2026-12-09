@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.005",
+    "text": "s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed"
+  },
+  {
     "id": "s3.4.004",
     "text": "s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)",
     "audiences": [
