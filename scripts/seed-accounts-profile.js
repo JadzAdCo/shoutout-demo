@@ -177,7 +177,10 @@ const CATALOG = [
       f("yelp", "Yelp Places API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_YELP_API_KEY"}, where: "Yelp developer / Places Enterprise. Paid license, not a scrape."}),
       f("ticketmasterDiscovery", "Ticketmaster Discovery API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_TICKETMASTER_DISCOVERY_API_KEY"}, where: "developer.ticketmaster.com → Discovery v2. Not a ticket-sales license."}),
       f("ticketmasterPartner", "Ticketmaster Partner API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_TICKETMASTER_PARTNER_API_KEY"}, where: "Ticketmaster Partner / distribution contract only."}),
-      f("eventbrite", "Eventbrite API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_EVENTBRITE_API_KEY"}, where: "Eventbrite Account Settings → Developer Links → API Keys."})
+      f("eventbrite", "Eventbrite API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_EVENTBRITE_API_KEY"}, where: "Eventbrite Account Settings → Developer Links → API Keys."}),
+      f("duffel", "Duffel access token (test mode first)", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_DUFFEL_ACCESS_TOKEN"}, where: "duffel.com → Developers → Access tokens. Room travel beta (roomTravel) stays mock until legal evidence is recorded."}),
+      f("liteapi", "LiteAPI sandbox API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_LITEAPI_API_KEY"}, where: "liteapi.travel dashboard → Profile → sandbox key."}),
+      f("viator", "Viator Partner API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_VIATOR_API_KEY"}, where: "Viator Partner Program → API key (Basic affiliate first; Full + Booking needs approval)."})
     ],
     manual: [
       {key: "legalEvidenceRecorded", label: "Master Admin recorded legalEvidenceRef on each enabled BOT DEE fill slot (Features Mgmt → BOT DEE)"},

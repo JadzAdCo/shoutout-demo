@@ -39,7 +39,14 @@ const PROVIDER_GATES = Object.freeze([
   {id: "tesla", label: "Tesla", intended: "vehicle specs/images", status: "blocked", mode: "mock_only"},
   {id: "nhtsa_iihs", label: "NHTSA / IIHS", intended: "crash tests / recalls", status: "blocked", mode: "mock_only"},
   {id: "mls_idx", label: "Real estate MLS/IDX/RESO", intended: "listings", status: "blocked", mode: "mock_only"},
-  {id: "hotels_flights", label: "Hotels / flights / travel", intended: "availability and booking", status: "blocked", mode: "mock_only"}
+  // Room travel partners (s3.4.001). Beta rows ship mock-only behind the roomTravel feature key.
+  // Phase 2 rows are listed so Master Admin can record evidence once partner applications are approved.
+  {id: "duffel_flights", label: "Duffel (flights)", intended: "flight search, per-passenger orders, cancellations — airline is merchant of record (card mode)", status: "blocked", mode: "mock_only", tier: "beta"},
+  {id: "liteapi_hotels", label: "LiteAPI / Nuitee (hotels)", intended: "hotel search with photos, prebook/book — Nuitee is merchant of record (payment SDK)", status: "blocked", mode: "mock_only", tier: "beta"},
+  {id: "viator_experiences", label: "Viator (tours & experiences)", intended: "experiences search; basic = affiliate redirect, full + booking needs approval — Viator is merchant of record", status: "blocked", mode: "mock_only", tier: "beta"},
+  {id: "expedia_rapid", label: "Expedia Rapid", intended: "hotels, Vrbo homes, cars (car API beta) — partner application", status: "blocked", mode: "mock_only", tier: "phase2"},
+  {id: "booking_demand", label: "Booking.com Demand API", intended: "stays, cars, attractions — Managed Affiliate Partner, Booking collects", status: "blocked", mode: "mock_only", tier: "phase2"},
+  {id: "priceline_ppn", label: "Priceline Partner Network", intended: "hotels, flights, cars, packages (bundles) — partner agreement", status: "blocked", mode: "mock_only", tier: "phase2"}
 ]);
 
 const PHASES = Object.freeze([

@@ -19,6 +19,7 @@ module.exports = {
   executeBotSession: require("./bot-dee-functions").executeBotSession,
   startBotDeeVoice: require("./botdee-voice-functions").startBotDeeVoice,
   endBotDeeVoice: require("./botdee-voice-functions").endBotDeeVoice,
+  searchRoomTravel: require("./botdee-travel-functions").searchRoomTravel,
   scheduledHelpVerbiageEnhance: require("./help-verbiage-functions").scheduledHelpVerbiageEnhance,
   getHelpVerbiage: require("./help-verbiage-functions").getHelpVerbiage,
   createBotDeeRoom: require("./botdee-session-functions").createBotDeeRoom,

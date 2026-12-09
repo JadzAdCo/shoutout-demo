@@ -2847,6 +2847,7 @@ async function buildMiniPlaceLinkForQuery(query, workflow) {
 }
 
 module.exports = {
+  cityBackgroundIdFromPlaceTags,
   geminiRoutingHints,
   PLACE_GUARD_INSTRUCTION,
   buildMiniPlaceLinkForQuery,
