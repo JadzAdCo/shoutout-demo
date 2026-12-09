@@ -210,6 +210,9 @@ function issueAuthCode(params, { nowMs } = {}) {
       email: text(params.email, 200),
       nonce: text(params.nonce, 128),
       guestAttachDraft: text(params.guestAttachDraft, 80),
+      emailVerified: params.emailVerified === true,
+      masterAdmin: params.masterAdmin === true,
+      superAdmin: params.superAdmin === true,
       createdAtMs: now,
       expiresAtMs: now + CODE_TTL_MS,
       usedAtMs: 0
@@ -245,7 +248,12 @@ function exchangeAuthCode(body, storeRecord, secret, opts = {}) {
     name: storeRecord.displayName || undefined,
     preferred_username: storeRecord.displayName || storeRecord.email || undefined,
     email: storeRecord.email || undefined,
-    guest_attach_draft: storeRecord.guestAttachDraft || undefined
+    guest_attach_draft: storeRecord.guestAttachDraft || undefined,
+    // Copied from the FloqR Firebase ID token at authorize time so the Studio
+    // feature gate treats Master Admins the same way FloqR callables do.
+    email_verified: storeRecord.emailVerified === true ? true : undefined,
+    floqr_master_admin: storeRecord.masterAdmin === true ? true : undefined,
+    floqr_super_admin: storeRecord.superAdmin === true ? true : undefined
   };
   Object.keys(payload).forEach((key) => {
     if (payload[key] === undefined) delete payload[key];
