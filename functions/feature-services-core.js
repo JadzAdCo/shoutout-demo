@@ -17,7 +17,9 @@ const FEATURE_CATALOG = Object.freeze([
   // Site chrome beta — Nightlife/Traditional theme; no Search tile. Preference datapoint: users.isSiteChrome.
   {key: "siteChrome", label: "Site chrome", patronGate: "", route: "./patron-portal.html?tab=appearance", sortOrder: 80, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Si-nema virtual sets from FloqMedia Spatial Studio grants. Search tile gated like floqCast.
-  {key: "sinema", label: "Si-nema", patronGate: "", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "sinema", label: "Si-nema", patronGate: "", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // BOT DEE Voice (Gemini Live) beta — mic on botdee.html only; no Search tile. Needs botDee access too.
+  {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));

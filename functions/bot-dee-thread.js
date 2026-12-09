@@ -906,7 +906,8 @@ async function persistUserTurn(uid, settings, userText, opts) {
         text: userStored,
         atMs: receivedAtMs,
         uid,
-        status: "pending_model"
+        status: "pending_model",
+        ...(options.channel === "voice" ? {channel: "voice"} : {})
       }, ids.currentConversationId));
     }
     if (!firstSeq) firstSeq = userSeq;

@@ -817,6 +817,77 @@ html[data-floqr-chrome="whiteBlack"] .botdee-chat-form textarea {
   align-self: stretch;
 }
 
+/* BOT DEE Voice beta — small mic Enable toggle beside Send (botdee-voice.js). */
+.botdee-chat-form.has-voice {
+  grid-template-columns: 1fr auto auto;
+}
+
+.botdee-voice-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.botdee-voice-btn[hidden] {
+  display: none;
+}
+
+.botdee-voice-btn:hover,
+.botdee-voice-btn:focus-visible {
+  opacity: 1;
+}
+
+.botdee-voice-btn.is-on {
+  opacity: 1;
+  background: var(--hot, #d92d4b);
+  border-color: var(--hot, #d92d4b);
+  color: #fff;
+}
+
+.botdee-voice-btn.is-busy .botdee-voice-icon {
+  animation: botdee-voice-pulse 1s ease-in-out infinite;
+}
+
+.botdee-voice-beta {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 700;
+  background: var(--accent, #7c4dff);
+  color: #fff;
+}
+
+.botdee-voice-btn:not(.is-beta) .botdee-voice-beta {
+  display: none;
+}
+
+@keyframes botdee-voice-pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botdee-voice-btn.is-busy .botdee-voice-icon {
+    animation: none;
+  }
+}
+
 /* Settings bubble + memory popout (composer-below card; not a ? help popout). */
 .botdee-composer-below {
   position: relative;
