@@ -107,3 +107,18 @@ test("SMARTview Studio β tab is wired in Master Admin behind SOS2FA", () => {
   assert.match(js, /askReason/);
   assert.match(js, /collection\("clubLocations"\)/);
 });
+
+test("SMARTbackground workflow asks for a reason once — at publish, not when queuing the draft", () => {
+  const studio = read("smartvisuals-studio.js");
+  const asks = studio.match(/reasonPrompt\.ask\(/g) || [];
+  assert.equal(asks.length, 2, "publish draft + assign place look (separate workflows)");
+  const create = studio.slice(studio.indexOf("function bindCreate()"), studio.indexOf("function sniffRasterBytes("));
+  assert.doesNotMatch(create, /reasonPrompt|FLOQRReasonPrompt/);
+  const publish = studio.slice(studio.indexOf("async function publishSelectedDraft()"), studio.indexOf("async function overlayPublishedDrafts()"));
+  assert.match(publish, /reasonPrompt\.ask\(/);
+  const fns = read("functions/smartvisuals-functions.js");
+  assert.match(fns, /text\(request\.data\?\.reason, 500\) \|\| DRAFT_QUEUED_REASON/);
+  const v2 = read("smartview-studio-v2.js");
+  const savePlace = v2.slice(v2.indexOf("async function savePlace("), v2.indexOf("function renderVenueEditor("));
+  assert.equal((savePlace.match(/askReason\(/g) || []).length, 1, "Place save asks once for all three callables");
+});

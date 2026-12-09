@@ -88,10 +88,13 @@ exports.classifySmartVisual = onCall(CALL_OPTS, async request => {
   return stored;
 });
 
+const DRAFT_QUEUED_REASON = "Draft queued for review (reason recorded at publish)";
+
 exports.publishSmartVisualDraft = onCall(CALL_OPTS, async request => {
   const {email, sessionId} = await audit.assertAdmin(request, "smartvisual.publish");
-  const reason = text(request.data?.reason, 500);
-  if (reason.length < REASON_MIN) deny("invalid-argument", "A reason of at least 8 characters is required.");
+  // One reason per SMARTbackground workflow (owner rule, s3.4.002): queuing a draft does not ask for a reason;
+  // the reason is asked once, when the operator publishes (approveSmartVisualDraft). Drafts never reach patrons.
+  const reason = text(request.data?.reason, 500) || DRAFT_QUEUED_REASON;
   const name = text(request.data?.name, 80);
   const license = text(request.data?.license, 240);
   const assetType = text(request.data?.type, 20) || "stencil";

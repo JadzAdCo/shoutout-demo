@@ -873,7 +873,6 @@
       const file = byId("svStudioSvg")?.files?.[0];
       const name = byId("svStudioName")?.value || "";
       const assetType = byId("svStudioType")?.value || "stencil";
-      const reasonPrompt = root.FLOQRReasonPrompt;
       if (!name.trim()) {
         if (status) status.textContent = t("sv.studioNeedMeta", "Name is required.");
         return;
@@ -883,26 +882,14 @@
         if (status) status.textContent = uploadRejectMessage(media.reason);
         return;
       }
-      if (!reasonPrompt?.ask) {
-        if (status) status.textContent = t("sv.studioNeedReason", "Reason prompt module missing — nothing was saved.");
-        return;
-      }
       if (needSos2fa(status)) return;
-      const reason = await reasonPrompt.ask({
-        summary: t("sv.studioPublishSummary", "SMARTvisuals: submit draft for review"),
-        minLength: 8
-      });
-      if (reason == null) {
-        if (status) status.textContent = t("sv.cancelled", "Cancelled — nothing was saved.");
-        return;
-      }
+      // One reason prompt per SMARTbackground workflow: it is asked only at the final save (Review / Publish).
       try {
         const payload = {
           name,
           description: byId("svStudioDesc")?.value || "",
           type: assetType,
-          tags: String(byId("svStudioTags")?.value || "").split(",").map(s => s.trim()).filter(Boolean),
-          reason
+          tags: String(byId("svStudioTags")?.value || "").split(",").map(s => s.trim()).filter(Boolean)
         };
         if (media.svg) payload.svg = media.svg;
         if (media.imageBase64) {
