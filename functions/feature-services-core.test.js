@@ -458,6 +458,11 @@ test("Active beta testers show the FloqR profile name and explain Off columns", 
   assert.match(app, /async function loadTesterNames\(/);
   assert.match(app, /collection\("users"\)\.doc\(uid\)\.get\(\)/);
   assert.match(app, /names\[doc\.id\] \|\| ""/);
+  // Bugbot #220: the name lookup must finish inside the panel's 20s load budget, then fall back to emails.
+  assert.match(app, /"Tester names", NAME_LOOKUP_TIMEOUT_MS\)\.catch\(\(\) => \(\{\}\)\)/);
+  const nameBudget = Number(app.match(/NAME_LOOKUP_TIMEOUT_MS = (\d+)/)[1]);
+  const loadBudget = Number(app.match(/LOAD_TIMEOUT_MS = (\d+)/)[1]);
+  assert.ok(nameBudget > 0 && nameBudget <= loadBudget / 2, "name lookup must leave room for the testers query");
   assert.match(app, /name \|\| email \|\| doc\.id/);
   assert.match(app, /beta-tester-email/);
   assert.match(app, /OFF_COLUMN_HINT/);

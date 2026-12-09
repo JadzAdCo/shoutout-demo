@@ -19,6 +19,8 @@
   const REASON_MIN = 8;
   const LOAD_TIMEOUT_MS = 20000;
   const AUDIT_JSON_MAX = 1200;
+  /** Tester name lookup budget; well under LOAD_TIMEOUT_MS so a slow read falls back to emails instead of failing the panel. */
+  const NAME_LOOKUP_TIMEOUT_MS = 6000;
 
   let bound = false;
   let seededOnce = false;
@@ -483,7 +485,7 @@
         if (testers.empty) {
           testersEl.innerHTML = "<p class=\"sub small\">No active beta testers.</p>";
         } else {
-          const names = await withTimeout(loadTesterNames(testers.docs.map(doc => doc.id)), "Tester names").catch(() => ({}));
+          const names = await withTimeout(loadTesterNames(testers.docs.map(doc => doc.id)), "Tester names", NAME_LOOKUP_TIMEOUT_MS).catch(() => ({}));
           const body = testers.docs.map(doc => {
             const row = doc.data();
             const uid = esc(doc.id);
