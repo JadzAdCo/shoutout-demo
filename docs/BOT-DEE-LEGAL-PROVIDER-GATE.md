@@ -31,7 +31,7 @@ Every provider ships `status: blocked`, `mode: mock_only`, `evidenceRecorded: fa
 | booking_demand | Booking.com Demand API — phase 2 | stays, cars, attractions; Managed Affiliate Partner; Booking collects |
 | priceline_ppn | Priceline Partner Network — phase 2 | hotels, flights, cars, **packages** (true bundles); partner agreement |
 
-The generic `hotels_flights` row was split into the partner rows above (s3.3.101). An old `botDeeLegalGates/hotels_flights` doc resolves to `liteapi_hotels`.
+The generic `hotels_flights` row was split into the partner rows above (s3.4.001). An old `botDeeLegalGates/hotels_flights` doc resolves to `liteapi_hotels`.
 
 ## How to record evidence
 

@@ -48,7 +48,7 @@ const FILL_SLOTS = Object.freeze([
     billingHint: "Eventbrite Account Settings → Developer Links → API Keys.",
     legalDesk: "API Terms of Use. Marketplace listing needs Submit for Review."
   },
-  // Room travel partners (s3.3.101) — beta, feature key roomTravel. Partner is merchant of record; FLOQR never holds travel money.
+  // Room travel partners (s3.4.001) — beta, feature key roomTravel. Partner is merchant of record; FLOQR never holds travel money.
   {
     id: "duffel_flights",
     label: "Duffel (flights)",

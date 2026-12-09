@@ -12,7 +12,7 @@ const FEEDBACK = Object.freeze(["relevant", "not_relevant", "incorrect_match"]);
 function canonicalProviderId(id) {
   const raw = String(id || "").trim();
   if (raw === "ticketmaster") return "ticketmaster_discovery";
-  // s3.3.101: the generic travel slot was split into named partners; old docs map to the hotel partner.
+  // s3.4.001: the generic travel slot was split into named partners; old docs map to the hotel partner.
   if (raw === "hotels_flights") return "liteapi_hotels";
   return raw;
 }

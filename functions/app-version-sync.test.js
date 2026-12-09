@@ -149,3 +149,11 @@ test("pages load floqr-nav.js before the BOT DEE link builders", () => {
   });
   assert.deepEqual(bad, []);
 });
+
+test("package version follows the s3.M.PPP rule (PATCH 001–100, three digits, then the minor rolls)", () => {
+  const raw = JSON.parse(read("functions/package.json")).version;
+  const m = /^3\.(\d+)\.(\d{3})$/.exec(raw);
+  assert.ok(m, `version ${raw} must look like 3.M.PPP with a three-digit PATCH`);
+  const patch = Number(m[2]);
+  assert.ok(patch >= 1 && patch <= 100, `PATCH ${m[2]} must be 001–100; after .100 bump to 3.${Number(m[1]) + 1}.001`);
+});
