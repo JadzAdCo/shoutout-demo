@@ -1,0 +1,37 @@
+---
+description: BOT DEE Voice (Gemini Live) beta — owner review lock. Do not change these files without Claude's review.
+alwaysApply: true
+---
+
+# BOT DEE Voice — review lock (always)
+
+**Owner instruction (Donald Banyong, 2026-12-09):** Cursor agents must **not change** the BOT DEE Voice beta code
+without a review by Claude (the Claude Code project thread "Design BOT-DEE voice with Gemini Live").
+
+Locked files (read freely; do not edit, rename, move, reformat, or delete):
+
+- `botdee-voice.js`
+- `botdee-voice-worklet.js`
+- `functions/botdee-voice-core.js`
+- `functions/botdee-voice-functions.js`
+- `functions/botdee-voice.test.js`
+- The voice hooks in `bot-dee-chat.js` (`sendMessage(raw, opts)` `voiceTurn` paths, `askFromVoice`, `getGroupRoomId`)
+- The `#botDeeVoiceBtn` markup in `botdee.html` and the `.botdee-voice-*` rules in `bot-dee-chat.css`
+- The `botDeeVoice` catalog rows in `functions/feature-services-core.js` and `floqr-feature-services.js`
+- The `botDeeVoiceSessions` / `botDeeVoiceThrottle` blocks in `firestore.rules` and `functions/data-classification-core.js`
+- `startBotDeeVoice` / `endBotDeeVoice` in `.github/workflows/functions-ci.yml`
+
+If a task needs a change there:
+
+1. **Stop** and do not edit the file.
+2. Tell the owner what you would change and why, and ask them to send it to Claude for review.
+3. Only edit after the owner confirms Claude reviewed the change.
+
+Allowed without review: cache-bust `?v=` bumps on the `<script src="./botdee-voice.js?v=…">` tag during a release,
+and adding translations for existing `botdee.voice.*` keys.
+
+Why: the voice path holds the Gemini Live ephemeral-token gate, the room-mode safety rules (answer only when addressed
+by name; voice never books, holds, pays, invites, kicks or votes), and the barge-in / resumption protocol. Small
+edits can silently break the beta gate or let room audio trigger actions.
+
+Wiring: `docs/FEATURE-WIRING.md` → "BOT DEE Voice (beta, `botDeeVoice`)".

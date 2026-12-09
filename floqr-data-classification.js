@@ -121,6 +121,8 @@
     ["botDeeRoomAudit", "master", 0, "Unchained BOT DEE session join/deny/end/pay/kick audit; Functions-write; Master Admin read; no IP"],
     ["botDeeRoomInviteThrottle", "secret", 0, "BOT DEE session invite rate limits per uid; Functions-only"],
     ["botDeeRoomTurnThrottle", "secret", 0, "BOT DEE session turn rate limits per room; Functions-only"],
+    ["botDeeVoiceSessions", "ownMaster", 0, "BOT DEE Voice beta (Gemini Live) sessions: uid, mode private|room, model, status, token count, TTL 2h, end counts only; no audio, no transcript, no IP; Functions-only"],
+    ["botDeeVoiceThrottle", "secret", 0, "BOT DEE Voice ephemeral-token rate limit per uid (30 / 10 min); Functions-only"],
     ["botDeeThreads/events", "ownMaster", 1, "Append-only BOT DEE chat events for one uid thread; Functions-write"],
     ["botDeeThreads/archive", "ownMaster", 1, "Opt-in BOT DEE durable messages; survives idle pause; Functions-write; no IP"],
     ["botDeeThreads/memories", "ownMaster", 1, "User-controlled BOT DEE memories; Functions-write; opt-in"],

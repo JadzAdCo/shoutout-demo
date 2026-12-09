@@ -195,6 +195,7 @@
       botDee: "BOT DEE",
       vipReservations: "VIP",
       siteChrome: "Chrome",
+      botDeeVoice: "Voice",
       traditionalTheme: "Chrome"
     };
     return map[key] || featureLabel(key);
