@@ -41,8 +41,24 @@ test("a tick during Save all cannot re-enable the button (no double submit)", ()
   const js = read("master-feature-services.js");
   assert.match(js, /if \(!btn \|\| savingFeatures\) return;/);
   assert.match(js, /if \(!btn \|\| savingTesters\) return;/);
-  assert.match(js, /finally \{\s*savingFeatures = false;/);
-  assert.match(js, /finally \{\s*savingTesters = false;/);
+  assert.match(js, /finally \{\s*savingFeatures = false;\s*syncSaveAllState\(\);/);
+  assert.match(js, /finally \{\s*savingTesters = false;\s*syncTesterSaveAllState\(\);/);
+});
+
+test("Save all stays locked for the whole batch (Bugbot #221)", () => {
+  const js = read("master-feature-services.js");
+  const html = read("master-admin.html");
+  // FLOQRSaveBusy restores a Save button after the first callable; Save all manages its own lock instead.
+  assert.match(html, /id="featureServicesSaveAllBtn"[^>]*data-floqr-save="skip"/);
+  assert.match(js, /id="betaTestersSaveAllBtn"[^>]*data-floqr-save="skip"/);
+  const feat = js.slice(js.indexOf("async function saveAllFeatures"), js.indexOf("async function refreshFeatures"));
+  assert.match(feat, /^async function saveAllFeatures\(\) \{\s*if \(savingFeatures\) return;/);
+  assert.ok(feat.indexOf("savingFeatures = true") < feat.indexOf("askReason("), "lock before the reason prompt");
+  assert.ok(feat.indexOf("await refreshFeatures()") < feat.indexOf("savingFeatures = false"), "unlock only after reload");
+  const tester = js.slice(js.indexOf("async function saveAllTesterFeatures"), js.indexOf("async function revokeInvite"));
+  assert.match(tester, /^async function saveAllTesterFeatures\(\) \{\s*if \(savingTesters\) return;/);
+  assert.ok(tester.indexOf("savingTesters = true") < tester.indexOf("askReason("), "lock before the reason prompt");
+  assert.ok(tester.indexOf("await loadBeta(") < tester.indexOf("savingTesters = false"), "unlock only after reload");
 });
 
 test("release-control-save-all.test.js runs in npm test (CI)", () => {

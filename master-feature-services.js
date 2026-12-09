@@ -336,21 +336,31 @@
   }
 
   /** One Save for every changed row: one reason, one callable per feature (each keeps its own audit record). */
+  /** Holds a Save all button disabled for the whole batch (reason prompt, every callable, reload). */
+  function lockSaveAll(id, locked) {
+    const btn = byId(id);
+    if (!btn) return;
+    btn.disabled = locked;
+    btn.setAttribute("aria-disabled", locked ? "true" : "false");
+    btn.setAttribute("aria-busy", locked ? "true" : "false");
+    if (locked) btn.textContent = "Saving…";
+  }
+
   async function saveAllFeatures() {
+    if (savingFeatures) return;
     const changes = pendingFeatureChanges();
     if (!changes.length) {
       setStatus("featureServicesStatus", "Nothing changed — tick or untick a switch first.");
       return;
     }
-    const summary = changes.map(payload => flagChangeSummary(payload.featureKey, payload)).join("; ");
-    const reason = await askReason(summary, "featureServicesStatus");
-    if (!reason) return;
-    const btn = byId("featureServicesSaveAllBtn");
-    if (btn) btn.disabled = true;
     savingFeatures = true;
-    const saved = [];
-    const failed = [];
+    lockSaveAll("featureServicesSaveAllBtn", true);
     try {
+      const summary = changes.map(payload => flagChangeSummary(payload.featureKey, payload)).join("; ");
+      const reason = await askReason(summary, "featureServicesStatus");
+      if (!reason) return;
+      const saved = [];
+      const failed = [];
       for (const payload of changes) {
         setStatus("featureServicesStatus", `Saving ${featureLabel(payload.featureKey)} (${saved.length + failed.length + 1} of ${changes.length})…`);
         try {
@@ -360,15 +370,15 @@
           failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
         }
       }
+      await refreshFeatures();
+      const parts = [];
+      if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
+      if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
+      setStatus("featureServicesStatus", parts.join(" "));
     } finally {
       savingFeatures = false;
+      syncSaveAllState();
     }
-    await refreshFeatures();
-    syncSaveAllState();
-    const parts = [];
-    if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
-    if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
-    setStatus("featureServicesStatus", parts.join(" "));
   }
 
   async function refreshFeatures() {
@@ -549,7 +559,7 @@
               <tbody>${body}</tbody>
             </table>
           </div>
-          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
+          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" data-floqr-save="skip" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
         }
       }
     }
@@ -609,6 +619,7 @@
 
   /** One Save for every changed tester: one reason, one setBetaTesterFeatures call per tester (each audited). */
   async function saveAllTesterFeatures() {
+    if (savingTesters) return;
     const changes = pendingTesterChanges();
     if (!changes.length) {
       setStatus("betaInviteStatus", "Nothing changed — tick or untick a tester's feature first.");
@@ -620,15 +631,14 @@
       setStatus("betaInviteStatus", `${empty.map(row => testerLabel(row.uid)).join(", ")}: a beta tester needs at least one feature. To remove all access, use Revoke.`);
       return;
     }
-    const summary = ready.map(row => `${testerLabel(row.uid)} → ${row.featureKeys.map(featureLabel).join(", ")}`).join("; ");
-    const reason = await askReason(`Beta features: ${summary}`, "betaInviteStatus");
-    if (!reason) return;
-    const btn = byId("betaTestersSaveAllBtn");
-    if (btn) btn.disabled = true;
     savingTesters = true;
-    const saved = [];
-    const failed = empty.map(row => `${testerLabel(row.uid)}: needs at least one feature (use Revoke to remove all)`);
+    lockSaveAll("betaTestersSaveAllBtn", true);
     try {
+      const summary = ready.map(row => `${testerLabel(row.uid)} → ${row.featureKeys.map(featureLabel).join(", ")}`).join("; ");
+      const reason = await askReason(`Beta features: ${summary}`, "betaInviteStatus");
+      if (!reason) return;
+      const saved = [];
+      const failed = empty.map(row => `${testerLabel(row.uid)}: needs at least one feature (use Revoke to remove all)`);
       for (const row of ready) {
         const label = testerLabel(row.uid);
         setStatus("betaInviteStatus", `Saving ${label} (${saved.length + 1} of ${ready.length})…`);
@@ -639,14 +649,17 @@
           failed.push(`${label}: ${errorText(error)}`);
         }
       }
+      const parts = [];
+      if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
+      if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
+      const message = parts.join(" ");
+      setStatus("betaInviteStatus", message);
+      await loadBeta({keepVisible: true}).catch(error => setStatus("betaInviteStatus", errorText(error)));
+      setStatus("betaInviteStatus", message);
     } finally {
       savingTesters = false;
+      syncTesterSaveAllState();
     }
-    const parts = [];
-    if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
-    if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
-    setStatus("betaInviteStatus", parts.join(" "));
-    loadBeta({keepVisible: true}).catch(error => setStatus("betaInviteStatus", errorText(error)));
   }
 
   async function revokeInvite(inviteId) {
