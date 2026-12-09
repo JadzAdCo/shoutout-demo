@@ -200,7 +200,8 @@ jobs:
               floqmediaPlanTrace \
               createSinemaScene \
               saveSinemaScene \
-              loadSinemaScene
+              loadSinemaScene \
+              sinemaStudioApi
             echo "Spatial Studio FloqR-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-features\]'; then

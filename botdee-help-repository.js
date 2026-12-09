@@ -939,7 +939,40 @@
         {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
       ],
       source: "help-repository-seed",
-      audiences: ["patron"]
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-stencils",
+      title: "Si-nema stencils",
+      body: "A Si-nema stencil is a place you measured in Spatial Studio, saved with named cameras such as apt_bedroom.cam_bedside. Publish a Si-nema grant for the project, then choose Save as Si-nema stencil on the FloqR tab. Si-nema keeps only the stencil tag, the camera names, and the pinned revision. Your plan, photos, and 3D stay in Spatial Studio. A room with an estimated size stays labeled estimated until you add measurements. Si-nema is in beta.",
+      searchPhrases: ["si-nema stencil", "sinema stencil", "save as si-nema stencil", "camera preset", "apt_bedroom.cam_bedside", "stencil tag", "spatial studio cameras"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-cast-profile",
+      title: "Your Si-nema cast profile",
+      body: "A cast profile is your own likeness for your Si-nema films. Only you can create yours. Reference photos must show fitted clothing. Nude or underwear photos are refused. Add your height and any body measurements you want, accept the likeness consent, and confirm you are 18 or older. Your profile can be filmed only after an ID age check. You can withdraw consent at any time, and the profile stops being used.",
+      searchPhrases: ["cast profile", "si-nema cast", "my likeness", "reference photos", "fitted clothing", "body measurements", "age check", "withdraw consent", "likeness consent"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-ads-placements",
+      title: "Ad breaks and product placement in Si-nema",
+      body: "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a disclosure at the start and after each break.",
+      searchPhrases: ["ad break", "mid-roll", "product placement", "placement slot", "billboard", "paid brand", "fictional brand", "paid placement disclosure"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
     },
     {
       id: "help-floqr-oidc-floqmedia",

@@ -149,6 +149,18 @@
         title: "Виртуальный сет Si-nema",
         body: "Si-nema загружает выданный проект FloqMedia Spatial Studio как виртуальный сет. FloqR хранит только id проекта и закреплённую ревизию — фото, позы, меши и семантическая геометрия остаются в FloqMedia. Первое сохранение сцены FloqR запускает 48 часов от этой серверной метки; следующие сохранения её не сбрасывают. После 48 часов нужна отдельная авторизация. Видеомодель не может точно сохранить эту геометрию."
       },
+      "help-sinema-stencils": {
+        title: "Стенсилы Si-nema",
+        body: "Стенсил Si-nema — это место, которое вы измерили в Spatial Studio и сохранили с именованными камерами, например apt_bedroom.cam_bedside. Опубликуйте разрешение Si-nema для проекта, затем выберите «Сохранить как стенсил Si-nema» на вкладке FloqR. Si-nema хранит только тег стенсила, имена камер и закреплённую ревизию. План, фото и 3D остаются в Spatial Studio. Комната с оценочным размером остаётся помеченной как оценочная, пока вы не добавите замеры. Si-nema в бета-версии."
+      },
+      "help-sinema-cast-profile": {
+        title: "Ваш профиль актёра Si-nema",
+        body: "Профиль актёра — это ваш собственный образ для ваших фильмов Si-nema. Создать его можете только вы. На эталонных фото должна быть облегающая одежда. Фото без одежды или в нижнем белье отклоняются. Укажите рост и любые мерки тела, примите согласие на использование образа и подтвердите, что вам 18 лет или больше. Профиль можно снимать только после проверки возраста по документу. Вы можете отозвать согласие в любой момент, и профиль перестанет использоваться."
+      },
+      "help-sinema-ads-placements": {
+        title: "Рекламные паузы и продакт-плейсмент в Si-nema",
+        body: "Рекламные паузы ставятся только там, где заканчивается сцена. В кадре могут быть места для продакт-плейсмента, например рекламный щит, мимо которого вы проходите. Вы решаете для каждого места, может ли там появиться платный бренд. Отклонённое или непроданное место показывает вымышленный бренд. В эпизодах с платным размещением показывается пометка в начале и после каждой паузы."
+      },
       "help-botdee-privacy-assistant": {
         title: "Помощник конфиденциальности BOT DEE",
         body: "Меняйте видимость в «Моём профиле» — BOT DEE не добавляет второй публичный переключатель. Неверную веб-привязку можно оспорить, не меняя профиль. BOT DEE не обещает удаление на стороннем сайте."
@@ -698,6 +710,18 @@
       "help-sinema-virtual-set": {
         title: "Si-nema virtuele set",
         body: "Si-nema laadt een toegekend FloqMedia Spatial Studio-project als virtuele set. FloqR bewaart alleen project-id en vastgezette revisie — foto’s, poses, meshes en semantische geometrie blijven op FloqMedia. De eerste FloqR-scène-opslag start 48 uur vanaf die servertijdstempel; latere opslagen resetten die niet. Daarna is aparte autorisatie nodig. Een videomodel kan deze geometrie niet exact bewaren."
+      },
+      "help-sinema-stencils": {
+        title: "Si-nema-stencils",
+        body: "Een Si-nema-stencil is een plek die je in Spatial Studio hebt opgemeten, opgeslagen met benoemde camera’s zoals apt_bedroom.cam_bedside. Publiceer een Si-nema-toestemming voor het project en kies daarna ‘Opslaan als Si-nema-stencil’ op het tabblad FloqR. Si-nema bewaart alleen de stenciltag, de cameranamen en de vastgezette revisie. Je plattegrond, foto’s en 3D blijven in Spatial Studio. Een ruimte met een geschatte maat blijft als geschat gemarkeerd tot je afmetingen toevoegt. Si-nema is in bèta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Je Si-nema-castprofiel",
+        body: "Een castprofiel is je eigen beeltenis voor je Si-nema-films. Alleen jij kunt het jouwe maken. Referentiefoto’s moeten nauwsluitende kleding tonen. Naakt- of ondergoedfoto’s worden geweigerd. Vul je lengte en de lichaamsmaten die je wilt in, accepteer de toestemming voor gebruik van je beeltenis en bevestig dat je 18 jaar of ouder bent. Je profiel kan pas worden gefilmd na een leeftijdscontrole met een identiteitsbewijs. Je kunt je toestemming altijd intrekken en dan wordt het profiel niet meer gebruikt."
+      },
+      "help-sinema-ads-placements": {
+        title: "Reclameonderbrekingen en productplaatsing in Si-nema",
+        body: "Reclameonderbrekingen komen alleen waar een scène eindigt. Een shot kan plekken voor productplaatsing hebben, zoals een billboard waar je langs loopt. Je kiest per plek of een betaald merk mag verschijnen. Een plek die je weigert of die niet verkocht is, toont een fictief merk. Afleveringen met betaalde plaatsing tonen een melding aan het begin en na elke onderbreking."
       },
       "help-botdee-privacy-assistant": {
         title: "BOT DEE Privacy Assistant",
@@ -1249,6 +1273,18 @@
         title: "Plateau virtuel Si-nema",
         body: "Si-nema charge un projet Spatial Studio FloqMedia autorisé comme plateau virtuel. FloqR stocke seulement l’id projet et la révision épinglée — photos, poses, maillages et géométrie sémantique restent sur FloqMedia. Le premier enregistrement de scène FloqR démarre une fenêtre de 48 heures à partir de cet horodatage serveur ; les enregistrements suivants ne la réinitialisent pas. Après 48 heures, une autorisation séparée est requise. Un modèle vidéo ne peut pas préserver cette géométrie exactement."
       },
+      "help-sinema-stencils": {
+        title: "Stencils Si-nema",
+        body: "Un stencil Si-nema est un lieu que vous avez mesuré dans Spatial Studio, enregistré avec des caméras nommées comme apt_bedroom.cam_bedside. Publiez une autorisation Si-nema pour le projet, puis choisissez « Enregistrer comme stencil Si-nema » dans l’onglet FloqR. Si-nema ne garde que le tag du stencil, les noms des caméras et la révision épinglée. Votre plan, vos photos et la 3D restent dans Spatial Studio. Une pièce de taille estimée reste marquée estimée jusqu’à ce que vous ajoutiez des mesures. Si-nema est en bêta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Votre profil de casting Si-nema",
+        body: "Un profil de casting est votre propre image pour vos films Si-nema. Vous seul pouvez créer le vôtre. Les photos de référence doivent montrer des vêtements ajustés. Les photos nues ou en sous-vêtements sont refusées. Indiquez votre taille et les mensurations de votre choix, acceptez le consentement d’utilisation de votre image et confirmez que vous avez 18 ans ou plus. Votre profil ne peut être filmé qu’après une vérification d’âge par pièce d’identité. Vous pouvez retirer votre consentement à tout moment, et le profil n’est plus utilisé."
+      },
+      "help-sinema-ads-placements": {
+        title: "Coupures publicitaires et placement de produit dans Si-nema",
+        body: "Les coupures publicitaires ne se placent qu’à la fin d’une scène. Un plan peut contenir des emplacements de placement de produit, comme un panneau devant lequel vous passez. Vous choisissez, emplacement par emplacement, si une marque payante peut apparaître. Un emplacement refusé ou non vendu affiche une marque fictive. Les épisodes avec placement payant affichent une mention au début et après chaque coupure."
+      },
       "help-botdee-privacy-assistant": {
         title: "Assistant confidentialité BOT DEE",
         body: "Changez ce que les autres utilisateurs FLOQR voient dans la visibilité de Mon profil — BOT DEE n’ajoute pas un second interrupteur public. Si la recherche web a lié la mauvaise personne, vous pouvez contester sans changer votre profil. BOT DEE ne promet pas qu’un site tiers supprimera la page d’origine."
@@ -1798,6 +1834,18 @@
       "help-sinema-virtual-set": {
         title: "Si-nema virtuelles Set",
         body: "Si-nema lädt ein gewährtes FloqMedia Spatial Studio-Projekt als virtuelles Set. FloqR speichert nur Projekt-ID und angepinnte Revision — Fotos, Posen, Meshes und semantische Geometrie bleiben bei FloqMedia. Das erste FloqR-Szenenspeichern startet ein 48-Stunden-Fenster ab diesem Serverzeitstempel; spätere Speicherungen setzen ihn nicht zurück. Danach braucht es eine eigene Freigabe. Ein Videomodell kann diese Geometrie nicht exakt bewahren."
+      },
+      "help-sinema-stencils": {
+        title: "Si-nema-Stencils",
+        body: "Ein Si-nema-Stencil ist ein Ort, den Sie in Spatial Studio vermessen haben, gespeichert mit benannten Kameras wie apt_bedroom.cam_bedside. Veröffentlichen Sie eine Si-nema-Freigabe für das Projekt und wählen Sie dann im FloqR-Tab „Als Si-nema-Stencil speichern“. Si-nema speichert nur den Stencil-Tag, die Kameranamen und die fixierte Revision. Ihr Plan, Ihre Fotos und das 3D-Modell bleiben in Spatial Studio. Ein Raum mit geschätzter Größe bleibt als geschätzt markiert, bis Sie Maße hinzufügen. Si-nema ist in der Beta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Ihr Si-nema-Castprofil",
+        body: "Ein Castprofil ist Ihr eigenes Abbild für Ihre Si-nema-Filme. Nur Sie können Ihres anlegen. Referenzfotos müssen eng anliegende Kleidung zeigen. Nackt- oder Unterwäschefotos werden abgelehnt. Geben Sie Ihre Größe und beliebige Körpermaße an, akzeptieren Sie die Einwilligung zur Nutzung Ihres Abbilds und bestätigen Sie, dass Sie mindestens 18 Jahre alt sind. Ihr Profil kann erst nach einer Altersprüfung mit Ausweis gefilmt werden. Sie können die Einwilligung jederzeit widerrufen; danach wird das Profil nicht mehr verwendet."
+      },
+      "help-sinema-ads-placements": {
+        title: "Werbepausen und Produktplatzierung in Si-nema",
+        body: "Werbepausen kommen nur dort, wo eine Szene endet. Eine Einstellung kann Plätze für Produktplatzierung enthalten, etwa eine Werbetafel, an der Sie vorbeigehen. Sie entscheiden für jeden Platz, ob eine bezahlte Marke erscheinen darf. Ein abgelehnter oder nicht verkaufter Platz zeigt eine fiktive Marke. Folgen mit bezahlter Platzierung zeigen einen Hinweis am Anfang und nach jeder Pause."
       },
       "help-botdee-privacy-assistant": {
         title: "BOT DEE Privacy Assistant",
@@ -2349,6 +2397,18 @@
         title: "Set virtual Si-nema",
         body: "Si-nema carga un proyecto concedido de FloqMedia Spatial Studio como set virtual. FloqR guarda solo el id del proyecto y la revisión anclada — fotos, poses, mallas y geometría semántica se quedan en FloqMedia. El primer guardado de escena FloqR inicia 48 horas desde esa marca de tiempo de servidor; los guardados posteriores no la reinician. Después hace falta otra autorización. Un modelo de vídeo no puede preservar esta geometría exactamente."
       },
+      "help-sinema-stencils": {
+        title: "Stencils de Si-nema",
+        body: "Un stencil de Si-nema es un lugar que mediste en Spatial Studio, guardado con cámaras con nombre como apt_bedroom.cam_bedside. Publica una autorización de Si-nema para el proyecto y luego elige «Guardar como stencil de Si-nema» en la pestaña FloqR. Si-nema solo guarda la etiqueta del stencil, los nombres de las cámaras y la revisión fijada. Tu plano, tus fotos y el 3D se quedan en Spatial Studio. Una sala con tamaño estimado sigue marcada como estimada hasta que añadas medidas. Si-nema está en beta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Tu perfil de reparto de Si-nema",
+        body: "Un perfil de reparto es tu propia imagen para tus películas de Si-nema. Solo tú puedes crear el tuyo. Las fotos de referencia deben mostrar ropa ajustada. Se rechazan las fotos desnudas o en ropa interior. Añade tu altura y las medidas corporales que quieras, acepta el consentimiento de uso de tu imagen y confirma que tienes 18 años o más. Tu perfil solo se puede filmar después de una verificación de edad con documento de identidad. Puedes retirar el consentimiento en cualquier momento y el perfil deja de usarse."
+      },
+      "help-sinema-ads-placements": {
+        title: "Pausas publicitarias y colocación de producto en Si-nema",
+        body: "Las pausas publicitarias solo van donde termina una escena. Una toma puede tener espacios de colocación de producto, como una valla por la que pasas. Tú decides, espacio por espacio, si puede aparecer una marca de pago. Un espacio que rechazas o que no se vende muestra una marca ficticia. Los episodios con colocación pagada muestran un aviso al inicio y después de cada pausa."
+      },
       "help-botdee-privacy-assistant": {
         title: "Asistente de privacidad BOT DEE",
         body: "Cambie lo que otros usuarios FLOQR ven en la visibilidad de Mi perfil — BOT DEE no añade un segundo interruptor público. Si la investigación web asoció a la persona equivocada, puede disputarlo sin cambiar su perfil. BOT DEE no promete que un sitio tercero borre la página original."
@@ -2898,6 +2958,18 @@
       "help-sinema-virtual-set": {
         title: "Set virtuale Si-nema",
         body: "Si-nema carica un progetto FloqMedia Spatial Studio concesso come set virtuale. FloqR memorizza solo id progetto e revisione fissata — foto, pose, mesh e geometria semantica restano su FloqMedia. Il primo salvataggio scena FloqR avvia 48 ore da quel timestamp server; i salvataggi successivi non lo azzerano. Dopo serve un’autorizzazione separata. Un modello video non può preservare esattamente questa geometria."
+      },
+      "help-sinema-stencils": {
+        title: "Stencil Si-nema",
+        body: "Uno stencil Si-nema è un luogo che hai misurato in Spatial Studio, salvato con telecamere con nome come apt_bedroom.cam_bedside. Pubblica un’autorizzazione Si-nema per il progetto, poi scegli «Salva come stencil Si-nema» nella scheda FloqR. Si-nema conserva solo il tag dello stencil, i nomi delle telecamere e la revisione fissata. La pianta, le foto e il 3D restano in Spatial Studio. Una stanza con dimensioni stimate resta indicata come stimata finché non aggiungi le misure. Si-nema è in beta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Il tuo profilo cast Si-nema",
+        body: "Un profilo cast è la tua immagine per i tuoi film Si-nema. Solo tu puoi creare il tuo. Le foto di riferimento devono mostrare abiti aderenti. Le foto nude o in biancheria intima vengono rifiutate. Inserisci la tua altezza e le misure che desideri, accetta il consenso all’uso della tua immagine e conferma di avere almeno 18 anni. Il profilo può essere filmato solo dopo una verifica dell’età con documento d’identità. Puoi revocare il consenso in qualsiasi momento e il profilo non viene più usato."
+      },
+      "help-sinema-ads-placements": {
+        title: "Interruzioni pubblicitarie e product placement in Si-nema",
+        body: "Le interruzioni pubblicitarie vanno solo dove finisce una scena. Un’inquadratura può avere spazi per il product placement, come un cartellone davanti a cui passi. Scegli tu, spazio per spazio, se può comparire un marchio a pagamento. Uno spazio rifiutato o non venduto mostra un marchio fittizio. Gli episodi con placement a pagamento mostrano un avviso all’inizio e dopo ogni interruzione."
       },
       "help-botdee-privacy-assistant": {
         title: "Privacy Assistant BOT DEE",
@@ -3449,6 +3521,18 @@
         title: "Cenário virtual Si-nema",
         body: "O Si-nema carrega um projeto concedido do FloqMedia Spatial Studio como cenário virtual. O FloqR guarda só o id do projeto e a revisão afixada — fotos, poses, malhas e geometria semântica ficam no FloqMedia. O primeiro guardar da cena FloqR inicia 48 horas a partir desse carimbo do servidor; guardados seguintes não o reiniciam. Depois é precisa autorização à parte. Um modelo de vídeo não consegue preservar esta geometria exatamente."
       },
+      "help-sinema-stencils": {
+        title: "Stencils do Si-nema",
+        body: "Um stencil do Si-nema é um lugar que você mediu no Spatial Studio, salvo com câmeras nomeadas como apt_bedroom.cam_bedside. Publique uma autorização do Si-nema para o projeto e depois escolha «Salvar como stencil do Si-nema» na aba FloqR. O Si-nema guarda apenas a etiqueta do stencil, os nomes das câmeras e a revisão fixada. Sua planta, suas fotos e o 3D ficam no Spatial Studio. Um ambiente com tamanho estimado continua marcado como estimado até você adicionar medidas. O Si-nema está em beta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Seu perfil de elenco do Si-nema",
+        body: "Um perfil de elenco é a sua própria imagem para os seus filmes do Si-nema. Só você pode criar o seu. As fotos de referência devem mostrar roupas justas. Fotos nuas ou de roupa íntima são recusadas. Informe sua altura e as medidas corporais que quiser, aceite o consentimento de uso da sua imagem e confirme que tem 18 anos ou mais. Seu perfil só pode ser filmado após uma verificação de idade com documento. Você pode retirar o consentimento a qualquer momento, e o perfil deixa de ser usado."
+      },
+      "help-sinema-ads-placements": {
+        title: "Intervalos comerciais e product placement no Si-nema",
+        body: "Os intervalos comerciais ficam apenas onde uma cena termina. Uma tomada pode ter espaços de product placement, como um outdoor pelo qual você passa. Você escolhe, espaço por espaço, se uma marca paga pode aparecer. Um espaço recusado ou não vendido mostra uma marca fictícia. Episódios com placement pago mostram um aviso no início e depois de cada intervalo."
+      },
       "help-botdee-privacy-assistant": {
         title: "Assistente de privacidade BOT DEE",
         body: "Altere em O meu perfil o que outros utilizadores FLOQR veem — o BOT DEE não adiciona um segundo interruptor público. Se a pesquisa web associou a pessoa errada, pode contestar sem alterar o perfil. O BOT DEE não promete que um site terceiro apague a página original."
@@ -3998,6 +4082,18 @@
       "help-sinema-virtual-set": {
         title: "Εικονικό σετ Si-nema",
         body: "Το Si-nema φορτώνει ένα εγκεκριμένο έργο FloqMedia Spatial Studio ως εικονικό σετ. Το FloqR αποθηκεύει μόνο το id έργου και την καρφιτσωμένη αναθεώρηση — φωτογραφίες, πόζες, πλέγματα και σημασιολογική γεωμετρία μένουν στο FloqMedia. Η πρώτη αποθήκευση σκηνής FloqR ξεκινά 48 ώρες από εκείνη τη χρονοσφραγίδα διακομιστή· οι επόμενες δεν την μηδενίζουν. Μετά χρειάζεται ξεχωριστή έγκριση. Ένα μοντέλο βίντεο δεν μπορεί να διατηρήσει ακριβώς αυτή τη γεωμετρία."
+      },
+      "help-sinema-stencils": {
+        title: "Stencils του Si-nema",
+        body: "Ένα stencil του Si-nema είναι ένας χώρος που μετρήσατε στο Spatial Studio, αποθηκευμένος με κάμερες με όνομα, όπως apt_bedroom.cam_bedside. Δημοσιεύστε μια άδεια Si-nema για το έργο και επιλέξτε «Αποθήκευση ως stencil Si-nema» στην καρτέλα FloqR. Το Si-nema κρατά μόνο την ετικέτα του stencil, τα ονόματα των καμερών και την καρφιτσωμένη αναθεώρηση. Η κάτοψη, οι φωτογραφίες και το 3D μένουν στο Spatial Studio. Ένα δωμάτιο με εκτιμώμενο μέγεθος παραμένει σημειωμένο ως εκτίμηση μέχρι να προσθέσετε μετρήσεις. Το Si-nema είναι σε beta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Το προφίλ ηθοποιού σας στο Si-nema",
+        body: "Ένα προφίλ ηθοποιού είναι η δική σας εικόνα για τις ταινίες σας στο Si-nema. Μόνο εσείς μπορείτε να δημιουργήσετε το δικό σας. Οι φωτογραφίες αναφοράς πρέπει να δείχνουν εφαρμοστά ρούχα. Γυμνές φωτογραφίες ή φωτογραφίες με εσώρουχα απορρίπτονται. Προσθέστε το ύψος σας και όποιες σωματικές μετρήσεις θέλετε, αποδεχτείτε τη συναίνεση χρήσης της εικόνας σας και επιβεβαιώστε ότι είστε 18 ετών ή άνω. Το προφίλ σας μπορεί να κινηματογραφηθεί μόνο μετά από έλεγχο ηλικίας με ταυτότητα. Μπορείτε να ανακαλέσετε τη συναίνεση οποιαδήποτε στιγμή και το προφίλ σταματά να χρησιμοποιείται."
+      },
+      "help-sinema-ads-placements": {
+        title: "Διαφημιστικά διαλείμματα και τοποθέτηση προϊόντων στο Si-nema",
+        body: "Τα διαφημιστικά διαλείμματα μπαίνουν μόνο εκεί που τελειώνει μια σκηνή. Ένα πλάνο μπορεί να έχει θέσεις τοποθέτησης προϊόντων, όπως μια διαφημιστική πινακίδα από την οποία περνάτε. Εσείς επιλέγετε, θέση προς θέση, αν μπορεί να εμφανιστεί μια επί πληρωμή μάρκα. Μια θέση που αρνείστε ή που δεν πουλήθηκε δείχνει μια φανταστική μάρκα. Τα επεισόδια με επί πληρωμή τοποθέτηση δείχνουν σήμανση στην αρχή και μετά από κάθε διάλειμμα."
       },
       "help-botdee-privacy-assistant": {
         title: "Βοηθός απορρήτου BOT DEE",
@@ -4549,6 +4645,18 @@
         title: "Wirtualny set Si-nema",
         body: "Si-nema wczytuje przyznany projekt FloqMedia Spatial Studio jako wirtualny set. FloqR zapisuje tylko id projektu i przypiętą rewizję — zdjęcia, pozy, siatki i geometria semantyczna zostają w FloqMedia. Pierwszy zapis sceny FloqR startuje 48 godzin od tego znacznika serwera; kolejne zapisy go nie resetują. Potem potrzebna jest osobna zgoda. Model wideo nie zachowa tej geometrii dokładnie."
       },
+      "help-sinema-stencils": {
+        title: "Stencile Si-nema",
+        body: "Stencil Si-nema to miejsce zmierzone w Spatial Studio, zapisane z nazwanymi kamerami, np. apt_bedroom.cam_bedside. Opublikuj zgodę Si-nema dla projektu, a potem wybierz „Zapisz jako stencil Si-nema” na karcie FloqR. Si-nema przechowuje tylko tag stencila, nazwy kamer i przypiętą rewizję. Plan, zdjęcia i model 3D zostają w Spatial Studio. Pomieszczenie o szacowanym rozmiarze pozostaje oznaczone jako szacowane, dopóki nie dodasz pomiarów. Si-nema jest w wersji beta."
+      },
+      "help-sinema-cast-profile": {
+        title: "Twój profil obsady Si-nema",
+        body: "Profil obsady to Twój własny wizerunek do Twoich filmów Si-nema. Tylko Ty możesz utworzyć swój. Zdjęcia referencyjne muszą pokazywać dopasowane ubranie. Zdjęcia nago lub w bieliźnie są odrzucane. Podaj wzrost i dowolne wymiary ciała, zaakceptuj zgodę na użycie wizerunku i potwierdź, że masz co najmniej 18 lat. Profil może zostać sfilmowany dopiero po weryfikacji wieku na podstawie dokumentu. Zgodę możesz wycofać w każdej chwili, a profil przestaje być używany."
+      },
+      "help-sinema-ads-placements": {
+        title: "Przerwy reklamowe i lokowanie produktu w Si-nema",
+        body: "Przerwy reklamowe pojawiają się tylko tam, gdzie kończy się scena. Ujęcie może mieć miejsca na lokowanie produktu, np. billboard, obok którego przechodzisz. Ty decydujesz dla każdego miejsca, czy może pojawić się płatna marka. Miejsce odrzucone lub niesprzedane pokazuje fikcyjną markę. Odcinki z płatnym lokowaniem pokazują oznaczenie na początku i po każdej przerwie."
+      },
       "help-botdee-privacy-assistant": {
         title: "Asystent prywatności BOT DEE",
         body: "W Mój profil zmień, co widzą inni użytkownicy FLOQR — BOT DEE nie dodaje drugiego przełącznika publicznego. Błędne powiązanie z sieci możesz zgłosić bez zmiany profilu. BOT DEE nie obiecuje usunięcia na stronie trzeciej."
@@ -5098,6 +5206,18 @@
       "help-sinema-virtual-set": {
         title: "مجموعة Si-nema الافتراضية",
         body: "يحمّل Si-nema مشروع FloqMedia Spatial Studio الممنوح كمجموعة افتراضية. يحفظ FloqR معرّف المشروع والمراجعة المثبّتة فقط — تبقى الصور والوضعيات والشبكات والهندسة الدلالية لدى FloqMedia. أول حفظ لمشهد FloqR يبدأ نافذة 48 ساعة من ذلك الختم الزمني للخادم؛ الحفظ اللاحق لا يعيد ضبطها. بعد 48 ساعة يلزم إذن منفصل. لا يستطيع نموذج فيديو الحفاظ على هذه الهندسة بدقة."
+      },
+      "help-sinema-stencils": {
+        title: "قوالب Si-nema",
+        body: "قالب Si-nema هو مكان قمت بقياسه في Spatial Studio، محفوظ مع كاميرات مسمّاة مثل apt_bedroom.cam_bedside. انشر إذن Si-nema للمشروع، ثم اختر «حفظ كقالب Si-nema» في تبويب FloqR. يحتفظ Si-nema فقط بوسم القالب وأسماء الكاميرات والمراجعة المثبّتة. يبقى المخطط والصور والنموذج ثلاثي الأبعاد في Spatial Studio. تبقى الغرفة ذات الحجم المقدَّر موسومة بأنها مقدَّرة حتى تضيف القياسات. Si-nema في المرحلة التجريبية."
+      },
+      "help-sinema-cast-profile": {
+        title: "ملف التمثيل الخاص بك في Si-nema",
+        body: "ملف التمثيل هو صورتك الشخصية لأفلامك في Si-nema. أنت وحدك من يمكنه إنشاء ملفك. يجب أن تُظهر الصور المرجعية ملابس ضيقة. تُرفض الصور العارية أو بالملابس الداخلية. أضف طولك وأي قياسات للجسم تريدها، ووافق على استخدام صورتك، وأكّد أن عمرك 18 عامًا أو أكثر. لا يمكن تصوير ملفك إلا بعد التحقق من العمر بوثيقة هوية. يمكنك سحب موافقتك في أي وقت، فيتوقف استخدام الملف."
+      },
+      "help-sinema-ads-placements": {
+        title: "الفواصل الإعلانية ووضع المنتجات في Si-nema",
+        body: "توضع الفواصل الإعلانية فقط حيث ينتهي مشهد. يمكن أن تحتوي اللقطة على أماكن لوضع المنتجات، مثل لوحة إعلانية تمرّ بجانبها. أنت تختار، مكانًا بمكان، ما إذا كان يمكن ظهور علامة تجارية مدفوعة. المكان الذي ترفضه أو الذي لم يُبع يعرض علامة تجارية خيالية. تعرض الحلقات التي تتضمن وضعًا مدفوعًا تنويهًا في البداية وبعد كل فاصل."
       },
       "help-botdee-privacy-assistant": {
         title: "مساعد خصوصية BOT DEE",
