@@ -198,6 +198,8 @@
       botDeeVoice: "Voice",
       botDeeFace: "Face",
       roomTravel: "Travel",
+      smartViewMinis: "Minis",
+      roomFloorPay: "Room pay",
       traditionalTheme: "Chrome"
     };
     return map[key] || featureLabel(key);

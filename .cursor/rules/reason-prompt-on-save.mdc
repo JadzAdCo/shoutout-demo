@@ -62,3 +62,7 @@ Non-reason `prompt()` uses (typed-word confirms, edit-message dialogs: `patron-a
 - [ ] Reason passed to the callable and visible in the audit trail
 - [ ] `reason.*` i18n keys present in every language; i18n gate exit 0
 - [ ] Checked as modal (~1280 / ~800) and bottom sheet (~390)
+
+## One reason per workflow (owner rule, s3.4.002)
+
+A multi-step workflow asks for the reason **once**, at its **last** save. Intermediate steps (e.g. queuing a SMARTbackground draft for review) do not open the prompt; the reason is asked when the operator publishes. One Save that calls several callables (e.g. SMARTview Studio β Place: save + look + publish) asks once and sends the same reason to each.

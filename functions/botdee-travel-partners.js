@@ -107,12 +107,21 @@ function citySlug(city) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+/** Tag spellings the city resolver knows: "miami beach", "miami-beach", "miami", "new york", "new-york". */
+function cityTags(city) {
+  const slug = citySlug(city);
+  if (!slug) return [];
+  const spaced = slug.replace(/-/g, " ");
+  const first = slug.split("-")[0];
+  return Array.from(new Set([slug, spaced, first].filter(Boolean)));
+}
+
 /** Provider photo if present; otherwise the city SMARTbackground (resolver injected by the callable). */
 function resolvePhoto(photoUrl, city, backgroundFor) {
   const url = clip(photoUrl, 600);
   if (/^https:\/\//i.test(url)) return {source: "provider", url};
   const slug = citySlug(city);
-  const id = typeof backgroundFor === "function" ? clip(backgroundFor([slug]), 80) : "";
+  const id = typeof backgroundFor === "function" ? clip(backgroundFor(cityTags(city)), 80) : "";
   return {source: "city_smartbackground", cityTag: slug, backgroundId: id};
 }
 
@@ -248,6 +257,7 @@ module.exports = {
   partnerById,
   betaPartnerFor,
   citySlug,
+  cityTags,
   resolvePhoto,
   mockSearch,
   orderPlan,

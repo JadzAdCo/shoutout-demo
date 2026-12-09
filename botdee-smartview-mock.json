@@ -1,6 +1,6 @@
 {
   "schemaVersion": "floqr.smartViewMock/export",
-  "updatedAt": "2026-11-18",
+  "updatedAt": "2026-12-09",
   "views": [
     {
       "schemaVersion": "floqr.smartView/1",
@@ -405,6 +405,7 @@
           "displayName": "Amara J.",
           "handle": "@amaraj",
           "verified": true,
+          "genderTone": "unknown",
           "city": "Washington, DC",
           "bio": "Public-within-FLOQR bio",
           "lookingToMeet": "",
