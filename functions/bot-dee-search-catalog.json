@@ -2224,6 +2224,30 @@
       ]
     },
     {
+      "sourceId": "help:help-sinema-ad-screens",
+      "id": "help-sinema-ad-screens",
+      "kind": "help",
+      "label": "Screens in your Si-nema film",
+      "blurb": "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as t",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "screens in your si-nema film",
+        "billboards led trucks coffee trailers windowads shoutout displays and led posters in a si-nema stencil are screen surfaces. when you allow a paid brand on a scr",
+        "led screen",
+        "billboard ad",
+        "led truck",
+        "coffee trailer",
+        "windowads in film",
+        "shoutout display",
+        "led poster",
+        "screen ad",
+        "rotating billboard",
+        "composited ad",
+        "open si-nema",
+        "help-sinema-ad-screens"
+      ]
+    },
+    {
       "sourceId": "help:help-sinema-ads-placements",
       "id": "help-sinema-ads-placements",
       "kind": "help",

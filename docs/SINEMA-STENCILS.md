@@ -32,3 +32,20 @@ Header `X-Floqr-Authorization: Bearer <FloqR OIDC token>`. Body `{ "action": "..
 - Shot records carry `sceneEnd`, `placementSlots[]` (status `open → offered → sold → rendered → approved`, or `rejected`, which falls back to a fictional brand; `patronOptIn`; `campaignId`), and `attempts[]` as the cost meter. `buildAdBreaks` places episode `adBreaks[{breakId, atSec, afterShotId, maxPodSec, channels}]` only after `sceneEnd` shots.
 
 Collections `sinemaStencils`, `sinemaCastProfiles`, and `sinemaShots` are Functions-write and are not in `firestore.rules` (default deny). Deploy with `[firebase-deploy-spatial]`, and only with approval.
+
+## Screen surfaces (ad screens)
+
+Every LED or display surface in a stencil is a screen: `stencil.save` takes `screens[{tag, kind, surfaceId, widthM, heightM, pixelWidth, pixelHeight, nits, face}]`. Tags look like `main_st.scr_billboard`. `surfaceId` is the FloqMedia plan object id; the quad geometry stays on FloqMedia.
+
+| Kind | Mount | Min on screen | Brands per scene | Licence notes |
+| --- | --- | --- | --- | --- |
+| `arena_led_wall` | fixed | 3 s | 1 | No team, league or arena marks |
+| `led_truck` | vehicle | 2 s (hero pull-up 4 s) | 1 | |
+| `coffee_trailer` | vehicle | 4 s | 1 | Vendor brand is a separate business stencil |
+| `shoutout_display` | fixed | 3 s | 1 | ShoutOut / FloqCAST / SponsorWall |
+| `digital_billboard` | fixed | 2 s | 3 | |
+| `window_ad` | fixed | 2 s | 1 | Shop location licence (or fictional shopfront) and advertiser trademark licence |
+| `delivery_car_led` | vehicle | 2 s | 1 | No delivery-platform branding |
+| `led_poster` | fixed | 2 s | 1 | |
+
+A shot slot `{kind: "screen", screenTag, appearance, onScreenSec}` is checked against the surface minimum. It is marked `compositing: "post_composite"`: the guide clip shows a flat tracking pattern, the video model never draws the ad, and the creative is composited onto the tracked screen plane after generation. At render time the Director calls `bindScreenCreative(slot, {creativeId, mediaType, aspect, durationSec, startOffsetSec, fit})`, which only works on a sold, patron-opted-in slot. A creative more than 2% off the screen aspect is letterboxed unless the campaign asks for `cover`. `checkScreenRotation` enforces brands per scene. Re-saving a shot keeps the bound creative. Prices stay in the pricing config.
