@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.003 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.004 (stable)
 
+- s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)
 - s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)
 - s3.4.002: SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; one full card or minis per reply, decided on the server; used cards recall) + Master Admin SMARTview Studio β with per-venue and per-event looks + Room: host decides (no voting), ask-to-be-host transfer, FloorPlan and SharedPayment pop-outs (beta, test payments) + one reason prompt per SMARTbackground
 - s3.4.001: Room travel beta (Duffel, LiteAPI, Viator; mock-only behind roomTravel). Versioning: patch runs 001–100, then the minor rolls (s3.3.100 → s3.4.001)

@@ -261,6 +261,13 @@ jobs:
             add_fns startBotDeeVoice endBotDeeVoice
             echo "BOT DEE Voice (Gemini Live) callables only"
           fi
+          # [firebase-deploy-face] deploys only the BOT DEE Face token callable. Needs secrets
+          # BOTDEE_ANAM_API_KEY and BOTDEE_CARTESIA_API_KEY ("none" until a voice is cloned) first.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
+            SUBSET=1
+            add_fns startBotDeeFace
+            echo "BOT DEE Face (Anam avatar) callable only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1
             add_fns executeBotSession

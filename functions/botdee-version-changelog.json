@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.004",
+    "text": "s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)"
+  },
+  {
     "id": "s3.4.003",
     "text": "s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)",
     "audiences": [

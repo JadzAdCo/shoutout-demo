@@ -1337,3 +1337,69 @@ html[data-floqr-chrome="whiteBlack"] .botdee-intent-fallback {
     height: 48px;
   }
 }
+
+/* BOT DEE Face (beta, botDeeFace) — Anam talking avatar over BOT DEE Voice. The AI badge and caption are
+   always visible while the panel shows (design: AI disclosure). Review lock: .cursor/rules/botdee-voice-review-lock.mdc */
+.botdee-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 8px auto 4px;
+  max-width: 260px;
+}
+.botdee-face[hidden] {
+  display: none;
+}
+.botdee-face-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+}
+.botdee-face-video,
+.botdee-face-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.botdee-face-video[hidden],
+.botdee-face-portrait[hidden] {
+  display: none;
+}
+.botdee-face[data-face-phase="sleeping"] .botdee-face-portrait,
+.botdee-face[data-face-phase="connecting"] .botdee-face-portrait {
+  filter: saturate(0.6);
+  opacity: 0.85;
+}
+.botdee-face[data-face-phase="connecting"] .botdee-face-frame {
+  animation: botdee-voice-pulse 1.2s ease-in-out infinite;
+}
+.botdee-face-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+}
+.botdee-face-caption {
+  margin: 0;
+  text-align: center;
+  opacity: 0.85;
+}
+.botdee-face-likeness:not(:empty)::before {
+  content: " · ";
+}
+@media (prefers-reduced-motion: reduce) {
+  .botdee-face[data-face-phase="connecting"] .botdee-face-frame {
+    animation: none;
+  }
+}
