@@ -445,7 +445,8 @@ exports.proposeBotDeeRoomTransaction = onCall(CALL_OPTS, async request => {
 });
 
 /* Host transfer (no voting), FloorPlan SMARTview and SharedPayment SMARTview — s3.4.002.
-   FloorPlan + SharedPayment start are beta: feature key roomFloorPay (Features & Services). Payments are MOCK. */
+   FloorPlan + SharedPayment start are beta: feature key roomFloorPay (Features & Services).
+   Each member pays their own line with FLOQR Stripe Checkout: createFloqrCheckoutSession orderType "botDeeRoomShare". */
 async function assertRoomFloorPay(request) {
   await audit.assertFeatureAccess(request.auth, "roomFloorPay", request);
 }
@@ -517,14 +518,6 @@ exports.startBotDeeRoomSharedPayment = collabCall(async ({uid, actor, data, requ
     actorRole: actor.role
   });
 });
-
-exports.payBotDeeRoomShare = collabCall(({uid, actor, data}) => store.payShare({
-  uid,
-  roomId: core.text(data.roomId, 80),
-  payToken: core.text(data.payToken, 40),
-  actorEmail: actor.email,
-  actorRole: actor.role
-}));
 
 exports.cancelBotDeeRoomSharedPayment = collabCall(({uid, actor, data}) => store.cancelSharedPayment({
   uid,

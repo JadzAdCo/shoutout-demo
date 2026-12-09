@@ -8,7 +8,8 @@
      Host pays last: the host's button unlocks when everyone else has paid, or at T0+50 min.
      Everything must be paid within 1 hour of the start, or the host pays the remaining balance.
    - Refunds go back to the card that paid (per card, not per person), following the venue policy.
-   Pure functions only. Payments are MOCK in beta (no card is charged) until a payment provider is wired. */
+   Pure functions only. Each member pays their own line through FLOQR Stripe Checkout (orderType botDeeRoomShare);
+   the paid line is written when Stripe confirms (webhook or payment-return confirm). */
 "use strict";
 
 const crypto = require("node:crypto");
@@ -172,8 +173,11 @@ function clipLine(raw) {
     coverCents: Math.max(0, Math.floor(Number(row.coverCents) || 0)),
     status,
     paidAtMs: Math.max(0, Math.floor(Number(row.paidAtMs) || 0)),
+    paidCents: Math.max(0, Math.floor(Number(row.paidCents) || 0)),
     payToken: text(row.payToken, 40),
-    paymentRef: text(row.paymentRef, 80)
+    paymentRef: text(row.paymentRef, 80),
+    paymentRefs: (Array.isArray(row.paymentRefs) ? row.paymentRefs : (row.paymentRef ? [row.paymentRef] : []))
+      .map(ref => text(ref, 80)).filter(Boolean).slice(0, 6)
   };
 }
 
@@ -190,13 +194,19 @@ function clipSharedPayment(raw) {
     hostUid: text(row.hostUid, 80),
     startedAtMs: Math.max(0, Math.floor(Number(row.startedAtMs) || 0)),
     deadlineMs: Math.max(0, Math.floor(Number(row.deadlineMs) || 0)),
-    mock: row.mock !== false,
+    mock: row.mock === true,
+    provider: text(row.provider, 20) || "stripe",
     lines: (Array.isArray(row.lines) ? row.lines : []).slice(0, 8).map(clipLine).filter(l => l.uid)
   };
 }
 
 function lineTotalCents(line) {
   return line.shareCents + line.feeCents + line.coverCents;
+}
+
+/** Still owed on a line: total (incl. any balance moved to the host) minus what Stripe already charged. */
+function lineDueCents(line) {
+  return Math.max(0, lineTotalCents(line) - (line.paidCents || 0));
 }
 
 /** Split integer cents into n parts; leftover cents go to the last part (the host, who pays last). */
@@ -239,8 +249,10 @@ function startSharedPayment({room, actorUid, subtotal, serviceFee = 0, currency 
     coverCents: 0,
     status: "pending",
     paidAtMs: 0,
+    paidCents: 0,
     payToken: payToken(),
-    paymentRef: ""
+    paymentRef: "",
+    paymentRefs: []
   }));
   return {
     ok: true,
@@ -254,7 +266,8 @@ function startSharedPayment({room, actorUid, subtotal, serviceFee = 0, currency 
       hostUid: host,
       startedAtMs: nowMs,
       deadlineMs: nowMs + PAYMENT_WINDOW_MS,
-      mock: true,
+      mock: false,
+      provider: "stripe",
       lines
     })
   };
@@ -282,28 +295,74 @@ function settleDeadline(payment, nowMs = Date.now()) {
     }
   });
   hostLine.coverCents += moved;
-  if (hostLine.status === "paid" && moved > 0) hostLine.status = "pending";
+  if (hostLine.status === "paid" && lineDueCents(hostLine) > 0) hostLine.status = "pending";
   sp.status = hostLine.status === "paid" ? "host_covered" : "collecting";
   return {changed: moved > 0, sharedPayment: sp};
 }
 
-/** A member pays their own line (MOCK in beta: no card is charged). */
-function payShare({room, actorUid, payToken: token, nowMs = Date.now(), paymentRef = ""}) {
+/** Can this member start Stripe Checkout for their own line now? Returns the amount to charge. No writes. */
+function prepareShareCheckout({room, actorUid, payToken: token, nowMs = Date.now()}) {
   if (!isMember(room, actorUid) && !isHost(room, actorUid)) return {ok: false, reason: "not_member"};
   const settled = settleDeadline(room.sharedPayment, nowMs).sharedPayment;
   if (settled.status !== "collecting") return {ok: false, reason: "not_collecting"};
   const line = settled.lines.find(l => l.uid === text(actorUid, 80));
   if (!line) return {ok: false, reason: "no_line"};
-  if (token && text(token, 40) !== line.payToken) return {ok: false, reason: "bad_link"};
+  if (!token || text(token, 40) !== line.payToken) return {ok: false, reason: "bad_link"};
   if (line.status === "paid") return {ok: false, reason: "already_paid"};
   if (line.status === "covered_by_host") return {ok: false, reason: "covered_by_host"};
   if (line.isHost && !hostCanPay(settled, nowMs)) return {ok: false, reason: "host_pays_last"};
-  line.status = "paid";
-  line.paidAtMs = nowMs;
-  line.paymentRef = text(paymentRef, 80) || `mock_${line.payToken.slice(0, 8)}`;
+  const amountCents = lineDueCents(line);
+  if (amountCents < 50) return {ok: false, reason: "amount_required"};
+  return {
+    ok: true,
+    amountCents,
+    currency: settled.currency.toLowerCase(),
+    title: settled.title,
+    isHost: line.isHost,
+    shareCents: line.shareCents,
+    feeCents: line.feeCents,
+    coverCents: line.coverCents
+  };
+}
+
+/**
+ * Record a payment on a member's line. paymentRef = Stripe PaymentIntent id; paidCents = what Stripe actually
+ * charged (amount_total). The line is Paid only when everything due is covered — if the 1-hour deadline moved
+ * guest balances onto the host after their Checkout opened, the rest stays due on the host line.
+ * Idempotent per paymentRef (webhook + payment-return confirm both arrive).
+ */
+function payShare({room, actorUid, payToken: token, nowMs = Date.now(), paymentRef = "", paidCents = null}) {
+  if (!isMember(room, actorUid) && !isHost(room, actorUid)) return {ok: false, reason: "not_member"};
+  const settled = settleDeadline(room.sharedPayment, nowMs).sharedPayment;
+  const line = settled.lines.find(l => l.uid === text(actorUid, 80));
+  if (!line) return {ok: false, reason: "no_line"};
+  const ref = text(paymentRef, 80);
+  if (ref && line.paymentRefs.includes(ref)) {
+    return {ok: true, sharedPayment: settled, paidCents: 0, dueCents: lineDueCents(line), duplicate: true};
+  }
+  if (settled.status !== "collecting") return {ok: false, reason: "not_collecting"};
+  if (token && text(token, 40) !== line.payToken) return {ok: false, reason: "bad_link"};
+  if (line.status === "paid") return {ok: false, reason: "already_paid"};
+  if (line.status === "covered_by_host") return {ok: false, reason: "covered_by_host"};
+  if (line.isHost && !hostCanPay(settled, nowMs) && !ref) return {ok: false, reason: "host_pays_last"};
+  const due = lineDueCents(line);
+  const charged = paidCents == null ? due : Math.max(0, Math.floor(Number(paidCents) || 0));
+  if (!charged) return {ok: false, reason: "amount_required"};
+  line.paidCents += charged;
+  if (ref) {
+    line.paymentRefs = line.paymentRefs.concat([ref]).slice(-6);
+    line.paymentRef = ref;
+  } else if (!line.paymentRef) {
+    line.paymentRef = `manual_${line.payToken.slice(0, 8)}`;
+  }
+  const stillDue = lineDueCents(line);
+  if (stillDue === 0) {
+    line.status = "paid";
+    line.paidAtMs = nowMs;
+  }
   const allDone = settled.lines.every(l => l.status === "paid" || l.status === "covered_by_host");
   if (allDone) settled.status = settled.lines.some(l => l.status === "covered_by_host") ? "host_covered" : "complete";
-  return {ok: true, sharedPayment: settled, paidCents: lineTotalCents(line)};
+  return {ok: true, sharedPayment: settled, paidCents: charged, dueCents: stillDue, partial: stillDue > 0};
 }
 
 function cancelSharedPayment({room, actorUid}) {
@@ -326,9 +385,10 @@ function receiptFor(payment, viewerUid) {
     serviceFee: money(sp.serviceFeeCents),
     total: money(sp.subtotalCents + sp.serviceFeeCents),
     lines: sp.lines.map(l => ({uid: l.uid, isHost: l.isHost, amount: money(lineTotalCents(l)), status: l.status})),
-    yourPortion: mine ? {share: money(mine.shareCents), fee: money(mine.feeCents), cover: money(mine.coverCents), total: money(lineTotalCents(mine)), status: mine.status} : null,
+    yourPortion: mine ? {share: money(mine.shareCents), fee: money(mine.feeCents), cover: money(mine.coverCents), total: money(lineTotalCents(mine)), paid: money(mine.paidCents), status: mine.status} : null,
     refundPolicy: "Refunds go back to the card that paid, following the venue's refund policy.",
-    mock: sp.mock
+    mock: sp.mock,
+    provider: sp.provider
   };
 }
 
@@ -350,6 +410,7 @@ function publicSharedPayment(payment, viewerUid, nowMs = Date.now()) {
     hostUnlockAtMs: sp.startedAtMs + HOST_UNLOCK_MS,
     hostCanPay: hostCanPay(sp, nowMs),
     mock: sp.mock,
+    provider: sp.provider,
     lines: sp.lines.map(l => ({
       uid: l.uid,
       isHost: l.isHost,
@@ -357,6 +418,8 @@ function publicSharedPayment(payment, viewerUid, nowMs = Date.now()) {
       fee: money(l.feeCents),
       cover: money(l.coverCents),
       amount: money(lineTotalCents(l)),
+      paid: money(l.paidCents),
+      due: money(lineDueCents(l)),
       status: l.status,
       payToken: l.uid === viewer ? l.payToken : ""
     })),
@@ -380,6 +443,8 @@ module.exports = {
   startSharedPayment,
   hostCanPay,
   settleDeadline,
+  lineDueCents,
+  prepareShareCheckout,
   payShare,
   cancelSharedPayment,
   receiptFor,

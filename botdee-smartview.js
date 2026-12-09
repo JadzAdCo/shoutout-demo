@@ -1909,7 +1909,7 @@
         <label>${esc(t("botdee.room.payFee", "FLOQR service fee"))}<input type="number" min="0" step="0.01" value="0" data-pay="serviceFee" inputmode="decimal"/></label>
       </div>
       <p class="botdee-room-pop-note">${esc(t("botdee.room.payRules", "Everyone must pay within 1 hour, or you pay the rest. Your button unlocks when everyone else has paid, or after 50 minutes."))}</p>
-      <p class="botdee-room-pop-note is-test">${esc(t("botdee.room.payMock", "Beta: test payments only. No card is charged."))}</p>
+      <p class="botdee-room-pop-note is-test">${esc(t("botdee.room.payStripeTest", "Secure checkout by Stripe. Sandbox: use test card 4242 4242 4242 4242."))}</p>
       <div class="botdee-room-controls-row"><button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-go>${esc(t("botdee.room.payStart", "Send pay links"))}</button></div>`;
     const el = roomPopout("botDeeRoomPayment", t("botdee.room.payTitle", "Shared payment"), body);
     if (!el) return;
@@ -1949,7 +1949,8 @@
     let action = "";
     if (pay.status === "collecting" && mine && mine.status === "pending") {
       const locked = mine.isHost && !pay.hostCanPay;
-      action = `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-mine${locked ? " disabled" : ""}>${esc(t("botdee.room.payMine", "Pay my share {amount}").replace("{amount}", moneyText(mine.amount, pay.currency)))}</button>
+      const dueNow = Number(mine.due != null ? mine.due : mine.amount) || 0;
+      action = `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-mine${locked ? " disabled" : ""}>${esc(t("botdee.room.payMine", "Pay my share {amount}").replace("{amount}", moneyText(dueNow, pay.currency)))}</button>
         ${locked ? `<p class="botdee-room-pop-note">${esc(t("botdee.room.hostLast", "You pay last — after everyone else has paid, or 50 minutes after payments start."))}</p>` : ""}`;
     }
     const cancel = collab.viewerIsHost && pay.status === "collecting" && !(pay.lines || []).some(l => l.status === "paid")
@@ -1963,7 +1964,7 @@
         <p class="botdee-room-pop-note">${esc(t("botdee.room.refundPolicy", "Refunds go back to the card that paid, following the venue's refund policy."))}</p>
       </section>` : "";
     const body = `
-      ${pay.mock ? `<p class="botdee-room-pop-note is-test">${esc(t("botdee.room.payMock", "Beta: test payments only. No card is charged."))}</p>` : ""}
+      <p class="botdee-room-pop-note is-test">${esc(t("botdee.room.payStripeTest", "Secure checkout by Stripe. Sandbox: use test card 4242 4242 4242 4242."))}</p>
       ${pay.status === "collecting" ? `<p class="botdee-room-pop-note">${esc(t("botdee.room.payDeadline", "{mins} min left. After that the host pays the rest.").replace("{mins}", String(minsLeft)))}</p>` : ""}
       <div class="botdee-room-pay-table"><table>
         <thead><tr><th></th><th>${esc(t("botdee.room.payShare", "Share"))}</th><th>${esc(t("botdee.room.payFeeShort", "fee"))}</th><th>${esc(t("botdee.room.payCover", "Cover"))}</th><th>${esc(t("botdee.room.payTotal", "Total"))}</th><th></th></tr></thead>
@@ -1974,10 +1975,22 @@
     if (!el) return;
     el.addEventListener("room-pop-dismiss", () => { roomPopState.dismissedPay = key; }, {once: true});
     el.querySelector("[data-pay-mine]")?.addEventListener("click", async () => {
+      // FLOQR Stripe Checkout for this member's own line (orderType botDeeRoomShare). The checkout opens in a
+      // small window; payment-return.html confirms with Stripe, closes, and the Room listener shows "Paid".
+      let win = null;
+      try { win = global.open("", "floqrRoomPay", "popup,width=520,height=780"); } catch (_) { win = null; }
       try {
-        await binders.call("payBotDeeRoomShare", {roomId, payToken: mine.payToken});
-        binders.showToast(t("botdee.room.payDone", "Your share is paid (test)."));
+        const data = await binders.call("createFloqrCheckoutSession", {
+          orderType: "botDeeRoomShare",
+          payload: {roomId, payToken: mine.payToken}
+        });
+        const url = data?.checkoutUrl || data?.url;
+        if (!url) throw new Error(t("botdee.room.collabFailed", "Could not do that right now"));
+        if (win && !win.closed) win.location.href = url;
+        else global.location.href = url;
+        binders.showToast(t("botdee.room.payOpened", "Stripe checkout opened. Your line turns Paid when Stripe confirms."));
       } catch (error) {
+        try { if (win && !win.closed) win.close(); } catch (_) {}
         binders.showToast(error?.message || t("botdee.room.collabFailed", "Could not do that right now"));
       }
     });
