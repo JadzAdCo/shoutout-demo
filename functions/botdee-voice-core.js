@@ -117,6 +117,22 @@ function buildLiveConfig({lang, mode} = {}) {
   };
 }
 
+/**
+ * ai.authTokens.create config. No lockAdditionalFields on purpose: with [] the SDK builds a
+ * field_mask from the config ("tools.0", "systemInstruction.role", ...) that Google rejects
+ * as invalid for BidiGenerateContentSetup. Omitted = Google's documented default (lock the
+ * constrained setup, no mask); the same token still resumes with a sessionResumption handle.
+ */
+function buildTokenConfig({config, nowMs, model} = {}) {
+  const now = Number(nowMs) || Date.now();
+  return {
+    uses: 1,
+    expireTime: new Date(now + TOKEN_TTL_MS).toISOString(),
+    newSessionExpireTime: new Date(now + TOKEN_NEW_SESSION_MS).toISOString(),
+    liveConnectConstraints: {model: model || LIVE_MODEL, config}
+  };
+}
+
 /** Raw WebSocket `setup` message for the browser (BidiGenerateContentConstrained). */
 function toWireSetup(model, config, handle) {
   const cfg = config || {};
@@ -204,6 +220,7 @@ module.exports = {
   clipVoiceSessionId,
   voiceSystemInstruction,
   buildLiveConfig,
+  buildTokenConfig,
   toWireSetup,
   seedTurns,
   nextThrottle,
