@@ -205,11 +205,36 @@
     return map[key] || featureLabel(key);
   }
 
+  const OFF_COLUMN_HINT = "Off for everyone, so it can't be granted. Set it to Beta or Live in Release Control first.";
+
+  /** FloqR profile name for a beta tester (users/{uid}); empty when the profile has none. */
+  function profileName(profile) {
+    const p = profile || {};
+    const full = [p.firstName, p.lastName].map(v => String(v || "").trim()).filter(Boolean).join(" ");
+    const handle = String(p.floqrHandle || "").trim();
+    return String(p.displayName || p.fullName || full || (handle ? `@${handle.replace(/^@/, "")}` : "")).trim();
+  }
+
+  /** Reads each tester's own users/{uid} doc (Master Admin may read; no collection scan). */
+  async function loadTesterNames(uids) {
+    const names = {};
+    const results = await Promise.allSettled(uids.map(uid => db().collection("users").doc(uid).get()));
+    results.forEach((result, i) => {
+      if (result.status !== "fulfilled" || !result.value?.exists) return;
+      const name = profileName(result.value.data());
+      if (name) names[uids[i]] = name;
+    });
+    return names;
+  }
+
   function featureTableHeaders() {
     return betaKeys().map(key => {
       const state = stateOf(features[key]);
       const hint = STATE_TEXT[state] ? ` (${state})` : "";
-      return `<th scope="col" class="beta-feat-col" title="${esc(featureLabel(key))}${esc(hint)}">${esc(shortFeatureLabel(key))}</th>`;
+      const off = state === "off";
+      const title = off ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}` : `${featureLabel(key)}${hint}`;
+      const badge = off ? "<span class=\"beta-feat-off-badge\">Off</span>" : "";
+      return `<th scope="col" class="beta-feat-col${off ? " is-off" : ""}" title="${esc(title)}">${esc(shortFeatureLabel(key))}${badge}</th>`;
     }).join("");
   }
 
@@ -218,8 +243,10 @@
       const state = stateOf(features[key]);
       const checked = Number(granted[key]) === 1 && state !== "off" ? " checked" : "";
       const disabled = state === "off" ? " disabled" : "";
-      const title = `${featureLabel(key)}${STATE_TEXT[state] ? ` (${state})` : ""}`;
-      return `<td class="beta-feat-cell"><label class="beta-feat-check" title="${esc(title)}"><input type="checkbox" data-tester-feature="${esc(uid)}" data-feature-key="${esc(key)}"${checked}${disabled}/><span class="visually-hidden">${esc(title)}</span></label></td>`;
+      const title = state === "off"
+        ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}`
+        : `${featureLabel(key)}${STATE_TEXT[state] ? ` (${state})` : ""}`;
+      return `<td class="beta-feat-cell${state === "off" ? " is-off" : ""}"><label class="beta-feat-check" title="${esc(title)}"><input type="checkbox" data-tester-feature="${esc(uid)}" data-feature-key="${esc(key)}"${checked}${disabled}/><span class="visually-hidden">${esc(title)}</span></label></td>`;
     }).join("");
   }
 
@@ -456,13 +483,18 @@
         if (testers.empty) {
           testersEl.innerHTML = "<p class=\"sub small\">No active beta testers.</p>";
         } else {
+          const names = await withTimeout(loadTesterNames(testers.docs.map(doc => doc.id)), "Tester names").catch(() => ({}));
           const body = testers.docs.map(doc => {
             const row = doc.data();
             const uid = esc(doc.id);
-            const who = esc(row.emailMasked || doc.id);
+            const name = names[doc.id] || "";
+            const email = row.emailMasked || "";
+            const who = esc(name || email || doc.id);
+            const emailLine = name && email ? `<small class="beta-tester-email">${esc(email)}</small>` : "";
             const meta = `since ${esc(formatWhen(row.acceptedAtMs))} · by ${esc(row.invitedByEmail || "—")}`;
+            const tip = esc([name, email].filter(Boolean).join(" · ") || doc.id);
             return `<tr data-tester-uid="${uid}">
-              <td class="beta-tester-who"><strong>${who}</strong><small>${meta}</small></td>
+              <td class="beta-tester-who" title="${tip}"><strong>${who}</strong>${emailLine}<small>${meta}</small></td>
               ${featureTableCells(uid, row.features || {})}
               <td class="beta-tester-actions">
                 <button type="button" class="primary" data-beta-features-save="${uid}">Save</button>
@@ -475,7 +507,7 @@
               <thead><tr><th scope="col">Tester</th>${featureTableHeaders()}<th scope="col">Actions</th></tr></thead>
               <tbody>${body}</tbody>
             </table>
-          </div>`;
+          </div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
         }
       }
     }

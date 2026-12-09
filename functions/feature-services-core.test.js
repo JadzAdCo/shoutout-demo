@@ -451,6 +451,23 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(read("master-admin-app.js"), /Do not pull 1000 users/);
 });
 
+test("Active beta testers show the FloqR profile name and explain Off columns", () => {
+  const app = read("master-feature-services.js");
+  assert.match(app, /function profileName\(/);
+  assert.match(app, /p\.displayName \|\| p\.fullName/);
+  assert.match(app, /async function loadTesterNames\(/);
+  assert.match(app, /collection\("users"\)\.doc\(uid\)\.get\(\)/);
+  assert.match(app, /names\[doc\.id\] \|\| ""/);
+  assert.match(app, /name \|\| email \|\| doc\.id/);
+  assert.match(app, /beta-tester-email/);
+  assert.match(app, /OFF_COLUMN_HINT/);
+  assert.match(app, /beta-feat-off-badge/);
+  assert.match(app, /beta-off-note/);
+  const css = read("admin.css");
+  assert.match(css, /\.beta-feat-col\.is-off/);
+  assert.match(css, /\.beta-feat-off-badge/);
+});
+
 test("agent clients are attributed as agent on feature access denials", () => {
   const fns = read("functions/feature-services-functions.js");
   assert.match(fns, /function isAgentClient\(/);
