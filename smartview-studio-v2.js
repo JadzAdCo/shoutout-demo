@@ -2,8 +2,8 @@
    One screen per SMARTview type: pick → edit → see the full card and its mini side by side → save.
    Writes only through existing audited callables (SOS2FA + reason):
      Place  : saveSmartViewPlace / publishSmartViewPlace (content) + setSmartVisualOverride placeSmartView:<id> (look)
-     Venue  : setSmartVisualOverride placeSmartView:venue (look for every Venue SMARTview)
-     Event  : setSmartVisualOverride placeSmartView:event (look for every Event SMARTview)
+     Venue  : setSmartVisualOverride placeSmartView:venue:<id> (this venue only) or placeSmartView:venue (all venues)
+     Event  : setSmartVisualOverride placeSmartView:event:<venue>:<event> (this event only) or placeSmartView:event (all events)
      People : read-only preview — the patron owns their People SMARTview; the mini tone comes from the shared gender datapoint
      Room   : preview of the Room mini and rules; Room look follows the room title (SMARTvisuals resolver)
    The old SMARTvisual Studio tab stays for asset upload / review / publish. */
@@ -38,8 +38,31 @@
     selectedId: "",
     row: null,
     look: {backgroundId: "", stencilId: "", tags: []},
+    scope: "one",
+    eventIndex: 0,
     loaded: false
   };
+
+  /* Same keys as functions/bot-dee-tools.js venueLookKey / eventLookKey. */
+  function venueLookKey(venueId) {
+    return `placeSmartView:venue:${String(venueId || "").trim().slice(0, 58)}`;
+  }
+
+  function eventLookKey(venueId, eventName) {
+    const slug = String(eventName || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
+    return `placeSmartView:event:${String(venueId || "").trim().slice(0, 32)}:${slug}`;
+  }
+
+  function lookKeyFor(kind) {
+    const v = state.row;
+    if (state.scope === "all" || !v) return `placeSmartView:${kind}`;
+    if (kind === "event") {
+      const ev = (v.events || [])[state.eventIndex];
+      return ev ? eventLookKey(v.id, ev.eventName) : `placeSmartView:event`;
+    }
+    return venueLookKey(v.id);
+  }
 
   function sv() {
     return root.FLOQRBotDeeSmartView || null;
@@ -178,7 +201,7 @@
 
   function venuePayload(venue, kind) {
     const v = venue || {};
-    const ev = kind === "event" ? (v.events || [])[0] || {eventName: "Sample event"} : null;
+    const ev = kind === "event" ? (v.events || [])[state.eventIndex] || (v.events || [])[0] || {eventName: "Sample event"} : null;
     return {
       kind: kind === "event" ? "event" : "venue",
       title: ev ? ev.eventName : (v.name || "Sample venue"),
@@ -334,7 +357,8 @@
       renderPlaceEditor();
     } else if (state.type === "venue" || state.type === "event") {
       state.row = state.venues.find(v => v.id === id) || null;
-      await loadLook(`placeSmartView:${state.type}`);
+      state.eventIndex = 0;
+      await loadLook(lookKeyFor(state.type));
       renderVenueEditor();
     }
   }
@@ -421,19 +445,39 @@
         </dl>
         <p><a class="buttonlike" href="./club-profile.html?location=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${esc(t("svs.openPublic", "Open public page"))}</a></p>` : ""}
       </fieldset>
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.scope", "Which cards get this look?"))}</legend>
+        ${kind === "event" && v && v.events.length ? `<label>${esc(t("svs.whichEvent", "Event"))}
+          <select id="svsEventPick">${v.events.map((e, i) => `<option value="${i}"${i === state.eventIndex ? " selected" : ""}>${esc([e.eventName, e.eventDay, e.eventTime].filter(Boolean).join(" · "))}</option>`).join("")}</select></label>` : ""}
+        <label class="svs-radio"><input type="radio" name="svsScope" value="one"${state.scope === "one" ? " checked" : ""}/>
+          ${esc(kind === "event" ? t("svs.scopeOneEvent", "This event only") : t("svs.scopeOneVenue", "This venue only"))}</label>
+        <label class="svs-radio"><input type="radio" name="svsScope" value="all"${state.scope === "all" ? " checked" : ""}/>
+          ${esc(kind === "event" ? t("svs.scopeAllEvents", "Every Event SMARTview (default)") : t("svs.scopeAllVenues", "Every Venue SMARTview (default)"))}</label>
+        <p class="sub small"><code>${esc(lookKeyFor(kind))}</code></p>
+      </fieldset>
       ${lookHtml(kind === "event"
-        ? t("svs.lookEvent", "Applies to every Event SMARTview (no per-event look yet).")
-        : t("svs.lookVenue", "Applies to every Venue SMARTview (no per-venue look yet)."))}
+        ? t("svs.lookEventScoped", "A look for one event wins over the default for all events.")
+        : t("svs.lookVenueScoped", "A look for one venue wins over the city look and the default for all venues."))}
       <fieldset class="svs-fieldset">
         <legend>${esc(t("svs.stepSave", "3 · Save"))}</legend>
         <p class="button-row"><button type="button" id="svsSaveLook" class="primary">${esc(t("svs.saveLook", "Save look"))}</button></p>
       </fieldset>`;
-    editor.querySelectorAll("select, input").forEach(el => el.addEventListener("input", () => { readLook(); paintPreview(venuePayload(v, kind)); }));
+    editor.querySelectorAll("#svsBackground, #svsStencil, #svsTags").forEach(el => el.addEventListener("input", () => { readLook(); paintPreview(venuePayload(v, kind)); }));
+    editor.querySelectorAll('input[name="svsScope"]').forEach(el => el.addEventListener("change", async () => {
+      state.scope = el.value === "all" ? "all" : "one";
+      await loadLook(lookKeyFor(kind));
+      renderVenueEditor();
+    }));
+    byId("svsEventPick")?.addEventListener("change", async event => {
+      state.eventIndex = Number(event.target.value) || 0;
+      await loadLook(lookKeyFor(kind));
+      renderVenueEditor();
+    });
     byId("svsSaveLook").addEventListener("click", async () => {
       try {
-        const ok = await saveLook(`placeSmartView:${kind}`, kind === "event"
-          ? t("svs.reasonEventLook", "SMARTview Studio: set Event SMARTview look")
-          : t("svs.reasonVenueLook", "SMARTview Studio: set Venue SMARTview look"));
+        const ok = await saveLook(lookKeyFor(kind), kind === "event"
+          ? `${t("svs.reasonEventLook", "SMARTview Studio: set Event SMARTview look")} (${lookKeyFor(kind)})`
+          : `${t("svs.reasonVenueLook", "SMARTview Studio: set Venue SMARTview look")} (${lookKeyFor(kind)})`);
         if (ok) status(t("svs.lookSaved", "Look saved."));
       } catch (err) {
         status(err?.message || t("svs.denied", "Save denied."));
@@ -485,6 +529,8 @@
     state.type = type;
     state.selectedId = "";
     state.row = null;
+    state.scope = "one";
+    state.eventIndex = 0;
     document.querySelectorAll("[data-svs-type]").forEach(btn => {
       const on = btn.getAttribute("data-svs-type") === type;
       btn.classList.toggle("active", on);

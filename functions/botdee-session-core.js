@@ -3,9 +3,9 @@
 "use strict";
 
 const crypto = require("crypto");
+const hostPay = require("./botdee-room-host-pay-core");
 
 const MEMBER_CAP = 8;
-const HOST_ELECTION_RATIO = 0.6;
 const TOKEN_BYTES = 32;
 const INVITE_TTL_MS = 24 * 60 * 60 * 1000;
 const ROOM_TTL_MS = 4 * 60 * 60 * 1000;
@@ -195,12 +195,6 @@ function isHostActor(row, uid) {
   return text(row?.hostUid, 80) === text(uid, 80) && !!text(uid, 80);
 }
 
-function votesNeeded(memberCount) {
-  const n = Math.max(0, Math.floor(Number(memberCount) || 0));
-  if (n <= 0) return 1;
-  return Math.max(1, Math.ceil(n * HOST_ELECTION_RATIO));
-}
-
 function clipVoteMap(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
@@ -210,39 +204,6 @@ function clipVoteMap(raw) {
     if (id && (vote === "yes" || vote === "no")) out[id] = vote;
   });
   return out;
-}
-
-function tallyVotes(members, votes) {
-  const ids = Array.isArray(members) ? members.map(id => text(id, 80)).filter(Boolean) : [];
-  const map = clipVoteMap(votes);
-  let yes = 0;
-  let no = 0;
-  ids.forEach(id => {
-    if (map[id] === "yes") yes += 1;
-    else if (map[id] === "no") no += 1;
-  });
-  const needed = votesNeeded(ids.length);
-  return {
-    memberCount: ids.length,
-    yes,
-    no,
-    needed,
-    ratio: HOST_ELECTION_RATIO,
-    passed: yes >= needed
-  };
-}
-
-function emptyHostBallot() {
-  return {candidateUid: "", openedAtMs: 0, votes: {}};
-}
-
-function clipHostBallot(raw) {
-  const row = raw && typeof raw === "object" ? raw : {};
-  return {
-    candidateUid: text(row.candidateUid, 80),
-    openedAtMs: Math.max(0, Math.floor(Number(row.openedAtMs) || 0)),
-    votes: clipVoteMap(row.votes)
-  };
 }
 
 function clipTransactionSnapshot(kind, snapshot) {
@@ -284,7 +245,7 @@ function clipSharedTransaction(raw, {nowMs} = {}) {
   const row = raw && typeof raw === "object" ? raw : {};
   const kind = text(row.kind, 24) === "shoutout" ? "shoutout" : (text(row.kind, 24) === "vip" ? "vip" : "");
   if (!kind) {
-    return {kind: "", choiceId: "", hostUid: "", proposedAtMs: 0, snapshot: {}, votes: {}};
+    return {kind: "", choiceId: "", hostUid: "", proposedAtMs: 0, snapshot: {}};
   }
   const snapshot = clipTransactionSnapshot(kind, row.snapshot);
   return {
@@ -292,11 +253,11 @@ function clipSharedTransaction(raw, {nowMs} = {}) {
     choiceId: text(row.choiceId, 80) || choiceIdFromSnapshot(kind, snapshot),
     hostUid: text(row.hostUid, 80),
     proposedAtMs: Math.max(0, Math.floor(Number(row.proposedAtMs || nowMs) || 0)),
-    snapshot,
-    votes: clipVoteMap(row.votes)
+    snapshot
   };
 }
 
+/** The host decides the shared pick (owner rule: host = originator, no voting). */
 function proposeSharedTransaction({room, actorUid, kind, snapshot, nowMs}) {
   if (!roomIsOpen(room)) return {ok: false, reason: "closed"};
   const actor = text(actorUid, 80);
@@ -307,179 +268,49 @@ function proposeSharedTransaction({room, actorUid, kind, snapshot, nowMs}) {
     kind: nextKind,
     hostUid: actor,
     snapshot,
-    proposedAtMs: nowMs,
-    votes: {}
+    proposedAtMs: nowMs
   }, {nowMs});
-  const prev = clipSharedTransaction(room.sharedTransaction);
-  if (prev.choiceId && prev.choiceId === proposed.choiceId) {
-    return {
-      ok: true,
-      sharedTransaction: {
-        ...prev,
-        snapshot: proposed.snapshot,
-        hostUid: actor,
-        proposedAtMs: prev.proposedAtMs || proposed.proposedAtMs
-      }
-    };
-  }
-  proposed.votes = {[actor]: "yes"};
   return {ok: true, sharedTransaction: proposed};
 }
 
-function voteSharedTransaction({room, actorUid, ballot, choiceId}) {
-  if (!roomIsOpen(room)) return {ok: false, reason: "closed"};
-  const actor = text(actorUid, 80);
-  if (!isCurrentMember(room, actor)) return {ok: false, reason: "not_member"};
-  const txn = clipSharedTransaction(room.sharedTransaction);
-  if (!txn.choiceId) return {ok: false, reason: "no_choice"};
-  if (choiceId && text(choiceId, 80) !== txn.choiceId) return {ok: false, reason: "stale_choice"};
-  const vote = text(ballot, 8).toLowerCase() === "no" ? "no" : "yes";
-  const next = {...txn, votes: clipVoteMap({...txn.votes, [actor]: vote})};
-  return {ok: true, sharedTransaction: next, tally: tallyVotes(currentMembers(room), next.votes)};
-}
-
+/** Host decides: a committed pick needs only the host's choice (no group vote). */
 function canCommitSharedChoice(room) {
   const members = currentMembers(room);
-  const tally = tallyVotes(members, clipSharedTransaction(room.sharedTransaction).votes);
-  if (members.length <= 1) return {ok: true, reason: "", tally};
+  if (members.length <= 1) return {ok: true, reason: ""};
   const txn = clipSharedTransaction(room.sharedTransaction);
-  if (!txn.choiceId) return {ok: false, reason: "no_choice", tally};
-  if (!tally.passed) return {ok: false, reason: "choice_not_ready", tally};
-  return {ok: true, reason: "", tally};
-}
-
-function nominateHost({room, actorUid, candidateUid, nowMs}) {
-  if (!roomIsOpen(room)) return {ok: false, reason: "closed"};
-  const actor = text(actorUid, 80);
-  const candidate = text(candidateUid || actor, 80);
-  if (!isCurrentMember(room, actor) || !isCurrentMember(room, candidate)) {
-    return {ok: false, reason: "not_member"};
-  }
-  const ballot = clipHostBallot({
-    candidateUid: candidate,
-    openedAtMs: nowMs,
-    votes: {[actor]: "yes"}
-  });
-  const tally = tallyVotes(currentMembers(room), ballot.votes);
-  if (tally.passed) {
-    return {
-      ok: true,
-      hostUid: candidate,
-      hostBallot: emptyHostBallot(),
-      elected: true,
-      tally
-    };
-  }
-  return {
-    ok: true,
-    hostUid: text(room.hostUid, 80),
-    hostBallot: ballot,
-    elected: false,
-    tally
-  };
-}
-
-function voteHost({room, actorUid, ballot}) {
-  if (!roomIsOpen(room)) return {ok: false, reason: "closed"};
-  const actor = text(actorUid, 80);
-  if (!isCurrentMember(room, actor)) return {ok: false, reason: "not_member"};
-  const current = clipHostBallot(room.hostBallot);
-  if (!current.candidateUid) return {ok: false, reason: "no_ballot"};
-  if (!isCurrentMember(room, current.candidateUid)) return {ok: false, reason: "not_member"};
-  const vote = text(ballot, 8).toLowerCase() === "no" ? "no" : "yes";
-  const next = clipHostBallot({...current, votes: {...current.votes, [actor]: vote}});
-  const tally = tallyVotes(currentMembers(room), next.votes);
-  if (tally.passed) {
-    return {
-      ok: true,
-      hostUid: current.candidateUid,
-      hostBallot: emptyHostBallot(),
-      elected: true,
-      tally
-    };
-  }
-  return {
-    ok: true,
-    hostUid: text(room.hostUid, 80),
-    hostBallot: next,
-    elected: false,
-    tally
-  };
+  if (!txn.choiceId) return {ok: false, reason: "no_choice"};
+  return {ok: true, reason: ""};
 }
 
 function applyMemberExit(room, departingUid) {
-  const gone = text(departingUid, 80);
-  const remaining = currentMembers(room).filter(id => id !== gone);
   const txn = clipSharedTransaction(room.sharedTransaction);
-  if (txn.choiceId) {
-    const votes = {...txn.votes};
-    delete votes[gone];
-    txn.votes = clipVoteMap(votes);
-  }
-  let ballot = clipHostBallot(room.hostBallot);
-  const ballotVotes = {...ballot.votes};
-  delete ballotVotes[gone];
-  ballot.votes = clipVoteMap(ballotVotes);
-  if (ballot.candidateUid === gone) ballot = emptyHostBallot();
-  let hostUid = text(room.hostUid, 80);
-  let hostChanged = false;
-  if (!remaining.length) {
-    return {
-      end: true,
-      memberUids: [],
-      hostUid: "",
-      hostBallot: emptyHostBallot(),
-      sharedTransaction: txn.choiceId ? txn : null,
-      hostChanged: false
-    };
-  }
-  if (!hostUid || hostUid === gone || !remaining.includes(hostUid)) {
-    if (remaining.length === 1) {
-      hostUid = remaining[0];
-      ballot = emptyHostBallot();
-      hostChanged = true;
-    } else {
-      hostUid = "";
-      hostChanged = true;
-    }
-  }
+  const next = hostPay.hostAfterExit(room, departingUid);
   return {
-    end: false,
-    memberUids: remaining,
-    hostUid,
-    hostBallot: ballot,
+    end: next.end,
+    memberUids: next.memberUids,
+    hostUid: next.hostUid,
+    hostRequest: next.hostRequest,
     sharedTransaction: txn.choiceId ? txn : null,
-    hostChanged
+    hostChanged: next.hostChanged
   };
 }
 
 function publicCollab(row, viewerUid) {
   const viewer = text(viewerUid, 80);
-  const members = currentMembers(row);
   const txn = clipSharedTransaction(row.sharedTransaction);
-  const ballot = clipHostBallot(row.hostBallot);
-  const choiceTally = tallyVotes(members, txn.votes);
-  const hostTally = ballot.candidateUid
-    ? tallyVotes(members, ballot.votes)
-    : {
-      memberCount: members.length,
-      yes: 0,
-      no: 0,
-      needed: votesNeeded(members.length),
-      ratio: HOST_ELECTION_RATIO,
-      passed: false
-    };
+  const req = hostPay.clipHostRequest(row.hostRequest);
+  const floorPlan = hostPay.clipFloorPlan(row.floorPlan);
   return {
-    electionRatio: HOST_ELECTION_RATIO,
     hostUid: text(row.hostUid, 80),
     hostVacant: !text(row.hostUid, 80),
     viewerIsHost: isHostActor(row, viewer),
+    memberCount: currentMembers(row).length,
     sharedTransaction: txn.choiceId ? txn : null,
-    hostBallot: ballot.candidateUid ? ballot : null,
-    choiceTally,
-    hostTally,
-    viewerChoiceVote: txn.votes[viewer] || "",
-    viewerHostVote: ballot.votes[viewer] || "",
+    hostRequest: req,
+    viewerRequestedHost: !!req && req.requesterUid === viewer,
+    paymentInProgress: hostPay.paymentInProgress(row),
+    floorPlan: floorPlan.open || floorPlan.confirmed ? floorPlan : null,
+    sharedPayment: hostPay.publicSharedPayment(row.sharedPayment, viewer),
     canCommit: canCommitSharedChoice(row).ok
   };
 }
@@ -1014,10 +845,23 @@ function denialMessage(reason) {
     already_open: "This BOT DEE session is already live.",
     not_scheduled: "That BOT DEE room is not scheduled.",
     not_live: "This BOT DEE room is not live yet.",
-    no_choice: "The host has not shared a pick to vote on yet.",
-    stale_choice: "That pick changed. Vote the current table or ShoutOut.",
-    no_ballot: "No host vote is open. Nominate someone first.",
-    choice_not_ready: "Need 60% yes from joined members before the host can hold."
+    no_choice: "The host has not shared a pick yet.",
+    stale_choice: "That pick changed. Check the host's current table or ShoutOut.",
+    choice_not_ready: "The host has not shared a pick yet.",
+    already_host: "You are already the host.",
+    payment_in_progress: "The group is paying right now. Host changes wait until payments finish.",
+    no_request: "There is no host request to answer.",
+    pick_section: "Pick a section on the FloorPlan first.",
+    amount_required: "Enter the amount to split.",
+    shares_mismatch: "The shares must add up to the total.",
+    not_collecting: "Payments are not open for this Room.",
+    no_line: "You have no share in this payment.",
+    bad_link: "That payment link is not yours.",
+    already_paid: "Your share is already paid.",
+    covered_by_host: "The host covered your share.",
+    host_pays_last: "The host pays last — after everyone else has paid, or 50 minutes after payments start.",
+    has_payments: "Someone already paid. Payments can't be cancelled now.",
+    feature_off: "This Room feature is in beta and is not enabled for you yet."
   };
   return map[reason] || map.not_found;
 }
@@ -1026,17 +870,16 @@ function denialMessage(reason) {
 function holdGateMessage(reason) {
   const code = text(reason, 40);
   if (code === "not_found" || code === "closed") {
-    return "This Room SMARTview is not open for that hold. Vote with the group, or leave the room first.";
+    return "This Room SMARTview is not open for that hold. Ask the host, or leave the room first.";
   }
   if (code === "not_host" || code === "not_member" || code === "no_choice" || code === "stale_choice" || code === "choice_not_ready") {
     return denialMessage(code);
   }
-  return "Could not confirm the room vote. Hold it stays with the host after 60% yes. Try again.";
+  return "Could not confirm the host's pick. Only the host can hold it. Try again.";
 }
 
 module.exports = {
   MEMBER_CAP,
-  HOST_ELECTION_RATIO,
   TOKEN_BYTES,
   INVITE_TTL_MS,
   ROOM_TTL_MS,
@@ -1073,19 +916,12 @@ module.exports = {
   currentMembers,
   isCurrentMember,
   isHostActor,
-  votesNeeded,
   clipVoteMap,
-  tallyVotes,
-  emptyHostBallot,
-  clipHostBallot,
   clipTransactionSnapshot,
   choiceIdFromSnapshot,
   clipSharedTransaction,
   proposeSharedTransaction,
-  voteSharedTransaction,
   canCommitSharedChoice,
-  nominateHost,
-  voteHost,
   applyMemberExit,
   publicCollab,
   canInviteMore,

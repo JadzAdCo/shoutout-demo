@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.4.002";
 const NEXT_NUM = "3.4.002";
-const NOTE = "SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; never full + minis in chat; used cards recall) + Master Admin SMARTview Studio β";
+const NOTE = "SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; one full card or minis per reply, decided on the server; used cards recall) + Master Admin SMARTview Studio β with per-venue and per-event looks + Room: host decides (no voting), ask-to-be-host transfer, FloorPlan and SharedPayment pop-outs (beta, test payments) + one reason prompt per SMARTbackground";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

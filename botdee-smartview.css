@@ -2121,3 +2121,112 @@ body.botdee-session-popout-open { overflow: hidden; }
   overflow-y: auto;
   margin-top: 0.35rem;
 }
+
+/* ---- Room pop-outs: FloorPlan + SharedPayment SMARTviews (s3.4.002). Frameless, X to close, phone-first. ---- */
+.botdee-room-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(2, 6, 12, 0.72);
+}
+.botdee-room-pop[hidden] { display: none; }
+.botdee-room-pop-sheet {
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  border-radius: 18px;
+  background: var(--panel, #07131b);
+  color: var(--text, #f4fbff);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.botdee-room-pop-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background: inherit;
+  z-index: 2;
+}
+.botdee-room-pop-head h2 { margin: 0; font-size: 1.05rem; }
+.botdee-room-pop-x {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.botdee-room-pop-body { padding: 0 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.botdee-room-pop-note { margin: 0; font-size: 0.88rem; opacity: 0.88; }
+.botdee-room-pop-note.is-test { color: #FFB547; opacity: 1; font-weight: 700; }
+.botdee-room-fp-controls { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; }
+.botdee-room-fp-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+.botdee-room-fp-controls input, .botdee-room-fp-controls select { min-height: 44px; }
+.botdee-room-fp-views { display: flex; gap: 6px; }
+.botdee-room-fp-views button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #2b505a);
+  background: transparent;
+  color: inherit;
+  font-weight: 800;
+}
+.botdee-room-fp-views button.is-on { background: var(--accent, #00d4fe); color: #04121a; }
+.botdee-room-fp-stage { perspective: 900px; overflow: hidden; border-radius: 12px; background: #0a1218; }
+.botdee-room-fp-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  background: #0d1a22 center / contain no-repeat;
+  transition: transform 0.35s ease;
+  transform-origin: 50% 80%;
+}
+.botdee-room-fp-stage.is-3d .botdee-room-fp-map { transform: rotateX(48deg) scale(0.92); }
+.botdee-room-seat {
+  position: absolute;
+  min-width: 0;
+  padding: 0;
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  font-size: 10px;
+  font-weight: 800;
+  color: #04121a;
+  cursor: pointer;
+  background: #3DDC97;
+}
+.botdee-room-seat.is-unknown { background: #8fb3c0; }
+.botdee-room-seat.is-held { background: #FFB547; cursor: not-allowed; }
+.botdee-room-seat.is-booked, .botdee-room-seat.is-closed { background: #E5484D; color: #fff; cursor: not-allowed; }
+.botdee-room-seat.is-selected { outline: 3px solid var(--accent, #00d4fe); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(0, 212, 254, 0.35); }
+.botdee-room-seat:disabled { opacity: 1; }
+.botdee-room-fp-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 0.8rem; margin: 0; }
+.botdee-room-fp-legend span { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.botdee-room-fp-legend .is-available { background: #3DDC97; }
+.botdee-room-fp-legend .is-held { background: #FFB547; }
+.botdee-room-fp-legend .is-booked { background: #E5484D; }
+.botdee-room-controls-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.botdee-room-pay-table { overflow-x: auto; }
+.botdee-room-pay-table table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.botdee-room-pay-table th, .botdee-room-pay-table td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line, #2b505a); white-space: nowrap; }
+.botdee-room-pay-table tr.is-you td { background: color-mix(in srgb, var(--accent, #00d4fe) 12%, transparent); }
+.botdee-room-receipt { border-top: 1px dashed var(--line, #2b505a); padding-top: 8px; }
+.botdee-room-receipt h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.botdee-room-receipt p { margin: 2px 0; font-size: 0.85rem; }
+.botdee-room-receipt-you { padding: 6px 8px; border-radius: 8px; background: color-mix(in srgb, var(--accent, #00d4fe) 12%, transparent); }
+.botdee-sv-room-request { border: 1px solid var(--accent, #00d4fe); border-radius: 10px; padding: 8px; }
+@media (max-width: 600px) {
+  .botdee-room-pop { place-items: end center; padding: 0; }
+  .botdee-room-pop-sheet { border-radius: 18px 18px 0 0; max-height: 92vh; }
+  .botdee-room-pay-table th:nth-child(3), .botdee-room-pay-table td:nth-child(3),
+  .botdee-room-pay-table th:nth-child(4), .botdee-room-pay-table td:nth-child(4) { display: none; }
+}

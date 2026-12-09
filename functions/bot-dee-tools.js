@@ -1352,6 +1352,35 @@ async function loadPlaceVisualOverride(kind, placeId) {
   return emptyPlaceVisualOverride();
 }
 
+/** Exact override doc only (no fallbacks). Used for per-venue / per-event looks (s3.4.002). */
+async function loadExactVisualOverride(roomKey) {
+  const key = String(roomKey || "").trim().slice(0, 80);
+  if (!key) return null;
+  try {
+    const resolver = require("./smartvisuals-resolver");
+    const snap = await db.collection("smartVisualOverrides").doc(key).get();
+    if (!snap.exists) return null;
+    const data = snap.data() || {};
+    const backgroundId = String(data.backgroundId || "").trim();
+    const stencilId = String(data.stencilId || "").trim();
+    const tags = typeof resolver.normalizeSmartViewTags === "function" ? resolver.normalizeSmartViewTags(data.tags) : [];
+    if (!backgroundId && !stencilId && !(tags && tags.length)) return null;
+    return {backgroundId, stencilId, tags: tags || [], generic: false, roomKey: key};
+  } catch (_) {
+    return null;
+  }
+}
+
+function venueLookKey(venueId) {
+  return `placeSmartView:venue:${String(venueId || "").trim().slice(0, 58)}`;
+}
+
+function eventLookKey(venueId, eventName) {
+  const slug = String(eventName || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
+  return `placeSmartView:event:${String(venueId || "").trim().slice(0, 32)}:${slug}`;
+}
+
 async function loadPlaceBackgroundOverride(kind) {
   const row = await loadPlaceVisualOverride(kind);
   return row.backgroundId || "";
@@ -2130,8 +2159,10 @@ async function attachVenueSearch({query, workflow} = {}) {
   }
   if (!cityOnly) {
     for (const card of cards) {
+      // Per-venue look (SMARTview Studio β "This venue only") wins over the city / all-venues look.
+      const ownLook = card && card.id ? await loadExactVisualOverride(venueLookKey(card.id)) : null;
       smartViews.push(await attachPublishedBackgroundUrl(
-        applyPlaceVisualOverride(clubSmartView(card), overrideVisual),
+        applyPlaceVisualOverride(clubSmartView(card), ownLook || overrideVisual),
         workflow
       ));
     }
@@ -2906,6 +2937,9 @@ module.exports = {
   stampPlaceTabs,
   applyPlaceBackgroundOverride,
   applyPlaceVisualOverride,
+  loadExactVisualOverride,
+  venueLookKey,
+  eventLookKey,
   attachPublishedBackgroundUrl,
   stampPublishedPlaceViews,
   catalogPlaceIdFromTokens,

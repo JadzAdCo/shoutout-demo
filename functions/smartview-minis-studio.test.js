@@ -122,3 +122,44 @@ test("SMARTbackground workflow asks for a reason once — at publish, not when q
   const savePlace = v2.slice(v2.indexOf("async function savePlace("), v2.indexOf("function renderVenueEditor("));
   assert.equal((savePlace.match(/askReason\(/g) || []).length, 1, "Place save asks once for all three callables");
 });
+
+test("server mini policy: one full card stays full; 2+ listings or any mini → all minis; off without the beta", () => {
+  const policy = require("./botdee-mini-policy");
+  const one = policy.applyMiniPolicy([venue], {enabled: true});
+  assert.deepEqual(one.map(r => r.kind), ["venue"]);
+  const two = policy.applyMiniPolicy([venue, {...venue, title: "Lima"}], {enabled: true});
+  assert.deepEqual(two.map(r => r.kind), ["botDeeVenueMini", "botDeeVenueMini"]);
+  assert.equal(two[0].placeView.title, "Aurelia", "mini keeps the full card to open");
+  const mixed = policy.applyMiniPolicy([{kind: "travel", title: "Paris", floqrPublicData: {placeFullName: "Paris, France"}}, placeMini], {enabled: true});
+  assert.deepEqual(mixed.map(r => r.kind), ["botDeePlaceMini", "botDeePlaceMini"]);
+  assert.equal(mixed[0].miniLine, "Paris, France");
+  assert.deepEqual(policy.applyMiniPolicy([venue, {...venue}], {enabled: false}).map(r => r.kind), ["venue", "venue"]);
+  const people = {kind: "people", title: "A", floqrPublicData: {peopleV2: {presentation: "peopleSmartCard", displayName: "A", genderTone: "female"}}};
+  assert.deepEqual(policy.applyMiniPolicy([people, {...people}], {enabled: true, peopleSearch: true}).map(r => r.kind), ["people", "people"]);
+  assert.equal(policy.miniFromFull(people).genderTone, "female");
+  const session = read("functions/bot-dee-functions.js");
+  assert.match(session, /miniPolicy\.applyMiniPolicy\(outcome\.smartViews/);
+  assert.match(session, /allowedFeatures\.includes\(miniPolicy\.FEATURE_KEY\)/);
+  const sv = loadSmartView(true);
+  assert.deepEqual(Array.from(sv.applyChatMiniRule([venue, {...venue}]), r => r.kind), ["botDeeVenueMini", "botDeeVenueMini"], "client matches server");
+});
+
+test("per-venue and per-event looks: own key wins; saving one never overwrites the city look", () => {
+  const tools = read("functions/bot-dee-tools.js").replace(/\r/g, "");
+  assert.match(tools, /function venueLookKey\(venueId\)/);
+  assert.match(tools, /function eventLookKey\(venueId, eventName\)/);
+  assert.match(tools, /loadExactVisualOverride\(venueLookKey\(card\.id\)\)/);
+  assert.match(tools, /ownLook \|\| overrideVisual/);
+  assert.match(read("functions/smartvisuals-functions.js"), /scopedLook = \/\^placeSmartView:\(venue\|event\):\/\.test\(roomKey\)/);
+  const studio = read("smartview-studio-v2.js");
+  assert.match(studio, /name="svsScope" value="one"/);
+  assert.match(studio, /svsEventPick/);
+  // Client and server build the same keys.
+  const slug = name => String(name).toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
+  assert.equal(`placeSmartView:event:v1:${slug("Jazz Night — Fri")}`, "placeSmartView:event:v1:jazz-night-fri");
+  ["venueLookKey", "eventLookKey"].forEach(fn => {
+    const serverBody = tools.slice(tools.indexOf(`function ${fn}(`), tools.indexOf("}\n", tools.indexOf(`function ${fn}(`)));
+    const clientBody = studio.slice(studio.indexOf(`function ${fn}(`), studio.indexOf("}\n", studio.indexOf(`function ${fn}(`)));
+    assert.equal(serverBody.replace(/\s+/g, " ").trim(), clientBody.replace(/\s+/g, " ").trim(), fn);
+  });
+});

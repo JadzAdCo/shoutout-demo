@@ -254,7 +254,8 @@ exports.setSmartVisualOverride = onCall(CALL_OPTS, async request => {
   };
   await db.collection(COLLECTIONS.overrides).doc(roomKey).set(row);
   const placeId = resolver.backgroundPlaceId(resolvedBackgroundId);
-  if (placeId && roomKey !== `placeSmartView:${placeId}`) {
+  const scopedLook = /^placeSmartView:(venue|event):/.test(roomKey);
+  if (placeId && roomKey !== `placeSmartView:${placeId}` && !scopedLook) {
     await db.collection(COLLECTIONS.overrides).doc(`placeSmartView:${placeId}`).set(row);
   }
   return {ok: true, backgroundId: resolvedBackgroundId, stencilId: resolvedStencilId, tags, placeId: placeId || ""};

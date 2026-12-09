@@ -390,8 +390,8 @@
       version: "s3.3.075",
       title: "s3.3.075 — Room SMARTview collab + VIP popouts rebased onto collectableInput",
       checks: [
-        {label:"Host election ratio", file:"functions/botdee-session-core.js", includes:["HOST_ELECTION_RATIO = 0.6", "holdGateMessage"]},
-        {label:"Collab callables", file:"functions/botdee-session-functions.js", includes:["proposeBotDeeRoomTransaction", "nominateBotDeeRoomHost"]},
+        {label:"Host decides (s3.4.002)", file:"functions/botdee-session-core.js", includes:["botdee-room-host-pay-core", "holdGateMessage"]},
+        {label:"Collab callables", file:"functions/botdee-session-functions.js", includes:["proposeBotDeeRoomTransaction", "requestBotDeeRoomHost"]},
         {label:"Transactional votes", file:"functions/botdee-session-store.js", includes:["function mutateRoom", "scheduleRoom"]},
         {label:"VIP popouts", file:"botdee-vip-popout.html", includes:["kind === \"paid\" || kind === \"pass\""]},
         {label:"Collectable inputs still present", file:"shared-data.js", includes:["FLOQRTemplatePatronInputs", "collectableInput1"]},
@@ -412,8 +412,8 @@
       version: "s3.3.061",
       title: "s3.3.061 — BOT DEE Room SMARTview shared picks + 60% host election",
       checks: [
-        {label:"Host election ratio", file:"functions/botdee-session-core.js", includes:["HOST_ELECTION_RATIO = 0.6", "proposeSharedTransaction"]},
-        {label:"Collab callables", file:"functions/botdee-session-functions.js", includes:["nominateBotDeeRoomHost", "voteBotDeeRoomTransaction"]},
+        {label:"Host decides (s3.4.002)", file:"functions/botdee-session-core.js", includes:["botdee-room-host-pay-core", "proposeSharedTransaction"]},
+        {label:"Collab callables", file:"functions/botdee-session-functions.js", includes:["requestBotDeeRoomHost", "respondBotDeeRoomHostRequest"]},
         {label:"Room card votes", file:"botdee-smartview.js", includes:["renderCollabStrip", "data-guest-mode"]},
         {label:"Manual test", file:"ai-diagnostics-service.js", includes:["s3-3-061-botdee-room-collab", "s3.3.061"]}
       ]

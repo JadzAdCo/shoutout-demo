@@ -200,6 +200,8 @@ exports.getBotDeeRoom = onCall(CALL_OPTS, async request => {
       members,
       turns,
       viewerIsHost: core.text(live.data.hostUid, 80) === uid,
+      // Live Room listener hydrates host / FloorPlan / SharedPayment state from here (s3.4.002).
+      collab: core.publicCollab(live.data, uid),
       tab: loadedTab.tab ? core.publicTab(loadedTab.tab, loadedTab.lines, uid) : null
     };
   } catch (error) {
@@ -442,55 +444,94 @@ exports.proposeBotDeeRoomTransaction = onCall(CALL_OPTS, async request => {
   }
 });
 
-exports.voteBotDeeRoomTransaction = onCall(CALL_OPTS, async request => {
-  try {
-    const uid = await requireSessionAuth(request);
-    const actor = actorFrom(request);
-    return unwrap(await store.voteSharedTransaction({
-      uid,
-      roomId: core.text(request.data?.roomId, 80),
-      ballot: core.text(request.data?.ballot || request.data?.vote, 8),
-      choiceId: core.text(request.data?.choiceId, 80),
-      actorEmail: actor.email,
-      actorRole: actor.role
-    }));
-  } catch (error) {
-    throw asHttps(error);
-  }
+/* Host transfer (no voting), FloorPlan SMARTview and SharedPayment SMARTview — s3.4.002.
+   FloorPlan + SharedPayment start are beta: feature key roomFloorPay (Features & Services). Payments are MOCK. */
+async function assertRoomFloorPay(request) {
+  await audit.assertFeatureAccess(request.auth, "roomFloorPay", request);
+}
+
+function collabCall(handler) {
+  return onCall(CALL_OPTS, async request => {
+    try {
+      const uid = await requireSessionAuth(request);
+      const actor = actorFrom(request);
+      const out = unwrap(await handler({uid, actor, data: request.data || {}, request}));
+      if (out && out.result) delete out.result;
+      return out;
+    } catch (error) {
+      throw asHttps(error);
+    }
+  });
+}
+
+exports.requestBotDeeRoomHost = collabCall(({uid, actor, data}) => store.requestHost({
+  uid,
+  roomId: core.text(data.roomId, 80),
+  actorEmail: actor.email,
+  actorRole: actor.role
+}));
+
+exports.respondBotDeeRoomHostRequest = collabCall(({uid, actor, data}) => store.respondHostRequest({
+  uid,
+  roomId: core.text(data.roomId, 80),
+  accept: data.accept === true,
+  actorEmail: actor.email,
+  actorRole: actor.role
+}));
+
+exports.setBotDeeRoomFloorPlan = collabCall(async ({uid, actor, data, request}) => {
+  await assertRoomFloorPay(request);
+  const p = data.patch && typeof data.patch === "object" ? data.patch : {};
+  return store.setFloorPlan({
+    uid,
+    roomId: core.text(data.roomId, 80),
+    patch: {
+      clubLocationId: p.clubLocationId,
+      venueName: p.venueName,
+      night: p.night,
+      time: p.time,
+      sectionId: p.sectionId,
+      sectionLabel: p.sectionLabel,
+      partySize: p.partySize,
+      view: p.view,
+      confirm: p.confirm === true,
+      close: p.close === true
+    },
+    actorEmail: actor.email,
+    actorRole: actor.role
+  });
 });
 
-exports.nominateBotDeeRoomHost = onCall(CALL_OPTS, async request => {
-  try {
-    const uid = await requireSessionAuth(request);
-    const actor = actorFrom(request);
-    return unwrap(await store.nominateHost({
-      uid,
-      roomId: core.text(request.data?.roomId, 80),
-      candidateUid: core.text(request.data?.candidateUid, 80) || uid,
-      actorEmail: actor.email,
-      actorRole: actor.role
-    }));
-  } catch (error) {
-    throw asHttps(error);
-  }
+exports.startBotDeeRoomSharedPayment = collabCall(async ({uid, actor, data, request}) => {
+  await assertRoomFloorPay(request);
+  return store.startSharedPayment({
+    uid,
+    roomId: core.text(data.roomId, 80),
+    subtotal: Number(data.subtotal),
+    serviceFee: Number(data.serviceFee) || 0,
+    currency: core.text(data.currency, 3) || "USD",
+    kind: core.text(data.kind, 12) || "vip",
+    title: core.text(data.title, 120),
+    shares: data.shares && typeof data.shares === "object" ? data.shares : null,
+    actorEmail: actor.email,
+    actorRole: actor.role
+  });
 });
 
-exports.voteBotDeeRoomHost = onCall(CALL_OPTS, async request => {
-  try {
-    const uid = await requireSessionAuth(request);
-    const actor = actorFrom(request);
-    return unwrap(await store.voteHost({
-      uid,
-      roomId: core.text(request.data?.roomId, 80),
-      ballot: core.text(request.data?.ballot || request.data?.vote, 8),
-      actorEmail: actor.email,
-      actorRole: actor.role
-    }));
-  } catch (error) {
-    throw asHttps(error);
-  }
-});
+exports.payBotDeeRoomShare = collabCall(({uid, actor, data}) => store.payShare({
+  uid,
+  roomId: core.text(data.roomId, 80),
+  payToken: core.text(data.payToken, 40),
+  actorEmail: actor.email,
+  actorRole: actor.role
+}));
 
+exports.cancelBotDeeRoomSharedPayment = collabCall(({uid, actor, data}) => store.cancelSharedPayment({
+  uid,
+  roomId: core.text(data.roomId, 80),
+  actorEmail: actor.email,
+  actorRole: actor.role
+}));
 
 exports.revokeBotDeeRoomInvite = onCall(CALL_OPTS, async request => {
   try {

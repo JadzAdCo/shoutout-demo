@@ -72,3 +72,4 @@
 .svs-pre{margin:0;white-space:pre-wrap;font:inherit}
 .svs-preview h3{font-size:13px;margin:0 0 6px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
 .svs-preview-host{margin:0 0 14px;pointer-events:none}
+.svs-radio{flex-direction:row!important;align-items:center;gap:8px!important;min-height:36px}
