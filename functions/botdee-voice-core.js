@@ -98,7 +98,8 @@ function buildLiveConfig({lang, mode} = {}) {
   return {
     responseModalities: ["AUDIO"],
     systemInstruction: voiceSystemInstruction({lang, mode}),
-    tools: [{functionDeclarations: [ASK_BOTDEE]}],
+    // Fresh copy: @google/genai rewrites `parameters` in place and throws on the frozen constant.
+    tools: [{functionDeclarations: [JSON.parse(JSON.stringify(ASK_BOTDEE))]}],
     inputAudioTranscription: {},
     outputAudioTranscription: {},
     sessionResumption: {},
