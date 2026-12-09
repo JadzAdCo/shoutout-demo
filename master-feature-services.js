@@ -172,10 +172,32 @@
         <td data-label="Enable Feature" class="feature-flag-cell">${flagToggle(base.key, "IsFeatureEnabled", row.IsFeatureEnabled)}</td>
         <td data-label="Enable Beta Feature" class="feature-flag-cell">${flagToggle(base.key, "IsTestFeature", row.IsTestFeature)}</td>
         <td data-label="Last change" class="feature-last-cell">${last}</td>
-        <td class="feature-save-cell"><button type="button" data-feature-save="${esc(base.key)}">Save</button></td>
       </tr>`;
     }).join("");
     renderInviteFeatures();
+    syncSaveAllState();
+  }
+
+  /** Rows whose ticked switches differ from the saved flags. */
+  function pendingFeatureChanges() {
+    return catalog().map(base => {
+      const inputs = document.querySelectorAll(`#featureServicesRows input[data-feature-key="${CSS.escape(base.key)}"]`);
+      if (!inputs.length) return null;
+      const payload = {featureKey: base.key};
+      inputs.forEach(input => { payload[input.dataset.featureField] = input.checked ? 1 : 0; });
+      const row = features[base.key] || {};
+      const changed = Object.keys(FIELD_LABEL).some(field => Object.prototype.hasOwnProperty.call(payload, field) && Number(row[field]) !== payload[field]);
+      return changed ? payload : null;
+    }).filter(Boolean);
+  }
+
+  function syncSaveAllState() {
+    const btn = byId("featureServicesSaveAllBtn");
+    if (!btn) return;
+    const count = pendingFeatureChanges().length;
+    btn.textContent = count ? `Save all changes (${count})` : "Save all changes";
+    btn.disabled = !count;
+    btn.setAttribute("aria-disabled", count ? "false" : "true");
   }
 
   function featureCheckboxes(attrs, granted = {}) {
@@ -309,26 +331,34 @@
     return `${featureLabel(key)}: ${changes.join(", ") || "no change"}`;
   }
 
-  async function saveFeature(key) {
-    const inputs = document.querySelectorAll(`#featureServicesRows input[data-feature-key="${CSS.escape(key)}"]`);
-    const payload = {featureKey: key};
-    inputs.forEach(input => { payload[input.dataset.featureField] = input.checked ? 1 : 0; });
-    const row = features[key] || {};
-    if (Object.keys(FIELD_LABEL).every(field => Number(row[field]) === payload[field])) {
-      setStatus("featureServicesStatus", `Nothing changed for ${featureLabel(key)} — tick or untick a switch first.`);
+  /** One Save for every changed row: one reason, one callable per feature (each keeps its own audit record). */
+  async function saveAllFeatures() {
+    const changes = pendingFeatureChanges();
+    if (!changes.length) {
+      setStatus("featureServicesStatus", "Nothing changed — tick or untick a switch first.");
       return;
     }
-    const reason = await askReason(flagChangeSummary(key, payload), "featureServicesStatus");
+    const summary = changes.map(payload => flagChangeSummary(payload.featureKey, payload)).join("; ");
+    const reason = await askReason(summary, "featureServicesStatus");
     if (!reason) return;
-    payload.reason = reason;
-    setStatus("featureServicesStatus", `Saving ${featureLabel(key)}…`);
-    try {
-      const result = await call("setFeatureServiceFlags", payload);
-      setStatus("featureServicesStatus", `Saved ${featureLabel(key)}: ${result.eventType || "updated"} (audit ${String(result.eventId || "").slice(0, 8)}).`);
-      await refreshFeatures();
-    } catch (error) {
-      setStatus("featureServicesStatus", errorText(error));
+    const btn = byId("featureServicesSaveAllBtn");
+    if (btn) btn.disabled = true;
+    const saved = [];
+    const failed = [];
+    for (const payload of changes) {
+      setStatus("featureServicesStatus", `Saving ${featureLabel(payload.featureKey)} (${saved.length + failed.length + 1} of ${changes.length})…`);
+      try {
+        await call("setFeatureServiceFlags", {...payload, reason});
+        saved.push(featureLabel(payload.featureKey));
+      } catch (error) {
+        failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
+      }
     }
+    await refreshFeatures();
+    const parts = [];
+    if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
+    if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
+    setStatus("featureServicesStatus", parts.join(" "));
   }
 
   async function refreshFeatures() {
@@ -730,7 +760,7 @@
     const target = event.target.closest("button");
     if (!target) return;
     if (target.id === "betaInviteSubmitBtn") invite(selectedInviteUid);
-    else if (target.dataset.featureSave) saveFeature(target.dataset.featureSave);
+    else if (target.id === "featureServicesSaveAllBtn") saveAllFeatures();
     else if (target.dataset.betaFeaturesSave) saveTesterFeatures(target.dataset.betaFeaturesSave);
     else if (target.dataset.betaRevoke) revokeTester(target.dataset.betaRevoke);
     else if (target.dataset.inviteRevoke) revokeInvite(target.dataset.inviteRevoke);
@@ -741,6 +771,7 @@
     bound = true;
     PANEL_IDS.forEach(id => byId(id)?.addEventListener("click", onPanelClick));
     byId("featureServicesReloadBtn")?.addEventListener("click", () => refreshFeatures());
+    byId("featureServicesRows")?.addEventListener("change", () => syncSaveAllState());
     byId("betaPatronSearchBtn")?.addEventListener("click", () => searchPatrons());
     byId("betaPatronSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") searchPatrons(); });
     byId("betaInviteNote")?.addEventListener("input", () => syncInviteSubmitState());
@@ -1261,6 +1292,7 @@
     auditRowHtml,
     featureCell,
     flagChangeSummary,
+    pendingFeatureChanges,
     showBotDeeMgmtPage,
     PANEL_IDS,
     activePanelId: () => activePanelId
