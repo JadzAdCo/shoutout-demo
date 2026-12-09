@@ -36,3 +36,16 @@ test("Active beta testers has one Save all tester changes button and no per-row 
   assert.match(body, /call\("setBetaTesterFeatures", \{targetUid: row\.uid, featureKeys: row\.featureKeys, reason\}\)/);
   assert.match(js, /input\.checked !== input\.defaultChecked/, "only testers whose ticks changed are saved");
 });
+
+test("a tick during Save all cannot re-enable the button (no double submit)", () => {
+  const js = read("master-feature-services.js");
+  assert.match(js, /if \(!btn \|\| savingFeatures\) return;/);
+  assert.match(js, /if \(!btn \|\| savingTesters\) return;/);
+  assert.match(js, /finally \{\s*savingFeatures = false;/);
+  assert.match(js, /finally \{\s*savingTesters = false;/);
+});
+
+test("release-control-save-all.test.js runs in npm test (CI)", () => {
+  const pkg = JSON.parse(read("functions/package.json"));
+  assert.match(pkg.scripts.test, /release-control-save-all\.test\.js/);
+});

@@ -191,9 +191,13 @@
     }).filter(Boolean);
   }
 
+  /** True while a Save all is running, so a tick mid-save cannot re-enable the button (double submit). */
+  let savingFeatures = false;
+  let savingTesters = false;
+
   function syncSaveAllState() {
     const btn = byId("featureServicesSaveAllBtn");
-    if (!btn) return;
+    if (!btn || savingFeatures) return;
     const count = pendingFeatureChanges().length;
     btn.textContent = count ? `Save all changes (${count})` : "Save all changes";
     btn.disabled = !count;
@@ -343,18 +347,24 @@
     if (!reason) return;
     const btn = byId("featureServicesSaveAllBtn");
     if (btn) btn.disabled = true;
+    savingFeatures = true;
     const saved = [];
     const failed = [];
-    for (const payload of changes) {
-      setStatus("featureServicesStatus", `Saving ${featureLabel(payload.featureKey)} (${saved.length + failed.length + 1} of ${changes.length})…`);
-      try {
-        await call("setFeatureServiceFlags", {...payload, reason});
-        saved.push(featureLabel(payload.featureKey));
-      } catch (error) {
-        failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
+    try {
+      for (const payload of changes) {
+        setStatus("featureServicesStatus", `Saving ${featureLabel(payload.featureKey)} (${saved.length + failed.length + 1} of ${changes.length})…`);
+        try {
+          await call("setFeatureServiceFlags", {...payload, reason});
+          saved.push(featureLabel(payload.featureKey));
+        } catch (error) {
+          failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
+        }
       }
+    } finally {
+      savingFeatures = false;
     }
     await refreshFeatures();
+    syncSaveAllState();
     const parts = [];
     if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
     if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
@@ -590,7 +600,7 @@
 
   function syncTesterSaveAllState() {
     const btn = byId("betaTestersSaveAllBtn");
-    if (!btn) return;
+    if (!btn || savingTesters) return;
     const count = pendingTesterChanges().length;
     btn.textContent = count ? `Save all tester changes (${count})` : "Save all tester changes";
     btn.disabled = !count;
@@ -615,17 +625,22 @@
     if (!reason) return;
     const btn = byId("betaTestersSaveAllBtn");
     if (btn) btn.disabled = true;
+    savingTesters = true;
     const saved = [];
     const failed = empty.map(row => `${testerLabel(row.uid)}: needs at least one feature (use Revoke to remove all)`);
-    for (const row of ready) {
-      const label = testerLabel(row.uid);
-      setStatus("betaInviteStatus", `Saving ${label} (${saved.length + 1} of ${ready.length})…`);
-      try {
-        await call("setBetaTesterFeatures", {targetUid: row.uid, featureKeys: row.featureKeys, reason});
-        saved.push(label);
-      } catch (error) {
-        failed.push(`${label}: ${errorText(error)}`);
+    try {
+      for (const row of ready) {
+        const label = testerLabel(row.uid);
+        setStatus("betaInviteStatus", `Saving ${label} (${saved.length + 1} of ${ready.length})…`);
+        try {
+          await call("setBetaTesterFeatures", {targetUid: row.uid, featureKeys: row.featureKeys, reason});
+          saved.push(label);
+        } catch (error) {
+          failed.push(`${label}: ${errorText(error)}`);
+        }
       }
+    } finally {
+      savingTesters = false;
     }
     const parts = [];
     if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
