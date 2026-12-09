@@ -156,7 +156,7 @@ test("API: gated Studio endpoint, Functions-write collections, registered", () =
   const fn = read("sinema-stencil-functions.js");
   assert.match(fn, /verifyStudioCaller\(req, "sinema"/);
   assert.match(fn, /invoker: "public"/);
-  assert.match(fn, /secrets: \[FLOQR_OIDC_JWT_SECRET\]/);
+  assert.match(fn, /secrets: \[FLOQR_OIDC_JWT_SECRET, \.\.\.renderFns\.RENDER_SECRETS\]/);
   assert.match(read("index.js"), /sinemaStudioApi: require\("\.\/sinema-stencil-functions"\)\.sinemaStudioApi/);
   const dc = read("data-classification-core.js");
   for (const name of ["sinemaStencils", "sinemaCastProfiles", "sinemaShots"]) assert.match(dc, new RegExp(`"${name}"`));
@@ -198,7 +198,7 @@ test("API: writes go through an owner check, client ids are not trusted", () => 
   assert.doesNotMatch(fn, /\.doc\([^)]*\)\.set\(built\./);
 });
 test("help: Si-nema help is in every FloqR language and visible to every audience tier", () => {
-  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements", "help-sinema-ad-screens"];
+  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements", "help-sinema-ad-screens", "help-sinema-render"];
   const repo = read("../botdee-help-repository.js");
   const i18n = read("../floqr-i18n-help.js");
   for (const id of ids) {

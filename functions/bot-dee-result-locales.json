@@ -351,6 +351,14 @@
           "label": "Bildschirme in Ihrem Si-nema-Film",
           "blurb": "Werbetafeln, LED-Trucks, Kaffeeanhänger, WindowAds, ShoutOut-Displays und LED-Poster in einem Si-nema-Stencil sind Bildschirmflächen. Wenn Sie eine bezahlte Marke auf einem Bildschirm erlauben, wird das freigegebene Video oder Bild der Marke nach der Aufnahme auf diesen Bildschir"
         },
+        "help:help-sinema-render": {
+          "label": "Einen Si-nema-Shot rendern",
+          "blurb": "Si-nema dreht einen Shot in zwei Schritten. Spatial Studio erstellt zuerst eine Vorlage aus Ihrer Stencil-Kamera: ein Startbild, optional ein Endbild oder einen kurzen Vorlagenclip. Dann macht ein Videomodell daraus den fertigen Shot. Luma behält Raum und Kamerabewegung genau wie"
+        },
+        "intent:help-sinema-render": {
+          "label": "Einen Si-nema-Shot rendern",
+          "blurb": "Si-nema dreht einen Shot in zwei Schritten. Spatial Studio erstellt zuerst eine Vorlage aus Ihrer Stencil-Kamera: ein Startbild, optional ein Endbild oder einen kurzen Vorlagenclip. Dann macht ein Videomodell daraus den fertigen Shot. Luma behält Raum und Kamerabewegung genau wie"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "BOT DEE Privacy Assistant",
           "blurb": "Ändern Sie in Mein Profil, was andere FLOQR-Nutzer sehen — BOT DEE fügt keinen zweiten Öffentlich-Schalter hinzu. Falsche Web-Zuordnung können Sie widersprechen, ohne das Profil zu ändern. BOT DEE verspricht keine Löschung auf Drittseiten."
@@ -1549,6 +1557,14 @@
         "intent:help-sinema-ad-screens": {
           "label": "Les écrans de votre film Si-nema",
           "blurb": "Les panneaux, camions LED, remorques à café, WindowAds, écrans ShoutOut et affiches LED d’un stencil Si-nema sont des surfaces d’écran. Quand vous autorisez une marque payante sur un écran, la vidéo ou l’image approuvée de la marque est ajoutée sur cet écran après le tournage du "
+        },
+        "help:help-sinema-render": {
+          "label": "Rendu d'un plan Si-nema",
+          "blurb": "Si-nema tourne un plan en deux étapes. Spatial Studio crée d'abord un guide à partir de la caméra de votre stencil : une image de début, une image de fin facultative ou un court clip guide. Un modèle vidéo transforme ensuite ce guide en plan final. Luma garde la pièce et le mouve"
+        },
+        "intent:help-sinema-render": {
+          "label": "Rendu d'un plan Si-nema",
+          "blurb": "Si-nema tourne un plan en deux étapes. Spatial Studio crée d'abord un guide à partir de la caméra de votre stencil : une image de début, une image de fin facultative ou un court clip guide. Un modèle vidéo transforme ensuite ce guide en plan final. Luma garde la pièce et le mouve"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Assistant confidentialité BOT DEE",
@@ -2749,6 +2765,14 @@
           "label": "Pantallas en tu película de Si-nema",
           "blurb": "Las vallas, camiones LED, remolques de café, WindowAds, pantallas ShoutOut y pósters LED de un stencil de Si-nema son superficies de pantalla. Cuando permites una marca de pago en una pantalla, el video o la imagen aprobados de la marca se añaden a esa pantalla después de hacer l"
         },
+        "help:help-sinema-render": {
+          "label": "Renderizar una toma de Si-nema",
+          "blurb": "Si-nema rueda una toma en dos pasos. Primero, Spatial Studio crea una guía desde la cámara de su plantilla: un fotograma inicial, un fotograma final opcional o un clip guía corto. Después, un modelo de vídeo convierte esa guía en la toma final. Luma mantiene la sala y el movimien"
+        },
+        "intent:help-sinema-render": {
+          "label": "Renderizar una toma de Si-nema",
+          "blurb": "Si-nema rueda una toma en dos pasos. Primero, Spatial Studio crea una guía desde la cámara de su plantilla: un fotograma inicial, un fotograma final opcional o un clip guía corto. Después, un modelo de vídeo convierte esa guía en la toma final. Luma mantiene la sala y el movimien"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "Asistente de privacidad BOT DEE",
           "blurb": "Cambie lo que otros usuarios FLOQR ven en la visibilidad de Mi perfil — BOT DEE no añade un segundo interruptor público. Si la investigación web asoció a la persona equivocada, puede disputarlo sin cambiar su perfil. BOT DEE no promete que un sitio tercero borre la página origina"
@@ -3947,6 +3971,14 @@
         "intent:help-sinema-ad-screens": {
           "label": "Gli schermi nel tuo film Si-nema",
           "blurb": "Cartelloni, camion LED, rimorchi del caffè, WindowAds, display ShoutOut e poster LED in uno stencil Si-nema sono superfici schermo. Quando consenti un marchio a pagamento su uno schermo, il video o l’immagine approvati dal marchio vengono applicati a quello schermo dopo la ripres"
+        },
+        "help:help-sinema-render": {
+          "label": "Rendering di un'inquadratura Si-nema",
+          "blurb": "Si-nema gira un'inquadratura in due passaggi. Prima Spatial Studio crea una guida dalla camera del suo stencil: un fotogramma iniziale, un fotogramma finale facoltativo o una breve clip guida. Poi un modello video trasforma la guida nell'inquadratura finale. Luma mantiene la stan"
+        },
+        "intent:help-sinema-render": {
+          "label": "Rendering di un'inquadratura Si-nema",
+          "blurb": "Si-nema gira un'inquadratura in due passaggi. Prima Spatial Studio crea una guida dalla camera del suo stencil: un fotogramma iniziale, un fotogramma finale facoltativo o una breve clip guida. Poi un modello video trasforma la guida nell'inquadratura finale. Luma mantiene la stan"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Privacy Assistant BOT DEE",
@@ -5147,6 +5179,14 @@
           "label": "Telas no seu filme do Si-nema",
           "blurb": "Outdoors, caminhões de LED, trailers de café, WindowAds, telas ShoutOut e pôsteres de LED em um stencil do Si-nema são superfícies de tela. Quando você permite uma marca paga em uma tela, o vídeo ou a imagem aprovados pela marca são aplicados nessa tela depois que a tomada é feit"
         },
+        "help:help-sinema-render": {
+          "label": "Renderizar um plano Si-nema",
+          "blurb": "O Si-nema filma um plano em dois passos. Primeiro, o Spatial Studio cria um guia a partir da câmara do seu stencil: um fotograma inicial, um fotograma final opcional ou um clip guia curto. Depois, um modelo de vídeo transforma esse guia no plano final. O Luma mantém a sala e o mo"
+        },
+        "intent:help-sinema-render": {
+          "label": "Renderizar um plano Si-nema",
+          "blurb": "O Si-nema filma um plano em dois passos. Primeiro, o Spatial Studio cria um guia a partir da câmara do seu stencil: um fotograma inicial, um fotograma final opcional ou um clip guia curto. Depois, um modelo de vídeo transforma esse guia no plano final. O Luma mantém a sala e o mo"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "Assistente de privacidade BOT DEE",
           "blurb": "Altere em O meu perfil o que outros utilizadores FLOQR veem — o BOT DEE não adiciona um segundo interruptor público. Se a pesquisa web associou a pessoa errada, pode contestar sem alterar o perfil. O BOT DEE não promete que um site terceiro apague a página original."
@@ -6345,6 +6385,14 @@
         "intent:help-sinema-ad-screens": {
           "label": "Экраны в вашем фильме Si-nema",
           "blurb": "Билборды, LED-грузовики, кофейные трейлеры, WindowAds, экраны ShoutOut и LED-постеры в стенсиле Si-nema — это поверхности экранов. Когда вы разрешаете платный бренд на экране, утверждённое видео или изображение бренда накладывается на этот экран после съёмки кадра, поэтому оно вы"
+        },
+        "help:help-sinema-render": {
+          "label": "Рендер кадра Si-nema",
+          "blurb": "Si-nema снимает кадр в два шага. Сначала Spatial Studio делает ориентир по камере вашего стенсила: начальный кадр, по желанию конечный кадр или короткий ориентировочный клип. Затем видеомодель превращает ориентир в готовый кадр. Luma сохраняет комнату и движение камеры точно как "
+        },
+        "intent:help-sinema-render": {
+          "label": "Рендер кадра Si-nema",
+          "blurb": "Si-nema снимает кадр в два шага. Сначала Spatial Studio делает ориентир по камере вашего стенсила: начальный кадр, по желанию конечный кадр или короткий ориентировочный клип. Затем видеомодель превращает ориентир в готовый кадр. Luma сохраняет комнату и движение камеры точно как "
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Помощник конфиденциальности BOT DEE",
@@ -7545,6 +7593,14 @@
           "label": "Οθόνες στην ταινία σας Si-nema",
           "blurb": "Οι πινακίδες, τα φορτηγά LED, τα τρέιλερ καφέ, τα WindowAds, οι οθόνες ShoutOut και οι αφίσες LED σε ένα stencil Si-nema είναι επιφάνειες οθόνης. Όταν επιτρέπετε μια επί πληρωμή μάρκα σε μια οθόνη, το εγκεκριμένο βίντεο ή η εικόνα της μάρκας τοποθετείται σε αυτή την οθόνη μετά τη"
         },
+        "help:help-sinema-render": {
+          "label": "Απόδοση λήψης Si-nema",
+          "blurb": "Το Si-nema γυρίζει μια λήψη σε δύο βήματα. Πρώτα το Spatial Studio φτιάχνει έναν οδηγό από την κάμερα του stencil σας: ένα αρχικό καρέ, προαιρετικά ένα τελικό καρέ ή ένα σύντομο κλιπ οδηγό. Μετά ένα μοντέλο βίντεο μετατρέπει τον οδηγό στην τελική λήψη. Το Luma κρατά τον χώρο και "
+        },
+        "intent:help-sinema-render": {
+          "label": "Απόδοση λήψης Si-nema",
+          "blurb": "Το Si-nema γυρίζει μια λήψη σε δύο βήματα. Πρώτα το Spatial Studio φτιάχνει έναν οδηγό από την κάμερα του stencil σας: ένα αρχικό καρέ, προαιρετικά ένα τελικό καρέ ή ένα σύντομο κλιπ οδηγό. Μετά ένα μοντέλο βίντεο μετατρέπει τον οδηγό στην τελική λήψη. Το Luma κρατά τον χώρο και "
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "Βοηθός απορρήτου BOT DEE",
           "blurb": "Αλλάξτε στο Προφίλ μου τι βλέπουν άλλοι χρήστες FLOQR — το BOT DEE δεν προσθέτει δεύτερο δημόσιο διακόπτη. Λάθος διαδικτυακή αντιστοίχιση μπορείτε να αμφισβητήσετε χωρίς αλλαγή προφίλ. Το BOT DEE δεν υπόσχεται διαγραφή σε ιστότοπο τρίτου."
@@ -8743,6 +8799,14 @@
         "intent:help-sinema-ad-screens": {
           "label": "Ekrany w Twoim filmie Si-nema",
           "blurb": "Billboardy, ciężarówki LED, przyczepy z kawą, WindowAds, ekrany ShoutOut i plakaty LED w stencilu Si-nema to powierzchnie ekranowe. Gdy zezwolisz na płatną markę na ekranie, zatwierdzone przez markę wideo lub obraz zostaje nałożone na ten ekran po nakręceniu ujęcia, więc wygląda "
+        },
+        "help:help-sinema-render": {
+          "label": "Renderowanie ujęcia Si-nema",
+          "blurb": "Si-nema kręci ujęcie w dwóch krokach. Najpierw Spatial Studio tworzy przewodnik z kamery szablonu: klatkę początkową, opcjonalnie klatkę końcową albo krótki klip przewodni. Potem model wideo zamienia przewodnik w gotowe ujęcie. Luma zachowuje pomieszczenie i ruch kamery dokładnie"
+        },
+        "intent:help-sinema-render": {
+          "label": "Renderowanie ujęcia Si-nema",
+          "blurb": "Si-nema kręci ujęcie w dwóch krokach. Najpierw Spatial Studio tworzy przewodnik z kamery szablonu: klatkę początkową, opcjonalnie klatkę końcową albo krótki klip przewodni. Potem model wideo zamienia przewodnik w gotowe ujęcie. Luma zachowuje pomieszczenie i ruch kamery dokładnie"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Asystent prywatności BOT DEE",
@@ -9943,6 +10007,14 @@
           "label": "Schermen in je Si-nema-film",
           "blurb": "Billboards, LED-trucks, koffietrailers, WindowAds, ShoutOut-schermen en LED-posters in een Si-nema-stencil zijn schermoppervlakken. Als je een betaald merk op een scherm toestaat, wordt de goedgekeurde video of afbeelding van het merk na het opnemen van het shot op dat scherm gez"
         },
+        "help:help-sinema-render": {
+          "label": "Een Si-nema-shot renderen",
+          "blurb": "Si-nema maakt een shot in twee stappen. Spatial Studio maakt eerst een gids vanuit uw stencilcamera: een beginbeeld, eventueel een eindbeeld of een korte gidsclip. Daarna maakt een videomodel van die gids het afgewerkte shot. Luma houdt de ruimte en de camerabeweging precies zoal"
+        },
+        "intent:help-sinema-render": {
+          "label": "Een Si-nema-shot renderen",
+          "blurb": "Si-nema maakt een shot in twee stappen. Spatial Studio maakt eerst een gids vanuit uw stencilcamera: een beginbeeld, eventueel een eindbeeld of een korte gidsclip. Daarna maakt een videomodel van die gids het afgewerkte shot. Luma houdt de ruimte en de camerabeweging precies zoal"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "BOT DEE Privacy Assistant",
           "blurb": "Wijzig in Mijn profiel wat andere FLOQR-gebruikers zien — BOT DEE voegt geen tweede openbare schakelaar toe. Verkeerde webkoppeling kunt u betwisten zonder uw profiel te wijzigen. BOT DEE belooft geen verwijdering op sites van derden."
@@ -11141,6 +11213,14 @@
         "intent:help-sinema-ad-screens": {
           "label": "الشاشات في فيلمك على Si-nema",
           "blurb": "اللوحات الإعلانية وشاحنات LED ومقطورات القهوة وWindowAds وشاشات ShoutOut وملصقات LED في قالب Si-nema هي أسطح شاشات. عندما تسمح بعلامة تجارية مدفوعة على شاشة، يُضاف الفيديو أو الصورة المعتمدة من العلامة إلى تلك الشاشة بعد تصوير اللقطة، فتظهر تمامًا كما اعتمدتها العلامة. يمكن للوحة"
+        },
+        "help:help-sinema-render": {
+          "label": "تصيير لقطة Si-nema",
+          "blurb": "يصوّر Si-nema اللقطة على خطوتين. أولًا ينشئ Spatial Studio دليلًا من كاميرا القالب: إطار بداية، وإطار نهاية اختياري، أو مقطع دليل قصير. ثم يحوّل نموذج فيديو هذا الدليل إلى اللقطة النهائية. يحافظ Luma على الغرفة وحركة الكاميرا تمامًا كما في مقطع الدليل. يعمل Gemini Omni من إطاري ا"
+        },
+        "intent:help-sinema-render": {
+          "label": "تصيير لقطة Si-nema",
+          "blurb": "يصوّر Si-nema اللقطة على خطوتين. أولًا ينشئ Spatial Studio دليلًا من كاميرا القالب: إطار بداية، وإطار نهاية اختياري، أو مقطع دليل قصير. ثم يحوّل نموذج فيديو هذا الدليل إلى اللقطة النهائية. يحافظ Luma على الغرفة وحركة الكاميرا تمامًا كما في مقطع الدليل. يعمل Gemini Omni من إطاري ا"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "مساعد خصوصية BOT DEE",

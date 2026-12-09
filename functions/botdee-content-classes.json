@@ -528,6 +528,12 @@
       "serviceMember",
       "venueAdmin"
     ],
+    "help-sinema-render": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
     "help-sinema-stencils": [
       "masterAdmin",
       "patron",

@@ -496,7 +496,8 @@ function buildShotRecord(input = {}, ctx = {}) {
 }
 
 /**
- * Re-saving a shot keeps what other stages wrote: the attempts cost meter and,
+ * Re-saving a shot keeps what other stages wrote: the attempts cost meter, the render guide
+ * (same camera and revision only) and,
  * for a slot that is still on the shot, its sale state (status, opt-in, campaign, brand).
  */
 function mergeShotRecord(previous, next) {
@@ -506,6 +507,8 @@ function mergeShotRecord(previous, next) {
     ...next,
     shotId: previous.shotId,
     attempts: Array.isArray(previous.attempts) ? previous.attempts : [],
+    // Guide frames and clip stay while the shot still films the same camera at the same revision.
+    ...(previous.guide && previous.cameraTag === next.cameraTag && previous.pinRevisionId === next.pinRevisionId ? { guide: previous.guide } : {}),
     placementSlots: next.placementSlots.map((slot) => {
       const old = prior.get(slot.slotId);
       return old

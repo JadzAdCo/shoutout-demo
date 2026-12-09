@@ -10,13 +10,15 @@ const { defineSecret } = require("firebase-functions/params");
 const oidc = require("./floqr-oidc-core");
 const access = require("./floqr-studio-access");
 const core = require("./sinema-stencil-core");
+const renderFns = require("./sinema-render-functions");
 const { __featureServiceHelpers: featureAccess } = require("./feature-services-functions");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 
 const FLOQR_OIDC_JWT_SECRET = defineSecret("FLOQR_OIDC_JWT_SECRET");
-const HTTP_OPTS = { region: "us-central1", cors: false, invoker: "public", timeoutSeconds: 30, memory: "256MiB", secrets: [FLOQR_OIDC_JWT_SECRET] };
+// 120 s and 512 MiB for guide uploads (clip up to 16 MB) and one Luma status poll.
+const HTTP_OPTS = { region: "us-central1", cors: false, invoker: "public", timeoutSeconds: 120, memory: "512MiB", secrets: [FLOQR_OIDC_JWT_SECRET, ...renderFns.RENDER_SECRETS] };
 const C = Object.freeze({
   grants: "spatialGrantRefs",
   stencils: "sinemaStencils",
@@ -138,7 +140,8 @@ const ACTIONS = {
     const row = { ...merged, ownerFloqrSubject: uid, productionId, updatedAtMs: Date.now() };
     if (!(await setOwned(C.shots, row.shotId, uid, row))) return [403, { error: "not_owner" }];
     return [200, { shot: row }];
-  }
+  },
+  ...renderFns.RENDER_ACTIONS
 };
 
 exports.sinemaStudioApi = onRequest(HTTP_OPTS, async (req, res) => {

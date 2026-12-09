@@ -89,6 +89,7 @@ module.exports = {
   floqmediaPlanTrace: require("./floqmedia-plan-trace-functions").floqmediaPlanTrace,
   ...require("./sinema-functions"),
   sinemaStudioApi: require("./sinema-stencil-functions").sinemaStudioApi,
+  sinemaRenderWorker: require("./sinema-render-functions").sinemaRenderWorker,
   listMyPasses: require("./passes-functions").listMyPasses,
   listClubPasses: require("./passes-functions").listClubPasses,
   issuePass: require("./passes-functions").issuePass,
