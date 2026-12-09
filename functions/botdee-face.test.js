@@ -341,3 +341,36 @@ test("runtime: face not configured → face stays off for the session; voice kee
   assert.equal(f.takeAudio("g1"), false);
   f.onVoiceStop();
 });
+
+test("runtime (review fix): room wake word split across transcript fragments still wakes the face", async () => {
+  const {f, log} = loadRuntime();
+  await f.applyGate();
+  f.onVoiceStart({voiceSessionId: "vs_" + "f".repeat(32), mode: "room"});
+  await tick();
+  f.onInputText("BOT");
+  f.onInputText(" DEE, which tables");
+  await tick();
+  assert.equal(log.calls, 1);
+  assert.equal(f.phase(), "live");
+  f.onVoiceStop();
+});
+
+test("runtime (review fix): Gemini audio before the lagging transcript does not trip the clone fallback", async () => {
+  const {f, log} = loadRuntime({voice: "donald"});
+  await f.applyGate();
+  f.onVoiceStart({voiceSessionId: "vs_" + "9".repeat(32), mode: "private"});
+  await tick();
+  f.takeAudio("gemini1");
+  await tick(2300);
+  assert.equal(f.voice(), "donald", "no transcript sent yet, so no timeout");
+  f.onOutputText("Late transcript");
+  f.onTurnComplete();
+  await tick();
+  assert.deepEqual(log.chunks, ["car:Late transcript"]);
+  // A turn with audio but no transcript plays Gemini's audio for that turn only; the clone stays on.
+  f.takeAudio("gemini2");
+  f.onTurnComplete();
+  assert.deepEqual(log.chunks, ["car:Late transcript", "gemini2"]);
+  assert.equal(f.voice(), "donald");
+  f.onVoiceStop();
+});

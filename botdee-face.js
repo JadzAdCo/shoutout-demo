@@ -87,6 +87,7 @@
     timer: 0,
     turn: {active: false, owner: "voice", started: false, contextId: "", textSent: false},
     turnSeq: 0,
+    heard: "", // rolling input transcript since the last turn (Gemini sends it in fragments)
     cartesia: {ws: null, failed: false, firstAudioTimer: 0, live: new Set(), pending: null}
   };
 
@@ -332,6 +333,7 @@
   }
 
   function resetTurn() {
+    state.heard = "";
     state.turn = {active: false, owner: "voice", started: false, contextId: "", textSent: false};
   }
 
@@ -381,8 +383,10 @@
   }
 
   function onInputText(text) {
+    // Fragments ("BOT", " DEE") arrive separately; match the wake word on the rolling caption, like voice's status line.
+    state.heard = `${state.heard}${String(text || "")}`.slice(-200);
     if (state.phase !== "sleeping") return;
-    if (state.mode === "room" && !isWakeWord(text)) return;
+    if (state.mode === "room" && !isWakeWord(text) && !isWakeWord(state.heard)) return;
     wake();
   }
 
@@ -391,9 +395,10 @@
     if (!state.turn.active) beginTurnIfNeeded();
     if (state.turn.owner !== "face" || state.phase !== "live" || !state.audioIn) return false;
     if (usingClone()) {
+      // Keep Gemini's audio for a replay. The 2 s Cartesia timer starts only when transcript text is sent
+      // (onOutputText): the transcript lags the audio, so timing from the first audio chunk would trip it early.
       const p = pendingFor(state.turn.contextId);
       if (p.chunks.length < MAX_TURN_BUFFER) p.chunks.push(b64);
-      armFirstAudio(state.turn.contextId);
       return true;
     }
     sendToFace(b64);
@@ -416,8 +421,15 @@
       if (usingClone()) {
         const p = state.cartesia.pending;
         if (p?.ctx === state.turn.contextId) p.completed = true;
-        // Cartesia "done" ends the Anam sequence; with no transcript the first-audio timer replays Gemini's audio.
-        if (state.turn.textSent) cartesiaSend("", false);
+        // Cartesia "done" ends the Anam sequence. A turn with no transcript at all plays Gemini's own audio
+        // (this turn only; the cloned voice stays on for the next one).
+        if (state.turn.textSent) {
+          cartesiaSend("", false);
+        } else if (p?.ctx === state.turn.contextId) {
+          p.chunks.forEach(chunk => sendToFace(chunk));
+          endFaceSequence();
+          state.cartesia.pending = null;
+        }
       } else {
         endFaceSequence();
       }
