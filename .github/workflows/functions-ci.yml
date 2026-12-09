@@ -242,6 +242,11 @@ jobs:
               executeBotSession
             echo "Features SMARTview callables + executeBotSession deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-voice\]'; then
+            SUBSET=1
+            add_fns startBotDeeVoice endBotDeeVoice
+            echo "BOT DEE Voice (Gemini Live) callables only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1
             add_fns executeBotSession

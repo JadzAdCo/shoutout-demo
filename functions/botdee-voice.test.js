@@ -169,3 +169,28 @@ test("wiring: callables exported, Functions-only rules + classification, page mi
   assert.match(client, /linkState\(FEATURE_KEY, \{surface: "page"\}\)/);
   assert.doesNotMatch(client, /GEMINI_API_KEY|AIza/);
 });
+
+test("token request: @google/genai can convert the locked Live config (regression: frozen tool threw)", async () => {
+  const {GoogleGenAI} = require("@google/genai");
+  const ai = new GoogleGenAI({apiKey: "test-key", httpOptions: {apiVersion: voice.LIVE_API_VERSION}});
+  let sent = null;
+  ai.apiClient.request = async req => {
+    sent = JSON.parse(req.body);
+    return {json: async () => ({name: "auth_tokens/test"})};
+  };
+  for (const mode of ["private", "room"]) {
+    const token = await ai.authTokens.create({config: {
+      uses: 1,
+      expireTime: new Date(Date.now() + voice.TOKEN_TTL_MS).toISOString(),
+      newSessionExpireTime: new Date(Date.now() + voice.TOKEN_NEW_SESSION_MS).toISOString(),
+      liveConnectConstraints: {model: voice.LIVE_MODEL, config: voice.buildLiveConfig({lang: "en", mode})},
+      lockAdditionalFields: []
+    }});
+    assert.equal(token.name, "auth_tokens/test");
+    assert.equal(sent.uses, 1);
+    assert.equal(sent.bidiGenerateContentSetup.model, `models/${voice.LIVE_MODEL}`);
+    assert.equal(sent.bidiGenerateContentSetup.tools[0].functionDeclarations[0].name, "ask_botdee");
+    assert.match(sent.fieldMask, /tools/);
+  }
+  assert.ok(Object.isFrozen(voice.ASK_BOTDEE), "shared constant stays frozen; config gets a copy");
+});
