@@ -156,7 +156,7 @@ test("API: gated Studio endpoint, Functions-write collections, registered", () =
   const fn = read("sinema-stencil-functions.js");
   assert.match(fn, /verifyStudioCaller\(req, "sinema"/);
   assert.match(fn, /invoker: "public"/);
-  assert.match(fn, /secrets: \[FLOQR_OIDC_JWT_SECRET\]/);
+  assert.match(fn, /secrets: \[FLOQR_OIDC_JWT_SECRET, \.\.\.renderFns\.RENDER_SECRETS\]/);
   assert.match(read("index.js"), /sinemaStudioApi: require\("\.\/sinema-stencil-functions"\)\.sinemaStudioApi/);
   const dc = read("data-classification-core.js");
   for (const name of ["sinemaStencils", "sinemaCastProfiles", "sinemaShots"]) assert.match(dc, new RegExp(`"${name}"`));
@@ -193,7 +193,10 @@ test("shot record: re-save keeps attempts and sold slot state", () => {
 test("API: writes go through an owner check, client ids are not trusted", () => {
   const fn = read("sinema-stencil-functions.js");
   assert.match(fn, /async function setOwned/);
-  assert.equal((fn.match(/await setOwned\(/g) || []).length, 3);
+  assert.equal((fn.match(/await setOwned\(/g) || []).length, 2);
+  // shot.save merges in its own transaction and refuses another owner's document.
+  assert.match(fn, /if \(current && current\.ownerFloqrSubject !== uid\) return null;/);
+  assert.match(fn, /core\.mergeShotRecord\(current,/);
   assert.doesNotMatch(fn, /stencilId: existing\?\.stencilId \|\| data\.stencilId/);
   assert.doesNotMatch(fn, /\.doc\([^)]*\)\.set\(built\./);
 });
