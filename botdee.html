@@ -70,6 +70,11 @@
         <span class="visually-hidden" data-i18n="botdee.prompt">Tell me what you want to do</span>
         <textarea id="botDeeChatInput" rows="2" maxlength="2000" data-i18n-placeholder="botdee.chatPlaceholder" placeholder="Ask BOT DEE…" aria-describedby="botDeeChatStatus botDeeComposerHint"></textarea>
       </label>
+      <!-- BOT DEE Voice beta (botDeeVoice): small mic Enable toggle; hidden unless Master Admin or a granted beta tester. -->
+      <button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden aria-pressed="false" aria-label="Enable microphone">
+        <svg class="botdee-voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11a6 6 0 0 1-12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="botdee-voice-beta" aria-hidden="true">β</span>
+      </button>
       <button id="botDeeChatSend" class="buttonlike botdee-chat-send" type="submit" data-i18n="botdee.chatSend">Send</button>
     </form>
     <p id="botDeeComposerHint" class="visually-hidden">Press Enter to send a message. Shift+Enter starts a new line. Type help or privacy for more.</p>
@@ -160,6 +165,7 @@
 <script src="./botdee-smartview.js?v=s3.3.102"></script>
 <script src="./botdee-lookup-phrases-pack.js?v=s3.3.102"></script>
 <script src="./bot-dee-chat.js?v=s3.3.102"></script>
+<script src="./botdee-voice.js?v=s3.3.102"></script>
 <script src="./botdee-page.js?v=s3.3.102"></script>
 </body>
 </html>

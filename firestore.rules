@@ -944,6 +944,15 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // BOT DEE Voice beta (Gemini Live): voice session ids + token throttle. Functions-only; no audio, no transcript, no IP.
+ match /botDeeVoiceSessions/{voiceSessionId} {
+ allow read, write: if false;
+ }
+
+ match /botDeeVoiceThrottle/{uid} {
+ allow read, write: if false;
+ }
+
  match /botDeeExecutions/{executionId} {
  allow read: if signedIn() && resource.data.uid == request.auth.uid;
  allow write: if false;
