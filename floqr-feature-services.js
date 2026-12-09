@@ -24,6 +24,8 @@
     {key: "sinema", label: "Si-nema", patronGate: "", buttonIds: ["sinemaBtnCard"], route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — BOT DEE Voice (Gemini Live) mic lives in the botdee.html composer.
     {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — BOT DEE Face (Anam avatar) shows above the BOT DEE transcript while Voice is on.
+    {key: "botDeeFace", label: "BOT DEE Face", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 92, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — Room travel (Duffel / LiteAPI / Viator, mock-only) lives inside the BOT DEE Room.
     {key: "roomTravel", label: "Room travel", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));

@@ -21,6 +21,15 @@ Locked files (read freely; do not edit, rename, move, reformat, or delete):
 - The `botDeeVoiceSessions` / `botDeeVoiceThrottle` blocks in `firestore.rules` and `functions/data-classification-core.js`
 - `startBotDeeVoice` / `endBotDeeVoice` in `.github/workflows/functions-ci.yml`
 
+BOT DEE Face (Anam avatar) beta, added 2026-12-09 under the same lock (Claude Code project thread "Build BOT DEE talking avatar beta"):
+
+- `botdee-face.js` (Anam SDK URL + SRI pin, audio routing, cloned-voice fallback, room wake word, AI badge)
+- `functions/botdee-face-core.js`, `functions/botdee-face-functions.js`, `functions/botdee-face.test.js`
+- The `faceHook(...)` calls in `botdee-voice.js`
+- The `#botDeeFace` panel in `botdee.html` and the `.botdee-face-*` rules in `bot-dee-chat.css`
+- The `botDeeFace` catalog rows, the `botDeeFaceSettings` / `botDeeFaceSessions` / `botDeeFaceThrottle` blocks in
+  `firestore.rules` and the data-classification files, and `[firebase-deploy-face]` in `.github/workflows/functions-ci.yml`
+
 If a task needs a change there:
 
 1. **Stop** and do not edit the file.
@@ -28,7 +37,11 @@ If a task needs a change there:
 3. Only edit after the owner confirms Claude reviewed the change.
 
 Allowed without review: cache-bust `?v=` bumps on the `<script src="./botdee-voice.js?v=…">` tag during a release,
-and adding translations for existing `botdee.voice.*` keys.
+and adding translations for existing `botdee.voice.*` and `botdee.face.*` keys.
+
+Why the face is locked too: it decides which audio the patron hears, keeps the AI disclosure on screen, and holds the
+consented likeness settings. A small edit can hide the AI badge, play a cloned voice without its fallback, or let the
+face wake on room audio that never named BOT DEE.
 
 Why: the voice path holds the Gemini Live ephemeral-token gate, the room-mode safety rules (answer only when addressed
 by name; voice never books, holds, pays, invites, kicks or votes), and the barge-in / resumption protocol. Small

@@ -550,6 +550,43 @@
         }
       }
     },
+    "botDeeFace": {
+      "_label": "BOT DEE Face beta (Anam avatar + optional Cartesia cloned voice)",
+      "fields": {
+        "anam": {
+          "value": "",
+          "description": "Anam API key",
+          "whereToGet": "lab.anam.ai → API keys (Free plan is enough for development). Read by startBotDeeFace; must exist before the first [firebase-deploy-face] deploy.",
+          "secret": true,
+          "required": false,
+          "format": "single-line token, 8+ characters, no spaces",
+          "target": "Firebase secret BOTDEE_ANAM_API_KEY",
+          "readByCodeToday": true
+        },
+        "cartesia": {
+          "value": "",
+          "description": "Cartesia API key (or the word none until a voice is cloned)",
+          "whereToGet": "play.cartesia.ai → API keys (Pro plan for instant voice cloning). Set to none to keep Google's voice; it must still exist before the first face deploy.",
+          "secret": true,
+          "required": false,
+          "format": "single-line token, 8+ characters, no spaces",
+          "target": "Firebase secret BOTDEE_CARTESIA_API_KEY",
+          "readByCodeToday": true
+        }
+      },
+      "manual": {
+        "likenessReleaseSigned": {
+          "value": false,
+          "description": "Owner signed the written likeness and voice release before any avatar or voice clone was made",
+          "target": "Console-only manual step"
+        },
+        "faceSettingsDoc": {
+          "value": false,
+          "description": "Firestore botDeeFaceSettings/default has avatarId (from Anam Lab), voice google|donald, cartesiaVoiceId if donald, likenessName, optional portraitUrl",
+          "target": "Console-only manual step"
+        }
+      }
+    },
     "gcpDisplaySigner": {
       "_label": "Google Cloud IAM — display token signer",
       "fields": {

@@ -60,6 +60,17 @@
       </div>
     </header>
 
+    <section id="botDeeFace" class="botdee-face" hidden data-face-phase="off" aria-label="BOT DEE">
+      <div class="botdee-face-frame">
+        <video id="botDeeFaceVideo" class="botdee-face-video" autoplay playsinline hidden></video>
+        <img id="botDeeFacePortrait" class="botdee-face-portrait" src="./images/chrome/botdee-nightlife.jpg" alt="" width="240" height="240"/>
+        <span class="botdee-face-badge" data-i18n="botdee.face.badge">AI</span>
+      </div>
+      <p class="botdee-face-caption small">
+        <span data-i18n="botdee.face.caption">AI-generated face. BOT DEE is an AI assistant, not a real person.</span>
+        <span id="botDeeFaceLikeness" class="botdee-face-likeness"></span>
+      </p>
+    </section>
     <div id="botDeeTranscript" class="botdee-transcript" aria-live="polite" aria-relevant="additions"></div>
     <p id="botDeeChatStatus" class="sub small botdee-chat-status" role="status"></p>
     <div id="botDeeShoutOutPreviewDock" class="botdee-so-dock" hidden></div>
@@ -165,6 +176,7 @@
 <script src="./botdee-smartview.js?v=s3.4.001"></script>
 <script src="./botdee-lookup-phrases-pack.js?v=s3.4.001"></script>
 <script src="./bot-dee-chat.js?v=s3.4.001"></script>
+<script src="./botdee-face.js?v=s3.4.001"></script>
 <script src="./botdee-voice.js?v=s3.4.001"></script>
 <script src="./botdee-page.js?v=s3.4.001"></script>
 </body>

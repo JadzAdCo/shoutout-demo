@@ -196,6 +196,7 @@
       vipReservations: "VIP",
       siteChrome: "Chrome",
       botDeeVoice: "Voice",
+      botDeeFace: "Face",
       roomTravel: "Travel",
       traditionalTheme: "Chrome"
     };
