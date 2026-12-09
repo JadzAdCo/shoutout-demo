@@ -227,3 +227,38 @@ test("collab writes go through a room transaction; deny codes are defined", () =
   assert.match(smart, /function applyCollabToVipCard/);
   assert.match(smart, /function watchVipRoom/);
 });
+
+test("Bugbot: host cover added after Checkout opened stays due; Stripe charge amount is what counts", () => {
+  const live = room();
+  const sp = hp.startSharedPayment({room: live, actorUid: "host-1", subtotal: 90, nowMs: 0}).sharedPayment;
+  let r = {...live, sharedPayment: sp};
+  const host = sp.lines.find(l => l.isHost);
+  // Host opens Checkout at 50 min for their own 30.00; g1 and g2 never pay; Stripe confirms after the hour.
+  const ready = hp.prepareShareCheckout({room: r, actorUid: "host-1", payToken: host.payToken, nowMs: hp.HOST_UNLOCK_MS});
+  assert.equal(ready.amountCents, 3000);
+  const late = hp.payShare({room: r, actorUid: "host-1", payToken: host.payToken, paymentRef: "pi_host_1", paidCents: 3000, nowMs: hp.PAYMENT_WINDOW_MS + 5});
+  assert.equal(late.ok, true);
+  assert.equal(late.partial, true);
+  assert.equal(late.dueCents, 6000, "the two guest shares moved onto the host are still owed");
+  const hostLine = late.sharedPayment.lines.find(l => l.isHost);
+  assert.equal(hostLine.status, "pending");
+  assert.equal(hostLine.paidCents, 3000);
+  assert.equal(late.sharedPayment.status, "collecting");
+  r = {...r, sharedPayment: late.sharedPayment};
+  assert.equal(hp.prepareShareCheckout({room: r, actorUid: "host-1", payToken: host.payToken, nowMs: hp.PAYMENT_WINDOW_MS + 6}).amountCents, 6000);
+  const dup = hp.payShare({room: r, actorUid: "host-1", payToken: host.payToken, paymentRef: "pi_host_1", paidCents: 3000, nowMs: hp.PAYMENT_WINDOW_MS + 7});
+  assert.equal(dup.duplicate, true, "same PaymentIntent is not counted twice");
+  const rest = hp.payShare({room: r, actorUid: "host-1", payToken: host.payToken, paymentRef: "pi_host_2", paidCents: 6000, nowMs: hp.PAYMENT_WINDOW_MS + 8});
+  assert.equal(rest.sharedPayment.status, "host_covered");
+  assert.deepEqual(rest.sharedPayment.lines.find(l => l.isHost).paymentRefs, ["pi_host_1", "pi_host_2"]);
+  const pub = hp.publicSharedPayment(rest.sharedPayment, "host-1", hp.PAYMENT_WINDOW_MS + 9);
+  assert.equal(pub.lines.find(l => l.isHost).paid, 90);
+});
+
+test("Bugbot: PaymentIntent id read from an expanded object; charged amount passed through", () => {
+  const commerce = read("functions/commerce-functions.js");
+  assert.match(commerce, /shareIntent && typeof shareIntent === "object" \? shareIntent\.id : shareIntent/);
+  assert.match(commerce, /stripeAmountTotalCents:/);
+  const store = read("functions/botdee-session-store.js");
+  assert.match(store, /paymentRef, paidCents\}\)/);
+});

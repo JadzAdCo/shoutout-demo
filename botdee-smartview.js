@@ -1949,7 +1949,8 @@
     let action = "";
     if (pay.status === "collecting" && mine && mine.status === "pending") {
       const locked = mine.isHost && !pay.hostCanPay;
-      action = `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-mine${locked ? " disabled" : ""}>${esc(t("botdee.room.payMine", "Pay my share {amount}").replace("{amount}", moneyText(mine.amount, pay.currency)))}</button>
+      const dueNow = Number(mine.due != null ? mine.due : mine.amount) || 0;
+      action = `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-mine${locked ? " disabled" : ""}>${esc(t("botdee.room.payMine", "Pay my share {amount}").replace("{amount}", moneyText(dueNow, pay.currency)))}</button>
         ${locked ? `<p class="botdee-room-pop-note">${esc(t("botdee.room.hostLast", "You pay last — after everyone else has paid, or 50 minutes after payments start."))}</p>` : ""}`;
     }
     const cancel = collab.viewerIsHost && pay.status === "collecting" && !(pay.lines || []).some(l => l.status === "paid")

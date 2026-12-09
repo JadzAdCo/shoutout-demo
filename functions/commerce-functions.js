@@ -2717,17 +2717,29 @@ async function finalizePaidOrder(orderId, session) {
   if (order.orderType === "botDeeRoomShare") {
     // s3.4.003: mark this member's Room SharedPayment line paid; every Room listener updates live.
     const sessionStore = require("./botdee-session-store");
+    // Checkout is retrieved with payment_intent expanded: it can be an object or an id string.
+    const shareIntent = session?.payment_intent;
+    const sharePaymentIntentId = text(
+      (shareIntent && typeof shareIntent === "object" ? shareIntent.id : shareIntent) || order.stripePaymentIntentId,
+      200
+    );
+    const shareAmountTotal = Number(session?.amount_total);
     const shareOutcome = await sessionStore.fulfillSharePayment({
       order: {
         ...order,
         id: orderId,
         stripeCheckoutSessionId: text(session?.id || order.stripeCheckoutSessionId, 200),
-        stripePaymentIntentId: text(session?.payment_intent || order.stripePaymentIntentId, 200)
+        stripePaymentIntentId: sharePaymentIntentId,
+        stripeAmountTotalCents: Number.isFinite(shareAmountTotal) && shareAmountTotal > 0 ? shareAmountTotal : Number(order.amountCents || 0)
       }
     });
     await ref.set({
-      fulfillmentStatus: shareOutcome.ok ? "botdee-room-share-paid" : "botdee-room-share-needs-review",
+      fulfillmentStatus: !shareOutcome.ok
+        ? "botdee-room-share-needs-review"
+        : (shareOutcome.partial ? "botdee-room-share-partly-paid" : "botdee-room-share-paid"),
       roomShareOutcome: shareOutcome.ok ? (shareOutcome.status || "paid") : text(shareOutcome.reason, 40),
+      roomShareDueCents: shareOutcome.ok ? Number(shareOutcome.dueCents || 0) : 0,
+      stripePaymentIntentId: sharePaymentIntentId,
       paidAtIso: formatPaidAt(new Date())
     }, {merge: true});
   }

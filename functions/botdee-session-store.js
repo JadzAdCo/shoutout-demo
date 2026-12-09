@@ -1524,14 +1524,17 @@ async function fulfillSharePayment({order}) {
   const roomId = core.text(payload.roomId, 80);
   const payerUid = core.text(payload.payerUid || order.ownerUid, 80);
   const paymentRef = core.text(order.stripePaymentIntentId || order.stripeCheckoutSessionId || order.id, 80);
+  // What Stripe actually charged (amount_total), not what the line totals now.
+  const charged = Number(order.stripeAmountTotalCents);
+  const paidCents = Number.isFinite(charged) && charged > 0 ? Math.floor(charged) : Math.floor(Number(order.amountCents || 0));
   let outcome = {ok: false, reason: "not_found"};
   try {
     const res = await mutateRoom(roomId, room => {
-      const paid = hostPay.payShare({room, actorUid: payerUid, payToken: core.text(payload.payToken, 40), nowMs: Date.now(), paymentRef});
+      const paid = hostPay.payShare({room, actorUid: payerUid, payToken: core.text(payload.payToken, 40), nowMs: Date.now(), paymentRef, paidCents});
       if (!paid.ok) return paid;
       return {ok: true, ...paid, patch: {sharedPayment: paid.sharedPayment}};
     });
-    outcome = {ok: true, status: res.sharedPayment.status, duplicate: res.duplicate === true};
+    outcome = {ok: true, status: res.sharedPayment.status, duplicate: res.duplicate === true, partial: res.partial === true, dueCents: res.dueCents || 0};
   } catch (error) {
     outcome = {ok: false, reason: core.text(error?.code || error?.message, 40) || "failed"};
   }
@@ -1542,7 +1545,7 @@ async function fulfillSharePayment({order}) {
     actorRole: "patron",
     targetId: roomId,
     reason: outcome.ok ? "stripe" : outcome.reason,
-    detail: {orderId: core.text(order.id, 120), amountCents: Number(order.amountCents || 0), paymentRef}
+    detail: {orderId: core.text(order.id, 120), paidCents, dueCents: outcome.dueCents || 0, partial: outcome.partial === true, paymentRef}
   });
   return outcome;
 }
