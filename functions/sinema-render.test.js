@@ -118,6 +118,14 @@ test("Omni: first and last frame use prompt tags and URI delivery", () => {
   assert.equal(longClip.body.generation_config.video_config.task, "image_to_video");
 });
 
+test("Omni guide check matches what the worker can send", () => {
+  assert.equal(render.omniGuideUsable({ clip: { durationSec: 5, bytes: 1000 } }), true);
+  assert.equal(render.omniGuideUsable({ clip: { durationSec: 14, bytes: 1000 } }), false);
+  assert.equal(render.omniGuideUsable({ clip: { durationSec: 5, bytes: render.OMNI_MAX_INLINE_CLIP_BYTES + 1 } }), false);
+  assert.equal(render.omniGuideUsable({ clip: { durationSec: 14, bytes: 1000 }, start: { path: "s" } }), true);
+  assert.equal(render.omniGuideUsable({}), false);
+});
+
 test("Omni response: file uri or inline data", () => {
   const uri = render.parseOmni({ steps: [{ type: "user_input" }, { type: "model_output", content: [{ type: "video", mime_type: "video/mp4", uri: "https://generativelanguage.googleapis.com/v1beta/files/abc123" }] }] });
   assert.equal(uri.fileId, "abc123");
@@ -191,5 +199,7 @@ test("render jobs: Functions-only, classified, deployed with the spatial subset"
   assert.match(dc, /"sinemaRenderSpend"/);
   assert.match(fn, /tx\.get\(spendRef\(uid, day\)\)/);
   assert.doesNotMatch(fn, /Number\(data\.durationSec\)/);
+  assert.match(fn, /provider === "omni" && !render\.omniGuideUsable\(guide\)/);
+  assert.match(fn, /refund: !progress\.accepted/);
   assert.doesNotMatch(fn, /console\.(log|error)\([^)]*key/i);
 });

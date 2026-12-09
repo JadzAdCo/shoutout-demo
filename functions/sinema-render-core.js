@@ -170,6 +170,13 @@ function mp4DurationSec(buffer) {
   }
 }
 
+/** Omni can use this guide: a clip it can take inline (<= 10 s, <= 10 MB) or a start frame. */
+function omniGuideUsable(guide) {
+  const clip = guide?.clip;
+  const clipFits = Boolean(clip) && !(Number(clip.durationSec) > OMNI_MAX_CLIP_SEC) && !(Number(clip.bytes) > OMNI_MAX_INLINE_CLIP_BYTES);
+  return clipFits || Boolean(guide?.start);
+}
+
 function resolutionSupported(provider, resolution) {
   return (PROVIDER_RESOLUTIONS[provider] || []).includes(resolution);
 }
@@ -439,6 +446,7 @@ module.exports = {
   OMNI_MAX_INLINE_CLIP_BYTES,
   mp4DurationSec,
   resolutionSupported,
+  omniGuideUsable,
   sniffMediaType,
   checkGuidePart,
   chooseProvider,

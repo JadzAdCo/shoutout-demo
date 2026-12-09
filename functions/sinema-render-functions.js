@@ -135,7 +135,8 @@ async function inlineGuide(guide) {
   return out;
 }
 
-async function runJob(job) {
+/** progress.accepted is set once a provider has taken the request (it may bill from then on). */
+async function runJob(job, progress) {
   const k = keys();
   if (job.provider === "luma") {
     if (!render.keyConfigured(k.luma)) return finishJob(job, { status: "failed", failure: "provider_not_configured" }, { refund: true });
@@ -146,6 +147,8 @@ async function runJob(job) {
     }, 60000);
     if (status >= 400) return finishJob(job, { status: "failed", failure: `luma_http_${status}:${String(body?.error?.code || body?.failure_code || "").slice(0, 60)}` }, { refund: true });
     const providerJobId = String(body?.id || "").slice(0, 80);
+    progress.accepted = true;
+    progress.providerJobId = providerJobId;
     await finishJob(job, { status: "running", providerJobId });
     const running = { ...job, providerJobId };
     const deadline = Date.now() + LUMA_POLL_BUDGET_MS;
@@ -162,6 +165,7 @@ async function runJob(job) {
   const built = render.omniRequest({ shot: job.shotSnapshot, inline, prompt: job.prompt, resolution: job.resolution, aspectRatio: job.aspectRatio, model: process.env.SINEMA_OMNI_MODEL || render.OMNI_MODEL_DEFAULT });
   if (!built.ok) return finishJob(job, { status: "failed", failure: built.reason }, { refund: true });
   await finishJob(job, { status: "running" });
+  progress.accepted = true; // Omni is one synchronous call; treat a sent request as billable.
   const { status, body } = await fetchJson(built.url, {
     method: "POST",
     headers: { "x-goog-api-key": k.omni, "Content-Type": "application/json" },
@@ -233,6 +237,7 @@ const RENDER_ACTIONS = {
     const stencilSnap = await db.collection(C.stencils).where("ownerFloqrSubject", "==", uid).where("tag", "==", shot.stencilTag).limit(1).get();
     const prompt = render.renderPrompt(shot, stencilSnap.empty ? null : stencilSnap.docs[0].data(), String(data.note || ""));
     let request = null;
+    if (provider === "omni" && !render.omniGuideUsable(guide)) return [400, { error: "guide_missing" }];
     if (provider === "luma") {
       const built = render.lumaRequest({ shot, guide, prompt, resolution, aspectRatio });
       if (!built.ok) return [400, { error: built.reason }];
@@ -326,10 +331,16 @@ exports.sinemaRenderWorker = onDocumentCreated({
 }, async (event) => {
   const job = event.data?.data();
   if (!job || job.status !== "queued") return;
+  const progress = { accepted: false, providerJobId: "" };
   try {
-    await runJob(job);
+    await runJob(job, progress);
   } catch (err) {
     console.error("sinemaRenderWorker failed", { jobId: job.jobId, provider: job.provider, message: String(err?.message || err).slice(0, 200) });
-    await finishJob(job, { status: "failed", failure: "worker_error" }).catch(() => {});
+    if (job.provider === "luma" && progress.providerJobId) {
+      // Luma has the job: leave it running so render.status keeps polling and copies the output.
+      return;
+    }
+    // Not accepted by a provider: nothing was billed, so refund the estimate.
+    await finishJob(job, { status: "failed", failure: "worker_error" }, { refund: !progress.accepted }).catch(() => {});
   }
 });
