@@ -149,8 +149,9 @@ test("wiring: callables exported, Functions-only rules + classification, page mi
   const fns = read("functions/botdee-voice-functions.js");
   assert.match(fns, /assertFeatureAccess\(request\.auth, "botDee", request\)/);
   assert.match(fns, /assertFeatureAccess\(request\.auth, voice\.FEATURE_KEY, request\)/);
-  assert.match(fns, /lockAdditionalFields: \[\]/);
-  assert.match(fns, /uses: 1/);
+  assert.match(fns, /authTokens\.create\(\{config: voice\.buildTokenConfig\(\{config, nowMs\}\)\}\)/);
+  assert.doesNotMatch(fns, /lockAdditionalFields/);
+  assert.match(read("functions/botdee-voice-core.js"), /uses: 1,/);
   const rules = read("firestore.rules");
   assert.match(rules, /match \/botDeeVoiceSessions\/\{voiceSessionId\} \{\s*allow read, write: if false;/);
   assert.match(rules, /match \/botDeeVoiceThrottle\/\{uid\} \{\s*allow read, write: if false;/);
@@ -170,7 +171,7 @@ test("wiring: callables exported, Functions-only rules + classification, page mi
   assert.doesNotMatch(client, /GEMINI_API_KEY|AIza/);
 });
 
-test("token request: @google/genai can convert the locked Live config (regression: frozen tool threw)", async () => {
+test("token request: SDK converts the Live config, sends no field_mask (regressions: frozen tool threw; invalid field_mask 400)", async () => {
   const {GoogleGenAI} = require("@google/genai");
   const ai = new GoogleGenAI({apiKey: "test-key", httpOptions: {apiVersion: voice.LIVE_API_VERSION}});
   let sent = null;
@@ -179,18 +180,16 @@ test("token request: @google/genai can convert the locked Live config (regressio
     return {json: async () => ({name: "auth_tokens/test"})};
   };
   for (const mode of ["private", "room"]) {
-    const token = await ai.authTokens.create({config: {
-      uses: 1,
-      expireTime: new Date(Date.now() + voice.TOKEN_TTL_MS).toISOString(),
-      newSessionExpireTime: new Date(Date.now() + voice.TOKEN_NEW_SESSION_MS).toISOString(),
-      liveConnectConstraints: {model: voice.LIVE_MODEL, config: voice.buildLiveConfig({lang: "en", mode})},
-      lockAdditionalFields: []
-    }});
+    const config = voice.buildTokenConfig({config: voice.buildLiveConfig({lang: "en", mode}), nowMs: Date.now()});
+    assert.equal("lockAdditionalFields" in config, false);
+    const token = await ai.authTokens.create({config});
     assert.equal(token.name, "auth_tokens/test");
     assert.equal(sent.uses, 1);
     assert.equal(sent.bidiGenerateContentSetup.model, `models/${voice.LIVE_MODEL}`);
     assert.equal(sent.bidiGenerateContentSetup.tools[0].functionDeclarations[0].name, "ask_botdee");
-    assert.match(sent.fieldMask, /tools/);
+    // Google 400s on the SDK-built mask ("tools.0", "systemInstruction.role" ...): send none.
+    assert.equal(sent.fieldMask, undefined);
+    assert.equal(sent.bidiGenerateContentSetup.sessionResumption !== undefined, true);
   }
   assert.ok(Object.isFrozen(voice.ASK_BOTDEE), "shared constant stays frozen; config gets a copy");
 });
