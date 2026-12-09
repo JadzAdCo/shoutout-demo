@@ -546,5 +546,17 @@
   "help-smartview-place-content": {
     "title": "Place SMARTview content",
     "body": "Edit Firestore smartViewPlaces for a canonical city (paris, milan, miami, monaco, washington-dc). Aliases: one per line — Monaco and Monte Carlo map to the same place; Washington DC accepts DC, D.C., and District of Columbia. Things to do: three to five lines shown on the BOT DEE Place Things tab. Security tab copy is patron-facing safety guidance. Save with SOS2FA + reason; Publish makes rows live for BOT DEE (city-only chat shows Things and Security when published). Seed script scripts/seed-smartview-places.js can merge defaults — run with --apply only when appropriate."
+  },
+  "help-sinema-stencils": {
+    "title": "Si-nema stencils",
+    "body": "A Si-nema stencil is a place you measured in Spatial Studio, saved with named cameras such as apt_bedroom.cam_bedside. Publish a Si-nema grant for the project, then choose Save as Si-nema stencil on the FloqR tab. Si-nema keeps only the stencil tag, the camera names, and the pinned revision. Your plan, photos, and 3D stay in Spatial Studio. A room with an estimated size stays labeled estimated until you add measurements. Si-nema is in beta."
+  },
+  "help-sinema-cast-profile": {
+    "title": "Your Si-nema cast profile",
+    "body": "A cast profile is your own likeness for your Si-nema films. Only you can create yours. Reference photos must show fitted clothing. Nude or underwear photos are refused. Add your height and any body measurements you want, accept the likeness consent, and confirm you are 18 or older. Your profile can be filmed only after an ID age check. You can withdraw consent at any time, and the profile stops being used."
+  },
+  "help-sinema-ads-placements": {
+    "title": "Ad breaks and product placement in Si-nema",
+    "body": "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a disclosure at the start and after each break."
   }
 }

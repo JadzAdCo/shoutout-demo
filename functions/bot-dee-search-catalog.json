@@ -2224,6 +2224,72 @@
       ]
     },
     {
+      "sourceId": "help:help-sinema-ads-placements",
+      "id": "help-sinema-ads-placements",
+      "kind": "help",
+      "label": "Ad breaks and product placement in Si-nema",
+      "blurb": "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a di",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "ad breaks and product placement in si-nema",
+        "ad breaks go only where a scene ends. a shot can hold product-placement slots such as a billboard you walk past. you choose slot by slot whether a paid brand ma",
+        "ad break",
+        "mid-roll",
+        "product placement",
+        "placement slot",
+        "billboard",
+        "paid brand",
+        "fictional brand",
+        "paid placement disclosure",
+        "open si-nema",
+        "help-sinema-ads-placements"
+      ]
+    },
+    {
+      "sourceId": "help:help-sinema-cast-profile",
+      "id": "help-sinema-cast-profile",
+      "kind": "help",
+      "label": "Your Si-nema cast profile",
+      "blurb": "A cast profile is your own likeness for your Si-nema films. Only you can create yours. Reference photos must show fitted clothing. Nude or underwear photos are refused. Add your height and any body measurements you want, accept the likeness consent, and confirm you are 18 or olde",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "your si-nema cast profile",
+        "a cast profile is your own likeness for your si-nema films. only you can create yours. reference photos must show fitted clothing. nude or underwear photos are ",
+        "cast profile",
+        "si-nema cast",
+        "my likeness",
+        "reference photos",
+        "fitted clothing",
+        "body measurements",
+        "age check",
+        "withdraw consent",
+        "likeness consent",
+        "open si-nema",
+        "help-sinema-cast-profile"
+      ]
+    },
+    {
+      "sourceId": "help:help-sinema-stencils",
+      "id": "help-sinema-stencils",
+      "kind": "help",
+      "label": "Si-nema stencils",
+      "blurb": "A Si-nema stencil is a place you measured in Spatial Studio, saved with named cameras such as apt_bedroom.cam_bedside. Publish a Si-nema grant for the project, then choose Save as Si-nema stencil on the FloqR tab. Si-nema keeps only the stencil tag, the camera names, and the pinn",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "si-nema stencils",
+        "a si-nema stencil is a place you measured in spatial studio saved with named cameras such as apt_bedroom.cam_bedside. publish a si-nema grant for the project th",
+        "si-nema stencil",
+        "sinema stencil",
+        "save as si-nema stencil",
+        "camera preset",
+        "apt_bedroom.cam_bedside",
+        "stencil tag",
+        "spatial studio cameras",
+        "open si-nema",
+        "help-sinema-stencils"
+      ]
+    },
+    {
       "sourceId": "help:help-sinema-virtual-set",
       "id": "help-sinema-virtual-set",
       "kind": "help",

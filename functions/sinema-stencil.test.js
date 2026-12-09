@@ -197,3 +197,17 @@ test("API: writes go through an owner check, client ids are not trusted", () => 
   assert.doesNotMatch(fn, /stencilId: existing\?\.stencilId \|\| data\.stencilId/);
   assert.doesNotMatch(fn, /\.doc\([^)]*\)\.set\(built\./);
 });
+test("help: Si-nema help is in every FloqR language and visible to every audience tier", () => {
+  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements"];
+  const repo = read("../botdee-help-repository.js");
+  const i18n = read("../floqr-i18n-help.js");
+  for (const id of ids) {
+    const block = repo.slice(repo.indexOf(`id: "${id}"`), repo.indexOf(`id: "${id}"`) + 2500);
+    assert.match(block, /audiences: \["patron", "serviceMember", "venueAdmin", "masterAdmin"\]/, id);
+    assert.equal((i18n.match(new RegExp(`"${id}": \\{`, "g")) || []).length, 10, `${id} in 10 non-English packs`);
+  }
+  for (const pack of ["patron", "service-member", "venue-admin", "master"]) {
+    const src = read(`../floqr-help-pack-${pack}.js`);
+    for (const id of ids) assert.ok(src.includes(`"id":"${id}"`), `${id} in ${pack} pack`);
+  }
+});
