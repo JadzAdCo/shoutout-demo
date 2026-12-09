@@ -1,3 +1,4 @@
+/* REVIEW LOCK: do not change without Claude review (owner rule .cursor/rules/botdee-voice-review-lock.mdc). */
 /* BOT DEE Voice (Gemini Live) — pure helpers: Live config, wire setup, voice session ids, throttle math.
    Beta feature key `botDeeVoice` (Features & Services). Voice is a second INPUT for BOT DEE, not a second brain:
    Gemini Live hears and speaks; every real answer goes through the `ask_botdee` tool → executeBotSession.

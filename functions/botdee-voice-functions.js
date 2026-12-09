@@ -1,3 +1,4 @@
+/* REVIEW LOCK: do not change without Claude review (owner rule .cursor/rules/botdee-voice-review-lock.mdc). */
 /* BOT DEE Voice (Gemini Live) beta — callables.
    startBotDeeVoice: Auth + botDee + botDeeVoice gates → one-use Gemini Live ephemeral token, locked to BOT DEE's
    model / persona / ask_botdee tool, plus a voiceSessionId. The browser talks to Gemini Live directly; the Gemini

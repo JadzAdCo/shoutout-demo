@@ -1,3 +1,4 @@
+/* REVIEW LOCK: do not change without Claude review (owner rule .cursor/rules/botdee-voice-review-lock.mdc). */
 /* BOT DEE Voice beta — mic capture AudioWorklet.
    Downmixes to mono, downsamples to 16 kHz (box filter), posts Int16 PCM frames of ~100 ms to botdee-voice.js. */
 class BotDeeVoiceCapture extends AudioWorkletProcessor {

@@ -1,3 +1,4 @@
+/* REVIEW LOCK: do not change without Claude review (owner rule .cursor/rules/botdee-voice-review-lock.mdc). */
 /* BOT DEE Voice (Gemini Live) — beta, feature key `botDeeVoice`.
    Small mic "Enable" toggle in the BOT DEE composer (private chat, Room SMARTview, Room SMARTreservation pop-out).
    Gemini Live = ears + mouth. Every real request goes through Live's ask_botdee tool → FLOQRBotDeeChat.askFromVoice
