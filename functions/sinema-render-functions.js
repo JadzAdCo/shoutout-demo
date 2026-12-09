@@ -16,8 +16,13 @@ const db = admin.firestore();
 
 const LUMA_AGENTS_API_KEY = defineSecret("LUMA_AGENTS_API_KEY");
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
-const C = Object.freeze({ shots: "sinemaShots", stencils: "sinemaStencils", cast: "sinemaCastProfiles", jobs: "sinemaRenderJobs" });
-const LUMA_POLL_BUDGET_MS = 7 * 60 * 1000;
+const C = Object.freeze({ shots: "sinemaShots", stencils: "sinemaStencils", cast: "sinemaCastProfiles", jobs: "sinemaRenderJobs", spend: "sinemaRenderSpend" });
+// Worker budget: 540 s function timeout. Luma: 30 s wait + 6 min polling + download.
+// Omni: 6 min call + 60 s download. render.status recovers anything that outlives these.
+const LUMA_POLL_BUDGET_MS = 6 * 60 * 1000;
+const OMNI_CALL_MS = 360000;
+const DOWNLOAD_MS = 60000;
+const STALE_JOB_MS = 10 * 60 * 1000;
 
 function secretValue(param, envName) {
   try {
@@ -59,9 +64,8 @@ async function loadShot(uid, shotId) {
   return row && row.ownerFloqrSubject === uid ? row : null;
 }
 
-async function spentToday(uid) {
-  const snap = await db.collection(C.jobs).where("ownerFloqrSubject", "==", uid).where("dayKey", "==", dayKey()).get();
-  return snap.docs.reduce((sum, doc) => sum + (Number(doc.data().estUsd) || 0), 0);
+function spendRef(uid, day) {
+  return db.collection(C.spend).doc(`${uid}_${day}`);
 }
 
 async function fetchJson(url, init, timeoutMs = 120000) {
@@ -70,15 +74,22 @@ async function fetchJson(url, init, timeoutMs = 120000) {
   return { status: res.status, body };
 }
 
-async function fetchBuffer(url, headers = {}, timeoutMs = 120000) {
+async function fetchBuffer(url, headers = {}, timeoutMs = DOWNLOAD_MS) {
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok) throw new Error(`download ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function finishJob(job, patch) {
+/**
+ * Write a job state to the job and the shot's attempt row. opts.refund returns the estimate to
+ * the owner's daily spend when the provider never accepted the request (nothing was billed).
+ */
+async function finishJob(job, patch, opts = {}) {
   const now = Date.now();
-  await db.collection(C.jobs).doc(job.jobId).set({ ...patch, updatedAtMs: now }, { merge: true });
+  await db.collection(C.jobs).doc(job.jobId).set({ ...patch, updatedAtMs: now, ...(opts.refund ? { refunded: true } : {}) }, { merge: true });
+  if (opts.refund && Number(job.estUsd) > 0) {
+    await spendRef(job.ownerFloqrSubject, job.dayKey).set({ usd: admin.firestore.FieldValue.increment(-Number(job.estUsd)), updatedAtMs: now }, { merge: true });
+  }
   const shotRef = db.collection(C.shots).doc(job.shotId);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(shotRef);
@@ -119,7 +130,7 @@ async function inlineGuide(guide) {
   for (const part of render.GUIDE_PARTS) {
     if (!guide?.[part]?.path) continue;
     const [buffer] = await bucket.file(guide[part].path).download();
-    out[part] = { data: buffer.toString("base64"), mediaType: guide[part].mediaType };
+    out[part] = { data: buffer.toString("base64"), mediaType: guide[part].mediaType, durationSec: guide[part].durationSec ?? null };
   }
   return out;
 }
@@ -127,13 +138,13 @@ async function inlineGuide(guide) {
 async function runJob(job) {
   const k = keys();
   if (job.provider === "luma") {
-    if (!render.keyConfigured(k.luma)) return finishJob(job, { status: "failed", failure: "provider_not_configured" });
+    if (!render.keyConfigured(k.luma)) return finishJob(job, { status: "failed", failure: "provider_not_configured" }, { refund: true });
     const { status, body } = await fetchJson(job.request.url, {
       method: "POST",
       headers: { Authorization: `Bearer ${k.luma}`, "Content-Type": "application/json" },
       body: JSON.stringify(job.request.body)
     }, 60000);
-    if (status >= 400) return finishJob(job, { status: "failed", failure: `luma_http_${status}:${String(body?.error?.code || body?.failure_code || "").slice(0, 60)}` });
+    if (status >= 400) return finishJob(job, { status: "failed", failure: `luma_http_${status}:${String(body?.error?.code || body?.failure_code || "").slice(0, 60)}` }, { refund: true });
     const providerJobId = String(body?.id || "").slice(0, 80);
     await finishJob(job, { status: "running", providerJobId });
     const running = { ...job, providerJobId };
@@ -146,17 +157,17 @@ async function runJob(job) {
     }
     return; // still running at Luma; render.status keeps polling
   }
-  if (!render.keyConfigured(k.omni)) return finishJob(job, { status: "failed", failure: "provider_not_configured" });
+  if (!render.keyConfigured(k.omni)) return finishJob(job, { status: "failed", failure: "provider_not_configured" }, { refund: true });
   const inline = await inlineGuide(job.guide);
   const built = render.omniRequest({ shot: job.shotSnapshot, inline, prompt: job.prompt, resolution: job.resolution, aspectRatio: job.aspectRatio, model: process.env.SINEMA_OMNI_MODEL || render.OMNI_MODEL_DEFAULT });
-  if (!built.ok) return finishJob(job, { status: "failed", failure: built.reason });
+  if (!built.ok) return finishJob(job, { status: "failed", failure: built.reason }, { refund: true });
   await finishJob(job, { status: "running" });
   const { status, body } = await fetchJson(built.url, {
     method: "POST",
     headers: { "x-goog-api-key": k.omni, "Content-Type": "application/json" },
     body: JSON.stringify(built.body)
-  }, 480000);
-  if (status >= 400) return finishJob(job, { status: "failed", failure: `omni_http_${status}:${String(body?.error?.status || "").slice(0, 60)}` });
+  }, OMNI_CALL_MS);
+  if (status >= 400) return finishJob(job, { status: "failed", failure: `omni_http_${status}:${String(body?.error?.status || "").slice(0, 60)}` }, { refund: true });
   const parsed = render.parseOmni(body);
   if (!parsed.ok) return finishJob(job, { status: "failed", failure: parsed.reason });
   let buffer;
@@ -182,14 +193,20 @@ const RENDER_ACTIONS = {
     const buffer = Buffer.from(raw, "base64");
     const check = render.checkGuidePart(part, String(data.mediaType || ""), buffer);
     if (!check.ok) return [400, { error: check.reason }];
+    // Measure the clip on the server before anything is written to Storage; billing uses this.
+    let durationSec = null;
+    if (part === "clip") {
+      durationSec = render.mp4DurationSec(buffer);
+      if (!(durationSec > 0)) return [400, { error: "guide_duration_unreadable" }];
+      if (durationSec > render.LUMA_MAX_SOURCE_SEC) return [400, { error: "guide_clip_too_long" }];
+      durationSec = Math.round(durationSec * 100) / 100;
+    }
     const ext = check.mediaType === "video/mp4" ? "mp4" : check.mediaType === "image/png" ? "png" : "jpg";
     const path = `sinemaGuides/${uid}/${shot.shotId}/${part}.${ext}`;
     const url = await saveWithToken(path, buffer, check.mediaType);
-    const durationSec = part === "clip" ? Math.max(0, Math.min(60, Number(data.durationSec) || 0)) : null;
-    if (part === "clip" && !(durationSec > 0)) return [400, { error: "guide_duration_required" }];
     const entry = { path, url, mediaType: check.mediaType, bytes: check.bytes, uploadedAtMs: Date.now(), ...(part === "clip" ? { durationSec } : {}) };
-    await db.collection(C.shots).doc(shot.shotId).set({ guide: { ...(shot.guide || {}), [part]: entry }, updatedAtMs: Date.now() }, { merge: true });
-    return [200, { shotId: shot.shotId, part, bytes: check.bytes }];
+    await db.collection(C.shots).doc(shot.shotId).set({ guide: { [part]: entry }, updatedAtMs: Date.now() }, { merge: true });
+    return [200, { shotId: shot.shotId, part, bytes: check.bytes, ...(part === "clip" ? { durationSec } : {}) }];
   },
 
   /** data: { shotId, provider?: "luma"|"omni"|"auto", resolution?, aspectRatio?, note? } */
@@ -206,13 +223,13 @@ const RENDER_ACTIONS = {
     if (!ok.ok) return [409, { error: ok.reason }];
     const guide = shot.guide || {};
     const provider = render.chooseProvider(shot, guide, data.provider);
-    const resolution = render.RESOLUTIONS.includes(data.resolution) ? data.resolution : "720p";
+    const resolution = data.resolution === undefined || data.resolution === "" ? "720p" : String(data.resolution);
+    if (!render.resolutionSupported(provider, resolution)) return [400, { error: "resolution_unsupported", provider }];
     const aspectRatio = data.aspectRatio === "9:16" ? "9:16" : "16:9";
     const k = keys();
     if (!render.keyConfigured(provider === "luma" ? k.luma : k.omni)) return [503, { error: "provider_not_configured", provider }];
     const estUsd = render.estimateUsd(provider, shot, guide, resolution);
-    const spend = render.checkSpend(await spentToday(uid), estUsd);
-    if (!spend.ok) return [429, { error: spend.reason }];
+    if (estUsd === null) return [400, { error: "price_unknown" }];
     const stencilSnap = await db.collection(C.stencils).where("ownerFloqrSubject", "==", uid).where("tag", "==", shot.stencilTag).limit(1).get();
     const prompt = render.renderPrompt(shot, stencilSnap.empty ? null : stencilSnap.docs[0].data(), String(data.note || ""));
     let request = null;
@@ -225,9 +242,16 @@ const RENDER_ACTIONS = {
     const attempt = render.newAttempt({ provider, mode, resolution, seconds: render.billedSeconds(provider, shot, guide), estUsd });
     const jobId = `rj_${crypto.randomBytes(10).toString("hex")}`;
     const shotRef = db.collection(C.shots).doc(shot.shotId);
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(shotRef);
+    const day = dayKey();
+    // Attempt limit and daily spend are checked and charged in the same transaction, so
+    // parallel starts cannot both pass.
+    const gate = await db.runTransaction(async (tx) => {
+      const [snap, spendSnap] = await Promise.all([tx.get(shotRef), tx.get(spendRef(uid, day))]);
       const attempts = Array.isArray(snap.data()?.attempts) ? snap.data().attempts : [];
+      if (attempts.length >= render.LIMITS.maxAttemptsPerShot) return { status: 409, error: "too_many_attempts" };
+      const spend = render.checkSpend(spendSnap.exists ? spendSnap.data().usd : 0, estUsd);
+      if (!spend.ok) return { status: 429, error: spend.reason };
+      tx.set(spendRef(uid, day), { ownerFloqrSubject: uid, dayKey: day, usd: admin.firestore.FieldValue.increment(estUsd), updatedAtMs: Date.now() }, { merge: true });
       tx.set(shotRef, { attempts: [...attempts, attempt], updatedAtMs: Date.now() }, { merge: true });
       tx.set(db.collection(C.jobs).doc(jobId), {
         jobId,
@@ -240,15 +264,17 @@ const RENDER_ACTIONS = {
         aspectRatio,
         prompt,
         request,
-        guide: Object.fromEntries(Object.entries(guide).map(([part, g]) => [part, { path: g.path, mediaType: g.mediaType }])),
+        guide: Object.fromEntries(Object.entries(guide).map(([part, g]) => [part, { path: g.path, mediaType: g.mediaType, durationSec: g.durationSec ?? null }])),
         shotSnapshot: { durationSec: shot.durationSec, castTags: shot.castTags || [] },
         estUsd,
-        dayKey: dayKey(),
+        dayKey: day,
         status: "queued",
         providerJobId: "",
         createdAtMs: Date.now()
       });
+      return null;
     });
+    if (gate) return [gate.status, { error: gate.error }];
     return [200, { jobId, provider, mode, estUsd, attemptId: attempt.attemptId }];
   },
 
@@ -259,13 +285,18 @@ const RENDER_ACTIONS = {
     const snap = await db.collection(C.jobs).doc(id).get();
     let job = snap.exists ? snap.data() : null;
     if (!job || job.ownerFloqrSubject !== uid) return [404, { error: "missing" }];
-    // The worker polls for up to 9 minutes; after that this call checks Luma itself.
-    const stale = Date.now() - job.createdAtMs > 9 * 60 * 1000;
-    if (job.provider === "luma" && job.status === "running" && job.providerJobId && stale) {
+    // The worker stops within its 540 s timeout. After that this call finishes the job:
+    // a Luma job is polled once; any other unfinished job is marked failed (timeout).
+    const stale = Date.now() - job.createdAtMs > STALE_JOB_MS;
+    if (stale && (job.status === "running" || job.status === "queued")) {
       const k = keys();
-      if (render.keyConfigured(k.luma)) {
+      if (job.provider === "luma" && job.providerJobId && render.keyConfigured(k.luma)) {
         const step = await pollLumaOnce(job, k.luma);
-        await finishJob(job, step);
+        if (step.status !== "running") await finishJob(job, step);
+        job = { ...job, ...step };
+      } else {
+        const step = { status: "failed", failure: "timeout" };
+        await finishJob(job, step, { refund: job.status === "queued" });
         job = { ...job, ...step };
       }
     }

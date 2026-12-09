@@ -38,6 +38,16 @@ test("guide parts: type is sniffed, not trusted", () => {
   assert.equal(render.checkGuidePart("start", "image/jpeg", Buffer.alloc(render.GUIDE_MAX_BYTES.start + 1, 0xff)).reason, "guide_too_large");
 });
 
+test("clip duration is measured on the server, plain and fragmented MP4", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const dir = path.join(__dirname, "test-fixtures", "sinema");
+  assert.equal(render.mp4DurationSec(fs.readFileSync(path.join(dir, "guide-5s.mp4"))), 5);
+  assert.equal(render.mp4DurationSec(fs.readFileSync(path.join(dir, "guide-5s-fragmented.mp4"))), 5);
+  assert.equal(render.mp4DurationSec(MP4), null);
+  assert.equal(render.mp4DurationSec(Buffer.from("not a video")), null);
+});
+
 test("routing: set_locked to Luma, face_closeup to Omni, auto by guide clip", () => {
   assert.equal(render.chooseProvider(shot({ modelRoute: "set_locked" }), {}), "luma");
   assert.equal(render.chooseProvider(shot({ modelRoute: "face_closeup" }), { clip: CLIP }), "omni");
@@ -71,7 +81,7 @@ test("Luma: frames only becomes image-to-video with start and end frames", () =>
   assert.deepEqual(out.body.video.start_frame, { url: "https://x/s.jpg" });
   assert.deepEqual(out.body.video.end_frame, { url: "https://x/e.jpg" });
   assert.equal(render.lumaRequest({ shot: s, guide: {}, prompt: "p" }).reason, "guide_missing");
-  assert.equal(render.lumaRequest({ shot: s, guide: s.guide, prompt: "p", resolution: "4k" }).reason, "resolution_invalid");
+  assert.equal(render.lumaRequest({ shot: s, guide: s.guide, prompt: "p", resolution: "4k" }).reason, "resolution_unsupported");
 });
 
 test("Luma status: states and output url", () => {
@@ -95,10 +105,17 @@ test("Omni: first and last frame use prompt tags and URI delivery", () => {
   assert.equal(out.body.input[2].text, "<FIRST_FRAME> <LAST_FRAME> Wake up.");
   assert.equal(out.body.generation_config.video_config.task, "image_to_video");
   assert.deepEqual(out.body.response_format, { type: "video", aspect_ratio: "16:9", resolution: "720p", delivery: "uri" });
-  const edit = render.omniRequest({ shot: shot(), inline: { clip: { data: "CCC", mediaType: "video/mp4" } }, prompt: "x", resolution: "540p" });
+  const edit = render.omniRequest({ shot: shot(), inline: { clip: { data: "CCC", mediaType: "video/mp4" } }, prompt: "x" });
   assert.equal(edit.body.generation_config.video_config.task, "edit");
-  assert.equal(edit.body.response_format.resolution, "720p");
+  assert.equal(render.omniRequest({ shot: shot(), inline: { clip: { data: "CCC", mediaType: "video/mp4" } }, prompt: "x", resolution: "540p" }).reason, "resolution_unsupported");
+  assert.equal(render.resolutionSupported("omni", "540p"), false);
+  assert.equal(render.resolutionSupported("luma", "540p"), true);
+  const big = "A".repeat(Math.ceil((render.OMNI_MAX_INLINE_CLIP_BYTES + 3) * 4 / 3));
+  const tooBig = render.omniRequest({ shot: shot(), inline: { clip: { data: big, mediaType: "video/mp4", durationSec: 5 }, start: { data: "S", mediaType: "image/jpeg" } }, prompt: "x" });
+  assert.equal(tooBig.body.generation_config.video_config.task, "image_to_video");
   assert.equal(render.omniRequest({ shot: shot(), inline: {}, prompt: "x" }).reason, "guide_missing");
+  const longClip = render.omniRequest({ shot: shot(), inline: { clip: { data: "C", mediaType: "video/mp4", durationSec: 14 }, start: { data: "S", mediaType: "image/jpeg" } }, prompt: "x" });
+  assert.equal(longClip.body.generation_config.video_config.task, "image_to_video");
 });
 
 test("Omni response: file uri or inline data", () => {
@@ -170,5 +187,9 @@ test("render jobs: Functions-only, classified, deployed with the spatial subset"
   assert.match(dc, /"sinemaRenderJobs"/);
   assert.match(ci, /sinemaStudioApi \\\r?\n\s+sinemaRenderWorker/);
   assert.match(ci, /printf 'not-configured' \| firebase functions:secrets:set LUMA_AGENTS_API_KEY/);
+  assert.match(ci, /not \?found\|NOT_FOUND\|does not exist/);
+  assert.match(dc, /"sinemaRenderSpend"/);
+  assert.match(fn, /tx\.get\(spendRef\(uid, day\)\)/);
+  assert.doesNotMatch(fn, /Number\(data\.durationSec\)/);
   assert.doesNotMatch(fn, /console\.(log|error)\([^)]*key/i);
 });

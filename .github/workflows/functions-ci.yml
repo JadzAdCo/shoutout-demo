@@ -144,11 +144,22 @@ jobs:
           # sinemaStudioApi and sinemaRenderWorker bind this secret, so a deploy fails if it is missing.
           # Create a "not-configured" placeholder once; the render adapters treat it as no key (503).
           # Never overwrite: the real Luma key is set by hand with functions:secrets:set.
+          # Only an explicit "not found" creates it; any other error (network, token, permission)
+          # fails the job, so a real key is never replaced by the placeholder.
           set -euo pipefail
           set +x
-          if firebase functions:secrets:get LUMA_AGENTS_API_KEY --project shoutoutdemo-5b402 --non-interactive >/dev/null 2>&1; then
+          set +e
+          firebase functions:secrets:get LUMA_AGENTS_API_KEY --project shoutoutdemo-5b402 --non-interactive >/dev/null 2>/tmp/luma-secret.err
+          GET_STATUS=$?
+          set -e
+          if [ "$GET_STATUS" -eq 0 ]; then
             echo "LUMA_AGENTS_API_KEY already exists"
             exit 0
+          fi
+          if ! grep -qiE 'not ?found|NOT_FOUND|does not exist' /tmp/luma-secret.err; then
+            echo "Could not check LUMA_AGENTS_API_KEY (not a not-found error); leaving it alone."
+            sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/luma-secret.err | head -5
+            exit 1
           fi
           echo "Creating LUMA_AGENTS_API_KEY placeholder"
           printf 'not-configured' | firebase functions:secrets:set LUMA_AGENTS_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -

@@ -37,6 +37,9 @@ const GUIDE_TYPES = Object.freeze({
 const GUIDE_MAX_BYTES = Object.freeze({ clip: 16 * 1024 * 1024, start: 4 * 1024 * 1024, end: 4 * 1024 * 1024 });
 const LUMA_MAX_SOURCE_SEC = 18;
 const OMNI_MAX_CLIP_SEC = 10;
+/* Gemini caps inline request bodies near 20 MB; base64 adds a third. Larger clips go as frames. */
+const OMNI_MAX_INLINE_CLIP_BYTES = 10 * 1024 * 1024;
+const PROVIDER_RESOLUTIONS = Object.freeze({ luma: RESOLUTIONS, omni: OMNI_RESOLUTIONS });
 
 /* Estimated list prices, USD per output second (Dec 2026). Used for the spend cap and the
    shot cost meter only; the provider invoice is the record. Luma edit rates are reseller
@@ -78,6 +81,97 @@ function checkGuidePart(part, mediaType, buffer) {
   if (buffer.length > GUIDE_MAX_BYTES[part]) return fail("guide_too_large");
   if (sniffMediaType(buffer) !== mediaType) return fail("guide_type_mismatch");
   return { ok: true, mediaType, bytes: buffer.length };
+}
+
+/* ---------- MP4 duration (server-side, so billing never trusts the client) ---------- */
+
+function boxes(buffer, start, end) {
+  const out = [];
+  let pos = start;
+  while (pos + 8 <= end) {
+    let size = buffer.readUInt32BE(pos);
+    const type = buffer.toString("latin1", pos + 4, pos + 8);
+    let header = 8;
+    if (size === 1) {
+      if (pos + 16 > end) break;
+      size = Number(buffer.readBigUInt64BE(pos + 8));
+      header = 16;
+    } else if (size === 0) {
+      size = end - pos;
+    }
+    if (size < header || pos + size > end) break;
+    out.push({ type, start: pos + header, end: pos + size });
+    pos += size;
+  }
+  return out;
+}
+
+function child(buffer, box, type) {
+  return boxes(buffer, box.start, box.end).find((item) => item.type === type) || null;
+}
+
+/**
+ * Duration of an MP4 in seconds: mvhd when it is set, otherwise the sum of fragment sample
+ * durations (MediaRecorder writes fragmented MP4 with mvhd duration 0). Null when unreadable.
+ */
+function mp4DurationSec(buffer) {
+  try {
+    if (!Buffer.isBuffer(buffer)) return null;
+    const top = boxes(buffer, 0, buffer.length);
+    const moov = top.find((item) => item.type === "moov");
+    if (!moov) return null;
+    const mvhd = child(buffer, moov, "mvhd");
+    if (mvhd) {
+      const v1 = buffer[mvhd.start] === 1;
+      const scale = buffer.readUInt32BE(mvhd.start + (v1 ? 20 : 12));
+      const dur = v1 ? Number(buffer.readBigUInt64BE(mvhd.start + 24)) : buffer.readUInt32BE(mvhd.start + 16);
+      if (scale > 0 && dur > 0 && dur !== 0xffffffff) return dur / scale;
+    }
+    const trak = child(buffer, moov, "trak");
+    const mdia = trak && child(buffer, trak, "mdia");
+    const mdhd = mdia && child(buffer, mdia, "mdhd");
+    const tkhd = trak && child(buffer, trak, "tkhd");
+    if (!mdhd || !tkhd) return null;
+    const mdhdV1 = buffer[mdhd.start] === 1;
+    const timescale = buffer.readUInt32BE(mdhd.start + (mdhdV1 ? 20 : 12));
+    const trackId = buffer.readUInt32BE(tkhd.start + (buffer[tkhd.start] === 1 ? 20 : 12));
+    let trexDefault = 0;
+    const mvex = child(buffer, moov, "mvex");
+    for (const trex of mvex ? boxes(buffer, mvex.start, mvex.end).filter((b) => b.type === "trex") : []) {
+      if (buffer.readUInt32BE(trex.start + 4) === trackId) trexDefault = buffer.readUInt32BE(trex.start + 12);
+    }
+    let ticks = 0;
+    for (const moof of top.filter((item) => item.type === "moof")) {
+      for (const traf of boxes(buffer, moof.start, moof.end).filter((b) => b.type === "traf")) {
+        const tfhd = child(buffer, traf, "tfhd");
+        if (!tfhd || buffer.readUInt32BE(tfhd.start + 4) !== trackId) continue;
+        const tfFlags = buffer.readUInt32BE(tfhd.start) & 0xffffff;
+        let off = tfhd.start + 8;
+        if (tfFlags & 0x01) off += 8;
+        if (tfFlags & 0x02) off += 4;
+        const defaultDur = tfFlags & 0x08 ? buffer.readUInt32BE(off) : trexDefault;
+        for (const trun of boxes(buffer, traf.start, traf.end).filter((b) => b.type === "trun")) {
+          const flags = buffer.readUInt32BE(trun.start) & 0xffffff;
+          const count = buffer.readUInt32BE(trun.start + 4);
+          let p = trun.start + 8;
+          if (flags & 0x01) p += 4;
+          if (flags & 0x04) p += 4;
+          const per = [0x100, 0x200, 0x400, 0x800].filter((f) => flags & f).length * 4;
+          for (let i = 0; i < count; i += 1) {
+            ticks += flags & 0x100 ? buffer.readUInt32BE(p) : defaultDur;
+            p += per;
+          }
+        }
+      }
+    }
+    return timescale > 0 && ticks > 0 ? ticks / timescale : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function resolutionSupported(provider, resolution) {
+  return (PROVIDER_RESOLUTIONS[provider] || []).includes(resolution);
 }
 
 /** Pick the model. set_locked -> Luma, face_closeup -> Omni, auto -> Luma when a guide clip exists. */
@@ -154,7 +248,7 @@ function checkSpend(spentTodayUsd, estUsd, cap = LIMITS.dailyUsdPerOwner) {
  * (capability) URLs; Luma fetches them. Returns {url, method, body}; the caller adds the key.
  */
 function lumaRequest({ shot, guide, prompt, resolution = "720p", aspectRatio = "16:9", strength = "adhere_2" }) {
-  if (!RESOLUTIONS.includes(resolution)) return fail("resolution_invalid");
+  if (!RESOLUTIONS.includes(resolution)) return fail("resolution_unsupported");
   if (guide?.clip) {
     if (!(Number(guide.clip.durationSec) > 0 && Number(guide.clip.durationSec) <= LUMA_MAX_SOURCE_SEC)) return fail("guide_clip_too_long");
     const hasCast = (shot.castTags || []).length > 0;
@@ -221,12 +315,17 @@ function parseLuma(json) {
  * Omni has no duration field; the prompt carries it.
  */
 function omniRequest({ shot, inline, prompt, resolution = "720p", aspectRatio = "16:9", model = OMNI_MODEL_DEFAULT }) {
-  const res = OMNI_RESOLUTIONS.includes(resolution) ? resolution : "720p";
+  if (!OMNI_RESOLUTIONS.includes(resolution)) return fail("resolution_unsupported");
+  const res = resolution;
   const aspect = aspectRatio === "9:16" ? "9:16" : "16:9";
   const input = [];
   let task;
   let tagged = prompt;
-  if (inline?.clip?.data) {
+  // Omni edits clips of 10 s or less; a longer guide clip falls back to its frames.
+  const clipFits = inline?.clip?.data
+    && !(Number(inline.clip.durationSec) > OMNI_MAX_CLIP_SEC)
+    && Math.ceil((String(inline.clip.data).length * 3) / 4) <= OMNI_MAX_INLINE_CLIP_BYTES;
+  if (clipFits) {
     input.push({ type: "video", mime_type: inline.clip.mediaType || "video/mp4", data: inline.clip.data });
     task = "edit";
     tagged = `Restyle this guide video into the final shot. ${prompt}`;
@@ -336,6 +435,10 @@ module.exports = {
   LIMITS,
   LUMA_MODEL,
   OMNI_MODEL_DEFAULT,
+  LUMA_MAX_SOURCE_SEC,
+  OMNI_MAX_INLINE_CLIP_BYTES,
+  mp4DurationSec,
+  resolutionSupported,
   sniffMediaType,
   checkGuidePart,
   chooseProvider,
