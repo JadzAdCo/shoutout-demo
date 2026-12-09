@@ -199,6 +199,15 @@ function normalizeConsent(raw = {}, nowMs) {
   };
 }
 
+/** Active consent is kept (same id) when the request repeats the same version and scopes. */
+function sameConsent(current, raw) {
+  if (!current || current.status !== "active") return false;
+  if (raw == null) return true;
+  if (raw.accepted !== true || text(raw.version, 40) !== current.version) return false;
+  const scopes = new Set((Array.isArray(raw.scopes) ? raw.scopes : []).map((s) => text(s, 60)).filter((s) => CONSENT_SCOPES.includes(s)));
+  return scopes.size === current.scopes.length && current.scopes.every((s) => scopes.has(s));
+}
+
 function normalizeAge(raw = {}, previous = null, nowMs) {
   if (raw.over18 !== true) return fail("adult_required");
   // Only a server-side verifier may set id_verified. A client value is downgraded.
@@ -220,15 +229,20 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
   if (/nude|naked|underwear|lingerie|topless/i.test(JSON.stringify(input))) return fail("attire_not_allowed");
   const tag = text(input.tag, 60);
   if (!CAST_TAG.test(tag)) return fail("cast_tag_invalid");
-  const castId = previous?.castId || (ID.test(text(input.castId, 80)) ? text(input.castId, 80) : newId("cst"));
+  // Ids are minted here or taken from the owner's existing record, never from the client.
+  const castId = previous?.castId || newId("cst");
   const measured = normalizeMeasurements(input.measurements || {});
   if (!measured.ok) return measured;
   const photos = normalizePhotos(owner, castId, input.photos);
   if (!photos.ok) return photos;
-  const consent = previous?.consent?.status === "active" && input.consent == null
+  const consent = sameConsent(previous?.consent, input.consent)
     ? { ok: true, consent: previous.consent }
     : normalizeConsent(input.consent || {}, nowMs);
   if (!consent.ok) return consent;
+  const consentHistory = [...(previous?.consentHistory || [])];
+  if (previous?.consent?.consentId && previous.consent.consentId !== consent.consent.consentId) {
+    consentHistory.push({ ...previous.consent, supersededAtMs: Number(nowMs) || Date.now() });
+  }
   const age = normalizeAge(input.age || {}, previous?.age || null, nowMs);
   if (!age.ok) return age;
   const now = Number(nowMs) || Date.now();
@@ -243,6 +257,7 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
       measurements: measured.measurements,
       photos: photos.photos,
       consent: consent.consent,
+      consentHistory,
       age: age.age,
       dataClass: "sensitive-likeness",
       dlpLabels: ["likeness", "body_measurements", `consent:${consent.consent.consentId}`],
@@ -374,6 +389,26 @@ function buildShotRecord(input = {}, ctx = {}) {
 }
 
 /**
+ * Re-saving a shot keeps what other stages wrote: the attempts cost meter and,
+ * for a slot that is still on the shot, its sale state (status, opt-in, campaign, brand).
+ */
+function mergeShotRecord(previous, next) {
+  if (!previous) return next;
+  const prior = new Map((previous.placementSlots || []).map((slot) => [slot.slotId, slot]));
+  return {
+    ...next,
+    shotId: previous.shotId,
+    attempts: Array.isArray(previous.attempts) ? previous.attempts : [],
+    placementSlots: next.placementSlots.map((slot) => {
+      const old = prior.get(slot.slotId);
+      return old
+        ? { ...slot, status: old.status, patronOptIn: old.patronOptIn, campaignId: old.campaignId, brand: old.brand }
+        : slot;
+    })
+  };
+}
+
+/**
  * Episode ad-break markers. Breaks sit only after scene_end shots; atSec is
  * computed from shot order and durations. The same list feeds OTIO markers,
  * HLS EXT-X-DATERANGE cues (Si-tube) and YouTube manual mid-roll times.
@@ -432,5 +467,7 @@ module.exports = {
   markAgeVerified,
   castUsable,
   buildShotRecord,
+  mergeShotRecord,
+  newShotId: () => newId("sht"),
   buildAdBreaks
 };

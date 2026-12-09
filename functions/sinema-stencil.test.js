@@ -164,3 +164,36 @@ test("API: gated Studio endpoint, Functions-write collections, registered", () =
   assert.doesNotMatch(rules, /sinemaStencils|sinemaCastProfiles|sinemaShots/);
   assert.match(read("../.github/workflows/functions-ci.yml"), /sinemaStudioApi/);
 });
+
+test("cast profile: ids are never taken from the client; repeated consent keeps its id", () => {
+  const first = core.buildCastProfile(castInput({ castId: "cst_someone_else" }), { ownerFloqrSubject: OWNER, nowMs: NOW }).profile;
+  assert.notEqual(first.castId, "cst_someone_else");
+  const again = core.buildCastProfile(castInput(), { ownerFloqrSubject: OWNER, previous: first, nowMs: NOW + 1000 }).profile;
+  assert.equal(again.castId, first.castId);
+  assert.equal(again.consent.consentId, first.consent.consentId);
+  assert.deepEqual(again.dlpLabels, first.dlpLabels);
+  assert.deepEqual(again.consentHistory, []);
+  const changed = core.buildCastProfile(castInput({ consent: { accepted: true, version: core.CONSENT_VERSION, scopes: ["likeness_in_own_films"] } }), { ownerFloqrSubject: OWNER, previous: first, nowMs: NOW + 2000 }).profile;
+  assert.notEqual(changed.consent.consentId, first.consent.consentId);
+  assert.equal(changed.consentHistory[0].consentId, first.consent.consentId);
+});
+
+test("shot record: re-save keeps attempts and sold slot state", () => {
+  const c = ctx();
+  const first = core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 5, placementSlots: [{ slotId: "slot_a", kind: "billboard", anchor: { x: 0, y: 0, z: 0 }, widthM: 2, heightM: 1 }] }, c).shot;
+  const stored = { ...first, attempts: [{ model: "luma", seconds: 5, costUsd: 1.2 }], placementSlots: first.placementSlots.map((s) => ({ ...s, status: "sold", patronOptIn: true, campaignId: "cmp_1", brand: "Acme" })) };
+  const edit = core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 7, placementSlots: [{ slotId: "slot_a", kind: "billboard", anchor: { x: 1, y: 0, z: 0 }, widthM: 2, heightM: 1 }] }, c).shot;
+  const merged = core.mergeShotRecord(stored, edit);
+  assert.equal(merged.shotId, stored.shotId);
+  assert.equal(merged.durationSec, 7);
+  assert.equal(merged.attempts.length, 1);
+  assert.deepEqual([merged.placementSlots[0].status, merged.placementSlots[0].campaignId, merged.placementSlots[0].anchor.x], ["sold", "cmp_1", 1]);
+});
+
+test("API: writes go through an owner check, client ids are not trusted", () => {
+  const fn = read("sinema-stencil-functions.js");
+  assert.match(fn, /async function setOwned/);
+  assert.equal((fn.match(/await setOwned\(/g) || []).length, 3);
+  assert.doesNotMatch(fn, /stencilId: existing\?\.stencilId \|\| data\.stencilId/);
+  assert.doesNotMatch(fn, /\.doc\([^)]*\)\.set\(built\./);
+});

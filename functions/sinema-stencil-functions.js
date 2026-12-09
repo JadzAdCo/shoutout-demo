@@ -56,6 +56,17 @@ async function listOwned(collection, uid, limit = 100) {
   return snap.docs.map((doc) => doc.data());
 }
 
+/** Set a document only when it is new or already owned by the caller. */
+async function setOwned(collection, id, uid, row) {
+  const ref = db.collection(collection).doc(id);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists && snap.data().ownerFloqrSubject !== uid) return false;
+    tx.set(ref, row);
+    return true;
+  });
+}
+
 async function loadOwned(collection, idField, uid, id) {
   const clean = oidc.text(id, 80);
   if (!clean) return null;
@@ -69,11 +80,12 @@ const ACTIONS = {
     const grantId = oidc.text(data.grantId, 80);
     const grantSnap = grantId ? await db.collection(C.grants).doc(grantId).get() : null;
     const existing = await ownedByTag(C.stencils, uid, oidc.text(data.tag, 40));
+    // The id comes from the caller's own stencil with this tag, or is minted; never from the client.
     const built = core.buildPlaceStencil(grantSnap?.exists ? grantSnap.data() : null, {
-      ...data, stencilId: existing?.stencilId || data.stencilId
+      ...data, stencilId: existing?.stencilId || ""
     }, { ownerFloqrSubject: uid });
     if (!built.ok) return [400, { error: built.reason }];
-    await db.collection(C.stencils).doc(built.stencil.stencilId).set(built.stencil);
+    if (!(await setOwned(C.stencils, built.stencil.stencilId, uid, built.stencil))) return [403, { error: "not_owner" }];
     return [200, { stencil: built.stencil }];
   },
   async "stencil.list"(uid) {
@@ -86,10 +98,16 @@ const ACTIONS = {
     return [200, { stencilId: row.stencilId, status: "archived" }];
   },
   async "cast.save"(uid, data) {
-    const previous = data.castId ? await loadOwned(C.cast, "castId", uid, data.castId) : await ownedByTag(C.cast, uid, oidc.text(data.tag, 60));
+    let previous = null;
+    if (data.castId) {
+      previous = await loadOwned(C.cast, "castId", uid, data.castId);
+      if (!previous) return [404, { error: "missing" }];
+    } else {
+      previous = await ownedByTag(C.cast, uid, oidc.text(data.tag, 60));
+    }
     const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous });
     if (!built.ok) return [400, { error: built.reason }];
-    await db.collection(C.cast).doc(built.profile.castId).set(built.profile);
+    if (!(await setOwned(C.cast, built.profile.castId, uid, built.profile))) return [403, { error: "not_owner" }];
     return [200, { profile: built.profile, usable: core.castUsable(built.profile) }];
   },
   async "cast.list"(uid) {
@@ -110,9 +128,15 @@ const ACTIONS = {
       castByTag: new Map(cast.map((p) => [p.tag, p]))
     });
     if (!built.ok) return [400, { error: built.reason }];
+    let previous = null;
+    if (data.shotId) {
+      previous = await loadOwned(C.shots, "shotId", uid, data.shotId);
+      if (!previous) return [404, { error: "missing" }];
+    }
+    const merged = core.mergeShotRecord(previous, previous ? built.shot : { ...built.shot, shotId: core.newShotId() });
     const productionId = oidc.text(data.productionId, 80);
-    const row = { ...built.shot, ownerFloqrSubject: uid, productionId, updatedAtMs: Date.now() };
-    await db.collection(C.shots).doc(row.shotId).set(row);
+    const row = { ...merged, ownerFloqrSubject: uid, productionId, updatedAtMs: Date.now() };
+    if (!(await setOwned(C.shots, row.shotId, uid, row))) return [403, { error: "not_owner" }];
     return [200, { shot: row }];
   }
 };
