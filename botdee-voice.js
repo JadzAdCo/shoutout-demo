@@ -153,6 +153,18 @@
     btn.title = btn.getAttribute("aria-label");
   }
 
+  /** BOT DEE Face (botdee-face.js) hooks. A face error must never break voice. */
+  function faceHook(name, ...args) {
+    const face = global.FLOQRBotDeeFace;
+    if (!face || typeof face[name] !== "function") return undefined;
+    try {
+      return face[name](...args);
+    } catch (error) {
+      console.warn("BOT DEE face hook failed", name, error?.message || error);
+      return undefined;
+    }
+  }
+
   function send(msg) {
     if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(msg));
   }
@@ -343,20 +355,25 @@
     if (sc) {
       if (sc.interrupted) {
         flushPlayback();
+        faceHook("onInterrupted");
         state.stats.interruptions += 1;
       }
       (sc.modelTurn?.parts || []).forEach(part => {
-        if (part?.inlineData?.data) playChunk(part.inlineData.data);
+        const data = part?.inlineData?.data;
+        if (data && faceHook("takeAudio", data) !== true) playChunk(data);
       });
       if (sc.inputTranscription?.text) {
+        faceHook("onInputText", sc.inputTranscription.text);
         touch();
         state.inCaption += sc.inputTranscription.text;
         setStatus(`“${state.inCaption.trim().slice(-160)}”`);
       }
       if (sc.outputTranscription?.text) {
         state.outCaption += sc.outputTranscription.text;
+        faceHook("onOutputText", sc.outputTranscription.text);
       }
       if (sc.turnComplete) {
+        faceHook("onTurnComplete");
         state.inCaption = "";
         state.outCaption = "";
         global.setTimeout(() => {
@@ -399,6 +416,7 @@
       await connect();
       state.status = "live";
       setStatus(listeningText());
+      faceHook("onVoiceStart", {voiceSessionId: state.session?.voiceSessionId, mode: state.mode});
     } catch (error) {
       console.warn("BOT DEE voice mode switch failed", error?.message || error);
       stop("error");
@@ -450,6 +468,7 @@
     armWatchers();
     renderButton();
     setStatus(listeningText());
+    faceHook("onVoiceStart", {voiceSessionId: state.session?.voiceSessionId, mode: state.mode});
   }
 
   function stop(reason) {
@@ -457,6 +476,7 @@
     const session = state.session;
     const seconds = state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
     state.status = "off";
+    faceHook("onVoiceStop");
     clearTimers();
     stopSocket();
     stopCapture();
@@ -536,6 +556,7 @@
     applyGate,
     status: () => state.status,
     mode: () => state.mode,
+    voiceSessionId: () => state.session?.voiceSessionId || "",
     toSpoken,
     modeFor,
     liveUrl,

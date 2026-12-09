@@ -19,7 +19,15 @@ const FEATURE_CATALOG = Object.freeze([
   // Si-nema virtual sets from FloqMedia Spatial Studio grants. Search tile gated like floqCast.
   {key: "sinema", label: "Si-nema", patronGate: "", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1},
   // BOT DEE Voice (Gemini Live) beta — mic on botdee.html only; no Search tile. Needs botDee access too.
-  {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // BOT DEE Face (Anam talking avatar) beta — shows over BOT DEE Voice only; needs botDee + botDeeVoice too. No Search tile.
+  {key: "botDeeFace", label: "BOT DEE Face", patronGate: "", route: "./botdee.html", sortOrder: 92, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Room travel beta (flights / hotels / experiences via Duffel, LiteAPI, Viator) — mock-only until legal gates clear. No Search tile.
+  {key: "roomTravel", label: "Room travel", patronGate: "", route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // SMARTview minis beta (s3.4.002): venue/event minis, never full + minis together, used minis archived for recall. No Search tile.
+  {key: "smartViewMinis", label: "SMARTview minis", patronGate: "", route: "./botdee.html", sortOrder: 96, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Room FloorPlan + SharedPayment SMARTviews beta (s3.4.002). Payments are mock until a provider is wired. No Search tile.
+  {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));

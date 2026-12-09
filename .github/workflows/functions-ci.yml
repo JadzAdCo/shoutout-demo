@@ -153,6 +153,18 @@ jobs:
             firebase functions:delete "$fn" --region us-central1 --project shoutoutdemo-5b402 --non-interactive --force || true
           done
 
+      - name: Delete retired Room voting callables (s3.4.002)
+        # Host voting was replaced by request / accept host transfer. Only runs when the commit asks for it.
+        if: contains(github.event.head_commit.message, '[firebase-delete-room-votes]')
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          set -euo pipefail
+          for fn in voteBotDeeRoomTransaction nominateBotDeeRoomHost voteBotDeeRoomHost payBotDeeRoomShare; do
+            firebase functions:delete "$fn" --region us-central1 --project shoutoutdemo-5b402 --non-interactive --force || true
+          done
+
       - name: Deploy Functions in batches
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
@@ -249,6 +261,13 @@ jobs:
             add_fns startBotDeeVoice endBotDeeVoice
             echo "BOT DEE Voice (Gemini Live) callables only"
           fi
+          # [firebase-deploy-face] deploys only the BOT DEE Face token callable. Needs secrets
+          # BOTDEE_ANAM_API_KEY and BOTDEE_CARTESIA_API_KEY ("none" until a voice is cloned) first.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
+            SUBSET=1
+            add_fns startBotDeeFace
+            echo "BOT DEE Face (Anam avatar) callable only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1
             add_fns executeBotSession
@@ -289,6 +308,11 @@ jobs:
               getBotDeeProviderSlots \
               listBotDeeProviderSlots \
               setBotDeeProviderSlot \
+              searchRoomTravel \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace \
               createHeadlessShoutOutCheckout \
               createBotDeeRoom \
               scheduleBotDeeRoom \
@@ -315,12 +339,16 @@ jobs:
               postBotDeeRoomTurn \
               revokeBotDeeRoomInvite \
               proposeBotDeeRoomTransaction \
-              voteBotDeeRoomTransaction \
-              nominateBotDeeRoomHost \
-              voteBotDeeRoomHost \
+              requestBotDeeRoomHost \
+              respondBotDeeRoomHostRequest \
+              setBotDeeRoomFloorPlan \
+              startBotDeeRoomSharedPayment \
+              cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
               endBotDeeVoice \
-              createFloqrCheckoutSession
+              createFloqrCheckoutSession \
+              confirmFloqrCheckoutSession \
+              stripeFloqrWebhook
             echo "BOT DEE hasUsedBotDee persist + six-phase + later-fill slot + Mingl session invites deploy tagged"
           fi
           if [ "$SUBSET" = "0" ]; then
@@ -374,6 +402,11 @@ jobs:
               getBotDeeProviderSlots \
               listBotDeeProviderSlots \
               setBotDeeProviderSlot \
+              searchRoomTravel \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace \
               createBotDeeRoom \
               scheduleBotDeeRoom \
               startBotDeeRoom \
@@ -399,12 +432,16 @@ jobs:
               postBotDeeRoomTurn \
               revokeBotDeeRoomInvite \
               proposeBotDeeRoomTransaction \
-              voteBotDeeRoomTransaction \
-              nominateBotDeeRoomHost \
-              voteBotDeeRoomHost \
+              requestBotDeeRoomHost \
+              respondBotDeeRoomHostRequest \
+              setBotDeeRoomFloorPlan \
+              startBotDeeRoomSharedPayment \
+              cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
               endBotDeeVoice \
-              createFloqrCheckoutSession
+              createFloqrCheckoutSession \
+              confirmFloqrCheckoutSession \
+              stripeFloqrWebhook
             do
               if ! printf '%s\n' "${FNS[@]}" | grep -qx "$f"; then
                 FNS+=("$f")
