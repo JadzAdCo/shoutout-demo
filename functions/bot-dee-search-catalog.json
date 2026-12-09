@@ -2293,6 +2293,29 @@
       ]
     },
     {
+      "sourceId": "help:help-sinema-render",
+      "id": "help-sinema-render",
+      "kind": "help",
+      "label": "Rendering a Si-nema shot",
+      "blurb": "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide cli",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "rendering a si-nema shot",
+        "si-nema films a shot in two steps. spatial studio first makes a guide from your stencil camera a start frame an optional end frame or a short guide clip. then a",
+        "render shot",
+        "guide clip",
+        "guide frame",
+        "luma",
+        "gemini omni",
+        "video model",
+        "render cost",
+        "daily render limit",
+        "retake",
+        "open si-nema",
+        "help-sinema-render"
+      ]
+    },
+    {
       "sourceId": "help:help-sinema-stencils",
       "id": "help-sinema-stencils",
       "kind": "help",

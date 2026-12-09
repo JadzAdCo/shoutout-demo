@@ -562,5 +562,9 @@
   "help-sinema-ad-screens": {
     "title": "Screens in your Si-nema film",
     "body": "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as the brand approved it. A digital billboard can rotate up to three brands in a scene. Other screens show one brand per scene. A screen you refuse, or one that is not sold, shows a fictional brand."
+  },
+  "help-sinema-render": {
+    "title": "Rendering a Si-nema shot",
+    "body": "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide clip. Gemini Omni works from the start and end frames and is used for close-ups. Each try is counted on the shot with its estimated cost, and there is a daily spending limit. Screens stay on a plain pattern until the brand's approved creative is added. Shots with a cast member cannot be rendered until that person's age check is done."
   }
 }
