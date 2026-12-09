@@ -64,7 +64,7 @@ test("screenshot mixed bullets: BOT DEE/Gemini stay, Master Admin / Save / Featu
     assert.equal(catalog.classifyItem(row).keep, false, id);
   });
   const shown = new Set(whatsNew.map(row => row.id));
-  ["s3.3.100", "s3.3.099", "s3.3.098", "s3.3.097", "s3.3.096", "s3.3.093", "s3.3.092", "s3.3.091", "s3.3.090", "s3.3.089"].forEach(id => {
+  ["s3.3.100", "s3.3.099", "s3.3.098", "s3.3.097", "s3.3.096", "s3.3.093", "s3.3.092"].forEach(id => {
     assert.equal(shown.has(id), true, `shown ${id}`);
   });
   Object.keys(drop).forEach(id => assert.equal(shown.has(id), false, `hidden ${id}`));

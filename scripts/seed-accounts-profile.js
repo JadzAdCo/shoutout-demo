@@ -177,11 +177,26 @@ const CATALOG = [
       f("yelp", "Yelp Places API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_YELP_API_KEY"}, where: "Yelp developer / Places Enterprise. Paid license, not a scrape."}),
       f("ticketmasterDiscovery", "Ticketmaster Discovery API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_TICKETMASTER_DISCOVERY_API_KEY"}, where: "developer.ticketmaster.com → Discovery v2. Not a ticket-sales license."}),
       f("ticketmasterPartner", "Ticketmaster Partner API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_TICKETMASTER_PARTNER_API_KEY"}, where: "Ticketmaster Partner / distribution contract only."}),
-      f("eventbrite", "Eventbrite API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_EVENTBRITE_API_KEY"}, where: "Eventbrite Account Settings → Developer Links → API Keys."})
+      f("eventbrite", "Eventbrite API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_EVENTBRITE_API_KEY"}, where: "Eventbrite Account Settings → Developer Links → API Keys."}),
+      f("duffel", "Duffel access token (test mode first)", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_DUFFEL_ACCESS_TOKEN"}, where: "duffel.com → Developers → Access tokens. Room travel beta (roomTravel) stays mock until legal evidence is recorded."}),
+      f("liteapi", "LiteAPI sandbox API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_LITEAPI_API_KEY"}, where: "liteapi.travel dashboard → Profile → sandbox key."}),
+      f("viator", "Viator Partner API key", {secret: true, required: false, wired: false, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_VIATOR_API_KEY"}, where: "Viator Partner Program → API key (Basic affiliate first; Full + Booking needs approval)."})
     ],
     manual: [
       {key: "legalEvidenceRecorded", label: "Master Admin recorded legalEvidenceRef on each enabled BOT DEE fill slot (Features Mgmt → BOT DEE)"},
       {key: "liveHttpNotWired", label: "Confirm runtime adapters are still mock-only until a later Functions change explicitly adds vendor HTTP"}
+    ]
+  },
+  {
+    id: "botDeeFace",
+    label: "BOT DEE Face beta (Anam avatar + optional Cartesia cloned voice)",
+    fields: [
+      f("anam", "Anam API key", {secret: true, required: false, wired: true, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_ANAM_API_KEY"}, where: "lab.anam.ai → API keys (Free plan is enough for development). Read by startBotDeeFace; must exist before the first [firebase-deploy-face] deploy."}),
+      f("cartesia", "Cartesia API key (or the word none until a voice is cloned)", {secret: true, required: false, wired: true, format: "token", target: {type: "firebaseSecret", name: "BOTDEE_CARTESIA_API_KEY"}, where: "play.cartesia.ai → API keys (Pro plan for instant voice cloning). Set to none to keep Google's voice; it must still exist before the first face deploy."})
+    ],
+    manual: [
+      {key: "likenessReleaseSigned", label: "Owner signed the written likeness and voice release before any avatar or voice clone was made"},
+      {key: "faceSettingsDoc", label: "Firestore botDeeFaceSettings/default has avatarId (from Anam Lab), voice google|donald, cartesiaVoiceId if donald, likenessName, optional portraitUrl"}
     ]
   },
   {

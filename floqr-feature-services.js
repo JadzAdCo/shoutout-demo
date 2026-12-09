@@ -23,7 +23,15 @@
     // Search tile `sinemaBtnCard` — Master Admin / granted beta see it when Enable Feature=1.
     {key: "sinema", label: "Si-nema", patronGate: "", buttonIds: ["sinemaBtnCard"], route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — BOT DEE Voice (Gemini Live) mic lives in the botdee.html composer.
-    {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — BOT DEE Face (Anam avatar) shows above the BOT DEE transcript while Voice is on.
+    {key: "botDeeFace", label: "BOT DEE Face", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 92, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — Room travel (Duffel / LiteAPI / Viator, mock-only) lives inside the BOT DEE Room.
+    {key: "roomTravel", label: "Room travel", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — SMARTview minis beta changes how BOT DEE shows cards in chat.
+    {key: "smartViewMinis", label: "SMARTview minis", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 96, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — FloorPlan + SharedPayment pop-outs inside the BOT DEE Room (mock payments in beta).
+    {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => key !== "shoutOut"));

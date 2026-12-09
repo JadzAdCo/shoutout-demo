@@ -3,7 +3,7 @@
    Secret values never live in Firestore or git — only secret *names*. */
 "use strict";
 
-const SECRET_LOOKING = /^(sk|rk)_(live|test)_|^whsec_|^SG\.|-----BEGIN|^AIza|^EAA[A-Za-z0-9]{20,}/;
+const SECRET_LOOKING = /^(sk|rk)_(live|test)_|^whsec_|^SG\.|-----BEGIN|^AIza|^EAA[A-Za-z0-9]{20,}|^duffel_(test|live)_|^(sand|prod)_[A-Za-z0-9-]{16,}|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const FILL_SLOTS = Object.freeze([
   {
@@ -47,6 +47,28 @@ const FILL_SLOTS = Object.freeze([
     secretName: "BOTDEE_EVENTBRITE_API_KEY",
     billingHint: "Eventbrite Account Settings → Developer Links → API Keys.",
     legalDesk: "API Terms of Use. Marketplace listing needs Submit for Review."
+  },
+  // Room travel partners (s3.4.001) — beta, feature key roomTravel. Partner is merchant of record; FLOQR never holds travel money.
+  {
+    id: "duffel_flights",
+    label: "Duffel (flights)",
+    secretName: "BOTDEE_DUFFEL_ACCESS_TOKEN",
+    billingHint: "duffel.com → self-serve account → test mode access token. Per-order fees are published by Duffel.",
+    legalDesk: "Card mode: airline is merchant of record, no markup on the fare, platform liable for chargebacks. FLOQR fee is a separate Stripe charge."
+  },
+  {
+    id: "liteapi_hotels",
+    label: "LiteAPI / Nuitee (hotels)",
+    secretName: "BOTDEE_LITEAPI_API_KEY",
+    billingHint: "liteapi.travel → free account → Profile → sandbox key. Add a card only to go live.",
+    legalDesk: "Use the payment SDK (Nuitee is merchant of record). Hotel photos may be missing — fall back to the city SMARTbackground."
+  },
+  {
+    id: "viator_experiences",
+    label: "Viator (tours & experiences)",
+    secretName: "BOTDEE_VIATOR_API_KEY",
+    billingHint: "Viator Partner Program → Basic affiliate (instant). Full + Booking access needs Viator approval.",
+    legalDesk: "Basic = redirect to viator.com. Viator is merchant of record and handles cancellations/refunds."
   }
 ]);
 

@@ -953,6 +953,19 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // BOT DEE Face beta (Anam avatar): admin settings, per-voice-session token counts, token throttle. Functions-only.
+ match /botDeeFaceSettings/{docId} {
+ allow read, write: if false;
+ }
+
+ match /botDeeFaceSessions/{voiceSessionId} {
+ allow read, write: if false;
+ }
+
+ match /botDeeFaceThrottle/{uid} {
+ allow read, write: if false;
+ }
+
  match /botDeeExecutions/{executionId} {
  allow read: if signedIn() && resource.data.uid == request.auth.uid;
  allow write: if false;
