@@ -1468,8 +1468,11 @@
     return null;
   }
 
-  async function sendMessage(raw) {
-    if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return;
+  async function sendMessage(raw, opts) {
+    // BOT DEE Voice beta: Gemini Live's ask_botdee tool sends the spoken request here so voice and typing
+    // share one pipeline (gates, cards, rooms, durable thread). Returns {reply} for Live to speak.
+    const voiceTurn = !!(opts && opts.source === "voice");
+    if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return {reply: "", busy: true};
     // Keep intentional Shift+Enter newlines; collapse runs of spaces/tabs only.
     const text = String(raw || "")
       .replace(/[ \t]+\n/g, "\n")
@@ -1477,14 +1480,14 @@
       .replace(/[ \t]{2,}/g, " ")
       .trim()
       .slice(0, 2000);
-    if (!text) return;
+    if (!text) return {reply: ""};
     if (global.FLOQRBotDeePersonalization?.interceptSend?.(text)) {
       const inputEl = byId("botDeeChatInput");
       if (inputEl) inputEl.value = "";
-      return;
+      return {reply: ""};
     }
     const input = byId("botDeeChatInput");
-    if (input) input.value = "";
+    if (input && !voiceTurn) input.value = "";
 
     const resuming = phase === "ended";
     if (resuming) {
@@ -1532,8 +1535,8 @@
       } else {
         markActive();
       }
-      focusComposerUnlessPopout();
-      return;
+      if (!voiceTurn) focusComposerUnlessPopout();
+      return {reply};
     }
 
     // Substantive restart after idle (memory-only): one short welcome-back, then answer.
@@ -1553,9 +1556,10 @@
       setStatus("");
       const fallback = t("botdee.chatOffline", "Chat is unavailable right now. Try again in a moment.");
       appendBubble("bot", fallback);
-      return;
+      return {reply: fallback, error: true};
     }
 
+    let result = {reply: ""};
     try {
       const payload = {
         message: text,
@@ -1566,7 +1570,8 @@
         roomSmartViewDeclined: loadRoomDeclined(),
         joinToken: pendingJoinToken || undefined,
         roomId: pendingJoinRoomId || undefined,
-        cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION
+        cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION,
+        inputChannel: voiceTurn ? "voice" : undefined
       };
       const rawData = (await fn(payload))?.data || {};
       applyServerCityCatalog(rawData.cityCatalog);
@@ -1615,6 +1620,7 @@
         replyAfterCards: data.replyAfterCards === true
       });
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
+      result = {reply, cards: views.length + (Array.isArray(data.results) ? data.results.length : 0)};
       pushHistory("model", reply);
       if (reply) visitLiveTurns.push({role: "model", text: reply, conversationId: liveConversationId});
       if (data.conversationId && /^cv_[0-9a-f]{32}$/.test(String(data.conversationId))) {
@@ -1644,10 +1650,12 @@
       appendBubble("bot", msg);
       setStatus("");
       console.warn("BOT DEE chat failed", code || error?.message || error);
+      result = {reply: msg, error: true};
     } finally {
       setBusy(false);
-      focusComposerUnlessPopout();
+      if (!voiceTurn) focusComposerUnlessPopout();
     }
+    return result;
   }
 
   function focusComposerUnlessPopout() {
@@ -2452,6 +2460,10 @@
   global.FLOQRBotDeeChat = {
     bind,
     sendMessage,
+    /** BOT DEE Voice beta (Gemini Live ask_botdee) → same pipeline as typing; resolves {reply}. */
+    askFromVoice: text => sendMessage(text, {source: "voice"}),
+    /** Joined Room SMARTview / Room SMARTreservation id, or "" in private chat. */
+    getGroupRoomId: () => String(groupRoomId || global.__floqrActiveBotDeeRoomId || ""),
     attachRoomSession,
     startGroupSessionPoll,
     getConversationId,

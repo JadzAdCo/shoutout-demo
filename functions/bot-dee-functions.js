@@ -1349,7 +1349,9 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         const persistedUser = await threads.persistUserTurn(uid, settings, storedUserText, {
           receivedAtMs,
           consent,
-          conversationId: request.data?.conversationId
+          conversationId: request.data?.conversationId,
+          // BOT DEE Voice beta: the browser marks turns that came from Gemini Live (ask_botdee).
+          channel: request.data?.inputChannel === "voice" ? "voice" : ""
         });
         if (persistedUser && persistedUser.conversationId) {
           persistedConversationId = persistedUser.conversationId;

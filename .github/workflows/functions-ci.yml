@@ -168,6 +168,7 @@ jobs:
           # first-time scheduledRetirePastCrawledEvents, which functions:list cannot see yet).
           # [firebase-deploy-smartvisuals] deploys SMARTvisuals Studio callables (first-time
           # names that functions:list cannot see yet).
+          # [firebase-deploy-session] deploys only executeBotSession.
           set -euo pipefail
           COMMIT_MSG="${{ github.event.head_commit.message }}"
           FNS=()
@@ -243,6 +244,16 @@ jobs:
               executeBotSession
             echo "Features SMARTview callables + executeBotSession deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-voice\]'; then
+            SUBSET=1
+            add_fns startBotDeeVoice endBotDeeVoice
+            echo "BOT DEE Voice (Gemini Live) callables only"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
+            SUBSET=1
+            add_fns executeBotSession
+            echo "executeBotSession only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-botdee\]'; then
             SUBSET=1
             add_fns \
@@ -307,6 +318,8 @@ jobs:
               voteBotDeeRoomTransaction \
               nominateBotDeeRoomHost \
               voteBotDeeRoomHost \
+              startBotDeeVoice \
+              endBotDeeVoice \
               createFloqrCheckoutSession
             echo "BOT DEE hasUsedBotDee persist + six-phase + later-fill slot + Mingl session invites deploy tagged"
           fi
@@ -389,6 +402,8 @@ jobs:
               voteBotDeeRoomTransaction \
               nominateBotDeeRoomHost \
               voteBotDeeRoomHost \
+              startBotDeeVoice \
+              endBotDeeVoice \
               createFloqrCheckoutSession
             do
               if ! printf '%s\n' "${FNS[@]}" | grep -qx "$f"; then
