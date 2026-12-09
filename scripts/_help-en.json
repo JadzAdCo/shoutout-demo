@@ -558,5 +558,9 @@
   "help-sinema-ads-placements": {
     "title": "Ad breaks and product placement in Si-nema",
     "body": "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a disclosure at the start and after each break."
+  },
+  "help-sinema-ad-screens": {
+    "title": "Screens in your Si-nema film",
+    "body": "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as the brand approved it. A digital billboard can rotate up to three brands in a scene. Other screens show one brand per scene. A screen you refuse, or one that is not sold, shows a fictional brand."
   }
 }

@@ -510,6 +510,12 @@
     "help-shoutout-recommendations": [
       "patron"
     ],
+    "help-sinema-ad-screens": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
     "help-sinema-ads-placements": [
       "masterAdmin",
       "patron",

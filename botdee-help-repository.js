@@ -975,6 +975,17 @@
       audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
     },
     {
+      id: "help-sinema-ad-screens",
+      title: "Screens in your Si-nema film",
+      body: "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as the brand approved it. A digital billboard can rotate up to three brands in a scene. Other screens show one brand per scene. A screen you refuse, or one that is not sold, shows a fictional brand.",
+      searchPhrases: ["led screen", "billboard ad", "led truck", "coffee trailer", "windowads in film", "shoutout display", "led poster", "screen ad", "rotating billboard", "composited ad"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
       id: "help-floqr-oidc-floqmedia",
       title: "FloqR account for Spatial Studio",
       body: "Spatial Studio on FloqMedia uses your existing FloqR account. There is no FloqMedia signup. Guest drafts stay in the FloqMedia browser until you confirm attaching them to this FloqR account. FloqR issues a one-time authorization code (PKCE). Access tokens are not stored in the spatial project file.",

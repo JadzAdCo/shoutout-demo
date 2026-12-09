@@ -343,6 +343,14 @@
           "label": "Werbepausen und Produktplatzierung in Si-nema",
           "blurb": "Werbepausen kommen nur dort, wo eine Szene endet. Eine Einstellung kann Plätze für Produktplatzierung enthalten, etwa eine Werbetafel, an der Sie vorbeigehen. Sie entscheiden für jeden Platz, ob eine bezahlte Marke erscheinen darf. Ein abgelehnter oder nicht verkaufter Platz zeig"
         },
+        "help:help-sinema-ad-screens": {
+          "label": "Bildschirme in Ihrem Si-nema-Film",
+          "blurb": "Werbetafeln, LED-Trucks, Kaffeeanhänger, WindowAds, ShoutOut-Displays und LED-Poster in einem Si-nema-Stencil sind Bildschirmflächen. Wenn Sie eine bezahlte Marke auf einem Bildschirm erlauben, wird das freigegebene Video oder Bild der Marke nach der Aufnahme auf diesen Bildschir"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Bildschirme in Ihrem Si-nema-Film",
+          "blurb": "Werbetafeln, LED-Trucks, Kaffeeanhänger, WindowAds, ShoutOut-Displays und LED-Poster in einem Si-nema-Stencil sind Bildschirmflächen. Wenn Sie eine bezahlte Marke auf einem Bildschirm erlauben, wird das freigegebene Video oder Bild der Marke nach der Aufnahme auf diesen Bildschir"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "BOT DEE Privacy Assistant",
           "blurb": "Ändern Sie in Mein Profil, was andere FLOQR-Nutzer sehen — BOT DEE fügt keinen zweiten Öffentlich-Schalter hinzu. Falsche Web-Zuordnung können Sie widersprechen, ohne das Profil zu ändern. BOT DEE verspricht keine Löschung auf Drittseiten."
@@ -1533,6 +1541,14 @@
         "intent:help-sinema-ads-placements": {
           "label": "Coupures publicitaires et placement de produit dans Si-nema",
           "blurb": "Les coupures publicitaires ne se placent qu’à la fin d’une scène. Un plan peut contenir des emplacements de placement de produit, comme un panneau devant lequel vous passez. Vous choisissez, emplacement par emplacement, si une marque payante peut apparaître. Un emplacement refusé"
+        },
+        "help:help-sinema-ad-screens": {
+          "label": "Les écrans de votre film Si-nema",
+          "blurb": "Les panneaux, camions LED, remorques à café, WindowAds, écrans ShoutOut et affiches LED d’un stencil Si-nema sont des surfaces d’écran. Quand vous autorisez une marque payante sur un écran, la vidéo ou l’image approuvée de la marque est ajoutée sur cet écran après le tournage du "
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Les écrans de votre film Si-nema",
+          "blurb": "Les panneaux, camions LED, remorques à café, WindowAds, écrans ShoutOut et affiches LED d’un stencil Si-nema sont des surfaces d’écran. Quand vous autorisez une marque payante sur un écran, la vidéo ou l’image approuvée de la marque est ajoutée sur cet écran après le tournage du "
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Assistant confidentialité BOT DEE",
@@ -2725,6 +2741,14 @@
           "label": "Pausas publicitarias y colocación de producto en Si-nema",
           "blurb": "Las pausas publicitarias solo van donde termina una escena. Una toma puede tener espacios de colocación de producto, como una valla por la que pasas. Tú decides, espacio por espacio, si puede aparecer una marca de pago. Un espacio que rechazas o que no se vende muestra una marca "
         },
+        "help:help-sinema-ad-screens": {
+          "label": "Pantallas en tu película de Si-nema",
+          "blurb": "Las vallas, camiones LED, remolques de café, WindowAds, pantallas ShoutOut y pósters LED de un stencil de Si-nema son superficies de pantalla. Cuando permites una marca de pago en una pantalla, el video o la imagen aprobados de la marca se añaden a esa pantalla después de hacer l"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Pantallas en tu película de Si-nema",
+          "blurb": "Las vallas, camiones LED, remolques de café, WindowAds, pantallas ShoutOut y pósters LED de un stencil de Si-nema son superficies de pantalla. Cuando permites una marca de pago en una pantalla, el video o la imagen aprobados de la marca se añaden a esa pantalla después de hacer l"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "Asistente de privacidad BOT DEE",
           "blurb": "Cambie lo que otros usuarios FLOQR ven en la visibilidad de Mi perfil — BOT DEE no añade un segundo interruptor público. Si la investigación web asoció a la persona equivocada, puede disputarlo sin cambiar su perfil. BOT DEE no promete que un sitio tercero borre la página origina"
@@ -3915,6 +3939,14 @@
         "intent:help-sinema-ads-placements": {
           "label": "Interruzioni pubblicitarie e product placement in Si-nema",
           "blurb": "Le interruzioni pubblicitarie vanno solo dove finisce una scena. Un’inquadratura può avere spazi per il product placement, come un cartellone davanti a cui passi. Scegli tu, spazio per spazio, se può comparire un marchio a pagamento. Uno spazio rifiutato o non venduto mostra un m"
+        },
+        "help:help-sinema-ad-screens": {
+          "label": "Gli schermi nel tuo film Si-nema",
+          "blurb": "Cartelloni, camion LED, rimorchi del caffè, WindowAds, display ShoutOut e poster LED in uno stencil Si-nema sono superfici schermo. Quando consenti un marchio a pagamento su uno schermo, il video o l’immagine approvati dal marchio vengono applicati a quello schermo dopo la ripres"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Gli schermi nel tuo film Si-nema",
+          "blurb": "Cartelloni, camion LED, rimorchi del caffè, WindowAds, display ShoutOut e poster LED in uno stencil Si-nema sono superfici schermo. Quando consenti un marchio a pagamento su uno schermo, il video o l’immagine approvati dal marchio vengono applicati a quello schermo dopo la ripres"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Privacy Assistant BOT DEE",
@@ -5107,6 +5139,14 @@
           "label": "Intervalos comerciais e product placement no Si-nema",
           "blurb": "Os intervalos comerciais ficam apenas onde uma cena termina. Uma tomada pode ter espaços de product placement, como um outdoor pelo qual você passa. Você escolhe, espaço por espaço, se uma marca paga pode aparecer. Um espaço recusado ou não vendido mostra uma marca fictícia. Epis"
         },
+        "help:help-sinema-ad-screens": {
+          "label": "Telas no seu filme do Si-nema",
+          "blurb": "Outdoors, caminhões de LED, trailers de café, WindowAds, telas ShoutOut e pôsteres de LED em um stencil do Si-nema são superfícies de tela. Quando você permite uma marca paga em uma tela, o vídeo ou a imagem aprovados pela marca são aplicados nessa tela depois que a tomada é feit"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Telas no seu filme do Si-nema",
+          "blurb": "Outdoors, caminhões de LED, trailers de café, WindowAds, telas ShoutOut e pôsteres de LED em um stencil do Si-nema são superfícies de tela. Quando você permite uma marca paga em uma tela, o vídeo ou a imagem aprovados pela marca são aplicados nessa tela depois que a tomada é feit"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "Assistente de privacidade BOT DEE",
           "blurb": "Altere em O meu perfil o que outros utilizadores FLOQR veem — o BOT DEE não adiciona um segundo interruptor público. Se a pesquisa web associou a pessoa errada, pode contestar sem alterar o perfil. O BOT DEE não promete que um site terceiro apague a página original."
@@ -6297,6 +6337,14 @@
         "intent:help-sinema-ads-placements": {
           "label": "Рекламные паузы и продакт-плейсмент в Si-nema",
           "blurb": "Рекламные паузы ставятся только там, где заканчивается сцена. В кадре могут быть места для продакт-плейсмента, например рекламный щит, мимо которого вы проходите. Вы решаете для каждого места, может ли там появиться платный бренд. Отклонённое или непроданное место показывает вымы"
+        },
+        "help:help-sinema-ad-screens": {
+          "label": "Экраны в вашем фильме Si-nema",
+          "blurb": "Билборды, LED-грузовики, кофейные трейлеры, WindowAds, экраны ShoutOut и LED-постеры в стенсиле Si-nema — это поверхности экранов. Когда вы разрешаете платный бренд на экране, утверждённое видео или изображение бренда накладывается на этот экран после съёмки кадра, поэтому оно вы"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Экраны в вашем фильме Si-nema",
+          "blurb": "Билборды, LED-грузовики, кофейные трейлеры, WindowAds, экраны ShoutOut и LED-постеры в стенсиле Si-nema — это поверхности экранов. Когда вы разрешаете платный бренд на экране, утверждённое видео или изображение бренда накладывается на этот экран после съёмки кадра, поэтому оно вы"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Помощник конфиденциальности BOT DEE",
@@ -7489,6 +7537,14 @@
           "label": "Διαφημιστικά διαλείμματα και τοποθέτηση προϊόντων στο Si-nema",
           "blurb": "Τα διαφημιστικά διαλείμματα μπαίνουν μόνο εκεί που τελειώνει μια σκηνή. Ένα πλάνο μπορεί να έχει θέσεις τοποθέτησης προϊόντων, όπως μια διαφημιστική πινακίδα από την οποία περνάτε. Εσείς επιλέγετε, θέση προς θέση, αν μπορεί να εμφανιστεί μια επί πληρωμή μάρκα. Μια θέση που αρνείσ"
         },
+        "help:help-sinema-ad-screens": {
+          "label": "Οθόνες στην ταινία σας Si-nema",
+          "blurb": "Οι πινακίδες, τα φορτηγά LED, τα τρέιλερ καφέ, τα WindowAds, οι οθόνες ShoutOut και οι αφίσες LED σε ένα stencil Si-nema είναι επιφάνειες οθόνης. Όταν επιτρέπετε μια επί πληρωμή μάρκα σε μια οθόνη, το εγκεκριμένο βίντεο ή η εικόνα της μάρκας τοποθετείται σε αυτή την οθόνη μετά τη"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Οθόνες στην ταινία σας Si-nema",
+          "blurb": "Οι πινακίδες, τα φορτηγά LED, τα τρέιλερ καφέ, τα WindowAds, οι οθόνες ShoutOut και οι αφίσες LED σε ένα stencil Si-nema είναι επιφάνειες οθόνης. Όταν επιτρέπετε μια επί πληρωμή μάρκα σε μια οθόνη, το εγκεκριμένο βίντεο ή η εικόνα της μάρκας τοποθετείται σε αυτή την οθόνη μετά τη"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "Βοηθός απορρήτου BOT DEE",
           "blurb": "Αλλάξτε στο Προφίλ μου τι βλέπουν άλλοι χρήστες FLOQR — το BOT DEE δεν προσθέτει δεύτερο δημόσιο διακόπτη. Λάθος διαδικτυακή αντιστοίχιση μπορείτε να αμφισβητήσετε χωρίς αλλαγή προφίλ. Το BOT DEE δεν υπόσχεται διαγραφή σε ιστότοπο τρίτου."
@@ -8679,6 +8735,14 @@
         "intent:help-sinema-ads-placements": {
           "label": "Przerwy reklamowe i lokowanie produktu w Si-nema",
           "blurb": "Przerwy reklamowe pojawiają się tylko tam, gdzie kończy się scena. Ujęcie może mieć miejsca na lokowanie produktu, np. billboard, obok którego przechodzisz. Ty decydujesz dla każdego miejsca, czy może pojawić się płatna marka. Miejsce odrzucone lub niesprzedane pokazuje fikcyjną "
+        },
+        "help:help-sinema-ad-screens": {
+          "label": "Ekrany w Twoim filmie Si-nema",
+          "blurb": "Billboardy, ciężarówki LED, przyczepy z kawą, WindowAds, ekrany ShoutOut i plakaty LED w stencilu Si-nema to powierzchnie ekranowe. Gdy zezwolisz na płatną markę na ekranie, zatwierdzone przez markę wideo lub obraz zostaje nałożone na ten ekran po nakręceniu ujęcia, więc wygląda "
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Ekrany w Twoim filmie Si-nema",
+          "blurb": "Billboardy, ciężarówki LED, przyczepy z kawą, WindowAds, ekrany ShoutOut i plakaty LED w stencilu Si-nema to powierzchnie ekranowe. Gdy zezwolisz na płatną markę na ekranie, zatwierdzone przez markę wideo lub obraz zostaje nałożone na ten ekran po nakręceniu ujęcia, więc wygląda "
         },
         "help:help-botdee-privacy-assistant": {
           "label": "Asystent prywatności BOT DEE",
@@ -9871,6 +9935,14 @@
           "label": "Reclameonderbrekingen en productplaatsing in Si-nema",
           "blurb": "Reclameonderbrekingen komen alleen waar een scène eindigt. Een shot kan plekken voor productplaatsing hebben, zoals een billboard waar je langs loopt. Je kiest per plek of een betaald merk mag verschijnen. Een plek die je weigert of die niet verkocht is, toont een fictief merk. A"
         },
+        "help:help-sinema-ad-screens": {
+          "label": "Schermen in je Si-nema-film",
+          "blurb": "Billboards, LED-trucks, koffietrailers, WindowAds, ShoutOut-schermen en LED-posters in een Si-nema-stencil zijn schermoppervlakken. Als je een betaald merk op een scherm toestaat, wordt de goedgekeurde video of afbeelding van het merk na het opnemen van het shot op dat scherm gez"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "Schermen in je Si-nema-film",
+          "blurb": "Billboards, LED-trucks, koffietrailers, WindowAds, ShoutOut-schermen en LED-posters in een Si-nema-stencil zijn schermoppervlakken. Als je een betaald merk op een scherm toestaat, wordt de goedgekeurde video of afbeelding van het merk na het opnemen van het shot op dat scherm gez"
+        },
         "help:help-botdee-privacy-assistant": {
           "label": "BOT DEE Privacy Assistant",
           "blurb": "Wijzig in Mijn profiel wat andere FLOQR-gebruikers zien — BOT DEE voegt geen tweede openbare schakelaar toe. Verkeerde webkoppeling kunt u betwisten zonder uw profiel te wijzigen. BOT DEE belooft geen verwijdering op sites van derden."
@@ -11061,6 +11133,14 @@
         "intent:help-sinema-ads-placements": {
           "label": "الفواصل الإعلانية ووضع المنتجات في Si-nema",
           "blurb": "توضع الفواصل الإعلانية فقط حيث ينتهي مشهد. يمكن أن تحتوي اللقطة على أماكن لوضع المنتجات، مثل لوحة إعلانية تمرّ بجانبها. أنت تختار، مكانًا بمكان، ما إذا كان يمكن ظهور علامة تجارية مدفوعة. المكان الذي ترفضه أو الذي لم يُبع يعرض علامة تجارية خيالية. تعرض الحلقات التي تتضمن وضعًا مدف"
+        },
+        "help:help-sinema-ad-screens": {
+          "label": "الشاشات في فيلمك على Si-nema",
+          "blurb": "اللوحات الإعلانية وشاحنات LED ومقطورات القهوة وWindowAds وشاشات ShoutOut وملصقات LED في قالب Si-nema هي أسطح شاشات. عندما تسمح بعلامة تجارية مدفوعة على شاشة، يُضاف الفيديو أو الصورة المعتمدة من العلامة إلى تلك الشاشة بعد تصوير اللقطة، فتظهر تمامًا كما اعتمدتها العلامة. يمكن للوحة"
+        },
+        "intent:help-sinema-ad-screens": {
+          "label": "الشاشات في فيلمك على Si-nema",
+          "blurb": "اللوحات الإعلانية وشاحنات LED ومقطورات القهوة وWindowAds وشاشات ShoutOut وملصقات LED في قالب Si-nema هي أسطح شاشات. عندما تسمح بعلامة تجارية مدفوعة على شاشة، يُضاف الفيديو أو الصورة المعتمدة من العلامة إلى تلك الشاشة بعد تصوير اللقطة، فتظهر تمامًا كما اعتمدتها العلامة. يمكن للوحة"
         },
         "help:help-botdee-privacy-assistant": {
           "label": "مساعد خصوصية BOT DEE",

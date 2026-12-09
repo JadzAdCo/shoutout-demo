@@ -198,7 +198,7 @@ test("API: writes go through an owner check, client ids are not trusted", () => 
   assert.doesNotMatch(fn, /\.doc\([^)]*\)\.set\(built\./);
 });
 test("help: Si-nema help is in every FloqR language and visible to every audience tier", () => {
-  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements"];
+  const ids = ["help-sinema-virtual-set", "help-sinema-stencils", "help-sinema-cast-profile", "help-sinema-ads-placements", "help-sinema-ad-screens"];
   const repo = read("../botdee-help-repository.js");
   const i18n = read("../floqr-i18n-help.js");
   for (const id of ids) {
@@ -210,4 +210,69 @@ test("help: Si-nema help is in every FloqR language and visible to every audienc
     const src = read(`../floqr-help-pack-${pack}.js`);
     for (const id of ids) assert.ok(src.includes(`"id":"${id}"`), `${id} in ${pack} pack`);
   }
+});
+
+function screenCtx() {
+  const screens = [
+    { tag: "main_st.scr_billboard", kind: "digital_billboard", surfaceId: "obj-bb", widthM: 14, heightM: 4.8, pixelWidth: 1400, pixelHeight: 480 },
+    { tag: "main_st.scr_truck_side", kind: "led_truck", surfaceId: "obj-truck", widthM: 4, heightM: 2, pixelWidth: 1920, pixelHeight: 960, face: "right" }
+  ];
+  const out = core.buildPlaceStencil(sinemaGrant(), { tag: "main_st", cameras: [{ tag: "main_st.cam_wide", cameraId: "c1" }], screens }, { ownerFloqrSubject: OWNER, nowMs: NOW });
+  assert.equal(out.ok, true, out.reason);
+  return { stencil: out.stencil, ctx: { stencilsByTag: { main_st: out.stencil }, castByTag: {} } };
+}
+
+test("screens: catalog surfaces on a stencil, ids not geometry", () => {
+  const { stencil } = screenCtx();
+  assert.equal(core.SCREEN_KINDS.length, 8);
+  const truck = stencil.screens.find((s) => s.kind === "led_truck");
+  assert.equal(truck.mount, "vehicle");
+  assert.equal(truck.face, "right");
+  assert.equal(truck.aspect, 2);
+  const bb = stencil.screens.find((s) => s.kind === "digital_billboard");
+  assert.equal(bb.maxBrandsPerScene, 3);
+  assert.equal(JSON.stringify(stencil.screens).includes("corners"), false);
+  const bad = core.buildPlaceStencil(sinemaGrant(), { tag: "main_st", cameras: [{ tag: "main_st.cam_wide", cameraId: "c1" }], screens: [{ tag: "other.scr_x", kind: "led_poster", surfaceId: "o", widthM: 1, heightM: 1, pixelWidth: 100, pixelHeight: 100 }] }, { ownerFloqrSubject: OWNER, nowMs: NOW });
+  assert.equal(bad.reason, "screen_tag_invalid");
+  const window = core.buildPlaceStencil(sinemaGrant(), { tag: "main_st", cameras: [{ tag: "main_st.cam_wide", cameraId: "c1" }], screens: [{ tag: "main_st.scr_glass", kind: "window_ad", surfaceId: "w", widthM: 2, heightM: 1.5, pixelWidth: 1200, pixelHeight: 900 }] }, { ownerFloqrSubject: OWNER, nowMs: NOW });
+  assert.deepEqual(window.stencil.screens[0].licenceNeeds, ["shop_location_licence_or_fictional_shopfront", "advertiser_trademark_licence"]);
+});
+
+test("screens: shot slots enforce minimum screen time per surface and appearance", () => {
+  const { ctx } = screenCtx();
+  const slot = (extra) => ({ kind: "screen", screenTag: "main_st.scr_truck_side", ...extra });
+  const pull = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [slot({ appearance: "hero_pullup", onScreenSec: 4.5 })] }, ctx);
+  assert.equal(pull.ok, true, pull.reason);
+  const s = pull.shot.placementSlots[0];
+  assert.deepEqual([s.compositing, s.surfaceKind, s.appearance, s.creative], ["post_composite", "led_truck", "hero_pullup", null]);
+  assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [slot({ appearance: "hero_pullup", onScreenSec: 3 })] }, ctx).reason, "screen_time_below_minimum:4");
+  assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 3, placementSlots: [slot({ appearance: "pass_by", onScreenSec: 5 })] }, ctx).reason, "screen_time_exceeds_shot");
+  assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ kind: "screen", screenTag: "main_st.scr_nope" }] }, ctx).reason, "screen_missing");
+});
+
+test("screens: creative binds only to a sold, opted-in slot and survives re-save", () => {
+  const { ctx } = screenCtx();
+  const shot = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ slotId: "slot_bb", kind: "screen", screenTag: "main_st.scr_billboard" }] }, ctx).shot;
+  const open = shot.placementSlots[0];
+  assert.equal(core.bindScreenCreative(open, { creativeId: "cr_1", mediaType: "video", aspect: 2.9, durationSec: 15 }).reason, "screen_not_sold_or_opted_in");
+  const sold = { ...open, status: "sold", patronOptIn: true, campaignId: "cmp_1" };
+  assert.equal(core.bindScreenCreative(sold, { creativeId: "cr_1", mediaType: "video", aspect: 2.9 }).reason, "creative_duration_required");
+  const bound = core.bindScreenCreative(sold, { creativeId: "cr_1", mediaType: "video", aspect: 16 / 9, durationSec: 15 }).slot;
+  assert.deepEqual([bound.creative.fit, bound.creative.aspectMismatch, bound.creative.loop, bound.creative.campaignId], ["contain", true, true, "cmp_1"]);
+  const exact = core.bindScreenCreative(sold, { creativeId: "cr_2", mediaType: "image", aspect: 1400 / 480 }).slot;
+  assert.equal(exact.creative.fit, "cover");
+  const stored = { ...shot, placementSlots: [bound] };
+  const edit = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [{ slotId: "slot_bb", kind: "screen", screenTag: "main_st.scr_billboard" }] }, ctx).shot;
+  assert.equal(core.mergeShotRecord(stored, edit).placementSlots[0].creative.creativeId, "cr_1");
+});
+
+test("screens: billboard rotates up to 3 brands per scene, others 1", () => {
+  const { stencil } = screenCtx();
+  const mk = (screenTag, kind, campaignId) => ({ placementSlots: [{ kind: "screen", stencilTag: "main_st", screenTag, surfaceKind: kind, creative: { campaignId, creativeId: `cr_${campaignId}` } }] });
+  const bb = (c) => mk("main_st.scr_billboard", "digital_billboard", c);
+  assert.equal(core.checkScreenRotation([bb("a"), bb("b"), bb("c")], { main_st: stencil }).ok, true);
+  assert.equal(core.checkScreenRotation([bb("a"), bb("b"), bb("c"), bb("d")], { main_st: stencil }).reason, "screen_rotation_over_cap:main_st.scr_billboard");
+  const tr = (c) => mk("main_st.scr_truck_side", "led_truck", c);
+  assert.equal(core.checkScreenRotation([tr("a"), tr("a")], { main_st: stencil }).ok, true);
+  assert.equal(core.checkScreenRotation([tr("a"), tr("b")], { main_st: stencil }).ok, false);
 });
