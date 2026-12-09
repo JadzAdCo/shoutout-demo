@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.005 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.006 (stable)
 
+- s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers
 - s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed
 - s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)
 - s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)

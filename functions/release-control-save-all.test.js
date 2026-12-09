@@ -24,3 +24,15 @@ test("Save all asks one reason and saves each changed feature through setFeature
   assert.match(body, /Not saved — /, "a failed row is reported, not hidden");
   assert.match(js, /function pendingFeatureChanges\(\)/);
 });
+
+test("Active beta testers has one Save all tester changes button and no per-row Save", () => {
+  const js = read("master-feature-services.js");
+  assert.match(js, /id="betaTestersSaveAllBtn"[^>]*>Save all tester changes</);
+  assert.doesNotMatch(js, /data-beta-features-save=/, "tester rows keep Revoke but no Save of their own");
+  assert.match(js, /data-beta-revoke=/);
+  assert.match(js, /target\.id === "betaTestersSaveAllBtn"\) saveAllTesterFeatures\(\)/);
+  const body = js.slice(js.indexOf("async function saveAllTesterFeatures"), js.indexOf("async function revokeInvite"));
+  assert.equal((body.match(/askReason\(/g) || []).length, 1, "one reason prompt for every tester");
+  assert.match(body, /call\("setBetaTesterFeatures", \{targetUid: row\.uid, featureKeys: row\.featureKeys, reason\}\)/);
+  assert.match(js, /input\.checked !== input\.defaultChecked/, "only testers whose ticks changed are saved");
+});

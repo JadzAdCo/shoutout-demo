@@ -529,7 +529,6 @@
               <td class="beta-tester-who" title="${tip}"><strong>${who}</strong>${emailLine}<small>${meta}</small></td>
               ${featureTableCells(uid, row.features || {})}
               <td class="beta-tester-actions">
-                <button type="button" class="primary" data-beta-features-save="${uid}">Save</button>
                 <button type="button" class="ghost" data-beta-revoke="${uid}">Revoke</button>
               </td>
             </tr>`;
@@ -539,7 +538,8 @@
               <thead><tr><th scope="col">Tester</th>${featureTableHeaders()}<th scope="col">Actions</th></tr></thead>
               <tbody>${body}</tbody>
             </table>
-          </div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
+          </div>
+          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
         }
       }
     }
@@ -575,21 +575,63 @@
     }
   }
 
-  async function saveTesterFeatures(uid) {
-    const featureKeys = checkedKeys(`#betaTesterList input[data-tester-feature="${CSS.escape(uid)}"]`);
-    if (!featureKeys.length) {
-      setStatus("betaInviteStatus", "A beta tester needs at least one feature. To remove all access, use Revoke.");
+  /** Testers whose ticks differ from what was loaded (checked vs defaultChecked). */
+  function pendingTesterChanges() {
+    const byUid = new Map();
+    document.querySelectorAll("#betaTesterList input[data-tester-feature]").forEach(input => {
+      const uid = input.dataset.testerFeature;
+      if (!byUid.has(uid)) byUid.set(uid, {uid, changed: false, featureKeys: []});
+      const row = byUid.get(uid);
+      if (input.checked !== input.defaultChecked) row.changed = true;
+      if (input.checked && !input.disabled) row.featureKeys.push(input.dataset.featureKey);
+    });
+    return [...byUid.values()].filter(row => row.changed);
+  }
+
+  function syncTesterSaveAllState() {
+    const btn = byId("betaTestersSaveAllBtn");
+    if (!btn) return;
+    const count = pendingTesterChanges().length;
+    btn.textContent = count ? `Save all tester changes (${count})` : "Save all tester changes";
+    btn.disabled = !count;
+    btn.setAttribute("aria-disabled", count ? "false" : "true");
+  }
+
+  /** One Save for every changed tester: one reason, one setBetaTesterFeatures call per tester (each audited). */
+  async function saveAllTesterFeatures() {
+    const changes = pendingTesterChanges();
+    if (!changes.length) {
+      setStatus("betaInviteStatus", "Nothing changed — tick or untick a tester's feature first.");
       return;
     }
-    const reason = await askReason(`${testerLabel(uid)}: beta features → ${featureKeys.map(featureLabel).join(", ")}`, "betaInviteStatus");
-    if (!reason) return;
-    try {
-      await call("setBetaTesterFeatures", {targetUid: uid, featureKeys, reason});
-      setStatus("betaInviteStatus", "Beta feature access saved.");
-      loadBeta({keepVisible: true}).catch(error => setStatus("betaInviteStatus", errorText(error)));
-    } catch (error) {
-      setStatus("betaInviteStatus", errorText(error));
+    const empty = changes.filter(row => !row.featureKeys.length);
+    const ready = changes.filter(row => row.featureKeys.length);
+    if (!ready.length) {
+      setStatus("betaInviteStatus", `${empty.map(row => testerLabel(row.uid)).join(", ")}: a beta tester needs at least one feature. To remove all access, use Revoke.`);
+      return;
     }
+    const summary = ready.map(row => `${testerLabel(row.uid)} → ${row.featureKeys.map(featureLabel).join(", ")}`).join("; ");
+    const reason = await askReason(`Beta features: ${summary}`, "betaInviteStatus");
+    if (!reason) return;
+    const btn = byId("betaTestersSaveAllBtn");
+    if (btn) btn.disabled = true;
+    const saved = [];
+    const failed = empty.map(row => `${testerLabel(row.uid)}: needs at least one feature (use Revoke to remove all)`);
+    for (const row of ready) {
+      const label = testerLabel(row.uid);
+      setStatus("betaInviteStatus", `Saving ${label} (${saved.length + 1} of ${ready.length})…`);
+      try {
+        await call("setBetaTesterFeatures", {targetUid: row.uid, featureKeys: row.featureKeys, reason});
+        saved.push(label);
+      } catch (error) {
+        failed.push(`${label}: ${errorText(error)}`);
+      }
+    }
+    const parts = [];
+    if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
+    if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
+    setStatus("betaInviteStatus", parts.join(" "));
+    loadBeta({keepVisible: true}).catch(error => setStatus("betaInviteStatus", errorText(error)));
   }
 
   async function revokeInvite(inviteId) {
@@ -761,7 +803,7 @@
     if (!target) return;
     if (target.id === "betaInviteSubmitBtn") invite(selectedInviteUid);
     else if (target.id === "featureServicesSaveAllBtn") saveAllFeatures();
-    else if (target.dataset.betaFeaturesSave) saveTesterFeatures(target.dataset.betaFeaturesSave);
+    else if (target.id === "betaTestersSaveAllBtn") saveAllTesterFeatures();
     else if (target.dataset.betaRevoke) revokeTester(target.dataset.betaRevoke);
     else if (target.dataset.inviteRevoke) revokeInvite(target.dataset.inviteRevoke);
   }
@@ -772,6 +814,7 @@
     PANEL_IDS.forEach(id => byId(id)?.addEventListener("click", onPanelClick));
     byId("featureServicesReloadBtn")?.addEventListener("click", () => refreshFeatures());
     byId("featureServicesRows")?.addEventListener("change", () => syncSaveAllState());
+    byId("betaTesterList")?.addEventListener("change", () => syncTesterSaveAllState());
     byId("betaPatronSearchBtn")?.addEventListener("click", () => searchPatrons());
     byId("betaPatronSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") searchPatrons(); });
     byId("betaInviteNote")?.addEventListener("input", () => syncInviteSubmitState());
@@ -1293,6 +1336,7 @@
     featureCell,
     flagChangeSummary,
     pendingFeatureChanges,
+    pendingTesterChanges,
     showBotDeeMgmtPage,
     PANEL_IDS,
     activePanelId: () => activePanelId
