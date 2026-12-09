@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.001";
+    return "s3.4.002";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1395,6 +1395,8 @@
     if (phase === "ended") return;
     const recapTurns = history.slice();
     phase = "ended";
+    // SMARTview minis beta: used minis are recallable only for this BOT DEE session.
+    try { global.dispatchEvent(new CustomEvent("floqr-botdee-session-ended", {detail: {reason}})); } catch (_) {}
     // Guests stay ephemeral. Signed-in durable retrieve is server-side; keep local
     // turns so in-tab recap can skip the post-pause hello.
     if (!durableEnabled) history.length = 0;

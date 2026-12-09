@@ -792,7 +792,7 @@
     const place = String(view.title || view.miniLine || "").trim();
     const line = esc(view.miniLine || view.title || t("botdee.pop.placeTitle", "Place SMARTview"));
     const label = t("botdee.place.openCity", "Open Place SMARTview for {place}").replace("{place}", place || "…");
-    return `<article class="botdee-sv-place-mini" data-kind="botDeePlaceMini"${placeMiniHeroStyle(view)}>
+    return `<article class="botdee-sv-place-mini" data-kind="botDeePlaceMini" data-mini="place"${placeMiniHeroStyle(view)}>
       <button type="button" class="botdee-sv-place-mini-hit" data-session-open="place" aria-label="${esc(label)}">
         <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
         <span class="botdee-sv-place-mini-line">${line}</span>
@@ -811,16 +811,29 @@
     return url ? ` style="--botdee-people-mini-bg:url('${esc(url)}')"` : "";
   }
 
+  function peopleMiniTone(view) {
+    const tone = String(view && view.genderTone || "").trim();
+    return tone === "male" || tone === "female" ? tone : "unknown";
+  }
+
   function renderPeopleMiniCard(payload) {
     const view = payload && typeof payload === "object" ? payload : {};
     const name = String(view.title || view.miniLine || "").trim();
     const line = esc(view.miniLine || view.title || t("botdee.sc.cardLabel", "People SMARTcard"));
     const label = t("botdee.place.openPerson", "Open People SMARTview for {name}").replace("{name}", name || "…");
-    return `<article class="botdee-sv-people-mini" data-kind="botDeePeopleMini"${peopleMiniHeroStyle(view)}>
+    const tone = peopleMiniTone(view);
+    const photo = String(view.heroUrl || "").trim();
+    const initial = esc((name || "?").charAt(0).toUpperCase());
+    const avatar = photo
+      ? `<span class="botdee-sv-people-mini-photo" style="background-image:url('${esc(photo)}')" aria-hidden="true"></span>`
+      : `<span class="botdee-sv-people-mini-photo is-initial" aria-hidden="true">${initial}</span>`;
+    return `<article class="botdee-sv-people-mini botdee-sv-mini-tone-${tone}" data-kind="botDeePeopleMini" data-mini="people" data-gender-tone="${tone}">
       <button type="button" class="botdee-sv-people-mini-hit" data-session-open="people" aria-label="${esc(label)}">
-        <span class="botdee-sv-people-mini-wash" aria-hidden="true"></span>
-        <span class="botdee-sv-people-mini-line">${line}</span>
-        <span class="botdee-sv-people-mini-kind">${esc(t("botdee.sc.cardLabel", "People SMARTcard"))}</span>
+        ${avatar}
+        <span class="botdee-sv-mini-text">
+          <span class="botdee-sv-people-mini-line">${line}</span>
+          <span class="botdee-sv-people-mini-kind">${esc(t("botdee.sc.cardLabel", "People SMARTcard"))}</span>
+        </span>
       </button>
     </article>`;
   }
@@ -828,6 +841,236 @@
   function bindPeopleMiniCard(card, view) {
     if (!card || !view) return;
     card._peopleView = view.peopleView || view;
+  }
+
+  /* ---- SMARTview minis beta (feature key smartViewMinis, s3.4.002) ----
+     A mini is a SMARTlink: the whole card opens the full SMARTview in the frameless pop-out (X to close).
+     In a BOT DEE chat reply, BOT DEE shows either one full SMARTview or minis, never both. Minis may still
+     appear as links INSIDE a full SMARTview card on card types that list other SMARTviews.
+     A mini that was opened is removed from the chat and kept in "Used cards" for the rest of the session. */
+  const MINIS_FEATURE_KEY = "smartViewMinis";
+  const USED_MINIS_KEY = "floqr.botdee.usedMinis";
+  const MINI_KINDS = ["botDeePlaceMini", "botDeePeopleMini", "botDeeVenueMini", "botDeeEventMini"];
+
+  function minisEnabled() {
+    try {
+      return !!global.FLOQRFeatureServices?.canAccess?.(MINIS_FEATURE_KEY);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && MINI_KINDS.includes(payload.kind));
+  }
+
+  function isVenueMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeeVenueMini");
+  }
+
+  function isEventMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeeEventMini");
+  }
+
+  function httpsUrl(value) {
+    const url = String(value || "").trim();
+    return /^https:\/\//i.test(url) || /^\.\/images\//.test(url) ? url : "";
+  }
+
+  function renderVenueMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const name = String(view.miniLine || view.title || "").trim();
+    const hero = httpsUrl(view.heroUrl);
+    const logo = httpsUrl(view.logoUrl);
+    const label = t("botdee.mini.openVenue", "Open Venue SMARTview for {name}").replace("{name}", name || "…");
+    const style = hero ? ` style="--botdee-venue-mini-bg:url('${esc(hero)}')"` : "";
+    return `<article class="botdee-sv-venue-mini" data-kind="botDeeVenueMini" data-mini="venue"${style}>
+      <button type="button" class="botdee-sv-venue-mini-hit" data-session-open="venue" aria-label="${esc(label)}">
+        <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
+        ${logo ? `<img class="botdee-sv-venue-mini-logo" src="${esc(logo)}" alt="" width="44" height="44" loading="lazy"/>` : ""}
+        <span class="botdee-sv-mini-text">
+          <span class="botdee-sv-place-mini-line">${esc(name || t("botdee.mini.venue", "Venue SMARTview"))}</span>
+          ${view.address ? `<span class="botdee-sv-mini-sub">${esc(view.address)}</span>` : ""}
+          <span class="botdee-sv-place-mini-kind">${esc(t("botdee.mini.venue", "Venue SMARTview"))}</span>
+        </span>
+      </button>
+    </article>`;
+  }
+
+  function renderEventMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const name = String(view.miniLine || view.title || "").trim();
+    const hero = httpsUrl(view.heroUrl);
+    const label = t("botdee.mini.openEvent", "Open Event SMARTview for {name}").replace("{name}", name || "…");
+    const style = hero ? ` style="--botdee-venue-mini-bg:url('${esc(hero)}')"` : "";
+    return `<article class="botdee-sv-venue-mini botdee-sv-event-mini" data-kind="botDeeEventMini" data-mini="event"${style}>
+      <button type="button" class="botdee-sv-venue-mini-hit" data-session-open="event" aria-label="${esc(label)}">
+        <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
+        <span class="botdee-sv-mini-text">
+          <span class="botdee-sv-place-mini-line">${esc(name || t("botdee.mini.event", "Event SMARTview"))}</span>
+          ${view.timeLine ? `<span class="botdee-sv-mini-sub">${esc(view.timeLine)}</span>` : ""}
+          ${view.address ? `<span class="botdee-sv-mini-sub">${esc(view.address)}</span>` : ""}
+          <span class="botdee-sv-place-mini-kind">${esc(t("botdee.mini.event", "Event SMARTview"))}</span>
+        </span>
+      </button>
+    </article>`;
+  }
+
+  /** Full SMARTview payload → its mini (SMARTlink), or null when the kind has no mini. */
+  function miniFromFull(payload) {
+    if (!payload || typeof payload !== "object" || isMiniPayload(payload)) return null;
+    const pd = payload.floqrPublicData || {};
+    const title = String(payload.title || "").trim();
+    if (payload.kind === "venue") {
+      return {
+        kind: "botDeeVenueMini",
+        title,
+        miniLine: title,
+        heroUrl: pd.venueHeroUrl || (Array.isArray(payload.images) && payload.images[0] && (payload.images[0].url || payload.images[0])) || "",
+        logoUrl: pd.venueLogoUrl || "",
+        address: String(pd.address || [pd.city, pd.country].filter(Boolean).join(", ")).slice(0, 180),
+        placeView: payload
+      };
+    }
+    if (payload.kind === "event") {
+      const time = [pd.eventDay, pd.eventTime].filter(Boolean).join(" · ") || String(pd.startsAtLabel || pd.when || "");
+      return {
+        kind: "botDeeEventMini",
+        title,
+        miniLine: title,
+        timeLine: String(time).slice(0, 80),
+        address: String(pd.venueAddress || pd.address || pd.venueName || "").slice(0, 180),
+        heroUrl: pd.heroUrl || pd.smartBackgroundUrl || "",
+        placeView: payload
+      };
+    }
+    if (payload.kind === "travel" || payload.kind === "place" || payload.kind === "botDeePlace") {
+      return {
+        kind: "botDeePlaceMini",
+        title,
+        miniLine: String(pd.placeFullName || title),
+        heroUrl: pd.smartBackgroundUrl || pd.heroUrl || "",
+        placeView: payload
+      };
+    }
+    const people = peopleOf(payload);
+    if (people) {
+      return {
+        kind: "botDeePeopleMini",
+        title: people.displayName || title,
+        miniLine: people.displayName || title,
+        heroUrl: people.photo && people.photo.url ? people.photo.url : "",
+        genderTone: people.genderTone || "unknown",
+        peopleView: payload
+      };
+    }
+    return null;
+  }
+
+  /** Chat reply rule: if the reply carries any mini, every other full SMARTview in it becomes a mini too. */
+  function applyChatMiniRule(list) {
+    const rows = Array.isArray(list) ? list : [];
+    if (!minisEnabled()) return rows;
+    const listings = rows.filter(row => row && ["venue", "event", "travel", "place", "botDeePlace"].includes(row.kind));
+    if (!rows.some(isMiniPayload) && listings.length < 2) return rows;
+    return rows.map(row => miniFromFull(row) || row);
+  }
+
+  function miniKey(payload) {
+    if (!payload) return "";
+    const inner = payload.placeView || payload.peopleView || {};
+    const uid = inner.floqrPublicData && inner.floqrPublicData.peopleV2 && inner.floqrPublicData.peopleV2.subjectUid;
+    const page = inner.canonicalFloqrPageId || (inner.floqrPublicData && inner.floqrPublicData.smartViewCanonicalId) || "";
+    return [payload.kind, uid || page || "", String(payload.miniLine || payload.title || "").toLowerCase()].join("|");
+  }
+
+  const usedMinis = [];
+  (function restoreUsedMinis() {
+    try {
+      const raw = global.sessionStorage && global.sessionStorage.getItem(USED_MINIS_KEY);
+      const rows = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(rows)) rows.slice(-24).forEach(row => { if (isMiniPayload(row)) usedMinis.push(row); });
+    } catch (_) { /* storage optional */ }
+  })();
+
+  function saveUsedMinis() {
+    try {
+      global.sessionStorage && global.sessionStorage.setItem(USED_MINIS_KEY, JSON.stringify(usedMinis.slice(-24)));
+    } catch (_) { /* quota or private mode: in-memory list still works */ }
+  }
+
+  function isUsedMini(payload) {
+    const key = miniKey(payload);
+    return !!key && usedMinis.some(row => miniKey(row) === key);
+  }
+
+  function archiveMini(card) {
+    const payload = card && card._miniPayload;
+    if (!payload || !minisEnabled()) return;
+    if (!isUsedMini(payload)) {
+      usedMinis.push(payload);
+      saveUsedMinis();
+    }
+    card.remove();
+    paintUsedMinis();
+  }
+
+  function clearUsedMinis() {
+    usedMinis.length = 0;
+    saveUsedMinis();
+    paintUsedMinis();
+  }
+
+  function usedMinisHost() {
+    const doc = global.document;
+    if (!doc) return null;
+    let host = doc.getElementById("botDeeUsedMinis");
+    if (host) return host;
+    const form = doc.getElementById("botDeeChatForm");
+    if (!form || !form.parentNode) return null;
+    host = doc.createElement("div");
+    host.id = "botDeeUsedMinis";
+    host.className = "botdee-used-minis";
+    host.hidden = true;
+    form.parentNode.insertBefore(host, form);
+    return host;
+  }
+
+  function paintUsedMinis() {
+    const host = usedMinisHost();
+    if (!host) return;
+    if (!minisEnabled() || !usedMinis.length) {
+      host.hidden = true;
+      host.innerHTML = "";
+      return;
+    }
+    const open = host.dataset.open === "1";
+    const label = t("botdee.mini.usedCards", "Used cards ({n})").replace("{n}", String(usedMinis.length));
+    host.hidden = false;
+    host.innerHTML = `<button type="button" class="botdee-used-minis-toggle" aria-expanded="${open ? "true" : "false"}">${esc(label)}</button>
+      <div class="botdee-used-minis-list"${open ? "" : " hidden"}>${usedMinis.slice().reverse().map(renderCard).join("")}</div>`;
+    host.querySelector(".botdee-used-minis-toggle").addEventListener("click", () => {
+      host.dataset.open = open ? "0" : "1";
+      paintUsedMinis();
+    });
+    const recalled = usedMinis.slice().reverse();
+    host.querySelectorAll("[data-mini]").forEach((card, index) => {
+      card._miniPayload = recalled[index];
+      card.dataset.miniRecall = "1";
+      bindMiniPayload(card, recalled[index]);
+    });
+    bindSessionOpen(host);
+  }
+
+  function bindMiniPayload(card, payload) {
+    if (!card || !payload) return;
+    card._miniPayload = payload;
+    if (payload.placeView) card._placeView = payload.placeView;
+    if (payload.peopleView) card._peopleView = payload.peopleView;
+  }
+
+  if (global.addEventListener) {
+    global.addEventListener("floqr-botdee-session-ended", clearUsedMinis);
   }
 
   function reservationHeroStyle(view) {
@@ -1360,44 +1603,61 @@
       <ul class="botdee-sv-room-needles">${rows.map(row => `<li>${esc(row.displayName || "")} · ${esc(t("botdee.rs.unresolved", "unresolved"))}</li>`).join("")}</ul>`;
   }
 
-  function collabTallyText(tally) {
-    return t("botdee.room.voteTally", "{yes} of {needed} yes ({members} joined)")
-      .replace("{yes}", String(Number(tally?.yes || 0)))
-      .replace("{needed}", String(Number(tally?.needed || 0)))
-      .replace("{members}", String(Number(tally?.memberCount || 0)));
-  }
-
+  /* Room collab (s3.4.002): the host is the patron who started the Room. No voting.
+     A guest can ask to be host; the host accepts or declines (not while the group is paying).
+     FloorPlan + SharedPayment pop-outs open for every joined member when the host opens them. */
   function renderCollabStrip(view) {
     const collab = view && view.collab && typeof view.collab === "object" ? view.collab : null;
     if (!collab) return `<div class="botdee-sv-room-collab" data-rs-collab hidden></div>`;
     const txn = collab.sharedTransaction;
-    const ballot = collab.hostBallot;
     const label = txn
       ? (txn.snapshot?.sectionLabel || txn.snapshot?.sectionId || txn.snapshot?.templateName || txn.snapshot?.venueName || txn.kind || "")
       : "";
-    const choiceLine = txn
-      ? `<p class="botdee-sv-room-note">${esc(t("botdee.room.sharedChoice", "Host picked {label}").replace("{label}", label))}</p>
-         <p class="botdee-sv-room-note">${esc(collab.canCommit ? t("botdee.room.choicePassed", "Group agreed — host can hold") : t("botdee.room.choiceWaiting", "Waiting for 60% yes"))} · ${esc(collabTallyText(collab.choiceTally))}</p>
-         <div class="botdee-sv-room-controls">
-           <button type="button" class="botdee-sv-room-btn" data-rs-vote="yes">${esc(t("botdee.room.voteYes", "Yes"))}</button>
-           <button type="button" class="botdee-sv-room-btn" data-rs-vote="no">${esc(t("botdee.room.voteNo", "No"))}</button>
-         </div>`
-      : "";
-    const hostLine = collab.hostVacant
-      ? `<p class="botdee-sv-room-note">${esc(t("botdee.room.hostVacant", "No host — vote 60% to elect"))}</p>`
-      : "";
-    const guestHint = view.guestMode
-      ? `<p class="botdee-sv-room-note">${esc(t("botdee.room.guestVoteHint", "Vote the host's pick. Hold it stays with the host."))}</p>`
-      : "";
-    const elect = `<div class="botdee-sv-room-controls">
-        <button type="button" class="botdee-sv-room-btn" data-rs-nominate-self>${esc(t("botdee.room.nominateSelf", "Make me host"))}</button>
-        ${ballot ? `<button type="button" class="botdee-sv-room-btn" data-rs-host-vote="yes">${esc(t("botdee.room.voteYes", "Yes"))}</button>
-        <button type="button" class="botdee-sv-room-btn" data-rs-host-vote="no">${esc(t("botdee.room.voteNo", "No"))}</button>` : ""}
-      </div>
-      ${ballot ? `<p class="botdee-sv-room-note">${esc(collabTallyText(collab.hostTally))}</p>` : ""}`;
+    const isHost = collab.viewerIsHost === true;
+    const paying = collab.paymentInProgress === true;
+    const req = collab.hostRequest;
+    const pay = collab.sharedPayment;
+    const lines = [];
+    lines.push(`<p class="botdee-sv-room-note">${esc(isHost
+      ? t("botdee.room.youAreHost", "You are the host. You decide the Room's picks and pay last.")
+      : t("botdee.room.hostDecides", "The host decides the Room's picks."))}</p>`);
+    if (txn) {
+      lines.push(`<p class="botdee-sv-room-note">${esc(t("botdee.room.sharedChoice", "Host picked {label}").replace("{label}", label))}</p>`);
+    }
+    if (isHost && req) {
+      lines.push(`<div class="botdee-sv-room-request" role="status">
+        <p class="botdee-sv-room-note">${esc(t("botdee.room.hostRequestIn", "A guest asked to become host. If you accept, they take over all host responsibility."))}</p>
+        <div class="botdee-sv-room-controls">
+          <button type="button" class="botdee-sv-room-btn" data-rs-host-answer="accept"${paying ? " disabled" : ""}>${esc(t("botdee.room.acceptHost", "Accept and transfer"))}</button>
+          <button type="button" class="botdee-sv-room-btn" data-rs-host-answer="decline">${esc(t("botdee.room.declineHost", "Decline"))}</button>
+        </div>
+      </div>`);
+    }
+    const controls = [];
+    if (!isHost) {
+      controls.push(collab.viewerRequestedHost
+        ? `<button type="button" class="botdee-sv-room-btn" disabled>${esc(t("botdee.room.hostRequestSent", "Host request sent"))}</button>`
+        : `<button type="button" class="botdee-sv-room-btn" data-rs-request-host${paying ? " disabled" : ""}>${esc(t("botdee.room.requestHost", "Ask to be host"))}</button>`);
+    }
+    if (isHost && !(collab.floorPlan && collab.floorPlan.open)) {
+      controls.push(`<button type="button" class="botdee-sv-room-btn" data-rs-floorplan-open>${esc(t("botdee.room.openFloorPlan", "Open FloorPlan"))}</button>`);
+    }
+    if (collab.floorPlan && collab.floorPlan.open) {
+      controls.push(`<button type="button" class="botdee-sv-room-btn" data-rs-floorplan-show>${esc(t("botdee.room.showFloorPlan", "Show FloorPlan"))}</button>`);
+    }
+    if (isHost && txn && !(pay && pay.status === "collecting")) {
+      controls.push(`<button type="button" class="botdee-sv-room-btn" data-rs-pay-start>${esc(t("botdee.room.splitPayment", "Split payment"))}</button>`);
+    }
+    if (pay) {
+      controls.push(`<button type="button" class="botdee-sv-room-btn" data-rs-pay-show>${esc(t("botdee.room.showPayment", "Payments"))}</button>`);
+    }
+    if (paying) {
+      lines.push(`<p class="botdee-sv-room-note">${esc(t("botdee.room.payingNoHostChange", "The group is paying. Host changes wait until payments finish."))}</p>`);
+    }
     return `<div class="botdee-sv-room-collab" data-rs-collab>
       <h3>${esc(t("botdee.room.collabTitle", "Shared picks"))}</h3>
-      ${guestHint}${hostLine}${choiceLine}${elect}
+      ${lines.join("")}
+      ${controls.length ? `<div class="botdee-sv-room-controls">${controls.join("")}</div>` : ""}
     </div>`;
   }
 
@@ -1411,44 +1671,322 @@
     const html = renderCollabStrip({collab, guestMode: !collab.viewerIsHost});
     if (host) host.outerHTML = html;
     else card.querySelector(".botdee-sv-room-stats")?.insertAdjacentHTML("afterend", html);
+    card._rsCollab = collab;
     bindCollabActions(card, binders);
+    syncRoomPopouts(collab, roomId, binders);
   }
 
   function bindCollabActions(card, {call, showToast, roomIdOf}) {
-    const run = async (name, payload) => {
+    const binders = {call, showToast, roomIdOf};
+    const run = async (name, payload, okToast) => {
       const roomId = roomIdOf();
-      if (!roomId) return;
+      if (!roomId) return null;
       try {
         const data = await call(name, {roomId, ...payload});
-        if (data?.collab) applyCollabToCard(card, data.collab, roomId, {call, showToast, roomIdOf});
-        if (data?.elected) showToast(t("botdee.room.hostElected", "New host elected"));
+        if (data?.collab) applyCollabToCard(card, data.collab, roomId, binders);
+        if (okToast) showToast(okToast);
+        return data;
       } catch (error) {
-        showToast(error?.message || t("botdee.room.collabFailed", "Could not record that vote"));
+        showToast(error?.message || t("botdee.room.collabFailed", "Could not do that right now"));
+        return null;
       }
     };
-    card.querySelectorAll("[data-rs-vote]").forEach(btn => {
-      if (btn.dataset.rsBoundVote === "1") return;
-      btn.dataset.rsBoundVote = "1";
+    const once = (selector, handler) => card.querySelectorAll(selector).forEach(btn => {
+      if (btn.dataset.rsBound === "1") return;
+      btn.dataset.rsBound = "1";
       btn.addEventListener("click", event => {
         event.preventDefault();
-        run("voteBotDeeRoomTransaction", {ballot: btn.getAttribute("data-rs-vote")});
+        handler(btn);
       });
     });
-    card.querySelectorAll("[data-rs-host-vote]").forEach(btn => {
-      if (btn.dataset.rsBoundVote === "1") return;
-      btn.dataset.rsBoundVote = "1";
-      btn.addEventListener("click", event => {
-        event.preventDefault();
-        run("voteBotDeeRoomHost", {ballot: btn.getAttribute("data-rs-host-vote")});
-      });
+    once("[data-rs-request-host]", () => run("requestBotDeeRoomHost", {}, t("botdee.room.hostRequestSent", "Host request sent")));
+    once("[data-rs-host-answer]", btn => {
+      const accept = btn.getAttribute("data-rs-host-answer") === "accept";
+      run("respondBotDeeRoomHostRequest", {accept}, accept
+        ? t("botdee.room.hostTransferred", "Host transferred")
+        : t("botdee.room.hostDeclined", "Host request declined"));
     });
-    card.querySelectorAll("[data-rs-nominate-self]").forEach(btn => {
-      if (btn.dataset.rsBoundVote === "1") return;
-      btn.dataset.rsBoundVote = "1";
-      btn.addEventListener("click", event => {
-        event.preventDefault();
-        run("nominateBotDeeRoomHost", {});
-      });
+    once("[data-rs-floorplan-open]", () => run("setBotDeeRoomFloorPlan", {patch: {view: "2d"}}));
+    once("[data-rs-floorplan-show]", () => {
+      const collab = card._rsCollab;
+      if (collab) openFloorPlanPopout(collab, roomIdOf(), binders, {force: true});
+    });
+    once("[data-rs-pay-start]", () => {
+      const collab = card._rsCollab;
+      if (collab) openPaymentStartPopout(collab, roomIdOf(), binders);
+    });
+    once("[data-rs-pay-show]", () => {
+      const collab = card._rsCollab;
+      if (collab) openSharedPaymentPopout(collab, roomIdOf(), binders, {force: true});
+    });
+  }
+
+  /* ---------- Room pop-outs: frameless, X to close ---------- */
+  const roomPopState = {floorKey: "", payKey: "", dismissedFloor: "", dismissedPay: "", names: {}};
+
+  function roomPopout(id, title, bodyHtml) {
+    const doc = global.document;
+    if (!doc) return null;
+    let el = doc.getElementById(id);
+    if (!el) {
+      el = doc.createElement("div");
+      el.id = id;
+      el.className = "botdee-room-pop";
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-modal", "true");
+      doc.body.appendChild(el);
+    }
+    el.innerHTML = `<div class="botdee-room-pop-sheet">
+      <header class="botdee-room-pop-head"><h2>${esc(title)}</h2>
+        <button type="button" class="botdee-room-pop-x" data-room-pop-close aria-label="${esc(t("botdee.room.close", "Close"))}">×</button></header>
+      <div class="botdee-room-pop-body">${bodyHtml}</div></div>`;
+    el.hidden = false;
+    el.querySelector("[data-room-pop-close]").addEventListener("click", () => { el.hidden = true; el.dispatchEvent(new CustomEvent("room-pop-dismiss")); });
+    return el;
+  }
+
+  function closeRoomPopout(id) {
+    const el = global.document && global.document.getElementById(id);
+    if (el) el.hidden = true;
+  }
+
+  function moneyText(amount, currency) {
+    try {
+      return new Intl.NumberFormat(undefined, {style: "currency", currency: currency || "USD"}).format(Number(amount) || 0);
+    } catch (_) {
+      return `${currency || "USD"} ${(Number(amount) || 0).toFixed(2)}`;
+    }
+  }
+
+  async function roomMemberNames(roomId, call) {
+    if (roomPopState.names[roomId]) return roomPopState.names[roomId];
+    try {
+      const data = await call("getBotDeeRoom", {roomId});
+      const map = {};
+      (Array.isArray(data?.members) ? data.members : []).forEach(row => { if (row.uid) map[row.uid] = row.displayName || row.handle || ""; });
+      roomPopState.names[roomId] = map;
+      return map;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function syncRoomPopouts(collab, roomId, binders) {
+    const fp = collab.floorPlan;
+    const fpKey = fp && fp.open ? `${roomId}|${fp.updatedAtMs}` : "";
+    if (!fp || !fp.open) {
+      closeRoomPopout("botDeeRoomFloorPlan");
+      roomPopState.floorKey = "";
+    } else if (fpKey !== roomPopState.floorKey) {
+      roomPopState.floorKey = fpKey;
+      openFloorPlanPopout(collab, roomId, binders, {});
+    }
+    const pay = collab.sharedPayment;
+    const payKey = pay ? `${roomId}|${pay.status}|${(pay.lines || []).map(l => l.status).join(",")}` : "";
+    if (!pay) {
+      closeRoomPopout("botDeeRoomPayment");
+      roomPopState.payKey = "";
+    } else if (payKey !== roomPopState.payKey) {
+      const first = !roomPopState.payKey.startsWith(`${roomId}|`);
+      roomPopState.payKey = payKey;
+      const shown = global.document && global.document.getElementById("botDeeRoomPayment") && !global.document.getElementById("botDeeRoomPayment").hidden;
+      if (first || shown) openSharedPaymentPopout(collab, roomId, binders, {});
+    }
+  }
+
+  /* ---------- FloorPlan SMARTview ---------- */
+  const floorPlanCache = {};
+
+  function loadFloorPlanFile(file) {
+    if (!file) return Promise.resolve(null);
+    if (floorPlanCache[file]) return Promise.resolve(floorPlanCache[file]);
+    return fetch(`./vip-plans/${file}`, {cache: "no-store"})
+      .then(res => (res.ok ? res.json() : null))
+      .then(plan => { if (plan) floorPlanCache[file] = plan; return plan; })
+      .catch(() => null);
+  }
+
+  function floorPlanVenues() {
+    return Object.keys(VIP_PLAN_BY_CLUB).map(id => ({id, file: VIP_PLAN_BY_CLUB[id]}));
+  }
+
+  async function openFloorPlanPopout(collab, roomId, binders, {force} = {}) {
+    const fp = collab.floorPlan || {};
+    const isHost = collab.viewerIsHost === true;
+    const key = `${roomId}|${fp.updatedAtMs}`;
+    if (!force && roomPopState.dismissedFloor === key) return;
+    const clubId = fp.clubLocationId || (collab.sharedTransaction && collab.sharedTransaction.snapshot && collab.sharedTransaction.snapshot.clubLocationId) || floorPlanVenues()[0].id;
+    const file = vipPlanFileForClub(clubId);
+    const plan = await loadFloorPlanFile(file);
+    let statuses = {};
+    if (fp.night && clubId) {
+      try {
+        const avail = await binders.call("getVipAvailability", {clubLocationId: clubId, night: fp.night});
+        (Array.isArray(avail?.sections) ? avail.sections : []).forEach(row => { statuses[row.sectionId] = row.status; });
+      } catch (_) { statuses = {}; }
+    }
+    const venueName = (plan && plan.venue && plan.venue.name) || fp.venueName || clubId;
+    const image = plan && plan.image && plan.image.file ? `./${String(plan.image.file).replace(/^\.\//, "")}` : "";
+    const sections = (plan && Array.isArray(plan.sections) ? plan.sections : []).filter(row => row.bookable !== false);
+    const seats = sections.map(row => {
+      const r = row.rect || row.bounds || {};
+      const status = statuses[row.id] || (fp.night ? "available" : "unknown");
+      const locked = status === "booked" || status === "closed" || status === "held";
+      const selected = row.id === fp.sectionId;
+      const min = row.minimumAmount && row.minimumAmount.amountCents ? moneyText(row.minimumAmount.amountCents / 100, row.minimumAmount.currency) : "";
+      return `<button type="button" class="botdee-room-seat is-${esc(status)}${selected ? " is-selected" : ""}"
+        style="left:${(Number(r.x) || 0) * 100}%;top:${(Number(r.y) || 0) * 100}%;width:${(Number(r.w) || 0) * 100}%;height:${(Number(r.h) || 0) * 100}%"
+        data-room-seat="${esc(row.id)}" data-room-seat-label="${esc(row.label || row.id)}" data-room-seat-cap="${esc(row.maxCapacity || 0)}"
+        title="${esc(`${row.label || row.id} · ${row.typeLabel || ""} · ${status}${min ? ` · min ${min}` : ""}`)}"${!isHost || locked ? " disabled" : ""}>${esc(row.label || "")}</button>`;
+    }).join("");
+    const selectedRow = sections.find(row => row.id === fp.sectionId);
+    const venueOptions = floorPlanVenues().map(v => {
+      const name = (floorPlanCache[v.file] && floorPlanCache[v.file].venue && floorPlanCache[v.file].venue.name) || v.id;
+      return `<option value="${esc(v.id)}"${v.id === clubId ? " selected" : ""}>${esc(name)}</option>`;
+    }).join("");
+    const body = `
+      <p class="botdee-room-pop-note">${esc(isHost
+        ? t("botdee.room.fpHostNote", "Everyone in the Room sees this FloorPlan and your choices live.")
+        : t("botdee.room.fpGuestNote", "The host is choosing. You see their choices live."))}</p>
+      <div class="botdee-room-fp-controls">
+        <label>${esc(t("botdee.room.fpVenue", "Venue"))}<select data-fp="clubLocationId"${isHost ? "" : " disabled"}>${venueOptions}</select></label>
+        <label>${esc(t("botdee.room.fpDate", "Date"))}<input type="date" data-fp="night" value="${esc(fp.night || "")}"${isHost ? "" : " disabled"}/></label>
+        <label>${esc(t("botdee.room.fpTime", "Time"))}<input type="time" data-fp="time" value="${esc(fp.time || "")}"${isHost ? "" : " disabled"}/></label>
+        <label>${esc(t("botdee.room.fpParty", "Guests"))}<input type="number" min="1" max="40" data-fp="partySize" value="${esc(fp.partySize || collab.memberCount || 2)}"${isHost ? "" : " disabled"}/></label>
+        <div class="botdee-room-fp-views" role="group" aria-label="2D / 3D">
+          <button type="button" data-fp-view="2d" class="${fp.view !== "3d" ? "is-on" : ""}"${isHost ? "" : " disabled"}>2D</button>
+          <button type="button" data-fp-view="3d" class="${fp.view === "3d" ? "is-on" : ""}"${isHost ? "" : " disabled"}>3D</button>
+        </div>
+      </div>
+      ${fp.night ? "" : `<p class="botdee-room-pop-note">${esc(t("botdee.room.fpPickDate", "Pick a date to see live availability."))}</p>`}
+      <div class="botdee-room-fp-stage${fp.view === "3d" ? " is-3d" : ""}">
+        <div class="botdee-room-fp-map" style="${image ? `background-image:url('${esc(image)}')` : ""}">${seats}</div>
+      </div>
+      <p class="botdee-room-fp-legend"><span class="is-available"></span>${esc(t("botdee.room.fpAvailable", "Available"))}
+        <span class="is-held"></span>${esc(t("botdee.room.fpHeld", "Held"))} <span class="is-booked"></span>${esc(t("botdee.room.fpBooked", "Booked"))}</p>
+      <p class="botdee-room-pop-note" data-fp-picked>${esc(selectedRow
+        ? t("botdee.room.fpPicked", "Section: {label}").replace("{label}", `${selectedRow.label} · ${selectedRow.typeLabel || ""}`)
+        : t("botdee.room.fpNoneYet", "No section chosen yet."))}${fp.confirmed ? ` · ${esc(t("botdee.room.fpConfirmed", "Sent to BOT DEE"))}` : ""}</p>
+      ${isHost ? `<div class="botdee-room-controls-row">
+        <button type="button" class="botdee-sv-action botdee-sv-action-main" data-fp-confirm${fp.sectionId ? "" : " disabled"}>${esc(t("botdee.room.fpConfirm", "Use this section"))}</button>
+        <button type="button" class="botdee-sv-action" data-fp-close>${esc(t("botdee.room.fpCloseAll", "Close for everyone"))}</button>
+      </div>` : ""}`;
+    const el = roomPopout("botDeeRoomFloorPlan", `${t("botdee.room.fpTitle", "FloorPlan")} · ${venueName}`, body);
+    if (!el) return;
+    el.addEventListener("room-pop-dismiss", () => { roomPopState.dismissedFloor = key; }, {once: true});
+    if (!isHost) return;
+    const send = patch => binders.call("setBotDeeRoomFloorPlan", {roomId, patch}).catch(error => binders.showToast(error?.message || t("botdee.room.collabFailed", "Could not do that right now")));
+    el.querySelectorAll("[data-fp]").forEach(input => input.addEventListener("change", () => {
+      const field = input.getAttribute("data-fp");
+      const patch = {[field]: field === "partySize" ? Number(input.value) : input.value};
+      if (field === "clubLocationId") {
+        const v = floorPlanVenues().find(row => row.id === input.value);
+        const p = v && floorPlanCache[v.file];
+        patch.venueName = (p && p.venue && p.venue.name) || "";
+        patch.sectionId = "";
+        patch.sectionLabel = "";
+      }
+      send(patch);
+    }));
+    el.querySelectorAll("[data-fp-view]").forEach(btn => btn.addEventListener("click", () => send({view: btn.getAttribute("data-fp-view")})));
+    el.querySelectorAll("[data-room-seat]").forEach(btn => btn.addEventListener("click", () => send({
+      clubLocationId: clubId,
+      venueName,
+      sectionId: btn.getAttribute("data-room-seat"),
+      sectionLabel: btn.getAttribute("data-room-seat-label")
+    })));
+    el.querySelector("[data-fp-confirm]")?.addEventListener("click", () => send({confirm: true}).then(() => binders.showToast(t("botdee.room.fpSent", "Section sent to the BOT DEE session"))));
+    el.querySelector("[data-fp-close]")?.addEventListener("click", () => send({close: true}));
+  }
+
+  /* ---------- SharedPayment SMARTview ---------- */
+  function openPaymentStartPopout(collab, roomId, binders) {
+    const snap = (collab.sharedTransaction && collab.sharedTransaction.snapshot) || {};
+    const body = `
+      <p class="botdee-room-pop-note">${esc(t("botdee.room.payStartNote", "Enter the total for {label}. Everyone gets their own pay link. The service fee is split equally. You pay last.").replace("{label}", snap.sectionLabel || snap.venueName || t("botdee.room.thePick", "the host's pick")))}</p>
+      <div class="botdee-room-fp-controls">
+        <label>${esc(t("botdee.room.payTotal", "Total"))}<input type="number" min="1" step="0.01" data-pay="subtotal" inputmode="decimal"/></label>
+        <label>${esc(t("botdee.room.payFee", "FLOQR service fee"))}<input type="number" min="0" step="0.01" value="0" data-pay="serviceFee" inputmode="decimal"/></label>
+      </div>
+      <p class="botdee-room-pop-note">${esc(t("botdee.room.payRules", "Everyone must pay within 1 hour, or you pay the rest. Your button unlocks when everyone else has paid, or after 50 minutes."))}</p>
+      <p class="botdee-room-pop-note is-test">${esc(t("botdee.room.payMock", "Beta: test payments only. No card is charged."))}</p>
+      <div class="botdee-room-controls-row"><button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-go>${esc(t("botdee.room.payStart", "Send pay links"))}</button></div>`;
+    const el = roomPopout("botDeeRoomPayment", t("botdee.room.payTitle", "Shared payment"), body);
+    if (!el) return;
+    el.querySelector("[data-pay-go]").addEventListener("click", async () => {
+      const subtotal = Number(el.querySelector('[data-pay="subtotal"]').value);
+      const serviceFee = Number(el.querySelector('[data-pay="serviceFee"]').value) || 0;
+      if (!(subtotal > 0)) { binders.showToast(t("botdee.room.payNeedTotal", "Enter the total to split.")); return; }
+      try {
+        await binders.call("startBotDeeRoomSharedPayment", {roomId, subtotal, serviceFee, kind: "vip", title: snap.sectionLabel ? `${snap.venueName || ""} · ${snap.sectionLabel}` : ""});
+        roomPopState.payKey = "";
+      } catch (error) {
+        binders.showToast(error?.message || t("botdee.room.collabFailed", "Could not do that right now"));
+      }
+    });
+  }
+
+  async function openSharedPaymentPopout(collab, roomId, binders, {force} = {}) {
+    const pay = collab.sharedPayment;
+    if (!pay) return;
+    const key = `${roomId}|${pay.status}`;
+    if (!force && roomPopState.dismissedPay === key) return;
+    const names = await roomMemberNames(roomId, binders.call);
+    const now = Date.now();
+    const mine = (pay.lines || []).find(l => l.payToken);
+    const minsLeft = Math.max(0, Math.ceil((pay.deadlineMs - now) / 60000));
+    const statusText = st => ({
+      pending: t("botdee.room.payPending", "Not paid"),
+      paid: t("botdee.room.payPaid", "Paid"),
+      covered_by_host: t("botdee.room.payCovered", "Covered by host"),
+      refunded: t("botdee.room.payRefunded", "Refunded")
+    }[st] || st);
+    const rows = (pay.lines || []).map(l => `<tr${l.payToken ? ' class="is-you"' : ""}>
+      <td>${esc(l.payToken ? t("botdee.room.you", "You") : (names[l.uid] || t("botdee.room.guest", "guest")))}${l.isHost ? ` · ${esc(t("botdee.room.host", "host"))}` : ""}</td>
+      <td>${esc(moneyText(l.share, pay.currency))}</td><td>${esc(moneyText(l.fee, pay.currency))}</td>
+      <td>${l.cover ? esc(moneyText(l.cover, pay.currency)) : "—"}</td>
+      <td><b>${esc(moneyText(l.amount, pay.currency))}</b></td><td>${esc(statusText(l.status))}</td></tr>`).join("");
+    let action = "";
+    if (pay.status === "collecting" && mine && mine.status === "pending") {
+      const locked = mine.isHost && !pay.hostCanPay;
+      action = `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-pay-mine${locked ? " disabled" : ""}>${esc(t("botdee.room.payMine", "Pay my share {amount}").replace("{amount}", moneyText(mine.amount, pay.currency)))}</button>
+        ${locked ? `<p class="botdee-room-pop-note">${esc(t("botdee.room.hostLast", "You pay last — after everyone else has paid, or 50 minutes after payments start."))}</p>` : ""}`;
+    }
+    const cancel = collab.viewerIsHost && pay.status === "collecting" && !(pay.lines || []).some(l => l.status === "paid")
+      ? `<button type="button" class="botdee-sv-action" data-pay-cancel>${esc(t("botdee.room.payCancel", "Cancel payments"))}</button>` : "";
+    const done = pay.status === "complete" || pay.status === "host_covered";
+    const receipt = done && pay.receipt ? `<section class="botdee-room-receipt">
+        <h3>${esc(t("botdee.room.receipt", "Receipt"))}</h3>
+        <p>${esc(pay.receipt.title || "")}</p>
+        <p>${esc(t("botdee.room.payTotal", "Total"))}: ${esc(moneyText(pay.receipt.subtotal, pay.currency))} + ${esc(t("botdee.room.payFeeShort", "fee"))} ${esc(moneyText(pay.receipt.serviceFee, pay.currency))} = <b>${esc(moneyText(pay.receipt.total, pay.currency))}</b></p>
+        ${pay.receipt.yourPortion ? `<p class="botdee-room-receipt-you">${esc(t("botdee.room.yourPortion", "You paid"))}: <b>${esc(moneyText(pay.receipt.yourPortion.total, pay.currency))}</b> (${esc(moneyText(pay.receipt.yourPortion.share, pay.currency))} + ${esc(moneyText(pay.receipt.yourPortion.fee, pay.currency))}${pay.receipt.yourPortion.cover ? ` + ${esc(moneyText(pay.receipt.yourPortion.cover, pay.currency))}` : ""})</p>` : ""}
+        <p class="botdee-room-pop-note">${esc(t("botdee.room.refundPolicy", "Refunds go back to the card that paid, following the venue's refund policy."))}</p>
+      </section>` : "";
+    const body = `
+      ${pay.mock ? `<p class="botdee-room-pop-note is-test">${esc(t("botdee.room.payMock", "Beta: test payments only. No card is charged."))}</p>` : ""}
+      ${pay.status === "collecting" ? `<p class="botdee-room-pop-note">${esc(t("botdee.room.payDeadline", "{mins} min left. After that the host pays the rest.").replace("{mins}", String(minsLeft)))}</p>` : ""}
+      <div class="botdee-room-pay-table"><table>
+        <thead><tr><th></th><th>${esc(t("botdee.room.payShare", "Share"))}</th><th>${esc(t("botdee.room.payFeeShort", "fee"))}</th><th>${esc(t("botdee.room.payCover", "Cover"))}</th><th>${esc(t("botdee.room.payTotal", "Total"))}</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      <div class="botdee-room-controls-row">${action}${cancel}</div>
+      ${receipt}`;
+    const el = roomPopout("botDeeRoomPayment", `${t("botdee.room.payTitle", "Shared payment")}${pay.title ? ` · ${pay.title}` : ""}`, body);
+    if (!el) return;
+    el.addEventListener("room-pop-dismiss", () => { roomPopState.dismissedPay = key; }, {once: true});
+    el.querySelector("[data-pay-mine]")?.addEventListener("click", async () => {
+      try {
+        await binders.call("payBotDeeRoomShare", {roomId, payToken: mine.payToken});
+        binders.showToast(t("botdee.room.payDone", "Your share is paid (test)."));
+      } catch (error) {
+        binders.showToast(error?.message || t("botdee.room.collabFailed", "Could not do that right now"));
+      }
+    });
+    el.querySelector("[data-pay-cancel]")?.addEventListener("click", async () => {
+      try {
+        await binders.call("cancelBotDeeRoomSharedPayment", {roomId});
+      } catch (error) {
+        binders.showToast(error?.message || t("botdee.room.collabFailed", "Could not do that right now"));
+      }
     });
   }
 
@@ -1885,10 +2423,7 @@
           const kick = viewerIsHost && row.uid && row.uid !== hostUid
             ? ` <button type="button" class="botdee-sv-room-btn botdee-sv-room-danger" data-rs-kick-uid="${esc(row.uid)}">${esc(t("botdee.room.removeGuest", "Remove"))}</button>`
             : "";
-          const nominate = row.uid
-            ? ` <button type="button" class="botdee-sv-room-btn" data-rs-nominate-uid="${esc(row.uid)}">${esc(t("botdee.room.nominateHost", "Nominate host"))}</button>`
-            : "";
-          return `<div>${esc(row.displayName || row.handle || row.uid)} · ${esc(role)}${kick}${nominate}</div>`;
+          return `<div>${esc(row.displayName || row.handle || row.uid)} · ${esc(role)}${kick}</div>`;
         }).join("");
         host.querySelectorAll("[data-rs-kick-uid]").forEach(btn => {
           btn.addEventListener("click", async event => {
@@ -1899,20 +2434,6 @@
               fillMembers();
             } catch (error) {
               showToast(error?.message || t("botdee.room.kickFailed", "Could not remove that guest."));
-            }
-          });
-        });
-        host.querySelectorAll("[data-rs-nominate-uid]").forEach(btn => {
-          btn.addEventListener("click", async event => {
-            event.preventDefault();
-            try {
-              const data = await call("nominateBotDeeRoomHost", {roomId, candidateUid: btn.getAttribute("data-rs-nominate-uid")});
-              showToast(data?.elected
-                ? t("botdee.room.hostElected", "New host elected")
-                : t("botdee.room.youNominated", "Nomination opened. 60% of joined members elects the host."));
-              fillMembers();
-            } catch (error) {
-              showToast(error?.message || t("botdee.room.collabFailed", "Could not record that vote"));
             }
           });
         });
@@ -2430,7 +2951,7 @@
     const maxParty = cap > 0 ? cap : 40;
     const payUrl = String(view.checkoutUrl || "").trim();
     const guest = view.guestMode === true;
-    const needsVote = !guest && view.collab && Number(view.collab.choiceTally?.memberCount || 0) > 1 && view.collab.canCommit !== true;
+    const needsVote = false; // s3.4.002: host decides, no group vote
     const cta = guest
       ? ""
       : (payUrl
@@ -2528,7 +3049,7 @@
     }
     const hold = card.querySelector('[data-vip-prompt="hold it"]');
     if (hold) {
-      const ready = collab.canCommit === true || Number(collab.choiceTally?.memberCount || 0) <= 1;
+      const ready = collab.canCommit === true;
       hold.disabled = guest || !ready;
     }
     card._vipView = view;
@@ -2757,6 +3278,8 @@
     if (isReservationRoomPayload(payload)) return renderReservationMiniCard(payload);
     if (isPlaceMiniPayload(payload)) return renderPlaceMiniCard(payload);
     if (isPeopleMiniPayload(payload)) return renderPeopleMiniCard(payload);
+    if (isVenueMiniPayload(payload)) return renderVenueMiniCard(payload);
+    if (isEventMiniPayload(payload)) return renderEventMiniCard(payload);
     if (isRoomPayload(payload)) return renderRoomCard(payload);
     if (isShoutOutPayload(payload)) return renderShoutOutCard(payload);
     if (isVipPayload(payload)) return renderVipCard(payload);
@@ -3542,9 +4065,19 @@
       btn.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-place-mini, .botdee-sv-people-mini, .botdee-sv-rsv-mini");
+        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-place-mini, .botdee-sv-people-mini, .botdee-sv-venue-mini, .botdee-sv-rsv-mini");
         if (!card || isPopoutCanvasCard(card)) return;
         const token = btn.getAttribute("data-session-open") || "room";
+        if ((token === "venue" || token === "event") && card._placeView) {
+          const shell = global.document.createElement("div");
+          shell.innerHTML = renderPlaceCard(card._placeView);
+          const full = shell.firstElementChild;
+          if (full) {
+            openSessionPopout({kind: "place", card: full});
+            if (card.dataset.miniRecall !== "1") archiveMini(card);
+            return;
+          }
+        }
         const kind = token === "place"
           ? "place"
           : (token === "people"
@@ -3556,6 +4089,7 @@
           const full = shell.firstElementChild;
           if (full) {
             openSessionPopout({kind: "place", card: full});
+            if (card.dataset.miniRecall !== "1") archiveMini(card);
             return;
           }
         }
@@ -3566,6 +4100,7 @@
           if (full) {
             full._peopleView = card._peopleView;
             openSessionPopout({kind: "people", card: full});
+            if (card.dataset.miniRecall !== "1") archiveMini(card);
             return;
           }
         }
@@ -3713,6 +4248,9 @@
   }
 
   function paintHost(el, list, peopleSearch) {
+    if (minisEnabled()) {
+      list = applyChatMiniRule(list).filter(row => !(isMiniPayload(row) && isUsedMini(row)));
+    }
     stopLive(el);
     el.__floqrSmartViews = list;
     el.__floqrPeopleSearch = peopleSearch || el.__floqrPeopleSearch || null;
@@ -3748,9 +4286,12 @@
       bindPeopleMiniCard(card, peopleMinis[peopleMiniIndex] || {});
       peopleMiniIndex += 1;
     });
+    const miniRows = list.filter(isMiniPayload);
+    el.querySelectorAll("[data-mini]").forEach((card, i) => bindMiniPayload(card, miniRows[i]));
     el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(el);
     bindSessionOpen(el);
+    if (minisEnabled()) paintUsedMinis();
     el.querySelectorAll(".botdee-sv-shoutout").forEach(card => bindShoutOutCard(card));
     const vipViews = list.filter(isVipPayload);
     let vipIndex = 0;
@@ -3799,6 +4340,14 @@
     renderFeaturesCard,
     renderRoomCard,
     renderReservationMiniCard,
+    renderVenueMiniCard,
+    renderEventMiniCard,
+    miniFromFull,
+    applyChatMiniRule,
+    isMiniPayload,
+    usedMinis: () => usedMinis.slice(),
+    clearUsedMinis,
+    __roomPopouts: {renderCollabStrip, openFloorPlanPopout, openSharedPaymentPopout, openPaymentStartPopout},
     isVersionPayload,
     isRoomPayload,
     isReservationRoomPayload,

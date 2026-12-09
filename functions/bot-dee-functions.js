@@ -489,13 +489,12 @@ function snapshotFromShoutView(view) {
   };
 }
 
+/* Room chat commands (s3.4.002): host = originator, no voting. A guest can ask to be host; the host accepts. */
 function parseCollabUtterance(prompt) {
   const p = String(prompt || "").trim().toLowerCase();
-  if (/^(yes|vote yes|i vote yes)$/.test(p)) return {op: "vote_choice", ballot: "yes"};
-  if (/^(no|vote no|i vote no)$/.test(p)) return {op: "vote_choice", ballot: "no"};
-  if (/^(make me host|nominate me|i(?:'ll| will) host|elect me)$/.test(p)) return {op: "nominate", self: true};
-  if (/^(vote host yes|elect host)$/.test(p)) return {op: "vote_host", ballot: "yes"};
-  if (/^vote host no$/.test(p)) return {op: "vote_host", ballot: "no"};
+  if (/^(make me host|can i (?:be|become) (?:the )?host|i(?:'ll| will) host|request host)$/.test(p)) return {op: "request_host"};
+  if (/^(accept host request|transfer host|yes,? transfer host)$/.test(p)) return {op: "respond_host", accept: true};
+  if (/^(decline host request|keep host|no,? keep host)$/.test(p)) return {op: "respond_host", accept: false};
   return null;
 }
 
@@ -503,14 +502,9 @@ async function handleCollabUtterance(uid, roomId, parsed, lang) {
   const store = require("./botdee-session-store");
   const sessionCore = require("./botdee-session-core");
   const actor = {actorEmail: "", actorRole: "patron"};
-  let result;
-  if (parsed.op === "vote_choice") {
-    result = await store.voteSharedTransaction({uid, roomId, ballot: parsed.ballot, ...actor});
-  } else if (parsed.op === "nominate") {
-    result = await store.nominateHost({uid, roomId, candidateUid: uid, ...actor});
-  } else {
-    result = await store.voteHost({uid, roomId, ballot: parsed.ballot, ...actor});
-  }
+  const result = parsed.op === "request_host"
+    ? await store.requestHost({uid, roomId, ...actor})
+    : await store.respondHostRequest({uid, roomId, accept: parsed.accept === true, ...actor});
   if (!result || !result.ok) {
     return {
       reply: sessionCore.denialMessage(result?.error || "not_found"),
@@ -538,20 +532,11 @@ async function handleCollabUtterance(uid, roomId, parsed, lang) {
       views.push(view);
     }
   }
-  const collab = result.collab;
-  let reply = "Vote recorded.";
-  if (parsed.op === "nominate") {
-    reply = result.elected
-      ? "You're the host now. Shared picks and Hold it are yours until the group elects someone else."
-      : "Nomination opened. 60% of currently joined members elects the host.";
-  } else if (parsed.op === "vote_host") {
-    reply = result.elected
-      ? "New host elected. They can share VIP reserV and ShoutOut picks for the group to vote."
-      : `Host vote: ${collab?.hostTally?.yes || 0} of ${collab?.hostTally?.needed || 0} needed.`;
-  } else {
-    reply = collab?.canCommit
-      ? "The group reached 60% yes. The host can Hold it."
-      : `Vote recorded: ${collab?.choiceTally?.yes || 0} of ${collab?.choiceTally?.needed || 0} yes needed.`;
+  let reply = "Host request sent. The current host can accept or decline.";
+  if (parsed.op === "respond_host") {
+    reply = result.transferred
+      ? "Host transferred. The new host now carries all host responsibility for this Room."
+      : "Host request declined. You stay the host.";
   }
   return {
     reply,
@@ -2272,6 +2257,18 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         outcome.smartViews = stripPlaceSmartViews(outcome.smartViews);
       } else {
         outcome.smartViews = await placeTools.stampPublishedPlaceViews(outcome.smartViews, sessionWorkflow);
+      }
+    }
+    // s3.4.002 SMARTview minis beta: one full SMARTview OR minis per reply, never both.
+    if (outcome && Array.isArray(outcome.smartViews)) {
+      try {
+        const miniPolicy = require("./botdee-mini-policy");
+        outcome.smartViews = miniPolicy.applyMiniPolicy(outcome.smartViews, {
+          enabled: Array.isArray(allowedFeatures) && allowedFeatures.includes(miniPolicy.FEATURE_KEY),
+          peopleSearch: !!outcome.peopleSearch
+        });
+      } catch (error) {
+        console.warn("BOT DEE mini policy skipped", error?.message || error);
       }
     }
     outcome.sessionWorkflow = sessionWorkflow;

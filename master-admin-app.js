@@ -182,7 +182,8 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
-    "smartvisualStudio"
+    "smartvisualStudio",
+    "smartviewStudioV2"
   ];
   const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel"];
   const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
@@ -194,6 +195,7 @@
     featuresBotDee: "Features Mgmt · BOT DEE",
     featuresAuditTrail: "Features Mgmt · Audit Trail",
     smartvisualStudio: "SMARTvisual Studio",
+    smartviewStudioV2: "SMARTview Studio β",
     dataClassification: "Security · Data classification",
     adApprovalQueue: "Ad Management · Approval queue",
     adLiveCampaigns: "Ad Management · Live & scheduled",

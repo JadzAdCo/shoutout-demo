@@ -1281,7 +1281,11 @@ function clubSmartView(card) {
       cuisine,
       cuisines: cuisine,
       city: card.city,
-      country: card.country
+      country: card.country,
+      // Venue mini: logo over the venue image, plus the address line.
+      venueHeroUrl: String(card.photoURL || "").slice(0, 500),
+      venueLogoUrl: String(card.logoUrl || "").slice(0, 500),
+      address: String(card.address || "").slice(0, 180)
     },
     canonicalFloqrPageId: card.id,
     actions: [{
@@ -1346,6 +1350,35 @@ async function loadPlaceVisualOverride(kind, placeId) {
     }
   } catch (_) { /* overrides optional until Functions deploy */ }
   return emptyPlaceVisualOverride();
+}
+
+/** Exact override doc only (no fallbacks). Used for per-venue / per-event looks (s3.4.002). */
+async function loadExactVisualOverride(roomKey) {
+  const key = String(roomKey || "").trim().slice(0, 80);
+  if (!key) return null;
+  try {
+    const resolver = require("./smartvisuals-resolver");
+    const snap = await db.collection("smartVisualOverrides").doc(key).get();
+    if (!snap.exists) return null;
+    const data = snap.data() || {};
+    const backgroundId = String(data.backgroundId || "").trim();
+    const stencilId = String(data.stencilId || "").trim();
+    const tags = typeof resolver.normalizeSmartViewTags === "function" ? resolver.normalizeSmartViewTags(data.tags) : [];
+    if (!backgroundId && !stencilId && !(tags && tags.length)) return null;
+    return {backgroundId, stencilId, tags: tags || [], generic: false, roomKey: key};
+  } catch (_) {
+    return null;
+  }
+}
+
+function venueLookKey(venueId) {
+  return `placeSmartView:venue:${String(venueId || "").trim().slice(0, 58)}`;
+}
+
+function eventLookKey(venueId, eventName) {
+  const slug = String(eventName || "").toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
+  return `placeSmartView:event:${String(venueId || "").trim().slice(0, 32)}:${slug}`;
 }
 
 async function loadPlaceBackgroundOverride(kind) {
@@ -1909,6 +1942,7 @@ function applySmartViewPlaceDoc(dest, placeDoc) {
   if (!dest || !placeDoc) return dest;
   const pd = dest.floqrPublicData || {};
   if (placeDoc.displayName) dest.title = placeDoc.displayName;
+  if (placeDoc.fullName) pd.placeFullName = String(placeDoc.fullName).slice(0, 160);
   pd.smartViewCanonicalId = placeDoc.canonicalId;
   if (placeDoc.IsThingstodo === 1 && Array.isArray(placeDoc.thingsToDo)) {
     pd.thingsToDo = placeDoc.thingsToDo.slice(0, 8);
@@ -1944,10 +1978,11 @@ function placeMiniSmartView(fullView) {
   if (!fullView) return null;
   const pd = fullView.floqrPublicData || {};
   const hero = String(pd.smartBackgroundUrl || pd.heroUrl || "").trim();
+  const fullName = String(pd.placeFullName || fullView.title || "").trim();
   return {
     kind: "botDeePlaceMini",
     title: fullView.title || "",
-    miniLine: fullView.title || "",
+    miniLine: fullName,
     heroUrl: hero.length > 900000 ? "" : hero,
     placeView: fullView
   };
@@ -1971,6 +2006,7 @@ function peopleMiniSmartView(fullView) {
     title: people.displayName || compact.title || "",
     miniLine: people.displayName || compact.title || "",
     heroUrl: hero,
+    genderTone: ["male", "female"].includes(people.genderTone) ? people.genderTone : "unknown",
     peopleView: compact
   };
 }
@@ -2123,8 +2159,10 @@ async function attachVenueSearch({query, workflow} = {}) {
   }
   if (!cityOnly) {
     for (const card of cards) {
+      // Per-venue look (SMARTview Studio β "This venue only") wins over the city / all-venues look.
+      const ownLook = card && card.id ? await loadExactVisualOverride(venueLookKey(card.id)) : null;
       smartViews.push(await attachPublishedBackgroundUrl(
-        applyPlaceVisualOverride(clubSmartView(card), overrideVisual),
+        applyPlaceVisualOverride(clubSmartView(card), ownLook || overrideVisual),
         workflow
       ));
     }
@@ -2581,6 +2619,7 @@ function publicClubCard(id, data = {}, score) {
     website: text(data.website || data.websiteUrl || data.officialWebsite || "", 240),
     photoURL: images[0] || "",
     imageUrls: images,
+    logoUrl: /^https:\/\//i.test(String(data.logoUrl || data.brandLogoUrl || "")) ? text(data.logoUrl || data.brandLogoUrl, 500) : "",
     profileHref: clubProfileHref(id),
     address: text(data.streetAddress || data.fullAddress || data.address || data.locationLabel || "", 180),
     neighborhood: text(data.neighborhood || "", 80),
@@ -2898,6 +2937,9 @@ module.exports = {
   stampPlaceTabs,
   applyPlaceBackgroundOverride,
   applyPlaceVisualOverride,
+  loadExactVisualOverride,
+  venueLookKey,
+  eventLookKey,
   attachPublishedBackgroundUrl,
   stampPublishedPlaceViews,
   catalogPlaceIdFromTokens,

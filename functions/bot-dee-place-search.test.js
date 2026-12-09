@@ -271,7 +271,7 @@ test("venue search returns SMARTviews only, not duplicate result links", () => {
   const session = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
   assert.match(session, /else if \(venueAttached && venueAttached\.handled\)[\s\S]*?results: \[\]/);
   const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
-  assert.match(attach, /applyPlaceVisualOverride\(clubSmartView\(card\), overrideVisual\)/);
+  assert.match(attach, /applyPlaceVisualOverride\(clubSmartView\(card\), ownLook \|\| overrideVisual\)/);
   assert.match(attach, /catalogPlaceIdFromTokens\(classified\.placeTokens\)/);
   assert.match(attach, /attachPublishedBackgroundUrl/);
   assert.match(session, /attachPlaceWithRoom/);
