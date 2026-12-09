@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.001 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.002 (stable)
 
+- s3.4.002: SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; never full + minis in chat; used cards recall) + Master Admin SMARTview Studio β
 - s3.4.001: Room travel beta (Duffel, LiteAPI, Viator; mock-only behind roomTravel). Versioning: patch runs 001–100, then the minor rolls (s3.3.100 → s3.4.001)
 - s3.3.102: SMARTvisual Studio raster upload limit UX (500 KB hint + friendly too-large message)
 - s3.3.101: SMARTvisual Studio Place preview (city/kind card; no venue stub)

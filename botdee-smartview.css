@@ -2018,3 +2018,106 @@ body.botdee-session-popout-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .botdee-session-popout { transition: none; }
 }
+
+/* ---- SMARTview minis (s3.4.002) ---- */
+/* People mini: profile photo on a gender-toned background. Blue = male, pink = female, Tiffany blue = unknown / not shared. */
+.botdee-sv-people-mini.botdee-sv-mini-tone-male { --botdee-mini-tone: #2F6FED; }
+.botdee-sv-people-mini.botdee-sv-mini-tone-female { --botdee-mini-tone: #E85A9B; }
+.botdee-sv-people-mini.botdee-sv-mini-tone-unknown { --botdee-mini-tone: #0ABAB5; }
+.botdee-sv-people-mini[data-gender-tone] .botdee-sv-people-mini-hit {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  background: linear-gradient(135deg, var(--botdee-mini-tone), color-mix(in srgb, var(--botdee-mini-tone) 55%, #04080c));
+}
+.botdee-sv-people-mini[data-gender-tone] { border-color: color-mix(in srgb, var(--botdee-mini-tone) 70%, transparent); }
+.botdee-sv-people-mini[data-gender-tone] .botdee-sv-people-mini-kind { color: #fff; opacity: 0.85; }
+.botdee-sv-people-mini-photo {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: color-mix(in srgb, var(--botdee-mini-tone, #0ABAB5) 40%, #fff) center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: #04121a;
+}
+.botdee-sv-mini-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.botdee-sv-mini-sub {
+  font-size: 0.82rem;
+  opacity: 0.9;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+/* Venue / Event minis: venue image behind, logo on top. */
+.botdee-sv-venue-mini {
+  position: relative;
+  margin: 0.35rem 0 0.5rem;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 42%, transparent);
+  background: #0a1218;
+}
+.botdee-sv-venue-mini-hit {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 88px;
+  padding: 0.85rem 1rem;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, #000 55%, transparent), color-mix(in srgb, var(--accent, #00d4fe) 18%, #051018)),
+    var(--botdee-venue-mini-bg, none) center / cover no-repeat;
+}
+.botdee-sv-venue-mini-logo {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 4px;
+}
+.botdee-sv-place-mini-hit:focus-visible,
+.botdee-sv-people-mini-hit:focus-visible,
+.botdee-sv-venue-mini-hit:focus-visible { outline: 3px solid var(--accent, #00d4fe); outline-offset: -3px; }
+/* Used cards (recall for this session). */
+.botdee-used-minis { margin: 0.25rem 0 0.4rem; }
+.botdee-used-minis-toggle {
+  min-height: 40px;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 45%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.botdee-used-minis-list {
+  display: grid;
+  gap: 0.25rem;
+  max-height: 40vh;
+  overflow-y: auto;
+  margin-top: 0.35rem;
+}

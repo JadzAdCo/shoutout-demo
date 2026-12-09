@@ -29,7 +29,8 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
-    "smartvisualStudio"
+    "smartvisualStudio",
+    "smartviewStudioV2"
   ];
 
   let uiBound = false;

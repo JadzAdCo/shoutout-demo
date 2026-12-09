@@ -197,6 +197,7 @@
       siteChrome: "Chrome",
       botDeeVoice: "Voice",
       roomTravel: "Travel",
+      smartViewMinis: "Minis",
       traditionalTheme: "Chrome"
     };
     return map[key] || featureLabel(key);

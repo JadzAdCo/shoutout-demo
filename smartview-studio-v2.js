@@ -1,0 +1,532 @@
+/* Master Admin — SMARTview Studio (beta, s3.4.002).
+   One screen per SMARTview type: pick → edit → see the full card and its mini side by side → save.
+   Writes only through existing audited callables (SOS2FA + reason):
+     Place  : saveSmartViewPlace / publishSmartViewPlace (content) + setSmartVisualOverride placeSmartView:<id> (look)
+     Venue  : setSmartVisualOverride placeSmartView:venue (look for every Venue SMARTview)
+     Event  : setSmartVisualOverride placeSmartView:event (look for every Event SMARTview)
+     People : read-only preview — the patron owns their People SMARTview; the mini tone comes from the shared gender datapoint
+     Room   : preview of the Room mini and rules; Room look follows the room title (SMARTvisuals resolver)
+   The old SMARTvisual Studio tab stays for asset upload / review / publish. */
+(function (root) {
+  "use strict";
+  if (root.FLOQRSmartViewStudioV2) return;
+
+  const t = (key, fallback) => {
+    try {
+      const out = root.FLOQRI18n?.t?.(key);
+      if (out && out !== key) return out;
+    } catch (_) {}
+    return fallback;
+  };
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  }[c]));
+  const byId = id => document.getElementById(id);
+
+  const TYPES = [
+    {id: "place", label: "Place"},
+    {id: "venue", label: "Venue"},
+    {id: "event", label: "Event"},
+    {id: "people", label: "People"},
+    {id: "room", label: "Room"}
+  ];
+
+  const state = {
+    type: "place",
+    places: [],
+    venues: [],
+    selectedId: "",
+    row: null,
+    look: {backgroundId: "", stencilId: "", tags: []},
+    loaded: false
+  };
+
+  function sv() {
+    return root.FLOQRBotDeeSmartView || null;
+  }
+
+  function catalog() {
+    return root.FLOQRSmartVisualsCatalog || {assets: []};
+  }
+
+  function published(type) {
+    return (catalog().assets || []).filter(a => a && a.type === type && a.approvalStatus === "published");
+  }
+
+  function lines(value) {
+    return String(value || "").split(/\n+/).map(s => s.trim()).filter(Boolean);
+  }
+
+  function status(text) {
+    const el = byId("svsStatus");
+    if (el) el.textContent = text || "";
+  }
+
+  async function call(name, data) {
+    const studio = root.FLOQRSmartVisualStudio;
+    if (!studio?.studioCallable) throw new Error("SMARTvisual Studio module missing.");
+    return studio.studioCallable(name, data || {});
+  }
+
+  async function plainCall(name, data) {
+    const fn = root.firebase?.app?.().functions("us-central1").httpsCallable(name);
+    if (!fn) throw new Error("Functions SDK missing.");
+    return fn(data || {});
+  }
+
+  async function askReason(summary) {
+    const prompt = root.FLOQRReasonPrompt;
+    if (!prompt?.ask) {
+      status(t("svs.needReason", "Reason prompt module missing — nothing was saved."));
+      return null;
+    }
+    return prompt.ask({summary, minLength: 8});
+  }
+
+  /* ---------- data ---------- */
+
+  async function loadPlaces() {
+    try {
+      const res = await plainCall("listSmartViewPlaces", {});
+      state.places = Array.isArray(res?.data?.rows) ? res.data.rows : [];
+    } catch (err) {
+      state.places = [];
+      status(err?.message || "Could not load places.");
+    }
+  }
+
+  async function loadVenues() {
+    try {
+      const snap = await root.firebase.firestore().collection("clubLocations").limit(200).get();
+      state.venues = snap.docs.map(doc => {
+        const d = doc.data() || {};
+        const events = (Array.isArray(d.events) ? d.events : []).filter(Boolean).slice(0, 8).map(ev => (
+          typeof ev === "string" ? {eventName: ev} : {
+            eventName: String(ev.eventName || ev.name || ""),
+            eventDay: String(ev.eventDay || ev.day || ""),
+            eventTime: String(ev.eventTime || ev.time || "")
+          }
+        )).filter(ev => ev.eventName);
+        return {
+          id: doc.id,
+          name: String(d.locationName || d.brandName || d.name || doc.id),
+          city: String(d.city || d.publicCity || ""),
+          country: String(d.country || ""),
+          address: String(d.streetAddress || d.fullAddress || d.address || d.locationLabel || ""),
+          logoUrl: String(d.logoUrl || d.brandLogoUrl || ""),
+          heroUrl: String(d.coverPhotoUrl || d.coverImageUrl || d.mainPhotoUrl || d.mainMediaUrl || ""),
+          bio: String(d.description || d.publicBio || d.tagline || ""),
+          events
+        };
+      }).sort((a, b) => a.name.localeCompare(b.name));
+    } catch (err) {
+      state.venues = [];
+      status(err?.message || "Could not load venues.");
+    }
+  }
+
+  async function loadLook(roomKey) {
+    state.look = {backgroundId: "", stencilId: "", tags: []};
+    try {
+      const snap = await root.firebase.firestore().collection("smartVisualOverrides").doc(roomKey).get();
+      if (snap.exists) {
+        const d = snap.data() || {};
+        state.look = {
+          backgroundId: String(d.backgroundId || ""),
+          stencilId: String(d.stencilId || ""),
+          tags: Array.isArray(d.tags) ? d.tags.slice(0, 12) : []
+        };
+      }
+    } catch (_) { /* unreadable: start empty */ }
+  }
+
+  /* ---------- previews ---------- */
+
+  function backgroundUrl(id) {
+    const asset = (catalog().assets || []).find(a => a.id === id);
+    if (!asset) return "";
+    return String(asset.studioPreviewSrc || (asset.path ? `./${asset.path}` : ""));
+  }
+
+  function placePayloadFromForm() {
+    const id = state.selectedId || "place";
+    const name = byId("svsPlaceName")?.value.trim() || id;
+    const things = lines(byId("svsPlaceThings")?.value);
+    const security = lines(byId("svsPlaceSecurity")?.value);
+    return {
+      kind: "travel",
+      title: name,
+      summary: "",
+      images: [],
+      floqrPublicData: {
+        city: name,
+        placeFullName: byId("svsPlaceFullName")?.value.trim() || name,
+        smartBackgroundId: state.look.backgroundId,
+        smartBackgroundUrl: backgroundUrl(state.look.backgroundId),
+        smartStencilId: state.look.stencilId,
+        smartTags: state.look.tags,
+        placeTabs: {
+          things: things.map(title => ({title})),
+          security: security.map(title => ({title})),
+          commute: []
+        }
+      },
+      actions: [],
+      sources: [{provider: "floqr", reuseRights: "place"}]
+    };
+  }
+
+  function venuePayload(venue, kind) {
+    const v = venue || {};
+    const ev = kind === "event" ? (v.events || [])[0] || {eventName: "Sample event"} : null;
+    return {
+      kind: kind === "event" ? "event" : "venue",
+      title: ev ? ev.eventName : (v.name || "Sample venue"),
+      summary: v.bio || "",
+      images: v.heroUrl ? [{url: v.heroUrl}] : [],
+      floqrPublicData: {
+        city: v.city,
+        country: v.country,
+        address: v.address,
+        venueAddress: v.address,
+        venueName: v.name,
+        venueHeroUrl: v.heroUrl,
+        venueLogoUrl: v.logoUrl,
+        heroUrl: v.heroUrl,
+        eventDay: ev ? ev.eventDay : "",
+        eventTime: ev ? ev.eventTime : "",
+        smartBackgroundId: state.look.backgroundId,
+        smartBackgroundUrl: backgroundUrl(state.look.backgroundId),
+        smartStencilId: state.look.stencilId,
+        smartTags: state.look.tags
+      },
+      canonicalFloqrPageId: v.id || "",
+      actions: v.id ? [{id: "open-public-page", href: `./club-profile.html?location=${encodeURIComponent(v.id)}`, label: "Open FLOQR Public Page"}] : [],
+      sources: [{provider: "floqr", reuseRights: "club"}]
+    };
+  }
+
+  function peoplePayload(name, tone, photo) {
+    return {
+      kind: "people",
+      title: name,
+      floqrPublicData: {
+        peopleV2: {
+          presentation: "peopleSmartCard",
+          subjectUid: "preview",
+          displayName: name,
+          genderTone: tone,
+          photo: photo ? {url: photo} : null,
+          handles: [],
+          media: {photos: photo ? [{url: photo}] : [], videos: []},
+          summary: {text: "Preview only. The patron writes their own SMARTsummary.", excerpt: "", clampLines: 4}
+        }
+      }
+    };
+  }
+
+  function paintPreview(fullPayload, miniPayload) {
+    const fullHost = byId("svsPreviewFull");
+    const miniHost = byId("svsPreviewMini");
+    const api = sv();
+    if (!api || !fullHost || !miniHost) return;
+    try {
+      fullHost.innerHTML = fullPayload ? api.renderCard(fullPayload) : `<p class="sub small">${esc(t("svs.noFull", "No full card for this type."))}</p>`;
+    } catch (err) {
+      fullHost.innerHTML = `<p class="status">${esc(err?.message || "Preview failed")}</p>`;
+    }
+    try {
+      const mini = miniPayload || (api.miniFromFull ? api.miniFromFull(fullPayload) : null);
+      miniHost.innerHTML = mini ? api.renderCard(mini) : `<p class="sub small">${esc(t("svs.noMini", "This type has no mini."))}</p>`;
+    } catch (err) {
+      miniHost.innerHTML = `<p class="status">${esc(err?.message || "Preview failed")}</p>`;
+    }
+    // Previews are pictures, not live links.
+    [fullHost, miniHost].forEach(host => host.querySelectorAll("button, a").forEach(el => {
+      el.setAttribute("tabindex", "-1");
+      el.addEventListener("click", e => e.preventDefault());
+    }));
+  }
+
+  /* ---------- look (background / stencil / tags) ---------- */
+
+  function lookHtml(scopeNote) {
+    const bgs = published("background");
+    const sts = published("stencil");
+    const opt = (rows, sel) => `<option value="">${esc(t("svs.none", "— none —"))}</option>` + rows.map(a => (
+      `<option value="${esc(a.id)}"${a.id === sel ? " selected" : ""}>${esc(a.name || a.id)}</option>`
+    )).join("");
+    return `<fieldset class="svs-fieldset">
+      <legend>${esc(t("svs.stepLook", "2 · Look"))}</legend>
+      <p class="sub small">${esc(scopeNote)}</p>
+      <label>${esc(t("svs.background", "SMARTbackground"))}
+        <select id="svsBackground">${opt(bgs, state.look.backgroundId)}</select></label>
+      <label>${esc(t("svs.stencil", "SMARTstencil"))}
+        <select id="svsStencil">${opt(sts, state.look.stencilId)}</select></label>
+      <label>${esc(t("svs.tags", "Tags (comma separated)"))}
+        <input id="svsTags" type="text" value="${esc(state.look.tags.join(", "))}"/></label>
+    </fieldset>`;
+  }
+
+  function readLook() {
+    state.look = {
+      backgroundId: byId("svsBackground")?.value || "",
+      stencilId: byId("svsStencil")?.value || "",
+      tags: String(byId("svsTags")?.value || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 12)
+    };
+  }
+
+  async function saveLook(roomKey, summary) {
+    readLook();
+    if (!state.look.backgroundId && !state.look.stencilId) {
+      status(t("svs.pickLook", "Pick a SMARTbackground or SMARTstencil first."));
+      return false;
+    }
+    const reason = await askReason(summary);
+    if (reason == null) { status(t("svs.cancelled", "Cancelled — nothing was saved.")); return false; }
+    await call("setSmartVisualOverride", {roomKey, ...state.look, reason});
+    return true;
+  }
+
+  /* ---------- editors ---------- */
+
+  function listHtml(rows, emptyText) {
+    if (!rows.length) return `<p class="sub small">${esc(emptyText)}</p>`;
+    return rows.map(r => `<button type="button" class="svs-item${r.id === state.selectedId ? " is-selected" : ""}" data-svs-pick="${esc(r.id)}">
+      <b>${esc(r.label)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ""}</button>`).join("");
+  }
+
+  function renderList() {
+    const host = byId("svsList");
+    if (!host) return;
+    const q = String(byId("svsSearch")?.value || "").toLowerCase();
+    let rows = [];
+    if (state.type === "place") {
+      rows = state.places.map(p => ({id: p.canonicalId, label: p.displayName, sub: `${p.canonicalId} · ${p.published === 1 ? "published" : "draft"}`}));
+    } else if (state.type === "venue" || state.type === "event") {
+      rows = state.venues.map(v => ({id: v.id, label: v.name, sub: [v.city, state.type === "event" ? `${v.events.length} events` : ""].filter(Boolean).join(" · ")}));
+    }
+    rows = rows.filter(r => !q || `${r.label} ${r.sub}`.toLowerCase().includes(q));
+    const empty = state.type === "place"
+      ? t("svs.emptyPlaces", "No Place SMARTviews yet. Type a new city id and press New place.")
+      : t("svs.emptyVenues", "No venues found.");
+    host.innerHTML = (state.type === "people" || state.type === "room") ? "" : listHtml(rows, empty);
+    host.querySelectorAll("[data-svs-pick]").forEach(btn => btn.addEventListener("click", () => select(btn.getAttribute("data-svs-pick"))));
+    const newRow = byId("svsNewRow");
+    if (newRow) newRow.hidden = state.type !== "place";
+    const searchRow = byId("svsSearchRow");
+    if (searchRow) searchRow.hidden = state.type === "people" || state.type === "room";
+  }
+
+  async function select(id) {
+    state.selectedId = id;
+    renderList();
+    const editor = byId("svsEditor");
+    if (editor) editor.innerHTML = `<p class="status">${esc(t("svs.loading", "Loading…"))}</p>`;
+    if (state.type === "place") {
+      let row = null;
+      try {
+        const res = await plainCall("getSmartViewPlace", {canonicalId: id});
+        row = res?.data?.row || null;
+      } catch (_) { /* new place */ }
+      state.row = row || {canonicalId: id, displayName: id.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())};
+      await loadLook(`placeSmartView:${id}`);
+      renderPlaceEditor();
+    } else if (state.type === "venue" || state.type === "event") {
+      state.row = state.venues.find(v => v.id === id) || null;
+      await loadLook(`placeSmartView:${state.type}`);
+      renderVenueEditor();
+    }
+  }
+
+  function renderPlaceEditor() {
+    const r = state.row || {};
+    const editor = byId("svsEditor");
+    editor.innerHTML = `
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.stepContent", "1 · Content"))} — <code>${esc(r.canonicalId)}</code> ${r.published === 1 ? `<span class="svs-pill">published</span>` : `<span class="svs-pill is-draft">draft</span>`}</legend>
+        <label>${esc(t("svs.displayName", "Name on the card"))}<input id="svsPlaceName" maxlength="120" value="${esc(r.displayName || "")}"/></label>
+        <label>${esc(t("svs.fullName", "Full name on the mini (e.g. Paris, France)"))}<input id="svsPlaceFullName" maxlength="160" value="${esc(r.fullName || "")}"/></label>
+        <label>${esc(t("svs.aliases", "Other names people type (one per line)"))}<textarea id="svsPlaceAliases" rows="3">${esc((r.aliases || []).join("\n"))}</textarea></label>
+        <label>${esc(t("svs.things", "Things to do (one per line, max 8)"))}<textarea id="svsPlaceThings" rows="4">${esc((r.thingsToDo || []).join("\n"))}</textarea></label>
+        <label>${esc(t("svs.security", "Security notes (one per line)"))}<textarea id="svsPlaceSecurity" rows="3">${esc(r.securityDetails || "")}</textarea></label>
+      </fieldset>
+      ${lookHtml(t("svs.lookPlace", "Applies to this place only."))}
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.stepSave", "3 · Save"))}</legend>
+        <p class="button-row">
+          <button type="button" id="svsSaveDraft">${esc(t("svs.saveDraft", "Save draft"))}</button>
+          <button type="button" id="svsSavePublish" class="primary">${esc(t("svs.savePublish", "Save & publish"))}</button>
+        </p>
+        <p class="sub small">${esc(t("svs.saveHint", "Every save asks for SOS2FA and a reason, and is written to the audit log. Patrons see changes after Publish."))}</p>
+      </fieldset>`;
+    editor.querySelectorAll("input, textarea, select").forEach(el => el.addEventListener("input", () => { readLook(); paintPreview(placePayloadFromForm()); }));
+    byId("svsSaveDraft").addEventListener("click", () => savePlace(false));
+    byId("svsSavePublish").addEventListener("click", () => savePlace(true));
+    paintPreview(placePayloadFromForm());
+  }
+
+  async function savePlace(publish) {
+    const id = state.selectedId;
+    const things = lines(byId("svsPlaceThings")?.value).slice(0, 8);
+    const payload = {
+      canonicalId: id,
+      displayName: byId("svsPlaceName")?.value.trim(),
+      fullName: byId("svsPlaceFullName")?.value.trim(),
+      aliases: lines(byId("svsPlaceAliases")?.value),
+      thingsToDo: things,
+      IsThingstodo: things.length ? 1 : 0,
+      securityDetails: lines(byId("svsPlaceSecurity")?.value).join("\n"),
+      published: publish ? 1 : 0
+    };
+    const reason = await askReason(publish
+      ? t("svs.reasonPublishPlace", "SMARTview Studio: save and publish Place SMARTview")
+      : t("svs.reasonSavePlace", "SMARTview Studio: save Place SMARTview draft"));
+    if (reason == null) { status(t("svs.cancelled", "Cancelled — nothing was saved.")); return; }
+    try {
+      status(t("svs.saving", "Saving…"));
+      await call("saveSmartViewPlace", {...payload, reason});
+      readLook();
+      if (state.look.backgroundId || state.look.stencilId) {
+        await call("setSmartVisualOverride", {roomKey: `placeSmartView:${id}`, ...state.look, reason});
+      }
+      if (publish) await call("publishSmartViewPlace", {canonicalId: id, reason});
+      status(publish ? t("svs.published", "Saved and published.") : t("svs.saved", "Draft saved."));
+      await loadPlaces();
+      renderList();
+    } catch (err) {
+      status(err?.message || t("svs.denied", "Save denied."));
+    }
+  }
+
+  function renderVenueEditor() {
+    const v = state.row;
+    const kind = state.type;
+    const editor = byId("svsEditor");
+    const eventsNote = kind === "event"
+      ? (v && v.events.length ? v.events.map(e => [e.eventName, e.eventDay, e.eventTime].filter(Boolean).join(" · ")).join("\n") : t("svs.noEvents", "This venue has no events listed."))
+      : "";
+    editor.innerHTML = `
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.stepContent", "1 · Content"))}</legend>
+        <p class="sub small">${esc(kind === "event"
+          ? t("svs.eventContentOwner", "Event name, time and venue address come from the venue's own page. The Club Admin edits them there.")
+          : t("svs.venueContentOwner", "Name, logo, photo and address come from the venue's public page. The Club Admin edits them there."))}</p>
+        ${v ? `<dl class="svs-facts">
+          <div><dt>Name</dt><dd>${esc(v.name)}</dd></div>
+          <div><dt>Address</dt><dd>${esc(v.address || "—")}</dd></div>
+          <div><dt>Logo</dt><dd>${v.logoUrl ? "yes" : "missing"}</dd></div>
+          <div><dt>Photo</dt><dd>${v.heroUrl ? "yes" : "missing"}</dd></div>
+          ${kind === "event" ? `<div><dt>Events</dt><dd><pre class="svs-pre">${esc(eventsNote)}</pre></dd></div>` : ""}
+        </dl>
+        <p><a class="buttonlike" href="./club-profile.html?location=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">${esc(t("svs.openPublic", "Open public page"))}</a></p>` : ""}
+      </fieldset>
+      ${lookHtml(kind === "event"
+        ? t("svs.lookEvent", "Applies to every Event SMARTview (no per-event look yet).")
+        : t("svs.lookVenue", "Applies to every Venue SMARTview (no per-venue look yet)."))}
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.stepSave", "3 · Save"))}</legend>
+        <p class="button-row"><button type="button" id="svsSaveLook" class="primary">${esc(t("svs.saveLook", "Save look"))}</button></p>
+      </fieldset>`;
+    editor.querySelectorAll("select, input").forEach(el => el.addEventListener("input", () => { readLook(); paintPreview(venuePayload(v, kind)); }));
+    byId("svsSaveLook").addEventListener("click", async () => {
+      try {
+        const ok = await saveLook(`placeSmartView:${kind}`, kind === "event"
+          ? t("svs.reasonEventLook", "SMARTview Studio: set Event SMARTview look")
+          : t("svs.reasonVenueLook", "SMARTview Studio: set Venue SMARTview look"));
+        if (ok) status(t("svs.lookSaved", "Look saved."));
+      } catch (err) {
+        status(err?.message || t("svs.denied", "Save denied."));
+      }
+    });
+    paintPreview(venuePayload(v, kind));
+  }
+
+  function renderPeopleEditor() {
+    const editor = byId("svsEditor");
+    editor.innerHTML = `
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.peopleHead", "People SMARTview — preview"))}</legend>
+        <p class="sub small">${esc(t("svs.peopleOwner", "Each patron owns their People SMARTview (photo, SMARTsummary, what they share). Master Admin cannot edit it here."))}</p>
+        <p class="sub small">${esc(t("svs.peopleTone", "Mini background: blue = male, pink = female, Tiffany blue = not shared or unknown. Only the gender the patron chose to share publicly is used."))}</p>
+        <label>${esc(t("svs.sampleName", "Sample name"))}<input id="svsPeopleName" value="Amara J."/></label>
+        <label>${esc(t("svs.sampleTone", "Gender shared"))}
+          <select id="svsPeopleTone"><option value="unknown">Not shared</option><option value="female">Female</option><option value="male">Male</option></select></label>
+        <label>${esc(t("svs.samplePhoto", "Photo URL (https, optional)"))}<input id="svsPeoplePhoto" placeholder="https://…"/></label>
+      </fieldset>`;
+    const paint = () => {
+      const name = byId("svsPeopleName").value.trim() || "Sample";
+      const tone = byId("svsPeopleTone").value;
+      const photo = /^https:\/\//.test(byId("svsPeoplePhoto").value.trim()) ? byId("svsPeoplePhoto").value.trim() : "";
+      const full = peoplePayload(name, tone, photo);
+      paintPreview(full, {kind: "botDeePeopleMini", title: name, miniLine: name, heroUrl: photo, genderTone: tone, peopleView: full});
+    };
+    editor.querySelectorAll("input, select").forEach(el => el.addEventListener("input", paint));
+    paint();
+  }
+
+  function renderRoomEditor() {
+    const editor = byId("svsEditor");
+    editor.innerHTML = `
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.roomHead", "Room SMARTreservation — preview"))}</legend>
+        <p class="sub small">${esc(t("svs.roomNote", "Rooms are created by patrons in BOT DEE. Their look follows the room title (e.g. a Milan trip uses the Milan SMARTbackground). Room rules: host is the patron who started it; host pays last; holds only for VIP; flights and hotels pay instantly."))}</p>
+        <label>${esc(t("svs.roomTitle", "Sample room title"))}<input id="svsRoomTitle" value="Milan trip"/></label>
+      </fieldset>`;
+    const paint = () => {
+      const title = byId("svsRoomTitle").value.trim() || "Room";
+      paintPreview(null, {kind: "botDeeReservationRoom", title, miniLine: title});
+    };
+    byId("svsRoomTitle").addEventListener("input", paint);
+    paint();
+  }
+
+  function setType(type) {
+    state.type = type;
+    state.selectedId = "";
+    state.row = null;
+    document.querySelectorAll("[data-svs-type]").forEach(btn => {
+      const on = btn.getAttribute("data-svs-type") === type;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    renderList();
+    const editor = byId("svsEditor");
+    if (type === "people") return renderPeopleEditor();
+    if (type === "room") return renderRoomEditor();
+    if (editor) editor.innerHTML = `<p class="sub small">${esc(t("svs.pickOne", "Pick one on the left to edit it."))}</p>`;
+    paintPreview(null, null);
+  }
+
+  async function ensureCatalog() {
+    if (root.FLOQRSmartVisualsCatalog) return;
+    try {
+      const res = await fetch("./smartvisuals/catalog.json", {credentials: "same-origin"});
+      root.FLOQRSmartVisualsCatalog = await res.json();
+    } catch (_) { /* look pickers will be empty */ }
+  }
+
+  async function load() {
+    if (state.loaded) return;
+    state.loaded = true;
+    await ensureCatalog();
+    document.querySelectorAll("[data-svs-type]").forEach(btn => btn.addEventListener("click", () => setType(btn.getAttribute("data-svs-type"))));
+    byId("svsSearch")?.addEventListener("input", renderList);
+    byId("svsNewPlace")?.addEventListener("click", () => {
+      const raw = String(byId("svsNewPlaceId")?.value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(raw)) { status(t("svs.badId", "Use letters, numbers and dashes, e.g. monte-carlo.")); return; }
+      select(raw);
+    });
+    status(t("svs.loading", "Loading…"));
+    await Promise.all([loadPlaces(), loadVenues()]);
+    status("");
+    setType("place");
+  }
+
+  root.FLOQRSmartViewStudioV2 = {load, setType, state};
+
+  document.addEventListener("click", event => {
+    const tab = event.target.closest && event.target.closest('[data-panel="smartviewStudioV2"]');
+    if (tab) load().catch(err => status(err?.message || "Load failed"));
+  });
+})(typeof window !== "undefined" ? window : this);

@@ -105,6 +105,7 @@ function sanitizePlaceDoc(data, canonicalId) {
       SMARTtype: SMART_TYPE,
       SMARTviewCategory: CATEGORY,
       displayName,
+      fullName: text(data.fullName, 160),
       aliases: stringList(data.aliases, 32, 80),
       IsThingstodo: flag01(data.IsThingstodo, 1),
       thingsToDo: stringList(data.thingsToDo, 8, 240),
@@ -142,6 +143,7 @@ function publicPatronSlice(row) {
   return {
     canonicalId: row.canonicalId,
     displayName: row.displayName,
+    fullName: text(row.fullName, 160),
     aliases: Array.isArray(row.aliases) ? row.aliases.slice(0, 32) : [],
     IsThingstodo: row.IsThingstodo === 1 ? 1 : 0,
     thingsToDo: row.IsThingstodo === 1 ? (row.thingsToDo || []).slice(0, 8) : [],

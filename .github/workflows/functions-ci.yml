@@ -290,6 +290,10 @@ jobs:
               listBotDeeProviderSlots \
               setBotDeeProviderSlot \
               searchRoomTravel \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace \
               createHeadlessShoutOutCheckout \
               createBotDeeRoom \
               scheduleBotDeeRoom \
@@ -376,6 +380,10 @@ jobs:
               listBotDeeProviderSlots \
               setBotDeeProviderSlot \
               searchRoomTravel \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace \
               createBotDeeRoom \
               scheduleBotDeeRoom \
               startBotDeeRoom \

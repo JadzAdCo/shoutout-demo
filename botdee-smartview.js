@@ -792,7 +792,7 @@
     const place = String(view.title || view.miniLine || "").trim();
     const line = esc(view.miniLine || view.title || t("botdee.pop.placeTitle", "Place SMARTview"));
     const label = t("botdee.place.openCity", "Open Place SMARTview for {place}").replace("{place}", place || "…");
-    return `<article class="botdee-sv-place-mini" data-kind="botDeePlaceMini"${placeMiniHeroStyle(view)}>
+    return `<article class="botdee-sv-place-mini" data-kind="botDeePlaceMini" data-mini="place"${placeMiniHeroStyle(view)}>
       <button type="button" class="botdee-sv-place-mini-hit" data-session-open="place" aria-label="${esc(label)}">
         <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
         <span class="botdee-sv-place-mini-line">${line}</span>
@@ -811,16 +811,29 @@
     return url ? ` style="--botdee-people-mini-bg:url('${esc(url)}')"` : "";
   }
 
+  function peopleMiniTone(view) {
+    const tone = String(view && view.genderTone || "").trim();
+    return tone === "male" || tone === "female" ? tone : "unknown";
+  }
+
   function renderPeopleMiniCard(payload) {
     const view = payload && typeof payload === "object" ? payload : {};
     const name = String(view.title || view.miniLine || "").trim();
     const line = esc(view.miniLine || view.title || t("botdee.sc.cardLabel", "People SMARTcard"));
     const label = t("botdee.place.openPerson", "Open People SMARTview for {name}").replace("{name}", name || "…");
-    return `<article class="botdee-sv-people-mini" data-kind="botDeePeopleMini"${peopleMiniHeroStyle(view)}>
+    const tone = peopleMiniTone(view);
+    const photo = String(view.heroUrl || "").trim();
+    const initial = esc((name || "?").charAt(0).toUpperCase());
+    const avatar = photo
+      ? `<span class="botdee-sv-people-mini-photo" style="background-image:url('${esc(photo)}')" aria-hidden="true"></span>`
+      : `<span class="botdee-sv-people-mini-photo is-initial" aria-hidden="true">${initial}</span>`;
+    return `<article class="botdee-sv-people-mini botdee-sv-mini-tone-${tone}" data-kind="botDeePeopleMini" data-mini="people" data-gender-tone="${tone}">
       <button type="button" class="botdee-sv-people-mini-hit" data-session-open="people" aria-label="${esc(label)}">
-        <span class="botdee-sv-people-mini-wash" aria-hidden="true"></span>
-        <span class="botdee-sv-people-mini-line">${line}</span>
-        <span class="botdee-sv-people-mini-kind">${esc(t("botdee.sc.cardLabel", "People SMARTcard"))}</span>
+        ${avatar}
+        <span class="botdee-sv-mini-text">
+          <span class="botdee-sv-people-mini-line">${line}</span>
+          <span class="botdee-sv-people-mini-kind">${esc(t("botdee.sc.cardLabel", "People SMARTcard"))}</span>
+        </span>
       </button>
     </article>`;
   }
@@ -828,6 +841,234 @@
   function bindPeopleMiniCard(card, view) {
     if (!card || !view) return;
     card._peopleView = view.peopleView || view;
+  }
+
+  /* ---- SMARTview minis beta (feature key smartViewMinis, s3.4.002) ----
+     A mini is a SMARTlink: the whole card opens the full SMARTview in the frameless pop-out (X to close).
+     In a BOT DEE chat reply, BOT DEE shows either one full SMARTview or minis, never both. Minis may still
+     appear as links INSIDE a full SMARTview card on card types that list other SMARTviews.
+     A mini that was opened is removed from the chat and kept in "Used cards" for the rest of the session. */
+  const MINIS_FEATURE_KEY = "smartViewMinis";
+  const USED_MINIS_KEY = "floqr.botdee.usedMinis";
+  const MINI_KINDS = ["botDeePlaceMini", "botDeePeopleMini", "botDeeVenueMini", "botDeeEventMini"];
+
+  function minisEnabled() {
+    try {
+      return !!global.FLOQRFeatureServices?.canAccess?.(MINIS_FEATURE_KEY);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && MINI_KINDS.includes(payload.kind));
+  }
+
+  function isVenueMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeeVenueMini");
+  }
+
+  function isEventMiniPayload(payload) {
+    return !!(payload && typeof payload === "object" && payload.kind === "botDeeEventMini");
+  }
+
+  function httpsUrl(value) {
+    const url = String(value || "").trim();
+    return /^https:\/\//i.test(url) || /^\.\/images\//.test(url) ? url : "";
+  }
+
+  function renderVenueMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const name = String(view.miniLine || view.title || "").trim();
+    const hero = httpsUrl(view.heroUrl);
+    const logo = httpsUrl(view.logoUrl);
+    const label = t("botdee.mini.openVenue", "Open Venue SMARTview for {name}").replace("{name}", name || "…");
+    const style = hero ? ` style="--botdee-venue-mini-bg:url('${esc(hero)}')"` : "";
+    return `<article class="botdee-sv-venue-mini" data-kind="botDeeVenueMini" data-mini="venue"${style}>
+      <button type="button" class="botdee-sv-venue-mini-hit" data-session-open="venue" aria-label="${esc(label)}">
+        <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
+        ${logo ? `<img class="botdee-sv-venue-mini-logo" src="${esc(logo)}" alt="" width="44" height="44" loading="lazy"/>` : ""}
+        <span class="botdee-sv-mini-text">
+          <span class="botdee-sv-place-mini-line">${esc(name || t("botdee.mini.venue", "Venue SMARTview"))}</span>
+          ${view.address ? `<span class="botdee-sv-mini-sub">${esc(view.address)}</span>` : ""}
+          <span class="botdee-sv-place-mini-kind">${esc(t("botdee.mini.venue", "Venue SMARTview"))}</span>
+        </span>
+      </button>
+    </article>`;
+  }
+
+  function renderEventMiniCard(payload) {
+    const view = payload && typeof payload === "object" ? payload : {};
+    const name = String(view.miniLine || view.title || "").trim();
+    const hero = httpsUrl(view.heroUrl);
+    const label = t("botdee.mini.openEvent", "Open Event SMARTview for {name}").replace("{name}", name || "…");
+    const style = hero ? ` style="--botdee-venue-mini-bg:url('${esc(hero)}')"` : "";
+    return `<article class="botdee-sv-venue-mini botdee-sv-event-mini" data-kind="botDeeEventMini" data-mini="event"${style}>
+      <button type="button" class="botdee-sv-venue-mini-hit" data-session-open="event" aria-label="${esc(label)}">
+        <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
+        <span class="botdee-sv-mini-text">
+          <span class="botdee-sv-place-mini-line">${esc(name || t("botdee.mini.event", "Event SMARTview"))}</span>
+          ${view.timeLine ? `<span class="botdee-sv-mini-sub">${esc(view.timeLine)}</span>` : ""}
+          ${view.address ? `<span class="botdee-sv-mini-sub">${esc(view.address)}</span>` : ""}
+          <span class="botdee-sv-place-mini-kind">${esc(t("botdee.mini.event", "Event SMARTview"))}</span>
+        </span>
+      </button>
+    </article>`;
+  }
+
+  /** Full SMARTview payload → its mini (SMARTlink), or null when the kind has no mini. */
+  function miniFromFull(payload) {
+    if (!payload || typeof payload !== "object" || isMiniPayload(payload)) return null;
+    const pd = payload.floqrPublicData || {};
+    const title = String(payload.title || "").trim();
+    if (payload.kind === "venue") {
+      return {
+        kind: "botDeeVenueMini",
+        title,
+        miniLine: title,
+        heroUrl: pd.venueHeroUrl || (Array.isArray(payload.images) && payload.images[0] && (payload.images[0].url || payload.images[0])) || "",
+        logoUrl: pd.venueLogoUrl || "",
+        address: String(pd.address || [pd.city, pd.country].filter(Boolean).join(", ")).slice(0, 180),
+        placeView: payload
+      };
+    }
+    if (payload.kind === "event") {
+      const time = [pd.eventDay, pd.eventTime].filter(Boolean).join(" · ") || String(pd.startsAtLabel || pd.when || "");
+      return {
+        kind: "botDeeEventMini",
+        title,
+        miniLine: title,
+        timeLine: String(time).slice(0, 80),
+        address: String(pd.venueAddress || pd.address || pd.venueName || "").slice(0, 180),
+        heroUrl: pd.heroUrl || pd.smartBackgroundUrl || "",
+        placeView: payload
+      };
+    }
+    if (payload.kind === "travel" || payload.kind === "place" || payload.kind === "botDeePlace") {
+      return {
+        kind: "botDeePlaceMini",
+        title,
+        miniLine: String(pd.placeFullName || title),
+        heroUrl: pd.smartBackgroundUrl || pd.heroUrl || "",
+        placeView: payload
+      };
+    }
+    const people = peopleOf(payload);
+    if (people) {
+      return {
+        kind: "botDeePeopleMini",
+        title: people.displayName || title,
+        miniLine: people.displayName || title,
+        heroUrl: people.photo && people.photo.url ? people.photo.url : "",
+        genderTone: people.genderTone || "unknown",
+        peopleView: payload
+      };
+    }
+    return null;
+  }
+
+  /** Chat reply rule: if the reply carries any mini, every other full SMARTview in it becomes a mini too. */
+  function applyChatMiniRule(list) {
+    const rows = Array.isArray(list) ? list : [];
+    if (!minisEnabled() || !rows.some(isMiniPayload)) return rows;
+    return rows.map(row => miniFromFull(row) || row);
+  }
+
+  function miniKey(payload) {
+    if (!payload) return "";
+    const inner = payload.placeView || payload.peopleView || {};
+    const uid = inner.floqrPublicData && inner.floqrPublicData.peopleV2 && inner.floqrPublicData.peopleV2.subjectUid;
+    const page = inner.canonicalFloqrPageId || (inner.floqrPublicData && inner.floqrPublicData.smartViewCanonicalId) || "";
+    return [payload.kind, uid || page || "", String(payload.miniLine || payload.title || "").toLowerCase()].join("|");
+  }
+
+  const usedMinis = [];
+  (function restoreUsedMinis() {
+    try {
+      const raw = global.sessionStorage && global.sessionStorage.getItem(USED_MINIS_KEY);
+      const rows = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(rows)) rows.slice(-24).forEach(row => { if (isMiniPayload(row)) usedMinis.push(row); });
+    } catch (_) { /* storage optional */ }
+  })();
+
+  function saveUsedMinis() {
+    try {
+      global.sessionStorage && global.sessionStorage.setItem(USED_MINIS_KEY, JSON.stringify(usedMinis.slice(-24)));
+    } catch (_) { /* quota or private mode: in-memory list still works */ }
+  }
+
+  function isUsedMini(payload) {
+    const key = miniKey(payload);
+    return !!key && usedMinis.some(row => miniKey(row) === key);
+  }
+
+  function archiveMini(card) {
+    const payload = card && card._miniPayload;
+    if (!payload || !minisEnabled()) return;
+    if (!isUsedMini(payload)) {
+      usedMinis.push(payload);
+      saveUsedMinis();
+    }
+    card.remove();
+    paintUsedMinis();
+  }
+
+  function clearUsedMinis() {
+    usedMinis.length = 0;
+    saveUsedMinis();
+    paintUsedMinis();
+  }
+
+  function usedMinisHost() {
+    const doc = global.document;
+    if (!doc) return null;
+    let host = doc.getElementById("botDeeUsedMinis");
+    if (host) return host;
+    const form = doc.getElementById("botDeeChatForm");
+    if (!form || !form.parentNode) return null;
+    host = doc.createElement("div");
+    host.id = "botDeeUsedMinis";
+    host.className = "botdee-used-minis";
+    host.hidden = true;
+    form.parentNode.insertBefore(host, form);
+    return host;
+  }
+
+  function paintUsedMinis() {
+    const host = usedMinisHost();
+    if (!host) return;
+    if (!minisEnabled() || !usedMinis.length) {
+      host.hidden = true;
+      host.innerHTML = "";
+      return;
+    }
+    const open = host.dataset.open === "1";
+    const label = t("botdee.mini.usedCards", "Used cards ({n})").replace("{n}", String(usedMinis.length));
+    host.hidden = false;
+    host.innerHTML = `<button type="button" class="botdee-used-minis-toggle" aria-expanded="${open ? "true" : "false"}">${esc(label)}</button>
+      <div class="botdee-used-minis-list"${open ? "" : " hidden"}>${usedMinis.slice().reverse().map(renderCard).join("")}</div>`;
+    host.querySelector(".botdee-used-minis-toggle").addEventListener("click", () => {
+      host.dataset.open = open ? "0" : "1";
+      paintUsedMinis();
+    });
+    const recalled = usedMinis.slice().reverse();
+    host.querySelectorAll("[data-mini]").forEach((card, index) => {
+      card._miniPayload = recalled[index];
+      card.dataset.miniRecall = "1";
+      bindMiniPayload(card, recalled[index]);
+    });
+    bindSessionOpen(host);
+  }
+
+  function bindMiniPayload(card, payload) {
+    if (!card || !payload) return;
+    card._miniPayload = payload;
+    if (payload.placeView) card._placeView = payload.placeView;
+    if (payload.peopleView) card._peopleView = payload.peopleView;
+  }
+
+  if (global.addEventListener) {
+    global.addEventListener("floqr-botdee-session-ended", clearUsedMinis);
   }
 
   function reservationHeroStyle(view) {
@@ -2757,6 +2998,8 @@
     if (isReservationRoomPayload(payload)) return renderReservationMiniCard(payload);
     if (isPlaceMiniPayload(payload)) return renderPlaceMiniCard(payload);
     if (isPeopleMiniPayload(payload)) return renderPeopleMiniCard(payload);
+    if (isVenueMiniPayload(payload)) return renderVenueMiniCard(payload);
+    if (isEventMiniPayload(payload)) return renderEventMiniCard(payload);
     if (isRoomPayload(payload)) return renderRoomCard(payload);
     if (isShoutOutPayload(payload)) return renderShoutOutCard(payload);
     if (isVipPayload(payload)) return renderVipCard(payload);
@@ -3542,9 +3785,19 @@
       btn.addEventListener("click", event => {
         event.preventDefault();
         event.stopPropagation();
-        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-place-mini, .botdee-sv-people-mini, .botdee-sv-rsv-mini");
+        const card = btn.closest(".botdee-sv-room, .botdee-sv-place, .botdee-sv-place-mini, .botdee-sv-people-mini, .botdee-sv-venue-mini, .botdee-sv-rsv-mini");
         if (!card || isPopoutCanvasCard(card)) return;
         const token = btn.getAttribute("data-session-open") || "room";
+        if ((token === "venue" || token === "event") && card._placeView) {
+          const shell = global.document.createElement("div");
+          shell.innerHTML = renderPlaceCard(card._placeView);
+          const full = shell.firstElementChild;
+          if (full) {
+            openSessionPopout({kind: "place", card: full});
+            if (card.dataset.miniRecall !== "1") archiveMini(card);
+            return;
+          }
+        }
         const kind = token === "place"
           ? "place"
           : (token === "people"
@@ -3556,6 +3809,7 @@
           const full = shell.firstElementChild;
           if (full) {
             openSessionPopout({kind: "place", card: full});
+            if (card.dataset.miniRecall !== "1") archiveMini(card);
             return;
           }
         }
@@ -3566,6 +3820,7 @@
           if (full) {
             full._peopleView = card._peopleView;
             openSessionPopout({kind: "people", card: full});
+            if (card.dataset.miniRecall !== "1") archiveMini(card);
             return;
           }
         }
@@ -3713,6 +3968,9 @@
   }
 
   function paintHost(el, list, peopleSearch) {
+    if (minisEnabled()) {
+      list = applyChatMiniRule(list).filter(row => !(isMiniPayload(row) && isUsedMini(row)));
+    }
     stopLive(el);
     el.__floqrSmartViews = list;
     el.__floqrPeopleSearch = peopleSearch || el.__floqrPeopleSearch || null;
@@ -3748,9 +4006,12 @@
       bindPeopleMiniCard(card, peopleMinis[peopleMiniIndex] || {});
       peopleMiniIndex += 1;
     });
+    const miniRows = list.filter(isMiniPayload);
+    el.querySelectorAll("[data-mini]").forEach((card, i) => bindMiniPayload(card, miniRows[i]));
     el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(el);
     bindSessionOpen(el);
+    if (minisEnabled()) paintUsedMinis();
     el.querySelectorAll(".botdee-sv-shoutout").forEach(card => bindShoutOutCard(card));
     const vipViews = list.filter(isVipPayload);
     let vipIndex = 0;
@@ -3799,6 +4060,13 @@
     renderFeaturesCard,
     renderRoomCard,
     renderReservationMiniCard,
+    renderVenueMiniCard,
+    renderEventMiniCard,
+    miniFromFull,
+    applyChatMiniRule,
+    isMiniPayload,
+    usedMinis: () => usedMinis.slice(),
+    clearUsedMinis,
     isVersionPayload,
     isRoomPayload,
     isReservationRoomPayload,

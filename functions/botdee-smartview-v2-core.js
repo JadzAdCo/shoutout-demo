@@ -272,6 +272,14 @@ function emptyCategories() {
   };
 }
 
+/** Mini card background tone. Uses the gender datapoint only when the patron shares it publicly. */
+function genderTone(value) {
+  const g = String(value || "").trim().toLowerCase();
+  if (/^(?:m|male|man|men|boy|he|him|masculine|homme|hombre|mann|uomo|homem)$/.test(g)) return "male";
+  if (/^(?:f|female|woman|women|girl|she|her|feminine|femme|mujer|frau|donna|mulher)$/.test(g)) return "female";
+  return "unknown";
+}
+
 function publicFieldsSnapshot(profile = {}, volunteered = null) {
   const v = volunteered && typeof volunteered === "object" ? volunteered : {datapoints: {}, sharedDatapoints: []};
   const dp = v.datapoints && typeof v.datapoints === "object" ? v.datapoints : {};
@@ -308,6 +316,7 @@ function publicFieldsSnapshot(profile = {}, volunteered = null) {
     videos: pageMedia.videos,
     hero: pageMedia.hero,
     verified: profile.identityVerified === 1 || profile.floqrVerified === 1,
+    genderTone: genderTone(dp.gender),
     sourceLocale: normalizeLocale(profile.uiLanguage || profile.preferredLanguage || "en")
   };
 }
@@ -358,6 +367,7 @@ function publicFieldsHash(snapshot) {
   delete copy.videos;
   delete copy.photoCount;
   delete copy.hero;
+  delete copy.genderTone;
   return sha256(JSON.stringify(copy));
 }
 
@@ -766,6 +776,7 @@ function peopleV2Payload({
     displayName: snap.displayName || "FLOQR patron",
     handle: snap.handle ? `@${snap.handle}` : "",
     verified: snap.verified === true,
+    genderTone: snap.genderTone || "unknown",
     city: snap.city || "",
     bio: snap.bio || "",
     lookingToMeet: datingVisible ? (snap.lookingToMeet || "") : "",
@@ -918,6 +929,7 @@ function geminiTranslatePrompt(sourceText, sourceLocale, targetLocale) {
 }
 
 module.exports = {
+  genderTone,
   COLLECTION,
   JOBS_COLLECTION,
   DIAGNOSTICS_COLLECTION,

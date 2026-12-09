@@ -21,7 +21,9 @@ const FEATURE_CATALOG = Object.freeze([
   // BOT DEE Voice (Gemini Live) beta — mic on botdee.html only; no Search tile. Needs botDee access too.
   {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Room travel beta (flights / hotels / experiences via Duffel, LiteAPI, Viator) — mock-only until legal gates clear. No Search tile.
-  {key: "roomTravel", label: "Room travel", patronGate: "", route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "roomTravel", label: "Room travel", patronGate: "", route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // SMARTview minis beta (s3.4.002): venue/event minis, never full + minis together, used minis archived for recall. No Search tile.
+  {key: "smartViewMinis", label: "SMARTview minis", patronGate: "", route: "./botdee.html", sortOrder: 96, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));

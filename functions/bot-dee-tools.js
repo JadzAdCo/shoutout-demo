@@ -1281,7 +1281,11 @@ function clubSmartView(card) {
       cuisine,
       cuisines: cuisine,
       city: card.city,
-      country: card.country
+      country: card.country,
+      // Venue mini: logo over the venue image, plus the address line.
+      venueHeroUrl: String(card.photoURL || "").slice(0, 500),
+      venueLogoUrl: String(card.logoUrl || "").slice(0, 500),
+      address: String(card.address || "").slice(0, 180)
     },
     canonicalFloqrPageId: card.id,
     actions: [{
@@ -1909,6 +1913,7 @@ function applySmartViewPlaceDoc(dest, placeDoc) {
   if (!dest || !placeDoc) return dest;
   const pd = dest.floqrPublicData || {};
   if (placeDoc.displayName) dest.title = placeDoc.displayName;
+  if (placeDoc.fullName) pd.placeFullName = String(placeDoc.fullName).slice(0, 160);
   pd.smartViewCanonicalId = placeDoc.canonicalId;
   if (placeDoc.IsThingstodo === 1 && Array.isArray(placeDoc.thingsToDo)) {
     pd.thingsToDo = placeDoc.thingsToDo.slice(0, 8);
@@ -1944,10 +1949,11 @@ function placeMiniSmartView(fullView) {
   if (!fullView) return null;
   const pd = fullView.floqrPublicData || {};
   const hero = String(pd.smartBackgroundUrl || pd.heroUrl || "").trim();
+  const fullName = String(pd.placeFullName || fullView.title || "").trim();
   return {
     kind: "botDeePlaceMini",
     title: fullView.title || "",
-    miniLine: fullView.title || "",
+    miniLine: fullName,
     heroUrl: hero.length > 900000 ? "" : hero,
     placeView: fullView
   };
@@ -1971,6 +1977,7 @@ function peopleMiniSmartView(fullView) {
     title: people.displayName || compact.title || "",
     miniLine: people.displayName || compact.title || "",
     heroUrl: hero,
+    genderTone: ["male", "female"].includes(people.genderTone) ? people.genderTone : "unknown",
     peopleView: compact
   };
 }
@@ -2581,6 +2588,7 @@ function publicClubCard(id, data = {}, score) {
     website: text(data.website || data.websiteUrl || data.officialWebsite || "", 240),
     photoURL: images[0] || "",
     imageUrls: images,
+    logoUrl: /^https:\/\//i.test(String(data.logoUrl || data.brandLogoUrl || "")) ? text(data.logoUrl || data.brandLogoUrl, 500) : "",
     profileHref: clubProfileHref(id),
     address: text(data.streetAddress || data.fullAddress || data.address || data.locationLabel || "", 180),
     neighborhood: text(data.neighborhood || "", 80),
