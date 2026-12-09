@@ -101,6 +101,7 @@
     startedAt: 0,
     stats: {askCount: 0, interruptions: 0, reconnects: 0},
     reconnectTries: 0,
+    reconnectTimer: null,
     timers: [],
     inCaption: "",
     outCaption: ""
@@ -201,7 +202,13 @@
       send({realtimeInput: {audio: {data: int16ToBase64(event.data), mimeType: "audio/pcm;rate=16000"}}});
     };
     source.connect(state.worklet);
+    const tap = state.captureCtx.createGain();
+    tap.gain.value = 0;
+    state.worklet.connect(tap);
+    tap.connect(state.captureCtx.destination);
     state.playCtx = new AudioContext();
+    if (state.captureCtx.state === "suspended") await state.captureCtx.resume();
+    if (state.playCtx.state === "suspended") await state.playCtx.resume();
   }
 
   function stopCapture() {
@@ -295,7 +302,11 @@
       renderButton();
     } catch (error) {
       console.warn("BOT DEE voice reconnect failed", error?.message || error);
-      global.setTimeout(reconnect, 1000 * state.reconnectTries);
+      if (state.reconnectTimer) global.clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = global.setTimeout(() => {
+        state.reconnectTimer = null;
+        reconnect();
+      }, 1000 * state.reconnectTries);
     }
   }
 
@@ -371,6 +382,10 @@
   function clearTimers() {
     state.timers.forEach(id => global.clearInterval(id));
     state.timers = [];
+    if (state.reconnectTimer) {
+      global.clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = null;
+    }
   }
 
   function armWatchers() {
@@ -485,26 +500,44 @@
   }
 
   /** Show the mic only for Master Admin QA or beta testers granted botDeeVoice (and botDee). */
+  function setGateVisible(visible) {
+    const btn = byId("botDeeVoiceBtn");
+    const form = byId("botDeeChatForm");
+    if (!btn) return;
+    btn.hidden = !visible;
+    form?.classList.toggle("has-voice", visible);
+    if (!visible) btn.classList.remove("is-beta");
+  }
+
   async function applyGate() {
     const btn = byId("botDeeVoiceBtn");
     const form = byId("botDeeChatForm");
     if (!btn || !supported()) return false;
     const fs = global.FLOQRFeatureServices;
     const auth = global.firebase?.auth?.();
-    if (!fs || !auth) return false;
-    try {
-      const user = auth.currentUser || await fs.waitForUser(auth);
-      if (!user) return false;
-      await fs.ensureLoaded({user});
-    } catch (error) {
-      console.warn("BOT DEE voice gate check failed", error?.message || error);
+    if (!fs || !auth) {
+      setGateVisible(false);
       return false;
     }
-    const link = fs.linkState(FEATURE_KEY, {surface: "page"});
-    const ok = !!link.show && fs.canAccess("botDee");
+    let ok = false;
+    let beta = false;
+    try {
+      const user = auth.currentUser || await fs.waitForUser(auth);
+      if (!user) {
+        setGateVisible(false);
+        return false;
+      }
+      await fs.ensureLoaded({user});
+      const link = fs.linkState(FEATURE_KEY, {surface: "page"});
+      ok = !!link.show && fs.canAccess("botDee");
+      beta = ok && !!link.beta;
+    } catch (error) {
+      console.warn("BOT DEE voice gate check failed", error?.message || error);
+      ok = false;
+    }
     btn.hidden = !ok;
     form?.classList.toggle("has-voice", ok);
-    btn.classList.toggle("is-beta", ok && !!link.beta);
+    btn.classList.toggle("is-beta", beta);
     renderButton();
     return ok;
   }
