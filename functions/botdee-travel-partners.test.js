@@ -129,3 +129,18 @@ test("searchRoomTravel callable is exported and gated by botDee + roomTravel", (
   assert.match(src, /assertFeatureAccess\(request\.auth, travel\.FEATURE_KEY/);
   assert.doesNotMatch(src, /fetch\(|https\.request|axios/);
 });
+
+test("Bugbot: multi-word cities reach the SMARTbackground resolver in every known spelling", () => {
+  assert.deepEqual(travel.cityTags("Miami Beach"), ["miami-beach", "miami beach", "miami"]);
+  assert.deepEqual(travel.cityTags("New York"), ["new-york", "new york", "new"]);
+  assert.deepEqual(travel.cityTags("Milan"), ["milan"]);
+  // Same rules as bot-dee-tools cityBackgroundIdFromPlaceTags.
+  const resolver = tags => {
+    const set = new Set(tags);
+    if (set.has("miami") || set.has("miami beach")) return "bg-miami";
+    if (set.has("new-york") || set.has("new york")) return "bg-new-york";
+    return "";
+  };
+  assert.equal(travel.resolvePhoto("", "Miami Beach", resolver).backgroundId, "bg-miami");
+  assert.equal(travel.resolvePhoto("", "New York", resolver).backgroundId, "bg-new-york");
+});
