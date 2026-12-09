@@ -1509,20 +1509,42 @@ async function startSharedPayment({uid, roomId, subtotal, serviceFee, currency, 
   });
 }
 
-async function payShare({uid, roomId, payToken, actorEmail, actorRole}) {
-  return collabMutation({
-    uid, roomId, actorEmail, actorRole,
-    apply: room => {
-      const paid = hostPay.payShare({room, actorUid: uid, payToken, nowMs: Date.now()});
+/** Stripe Checkout start check (commerce-functions botDeeRoomShare). Read-only. */
+async function prepareShareCheckout({uid, roomId, payToken}) {
+  const live = await loadRoom(roomId);
+  if (!live) return {ok: false, error: "not_found"};
+  const ready = hostPay.prepareShareCheckout({room: live.data, actorUid: uid, payToken, nowMs: Date.now()});
+  if (!ready.ok) return {ok: false, error: ready.reason};
+  return {ok: true, roomId: live.id, ...ready};
+}
+
+/** Called from finalizePaidOrder when Stripe confirms a botDeeRoomShare order. Idempotent per payment ref. */
+async function fulfillSharePayment({order}) {
+  const payload = order && order.payload && typeof order.payload === "object" ? order.payload : {};
+  const roomId = core.text(payload.roomId, 80);
+  const payerUid = core.text(payload.payerUid || order.ownerUid, 80);
+  const paymentRef = core.text(order.stripePaymentIntentId || order.stripeCheckoutSessionId || order.id, 80);
+  let outcome = {ok: false, reason: "not_found"};
+  try {
+    const res = await mutateRoom(roomId, room => {
+      const paid = hostPay.payShare({room, actorUid: payerUid, payToken: core.text(payload.payToken, 40), nowMs: Date.now(), paymentRef});
       if (!paid.ok) return paid;
       return {ok: true, ...paid, patch: {sharedPayment: paid.sharedPayment}};
-    },
-    audit: r => ({
-      eventType: "botdee.shared_payment_paid",
-      reason: "pay",
-      detail: {paidCents: r.paidCents, status: r.sharedPayment.status, mock: true}
-    })
+    });
+    outcome = {ok: true, status: res.sharedPayment.status, duplicate: res.duplicate === true};
+  } catch (error) {
+    outcome = {ok: false, reason: core.text(error?.code || error?.message, 40) || "failed"};
+  }
+  await writeAudit({
+    eventType: outcome.ok ? "botdee.shared_payment_paid" : "botdee.shared_payment_unmatched",
+    actorUid: payerUid,
+    actorEmail: "",
+    actorRole: "patron",
+    targetId: roomId,
+    reason: outcome.ok ? "stripe" : outcome.reason,
+    detail: {orderId: core.text(order.id, 120), amountCents: Number(order.amountCents || 0), paymentRef}
   });
+  return outcome;
 }
 
 async function cancelSharedPayment({uid, roomId, actorEmail, actorRole}) {
@@ -1592,6 +1614,7 @@ module.exports = {
   respondHostRequest,
   setFloorPlan,
   startSharedPayment,
-  payShare,
+  prepareShareCheckout,
+  fulfillSharePayment,
   cancelSharedPayment
 };

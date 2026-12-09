@@ -1215,6 +1215,25 @@ exports.createFloqrConnectOnboardingLink = onCall({
       venueName: venue
     };
   }
+  if (type === "botDeeRoomShare") {
+    // Amount was re-read from the Room doc by the validation step (never trusted from the client).
+    const amount = Math.max(50, Math.round(Number(payload.amountCents || 0)));
+    const title = text(payload.title, 120) || "BOT DEE Room";
+    return {
+      amountCents: amount,
+      unitAmountCents: amount,
+      currency: text(payload.currency, 3).toLowerCase() || "usd",
+      quantity: 1,
+      itemName: `${payload.isHost ? "Host share" : "Your share"} — ${title}`,
+      description: `BOT DEE Room shared payment. Share ${(Number(payload.shareCents || 0) / 100).toFixed(2)} + FLOQR service fee ${(Number(payload.feeCents || 0) / 100).toFixed(2)}${Number(payload.coverCents || 0) ? ` + covered balance ${(Number(payload.coverCents) / 100).toFixed(2)}` : ""}. Refunds go back to this card.`,
+      floqrShareCents: Math.max(0, Math.round(Number(payload.feeCents || 0))),
+      venueShareCents: Math.max(0, amount - Math.round(Number(payload.feeCents || 0))),
+      paymentModel: "floqr-platform",
+      product: "botDeeRoomShare",
+      roomId: text(payload.roomId, 80),
+      venueName: title
+    };
+  }
   throw new HttpsError("invalid-argument", "Unsupported FLOQR checkout type.");
 }
 
@@ -1299,7 +1318,8 @@ const CHECKOUT_FEATURE_KEYS = Object.freeze({
   suprstarRequest: "floqCast",
   suprstrSlot: "floqCast",
   vipReservation: "vipReservations",
-  botDeeRoomTab: "botDee"
+  botDeeRoomTab: "botDee",
+  botDeeRoomShare: "botDee"
 });
 
 async function runCreateFloqrCheckoutSession(request) {
@@ -1368,6 +1388,28 @@ async function runCreateFloqrCheckoutSession(request) {
       if (text(tab.closeUid, 80) !== request.auth.uid) throw new HttpsError("permission-denied", "Only the paying uid can check out this tab.");
       const opted = Array.isArray(tab.optedInUids) && tab.optedInUids.includes(request.auth.uid);
       if (!opted) throw new HttpsError("failed-precondition", "Opt in to the shared tab before paying. Nobody is charged without that OK.");
+    }
+    if (type === "botDeeRoomShare") {
+      // s3.4.003: one Room SharedPayment line per Checkout. Only the line's own member, with their own pay token.
+      const roomStore = require("./botdee-session-store");
+      const ready = await roomStore.prepareShareCheckout({
+        uid: request.auth.uid,
+        roomId: text(payload.roomId, 80),
+        payToken: text(payload.payToken, 40)
+      });
+      if (!ready.ok) {
+        const roomCore = require("./botdee-session-core");
+        throw new HttpsError("failed-precondition", roomCore.denialMessage(ready.error));
+      }
+      payload.roomId = ready.roomId;
+      payload.payerUid = request.auth.uid;
+      payload.amountCents = ready.amountCents;
+      payload.currency = ready.currency;
+      payload.title = ready.title;
+      payload.isHost = ready.isHost === true;
+      payload.shareCents = ready.shareCents;
+      payload.feeCents = ready.feeCents;
+      payload.coverCents = ready.coverCents;
     }
     if (type === "vipReservation") {
       const holdId = text(payload.holdId, 120);
@@ -1453,14 +1495,14 @@ async function runCreateFloqrCheckoutSession(request) {
       mode:isSubscription ? "subscription" : "payment",
       success_url:type === "rydrFare"
         ? `${returnBase}pickup.html?rydrPaid=1&order=${encodeURIComponent(orderRef.id)}${rydrLocQuery}&session_id={CHECKOUT_SESSION_ID}`
-        : type === "suprstarRequest"
+        : (type === "suprstarRequest" || type === "botDeeRoomShare")
           ? `${returnBase}payment-return.html?order=${encodeURIComponent(orderRef.id)}&session_id={CHECKOUT_SESSION_ID}&popup=1`
           : type === "vipReservation"
             ? `${returnBase}${payload && payload.botDeePopout ? "botdee-vip-popout.html" : "vip.html"}?${payload && payload.botDeePopout ? "kind=paid&" : "vipPaid=1&"}order=${encodeURIComponent(orderRef.id)}&session_id={CHECKOUT_SESSION_ID}`
             : `${returnBase}payment-return.html?order=${encodeURIComponent(orderRef.id)}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url:type === "rydrFare"
         ? `${returnBase}pickup.html?rydrCancelled=1&order=${encodeURIComponent(orderRef.id)}${rydrLocQuery}`
-        : type === "suprstarRequest"
+        : (type === "suprstarRequest" || type === "botDeeRoomShare")
           ? `${returnBase}payment-return.html?order=${encodeURIComponent(orderRef.id)}&cancelled=1&popup=1`
           : type === "vipReservation"
             ? `${returnBase}${payload && payload.botDeePopout ? "botdee-vip-popout.html?kind=payCancel" : "vip.html?vipCancelled=1"}&order=${encodeURIComponent(orderRef.id)}`
@@ -2670,6 +2712,24 @@ async function finalizePaidOrder(orderId, session) {
     } catch (vipReceiptErr) {
       console.warn("VIP reserV receipt delivery failed", vipReceiptErr?.message || vipReceiptErr);
     }
+  }
+
+  if (order.orderType === "botDeeRoomShare") {
+    // s3.4.003: mark this member's Room SharedPayment line paid; every Room listener updates live.
+    const sessionStore = require("./botdee-session-store");
+    const shareOutcome = await sessionStore.fulfillSharePayment({
+      order: {
+        ...order,
+        id: orderId,
+        stripeCheckoutSessionId: text(session?.id || order.stripeCheckoutSessionId, 200),
+        stripePaymentIntentId: text(session?.payment_intent || order.stripePaymentIntentId, 200)
+      }
+    });
+    await ref.set({
+      fulfillmentStatus: shareOutcome.ok ? "botdee-room-share-paid" : "botdee-room-share-needs-review",
+      roomShareOutcome: shareOutcome.ok ? (shareOutcome.status || "paid") : text(shareOutcome.reason, 40),
+      paidAtIso: formatPaidAt(new Date())
+    }, {merge: true});
   }
 
   if (order.orderType === "botDeeRoomTab") {

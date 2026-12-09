@@ -51,7 +51,6 @@ module.exports = {
   respondBotDeeRoomHostRequest: require("./botdee-session-functions").respondBotDeeRoomHostRequest,
   setBotDeeRoomFloorPlan: require("./botdee-session-functions").setBotDeeRoomFloorPlan,
   startBotDeeRoomSharedPayment: require("./botdee-session-functions").startBotDeeRoomSharedPayment,
-  payBotDeeRoomShare: require("./botdee-session-functions").payBotDeeRoomShare,
   cancelBotDeeRoomSharedPayment: require("./botdee-session-functions").cancelBotDeeRoomSharedPayment,
   getBotDeeThread: require("./bot-dee-functions").getBotDeeThread,
   renameBotDeeChat: require("./bot-dee-functions").renameBotDeeChat,

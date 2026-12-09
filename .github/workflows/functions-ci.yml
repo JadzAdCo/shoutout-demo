@@ -161,7 +161,7 @@ jobs:
           FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
         run: |
           set -euo pipefail
-          for fn in voteBotDeeRoomTransaction nominateBotDeeRoomHost voteBotDeeRoomHost; do
+          for fn in voteBotDeeRoomTransaction nominateBotDeeRoomHost voteBotDeeRoomHost payBotDeeRoomShare; do
             firebase functions:delete "$fn" --region us-central1 --project shoutoutdemo-5b402 --non-interactive --force || true
           done
 
@@ -336,11 +336,12 @@ jobs:
               respondBotDeeRoomHostRequest \
               setBotDeeRoomFloorPlan \
               startBotDeeRoomSharedPayment \
-              payBotDeeRoomShare \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
               endBotDeeVoice \
-              createFloqrCheckoutSession
+              createFloqrCheckoutSession \
+              confirmFloqrCheckoutSession \
+              stripeFloqrWebhook
             echo "BOT DEE hasUsedBotDee persist + six-phase + later-fill slot + Mingl session invites deploy tagged"
           fi
           if [ "$SUBSET" = "0" ]; then
@@ -428,11 +429,12 @@ jobs:
               respondBotDeeRoomHostRequest \
               setBotDeeRoomFloorPlan \
               startBotDeeRoomSharedPayment \
-              payBotDeeRoomShare \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
               endBotDeeVoice \
-              createFloqrCheckoutSession
+              createFloqrCheckoutSession \
+              confirmFloqrCheckoutSession \
+              stripeFloqrWebhook
             do
               if ! printf '%s\n' "${FNS[@]}" | grep -qx "$f"; then
                 FNS+=("$f")

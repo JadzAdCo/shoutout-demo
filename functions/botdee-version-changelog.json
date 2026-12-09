@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.003",
+    "text": "s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)"
+  },
+  {
     "id": "s3.4.002",
     "text": "s3.4.002: SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; one full card or minis per reply, decided on the server; used cards recall) + Master Admin SMARTview Studio β with per-venue and per-event looks + Room: host decides (no voting), ask-to-be-host transfer, FloorPlan and SharedPayment pop-outs (beta, test payments) + one reason prompt per SMARTbackground",
     "audiences": [

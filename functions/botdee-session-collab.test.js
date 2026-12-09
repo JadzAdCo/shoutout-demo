@@ -121,7 +121,28 @@ test("SharedPayment: equal split, fee split equally, host last, own pay link onl
   assert.equal(pub.lines.filter(l => l.payToken).length, 1, "each member sees only their own pay link");
   assert.equal(pub.receipt.yourPortion.total, 103.33);
   assert.match(pub.receipt.refundPolicy, /card that paid/);
-  assert.equal(pub.mock, true);
+  assert.equal(pub.mock, false);
+  assert.equal(pub.provider, "stripe");
+});
+
+test("Stripe checkout: only your own line, your own link, host last; Stripe confirm is idempotent", () => {
+  const live = room();
+  const sp = hp.startSharedPayment({room: live, actorUid: "host-1", subtotal: 300, serviceFee: 10, nowMs: 0}).sharedPayment;
+  const r = {...live, sharedPayment: sp};
+  const g1 = sp.lines.find(l => l.uid === "g1");
+  assert.equal(hp.prepareShareCheckout({room: r, actorUid: "g1", payToken: "", nowMs: 1}).reason, "bad_link");
+  assert.equal(hp.prepareShareCheckout({room: r, actorUid: "g1", payToken: sp.lines[1].payToken, nowMs: 1}).reason, "bad_link", "another member's link");
+  const ready = hp.prepareShareCheckout({room: r, actorUid: "g1", payToken: g1.payToken, nowMs: 1});
+  assert.equal(ready.ok, true);
+  assert.equal(ready.amountCents, 10333);
+  assert.equal(ready.currency, "usd");
+  const host = sp.lines.find(l => l.isHost);
+  assert.equal(hp.prepareShareCheckout({room: r, actorUid: "host-1", payToken: host.payToken, nowMs: 1}).reason, "host_pays_last");
+  const paid = hp.payShare({room: r, actorUid: "g1", payToken: g1.payToken, paymentRef: "pi_test_1", nowMs: 2});
+  assert.equal(paid.ok, true);
+  const again = hp.payShare({room: {...r, sharedPayment: paid.sharedPayment}, actorUid: "g1", payToken: g1.payToken, paymentRef: "pi_test_1", nowMs: 3});
+  assert.equal(again.duplicate, true, "webhook + payment-return confirm both arrive");
+  assert.equal(paid.sharedPayment.lines.find(l => l.uid === "g1").paymentRef, "pi_test_1");
 });
 
 test("SharedPayment: host unlocks at 50 min; unpaid shares move to the host at 60 min", () => {
@@ -147,23 +168,33 @@ test("SharedPayment: host unlocks at 50 min; unpaid shares move to the host at 6
 test("callables, deploy list and client use host transfer, FloorPlan and SharedPayment — no voting", () => {
   const fns = read("functions/botdee-session-functions.js");
   ["requestBotDeeRoomHost", "respondBotDeeRoomHostRequest", "setBotDeeRoomFloorPlan", "startBotDeeRoomSharedPayment",
-    "payBotDeeRoomShare", "cancelBotDeeRoomSharedPayment", "proposeBotDeeRoomTransaction"].forEach(name => {
+    "cancelBotDeeRoomSharedPayment", "proposeBotDeeRoomTransaction"].forEach(name => {
     assert.match(fns, new RegExp(`exports\\.${name} =`));
     assert.match(read("functions/index.js"), new RegExp(name));
     assert.match(read(".github/workflows/functions-ci.yml"), new RegExp(name));
   });
   assert.match(fns, /assertFeatureAccess\(request\.auth, "roomFloorPay"/);
   assert.match(fns, /collab: core\.publicCollab\(live\.data, uid\)/, "live Room listener hydrates collab");
-  ["voteBotDeeRoomTransaction", "nominateBotDeeRoomHost", "voteBotDeeRoomHost"].forEach(name => {
+  ["voteBotDeeRoomTransaction", "nominateBotDeeRoomHost", "voteBotDeeRoomHost", "payBotDeeRoomShare"].forEach(name => {
     assert.doesNotMatch(fns, new RegExp(`exports\\.${name}`));
     assert.doesNotMatch(read("functions/index.js"), new RegExp(name));
   });
   assert.match(read(".github/workflows/functions-ci.yml"), /\[firebase-delete-room-votes\]/);
+  assert.match(read(".github/workflows/functions-ci.yml"), /voteBotDeeRoomHost payBotDeeRoomShare; do/);
+  const commerce = read("functions/commerce-functions.js");
+  assert.match(commerce, /botDeeRoomShare: "botDee"/);
+  assert.match(commerce, /if \(type === "botDeeRoomShare"\) \{\s*\/\/ s3\.4\.003/);
+  assert.match(commerce, /roomStore\.prepareShareCheckout\(/);
+  assert.match(commerce, /payload\.payerUid = request\.auth\.uid/);
+  assert.match(commerce, /if \(order\.orderType === "botDeeRoomShare"\) \{/);
+  assert.match(commerce, /sessionStore\.fulfillSharePayment\(/);
+  assert.match(commerce, /type === "suprstarRequest" \|\| type === "botDeeRoomShare"/);
   const smart = read("botdee-smartview.js");
   assert.match(smart, /renderCollabStrip/);
   assert.match(smart, /data-rs-request-host/);
   assert.match(smart, /function openFloorPlanPopout/);
   assert.match(smart, /function openSharedPaymentPopout/);
+  assert.match(smart, /orderType: "botDeeRoomShare"/);
   assert.match(smart, /data-guest-mode/);
   assert.doesNotMatch(smart, /nominateBotDeeRoomHost|voteBotDeeRoom|data-rs-vote|data-rs-nominate/);
   assert.doesNotMatch(smart, /vip\.html/);
@@ -189,7 +220,7 @@ test("collab writes go through a room transaction; deny codes are defined", () =
   assert.match(store, /async function mutateRoom/);
   assert.match(store, /runTransaction/);
   assert.match(store, /const COLLAB_DENY = new Set\(/);
-  ["requestHost", "respondHostRequest", "setFloorPlan", "startSharedPayment", "payShare", "cancelSharedPayment"].forEach(fn => {
+  ["requestHost", "respondHostRequest", "setFloorPlan", "startSharedPayment", "prepareShareCheckout", "fulfillSharePayment", "cancelSharedPayment"].forEach(fn => {
     assert.match(store, new RegExp(`async function ${fn}\\(`));
   });
   const smart = read("botdee-smartview.js");
