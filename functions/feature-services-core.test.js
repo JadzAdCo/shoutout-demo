@@ -428,7 +428,7 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(app, /searchPatronsByEmailFallback/);
   assert.doesNotMatch(app, /USER_SCAN_LIMIT|collection\("users"\)\.limit\(/);
   assert.match(app, /loadBeta\(\{keepVisible: true\}\)/);
-  const saveFn = app.slice(app.indexOf("async function saveTesterFeatures"), app.indexOf("async function revokeInvite"));
+  const saveFn = app.slice(app.indexOf("async function saveAllTesterFeatures"), app.indexOf("async function revokeInvite"));
   assert.doesNotMatch(saveFn, /loadAudit/);
   assert.match(saveFn, /loadBeta\(\{keepVisible: true\}\)/);
   assert.match(app, /featureKeys/);
