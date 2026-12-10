@@ -6508,11 +6508,21 @@
         if (wasSignedIn && !byId("landingPage")?.classList.contains("active")) showPage("landingPage");
         hadSignedInUser = false;
         const gateParams = new URLSearchParams(window.location.search);
-        if (gateParams.get("phoneInUse") === "1") {
+        const conflictMessage = window.FLOQRAccountUnifier?.takeSignInConflictMessage?.() || "";
+        if (conflictMessage) {
+          setStatus(conflictMessage);
+        } else if (gateParams.get("phoneInUse") === "1") {
           setStatus(tt("profile.phone.inUse", null, "This mobile is already on a FLOQR account. Sign in with that account. Same phone means the same person."));
         } else if (gateParams.get("accountMerged") === "1") {
           setStatus(tt("profile.phone.merged", null, "This sign-in was merged into another FLOQR account. Sign in with that account."));
         } else if (safeReturnTo(pendingReturnTo)) setStatus(tt("app.signInToContinue", null, "Sign in to continue to the page you opened."));
+        return;
+      }
+      const signInGuard = await window.FLOQRAccountUnifier?.checkSignInConflict?.();
+      if (signInGuard?.conflict) {
+        currentUser = null;
+        updateLoginUI(null);
+        setStatus(signInGuard.message);
         return;
       }
       hadSignedInUser = true;

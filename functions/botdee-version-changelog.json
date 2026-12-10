@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.008",
+    "text": "s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows \"You already have an account with b***.d**@hotmail.com\"",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows \"You already have an account with b***.d**@hotmail.com\""
+  },
+  {
     "id": "s3.4.007",
     "text": "s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values",
     "audiences": [
