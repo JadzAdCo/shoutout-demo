@@ -3025,17 +3025,30 @@
   }
 
   /** Find this patron's reservation for the docked VIP view (paid return carries an order id, not the reservation). */
+  /** Pick the patron's own live reservation for this card. A hinted id (which may be a checkout
+      order id after the Stripe return) only counts when it is one of the patron's reservations;
+      otherwise venue + night + table must match. Never falls back to an unrelated reservation. */
+  function pickVipReservation(rows, view, hintId) {
+    const live = (Array.isArray(rows) ? rows : []).filter(row => row && ["confirmed", "checkedIn"].includes(row.status));
+    const hint = String(hintId || "").trim();
+    if (hint) {
+      const exact = live.find(row => row.reservationId === hint);
+      if (exact) return exact.reservationId;
+    }
+    const v = view && typeof view === "object" ? view : {};
+    if (!v.clubLocationId) return live.length === 1 ? live[0].reservationId || "" : "";
+    const same = live.filter(row => row.clubLocationId === v.clubLocationId
+      && (!v.night || row.night === v.night)
+      && (!v.sectionId || row.sectionId === v.sectionId));
+    same.sort((a, b) => (b.confirmedAtMs || 0) - (a.confirmedAtMs || 0));
+    return same[0]?.reservationId || "";
+  }
+
   async function findVipReservationId(view) {
-    const direct = String(view?.reservationId || "").trim();
-    if (direct && !/^ord|^order/i.test(direct)) return direct;
     const fn = functionsCallable("getMyVipReservations");
     if (!fn) return "";
     const rows = ((await fn({}))?.data?.reservations) || [];
-    const live = rows.filter(row => row && ["confirmed", "checkedIn"].includes(row.status));
-    const same = live.find(row => row.clubLocationId === view?.clubLocationId
-      && (!view?.night || row.night === view.night)
-      && (!view?.sectionId || row.sectionId === view.sectionId));
-    return (same || live[0] || {}).reservationId || "";
+    return pickVipReservation(rows, view, view?.reservationId);
   }
 
   /** s3.4.012: the door pass in a layer — venue, table, night, party and a QR code (was text only). */
@@ -5106,7 +5119,7 @@
     usedMinis: () => usedMinis.slice(),
     clearUsedMinis,
     __roomPopouts: {renderCollabStrip, openFloorPlanPopout, openSharedPaymentPopout, openPaymentStartPopout},
-    __reservation: {withoutRoomRefreshes, isRoomRefreshPayload, latestRoomView: () => lastRsvView, vipMapHref},
+    __reservation: {withoutRoomRefreshes, isRoomRefreshPayload, latestRoomView: () => lastRsvView, vipMapHref, pickVipReservation},
     vipSelectionReady,
     vipSelectionSummary,
     restoreVipCard,

@@ -122,16 +122,22 @@
     var stop = firebase.auth().onAuthStateChanged(function (user) {
       if (typeof stop === "function") stop();
       if (!user) { note.textContent = "Sign in to BOT DEE to see your door QR."; return; }
-      var findId = reservationId
-        ? Promise.resolve(reservationId)
-        : fns.httpsCallable("getMyVipReservations")({}).then(function (res) {
-          var rows = (res.data && res.data.reservations) || [];
-          var live = rows.filter(function (r) { return r && (r.status === "confirmed" || r.status === "checkedIn"); });
-          var same = live.filter(function (r) {
-            return r.clubLocationId === view.clubLocationId && (!view.sectionId || r.sectionId === view.sectionId);
-          })[0];
-          return (same || live[0] || {}).reservationId || "";
+      // Bugbot (PR 227): the hinted id can be a checkout order id after the Stripe return, so it only
+      // counts when it is one of the patron's reservations; no fallback to an unrelated reservation.
+      var findId = fns.httpsCallable("getMyVipReservations")({}).then(function (res) {
+        var rows = (res.data && res.data.reservations) || [];
+        var live = rows.filter(function (r) { return r && (r.status === "confirmed" || r.status === "checkedIn"); });
+        var exact = reservationId && live.filter(function (r) { return r.reservationId === reservationId; })[0];
+        if (exact) return exact.reservationId;
+        var same = live.filter(function (r) {
+          return r.clubLocationId === view.clubLocationId
+            && (!view.night || r.night === view.night)
+            && (!view.sectionId || r.sectionId === view.sectionId);
         });
+        if (!view.clubLocationId) return live.length === 1 ? live[0].reservationId : "";
+        same.sort(function (x, y) { return (y.confirmedAtMs || 0) - (x.confirmedAtMs || 0); });
+        return (same[0] || {}).reservationId || "";
+      });
       findId.then(function (id) {
         if (!id) throw new Error("pending");
         return fns.httpsCallable("getVipReservationPass")({reservationId: id});
