@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.014 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.015 (stable)
 
+- s3.4.015: Door passes show their state with a colored label: Unused (green), Used (sky blue), Revoked (red) or Expired (purple), and expire the morning after their night; Club Admins and table owners can revoke a pass; table owners can send each guest their own pass by SMS, WhatsApp, email or link, carrying the owner name, night, table and QR
 - s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo
 - s3.4.013: BOT DEE VIP reserV card: picking a night, area, table or party size no longer posts a chat bubble for each tap; BOT DEE posts one summary line (Venue · Night · Table · Party) once everything is set; Hold it stays inactive until night, table and party are chosen; switch the map between your section and the full floor plan
 - s3.4.012: BOT DEE VIP reserV fixes: SMART card pop-outs are full-screen again (a lost CSS brace had dropped them under the message box); Room SMARTreservation cards keep the venue and night; no more pause message or extra mini cards while you reserve; the floor map and door pass (now with its QR) open inside BOT DEE; "Aurelius" finds Aurelia; People search works after a reservation

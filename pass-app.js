@@ -34,11 +34,30 @@
       const res = await call({token});
       const row = res.data || {};
       if (title) title.textContent = row.venueName || "Door pass";
+      // s3.4.015: Unused (Green) / Used (SkyBlue) / Revoked (Red) / Expired (Purple).
+      const passStatus = window.FLOQRPassStatus;
+      const state = passStatus ? passStatus.stateOf(row) : "unused";
+      const chip = byId("passChip");
+      if (chip && passStatus) chip.innerHTML = passStatus.chip(row);
       if (meta) {
-        const bits = [row.label, row.night, row.status].filter(Boolean);
+        const party = Number(row.partySize) > 0 ? `Party of ${Number(row.partySize)}` : "";
+        const bits = [row.night, row.label, party].filter(Boolean);
         meta.textContent = bits.join(" · ") || "Show this QR at the door with ID 21+.";
       }
-      if (status) status.textContent = "";
+      const owner = byId("passOwner");
+      if (owner) {
+        const lines = [];
+        if (row.ownerName) lines.push(`Table owner: ${row.ownerName}`);
+        if (row.guestName && row.guestName !== row.ownerName) lines.push(`Guest: ${row.guestName}`);
+        owner.textContent = lines.join(" · ");
+      }
+      const dead = state === "revoked" || state === "expired";
+      if (qrHost) qrHost.classList.toggle("is-dead", dead);
+      if (status) {
+        status.textContent = state === "revoked"
+          ? "This pass was revoked. Ask the table owner or the venue for a new one."
+          : (state === "expired" ? "This pass has expired." : (state === "used" ? "Already checked in at the door." : "Show this QR at the door with ID 21+."));
+      }
     } catch (err) {
       if (meta) meta.textContent = "Show this QR at the door with ID 21+.";
       if (status) status.textContent = err?.message || "Could not load pass details.";

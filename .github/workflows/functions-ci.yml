@@ -378,6 +378,14 @@ jobs:
               setBotDeeRoomFloorPlan \
               getReservationCardImage \
               saveReservationCardImage \
+              listMyPasses \
+              revealPass \
+              checkInPass \
+              sharePass \
+              resolvePassToken \
+              revokePass \
+              distributePass \
+              getVipReservationPass \
               startBotDeeRoomSharedPayment \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
@@ -473,6 +481,14 @@ jobs:
               setBotDeeRoomFloorPlan \
               getReservationCardImage \
               saveReservationCardImage \
+              listMyPasses \
+              revealPass \
+              checkInPass \
+              sharePass \
+              resolvePassToken \
+              revokePass \
+              distributePass \
+              getVipReservationPass \
               startBotDeeRoomSharedPayment \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \

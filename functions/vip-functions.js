@@ -597,6 +597,14 @@ exports.getVipReservationPass = onCall(CALL_OPTS, async request => {
   if (!["confirmed", "checkedIn"].includes(text(row.status, 40))) {
     throw new HttpsError("failed-precondition", "Pass is available after the deposit is confirmed.");
   }
+  // s3.4.015: a revoked or expired door pass stays dead; a fresh QR is not issued for it.
+  try {
+    const passes = require("./passes-functions").__passesHelpers;
+    const mirrored = passes?.findPassForReservation ? await passes.findPassForReservation(reservationId) : null;
+    if (mirrored) passes.assertPassLive(mirrored.row);
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+  }
   const token = newQrToken();
   const tokenHash = hashToken(token);
   await snap.ref.set({
@@ -604,17 +612,22 @@ exports.getVipReservationPass = onCall(CALL_OPTS, async request => {
     qrTokenIssuedAtMs: Date.now()
   }, {merge: true});
   // Mirror into generalized Passes collection (QR door beta).
+  let passInfo = {};
   try {
     const passes = require("./passes-functions").__passesHelpers;
     if (passes?.upsertPassFromVipReservation) {
-      await passes.upsertPassFromVipReservation(reservationId, {
+      const mirrored = await passes.upsertPassFromVipReservation(reservationId, {
         ...row,
         status: text(row.status, 40),
         patronUid: uid
       }, token);
+      if (mirrored && mirrored.id) {
+        const pub = passes.publicPass(mirrored.id, mirrored.row || {});
+        passInfo = {passId: mirrored.id, lifecycle: pub.lifecycle, ownerName: pub.ownerName};
+      }
     }
   } catch (_) { /* Passes mirror best-effort */ }
-  return publicReservation(reservationId, row, {includePassToken: true, passToken: token});
+  return {...publicReservation(reservationId, row, {includePassToken: true, passToken: token}), ...passInfo};
 });
 
 exports.checkInVipReservation = onCall(CALL_OPTS, async request => {
