@@ -428,7 +428,7 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(app, /searchPatronsByEmailFallback/);
   assert.doesNotMatch(app, /USER_SCAN_LIMIT|collection\("users"\)\.limit\(/);
   assert.match(app, /loadBeta\(\{keepVisible: true\}\)/);
-  const saveFn = app.slice(app.indexOf("async function saveTesterFeatures"), app.indexOf("async function revokeInvite"));
+  const saveFn = app.slice(app.indexOf("async function saveAllTesterFeatures"), app.indexOf("async function revokeInvite"));
   assert.doesNotMatch(saveFn, /loadAudit/);
   assert.match(saveFn, /loadBeta\(\{keepVisible: true\}\)/);
   assert.match(app, /featureKeys/);
@@ -449,6 +449,28 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(read("master-admin-app.js"), /featuresReleaseControl/);
   assert.match(read("master-admin-app.js"), /loadLightLocations/);
   assert.match(read("master-admin-app.js"), /Do not pull 1000 users/);
+});
+
+test("Active beta testers show the FloqR profile name and explain Off columns", () => {
+  const app = read("master-feature-services.js");
+  assert.match(app, /function profileName\(/);
+  assert.match(app, /p\.displayName \|\| p\.fullName/);
+  assert.match(app, /async function loadTesterNames\(/);
+  assert.match(app, /collection\("users"\)\.doc\(uid\)\.get\(\)/);
+  assert.match(app, /names\[doc\.id\] \|\| ""/);
+  // Bugbot #220: the name lookup must finish inside the panel's 20s load budget, then fall back to emails.
+  assert.match(app, /"Tester names", NAME_LOOKUP_TIMEOUT_MS\)\.catch\(\(\) => \(\{\}\)\)/);
+  const nameBudget = Number(app.match(/NAME_LOOKUP_TIMEOUT_MS = (\d+)/)[1]);
+  const loadBudget = Number(app.match(/LOAD_TIMEOUT_MS = (\d+)/)[1]);
+  assert.ok(nameBudget > 0 && nameBudget <= loadBudget / 2, "name lookup must leave room for the testers query");
+  assert.match(app, /name \|\| email \|\| doc\.id/);
+  assert.match(app, /beta-tester-email/);
+  assert.match(app, /OFF_COLUMN_HINT/);
+  assert.match(app, /beta-feat-off-badge/);
+  assert.match(app, /beta-off-note/);
+  const css = read("admin.css");
+  assert.match(css, /\.beta-feat-col\.is-off/);
+  assert.match(css, /\.beta-feat-off-badge/);
 });
 
 test("agent clients are attributed as agent on feature access denials", () => {

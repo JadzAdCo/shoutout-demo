@@ -5400,13 +5400,16 @@
       button.addEventListener("click", () => insertPortalEmoji(button.dataset.portalMinglEmoji || ""));
     });
 
-    auth.onAuthStateChanged(user => {
+    auth.onAuthStateChanged(async user => {
       if (!user) {
         byId("portalLogin").classList.remove("hidden");
         byId("portalPanel").classList.add("hidden");
-        setText("portalStatus", "Please sign in to continue.");
+        const conflictMessage = window.FLOQRAccountUnifier?.takeSignInConflictMessage?.() || "";
+        setText("portalStatus", conflictMessage || "Please sign in to continue.");
         return;
       }
+      const signInGuard = await window.FLOQRAccountUnifier?.checkSignInConflict?.();
+      if (signInGuard?.conflict) return;
       byId("portalLogin").classList.add("hidden");
       byId("portalPanel").classList.remove("hidden");
       setText("portalStatus", "");

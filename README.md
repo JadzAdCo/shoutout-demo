@@ -1,5 +1,10 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.004 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.009 (stable)
 
+- s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice
+- s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows "You already have an account with b***.d**@hotmail.com"
+- s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values
+- s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers
+- s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed
 - s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)
 - s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)
 - s3.4.002: SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; one full card or minis per reply, decided on the server; used cards recall) + Master Admin SMARTview Studio β with per-venue and per-event looks + Room: host decides (no voting), ask-to-be-host transfer, FloorPlan and SharedPayment pop-outs (beta, test payments) + one reason prompt per SMARTbackground

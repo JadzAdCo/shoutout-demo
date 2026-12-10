@@ -32,3 +32,33 @@ Header `X-Floqr-Authorization: Bearer <FloqR OIDC token>`. Body `{ "action": "..
 - Shot records carry `sceneEnd`, `placementSlots[]` (status `open → offered → sold → rendered → approved`, or `rejected`, which falls back to a fictional brand; `patronOptIn`; `campaignId`), and `attempts[]` as the cost meter. `buildAdBreaks` places episode `adBreaks[{breakId, atSec, afterShotId, maxPodSec, channels}]` only after `sceneEnd` shots.
 
 Collections `sinemaStencils`, `sinemaCastProfiles`, and `sinemaShots` are Functions-write and are not in `firestore.rules` (default deny). Deploy with `[firebase-deploy-spatial]`, and only with approval.
+
+## Screen surfaces (ad screens)
+
+Every LED or display surface in a stencil is a screen: `stencil.save` takes `screens[{tag, kind, surfaceId, widthM, heightM, pixelWidth, pixelHeight, nits, face}]`. Tags look like `main_st.scr_billboard`. `surfaceId` is the FloqMedia plan object id; the quad geometry stays on FloqMedia.
+
+| Kind | Mount | Min on screen | Brands per scene | Licence notes |
+| --- | --- | --- | --- | --- |
+| `arena_led_wall` | fixed | 3 s | 1 | No team, league or arena marks |
+| `led_truck` | vehicle | 2 s (hero pull-up 4 s) | 1 | |
+| `coffee_trailer` | vehicle | 4 s | 1 | Vendor brand is a separate business stencil |
+| `shoutout_display` | fixed | 3 s | 1 | ShoutOut / FloqCAST / SponsorWall |
+| `digital_billboard` | fixed | 2 s | 3 | |
+| `window_ad` | fixed | 2 s | 1 | Shop location licence (or fictional shopfront) and advertiser trademark licence |
+| `delivery_car_led` | vehicle | 2 s | 1 | No delivery-platform branding |
+| `led_poster` | fixed | 2 s | 1 | |
+
+A shot slot `{kind: "screen", screenTag, appearance, onScreenSec}` is checked against the surface minimum. It is marked `compositing: "post_composite"`: the guide clip shows a flat tracking pattern, the video model never draws the ad, and the creative is composited onto the tracked screen plane after generation. At render time the Director calls `bindScreenCreative(slot, {creativeId, mediaType, aspect, durationSec, startOffsetSec, fit})`, which only works on a sold, patron-opted-in slot. A creative more than 2% off the screen aspect is letterboxed unless the campaign asks for `cover`. `checkScreenRotation` enforces brands per scene. Re-saving a shot keeps the bound creative. Prices stay in the pricing config.
+
+## Render adapters (Luma and Omni)
+
+Stencil to guide to render. Spatial Studio renders a guide from a stencil camera and uploads it with `guide.upload` (start frame, optional end frame, optional MP4 guide clip up to 16 MB). `render.start` picks the model and writes a `sinemaRenderJobs` row. The `sinemaRenderWorker` Firestore trigger calls the model and saves the MP4 to `sinemaRenders/{uid}/{shotId}/{attemptId}.mp4`. `render.status` returns the state and, when done, the owner's download link.
+
+- Routing (`chooseProvider`): `set_locked` goes to Luma, `face_closeup` to Gemini Omni, and `auto` goes to Luma when a guide clip exists, otherwise Omni.
+- Luma Ray 3.2 (`https://agents.lumalabs.ai/v1/generations`, `Authorization: Bearer LUMA_AGENTS_API_KEY`). A guide clip becomes `type: "video_edit"` with `strength: adhere_2` and depth, pose and trajectory controls, so the room and camera move stay as rendered. Frames only become `type: "video"` with `start_frame` and `end_frame` (5 s). Status is polled; Luma output URLs expire after an hour, so the worker copies the video into Storage.
+- Gemini Omni Flash (`https://generativelanguage.googleapis.com/v1beta/interactions`, `x-goog-api-key: GEMINI_API_KEY`, model `gemini-omni-1.2-flash`, override with `SINEMA_OMNI_MODEL`). Frames go inline with `<FIRST_FRAME> <LAST_FRAME>` prompt tags; a clip uses task `edit`. Delivery is `uri`, downloaded with the key and copied to Storage.
+- Gates at render time: the `sinema` beta gate, shot ownership, `castUsable` for every cast tag (so no cast likeness renders until the age-check method is chosen), at most 6 attempts per shot, and an estimated $5 per owner per day. The attempt limit and the daily spend counter (`sinemaRenderSpend/{uid}_{day}`) are checked and charged in one transaction, so parallel starts cannot both pass; a request the provider never accepted is refunded. The guide clip's length is read from the MP4 on the server (mvhd, or fragment sample durations for MediaRecorder files), never from the client. Each attempt is a row in `shot.attempts` with provider, mode, billed seconds and estimated USD. Prices are estimates; the provider invoice is the record.
+- Resolutions are checked per provider (Omni has no 540p) and an unsupported one is a 400. Omni clips over 10 s or 10 MB are sent as frames instead. A job the worker could not finish inside its 540 s timeout is finished by the next `render.status` (Luma polled once; anything else marked `timeout`).
+- `shot.save` merges inside a transaction, so it never drops attempts or guide parts written by a render at the same time.
+- Screens: the prompt keeps every screen on the tracking pattern and forbids real brands; campaign creative is composited afterwards.
+- Keys: `LUMA_AGENTS_API_KEY` and `GEMINI_API_KEY` are Secret Manager secrets bound to `sinemaStudioApi` and `sinemaRenderWorker`. CI creates a `not-configured` Luma placeholder once so deploys do not fail; the adapters answer 503 `provider_not_configured` until the real key is set with `firebase functions:secrets:set LUMA_AGENTS_API_KEY`. The CI step never overwrites an existing secret.

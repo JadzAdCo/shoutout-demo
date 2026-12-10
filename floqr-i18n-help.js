@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.004";
+  const VERSION = "s3.4.009";
   const packs = {
     "ru": {
       "help-smartvisuals-create": {
@@ -160,6 +160,14 @@
       "help-sinema-ads-placements": {
         title: "Рекламные паузы и продакт-плейсмент в Si-nema",
         body: "Рекламные паузы ставятся только там, где заканчивается сцена. В кадре могут быть места для продакт-плейсмента, например рекламный щит, мимо которого вы проходите. Вы решаете для каждого места, может ли там появиться платный бренд. Отклонённое или непроданное место показывает вымышленный бренд. В эпизодах с платным размещением показывается пометка в начале и после каждой паузы."
+      },
+      "help-sinema-ad-screens": {
+        title: "Экраны в вашем фильме Si-nema",
+        body: "Билборды, LED-грузовики, кофейные трейлеры, WindowAds, экраны ShoutOut и LED-постеры в стенсиле Si-nema — это поверхности экранов. Когда вы разрешаете платный бренд на экране, утверждённое видео или изображение бренда накладывается на этот экран после съёмки кадра, поэтому оно выглядит точно так, как утвердил бренд. Цифровой билборд может чередовать до трёх брендов в сцене. Остальные экраны показывают один бренд на сцену. Отклонённый или непроданный экран показывает вымышленный бренд."
+      },
+      "help-sinema-render": {
+        title: "Рендер кадра Si-nema",
+        body: "Si-nema снимает кадр в два шага. Сначала Spatial Studio делает ориентир по камере вашего стенсила: начальный кадр, по желанию конечный кадр или короткий ориентировочный клип. Затем видеомодель превращает ориентир в готовый кадр. Luma сохраняет комнату и движение камеры точно как в клипе. Gemini Omni работает по начальному и конечному кадрам и используется для крупных планов. Каждая попытка учитывается в кадре с примерной стоимостью, и есть дневной лимит расходов. Экраны показывают простой узор, пока не добавлен утверждённый брендом материал. Кадры с участником каста нельзя рендерить, пока не пройдена проверка возраста этого человека."
       },
       "help-botdee-privacy-assistant": {
         title: "Помощник конфиденциальности BOT DEE",
@@ -723,6 +731,14 @@
         title: "Reclameonderbrekingen en productplaatsing in Si-nema",
         body: "Reclameonderbrekingen komen alleen waar een scène eindigt. Een shot kan plekken voor productplaatsing hebben, zoals een billboard waar je langs loopt. Je kiest per plek of een betaald merk mag verschijnen. Een plek die je weigert of die niet verkocht is, toont een fictief merk. Afleveringen met betaalde plaatsing tonen een melding aan het begin en na elke onderbreking."
       },
+      "help-sinema-ad-screens": {
+        title: "Schermen in je Si-nema-film",
+        body: "Billboards, LED-trucks, koffietrailers, WindowAds, ShoutOut-schermen en LED-posters in een Si-nema-stencil zijn schermoppervlakken. Als je een betaald merk op een scherm toestaat, wordt de goedgekeurde video of afbeelding van het merk na het opnemen van het shot op dat scherm gezet, zodat het er precies zo uitziet als het merk heeft goedgekeurd. Een digitaal billboard kan tot drie merken per scène afwisselen. Andere schermen tonen één merk per scène. Een scherm dat je weigert of dat niet verkocht is, toont een fictief merk."
+      },
+      "help-sinema-render": {
+        title: "Een Si-nema-shot renderen",
+        body: "Si-nema maakt een shot in twee stappen. Spatial Studio maakt eerst een gids vanuit uw stencilcamera: een beginbeeld, eventueel een eindbeeld of een korte gidsclip. Daarna maakt een videomodel van die gids het afgewerkte shot. Luma houdt de ruimte en de camerabeweging precies zoals in de gidsclip. Gemini Omni werkt vanuit het begin- en eindbeeld en wordt gebruikt voor close-ups. Elke poging wordt op het shot geteld met de geschatte kosten, en er is een daglimiet voor uitgaven. Schermen tonen een eenvoudig patroon tot de goedgekeurde creatie van het merk is toegevoegd. Shots met een castlid kunnen pas worden gerenderd als de leeftijdscontrole van die persoon is gedaan."
+      },
       "help-botdee-privacy-assistant": {
         title: "BOT DEE Privacy Assistant",
         body: "Wijzig in Mijn profiel wat andere FLOQR-gebruikers zien — BOT DEE voegt geen tweede openbare schakelaar toe. Verkeerde webkoppeling kunt u betwisten zonder uw profiel te wijzigen. BOT DEE belooft geen verwijdering op sites van derden."
@@ -1284,6 +1300,14 @@
       "help-sinema-ads-placements": {
         title: "Coupures publicitaires et placement de produit dans Si-nema",
         body: "Les coupures publicitaires ne se placent qu’à la fin d’une scène. Un plan peut contenir des emplacements de placement de produit, comme un panneau devant lequel vous passez. Vous choisissez, emplacement par emplacement, si une marque payante peut apparaître. Un emplacement refusé ou non vendu affiche une marque fictive. Les épisodes avec placement payant affichent une mention au début et après chaque coupure."
+      },
+      "help-sinema-ad-screens": {
+        title: "Les écrans de votre film Si-nema",
+        body: "Les panneaux, camions LED, remorques à café, WindowAds, écrans ShoutOut et affiches LED d’un stencil Si-nema sont des surfaces d’écran. Quand vous autorisez une marque payante sur un écran, la vidéo ou l’image approuvée de la marque est ajoutée sur cet écran après le tournage du plan, pour qu’elle apparaisse exactement telle que la marque l’a approuvée. Un panneau numérique peut faire tourner jusqu’à trois marques par scène. Les autres écrans affichent une marque par scène. Un écran refusé ou non vendu affiche une marque fictive."
+      },
+      "help-sinema-render": {
+        title: "Rendu d'un plan Si-nema",
+        body: "Si-nema tourne un plan en deux étapes. Spatial Studio crée d'abord un guide à partir de la caméra de votre stencil : une image de début, une image de fin facultative ou un court clip guide. Un modèle vidéo transforme ensuite ce guide en plan final. Luma garde la pièce et le mouvement de caméra exactement comme dans le clip guide. Gemini Omni part des images de début et de fin et sert pour les gros plans. Chaque essai est compté sur le plan avec son coût estimé, et une limite de dépense quotidienne s'applique. Les écrans gardent un motif neutre jusqu'à l'ajout de la création approuvée par la marque. Un plan avec un membre du casting ne peut pas être rendu tant que la vérification d'âge de cette personne n'est pas faite."
       },
       "help-botdee-privacy-assistant": {
         title: "Assistant confidentialité BOT DEE",
@@ -1847,6 +1871,14 @@
         title: "Werbepausen und Produktplatzierung in Si-nema",
         body: "Werbepausen kommen nur dort, wo eine Szene endet. Eine Einstellung kann Plätze für Produktplatzierung enthalten, etwa eine Werbetafel, an der Sie vorbeigehen. Sie entscheiden für jeden Platz, ob eine bezahlte Marke erscheinen darf. Ein abgelehnter oder nicht verkaufter Platz zeigt eine fiktive Marke. Folgen mit bezahlter Platzierung zeigen einen Hinweis am Anfang und nach jeder Pause."
       },
+      "help-sinema-ad-screens": {
+        title: "Bildschirme in Ihrem Si-nema-Film",
+        body: "Werbetafeln, LED-Trucks, Kaffeeanhänger, WindowAds, ShoutOut-Displays und LED-Poster in einem Si-nema-Stencil sind Bildschirmflächen. Wenn Sie eine bezahlte Marke auf einem Bildschirm erlauben, wird das freigegebene Video oder Bild der Marke nach der Aufnahme auf diesen Bildschirm gelegt, sodass es genau so aussieht, wie die Marke es freigegeben hat. Eine digitale Werbetafel kann bis zu drei Marken pro Szene wechseln. Andere Bildschirme zeigen eine Marke pro Szene. Ein abgelehnter oder nicht verkaufter Bildschirm zeigt eine fiktive Marke."
+      },
+      "help-sinema-render": {
+        title: "Einen Si-nema-Shot rendern",
+        body: "Si-nema dreht einen Shot in zwei Schritten. Spatial Studio erstellt zuerst eine Vorlage aus Ihrer Stencil-Kamera: ein Startbild, optional ein Endbild oder einen kurzen Vorlagenclip. Dann macht ein Videomodell daraus den fertigen Shot. Luma behält Raum und Kamerabewegung genau wie im Vorlagenclip. Gemini Omni arbeitet mit Start- und Endbild und wird für Nahaufnahmen genutzt. Jeder Versuch wird mit den geschätzten Kosten am Shot gezählt, und es gibt ein tägliches Ausgabenlimit. Bildschirme zeigen ein neutrales Muster, bis das freigegebene Motiv der Marke eingefügt wird. Shots mit einem Cast-Mitglied können erst gerendert werden, wenn die Altersprüfung dieser Person erledigt ist."
+      },
       "help-botdee-privacy-assistant": {
         title: "BOT DEE Privacy Assistant",
         body: "Ändern Sie in Mein Profil, was andere FLOQR-Nutzer sehen — BOT DEE fügt keinen zweiten Öffentlich-Schalter hinzu. Falsche Web-Zuordnung können Sie widersprechen, ohne das Profil zu ändern. BOT DEE verspricht keine Löschung auf Drittseiten."
@@ -2408,6 +2440,14 @@
       "help-sinema-ads-placements": {
         title: "Pausas publicitarias y colocación de producto en Si-nema",
         body: "Las pausas publicitarias solo van donde termina una escena. Una toma puede tener espacios de colocación de producto, como una valla por la que pasas. Tú decides, espacio por espacio, si puede aparecer una marca de pago. Un espacio que rechazas o que no se vende muestra una marca ficticia. Los episodios con colocación pagada muestran un aviso al inicio y después de cada pausa."
+      },
+      "help-sinema-ad-screens": {
+        title: "Pantallas en tu película de Si-nema",
+        body: "Las vallas, camiones LED, remolques de café, WindowAds, pantallas ShoutOut y pósters LED de un stencil de Si-nema son superficies de pantalla. Cuando permites una marca de pago en una pantalla, el video o la imagen aprobados de la marca se añaden a esa pantalla después de hacer la toma, para que se vean exactamente como la marca los aprobó. Una valla digital puede rotar hasta tres marcas por escena. Las demás pantallas muestran una marca por escena. Una pantalla que rechazas o que no se vende muestra una marca ficticia."
+      },
+      "help-sinema-render": {
+        title: "Renderizar una toma de Si-nema",
+        body: "Si-nema rueda una toma en dos pasos. Primero, Spatial Studio crea una guía desde la cámara de su plantilla: un fotograma inicial, un fotograma final opcional o un clip guía corto. Después, un modelo de vídeo convierte esa guía en la toma final. Luma mantiene la sala y el movimiento de cámara tal como en el clip guía. Gemini Omni trabaja con los fotogramas inicial y final y se usa para primeros planos. Cada intento se cuenta en la toma con su coste estimado, y hay un límite de gasto diario. Las pantallas muestran un patrón neutro hasta que se añade la creatividad aprobada por la marca. Las tomas con un miembro del reparto no se pueden renderizar hasta completar la verificación de edad de esa persona."
       },
       "help-botdee-privacy-assistant": {
         title: "Asistente de privacidad BOT DEE",
@@ -2971,6 +3011,14 @@
         title: "Interruzioni pubblicitarie e product placement in Si-nema",
         body: "Le interruzioni pubblicitarie vanno solo dove finisce una scena. Un’inquadratura può avere spazi per il product placement, come un cartellone davanti a cui passi. Scegli tu, spazio per spazio, se può comparire un marchio a pagamento. Uno spazio rifiutato o non venduto mostra un marchio fittizio. Gli episodi con placement a pagamento mostrano un avviso all’inizio e dopo ogni interruzione."
       },
+      "help-sinema-ad-screens": {
+        title: "Gli schermi nel tuo film Si-nema",
+        body: "Cartelloni, camion LED, rimorchi del caffè, WindowAds, display ShoutOut e poster LED in uno stencil Si-nema sono superfici schermo. Quando consenti un marchio a pagamento su uno schermo, il video o l’immagine approvati dal marchio vengono applicati a quello schermo dopo la ripresa, così appaiono esattamente come il marchio li ha approvati. Un cartellone digitale può ruotare fino a tre marchi per scena. Gli altri schermi mostrano un marchio per scena. Uno schermo rifiutato o non venduto mostra un marchio fittizio."
+      },
+      "help-sinema-render": {
+        title: "Rendering di un'inquadratura Si-nema",
+        body: "Si-nema gira un'inquadratura in due passaggi. Prima Spatial Studio crea una guida dalla camera del suo stencil: un fotogramma iniziale, un fotogramma finale facoltativo o una breve clip guida. Poi un modello video trasforma la guida nell'inquadratura finale. Luma mantiene la stanza e il movimento di camera esattamente come nella clip guida. Gemini Omni lavora dai fotogrammi iniziale e finale ed è usato per i primi piani. Ogni tentativo viene conteggiato sull'inquadratura con il costo stimato, e c'è un limite di spesa giornaliero. Gli schermi mostrano un motivo neutro finché non viene aggiunta la creatività approvata dal marchio. Le inquadrature con un membro del cast non possono essere renderizzate finché non è completata la verifica dell'età di quella persona."
+      },
       "help-botdee-privacy-assistant": {
         title: "Privacy Assistant BOT DEE",
         body: "Cambia in Il mio profilo cosa vedono gli altri utenti FLOQR — BOT DEE non aggiunge un secondo interruttore pubblico. Se la ricerca web ha collegato la persona sbagliata, puoi contestare senza cambiare il profilo. BOT DEE non promette la cancellazione su siti terzi."
@@ -3532,6 +3580,14 @@
       "help-sinema-ads-placements": {
         title: "Intervalos comerciais e product placement no Si-nema",
         body: "Os intervalos comerciais ficam apenas onde uma cena termina. Uma tomada pode ter espaços de product placement, como um outdoor pelo qual você passa. Você escolhe, espaço por espaço, se uma marca paga pode aparecer. Um espaço recusado ou não vendido mostra uma marca fictícia. Episódios com placement pago mostram um aviso no início e depois de cada intervalo."
+      },
+      "help-sinema-ad-screens": {
+        title: "Telas no seu filme do Si-nema",
+        body: "Outdoors, caminhões de LED, trailers de café, WindowAds, telas ShoutOut e pôsteres de LED em um stencil do Si-nema são superfícies de tela. Quando você permite uma marca paga em uma tela, o vídeo ou a imagem aprovados pela marca são aplicados nessa tela depois que a tomada é feita, para aparecerem exatamente como a marca aprovou. Um outdoor digital pode alternar até três marcas por cena. As outras telas mostram uma marca por cena. Uma tela recusada ou não vendida mostra uma marca fictícia."
+      },
+      "help-sinema-render": {
+        title: "Renderizar um plano Si-nema",
+        body: "O Si-nema filma um plano em dois passos. Primeiro, o Spatial Studio cria um guia a partir da câmara do seu stencil: um fotograma inicial, um fotograma final opcional ou um clip guia curto. Depois, um modelo de vídeo transforma esse guia no plano final. O Luma mantém a sala e o movimento de câmara exatamente como no clip guia. O Gemini Omni trabalha a partir dos fotogramas inicial e final e é usado em grandes planos. Cada tentativa é contada no plano com o custo estimado, e há um limite de gasto diário. Os ecrãs mostram um padrão neutro até ser adicionado o criativo aprovado pela marca. Planos com um membro do elenco não podem ser renderizados até a verificação de idade dessa pessoa estar concluída."
       },
       "help-botdee-privacy-assistant": {
         title: "Assistente de privacidade BOT DEE",
@@ -4095,6 +4151,14 @@
         title: "Διαφημιστικά διαλείμματα και τοποθέτηση προϊόντων στο Si-nema",
         body: "Τα διαφημιστικά διαλείμματα μπαίνουν μόνο εκεί που τελειώνει μια σκηνή. Ένα πλάνο μπορεί να έχει θέσεις τοποθέτησης προϊόντων, όπως μια διαφημιστική πινακίδα από την οποία περνάτε. Εσείς επιλέγετε, θέση προς θέση, αν μπορεί να εμφανιστεί μια επί πληρωμή μάρκα. Μια θέση που αρνείστε ή που δεν πουλήθηκε δείχνει μια φανταστική μάρκα. Τα επεισόδια με επί πληρωμή τοποθέτηση δείχνουν σήμανση στην αρχή και μετά από κάθε διάλειμμα."
       },
+      "help-sinema-ad-screens": {
+        title: "Οθόνες στην ταινία σας Si-nema",
+        body: "Οι πινακίδες, τα φορτηγά LED, τα τρέιλερ καφέ, τα WindowAds, οι οθόνες ShoutOut και οι αφίσες LED σε ένα stencil Si-nema είναι επιφάνειες οθόνης. Όταν επιτρέπετε μια επί πληρωμή μάρκα σε μια οθόνη, το εγκεκριμένο βίντεο ή η εικόνα της μάρκας τοποθετείται σε αυτή την οθόνη μετά τη λήψη του πλάνου, ώστε να φαίνεται ακριβώς όπως το ενέκρινε η μάρκα. Μια ψηφιακή πινακίδα μπορεί να εναλλάσσει έως τρεις μάρκες ανά σκηνή. Οι άλλες οθόνες δείχνουν μία μάρκα ανά σκηνή. Μια οθόνη που αρνείστε ή που δεν πουλήθηκε δείχνει μια φανταστική μάρκα."
+      },
+      "help-sinema-render": {
+        title: "Απόδοση λήψης Si-nema",
+        body: "Το Si-nema γυρίζει μια λήψη σε δύο βήματα. Πρώτα το Spatial Studio φτιάχνει έναν οδηγό από την κάμερα του stencil σας: ένα αρχικό καρέ, προαιρετικά ένα τελικό καρέ ή ένα σύντομο κλιπ οδηγό. Μετά ένα μοντέλο βίντεο μετατρέπει τον οδηγό στην τελική λήψη. Το Luma κρατά τον χώρο και την κίνηση της κάμερας ακριβώς όπως στο κλιπ οδηγό. Το Gemini Omni δουλεύει από το αρχικό και το τελικό καρέ και χρησιμοποιείται για κοντινά. Κάθε προσπάθεια καταγράφεται στη λήψη με το εκτιμώμενο κόστος, και υπάρχει ημερήσιο όριο δαπάνης. Οι οθόνες δείχνουν ένα απλό μοτίβο μέχρι να προστεθεί το εγκεκριμένο δημιουργικό της μάρκας. Λήψεις με μέλος του καστ δεν αποδίδονται μέχρι να ολοκληρωθεί ο έλεγχος ηλικίας του ατόμου."
+      },
       "help-botdee-privacy-assistant": {
         title: "Βοηθός απορρήτου BOT DEE",
         body: "Αλλάξτε στο Προφίλ μου τι βλέπουν άλλοι χρήστες FLOQR — το BOT DEE δεν προσθέτει δεύτερο δημόσιο διακόπτη. Λάθος διαδικτυακή αντιστοίχιση μπορείτε να αμφισβητήσετε χωρίς αλλαγή προφίλ. Το BOT DEE δεν υπόσχεται διαγραφή σε ιστότοπο τρίτου."
@@ -4657,6 +4721,14 @@
         title: "Przerwy reklamowe i lokowanie produktu w Si-nema",
         body: "Przerwy reklamowe pojawiają się tylko tam, gdzie kończy się scena. Ujęcie może mieć miejsca na lokowanie produktu, np. billboard, obok którego przechodzisz. Ty decydujesz dla każdego miejsca, czy może pojawić się płatna marka. Miejsce odrzucone lub niesprzedane pokazuje fikcyjną markę. Odcinki z płatnym lokowaniem pokazują oznaczenie na początku i po każdej przerwie."
       },
+      "help-sinema-ad-screens": {
+        title: "Ekrany w Twoim filmie Si-nema",
+        body: "Billboardy, ciężarówki LED, przyczepy z kawą, WindowAds, ekrany ShoutOut i plakaty LED w stencilu Si-nema to powierzchnie ekranowe. Gdy zezwolisz na płatną markę na ekranie, zatwierdzone przez markę wideo lub obraz zostaje nałożone na ten ekran po nakręceniu ujęcia, więc wygląda dokładnie tak, jak marka je zatwierdziła. Billboard cyfrowy może zmieniać do trzech marek w scenie. Pozostałe ekrany pokazują jedną markę na scenę. Ekran odrzucony lub niesprzedany pokazuje fikcyjną markę."
+      },
+      "help-sinema-render": {
+        title: "Renderowanie ujęcia Si-nema",
+        body: "Si-nema kręci ujęcie w dwóch krokach. Najpierw Spatial Studio tworzy przewodnik z kamery szablonu: klatkę początkową, opcjonalnie klatkę końcową albo krótki klip przewodni. Potem model wideo zamienia przewodnik w gotowe ujęcie. Luma zachowuje pomieszczenie i ruch kamery dokładnie jak w klipie przewodnim. Gemini Omni pracuje na klatce początkowej i końcowej i służy do zbliżeń. Każda próba jest liczona w ujęciu wraz z szacowanym kosztem, a wydatki mają dzienny limit. Ekrany pokazują prosty wzór, dopóki nie zostanie dodana zatwierdzona przez markę kreacja. Ujęć z członkiem obsady nie można renderować, dopóki ta osoba nie przejdzie weryfikacji wieku."
+      },
       "help-botdee-privacy-assistant": {
         title: "Asystent prywatności BOT DEE",
         body: "W Mój profil zmień, co widzą inni użytkownicy FLOQR — BOT DEE nie dodaje drugiego przełącznika publicznego. Błędne powiązanie z sieci możesz zgłosić bez zmiany profilu. BOT DEE nie obiecuje usunięcia na stronie trzeciej."
@@ -5218,6 +5290,14 @@
       "help-sinema-ads-placements": {
         title: "الفواصل الإعلانية ووضع المنتجات في Si-nema",
         body: "توضع الفواصل الإعلانية فقط حيث ينتهي مشهد. يمكن أن تحتوي اللقطة على أماكن لوضع المنتجات، مثل لوحة إعلانية تمرّ بجانبها. أنت تختار، مكانًا بمكان، ما إذا كان يمكن ظهور علامة تجارية مدفوعة. المكان الذي ترفضه أو الذي لم يُبع يعرض علامة تجارية خيالية. تعرض الحلقات التي تتضمن وضعًا مدفوعًا تنويهًا في البداية وبعد كل فاصل."
+      },
+      "help-sinema-ad-screens": {
+        title: "الشاشات في فيلمك على Si-nema",
+        body: "اللوحات الإعلانية وشاحنات LED ومقطورات القهوة وWindowAds وشاشات ShoutOut وملصقات LED في قالب Si-nema هي أسطح شاشات. عندما تسمح بعلامة تجارية مدفوعة على شاشة، يُضاف الفيديو أو الصورة المعتمدة من العلامة إلى تلك الشاشة بعد تصوير اللقطة، فتظهر تمامًا كما اعتمدتها العلامة. يمكن للوحة الإعلانية الرقمية أن تبدّل حتى ثلاث علامات في المشهد الواحد. تعرض الشاشات الأخرى علامة واحدة في كل مشهد. الشاشة التي ترفضها أو التي لم تُبع تعرض علامة تجارية خيالية."
+      },
+      "help-sinema-render": {
+        title: "تصيير لقطة Si-nema",
+        body: "يصوّر Si-nema اللقطة على خطوتين. أولًا ينشئ Spatial Studio دليلًا من كاميرا القالب: إطار بداية، وإطار نهاية اختياري، أو مقطع دليل قصير. ثم يحوّل نموذج فيديو هذا الدليل إلى اللقطة النهائية. يحافظ Luma على الغرفة وحركة الكاميرا تمامًا كما في مقطع الدليل. يعمل Gemini Omni من إطاري البداية والنهاية ويُستخدم للقطات القريبة. تُحتسب كل محاولة على اللقطة مع تكلفتها التقديرية، وهناك حد يومي للإنفاق. تعرض الشاشات نمطًا بسيطًا حتى تُضاف المادة الإبداعية المعتمدة من العلامة التجارية. لا يمكن تصيير لقطات فيها عضو من فريق التمثيل حتى يكتمل التحقق من عمر ذلك الشخص."
       },
       "help-botdee-privacy-assistant": {
         title: "مساعد خصوصية BOT DEE",

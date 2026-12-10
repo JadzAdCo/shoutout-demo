@@ -2224,6 +2224,30 @@
       ]
     },
     {
+      "sourceId": "help:help-sinema-ad-screens",
+      "id": "help-sinema-ad-screens",
+      "kind": "help",
+      "label": "Screens in your Si-nema film",
+      "blurb": "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as t",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "screens in your si-nema film",
+        "billboards led trucks coffee trailers windowads shoutout displays and led posters in a si-nema stencil are screen surfaces. when you allow a paid brand on a scr",
+        "led screen",
+        "billboard ad",
+        "led truck",
+        "coffee trailer",
+        "windowads in film",
+        "shoutout display",
+        "led poster",
+        "screen ad",
+        "rotating billboard",
+        "composited ad",
+        "open si-nema",
+        "help-sinema-ad-screens"
+      ]
+    },
+    {
       "sourceId": "help:help-sinema-ads-placements",
       "id": "help-sinema-ads-placements",
       "kind": "help",
@@ -2266,6 +2290,29 @@
         "likeness consent",
         "open si-nema",
         "help-sinema-cast-profile"
+      ]
+    },
+    {
+      "sourceId": "help:help-sinema-render",
+      "id": "help-sinema-render",
+      "kind": "help",
+      "label": "Rendering a Si-nema shot",
+      "blurb": "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide cli",
+      "href": "./sinema.html?from=botdee",
+      "phrases": [
+        "rendering a si-nema shot",
+        "si-nema films a shot in two steps. spatial studio first makes a guide from your stencil camera a start frame an optional end frame or a short guide clip. then a",
+        "render shot",
+        "guide clip",
+        "guide frame",
+        "luma",
+        "gemini omni",
+        "video model",
+        "render cost",
+        "daily render limit",
+        "retake",
+        "open si-nema",
+        "help-sinema-render"
       ]
     },
     {

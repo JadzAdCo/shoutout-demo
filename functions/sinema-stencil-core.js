@@ -23,9 +23,11 @@ const TAG_PART = "[a-z][a-z0-9_]{1,39}";
 const STENCIL_TAG = new RegExp(`^${TAG_PART}$`);
 const CAMERA_TAG = new RegExp(`^(${TAG_PART})\\.(cam_[a-z0-9_]{1,36})$`);
 const CAST_TAG = new RegExp(`^(${TAG_PART})\\.profile$`);
+const SCREEN_TAG = new RegExp(`^(${TAG_PART})\\.(scr_[a-z0-9_]{1,36})$`);
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
 
 const MAX_CAMERAS = 24;
+const MAX_SCREENS = 24;
 const MAX_PHOTOS = 12;
 const MAX_CAST_PER_SHOT = 6;
 const MAX_SLOTS_PER_SHOT = 8;
@@ -58,6 +60,28 @@ const ACTIONS = Object.freeze([
   "idle", "wake_up", "get_out_of_bed", "walk", "run", "sit", "stand_up",
   "open_door", "close_door", "lie_down", "look_at", "talk", "drive", "workout"
 ]);
+/* Ad surface stencils ("Si-nema: Ad Models, Unit Costs & Patron Pricing", Ad surface
+   stencils). The guide clip shows a flat tracking pattern on each screen; the
+   video model never draws the ad. The campaign creative is composited onto the
+   tracked screen plane after generation, so it stays exactly as the brand
+   approved it and can rotate between scenes. Prices live in the pricing config,
+   not here. */
+const SURFACE_CATALOG = Object.freeze({
+  arena_led_wall: { minScreenSec: 3, mount: "fixed", maxBrandsPerScene: 1, appearances: ["standard"], mirrors: "ArenaCAST", needs: ["no_team_league_arena_marks"] },
+  led_truck: { minScreenSec: 2, mount: "vehicle", maxBrandsPerScene: 1, appearances: ["hero_pullup", "pass_by"], mirrors: "LED ad truck", needs: [] },
+  coffee_trailer: { minScreenSec: 4, mount: "vehicle", maxBrandsPerScene: 1, appearances: ["standard"], mirrors: "Food or coffee trailer", needs: [] },
+  shoutout_display: { minScreenSec: 3, mount: "fixed", maxBrandsPerScene: 1, appearances: ["standard", "character_shoutout"], mirrors: "ShoutOut / FloqCAST / SponsorWall", needs: [] },
+  digital_billboard: { minScreenSec: 2, mount: "fixed", maxBrandsPerScene: 3, appearances: ["standard"], mirrors: "StreetCAST", needs: [] },
+  window_ad: { minScreenSec: 2, mount: "fixed", maxBrandsPerScene: 1, appearances: ["standard"], mirrors: "WindowAds", needs: ["shop_location_licence_or_fictional_shopfront", "advertiser_trademark_licence"] },
+  delivery_car_led: { minScreenSec: 2, mount: "vehicle", maxBrandsPerScene: 1, appearances: ["pass_by"], mirrors: "Car with roof or side LED panel", needs: ["no_delivery_platform_branding"] },
+  led_poster: { minScreenSec: 2, mount: "fixed", maxBrandsPerScene: 1, appearances: ["standard"], mirrors: "LED Digital Posters", needs: [] }
+});
+/** A hero pull-up must hold the screen at least 4 s; other appearances use the surface minimum. */
+const APPEARANCE_MIN_SEC = Object.freeze({ hero_pullup: 4 });
+const SCREEN_KINDS = Object.freeze(Object.keys(SURFACE_CATALOG));
+const SCREEN_FACES = Object.freeze(["front", "left", "right", "rear", "top"]);
+const CREATIVE_MEDIA = Object.freeze(["video", "image"]);
+const CREATIVE_FIT = Object.freeze(["cover", "contain"]);
 const SLOT_STATUSES = Object.freeze(["open", "offered", "sold", "rendered", "approved", "rejected"]);
 const BREAK_CHANNELS = Object.freeze(["sitube", "youtube"]);
 const SLOT_KINDS = Object.freeze(["billboard", "storefront", "prop", "vehicle_wrap", "screen", "wardrobe"]);
@@ -98,6 +122,53 @@ function normalizeCameraPresets(stencilTag, list) {
 }
 
 /**
+ * Screen surfaces on a stencil. FloqR stores the tag, the FloqMedia plan object
+ * id, and the panel specs. The quad geometry stays on FloqMedia; the blocking
+ * engine renders its screen mask from the pinned project.
+ */
+function normalizeScreens(stencilTag, list) {
+  if (list == null) return { ok: true, screens: [] };
+  if (!Array.isArray(list) || list.length > MAX_SCREENS) return fail("screens_invalid");
+  const seen = new Set();
+  const out = [];
+  for (const raw of list) {
+    const tag = text(raw?.tag, 80);
+    const match = SCREEN_TAG.exec(tag);
+    if (!match || match[1] !== stencilTag) return fail("screen_tag_invalid");
+    if (seen.has(tag)) return fail("screen_tag_duplicate");
+    const kind = text(raw?.kind, 30);
+    if (!SCREEN_KINDS.includes(kind)) return fail("screen_kind_invalid");
+    const surfaceId = text(raw?.surfaceId, 80);
+    if (!ID.test(surfaceId)) return fail("screen_surface_id_invalid");
+    const widthM = num(raw?.widthM), heightM = num(raw?.heightM);
+    if (!(widthM > 0 && widthM <= 60) || !(heightM > 0 && heightM <= 60)) return fail("screen_size_invalid");
+    const pixelWidth = Math.round(num(raw?.pixelWidth) || 0), pixelHeight = Math.round(num(raw?.pixelHeight) || 0);
+    if (!(pixelWidth >= 16 && pixelWidth <= 16384) || !(pixelHeight >= 16 && pixelHeight <= 16384)) return fail("screen_pixels_invalid");
+    const nits = num(raw?.nits);
+    seen.add(tag);
+    const spec = SURFACE_CATALOG[kind];
+    out.push({
+      tag,
+      name: text(raw?.name, 80) || match[2],
+      kind,
+      mount: spec.mount,
+      face: SCREEN_FACES.includes(raw?.face) ? raw.face : "front",
+      minScreenSec: spec.minScreenSec,
+      maxBrandsPerScene: spec.maxBrandsPerScene,
+      licenceNeeds: [...spec.needs],
+      surfaceId,
+      widthM,
+      heightM,
+      pixelWidth,
+      pixelHeight,
+      aspect: Math.round((pixelWidth / pixelHeight) * 1000) / 1000,
+      nits: nits > 0 && nits <= 20000 ? nits : 5000
+    });
+  }
+  return { ok: true, screens: out };
+}
+
+/**
  * Build a place stencil from a Si-nema grant. The owner must own the grant.
  * input: { tag, name, cameras:[{tag, cameraId, name}], scaleProvenance, scaleConfidence, stencilId? }
  */
@@ -116,6 +187,8 @@ function buildPlaceStencil(grant, input = {}, { ownerFloqrSubject, nowMs } = {})
   if (!STENCIL_TAG.test(tag)) return fail("stencil_tag_invalid");
   const cams = normalizeCameraPresets(tag, input.cameras);
   if (!cams.ok) return cams;
+  const screens = normalizeScreens(tag, input.screens);
+  if (!screens.ok) return screens;
   const scaleProvenance = PROVENANCE.includes(input.scaleProvenance) ? input.scaleProvenance : "unknown";
   const confidence = num(input.scaleConfidence);
   const stencilId = ID.test(text(input.stencilId, 80)) ? text(input.stencilId, 80) : newId("stn");
@@ -134,6 +207,7 @@ function buildPlaceStencil(grant, input = {}, { ownerFloqrSubject, nowMs } = {})
       geometrySource: "floqmedia",
       geometryCopied: false,
       cameras: cams.cameras,
+      screens: screens.screens,
       scale: {
         provenance: scaleProvenance,
         confidence: confidence == null ? 0 : Math.max(0, Math.min(1, confidence)),
@@ -306,7 +380,8 @@ function castUsable(profile) {
 
 /* ---------- Shot records (hooks for the Director) ---------- */
 
-function normalizeSlots(stencilTag, list) {
+function normalizeSlots(stencil, list, shotDurationSec) {
+  const stencilTag = stencil.tag;
   if (list == null) return { ok: true, slots: [] };
   if (!Array.isArray(list) || list.length > MAX_SLOTS_PER_SHOT) return fail("placement_slots_invalid");
   const out = [];
@@ -317,6 +392,38 @@ function normalizeSlots(stencilTag, list) {
     const slotId = ID.test(text(raw?.slotId, 80)) ? text(raw.slotId, 80) : newId("slt");
     if (seen.has(slotId)) return fail("placement_slot_duplicate");
     seen.add(slotId);
+    if (kind === "screen") {
+      const screenTag = text(raw?.screenTag, 80);
+      const screen = (stencil.screens || []).find((s) => s.tag === screenTag);
+      if (!screen) return fail("screen_missing");
+      const spec = SURFACE_CATALOG[screen.kind];
+      const appearance = spec.appearances.includes(raw?.appearance) ? raw.appearance : spec.appearances[0];
+      const onScreenSec = num(raw?.onScreenSec) ?? shotDurationSec;
+      const minSec = Math.max(screen.minScreenSec, APPEARANCE_MIN_SEC[appearance] || 0);
+      if (!(onScreenSec >= minSec)) return fail(`screen_time_below_minimum:${minSec}`);
+      if (onScreenSec > shotDurationSec) return fail("screen_time_exceeds_shot");
+      out.push({
+        slotId,
+        kind,
+        stencilTag,
+        screenTag,
+        surfaceKind: screen.kind,
+        appearance,
+        onScreenSec,
+        licenceNeeds: screen.licenceNeeds,
+        widthM: screen.widthM,
+        heightM: screen.heightM,
+        aspect: screen.aspect,
+        compositing: "post_composite",
+        status: "open",
+        patronOptIn: null,
+        campaignId: null,
+        brand: null,
+        // Bound by the Director at render time (bindScreenCreative).
+        creative: null
+      });
+      continue;
+    }
     const anchor = raw?.anchor || {};
     const x = num(anchor.x), y = num(anchor.y), z = num(anchor.z);
     if (x == null || y == null || z == null) return fail("placement_anchor_required");
@@ -362,7 +469,7 @@ function buildShotRecord(input = {}, ctx = {}) {
   const durationSec = num(input.durationSec);
   if (!(durationSec > 0 && durationSec <= 20)) return fail("duration_invalid");
   const route = MODEL_ROUTES.includes(input.modelRoute) ? input.modelRoute : "auto";
-  const slots = normalizeSlots(stencil.tag, input.placementSlots);
+  const slots = normalizeSlots(stencil, input.placementSlots, durationSec);
   if (!slots.ok) return slots;
   return {
     ok: true,
@@ -389,7 +496,8 @@ function buildShotRecord(input = {}, ctx = {}) {
 }
 
 /**
- * Re-saving a shot keeps what other stages wrote: the attempts cost meter and,
+ * Re-saving a shot keeps what other stages wrote: the attempts cost meter, the render guide
+ * (same camera and revision only) and,
  * for a slot that is still on the shot, its sale state (status, opt-in, campaign, brand).
  */
 function mergeShotRecord(previous, next) {
@@ -399,13 +507,76 @@ function mergeShotRecord(previous, next) {
     ...next,
     shotId: previous.shotId,
     attempts: Array.isArray(previous.attempts) ? previous.attempts : [],
+    // Guide frames and clip stay while the shot still films the same camera at the same revision.
+    ...(previous.guide && previous.cameraTag === next.cameraTag && previous.pinRevisionId === next.pinRevisionId ? { guide: previous.guide } : {}),
     placementSlots: next.placementSlots.map((slot) => {
       const old = prior.get(slot.slotId);
       return old
-        ? { ...slot, status: old.status, patronOptIn: old.patronOptIn, campaignId: old.campaignId, brand: old.brand }
+        ? { ...slot, status: old.status, patronOptIn: old.patronOptIn, campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
         : slot;
     })
   };
+}
+
+/**
+ * Bind a campaign creative to a sold screen slot at render time.
+ * input: { creativeId, mediaType: "video"|"image", aspect, durationSec?, startOffsetSec?, fit? }
+ * A creative whose aspect differs from the screen by more than 2% is letterboxed
+ * ("contain") unless the campaign asked for "cover".
+ */
+function bindScreenCreative(slot, input = {}) {
+  if (!slot || slot.kind !== "screen") return fail("not_a_screen_slot");
+  if (!["sold", "rendered", "approved"].includes(slot.status) || slot.patronOptIn !== true) return fail("screen_not_sold_or_opted_in");
+  const creativeId = text(input.creativeId, 80);
+  if (!ID.test(creativeId)) return fail("creative_id_invalid");
+  const mediaType = text(input.mediaType, 10);
+  if (!CREATIVE_MEDIA.includes(mediaType)) return fail("creative_media_invalid");
+  const aspect = num(input.aspect);
+  if (!(aspect > 0)) return fail("creative_aspect_required");
+  const mismatch = Math.abs(aspect - slot.aspect) / slot.aspect > 0.02;
+  const fit = CREATIVE_FIT.includes(input.fit) ? input.fit : (mismatch ? "contain" : "cover");
+  const durationSec = mediaType === "video" ? num(input.durationSec) : null;
+  if (mediaType === "video" && !(durationSec > 0)) return fail("creative_duration_required");
+  return {
+    ok: true,
+    slot: {
+      ...slot,
+      creative: {
+        creativeId,
+        campaignId: slot.campaignId,
+        mediaType,
+        aspect,
+        fit,
+        aspectMismatch: mismatch,
+        durationSec,
+        startOffsetSec: Math.max(0, num(input.startOffsetSec) || 0),
+        loop: mediaType === "video"
+      }
+    }
+  };
+}
+
+/**
+ * Brand rotation within a scene. A digital billboard can rotate up to 3 brands
+ * per scene; every other surface shows one brand per scene. shots: one scene's
+ * shots in order (a scene ends at a sceneEnd shot).
+ */
+function checkScreenRotation(sceneShots = [], stencilsByTag = {}) {
+  const get = (m, k) => (m instanceof Map ? m.get(k) : m?.[k]);
+  const brands = new Map();
+  for (const shot of sceneShots) {
+    for (const slot of shot.placementSlots || []) {
+      if (slot.kind !== "screen" || !slot.creative) continue;
+      const key = slot.screenTag;
+      if (!brands.has(key)) brands.set(key, new Set());
+      brands.get(key).add(slot.creative.campaignId || slot.creative.creativeId);
+      const stencil = get(stencilsByTag, slot.stencilTag);
+      const screen = (stencil?.screens || []).find((s) => s.tag === key);
+      const cap = screen?.maxBrandsPerScene || SURFACE_CATALOG[slot.surfaceKind]?.maxBrandsPerScene || 1;
+      if (brands.get(key).size > cap) return fail(`screen_rotation_over_cap:${key}`);
+    }
+  }
+  return { ok: true };
 }
 
 /**
@@ -455,6 +626,9 @@ module.exports = {
   ACTIONS,
   SLOT_KINDS,
   SLOT_STATUSES,
+  SCREEN_KINDS,
+  SCREEN_TAG,
+  SURFACE_CATALOG,
   BREAK_CHANNELS,
   MODEL_ROUTES,
   MEASUREMENTS_CM,
@@ -468,6 +642,8 @@ module.exports = {
   castUsable,
   buildShotRecord,
   mergeShotRecord,
+  bindScreenCreative,
+  checkScreenRotation,
   newShotId: () => newId("sht"),
   buildAdBreaks
 };
