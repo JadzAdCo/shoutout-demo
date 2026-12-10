@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.017",
+    "text": "s3.4.017: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.017: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)"
+  },
+  {
     "id": "s3.4.014",
     "text": "s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo",
     "audiences": [

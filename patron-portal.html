@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.014"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.014"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.014"/>
+<link rel="stylesheet" href="./styles.css?v=s3.4.017"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.017"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.017"/>
   <script>
     /* Paint Site chrome before CSS so the closed profile card matches the chosen theme. */
     try{
@@ -35,8 +35,8 @@
     <header class="topbar">
       <div>
         <div class="floqr-page-brand">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.014" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+          <a data-i18n-aria="pp.homeAria" href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
+            <img src="./images/floqr-color.png?v=s3.4.017" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <div class="floqr-page-title-row">
           <h1 class="floqr-page-title help-label"
@@ -54,7 +54,7 @@
     <div id="portalLogin" class="card">
       <h2 data-i18n="portal.signInTitle">Sign in</h2>
       <p class="sub" data-i18n="portal.signInHint">Sign in to view and update your patron profile.</p>
-      <button id="portalGoogleLoginBtn" type="button">Continue with Google</button>
+      <button data-i18n="pp.continueGoogle" id="portalGoogleLoginBtn" type="button">Continue with Google</button>
     </div>
 
     <div id="portalPanel" class="hidden">
@@ -68,7 +68,7 @@
         <button class="admin-tab" data-panel="portalPublicProfile" type="button" data-i18n="nav.publicMedia">Public Media and Data Sharing</button>
         <div class="admin-tab-group" data-tab-group="featureOrders" data-default-fo="foStatusPane">
           <button class="admin-tab admin-tab-parent" data-group="featureOrders" data-panel="portalFeatureOrders" type="button" aria-expanded="false" data-i18n="nav.featureOrders">Feature &amp; Orders</button>
-          <div class="admin-subtabs hidden" id="featureOrdersSubtabs" role="group" aria-label="Feature and Orders sections">
+          <div data-i18n-aria="pp.featureOrdersAria" class="admin-subtabs hidden" id="featureOrdersSubtabs" role="group" aria-label="Feature and Orders sections">
             <button class="admin-subtab active" type="button" data-fo-pane="foStatusPane" data-i18n="portal.fo.status">Status</button>
             <button class="admin-subtab hidden" hidden type="button" data-fo-pane="foVipPane" data-floqr-feature-link="vipReservations" data-i18n="nav.guestListReserv">Guest List &amp; reserV</button>
             <button class="admin-subtab" type="button" data-fo-pane="foShoutoutsPane" data-i18n="nav.myShoutouts">My ShoutOuts</button>
@@ -124,21 +124,21 @@
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.floqrHandle">FloqR / Mingl handle</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-floqr-handle" data-floqr-help-title="FloqR / Mingl handle" data-floqr-help-body="FloqR / Mingl handle: letters, numbers, underscores (_), and dashes (-) only. No spaces, emoji, or other symbols. Shown as @your_handle on public profiles." data-floqr-help-search="floqr handle|mingl handle|username|@handle|your_handle" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-floqr-handle" data-floqr-help-title="FloqR / Mingl handle" data-floqr-help-body="FloqR / Mingl handle: letters, numbers, underscores (_), and dashes (-) only. No spaces, emoji, or other symbols. Shown as @your_handle on public profiles." data-floqr-help-search="floqr handle|mingl handle|username|@handle|your_handle" aria-label="Help">?</button>
               </span>
               <input id="editFloqrHandle" maxlength="28" placeholder="@your_handle" autocomplete="username"/>
             </label>
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.country">Country</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-country" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-country" aria-label="Help">?</button>
               </span>
               <select id="editCountry" autocomplete="country"></select>
             </label>
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.mobile">Mobile</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-mobile" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-mobile" aria-label="Help">?</button>
               </span>
               <div class="phone-input-row">
                 <span id="editPhoneDial" class="phone-dial" aria-hidden="true">(+)</span>
@@ -150,7 +150,7 @@
             <label class="profile-grid-wide">
               <span class="label-inline-row">
                 <span data-i18n="portal.field.taxiPickup">Taxi pickup address</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-taxi-pickup-address" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-taxi-pickup-address" aria-label="Help">?</button>
               </span>
               <div class="pickup-address-grid">
                 <label><span data-i18n="portal.field.streetNumber">Street #</span>
@@ -176,40 +176,40 @@
             </label>
             <label><span data-i18n="portal.field.preferredLanguage">Preferred Language</span>
               <select id="editLanguage">
-                <option value="">Select language</option>
-                <option value="en">English</option>
-                <option value="fr">French</option>
-                <option value="es">Spanish</option>
-                <option value="it">Italian</option>
-                <option value="de">German</option>
-                <option value="el">Greek</option>
-                <option value="pt">Portuguese</option>
-                <option value="nl">Dutch</option>
-                <option value="sv">Swedish</option>
-                <option value="da">Danish</option>
-                <option value="no">Norwegian</option>
-                <option value="fi">Finnish</option>
-                <option value="is">Icelandic</option>
-                <option value="ar">Arabic</option>
-                <option value="tr">Turkish</option>
-                <option value="zh">Chinese</option>
-                <option value="th">Thai</option>
-                <option value="ms">Malay</option>
+                <option data-i18n="pp.lang.select" value="">Select language</option>
+                <option data-i18n="pp.lang.en" value="en">English</option>
+                <option data-i18n="pp.lang.fr" value="fr">French</option>
+                <option data-i18n="pp.lang.es" value="es">Spanish</option>
+                <option data-i18n="pp.lang.it" value="it">Italian</option>
+                <option data-i18n="pp.lang.de" value="de">German</option>
+                <option data-i18n="pp.lang.el" value="el">Greek</option>
+                <option data-i18n="pp.lang.pt" value="pt">Portuguese</option>
+                <option data-i18n="pp.lang.nl" value="nl">Dutch</option>
+                <option data-i18n="pp.lang.sv" value="sv">Swedish</option>
+                <option data-i18n="pp.lang.da" value="da">Danish</option>
+                <option data-i18n="pp.lang.no" value="no">Norwegian</option>
+                <option data-i18n="pp.lang.fi" value="fi">Finnish</option>
+                <option data-i18n="pp.lang.is" value="is">Icelandic</option>
+                <option data-i18n="pp.lang.ar" value="ar">Arabic</option>
+                <option data-i18n="pp.lang.tr" value="tr">Turkish</option>
+                <option data-i18n="pp.lang.zh" value="zh">Chinese</option>
+                <option data-i18n="pp.lang.th" value="th">Thai</option>
+                <option data-i18n="pp.lang.ms" value="ms">Malay</option>
               </select>
             </label>
             <label><span data-i18n="portal.field.gender">Gender</span>
               <select id="editGender">
-                <option value="">Prefer not to say</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="nonbinary">Non-binary</option>
-                <option value="self-described">Self-described</option>
+                <option data-i18n="pp.gender.preferNot" value="">Prefer not to say</option>
+                <option data-i18n="pp.gender.female" value="female">Female</option>
+                <option data-i18n="pp.gender.male" value="male">Male</option>
+                <option data-i18n="ads.c.genderNonbinary" value="nonbinary">Non-binary</option>
+                <option data-i18n="pp.gender.selfDescribed" value="self-described">Self-described</option>
               </select>
             </label>
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.height">Height</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-height" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-height" aria-label="Help">?</button>
               </span>
               <div class="height-input-row">
                 <select id="editHeightUnit" aria-label="Height unit" data-i18n-aria="portal.field.heightUnit">
@@ -221,56 +221,56 @@
               </div>
               <p id="editHeightHint" class="field-hint" role="status" hidden></p>
             </label>
-            <label>Birthday Month
+            <label data-i18n="pp.birthdayMonth">Birthday Month
               <select id="editBirthMonth">
-                <option value="">Month</option>
-                <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option>
-                <option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option>
-                <option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                <option data-i18n="pp.month" value="">Month</option>
+                <option data-i18n="pp.month.1" value="1">January</option><option data-i18n="pp.month.2" value="2">February</option><option data-i18n="pp.month.3" value="3">March</option><option data-i18n="pp.month.4" value="4">April</option>
+                <option data-i18n="pp.month.5" value="5">May</option><option data-i18n="pp.month.6" value="6">June</option><option data-i18n="pp.month.7" value="7">July</option><option data-i18n="pp.month.8" value="8">August</option>
+                <option data-i18n="pp.month.9" value="9">September</option><option data-i18n="pp.month.10" value="10">October</option><option data-i18n="pp.month.11" value="11">November</option><option data-i18n="pp.month.12" value="12">December</option>
               </select>
             </label>
-            <label>Birthday Day <input id="editBirthDay" type="number" min="1" max="31" placeholder="Day only"/></label>
-            <label>Instagram Handle <input id="editInstagram"/></label>
-            <label>X Handle <input id="editX"/></label>
+            <label data-i18n="pp.birthdayDay">Birthday Day <input data-i18n-placeholder="pp.dayOnly" id="editBirthDay" type="number" min="1" max="31" placeholder="Day only"/></label>
+            <label data-i18n="pp.instagramHandle">Instagram Handle <input id="editInstagram"/></label>
+            <label data-i18n="pp.xHandle">X Handle <input id="editX"/></label>
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.accountType">Account type</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-account-type" data-floqr-help-title="Account type" data-floqr-help-body="Personal is the default FloqR patron account. Choose Business only if you need Ad Campaigns (Inline or Mingl Gist ads that Master Admin must approve). You stay a patron either way. Business shows a business-name field and the Ad Campaigns tab." data-floqr-help-search="account type|business account|personal account|ad campaigns|advertise" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-account-type" data-floqr-help-title="Account type" data-floqr-help-body="Personal is the default FloqR patron account. Choose Business only if you need Ad Campaigns (Inline or Mingl Gist ads that Master Admin must approve). You stay a patron either way. Business shows a business-name field and the Ad Campaigns tab." data-floqr-help-search="account type|business account|personal account|ad campaigns|advertise" aria-label="Help">?</button>
               </span>
               <select id="editAccountType">
                 <option value="personal" data-i18n="portal.accountType.personal">Personal</option>
                 <option value="business" data-i18n="portal.accountType.business">Business</option>
               </select>
             </label>
-            <label id="editBusinessNameWrap" class="hidden">Business name <input id="editBusinessName" placeholder="Your brand or company name"/></label>
-            <label>Public Profile Type
+            <label data-i18n="pp.businessName" id="editBusinessNameWrap" class="hidden">Business name <input data-i18n-placeholder="pp.businessNamePh" id="editBusinessName" placeholder="Your brand or company name"/></label>
+            <label data-i18n="pp.publicProfileType">Public Profile Type
               <select id="editProfileType">
-                <option value="patron">Patron</option>
-                <option value="promoter">Promoter</option>
-                <option value="dj">DJ</option>
-                <option value="hospitality">Waiter / Waitress / Bottle Girl</option>
-                <option value="busboyOrSecurity">Bus Boys or Security</option>
-                <option value="venueManager">Venue Manager</option>
+                <option data-i18n="pp.role.patron" value="patron">Patron</option>
+                <option data-i18n="pp.role.promoter" value="promoter">Promoter</option>
+                <option value="dj" data-i18n="pp.role.dj">DJ</option>
+                <option data-i18n="pp.role.hospitality" value="hospitality">Waiter / Waitress / Bottle Girl</option>
+                <option data-i18n="pp.role.busboySecurity" value="busboyOrSecurity">Bus Boys or Security</option>
+                <option data-i18n="pp.role.venueManager" value="venueManager">Venue Manager</option>
               </select>
             </label>
-            <label>Public Profile Visibility
+            <label data-i18n="pp.publicProfileVisibility">Public Profile Visibility
               <select id="editProfileVisibility">
-                <option value="followers">Followers only</option>
-                <option value="public">Public</option>
-                <option value="private">Private</option>
+                <option data-i18n="pp.followersOnly" value="followers">Followers only</option>
+                <option data-i18n="pp.public" value="public">Public</option>
+                <option data-i18n="pp.private" value="private">Private</option>
               </select>
             </label>
-            <label>Public Profile Language
+            <label data-i18n="portal.field.publicProfileLanguage">Public Profile Language
               <select id="editPublicProfileLanguageMode">
-                <option value="preferred">Preferred/original language</option>
-                <option value="english">English version</option>
+                <option data-i18n="pp.preferredOriginal" value="preferred">Preferred/original language</option>
+                <option data-i18n="pp.englishVersion" value="english">English version</option>
               </select>
             </label>
-            <label>Music Interests <input id="editMusicInterests" placeholder="Hip Hop, Afro House, EDM"/></label>
+            <label data-i18n="pp.musicInterests">Music Interests <input id="editMusicInterests" placeholder="Hip Hop, Afro House, EDM"/></label>
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.priorTravels">Prior Travels (City or Country)</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-prior-travels" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-prior-travels" aria-label="Help">?</button>
               </span>
               <input id="editTravelInterests" data-i18n-placeholder="portal.travel.placeholderPrior" placeholder="Barcelona, Miami, Spain" autocomplete="off"/>
               <p class="field-hint" data-i18n="portal.travel.hint">Enter city or country names, comma-separated. Use standard spelling — FLOQR will suggest a match.</p>
@@ -280,35 +280,35 @@
             <label>
               <span class="label-inline-row">
                 <span data-i18n="portal.field.futureTravel">Future Travel Destination (City or Country)</span>
-                <button type="button" class="floqr-help-popout" data-floqr-help-id="help-future-travel" aria-label="Help">?</button>
+                <button data-i18n-aria="nav.help" type="button" class="floqr-help-popout" data-floqr-help-id="help-future-travel" aria-label="Help">?</button>
               </span>
               <input id="editFutureTravel" data-i18n-placeholder="portal.travel.placeholderFuture" placeholder="Lisbon, Japan" autocomplete="off"/>
               <p id="editFutureTravelHint" class="field-hint" role="status" hidden></p>
               <div id="editFutureTravelSuggest" class="place-suggest" hidden></div>
             </label>
-            <label>General Hobbies <input id="editHobbies" placeholder="Dining, dancing, fashion, fitness"/></label>
-            <label><span data-i18n="portal.field.foodChoices">Food Choices</span> <input id="editFoodChoices" placeholder="Sushi, tapas, steakhouse"/></label>
-            <label><span data-i18n="portal.field.favoriteBeverages">Favorite Beverages</span> <input id="editFavoriteBeverages" placeholder="Champagne, tequila, mocktails"/></label>
-            <label>Favorite Nightlife Style <input id="editNightlifeStyle" placeholder="Lounges, clubs, rooftops, live music"/></label>
-            <label>Looking To Meet <input id="editLookingToMeet" placeholder="Friends, event crew, travelers, music lovers"/></label>
-            <label>Profile Bio <input id="editBio" maxlength="180" placeholder="A short intro shown to followers"/></label>
-            <label>English Bio Translation <input id="editBioEnglish" maxlength="180" placeholder="English version for public profile search"/></label>
-            <label><input id="editCommerceEnabled" type="checkbox"/> Enable BartR seller store (US only)</label>
-            <label>BartR store name <input id="editCommerceStoreName" placeholder="My BartR shop"/></label>
-            <label class="profile-grid-wide">BartR contact info <input id="editCommerceContact" placeholder="Support email or phone for buyers"/></label>
-            <label class="profile-grid-wide">Binding refund policy <textarea id="editCommerceRefundPolicy" rows="3" placeholder="Refund / return rules buyers agree to when purchasing from your BartR listings"></textarea></label>
+            <label data-i18n="pp.generalHobbies">General Hobbies <input data-i18n-placeholder="pp.hobbiesPh" id="editHobbies" placeholder="Dining, dancing, fashion, fitness"/></label>
+            <label><span data-i18n="portal.field.foodChoices">Food Choices</span> <input data-i18n-placeholder="pp.foodPh" id="editFoodChoices" placeholder="Sushi, tapas, steakhouse"/></label>
+            <label><span data-i18n="portal.field.favoriteBeverages">Favorite Beverages</span> <input data-i18n-placeholder="pp.beveragePh" id="editFavoriteBeverages" placeholder="Champagne, tequila, mocktails"/></label>
+            <label data-i18n="pp.nightlifeStyle">Favorite Nightlife Style <input data-i18n-placeholder="pp.nightlifePh" id="editNightlifeStyle" placeholder="Lounges, clubs, rooftops, live music"/></label>
+            <label data-i18n="pp.lookingToMeet">Looking To Meet <input data-i18n-placeholder="pp.lookingPh" id="editLookingToMeet" placeholder="Friends, event crew, travelers, music lovers"/></label>
+            <label data-i18n="pp.profileBio">Profile Bio <input data-i18n-placeholder="pp.bioPh" id="editBio" maxlength="180" placeholder="A short intro shown to followers"/></label>
+            <label data-i18n="pp.englishBio">English Bio Translation <input data-i18n-placeholder="pp.englishBioPh" id="editBioEnglish" maxlength="180" placeholder="English version for public profile search"/></label>
+            <label data-i18n="pp.enableStore"><input id="editCommerceEnabled" type="checkbox"/> Enable BartR seller store (US only)</label>
+            <label data-i18n="pp.storeName">BartR store name <input data-i18n-placeholder="pp.storeNamePh" id="editCommerceStoreName" placeholder="My BartR shop"/></label>
+            <label data-i18n="pp.storeContact" class="profile-grid-wide">BartR contact info <input data-i18n-placeholder="pp.storeContactPh" id="editCommerceContact" placeholder="Support email or phone for buyers"/></label>
+            <label data-i18n="pp.refundPolicy" class="profile-grid-wide">Binding refund policy <textarea data-i18n-placeholder="pp.refundPolicyPh" id="editCommerceRefundPolicy" rows="3" placeholder="Refund / return rules buyers agree to when purchasing from your BartR listings"></textarea></label>
             <div class="card nested-card profile-grid-wide">
-              <h3>Stripe payouts</h3>
+              <h3 data-i18n="pp.stripePayouts">Stripe payouts</h3>
               <p id="memberStripeConnectStatus" class="sub small">Checking payout onboarding status…</p>
               <div class="queue-actions">
                 <button id="memberStripeConnectBtn" type="button">Start Stripe payout onboarding</button>
-                <button id="memberStripeConnectRefreshBtn" type="button">Refresh payout status</button>
+                <button data-i18n="pp.refreshPayout" id="memberStripeConnectRefreshBtn" type="button">Refresh payout status</button>
               </div>
-              <p class="sub small">FLOQR creates and binds your recipient account securely. Never paste a Stripe secret or connected-account ID into your profile.</p>
+              <p data-i18n="pp.stripeNote" class="sub small">FLOQR creates and binds your recipient account securely. Never paste a Stripe secret or connected-account ID into your profile.</p>
             </div>
           </div>
-          <button id="prepareProfileTranslationBtn" type="button">Prepare English Translation</button>
-          <button id="saveProfileBtn" class="primary" type="button">Save Profile</button>
+          <button data-i18n="pp.prepareEnglish" id="prepareProfileTranslationBtn" type="button">Prepare English Translation</button>
+          <button data-i18n="pp.saveProfile" id="saveProfileBtn" class="primary" type="button">Save Profile</button>
         </div>
         <div id="becomeServiceMemberCard" class="card hidden">
           <h2 data-i18n="nav.serviceMembers">Services &amp; Service Members</h2>
@@ -374,7 +374,7 @@
             <h3 data-i18n="nav.guestListReserv">Guest List &amp; reserV</h3>
             <p class="sub small" data-i18n="portal.vipReservations.sub">Your VIP reserV table holds and confirmed deposits. Open a pass for the door after payment.</p>
             <details class="help-popout" data-floqr-help-id="help-vip-door-pass">
-              <summary aria-label="Help">?</summary>
+              <summary data-i18n-aria="nav.help" aria-label="Help">?</summary>
               <div class="help-popout-body">
                 <strong data-i18n="help.vip.pass.title">Door pass</strong>
                 <p data-i18n="help.vip.pass.body">After the deposit confirms, tap Show pass for a one-time QR token. Bring ID 21+. Late arrivals follow the venue’s cutoff.</p>
@@ -389,7 +389,7 @@
         <div class="card">
           <h2 data-i18n="nav.myShoutouts">My ShoutOuts</h2>
           <p class="sub small" data-i18n="portal.shoutoutsRetentionNote">Saved drafts stay here until you submit. Pending wait for club approval. Completed receipts go to FloqR Inbox. History keeps the last 60 days, plus up to 10 ShoutOuts that include media.</p>
-          <div class="admin-subtabs" id="shoutoutSubtabs" role="tablist" aria-label="My ShoutOuts sections">
+          <div data-i18n-aria="pp.shoutoutSubtabsAria" class="admin-subtabs" id="shoutoutSubtabs" role="tablist" aria-label="My ShoutOuts sections">
             <button class="admin-subtab active" type="button" data-so-pane="shoutoutSavedPane" data-i18n="portal.savedShoutouts">Saved</button>
             <button class="admin-subtab" type="button" data-so-pane="shoutoutPendingPane" data-i18n="portal.pendingShoutouts">Pending</button>
             <button class="admin-subtab" type="button" data-so-pane="shoutoutCompletedPane" data-i18n="portal.completedShoutouts">Completed</button>
@@ -398,25 +398,25 @@
           </div>
         </div>
         <div id="shoutoutEditCard" class="card hidden">
-          <h2>Modify ShoutOut</h2>
+          <h2 data-i18n="pp.so.modify">Modify ShoutOut</h2>
           <p id="shoutoutEditStatus" class="sub small"></p>
           <div class="profile-grid">
-            <label>Main message<input id="editShoutoutMain" maxlength="47"/></label>
-            <label>Sub message<input id="editShoutoutSub" maxlength="20"/></label>
+            <label data-i18n="pp.so.main">Main message<input id="editShoutoutMain" maxlength="47"/></label>
+            <label data-i18n="pp.so.sub">Sub message<input id="editShoutoutSub" maxlength="20"/></label>
           </div>
           <p id="editShoutoutTextHint" class="sub small" aria-live="polite"></p>
           <div class="queue-actions">
-            <button id="saveShoutoutEditBtn" class="primary" type="button">Save ShoutOut Changes</button>
-            <button id="resubmitShoutoutEditBtn" class="primary" type="button">Resubmit for Approval</button>
-            <button id="cancelShoutoutEditBtn" type="button">Cancel</button>
+            <button data-i18n="pp.so.saveChanges" id="saveShoutoutEditBtn" class="primary" type="button">Save ShoutOut Changes</button>
+            <button data-i18n="pp.so.resubmit" id="resubmitShoutoutEditBtn" class="primary" type="button">Resubmit for Approval</button>
+            <button data-i18n="reason.cancel" id="cancelShoutoutEditBtn" type="button">Cancel</button>
           </div>
         </div>
         <div id="shoutoutDiagnosticCard" class="card hidden">
-          <h2>ShoutOut Diagnostic</h2>
-          <p class="sub small">Searches pending ShoutOuts, live display content, inbox notifications, and audit records for this reference.</p>
+          <h2 data-i18n="pp.so.diagnostic">ShoutOut Diagnostic</h2>
+          <p data-i18n="pp.so.diagnosticSub" class="sub small">Searches pending ShoutOuts, live display content, inbox notifications, and audit records for this reference.</p>
           <div class="profile-grid">
-            <label>Reference or ID<input id="diagnosticShoutoutRef" placeholder="SO-0000000 or document id"/></label>
-            <button id="runShoutoutDiagnosticBtn" class="primary" type="button">Run Diagnostic</button>
+            <label data-i18n="pp.so.refOrId">Reference or ID<input data-i18n-placeholder="pp.so.refPh" id="diagnosticShoutoutRef" placeholder="SO-0000000 or document id"/></label>
+            <button data-i18n="pp.so.runDiagnostic" id="runShoutoutDiagnosticBtn" class="primary" type="button">Run Diagnostic</button>
           </div>
           <div id="shoutoutDiagnosticReport" class="report-block"></div>
         </div>
@@ -562,77 +562,77 @@
 
       <section id="portalBartrStore" class="admin-panel-section">
         <div class="card">
-          <h2>BartR seller backend</h2>
-          <p class="sub small">US patrons and service members only. You manage products here; shoppers discover them on the shared <a href="./commerce.html?from=portal">BartR</a> frontend. FloqR is Merchant of Record; you ship fulfilled orders.</p>
+          <h2 data-i18n="pp.bartr.backend">BartR seller backend</h2>
+          <p class="sub small"><span data-i18n="pp.bartr.introA">US patrons and service members only. You manage products here; shoppers discover them on the shared</span> <a href="./commerce.html?from=portal">BartR</a><span data-i18n="pp.bartr.introB"> frontend. FloqR is Merchant of Record; you ship fulfilled orders.</span></p>
           <p id="bartrEligibilityStatus" class="status"></p>
           <div id="bartrStoreSummary" class="report-block"></div>
         </div>
         <div id="bartrSellerTools" class="card hidden">
-          <p class="eyebrow">Listings</p>
-          <h2>Add a product, DJ offering, or media license</h2>
-          <p class="sub small">Videographers: use watermarked / low-res previews. <strong>DJs:</strong> sell curation (Spotify/Apple/Tidal links + notes), Mixcloud embeds/links, consultation, or merch — not uncleared audio files. Mixcloud Creator Subscriptions is the preferred path for monetized mixes. FloqR collects payment; you fulfill.</p>
+          <p data-i18n="pp.bartr.listings" class="eyebrow">Listings</p>
+          <h2 data-i18n="pp.bartr.addTitle">Add a product, DJ offering, or media license</h2>
+          <p class="sub small"><span data-i18n="pp.bartr.videographers">Videographers: use watermarked / low-res previews.</span> <strong data-i18n="pp.bartr.djs">DJs:</strong> <span data-i18n="pp.bartr.djsBody">sell curation (Spotify/Apple/Tidal links + notes), Mixcloud embeds/links, consultation, or merch — not uncleared audio files. Mixcloud Creator Subscriptions is the preferred path for monetized mixes. FloqR collects payment; you fulfill.</span></p>
           <p id="djCommercePolicyNote" class="sub small"></p>
           <div class="profile-grid">
-            <label>Product name<input id="commerceProductName"/></label>
-            <label>Category<select id="commerceProductCategory">
-              <option>Apparel</option>
-              <option>DJ Merch</option>
-              <option>DJ Playlist</option>
-              <option>DJ Mix (Mixcloud)</option>
-              <option>DJ Consultation</option>
-              <option>Photography</option>
-              <option>Video</option>
-              <option>Artwork</option>
-              <option>Fashion</option>
-              <option>Jewelry</option>
-              <option>Accessories</option>
-              <option>Other</option>
+            <label data-i18n="pp.bartr.productName">Product name<input id="commerceProductName"/></label>
+            <label data-i18n="featureLanding.fact.category">Category<select id="commerceProductCategory">
+              <option data-i18n="pp.bartr.cat.apparel">Apparel</option>
+              <option data-i18n="pp.bartr.cat.djMerch">DJ Merch</option>
+              <option data-i18n="pp.bartr.cat.djPlaylist">DJ Playlist</option>
+              <option data-i18n="pp.bartr.cat.djMix">DJ Mix (Mixcloud)</option>
+              <option data-i18n="pp.bartr.cat.djConsult">DJ Consultation</option>
+              <option data-i18n="pp.bartr.cat.photo">Photography</option>
+              <option data-i18n="botdee.sv.videoIndex">Video</option>
+              <option data-i18n="pp.bartr.cat.artwork">Artwork</option>
+              <option data-i18n="sv.tagFashion">Fashion</option>
+              <option data-i18n="pp.bartr.cat.jewelry">Jewelry</option>
+              <option data-i18n="pp.bartr.cat.accessories">Accessories</option>
+              <option data-i18n="pp.bartr.cat.other">Other</option>
             </select></label>
-            <label>Product type<select id="commerceProductType">
-              <option value="physical">Physical product / merch</option>
-              <option value="playlistCuration">Playlist curation (links + notes — no audio files)</option>
-              <option value="mixcloudShow">Mixcloud show / mix (embed or link)</option>
-              <option value="djConsultation">DJ consultation / programming</option>
-              <option value="photoLicense">Digital photo license</option>
-              <option value="videoLicense">Digital video license</option>
-              <option value="clearedMixDownload">Cleared mix download (rights certified only)</option>
+            <label data-i18n="pp.bartr.productType">Product type<select id="commerceProductType">
+              <option data-i18n="pp.bartr.type.physical" value="physical">Physical product / merch</option>
+              <option data-i18n="pp.bartr.type.playlist" value="playlistCuration">Playlist curation (links + notes — no audio files)</option>
+              <option data-i18n="pp.bartr.type.mixcloud" value="mixcloudShow">Mixcloud show / mix (embed or link)</option>
+              <option data-i18n="pp.bartr.type.consult" value="djConsultation">DJ consultation / programming</option>
+              <option data-i18n="pp.bartr.type.photoLicense" value="photoLicense">Digital photo license</option>
+              <option data-i18n="pp.bartr.type.videoLicense" value="videoLicense">Digital video license</option>
+              <option data-i18n="pp.bartr.type.clearedMix" value="clearedMixDownload">Cleared mix download (rights certified only)</option>
             </select></label>
-            <label>Price (USD)<input id="commerceProductPrice" type="number" min="0.50" step="0.01"/></label>
-            <label>Available licenses / inventory<input id="commerceProductInventory" type="number" min="0" value="1"/></label>
-            <label>Preview type<select id="commerceProductPreviewType"><option value="image">Image / cover art</option><option value="video">Video preview</option><option value="mixcloud">Mixcloud embed</option></select></label>
-            <label class="profile-grid-wide">Preview / cover media
+            <label data-i18n="pp.bartr.price">Price (USD)<input id="commerceProductPrice" type="number" min="0.50" step="0.01"/></label>
+            <label data-i18n="pp.bartr.inventory">Available licenses / inventory<input id="commerceProductInventory" type="number" min="0" value="1"/></label>
+            <label data-i18n="pp.bartr.previewType">Preview type<select id="commerceProductPreviewType"><option data-i18n="pp.bartr.preview.image" value="image">Image / cover art</option><option data-i18n="pp.bartr.preview.video" value="video">Video preview</option><option data-i18n="pp.bartr.preview.mixcloud" value="mixcloud">Mixcloud embed</option></select></label>
+            <label data-i18n="pp.bartr.previewMedia" class="profile-grid-wide">Preview / cover media
               <input id="commerceProductImageFile" type="file" accept="image/*,video/*"/>
             </label>
             <div id="commerceProductImagePreview" class="url-media-preview hidden profile-grid-wide"></div>
-            <label class="profile-grid-wide">or paste preview / cover image URL<input id="commerceProductImage" type="url" placeholder="Cover art, merch photo, or watermarked preview"/></label>
-            <label class="profile-grid-wide">Mixcloud show URL<input id="commerceMixcloudUrl" type="url" placeholder="https://www.mixcloud.com/you/your-show/"/></label>
-            <label class="profile-grid-wide">Playlist / streaming links<input id="commercePlaylistUrl" type="url" placeholder="Spotify / Apple Music / Tidal playlist URL (not an .mp3)"/></label>
-            <label class="profile-grid-wide">Creator Subscriptions / Mixcloud tip URL<input id="commerceMixcloudSubscribeUrl" type="url" placeholder="Optional Mixcloud subscribe / support page"/></label>
-            <label class="profile-grid-wide">Download URL (cleared mixes only)<input id="commerceDownloadUrl" type="url" placeholder="Only if rights-certified download"/></label>
-            <label>Media / delivery license<select id="commerceProductLicense">
-              <option value="personal">Personal use</option>
-              <option value="editorial">Editorial use</option>
-              <option value="commercial">Commercial use</option>
-              <option value="exclusive">Exclusive rights</option>
-              <option value="curationService">Curation service (no audio ownership)</option>
-              <option value="mixcloudAccess">Mixcloud access / listen link</option>
+            <label data-i18n="pp.bartr.pasteUrl" class="profile-grid-wide">or paste preview / cover image URL<input data-i18n-placeholder="pp.bartr.pasteUrlPh" id="commerceProductImage" type="url" placeholder="Cover art, merch photo, or watermarked preview"/></label>
+            <label data-i18n="pp.bartr.mixcloudUrl" class="profile-grid-wide">Mixcloud show URL<input id="commerceMixcloudUrl" type="url" placeholder="https://www.mixcloud.com/you/your-show/"/></label>
+            <label data-i18n="pp.bartr.playlistLinks" class="profile-grid-wide">Playlist / streaming links<input data-i18n-placeholder="pp.bartr.playlistPh" id="commercePlaylistUrl" type="url" placeholder="Spotify / Apple Music / Tidal playlist URL (not an .mp3)"/></label>
+            <label data-i18n="pp.bartr.tipUrl" class="profile-grid-wide">Creator Subscriptions / Mixcloud tip URL<input data-i18n-placeholder="pp.bartr.tipPh" id="commerceMixcloudSubscribeUrl" type="url" placeholder="Optional Mixcloud subscribe / support page"/></label>
+            <label data-i18n="pp.bartr.downloadUrl" class="profile-grid-wide">Download URL (cleared mixes only)<input data-i18n-placeholder="pp.bartr.downloadPh" id="commerceDownloadUrl" type="url" placeholder="Only if rights-certified download"/></label>
+            <label data-i18n="pp.bartr.license">Media / delivery license<select id="commerceProductLicense">
+              <option data-i18n="pp.bartr.lic.personal" value="personal">Personal use</option>
+              <option data-i18n="pp.bartr.lic.editorial" value="editorial">Editorial use</option>
+              <option data-i18n="pp.bartr.lic.commercial" value="commercial">Commercial use</option>
+              <option data-i18n="pp.bartr.lic.exclusive" value="exclusive">Exclusive rights</option>
+              <option data-i18n="pp.bartr.lic.curation" value="curationService">Curation service (no audio ownership)</option>
+              <option data-i18n="pp.bartr.lic.mixcloud" value="mixcloudAccess">Mixcloud access / listen link</option>
             </select></label>
-            <label>Rights certification<select id="commerceRightsCert">
-              <option value="">Not a downloadable mix</option>
-              <option value="mixcloudHosted">Hosted on Mixcloud (no BartR download)</option>
-              <option value="ownOrCommissioned">Own / commissioned music only</option>
-              <option value="writtenClearance">Written clearance (master + composition, all tracks)</option>
-              <option value="licensedLibrary">Commercial mix/resale-licensed library</option>
+            <label data-i18n="pp.bartr.rights">Rights certification<select id="commerceRightsCert">
+              <option data-i18n="pp.bartr.rights.none" value="">Not a downloadable mix</option>
+              <option data-i18n="pp.bartr.rights.hosted" value="mixcloudHosted">Hosted on Mixcloud (no BartR download)</option>
+              <option data-i18n="pp.bartr.rights.own" value="ownOrCommissioned">Own / commissioned music only</option>
+              <option data-i18n="pp.bartr.rights.written" value="writtenClearance">Written clearance (master + composition, all tracks)</option>
+              <option data-i18n="pp.bartr.rights.library" value="licensedLibrary">Commercial mix/resale-licensed library</option>
             </select></label>
-            <label class="profile-grid-wide">Description<textarea id="commerceProductDescription" rows="3" placeholder="What the buyer receives: links, notes, Mixcloud show, merch size, consultation scope…"></textarea></label>
-            <label class="profile-grid-wide"><input id="commerceNoPlacementGuarantee" type="checkbox" checked/> I will not sell guaranteed playlist placement to artists (honest review without a placement promise is OK)</label>
-            <label class="profile-grid-wide"><input id="commerceNoAudioDelivery" type="checkbox" checked/> For playlist/Mixcloud products: I will not deliver actual recordings as files unless rights-certified below</label>
-            <label><input id="commerceProductShipping" type="checkbox" checked/> Requires shipping</label>
+            <label data-i18n="template.descriptionLabel" class="profile-grid-wide">Description<textarea data-i18n-placeholder="pp.bartr.descPh" id="commerceProductDescription" rows="3" placeholder="What the buyer receives: links, notes, Mixcloud show, merch size, consultation scope…"></textarea></label>
+            <label data-i18n="pp.bartr.noPlacement" class="profile-grid-wide"><input id="commerceNoPlacementGuarantee" type="checkbox" checked/> I will not sell guaranteed playlist placement to artists (honest review without a placement promise is OK)</label>
+            <label data-i18n="pp.bartr.noAudio" class="profile-grid-wide"><input id="commerceNoAudioDelivery" type="checkbox" checked/> For playlist/Mixcloud products: I will not deliver actual recordings as files unless rights-certified below</label>
+            <label data-i18n="pp.bartr.shipping"><input id="commerceProductShipping" type="checkbox" checked/> Requires shipping</label>
           </div>
-          <button id="commerceSaveProductBtn" class="primary" type="button">Publish to BartR</button>
+          <button data-i18n="pp.bartr.publish" id="commerceSaveProductBtn" class="primary" type="button">Publish to BartR</button>
           <div id="commerceSellerReport" class="report-block"></div>
-          <h3>Sales and fulfillment</h3>
-          <div id="commerceOrdersReport" class="report-block"><p class="sub">Paid BartR sales appear here with invoice and delivery status. FloqR collected payment; you ship or deliver digital access.</p></div>
+          <h3 data-i18n="pp.bartr.sales">Sales and fulfillment</h3>
+          <div id="commerceOrdersReport" class="report-block"><p data-i18n="pp.bartr.salesEmpty" class="sub">Paid BartR sales appear here with invoice and delivery status. FloqR collected payment; you ship or deliver digital access.</p></div>
         </div>
       </section>
 
@@ -650,7 +650,7 @@
             <h2 data-i18n="inbox.composeTitle">Send FloqR Inbox Message</h2>
             <div class="inbox-compose-heading-actions">
               <details class="help-popout" data-floqr-help-id="help-floqr-inbox-rules">
-                <summary aria-label="Help">?</summary>
+                <summary data-i18n-aria="nav.help" aria-label="Help">?</summary>
                 <div class="help-popout-body">
                   <strong data-i18n="inbox.rulesTitle">FloqR Inbox Rules</strong>
                   <div id="messagePolicySummary" class="policy-list"></div>
@@ -690,7 +690,7 @@
       </section>
 
       <section id="portalMinglChatPage" class="admin-panel-section hidden" aria-hidden="true">
-        <button id="backToMinglDashboardBtn" type="button">Back to Mingl</button>
+        <button data-i18n="pp.mingl.back" id="backToMinglDashboardBtn" type="button">Back to Mingl</button>
         <div id="portalMinglChatPanel" class="card hidden">
           <div class="mingl-chat-header">
             <div id="portalMinglChatAvatar" class="mingl-chat-avatar">M</div>
@@ -700,21 +700,21 @@
             </div>
           </div>
           <div class="mingl-chat-tools">
-            <label class="chat-file-button" for="portalMinglBackgroundInput">Chat Background</label>
+            <label data-i18n="pp.mingl.chatBg" class="chat-file-button" for="portalMinglBackgroundInput">Chat Background</label>
             <input id="portalMinglBackgroundInput" class="visually-hidden-file" type="file" accept="image/*"/>
             <input id="portalMinglImageInput" class="visually-hidden-file" type="file" accept="image/*"/>
-            <button id="portalClearMinglImageBtn" type="button">Remove Picture</button>
+            <button data-i18n="pp.mingl.removePicture" id="portalClearMinglImageBtn" type="button">Remove Picture</button>
           </div>
           <div id="portalMinglAttachmentPreview" class="mingl-attachment-preview hidden"></div>
           <div id="portalMinglMessages" class="mingl-messages"></div>
           <p id="portalMinglGrammarHint" class="grammar-hint hidden"></p>
           <div class="mingl-compose">
-            <label class="chat-plus-button" for="portalMinglImageInput" title="Send picture" aria-label="Send picture">+</label>
-            <input id="portalMinglMessageInput" maxlength="600" placeholder="Write a Mingl message..."/>
-            <button id="portalImproveMinglMessageBtn" type="button">Fix Grammar</button>
-            <button id="portalSendMinglMessageBtn" class="primary" type="button">Send</button>
+            <label data-i18n-tooltip="pp.mingl.sendPicture" data-i18n-aria="pp.mingl.sendPicture" class="chat-plus-button" for="portalMinglImageInput" title="Send picture" aria-label="Send picture">+</label>
+            <input data-i18n-placeholder="pp.mingl.messagePh" id="portalMinglMessageInput" maxlength="600" placeholder="Write a Mingl message..."/>
+            <button data-i18n="pp.mingl.fixGrammar" id="portalImproveMinglMessageBtn" type="button">Fix Grammar</button>
+            <button data-i18n="botdee.chatSend" id="portalSendMinglMessageBtn" class="primary" type="button">Send</button>
           </div>
-          <div class="emoji-row" aria-label="Mingl emoji shortcuts">
+          <div data-i18n-aria="pp.mingl.emojiAria" class="emoji-row" aria-label="Mingl emoji shortcuts">
             <button type="button" data-portal-mingl-emoji="😊">😊</button>
             <button type="button" data-portal-mingl-emoji="🔥">🔥</button>
             <button type="button" data-portal-mingl-emoji="🎉">🎉</button>
@@ -738,7 +738,7 @@
               <span class="help-label-text" data-i18n="chrome.pageTitle">Site chrome</span>
             </h3>
             <p class="sub small" data-i18n="chrome.hint">Tap a look to apply it across FloqR. Your choice saves to this device and your profile.</p>
-            <div class="chrome-select-grid" role="radiogroup" aria-label="Site chrome" data-i18n-aria-label="chrome.pageTitle">
+            <div data-i18n-aria="chrome.choose" class="chrome-select-grid" role="radiogroup" aria-label="Site chrome" data-i18n-aria-label="chrome.pageTitle">
               <button type="button" class="chrome-select-card" data-floqr-chrome-btn="nightlife" aria-pressed="true">
                 <span class="chrome-select-swatch chrome-select-swatch--nightlife" aria-hidden="true"></span>
                 <img class="chrome-select-logo" src="./images/chrome/floqr-script/floqr-hero-nightlife-white-glow.png" alt="" width="120" height="36"/>
@@ -782,7 +782,7 @@
                 <span class="chrome-select-check" aria-hidden="true">✓</span>
               </button>
             </div>
-            <p class="chrome-select-active sub small"><span data-i18n="chrome.active">Active:</span> <strong data-floqr-chrome-label>Nightlife theme</strong></p>
+            <p class="chrome-select-active sub small"><span data-i18n="chrome.active">Active:</span> <strong data-i18n="chrome.nightlifeFull" data-floqr-chrome-label>Nightlife theme</strong></p>
           </div>
           <div class="card nested-card" data-floqr-theme-locked>
             <h3 data-i18n="chrome.pageTitle">Site chrome</h3>
@@ -827,17 +827,17 @@
             <label><span class="i18n-text" data-i18n="lang.preferredGrammar">Preferred Language (grammar / bio)</span>
               <select id="languagePreferredLanguage">
                 <option value="auto" data-i18n="lang.autoDetect">Auto-detect</option>
-                <option value="en">English</option>
-                <option value="ar">Arabic</option>
-                <option value="fr">French</option>
-                <option value="es">Spanish</option>
-                <option value="de">German</option>
-                <option value="it">Italian</option>
-                <option value="pt">Portuguese</option>
-                <option value="ru">Russian</option>
-                <option value="el">Greek</option>
-                <option value="pl">Polish</option>
-                <option value="nl">Dutch</option>
+                <option data-i18n="pp.lang.en" value="en">English</option>
+                <option data-i18n="pp.lang.ar" value="ar">Arabic</option>
+                <option data-i18n="pp.lang.fr" value="fr">French</option>
+                <option data-i18n="pp.lang.es" value="es">Spanish</option>
+                <option data-i18n="pp.lang.de" value="de">German</option>
+                <option data-i18n="pp.lang.it" value="it">Italian</option>
+                <option data-i18n="pp.lang.pt" value="pt">Portuguese</option>
+                <option data-i18n="pp.lang.ru" value="ru">Russian</option>
+                <option data-i18n="pp.lang.el" value="el">Greek</option>
+                <option data-i18n="pp.lang.pl" value="pl">Polish</option>
+                <option data-i18n="pp.lang.nl" value="nl">Dutch</option>
               </select>
             </label>
             <label><span class="i18n-text" data-i18n="lang.tone">Tone Preference</span>
@@ -873,33 +873,33 @@
       <section id="portalHelp" class="admin-panel-section">
         <div class="card">
           <h2 data-i18n="nav.help">Help</h2>
-          <p class="sub small">Help content is grouped by FLOQR feature so working pages stay clean.</p>
+          <p data-i18n="pp.help.grouped" class="sub small">Help content is grouped by FLOQR feature so working pages stay clean.</p>
           <div class="help-section-grid">
             <details class="mingl-action-details" open>
               <summary>Mingl</summary>
               <div id="chatPolicySummary" class="policy-list"></div>
               <div class="help-copy">
-                <p>Mingl is the social discovery area for public patron profiles and shared interests.</p>
-                <p>Mingl Chat opens only after both patrons agree to Mingl with each other.</p>
+                <p data-i18n="pp.help.mingl1">Mingl is the social discovery area for public patron profiles and shared interests.</p>
+                <p data-i18n="pp.help.mingl2">Mingl Chat opens only after both patrons agree to Mingl with each other.</p>
               </div>
             </details>
             <details class="mingl-action-details">
               <summary>ShoutOut</summary>
               <div class="help-copy">
-                <p>Use ShoutOut to find venues, choose a template, add supported media, and submit live display content for approval.</p>
+                <p data-i18n="pp.help.shoutout">Use ShoutOut to find venues, choose a template, add supported media, and submit live display content for approval.</p>
               </div>
             </details>
             <details class="mingl-action-details">
               <summary>BartR</summary>
               <div class="help-copy">
-                <p>BartR is FloqR’s shared marketplace — barter with swag. US vendors manage listings in My Profile; shoppers discover products on the BartR frontend. FloqR collects payment; the vendor ships.</p>
+                <p data-i18n="pp.help.bartr">BartR is FloqR’s shared marketplace — barter with swag. US vendors manage listings in My Profile; shoppers discover products on the BartR frontend. FloqR collects payment; the vendor ships.</p>
               </div>
             </details>
             <details class="mingl-action-details">
-              <summary>Fix Grammar</summary>
+              <summary data-i18n="pp.mingl.fixGrammar">Fix Grammar</summary>
               <div class="help-copy">
-                <p>Fix Grammar calls Gemini through Firebase Functions first. If Gemini is unavailable, FLOQR only applies your saved personal correction pairs and preserves your Word List.</p>
-                <p>My Word List protects names, slang, handles, and preferred spellings. My Personal Corrections handles repeated typos like watz -> what's. FLOQR does not run a generalized local typo dictionary.</p>
+                <p data-i18n="pp.help.grammar1">Fix Grammar calls Gemini through Firebase Functions first. If Gemini is unavailable, FLOQR only applies your saved personal correction pairs and preserves your Word List.</p>
+                <p data-i18n="pp.help.grammar2">My Word List protects names, slang, handles, and preferred spellings. My Personal Corrections handles repeated typos like watz -> what's. FLOQR does not run a generalized local typo dictionary.</p>
               </div>
             </details>
           </div>
@@ -910,59 +910,59 @@
         <div class="card">
           <h2 data-i18n="nav.myPrivacy">My Privacy</h2>
           <p class="sub small" data-i18n="portal.privacyIntro">Choose which profile datapoints can be public/shared and used by Mingl matching, discovery, recommendations, or other privacy-respecting FLOQR features.</p>
-          <p class="sub small"><a id="privacyPolicyLink" href="./privacy.html">Privacy Policy</a> · <a id="privacyDoNotSellLink" href="./privacy.html#do-not-sell">Do Not Sell or Share</a></p>
+          <p class="sub small"><a data-i18n="app.privacyPolicy" id="privacyPolicyLink" href="./privacy.html">Privacy Policy</a> · <a data-i18n="app.doNotSell" id="privacyDoNotSellLink" href="./privacy.html#do-not-sell">Do Not Sell or Share</a></p>
           <div class="profile-grid">
-            <label class="consent-checkbox"><input id="privacyMarketing" type="checkbox"/><span>Marketing consent</span></label>
-            <label class="consent-checkbox"><input id="privacyAnalytics" type="checkbox"/><span>Analytics consent</span></label>
-            <label class="consent-checkbox"><input id="privacySharing" type="checkbox"/><span>Third-party data sharing consent</span></label>
+            <label class="consent-checkbox"><input id="privacyMarketing" type="checkbox"/><span data-i18n="staffConsent.manageTitle">Marketing consent</span></label>
+            <label class="consent-checkbox"><input id="privacyAnalytics" type="checkbox"/><span data-i18n="pp.privacy.analytics">Analytics consent</span></label>
+            <label class="consent-checkbox"><input id="privacySharing" type="checkbox"/><span data-i18n="pp.privacy.sharing">Third-party data sharing consent</span></label>
             <label
               class="consent-checkbox"
               data-floqr-help-id="help-do-not-sell"
               data-floqr-help-title="Do Not Sell or Share"
               data-floqr-help-search="do not sell|do not share|ccpa|cpra|gpc|global privacy control|personalized ads"
               data-floqr-help-body="Turn this on to opt out of sale/share-style personalization. FLOQR will not score ads with your profile tags. House and all-audience creatives may still show. If your browser sends Global Privacy Control (GPC), we set this automatically."
-            ><input id="privacyDoNotSell" type="checkbox"/><span>Do Not Sell or Share (CCPA / CPRA)</span></label>
-            <label class="consent-checkbox"><input id="privacyBirthdayNotifyOthers" type="checkbox"/><span>Allow FLOQR system birthday notifications to people I choose</span></label>
-            <label>Receive Birthday Notifications
+            ><input id="privacyDoNotSell" type="checkbox"/><span data-i18n="pp.privacy.doNotSell">Do Not Sell or Share (CCPA / CPRA)</span></label>
+            <label class="consent-checkbox"><input id="privacyBirthdayNotifyOthers" type="checkbox"/><span data-i18n="pp.privacy.birthdayOthers">Allow FLOQR system birthday notifications to people I choose</span></label>
+            <label data-i18n="pp.privacy.receiveBirthday">Receive Birthday Notifications
               <select id="privacyBirthdayNotificationScope">
-                <option value="none">Do not notify me</option>
-                <option value="following">People I follow / Mingl with</option>
-                <option value="closeFriends">Close friends only</option>
+                <option data-i18n="pp.privacy.notifyNone" value="none">Do not notify me</option>
+                <option data-i18n="pp.privacy.notifyFollow" value="following">People I follow / Mingl with</option>
+                <option data-i18n="pp.privacy.notifyClose" value="closeFriends">Close friends only</option>
               </select>
             </label>
           </div>
-          <p id="privacyGpcNotice" class="sub small hidden">Your browser sent Global Privacy Control (GPC). Do Not Sell or Share is on.</p>
+          <p data-i18n="pp.privacy.gpc" id="privacyGpcNotice" class="sub small hidden">Your browser sent Global Privacy Control (GPC). Do Not Sell or Share is on.</p>
           <div class="card-subsection">
-            <h3
+            <h3 data-i18n="pp.privacy.general"
               data-floqr-help-id="help-general-notifications"
               data-floqr-help-title="General Notifications"
               data-floqr-help-search="email notifications|sms notifications|notifyEmail|notifySms|sos2fa|general notifications|twilio|paid sms"
               data-floqr-help-body="SOS2FA and other FloqR system messages follow these flags as set in a patrons your user record. Venues or specific independent service members need to subscribe to paid SMS/WhatsApp Twilio services"
             >General Notifications (Email / SMS)</h3>
             <div class="profile-grid">
-              <label class="consent-checkbox"><input id="privacyNotifyEmail" type="checkbox"/><span>Email notifications</span></label>
-              <label class="consent-checkbox"><input id="privacyNotifySms" type="checkbox"/><span>SMS notifications</span></label>
+              <label class="consent-checkbox"><input id="privacyNotifyEmail" type="checkbox"/><span data-i18n="pp.privacy.email">Email notifications</span></label>
+              <label class="consent-checkbox"><input id="privacyNotifySms" type="checkbox"/><span data-i18n="pp.privacy.sms">SMS notifications</span></label>
             </div>
           </div>
           <div class="card-subsection">
-            <h3>Public Datapoints for Mingl and Matching</h3>
+            <h3 data-i18n="pp.privacy.datapoints">Public Datapoints for Mingl and Matching</h3>
             <div id="privacyDatapointChoices" class="privacy-datapoint-grid"></div>
           </div>
-          <button id="savePrivacyBtn" class="primary" type="button">Save Privacy Preferences</button>
-          <button id="exportDataBtn" type="button">Download My Data JSON</button>
-          <button id="deleteDataBtn" class="ghost" type="button">Request Data Delete</button>
+          <button data-i18n="pp.privacy.save" id="savePrivacyBtn" class="primary" type="button">Save Privacy Preferences</button>
+          <button data-i18n="pp.privacy.download" id="exportDataBtn" type="button">Download My Data JSON</button>
+          <button data-i18n="pp.privacy.delete" id="deleteDataBtn" class="ghost" type="button">Request Data Delete</button>
           <div id="privacyReport" class="report-block"></div>
         </div>
       </section>
       <section id="portalMinglFriends" class="admin-panel-section">
         <div class="card">
           <h2 data-i18n="nav.minglFriends">Manage Mingl Friends</h2>
-          <details class="info-popout"><summary>?</summary><div class="info-popout-bubble">Manage mutual Mingl friends. Mark close friends, exclude someone from viewing or contacting you, require only disappearing messages, or UnMingl to block their access to your public profile, public services, Mingl Chat, and Mingl Gist.</div></details>
-          <input id="minglFriendSearchInput" class="search" placeholder="Search Mingl friends by name, username, or email"/>
+          <details class="info-popout"><summary>?</summary><div data-i18n="pp.friends.intro" class="info-popout-bubble">Manage mutual Mingl friends. Mark close friends, exclude someone from viewing or contacting you, require only disappearing messages, or UnMingl to block their access to your public profile, public services, Mingl Chat, and Mingl Gist.</div></details>
+          <input data-i18n-placeholder="pp.friends.searchPh" id="minglFriendSearchInput" class="search" placeholder="Search Mingl friends by name, username, or email"/>
           <div id="minglFriendManagementReport" class="report-block"></div>
-          <button id="saveMinglFriendSettingsBtn" class="primary" type="button">Save Mingl Friend Settings</button>
-          <h3 style="margin-top:1.25rem">Blocked (UnMingl)</h3>
-          <p class="sub small">People you UnMingl'd cannot see your public profile, public services, Mingl Chat, or Mingl Gist. Unblock restores discovery only after a new Let's Mingl.</p>
+          <button data-i18n="pp.friends.save" id="saveMinglFriendSettingsBtn" class="primary" type="button">Save Mingl Friend Settings</button>
+          <h3 data-i18n="pp.friends.blocked" style="margin-top:1.25rem">Blocked (UnMingl)</h3>
+          <p data-i18n="pp.friends.blockedSub" class="sub small">People you UnMingl'd cannot see your public profile, public services, Mingl Chat, or Mingl Gist. Unblock restores discovery only after a new Let's Mingl.</p>
           <div id="minglBlockedReport" class="report-block"></div>
         </div>
       </section>
@@ -970,7 +970,7 @@
         <div class="card">
           <h2 id="portalWorkCalendarHeading" data-i18n="nav.workCalendar">Work Calendar</h2>
           <p class="sub small" data-keep-visible="true" data-i18n="portal.workCalendar.sub">Pending assignments need your tick + Approve selected. The Inbox link only opens this page. The week grid shows published colleague shifts; drafts stay in Club Admin.</p>
-          <iframe id="portalWorkCalendarFrame" class="work-calendar-frame" title="Work Calendar" src="./staff-worksheet.html?embed=1&from=portal"></iframe>
+          <iframe data-i18n-tooltip="nav.workCalendar" id="portalWorkCalendarFrame" class="work-calendar-frame" title="Work Calendar" src="./staff-worksheet.html?embed=1&from=portal"></iframe>
         </div>
       </section>
       <section id="portalServiceMembers" class="admin-panel-section">
@@ -1010,19 +1010,19 @@
             <h3 data-i18n="portal.serviceMembers.electHeading">Elect a patron</h3>
             <div class="profile-grid">
               <label data-i18n="portal.serviceMembers.searchPatron">Search patron<input id="smElectSearch" data-i18n-placeholder="portal.serviceMembers.searchPatronPlaceholder" placeholder="Display name, username, or email"/></label>
-              <label>Role<select id="smElectRole">
-                <option>Club Admin</option>
-                <option>DJ</option>
-                <option>Promoter</option>
-                <option>Waiter / Waitress / Bottle Girl</option>
-                <option>Bus Boy</option>
-                <option>Security</option>
-                <option>Venue Manager</option>
-                <option>Bartender / Barman</option>
-                <option>Videographer / Camera Operator</option>
+              <label data-i18n="employees.role">Role<select id="smElectRole">
+                <option data-i18n="pp.role.clubAdmin">Club Admin</option>
+                <option data-i18n="pp.role.dj">DJ</option>
+                <option data-i18n="pp.role.promoter">Promoter</option>
+                <option data-i18n="pp.role.hospitality">Waiter / Waitress / Bottle Girl</option>
+                <option data-i18n="pp.role.busBoy">Bus Boy</option>
+                <option data-i18n="pp.role.security">Security</option>
+                <option data-i18n="pp.role.venueManager">Venue Manager</option>
+                <option data-i18n="pp.role.bartender">Bartender / Barman</option>
+                <option data-i18n="pp.role.videographer">Videographer / Camera Operator</option>
               </select></label>
-              <label>Promotion Company<input id="smElectCompany" placeholder="Required only for promoter company affiliation"/></label>
-              <label><input id="smElectIndependent" type="checkbox"/> Independent promoter</label>
+              <label data-i18n="employees.company">Promotion Company<input data-i18n-placeholder="employees.companyPlaceholder" id="smElectCompany" placeholder="Required only for promoter company affiliation"/></label>
+              <label data-i18n="employees.independent"><input id="smElectIndependent" type="checkbox"/> Independent promoter</label>
             </div>
             <button id="smElectBtn" type="button" data-i18n="portal.serviceMembers.electBtn">Elect Selected Patron Role</button>
             <div id="smElectMatches" class="report-block"></div>
@@ -1054,62 +1054,62 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.014"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.014"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.014"></script>
-<script src="./floqr-people-directory.js?v=s3.4.014"></script>
-<script src="./floqr-app-check.js?v=s3.4.014"></script>
-<script src="./floqr-nav.js?v=s3.4.014"></script>
-<script src="./floqr-save-busy.js?v=s3.4.014"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.014"></script>
-<script src="./floqr-qr.js?v=s3.4.014"></script>
-<script src="./global-profile-status.js?v=s3.4.014"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.014"></script>
-<script src="./shared-data.js?v=s3.4.014"></script>
-<script src="./url-media-field.js?v=s3.4.014"></script>
-<script src="./ai-service.js?v=s3.4.014"></script>
-<script src="./ai-index-service.js?v=s3.4.014"></script>
-<script src="./ai-search-service.js?v=s3.4.014"></script>
-<script src="./ai-notification-service.js?v=s3.4.014"></script>
-<script src="./ai-template-studio.js?v=s3.4.014"></script>
-<script src="./ai-grammar-service.js?v=s3.4.014"></script>
-  <script src="./floqr-action-feedback.js?v=s3.4.014"></script>
-<script src="./floqr-tab-gates.js?v=s3.4.014"></script>
-<script src="./floqr-feature-services.js?v=s3.4.014"></script>
-<script src="./floqr-i18n.js?v=s3.4.014"></script>
-<script src="./floqr-geo-search.js?v=s3.4.014"></script>
-<script src="./floqr-geo-catalog.js?v=s3.4.014"></script>
-<script src="./floqr-profile-locale.js?v=s3.4.014"></script>
-<script src="./floqr-place-suggest.js?v=s3.4.014"></script>
-<script src="./floqr-help-loader.js?v=s3.4.014" data-floqr-help-audience="patron"></script>
-<script src="./help-attach.js?v=s3.4.014"></script>
-<script src="./helper-popouts.js?v=s3.4.014"></script>
-<script src="./floqr-identity.js?v=s3.4.014"></script>
-<script src="./floqr-blocks.js?v=s3.4.014"></script>
-<script src="./payment-service.js?v=s3.4.014"></script>
-<script src="./dj-commerce-policy.js?v=s3.4.014"></script>
-<script src="./floqr-service-access.js?v=s3.4.014"></script>
-<script src="./floqr-venue-picker.js?v=s3.4.014"></script>
-<script src="./floqr-employee-network.js?v=s3.4.014"></script>
-<script src="./floqr-staff-marketing-consent.js?v=s3.4.014"></script>
-<script src="./floqr-canonical.js?v=s3.4.014"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.014"></script>
-<script src="./floqr-consent-mode.js?v=s3.4.014"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.014"></script>
-<script src="./ad-campaigns.js?v=s3.4.014"></script>
-<script src="./floqr-ad-composer.js?v=s3.4.014"></script>
-<script src="./patron-ad-campaigns.js?v=s3.4.014"></script>
-<script src="./floqr-access-notice.js?v=s3.4.014"></script>
-<script src="./floqr-safe-render.js?v=s3.4.014"></script>
-<script src="./floqr-board-frame.js?v=s3.4.014"></script>
-<script src="./floqr-template-preview.js?v=s3.4.014"></script>
-<script src="./floqr-portal-tabs.js?v=s3.4.014"></script>
-<script src="./botdee-smartview.js?v=s3.4.014"></script>
-<script src="./botdee-personalization-ui.js?v=s3.4.014"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.4.014"></script>
-<script src="./floqr-account-unifier.js?v=s3.4.014"></script>
-<script src="./patron-portal-app.js?v=s3.4.014"></script>
-  <script src="./profile-access-guard.js?v=s3.4.014"></script>
+<script src="./firebase-config.js?v=s3.4.017"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.017"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.017"></script>
+<script src="./floqr-people-directory.js?v=s3.4.017"></script>
+<script src="./floqr-app-check.js?v=s3.4.017"></script>
+<script src="./floqr-nav.js?v=s3.4.017"></script>
+<script src="./floqr-save-busy.js?v=s3.4.017"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.017"></script>
+<script src="./floqr-qr.js?v=s3.4.017"></script>
+<script src="./global-profile-status.js?v=s3.4.017"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.017"></script>
+<script src="./shared-data.js?v=s3.4.017"></script>
+<script src="./url-media-field.js?v=s3.4.017"></script>
+<script src="./ai-service.js?v=s3.4.017"></script>
+<script src="./ai-index-service.js?v=s3.4.017"></script>
+<script src="./ai-search-service.js?v=s3.4.017"></script>
+<script src="./ai-notification-service.js?v=s3.4.017"></script>
+<script src="./ai-template-studio.js?v=s3.4.017"></script>
+<script src="./ai-grammar-service.js?v=s3.4.017"></script>
+  <script src="./floqr-action-feedback.js?v=s3.4.017"></script>
+<script src="./floqr-tab-gates.js?v=s3.4.017"></script>
+<script src="./floqr-feature-services.js?v=s3.4.017"></script>
+<script src="./floqr-i18n.js?v=s3.4.017"></script>
+<script src="./floqr-geo-search.js?v=s3.4.017"></script>
+<script src="./floqr-geo-catalog.js?v=s3.4.017"></script>
+<script src="./floqr-profile-locale.js?v=s3.4.017"></script>
+<script src="./floqr-place-suggest.js?v=s3.4.017"></script>
+<script src="./floqr-help-loader.js?v=s3.4.017" data-floqr-help-audience="patron"></script>
+<script src="./help-attach.js?v=s3.4.017"></script>
+<script src="./helper-popouts.js?v=s3.4.017"></script>
+<script src="./floqr-identity.js?v=s3.4.017"></script>
+<script src="./floqr-blocks.js?v=s3.4.017"></script>
+<script src="./payment-service.js?v=s3.4.017"></script>
+<script src="./dj-commerce-policy.js?v=s3.4.017"></script>
+<script src="./floqr-service-access.js?v=s3.4.017"></script>
+<script src="./floqr-venue-picker.js?v=s3.4.017"></script>
+<script src="./floqr-employee-network.js?v=s3.4.017"></script>
+<script src="./floqr-staff-marketing-consent.js?v=s3.4.017"></script>
+<script src="./floqr-canonical.js?v=s3.4.017"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.017"></script>
+<script src="./floqr-consent-mode.js?v=s3.4.017"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.017"></script>
+<script src="./ad-campaigns.js?v=s3.4.017"></script>
+<script src="./floqr-ad-composer.js?v=s3.4.017"></script>
+<script src="./patron-ad-campaigns.js?v=s3.4.017"></script>
+<script src="./floqr-access-notice.js?v=s3.4.017"></script>
+<script src="./floqr-safe-render.js?v=s3.4.017"></script>
+<script src="./floqr-board-frame.js?v=s3.4.017"></script>
+<script src="./floqr-template-preview.js?v=s3.4.017"></script>
+<script src="./floqr-portal-tabs.js?v=s3.4.017"></script>
+<script src="./botdee-smartview.js?v=s3.4.017"></script>
+<script src="./botdee-personalization-ui.js?v=s3.4.017"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.4.017"></script>
+<script src="./floqr-account-unifier.js?v=s3.4.017"></script>
+<script src="./patron-portal-app.js?v=s3.4.017"></script>
+  <script src="./profile-access-guard.js?v=s3.4.017"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
 </script>
