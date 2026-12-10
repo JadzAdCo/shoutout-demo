@@ -158,3 +158,23 @@ test("pass layer strings exist in every FloqR language", () => {
     assert.equal(count, 11, `${key} in 11 languages`);
   }
 });
+
+test("Bugbot PR 227: pass lookup ignores a checkout order id and never paints an unrelated pass", () => {
+  const sv = loadSmartView();
+  const pick = sv.__reservation.pickVipReservation;
+  const rows = [
+    {reservationId: "resA", status: "confirmed", clubLocationId: "temp-democlub-1", night: "2026-12-12", sectionId: "aurelia-b1", confirmedAtMs: 2},
+    {reservationId: "resB", status: "confirmed", clubLocationId: "decades-washington-dc", night: "2026-12-12", sectionId: "decades-c1", confirmedAtMs: 3},
+    {reservationId: "resC", status: "pending", clubLocationId: "temp-democlub-1", night: "2026-12-12", sectionId: "aurelia-b1"}
+  ];
+  const view = {clubLocationId: "temp-democlub-1", night: "2026-12-12", sectionId: "aurelia-b1"};
+  // A Firestore auto-id order id (not "ord…") is not one of the patron's reservations → match by venue/night/table.
+  assert.equal(pick(rows, view, "nnQeCr9JtO7mTVk4vD35"), "resA");
+  assert.equal(pick(rows, view, "resA"), "resA");
+  // Different night at the same venue: no fallback to another reservation.
+  assert.equal(pick(rows, {...view, night: "2026-12-19"}, "nnQeCr9JtO7mTVk4vD35"), "");
+  assert.equal(pick(rows, {clubLocationId: "nowhere"}, ""), "");
+  const popout = read("botdee-vip-popout.html");
+  assert.doesNotMatch(popout, /live\[0\] \|\| \{\}\)\.reservationId/);
+  assert.match(popout, /var exact = reservationId && live\.filter/);
+});
