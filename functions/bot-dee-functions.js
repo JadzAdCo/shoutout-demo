@@ -196,7 +196,12 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     contents.push(modelContent);
 
     const webCall = webSearch ? calls.find(call => call && call.name === webCore.WEB_TOOL_NAME) : null;
-    if (webCall) {
+    // FloqR first: the web call ends the session only when it is the sole call this round and FloqR has
+    // neither acted nor found anything this turn. Otherwise the FloqR tools run and the web call is
+    // answered "skipped", so Gemini replies from FloqR results (Bugbot #225).
+    const floqrFound = bot.resultsForClient(lastSearch, lang).length > 0;
+    const webAlone = !!webCall && calls.every(call => call && call.name === webCore.WEB_TOOL_NAME);
+    if (webCall && webAlone && !floqrActed && !floqrFound) {
       // Stop here: the web answer is a separate grounded call made by executeBotSession.
       return {
         webRequest: {
@@ -216,6 +221,13 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     const responseParts = [];
     for (const call of calls) {
       const args = call.args && typeof call.args === "object" ? call.args : {};
+      if (webSearch && call.name === webCore.WEB_TOOL_NAME) {
+        responseParts.push(functionResponsePart(call, {
+          ok: false,
+          skipped: "FloqR tools ran or found results this turn. Answer from the FloqR results; no web search."
+        }));
+        continue;
+      }
       const result = await bot.runTool(call.name, args, session);
       if (session?.userId && execution.isConsequentialTool(call.name)) {
         try {
