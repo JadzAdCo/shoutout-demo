@@ -763,7 +763,6 @@ body.oidc-page #oidcContinueBtn[aria-busy="true"]{
 body.oidc-page .status.is-error{
   color:#fecaca;
 }
-}
 @media (max-width:700px){
   .ai-crawl-last-run-when,.ai-crawl-last-run-id{white-space:normal}
 }

@@ -1118,10 +1118,34 @@
     </div>`;
   }
 
+  /* s3.4.012: the newest Room SMARTreservation view this chat has seen. Every mini in the transcript opens
+     this one, so an older mini never shows "Choose a club" or stale facts. */
+  let lastRsvView = null;
+
+  function rememberRsvView(view) {
+    if (view && typeof view === "object" && isReservationRoomPayload(view)) lastRsvView = view;
+    return lastRsvView;
+  }
+
+  /** VIP reserV follow-up turns (a date, a table, party size, Hold it) refresh the room without a new mini. */
+  function isRoomRefreshPayload(payload) {
+    return isReservationRoomPayload(payload) && payload.refresh === true;
+  }
+
+  function withoutRoomRefreshes(list) {
+    const rows = Array.isArray(list) ? list : [];
+    rows.forEach(row => { if (isReservationRoomPayload(row)) rememberRsvView(row); });
+    return rows.filter(row => !isRoomRefreshPayload(row));
+  }
+
   function bindReservationMiniCard(card, view) {
-    if (!card || card.dataset.rsvBound === "1") return;
+    if (!card) return;
+    if (view && typeof view === "object") {
+      rememberRsvView(view);
+      card._rsvView = view;
+    }
+    if (card.dataset.rsvBound === "1") return;
     card.dataset.rsvBound = "1";
-    card._rsvView = view;
     card.querySelectorAll("[data-rsv-mode]").forEach(btn => {
       btn.addEventListener("click", event => {
         event.preventDefault();
@@ -2871,6 +2895,14 @@
       return true;
     }
     storeVipPopoutPayload(payload);
+    // s3.4.012: the floor map and the door pass open in a × layer over BOT DEE. A pop-up window was
+    // blocked or opened behind the chat on phones, so "Open VIP reserV map" looked like it did nothing.
+    if (kind === "map" || kind === "pass") {
+      openCardPop(kind === "map"
+        ? {kind: "vipMap", href: vipMapHref(view)}
+        : {kind: "vipPass", view: view && typeof view === "object" ? view : {}}, sourceEl);
+      return true;
+    }
     let href = "./botdee-vip-popout.html";
     try {
       const url = new URL("botdee-vip-popout.html", location.href);
@@ -2894,6 +2926,105 @@
     vipPopoutWin = win;
     try { win.focus(); } catch (_) {}
     return true;
+  }
+
+  /** Same-origin URL of the embedded VIP reserV floor map (botdee-vip-popout.html in a layer). */
+  function vipMapHref(view) {
+    try {
+      const url = new URL("botdee-vip-popout.html", location.href);
+      url.searchParams.set("kind", "map");
+      url.searchParams.set("embed", "1");
+      const clubId = String(view?.clubLocationId || "").trim();
+      const planFile = vipPlanFileForClub(clubId) || String(view?.planFile || view?.map?.planFile || "").trim();
+      if (clubId) url.searchParams.set("location", clubId);
+      if (planFile) url.searchParams.set("plan", planFile.replace(/^.*\//, ""));
+      if (view?.night) url.searchParams.set("night", String(view.night));
+      if (view?.map?.selectedAreaId) url.searchParams.set("area", String(view.map.selectedAreaId));
+      if (view?.sectionId) url.searchParams.set("sel", String(view.sectionId));
+      if (view?.guestMode) url.searchParams.set("guest", "1");
+      return url.href;
+    } catch (_) {
+      return "./botdee-vip-popout.html?kind=map&embed=1";
+    }
+  }
+
+  function paintVipMapLayer(body, source) {
+    const title = t("botdee.vip.openMap", "Open VIP reserV map");
+    body.classList.add("botdee-vip-map-layer");
+    body.innerHTML = `<iframe class="botdee-vip-map-frame" src="${esc(source.href || "")}" title="${esc(title)}" loading="eager"></iframe>`;
+  }
+
+  /** Find this patron's reservation for the docked VIP view (paid return carries an order id, not the reservation). */
+  /** Pick the patron's own live reservation for this card. A hinted id (which may be a checkout
+      order id after the Stripe return) only counts when it is one of the patron's reservations;
+      otherwise venue + night + table must match. Never falls back to an unrelated reservation. */
+  function pickVipReservation(rows, view, hintId) {
+    const live = (Array.isArray(rows) ? rows : []).filter(row => row && ["confirmed", "checkedIn"].includes(row.status));
+    const hint = String(hintId || "").trim();
+    if (hint) {
+      const exact = live.find(row => row.reservationId === hint);
+      if (exact) return exact.reservationId;
+    }
+    const v = view && typeof view === "object" ? view : {};
+    if (!v.clubLocationId) return live.length === 1 ? live[0].reservationId || "" : "";
+    const same = live.filter(row => row.clubLocationId === v.clubLocationId
+      && (!v.night || row.night === v.night)
+      && (!v.sectionId || row.sectionId === v.sectionId));
+    same.sort((a, b) => (b.confirmedAtMs || 0) - (a.confirmedAtMs || 0));
+    return same[0]?.reservationId || "";
+  }
+
+  async function findVipReservationId(view) {
+    const fn = functionsCallable("getMyVipReservations");
+    if (!fn) return "";
+    const rows = ((await fn({}))?.data?.reservations) || [];
+    return pickVipReservation(rows, view, view?.reservationId);
+  }
+
+  /** s3.4.012: the door pass in a layer — venue, table, night, party and a QR code (was text only). */
+  async function paintVipPassLayer(body, source) {
+    const view = source.view && typeof source.view === "object" ? source.view : (lastVipView || {});
+    const venue = String(view.venueName || view.clubName || "").replace(/temp-democlub-1/i, "Aurelia").trim();
+    const table = String(view.sectionLabel || view.sectionId || "").trim();
+    const party = Math.max(0, Math.floor(Number(view.partySize) || 0));
+    const rows = [
+      [t("botdee.vip.passVenue", "Venue"), venue],
+      [t("botdee.vip.section", "Table"), table],
+      [t("botdee.vip.night", "Night"), String(view.night || "")],
+      [t("botdee.vip.party", "Party"), party ? String(party) : ""]
+    ].filter(row => row[1]);
+    body.innerHTML = `<section class="botdee-vip-pass-card" data-vip-pass-card>
+        <h2 class="botdee-so-title">${esc(t("botdee.vip.passTitle", "Your VIP reserV pass"))}</h2>
+        <dl class="botdee-vip-pass-facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+        <div class="botdee-vip-pass-qr floqr-qr" data-vip-pass-qr aria-label="${esc(t("botdee.vip.passQr", "Door QR code"))}"></div>
+        <p class="botdee-vip-pass-note" data-vip-pass-note>${esc(t("botdee.vip.passLoading", "Loading your door QR…"))}</p>
+        <p class="botdee-vip-pass-link" data-vip-pass-link hidden></p>
+      </section>`;
+    const note = body.querySelector("[data-vip-pass-note]");
+    const qr = body.querySelector("[data-vip-pass-qr]");
+    const link = body.querySelector("[data-vip-pass-link]");
+    try {
+      const reservationId = await findVipReservationId(view);
+      const fn = functionsCallable("getVipReservationPass");
+      if (!reservationId || !fn) throw new Error("no-reservation");
+      const pass = (await fn({reservationId}))?.data || {};
+      if (!body.isConnected) return;
+      const token = String(pass.passToken || "");
+      if (!token) throw new Error("no-token");
+      global.FLOQRQr?.render?.(qr, token, {size: 200});
+      if (note) note.textContent = t("botdee.vip.passShow", "Show this QR at the door with ID 21+.");
+      if (link) {
+        link.hidden = false;
+        link.innerHTML = `<a href="./pass.html?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${esc(t("botdee.vip.passOpenFull", "Open full pass"))}</a>`;
+      }
+    } catch (error) {
+      if (!body.isConnected) return;
+      if (qr) qr.hidden = true;
+      if (note) {
+        note.textContent = t("botdee.vip.passPending",
+          "Your QR appears here once the deposit confirms. You can also open it in My Profile → Guest List & reserV.");
+      }
+    }
   }
 
   function formatHoldClock(expiresAtMs) {
@@ -3227,7 +3358,12 @@
       if (event.origin !== location.origin) return;
       const data = event.data;
       if (!data || data.source !== "floqr-botdee-vip") return;
+      if (data.kind === "close") {
+        if (cardPopShowing("vipMap")) closeCardPop();
+        return;
+      }
       if (data.kind === "prompt" && data.prompt && global.FLOQRBotDeeChat?.sendMessage) {
+        if (cardPopShowing("vipMap") && topCardLayer()?.source?.kind === "vipMap") closeCardPop();
         global.FLOQRBotDeeChat.sendMessage(String(data.prompt));
         return;
       }
@@ -4007,7 +4143,7 @@
     let placeClone = null;
     root.classList.toggle("botdee-session-popout-rsv", kind === "reservation");
     if (kind === "reservation") {
-      const view = card._rsvView || detail.view || {};
+      const view = lastRsvView || card._rsvView || detail.view || {};
       const panel = doc.createElement("div");
       panel.innerHTML = renderReservationFactsPanel(view);
       canvas.appendChild(panel.firstElementChild || panel);
@@ -4081,11 +4217,8 @@
   function bindTranscriptPopouts(root) {
     if (!root?.querySelectorAll) return;
     root.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => {
-      const view = list.find(isReservationRoomPayload);
-      if (view) {
-        card._rsvView = view;
-        bindReservationMiniCard(card, view);
-      }
+      const view = lastRsvView || card._rsvView;
+      if (view) bindReservationMiniCard(card, view);
     });
     root.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
     bindPlacePopout(root);
@@ -4217,7 +4350,7 @@
 
   function mount(el, views, peopleSearch) {
     if (!el) return;
-    const list = Array.isArray(views) ? views : [];
+    const list = withoutRoomRefreshes(views);
     const paint = (resync) => {
       paintHost(el, list, peopleSearch);
       try { global.FLOQRChromeScheme?.applyDocument?.(); } catch (_) { /* ignore */ }
@@ -4418,6 +4551,15 @@
     if (!target) return;
     const body = target.pop.querySelector("[data-card-pop]");
     stopLive(body);
+    body.classList.remove("botdee-vip-map-layer");
+    if (source.kind === "vipMap") {
+      paintVipMapLayer(body, source);
+      return;
+    }
+    if (source.kind === "vipPass") {
+      paintVipPassLayer(body, source);
+      return;
+    }
     if (source.kind === "vipDock") {
       if (!lastVipView) return;
       body.innerHTML = renderVipCard({...lastVipView, surface: "dock"});
@@ -4618,7 +4760,8 @@
       if (part) bindSearchMinis(row, part.rows);
     });
     if (!inline.length) return;
-    el.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => bindReservationMiniCard(card));
+    const rsvRows = inline.filter(isReservationRoomPayload);
+    el.querySelectorAll(".botdee-sv-rsv-mini").forEach((card, i) => bindReservationMiniCard(card, rsvRows[i] || lastRsvView));
     const own = selector => [...el.querySelectorAll(selector)].filter(card => !card.querySelector("[data-search-mini]"));
     let placeMiniIndex = 0;
     const placeMinis = inline.filter(isPlaceMiniPayload);
@@ -4681,7 +4824,8 @@
         global.FLOQRFeaturesSmartView.mountPayload(host, payload);
       }
     });
-    el.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => bindReservationMiniCard(card));
+    const rsvRows = list.filter(isReservationRoomPayload);
+    el.querySelectorAll(".botdee-sv-rsv-mini").forEach((card, i) => bindReservationMiniCard(card, rsvRows[i] || lastRsvView));
     let placeMiniIndex = 0;
     const placeMinis = list.filter(isPlaceMiniPayload);
     el.querySelectorAll(".botdee-sv-place-mini").forEach(card => {
@@ -4756,6 +4900,7 @@
     usedMinis: () => usedMinis.slice(),
     clearUsedMinis,
     __roomPopouts: {renderCollabStrip, openFloorPlanPopout, openSharedPaymentPopout, openPaymentStartPopout},
+    __reservation: {withoutRoomRefreshes, isRoomRefreshPayload, latestRoomView: () => lastRsvView, vipMapHref, pickVipReservation},
     isVersionPayload,
     isRoomPayload,
     isReservationRoomPayload,

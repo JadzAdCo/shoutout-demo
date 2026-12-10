@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.011 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.012 (stable)
 
+- s3.4.012: BOT DEE VIP reserV fixes: SMART card pop-outs are full-screen again (a lost CSS brace had dropped them under the message box); Room SMARTreservation cards keep the venue and night; no more pause message or extra mini cards while you reserve; the floor map and door pass (now with its QR) open inside BOT DEE; "Aurelius" finds Aurelia; People search works after a reservation
 - s3.4.011: BOT DEE web answers beta (FloqR first, filtered Gemini web search in a pop-out, Master Admin Gemini tab); people and venue results as Mini cards or a multiPeople / multiVenue SMARTsearch pop-out; left speech bubbles; Room SMARTreservation asks to spell an unknown club, says when a venue has no VIP reserV yet, and shows the 3 closest venues
 - s3.4.010: BOT DEE Face beta: the face stays visible as a small tile when a SMART card opens full screen, and Rooms show no big face (off by default, member-size tile when on)
 - s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice

@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.011";
+    return "s3.4.012";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1443,9 +1443,13 @@
 
   function hasOpenWorkflow() {
     const shout = byId("botDeeShoutOutPreviewDock");
-    if (shout && !shout.hidden && shout.querySelector(".botdee-sv-shoutout")) return true;
+    if (shout && !shout.hidden && (shout.querySelector(".botdee-sv-shoutout") || shout.querySelector("[data-dock-link]"))) return true;
     const vip = byId("botDeeVipPreviewDock");
-    if (vip && !vip.hidden && vip.querySelector(".botdee-sv-vip")) return true;
+    // s3.4.012: the dock is a one-line "VIP reserV · Tap to open" link while the card sits in its layer.
+    // A live dock of either shape is an open reservation — do not pause the chat under the patron.
+    if (vip && !vip.hidden && (vip.querySelector(".botdee-sv-vip") || vip.querySelector("[data-dock-link]"))) return true;
+    if (global.FLOQRBotDeeSmartView?.sessionPopoutOpen?.()) return true;
+    if (document.querySelector(".botdee-card-pop")) return true;
     try {
       if (document.querySelector(".botdee-sv-room[data-rs-active='1']")) return true;
     } catch (_) {}

@@ -6,10 +6,16 @@
   <meta name="robots" content="noindex,nofollow"/>
   <meta name="referrer" content="no-referrer"/>
   <title>VIP reserV</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.011"/>
-  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.011"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.011"/>
-  <link rel="stylesheet" href="./vip-floor-viewer.css?v=s3.4.011"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.012"/>
+  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.012"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.012"/>
+  <link rel="stylesheet" href="./vip-floor-viewer.css?v=s3.4.012"/>
+  <style>
+    /* s3.4.012: inside the BOT DEE × layer the layer's own × closes the map. */
+    .botdee-vip-embedded .botdee-photo-popout-bar { display: none; }
+    .botdee-vip-embedded .botdee-vip-popout { padding-top: 0; }
+    .botdee-vip-pass-qr { display: inline-block; margin: 12px 0; padding: 10px; background: #fff; border-radius: 12px; }
+  </style>
 </head>
 <body class="botdee-vip-popout-page" data-floqr-public>
 <main class="botdee-vip-popout">
@@ -44,8 +50,14 @@
   </section>
   <p id="botDeeVipStatus" class="botdee-photo-popout-status" role="status"></p>
 </main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js?v=s3.4.012"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.012"></script>
+<script src="./floqr-qr.js?v=s3.4.012"></script>
 <script>window.FLOQR_VIP_SKIP_BOOT = true;</script>
-<script src="./vip-floor-viewer.js?v=s3.4.011"></script>
+<script src="./vip-floor-viewer.js?v=s3.4.012"></script>
 <script>
 (function () {
   "use strict";
@@ -79,16 +91,65 @@
     return null;
   }
 
+  // s3.4.012: embed=1 — the map runs in a × layer inside BOT DEE (an iframe), not a pop-up window.
+  var embedded = false;
+  try { embedded = window.parent && window.parent !== window && new URLSearchParams(location.search).get("embed") === "1"; } catch (_) { embedded = false; }
+  if (embedded) document.documentElement.classList.add("botdee-vip-embedded");
+
   function post(kind, extra) {
     var message = Object.assign({source: "floqr-botdee-vip", kind: kind}, extra || {});
     try {
-      if (window.opener && !window.opener.closed) window.opener.postMessage(message, location.origin);
+      if (embedded) window.parent.postMessage(message, location.origin);
+      else if (window.opener && !window.opener.closed) window.opener.postMessage(message, location.origin);
     } catch (_) {}
   }
 
   function closePopout() {
+    if (embedded) {
+      post("close");
+      return;
+    }
     try { window.close(); } catch (_) {}
     statusEl.textContent = "You can close this window to return to BOT DEE.";
+  }
+
+  /** s3.4.012: the paid pass shows its door QR (getMyVipReservations → getVipReservationPass). */
+  function loadPassQr(host, note, view, reservationId) {
+    if (!window.firebase || !window.firebaseConfig || !window.FLOQRQr) return;
+    try { if (!firebase.apps.length) firebase.initializeApp(window.firebaseConfig); } catch (_) { return; }
+    var fns = firebase.app().functions("us-central1");
+    var stop = firebase.auth().onAuthStateChanged(function (user) {
+      if (typeof stop === "function") stop();
+      if (!user) { note.textContent = "Sign in to BOT DEE to see your door QR."; return; }
+      // Bugbot (PR 227): the hinted id can be a checkout order id after the Stripe return, so it only
+      // counts when it is one of the patron's reservations; no fallback to an unrelated reservation.
+      var findId = fns.httpsCallable("getMyVipReservations")({}).then(function (res) {
+        var rows = (res.data && res.data.reservations) || [];
+        var live = rows.filter(function (r) { return r && (r.status === "confirmed" || r.status === "checkedIn"); });
+        var exact = reservationId && live.filter(function (r) { return r.reservationId === reservationId; })[0];
+        if (exact) return exact.reservationId;
+        var same = live.filter(function (r) {
+          return r.clubLocationId === view.clubLocationId
+            && (!view.night || r.night === view.night)
+            && (!view.sectionId || r.sectionId === view.sectionId);
+        });
+        if (!view.clubLocationId) return live.length === 1 ? live[0].reservationId : "";
+        same.sort(function (x, y) { return (y.confirmedAtMs || 0) - (x.confirmedAtMs || 0); });
+        return (same[0] || {}).reservationId || "";
+      });
+      findId.then(function (id) {
+        if (!id) throw new Error("pending");
+        return fns.httpsCallable("getVipReservationPass")({reservationId: id});
+      }).then(function (res) {
+        var token = res && res.data && res.data.passToken;
+        if (!token) throw new Error("pending");
+        window.FLOQRQr.render(host, token, {size: 220});
+        host.hidden = false;
+        note.textContent = "Show this QR at the door with ID 21+.";
+      }).catch(function () {
+        note.textContent = "Your QR appears once the deposit confirms. You can also open it in My Profile → Guest List & reserV.";
+      });
+    });
   }
 
   function esc(value) {
@@ -141,11 +202,18 @@
     document.title = labels.pass || "Your VIP reserV pass";
     var table = view.sectionLabel || view.sectionId || "";
     var venue = view.venueName || "";
+    var night = view.night || "";
+    var party = Number(view.partySize) || 0;
     body.innerHTML = "<h1>" + esc(labels.pass || "Your VIP reserV pass") + "</h1>" +
       '<p class="botdee-vip-popout-pass">' + esc((table ? table + " · " : "") + venue) + "</p>" +
-      "<p>Show this at the door. This window is still part of your BOT DEE session.</p>";
+      (night || party ? "<p>" + esc([night, party ? party + " guests" : ""].filter(Boolean).join(" · ")) + "</p>" : "") +
+      '<div class="botdee-vip-pass-qr floqr-qr" id="botDeeVipPassQr" hidden></div>' +
+      '<p id="botDeeVipPassNote">Loading your door QR…</p>' +
+      "<p>This window is still part of your BOT DEE session.</p>";
     statusEl.textContent = q.get("order") ? ("Order " + q.get("order")) : "";
-    post("paid", {orderId: q.get("order") || "", reservationId: q.get("reservationId") || view.reservationId || ""});
+    var passReservationId = q.get("reservationId") || view.reservationId || "";
+    post("paid", {orderId: q.get("order") || "", reservationId: passReservationId});
+    loadPassQr(document.getElementById("botDeeVipPassQr"), document.getElementById("botDeeVipPassNote"), view, passReservationId);
     return;
   }
 

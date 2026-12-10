@@ -64,8 +64,8 @@ test("screenshot mixed bullets: BOT DEE/Gemini stay, Master Admin / Save / Featu
     assert.equal(catalog.classifyItem(row).keep, false, id);
   });
   const shown = new Set(whatsNew.map(row => row.id));
-  // Sliding window of WHATS_NEW_LIMIT kept rows: s3.4.011 (web answers beta) pushed s3.3.096 out.
-  ["s3.3.100", "s3.3.099", "s3.3.098", "s3.3.097"].forEach(id => {
+  // Sliding window of WHATS_NEW_LIMIT kept rows: s3.4.012 (VIP reserV fixes) pushed s3.3.097 out.
+  ["s3.3.100", "s3.3.099", "s3.3.098"].forEach(id => {
     assert.equal(shown.has(id), true, `shown ${id}`);
   });
   Object.keys(drop).forEach(id => assert.equal(shown.has(id), false, `hidden ${id}`));

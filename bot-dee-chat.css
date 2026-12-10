@@ -1425,6 +1425,7 @@ html[data-floqr-chrome="whiteBlack"] .botdee-intent-fallback {
 .botdee-face[data-face-mode="room"] .botdee-face-caption {
   font-size: 0.7rem;
   text-align: left;
+}
 /* ---- BOT DEE web answers beta (botDeeWebSearch, s3.4.011): fixed placeholder + frameless pop-out (× only). ---- */
 .botdee-web-placeholder-row {
   margin: 8px 0 0;
@@ -1695,4 +1696,61 @@ html.botdee-web-pop-open body {
 }
 .botdee-card-pop .botdee-sv-search-grid > article {
   margin: 0;
+}
+
+/* ---- s3.4.012: VIP reserV floor map and door pass open in the × layer (no pop-up windows). ---- */
+.botdee-card-pop .botdee-web-pop-body.botdee-vip-map-layer {
+  padding: 0;
+  padding-inline-end: 0;
+  flex: 1 1 auto;
+  min-height: min(78vh, 720px);
+}
+.botdee-vip-map-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: min(78vh, 720px);
+  border: 0;
+  background: var(--panel, #07131b);
+}
+@media (max-width: 640px) {
+  .botdee-card-pop .botdee-web-pop-body.botdee-vip-map-layer,
+  .botdee-vip-map-frame {
+    min-height: 100%;
+    height: 100%;
+  }
+}
+.botdee-vip-pass-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.botdee-vip-pass-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.botdee-vip-pass-facts > div {
+  display: contents;
+}
+.botdee-vip-pass-facts dt {
+  opacity: 0.75;
+}
+.botdee-vip-pass-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+.botdee-vip-pass-qr {
+  align-self: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+.botdee-vip-pass-qr[hidden] {
+  display: none;
+}
+.botdee-vip-pass-note {
+  margin: 0;
+  text-align: center;
 }
