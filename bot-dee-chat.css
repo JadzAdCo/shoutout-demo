@@ -1403,3 +1403,30 @@ html[data-floqr-chrome="whiteBlack"] .botdee-intent-fallback {
     animation: none;
   }
 }
+
+/* BOT DEE Face in a Room (only when faceInRooms = true): a member-size round tile, no caption, so the room keeps its space. */
+.botdee-face[data-face-mode="room"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  max-width: none;
+  margin: 4px 0;
+}
+.botdee-face[data-face-mode="room"] .botdee-face-frame {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.botdee-face[data-face-mode="room"] .botdee-face-badge {
+  top: auto;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  font-size: 0.55rem;
+}
+.botdee-face[data-face-mode="room"] .botdee-face-caption {
+  font-size: 0.7rem;
+  text-align: left;
+}

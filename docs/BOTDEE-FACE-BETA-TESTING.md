@@ -24,7 +24,7 @@ Nothing here goes to patrons until every step below passes and the owner approve
    | `cartesiaVoiceId` | Cartesia voice id (only for `donald`) |
    | `likenessName` | Name shown in the caption, e.g. `Donald Banyong` |
    | `portraitUrl` | Optional still image while the face sleeps (`./images/...` or `https://...`) |
-   | `faceInRooms` | `true` (default) or `false` |
+   | `faceInRooms` | `false` (default: no face in Rooms) or `true` (a member-size 44px round tile, no big panel) |
    | `idleSeconds` | Optional, default `30` |
 
 7. **Release Control.** Master Admin → Features / Svc Status Mgmt → **BOT DEE Face**: Enable Feature = 1, Beta = 1.
@@ -76,3 +76,12 @@ Anam Free gives 30 minutes a month. Keep tests short and check usage in lab.anam
 
 Time, device and browser, private or room, Google or cloned voice, what you said, and console lines starting with
 `BOT DEE face` or `BOT DEE voice`. Server: Firestore `botDeeFaceSessions` and Functions logs for `startBotDeeFace`.
+
+## 8. Decisions and revisits (owner, Dec 10 2026)
+
+- **Rooms:** no face by default, so Rooms keep their space. `faceInRooms = true` shows only a member-size round tile.
+- **Voice:** patrons get no voice toggle. BOT DEE is designed after the founder and uses a male voice.
+- **Gemini's own cloned voice:** revisit when the Google project reaches Tier 3 ($1,000 paid and 30 days). Until then
+  the founder's voice runs through Cartesia while the face is on.
+- **Before the face goes beyond the beta group:** complete the AI disclosure legal check (Claude Doc "BOT DEE Face:
+  AI disclosure legal check").
