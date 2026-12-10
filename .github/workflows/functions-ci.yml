@@ -198,6 +198,8 @@ jobs:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
           FUNCTIONS_DISCOVERY_TIMEOUT: "300"
+          # Passed through env, not inlined: a commit message with double quotes broke the script (s3.4.008 deploy).
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           # Full `firebase deploy --only functions` updates ~200 Gen2 services at once
           # and hits Cloud Run CPU + Cloud Functions mutation/minute quotas.
@@ -210,7 +212,7 @@ jobs:
           # names that functions:list cannot see yet).
           # [firebase-deploy-session] deploys only executeBotSession.
           set -euo pipefail
-          COMMIT_MSG="${{ github.event.head_commit.message }}"
+          COMMIT_MSG="${COMMIT_MSG:-}"
           FNS=()
           add_fns() {
             local f

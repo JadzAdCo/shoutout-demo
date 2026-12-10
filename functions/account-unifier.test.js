@@ -193,3 +193,9 @@ test("sign-in conflict guard is wired into callable, deploy subset, and login sc
   assert.match(read("patron-app.js"), /if \(signInGuard\?\.conflict\) \{[\s\S]{0,260}showPage\("landingPage"\);\s*setStatus\(signInGuard\.message\);/);
   assert.match(read("patron-portal-app.js"), /checkSignInConflict\?\.\(\)/);
 });
+
+test("deploy reads the commit message from env so quotes in it cannot break the script", () => {
+  const ci = read(".github/workflows/functions-ci.yml");
+  assert.match(ci, /COMMIT_MSG: \$\{\{ github\.event\.head_commit\.message \}\}/);
+  assert.doesNotMatch(ci, /COMMIT_MSG="\$\{\{ github\.event\.head_commit\.message \}\}"/);
+});
