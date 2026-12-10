@@ -6522,6 +6522,9 @@
       if (signInGuard?.conflict) {
         currentUser = null;
         updateLoginUI(null);
+        window.FLOQRAccountUnifier?.takeSignInConflictMessage?.();
+        closeUserDropdown();
+        showPage("landingPage");
         setStatus(signInGuard.message);
         return;
       }

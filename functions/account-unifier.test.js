@@ -187,7 +187,9 @@ test("sign-in conflict guard is wired into callable, deploy subset, and login sc
   const client = read("floqr-account-unifier.js");
   assert.match(client, /callable\("checkSignInConflict"\)/);
   assert.match(client, /signOut\(\)/);
-  assert.match(read("patron-app.js"), /checkSignInConflict\?\.\(\)[\s\S]{0,200}signInGuard\.message/);
+  assert.match(read("patron-app.js"), /checkSignInConflict\?\.\(\)[\s\S]{0,400}signInGuard\.message/);
   assert.match(read("patron-app.js"), /takeSignInConflictMessage/);
+  /* Bugbot: a blocked sign-in from Search or a restored session must land on the login page with the hint. */
+  assert.match(read("patron-app.js"), /if \(signInGuard\?\.conflict\) \{[\s\S]{0,260}showPage\("landingPage"\);\s*setStatus\(signInGuard\.message\);/);
   assert.match(read("patron-portal-app.js"), /checkSignInConflict\?\.\(\)/);
 });
