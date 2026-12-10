@@ -809,7 +809,24 @@ async function reservationVenueStep({reservMod, attached, previousDraft, userPro
   };
 }
 
-async function mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs) {
+/** Room facts follow the live VIP card for the values the card owns (night, party, venue). */
+function syncRoomFactsFromVip(roomDraft, vipView) {
+  const facts = Object.assign({}, roomDraft || {});
+  const vip = vipView && typeof vipView === "object" ? vipView : null;
+  if (!vip) return roomDraft;
+  let changed = false;
+  const party = Math.floor(Number(vip.partySize) || 0);
+  if (party > 0 && party !== Math.floor(Number(facts.partySize) || 0)) { facts.partySize = party; changed = true; }
+  const night = String(vip.night || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(night) && night !== facts.night) { facts.night = night; facts.nightInvalid = false; changed = true; }
+  const club = String(vip.clubLocationId || "").trim();
+  if (club && club !== facts.clubLocationId) { facts.clubLocationId = club; changed = true; }
+  const venue = String(vip.venueName || "").trim();
+  if (venue && !facts.venueName) { facts.venueName = venue; changed = true; }
+  return changed ? facts : roomDraft;
+}
+
+async function mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs, uid) {
   if (!stored.reservationRoomDraft) return outcome;
   const reservMod = require("./botdee-reservation-room");
   const next = outcome && typeof outcome === "object" ? {...outcome} : {reply: "", smartViews: []};
@@ -822,7 +839,15 @@ async function mergeReservationRoomWithVip(outcome, stored, userPrompt, received
   } else if (next.reservationVipView) {
     vipNested = next.reservationVipView;
   }
-  const facts = Object.assign({}, stored.reservationRoomDraft);
+  // s3.4.016: one source of truth. Once the VIP reserV card is live, its night, party and venue are what
+  // the patron picked (+/- updates the card first), so the room facts and every reply read them from there.
+  const facts = syncRoomFactsFromVip(stored.reservationRoomDraft, vipNested);
+  if (facts !== stored.reservationRoomDraft) {
+    stored.reservationRoomDraft = facts;
+    try {
+      if (uid) await threads.persistReservationRoomDraft(uid, facts);
+    } catch (_) { /* best effort; the next turn re-syncs */ }
+  }
   const view = reservMod.buildReservationRoomView({
     utterance: userPrompt,
     facts,
@@ -1999,7 +2024,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           userPrompt, session, uiLanguage, allowedFeatures, previousVipDraft, stored.joinedRoomId
         );
         if (outcome && stored.reservationRoomDraft) {
-          outcome = await mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs);
+          outcome = await mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs, uid);
         }
       } catch (error) {
         console.warn("BOT DEE headless VIP failed", error?.message || error);
@@ -3048,6 +3073,7 @@ exports.__botDeeHelpers = {
   tryHeadlessShoutOut,
   tryHeadlessVip,
   mergePlaceSmartViews,
+  syncRoomFactsFromVip,
   geminiKey,
   BOT_DEE_SETTINGS_DOC
 };
