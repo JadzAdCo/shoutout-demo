@@ -82,12 +82,27 @@ function whoamiInstruction(row, rng = Math.random) {
   const picks = pickHighlights(facts, rng);
   return [
     "WHO IS BOT DEE / FOUNDER (answer yourself, no tools):",
-    "If asked who you are or who BOT DEE is: say you are BOT DEE, FLOQR's AI chatbot, designed after your founder Don Banyong (Don Papi). One or two sentences, then offer to tell them about him.",
-    `If asked about the founder, Don, Don Papi or who made you, and you have not shared founder highlights yet in this chat: share these highlights in your own words, in 3 to 5 short points: ${picks.map(p => `• ${p}`).join(" ")} Then ask if they would like to know more about him.`,
+    "If asked who you are or who BOT DEE is: say you are BOT DEE, FLOQR's AI chatbot, designed after your founder. One sentence, then offer to tell them about him.",
+    "Questions about a person named Don, Don Papi or @DonPapi are People searches, not founder questions, unless they say founder.",
+    `If asked specifically about your founder or FLOQR's founder (not just someone named Don), and you have not shared founder highlights yet in this chat: share these highlights in your own words, in 3 to 5 short points: ${picks.map(p => `• ${p}`).join(" ")} Then ask if they would like to know more about him.`,
     "If they say yes or ask for more: tell the rest of the bio below in your own words, conversationally, skipping what you already said. Do not read it out word for word.",
     "Stay respectful and upbeat. You are still an AI, not Don himself.",
     `Founder bio: ${bio}`
   ].join("\n");
+}
+
+/** Master Admin editor: validate a submitted {bio, facts} before it is written to Firestore. */
+function validateEdit(raw) {
+  const row = raw && typeof raw === "object" ? raw : {};
+  const bio = String(row.bio == null ? "" : row.bio).replace(/\r\n?/g, "\n").trim();
+  if (bio.length < 40) return {ok: false, error: "bio_too_short"};
+  if (bio.length > MAX_BIO_CHARS) return {ok: false, error: "bio_too_long"};
+  const list = Array.isArray(row.facts) ? row.facts : String(row.facts || "").split(/\n+/);
+  const facts = list.map(fact => clip(fact, MAX_FACT_CHARS + 1)).filter(Boolean);
+  if (facts.length < 3) return {ok: false, error: "facts_too_few"};
+  if (facts.length > MAX_FACTS) return {ok: false, error: "facts_too_many"};
+  if (facts.some(fact => fact.length > MAX_FACT_CHARS)) return {ok: false, error: "fact_too_long"};
+  return {ok: true, bio, facts};
 }
 
 /* ---------- local routing (Bugbot #224: ack / identity / people lookup used to swallow these turns) ---------- */
@@ -101,13 +116,13 @@ function norm(raw) {
 
 const BOT_NAME = "(?:bot ?dee|botdee|bot d)";
 const WHO_RE = new RegExp(`^(?:(?:hey|hi|yo|ok|okay) )?(?:${BOT_NAME} )?(?:who are you|who r u|what are you|who is ${BOT_NAME}|who s ${BOT_NAME}|who's ${BOT_NAME}|tell me about yourself|introduce yourself)$`);
+// Owner rule (Dec 10 2026): only questions that ask specifically about the FOUNDER get the bio.
+// "Who is Don?", "Don Papi", "@DonPapi" stay People searches: not every Don is the founder.
 const FOUNDER_RE = new RegExp([
-  `\\b(?:your|the|floqr ?s?|${BOT_NAME} ?s?) (?:founder|creator|maker|owner)\\b`,
-  `\\bwho (?:made|created|built|founded|designed|owns) (?:you|floqr|${BOT_NAME})\\b`,
-  "\\bdon ?papi\\b",
-  "@donpapi\\b",
-  "\\bdon banyong\\b",
-  "^(?:who is|who s|who's|tell me about) don$"
+  `\\b(?:your|the|floqr(?: ?'?s)?|${BOT_NAME}(?: ?'?s)?|floqmedia(?: ?'?s)?) (?:founder|creator|maker)\\b`,
+  "\\bwho (?:founded|created|built|made) (?:you|floqr|floqmedia|" + BOT_NAME + ")\\b",
+  "\\bfounder of (?:floqr|floqmedia|" + BOT_NAME + ")\\b",
+  "^(?:who is|who s|who's) (?:the )?founder$"
 ].join("|"));
 const YES_RE = /^(?:yes|yeah|yea|yep|yup|ya|sure|ok|okay|please|yes please|sure thing|of course|absolutely|definitely|go on|go ahead|tell me more|more|why not|i would|i'd love to|i would love to|love to|let s hear it|let's hear it)(?: please| bot ?dee)?$/;
 
@@ -139,7 +154,7 @@ function founderRoute(prompt, history) {
 }
 
 function whoReply() {
-  return `I'm BOT DEE, FLOQR's AI chatbot, designed after my founder, Don Banyong (Don Papi). ${WHO_OFFER}`;
+  return `I'm BOT DEE, FLOQR's AI chatbot, designed after my founder. ${WHO_OFFER}`;
 }
 
 function highlightsReply(row, rng = Math.random) {
@@ -159,6 +174,10 @@ function moreFallbackReply(row) {
 }
 
 module.exports = {
+  validateEdit,
+  MAX_BIO_CHARS,
+  MAX_FACTS,
+  MAX_FACT_CHARS,
   WHO_OFFER,
   MORE_OFFER,
   founderRoute,

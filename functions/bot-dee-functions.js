@@ -2516,6 +2516,86 @@ exports.setBotDeeSettings = onCall(ADMIN_CALL_OPTS, async request => {
   }
 });
 
+/** Master Admin → Features Mgmt → BOT DEE → Personalization → Founder's Bio (botDeeKnowledge/BOT-DEE_whoamI). */
+exports.getBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const row = whoami.normalizeWhoami(raw);
+    return {
+      ok: true,
+      bio: row.bio,
+      facts: row.facts,
+      isDefault: !raw,
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      limits: {maxBioChars: whoami.MAX_BIO_CHARS, maxFacts: whoami.MAX_FACTS, maxFactChars: whoami.MAX_FACT_CHARS}
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+const FOUNDER_BIO_ERRORS = {
+  bio_too_short: "The bio needs at least 40 characters.",
+  bio_too_long: `The bio can be at most ${whoami.MAX_BIO_CHARS} characters.`,
+  facts_too_few: "Add at least 3 highlights, one per line.",
+  facts_too_many: `Use at most ${whoami.MAX_FACTS} highlights.`,
+  fact_too_long: `Each highlight can be at most ${whoami.MAX_FACT_CHARS} characters.`
+};
+
+exports.setBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const checked = whoami.validateEdit({bio: request.data?.bio, facts: request.data?.facts});
+    if (!checked.ok) throw new HttpsError("invalid-argument", FOUNDER_BIO_ERRORS[checked.error] || "Invalid founder bio.");
+    const ref = db.collection(whoami.COLLECTION).doc(whoami.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    const before = whoami.normalizeWhoami(snap.exists ? prev : null);
+    if (before.bio === checked.bio && JSON.stringify(before.facts) === JSON.stringify(checked.facts)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      bio: checked.bio,
+      facts: checked.facts,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    whoamiCache = {row: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.founder_bio_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      bioChars: after.bio.length,
+      facts: after.facts.length,
+      reason: after.lastChangeReason
+    }));
+    return {ok: true, bio: after.bio, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
 const CITY_TOKENS_COL = "botDeeCityTokens";
 
 exports.listBotDeeCityTokens = onCall(ADMIN_CALL_OPTS, async request => {

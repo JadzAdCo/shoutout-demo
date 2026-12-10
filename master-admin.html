@@ -1599,6 +1599,7 @@
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="smartviews" data-i18n="master.botDeeSubSmartviews">SMARTviews</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="smartpreview" data-i18n="master.botDeeSubSmartpreview">SMARTpreview</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="cities" data-i18n="master.botDeeSubCities">City / place tokens</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="personalization" data-i18n="master.botDeeSubPersonalization">Personalization</button>
           </div>
         </div>
         <div class="card botdee-mgmt-page" data-botdee-page="pause">
@@ -1721,6 +1722,29 @@
             <button type="button" id="botDeeMasterLoadSmartPreview" class="buttonlike" data-i18n="master.botDeeSmartpreviewShow">Show ShoutOut SMARTpreview</button>
           </p>
           <div id="botDeeMasterSmartPreviewDemo" class="botdee-sv-host botdee-so-master-host report-block" aria-live="polite"></div>
+        </div>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="personalization" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-founder-bio"
+            data-floqr-help-title="BOT DEE founder's bio"
+            data-floqr-help-search="founder bio|who is bot dee|bot dee founder|whoami|personalization"
+            data-floqr-help-body="What BOT DEE says about its founder. BOT DEE only uses it when a patron asks specifically about the founder (for example: Who is your founder?). It shares 3 to 5 random highlights, asks if they want more, then tells the rest of the bio in its own words. Asking about a person named Don stays a People search. Saving needs SOS2FA and a reason, and takes effect within 5 minutes."
+            data-i18n="master.botDeeFounderBioTitle"
+          >Founder's Bio</h3>
+          <p class="sub small" data-i18n="master.botDeeFounderBioNote">BOT DEE uses this only when a patron asks about the founder. It shares 3 to 5 random highlights, then the full bio in its own words if they want more.</p>
+          <p id="botDeeFounderStatus" class="status" aria-live="polite"></p>
+          <label data-i18n="master.botDeeFounderBioLabel">Full bio
+            <textarea id="botDeeFounderBio" rows="10" maxlength="6000"></textarea>
+          </label>
+          <label data-i18n="master.botDeeFounderFactsLabel">Highlights (one per line, at least 3)
+            <textarea id="botDeeFounderFacts" rows="8"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeFounderSave" class="primary" data-i18n="app.save">Save</button>
+            <button type="button" id="botDeeFounderReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <p class="sub small" id="botDeeFounderMeta"></p>
         </div>
         <div class="card botdee-mgmt-page hidden" data-botdee-page="cities" hidden>
           <h3

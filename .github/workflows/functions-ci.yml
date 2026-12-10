@@ -310,6 +310,8 @@ jobs:
               renameBotDeeChat \
               saveBotDeePersonalization \
               setBotDeeSettings \
+              getBotDeeFounderBio \
+              setBotDeeFounderBio \
               listBotDeeCityTokens \
               previewBotDeeCityToken \
               upsertBotDeeCityToken \

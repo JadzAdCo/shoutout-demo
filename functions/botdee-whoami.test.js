@@ -78,10 +78,13 @@ test("whoami routing (Bugbot #224): yes after an offer, founder names and who-ar
   const route = (q, last) => whoami.founderRoute(q, last ? [{role: "user", text: "hi"}, {role: "model", text: last}] : []);
   assert.deepEqual(route("Who are you?"), {kind: "who"});
   assert.deepEqual(route("who is BOT DEE"), {kind: "who"});
-  for (const q of ["Who is your founder?", "who is Don Papi", "tell me about @DonPapi", "Who is Don Banyong?", "who made you", "who is don"]) {
+  for (const q of ["Who is your founder?", "who made you", "Tell me about FLOQR's founder", "who founded floqr", "who is the founder"]) {
     assert.deepEqual(route(q), {kind: "highlights"}, q);
   }
-  assert.equal(route("who is Don Smith"), null);
+  // Owner rule: not every Don is the founder; these stay People searches.
+  for (const q of ["who is Don", "who is Don Papi", "tell me about @DonPapi", "Who is Don Banyong?", "who is Don Smith"]) {
+    assert.equal(route(q), null, q);
+  }
   assert.equal(route("thanks"), null);
   assert.equal(route("yes"), null, "plain yes with no founder offer stays an ack");
   assert.deepEqual(route("yes", whoami.whoReply()), {kind: "highlights"});
@@ -93,4 +96,31 @@ test("whoami routing (Bugbot #224): yes after an offer, founder names and who-ar
   const chainAt = fn.indexOf("// Greetings / identity stay chat-like even when Gemini is down");
   assert.ok(founderAt > 0 && founderAt < chainAt, "founder route runs before the ack / identity / people chain");
   assert.match(fn, /hints\.whoamiMore \? whoami\.moreInstruction\(\) : ""/);
+});
+
+test("whoami: Master Admin edit validation", () => {
+  const ok = whoami.validateEdit({bio: "x".repeat(50), facts: "One fact.\nTwo fact.\n\nThree fact."});
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.facts, ["One fact.", "Two fact.", "Three fact."]);
+  assert.equal(whoami.validateEdit({bio: "short", facts: ["a", "b", "c"]}).error, "bio_too_short");
+  assert.equal(whoami.validateEdit({bio: "x".repeat(50), facts: ["a", "b"]}).error, "facts_too_few");
+  assert.equal(whoami.validateEdit({bio: "x".repeat(50), facts: ["a", "b", "y".repeat(500)]}).error, "fact_too_long");
+  const fn = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
+  const setFn = fn.slice(fn.indexOf("exports.setBotDeeFounderBio"), fn.indexOf("exports.setBotDeeFounderBio") + 2500);
+  assert.match(setFn, /isServerAdminAuth/);
+  assert.match(setFn, /assertSos2faSession/);
+  assert.match(setFn, /REASON_MIN/);
+  assert.match(fn, /exports\.getBotDeeFounderBio/);
+  const index = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
+  assert.match(index, /getBotDeeFounderBio:/);
+  assert.match(index, /setBotDeeFounderBio:/);
+  const html = fs.readFileSync(path.join(__dirname, "..", "master-admin.html"), "utf8");
+  assert.match(html, /data-botdee-page="personalization"/);
+  assert.match(html, /id="botDeeFounderBio"/);
+  assert.match(html, /id="botDeeFounderFacts"/);
+  const ui = fs.readFileSync(path.join(__dirname, "..", "master-feature-services.js"), "utf8");
+  assert.match(ui, /call\("getBotDeeFounderBio"/);
+  assert.match(ui, /call\("setBotDeeFounderBio"/);
+  const ci = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "functions-ci.yml"), "utf8");
+  assert.match(ci, /setBotDeeFounderBio/);
 });
