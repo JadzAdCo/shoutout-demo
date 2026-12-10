@@ -376,6 +376,8 @@ jobs:
               requestBotDeeRoomHost \
               respondBotDeeRoomHostRequest \
               setBotDeeRoomFloorPlan \
+              getReservationCardImage \
+              saveReservationCardImage \
               startBotDeeRoomSharedPayment \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
@@ -469,6 +471,8 @@ jobs:
               requestBotDeeRoomHost \
               respondBotDeeRoomHostRequest \
               setBotDeeRoomFloorPlan \
+              getReservationCardImage \
+              saveReservationCardImage \
               startBotDeeRoomSharedPayment \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \

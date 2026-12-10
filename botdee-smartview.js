@@ -1074,7 +1074,10 @@
   }
 
   function reservationHeroStyle(view) {
-    const url = String(view.heroUrl || view.clubImageUrl || view.backgroundUrl || "").trim();
+    // s3.4.014: heroUrl is the admin-chosen card image (venue → Master default → main photo → logo).
+    // An admin "No image" arrives as cardImageFrom venue/default with an empty heroUrl: no fallback then.
+    const adminNone = (view.cardImageFrom === "venue" || view.cardImageFrom === "default") && !view.heroUrl;
+    const url = adminNone ? "" : String(view.heroUrl || view.clubImageUrl || view.backgroundUrl || "").trim();
     return url ? ` style="--botdee-rsv-bg:url('${esc(url)}')"` : "";
   }
 
@@ -1105,7 +1108,7 @@
           <button type="button" class="botdee-sv-room-btn" data-rsv-mode="headless">${esc(t("botdee.rsv.headlessBtn", "Headless"))}</button>
         </div>`
       : "";
-    return `<div class="botdee-sv-rsv-panel" data-rsv-panel>
+    return `<div class="botdee-sv-rsv-panel" data-rsv-panel${reservationHeroStyle(view)}>
       <h2 class="botdee-sv-rsv-panel-title">${esc(t("botdee.rsv.title", "Room SMARTreservation"))}</h2>
       <p class="botdee-sv-rsv-panel-sub">${esc(view.subtitle || "VIP reserV")}</p>
       <dl class="botdee-sv-rsv-facts">

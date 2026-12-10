@@ -509,19 +509,96 @@
     paint();
   }
 
+  /* s3.4.014: Room SMARTreservation card image — default for every venue, or one venue (Venue Admin can set their own). */
+  const CARD_IMAGE_SOURCES = [
+    ["auto", "Auto (venue main photo, then logo)"],
+    ["main", "Venue main public-page photo"],
+    ["logo", "Venue logo / icon"],
+    ["smartBackground", "SMARTbackground"],
+    ["url", "Image URL (https)"],
+    ["none", "No image"]
+  ];
+  const roomState = {venueId: "default", setting: {source: "auto"}};
+
+  function roomVenue() {
+    return roomState.venueId === "default" ? null : state.venues.find(v => v.id === roomState.venueId) || null;
+  }
+
+  function readCardImageForm() {
+    const source = byId("svsCardSource")?.value || "auto";
+    return {
+      source,
+      backgroundId: byId("svsCardBackground")?.value || "",
+      imageUrl: String(byId("svsCardUrl")?.value || "").trim()
+    };
+  }
+
+  function cardImagePreviewUrl(setting, venue) {
+    const v = venue || {};
+    if (setting.source === "none") return "";
+    if (setting.source === "main") return v.heroUrl || "";
+    if (setting.source === "logo") return v.logoUrl || "";
+    if (setting.source === "url") return /^https:\/\//i.test(setting.imageUrl) ? setting.imageUrl : "";
+    if (setting.source === "smartBackground") return backgroundUrl(setting.backgroundId);
+    return v.heroUrl || v.logoUrl || "";
+  }
+
+  async function loadCardImage() {
+    roomState.setting = {source: "auto"};
+    try {
+      const res = await plainCall("getReservationCardImage", {clubLocationId: roomState.venueId});
+      roomState.setting = res?.data?.setting || {source: "auto"};
+    } catch (_) { /* not set yet, or not deployed */ }
+  }
+
   function renderRoomEditor() {
     const editor = byId("svsEditor");
+    const s = roomState.setting || {source: "auto"};
+    const venueOpts = [`<option value="default"${roomState.venueId === "default" ? " selected" : ""}>${esc(t("svs.cardDefault", "Default for every venue"))}</option>`]
+      .concat(state.venues.map(v => `<option value="${esc(v.id)}"${v.id === roomState.venueId ? " selected" : ""}>${esc(v.name)}</option>`)).join("");
+    const bgOpts = published("background").map(a => `<option value="${esc(a.id)}"${a.id === s.backgroundId ? " selected" : ""}>${esc(a.name || a.id)}</option>`).join("");
     editor.innerHTML = `
       <fieldset class="svs-fieldset">
         <legend>${esc(t("svs.roomHead", "Room SMARTreservation — preview"))}</legend>
         <p class="sub small">${esc(t("svs.roomNote", "Rooms are created by patrons in BOT DEE. Their look follows the room title (e.g. a Milan trip uses the Milan SMARTbackground). Room rules: host is the patron who started it; host pays last; holds only for VIP; flights and hotels pay instantly."))}</p>
-        <label>${esc(t("svs.roomTitle", "Sample room title"))}<input id="svsRoomTitle" value="Milan trip"/></label>
+        <label>${esc(t("svs.roomTitle", "Sample room title"))}<input id="svsRoomTitle" value="${esc(roomVenue()?.name || "Milan trip")}"/></label>
+      </fieldset>
+      <fieldset class="svs-fieldset">
+        <legend>${esc(t("svs.cardImageHead", "Card image"))}</legend>
+        <p class="sub small">${esc(t("svs.cardImageNote", "Background of the Room SMARTreservation card. A venue's own choice (Venue Admin → VIP reserV) wins over the default."))}</p>
+        <label>${esc(t("svs.cardFor", "Applies to"))}<select id="svsCardVenue">${venueOpts}</select></label>
+        <label>${esc(t("svs.cardSource", "Image"))}<select id="svsCardSource">${CARD_IMAGE_SOURCES.map(([id, label]) => `<option value="${id}"${id === s.source ? " selected" : ""}>${esc(label)}</option>`).join("")}</select></label>
+        <label id="svsCardBackgroundRow"${s.source === "smartBackground" ? "" : " hidden"}>${esc(t("svs.background", "SMARTbackground"))}<select id="svsCardBackground">${bgOpts}</select></label>
+        <label id="svsCardUrlRow"${s.source === "url" ? "" : " hidden"}>${esc(t("svs.cardUrl", "Image URL (https)"))}<input id="svsCardUrl" type="url" value="${esc(s.imageUrl || "")}" placeholder="https://…"/></label>
+        <p class="button-row"><button type="button" id="svsSaveCardImage" class="primary">${esc(t("svs.saveCardImage", "Save card image"))}</button></p>
       </fieldset>`;
     const paint = () => {
+      const setting = readCardImageForm();
+      byId("svsCardBackgroundRow").hidden = setting.source !== "smartBackground";
+      byId("svsCardUrlRow").hidden = setting.source !== "url";
       const title = byId("svsRoomTitle").value.trim() || "Room";
-      paintPreview(null, {kind: "botDeeReservationRoom", title, miniLine: title});
+      paintPreview(null, {kind: "botDeeReservationRoom", title, miniLine: title, heroUrl: cardImagePreviewUrl(setting, roomVenue())});
     };
-    byId("svsRoomTitle").addEventListener("input", paint);
+    editor.querySelectorAll("#svsRoomTitle, #svsCardSource, #svsCardBackground, #svsCardUrl").forEach(el => el.addEventListener("input", paint));
+    byId("svsCardVenue").addEventListener("change", async event => {
+      roomState.venueId = event.target.value || "default";
+      await loadCardImage();
+      renderRoomEditor();
+    });
+    byId("svsSaveCardImage").addEventListener("click", async () => {
+      const setting = readCardImageForm();
+      const where = roomState.venueId === "default" ? "default" : (roomVenue()?.name || roomState.venueId);
+      const reason = await askReason(`${t("svs.reasonCardImage", "SMARTview Studio: set Room SMARTreservation card image")} (${where})`);
+      if (reason == null) { status(t("svs.cancelled", "Cancelled — nothing was saved.")); return; }
+      try {
+        status(t("svs.saving", "Saving…"));
+        await call("saveReservationCardImage", {clubLocationId: roomState.venueId, ...setting, reason});
+        roomState.setting = setting;
+        status(t("svs.cardImageSaved", "Card image saved."));
+      } catch (err) {
+        status(err?.message || t("svs.denied", "Save denied."));
+      }
+    });
     paint();
   }
 
@@ -539,7 +616,7 @@
     renderList();
     const editor = byId("svsEditor");
     if (type === "people") return renderPeopleEditor();
-    if (type === "room") return renderRoomEditor();
+    if (type === "room") return loadCardImage().then(renderRoomEditor);
     if (editor) editor.innerHTML = `<p class="sub small">${esc(t("svs.pickOne", "Pick one on the left to edit it."))}</p>`;
     paintPreview(null, null);
   }

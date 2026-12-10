@@ -1477,3 +1477,33 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 .shoutout-page-trail{margin:8px 0 0;padding-left:1.2rem}
 .shoutout-page-trail li{margin:4px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
 .shoutout-page-trail li span{opacity:.75;font-size:.9em}
+
+/* s3.4.014: Room SMARTreservation card image preview (Venue Admin VIP reserV + Master SMARTview Studio). */
+.vip-card-image-preview {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 92px;
+  max-width: 360px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 212, 254, 0.35);
+  background: #0b1418 center / cover no-repeat;
+  overflow: hidden;
+}
+.vip-card-image-preview::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.65));
+}
+.vip-card-image-preview span {
+  position: relative;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.vip-card-image-preview.is-empty {
+  background-image: none;
+}

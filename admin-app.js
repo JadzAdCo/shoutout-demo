@@ -1409,8 +1409,50 @@
       setText("vipAdminPosConnState", `POS connection: ${conn.state || "disconnected"}${conn.provider ? ` · ${conn.provider}` : ""}${conn.mode ? ` · ${conn.mode}` : ""}`);
       setText("vipAdminPosCode", conn.connectionCode ? `Toast connection code: ${conn.connectionCode}` : "");
       syncVipCollectorUi();
+      loadVipCardImage();
     } catch (e) {
       setText("vipAdminStatus", e.message || String(e));
+    }
+  }
+
+  /* s3.4.014: Room SMARTreservation card image (this venue). Auto = main photo, then logo, unless Master set a default. */
+  let vipCardImageState = null;
+
+  function vipCardImagePreviewUrl() {
+    const st = vipCardImageState || {};
+    const source = byId("vipCardImageSource")?.value || "auto";
+    const typed = String(byId("vipCardImageUrl")?.value || "").trim();
+    if (source === "none") return "";
+    if (source === "main") return st.mainImageUrl || "";
+    if (source === "logo") return st.logoUrl || "";
+    if (source === "url") return /^https:\/\//i.test(typed) ? typed : "";
+    return source === (st.setting?.source || "auto") ? (st.previewUrl || "") : (st.mainImageUrl || st.logoUrl || "");
+  }
+
+  function paintVipCardImage() {
+    const source = byId("vipCardImageSource")?.value || "auto";
+    const urlRow = byId("vipCardImageUrlRow");
+    if (urlRow) urlRow.hidden = source !== "url";
+    const preview = byId("vipCardImagePreview");
+    if (!preview) return;
+    const url = vipCardImagePreviewUrl();
+    preview.style.backgroundImage = url ? `url("${url.replace(/["\\]/g, "")}")` : "";
+    preview.classList.toggle("is-empty", !url);
+    const missing = (source === "main" && !vipCardImageState?.mainImageUrl) || (source === "logo" && !vipCardImageState?.logoUrl);
+    setText("vipCardImageStatus", missing ? "Your public page has no image of that kind yet. Add one under Club Public Profile." : "");
+  }
+
+  async function loadVipCardImage() {
+    if (!locationId || !byId("vipCardImageCard")) return;
+    try {
+      const res = await vipCallable("getReservationCardImage")({clubLocationId: locationId});
+      vipCardImageState = res?.data || {};
+      const setting = vipCardImageState.setting || {source: "auto"};
+      if (byId("vipCardImageSource")) byId("vipCardImageSource").value = setting.source === "smartBackground" ? "auto" : setting.source;
+      if (byId("vipCardImageUrl")) byId("vipCardImageUrl").value = setting.imageUrl || "";
+      paintVipCardImage();
+    } catch (e) {
+      setText("vipCardImageStatus", e.message || String(e));
     }
   }
 
@@ -1528,6 +1570,26 @@
         || `./vip-door.html?location=${encodeURIComponent(locationId)}`;
       door.href = base;
     }
+    byId("vipCardImageSource")?.addEventListener("change", paintVipCardImage);
+    byId("vipCardImageUrl")?.addEventListener("input", paintVipCardImage);
+    byId("vipCardImageSave")?.addEventListener("click", async () => {
+      const btn = byId("vipCardImageSave");
+      try {
+        if (btn) btn.disabled = true;
+        await vipCallable("saveReservationCardImage")({
+          clubLocationId: locationId,
+          source: byId("vipCardImageSource")?.value || "auto",
+          imageUrl: String(byId("vipCardImageUrl")?.value || "").trim()
+        });
+        setText("vipCardImageStatus", "Card image saved. New BOT DEE reservation cards use it right away.");
+        await loadVipCardImage();
+        setText("vipCardImageStatus", "Card image saved. New BOT DEE reservation cards use it right away.");
+      } catch (e) {
+        setText("vipCardImageStatus", e.message || String(e));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
     byId("vipAdminRefresh")?.addEventListener("click", () => refreshVipAdminList());
     byId("vipAdminNight")?.addEventListener("change", () => refreshVipAdminList());
     byId("vipAdminSaveSettings")?.addEventListener("click", async () => {

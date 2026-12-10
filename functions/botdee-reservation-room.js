@@ -363,18 +363,39 @@ function followUpFacts(venueText, previous, nowMs) {
   return facts;
 }
 
-async function enrichReservationRoomView(view) {
+function smartBackgroundUrl(backgroundId) {
+  try {
+    const resolver = require("./smartvisuals-resolver");
+    const urls = resolver.urlsFor({backgroundId}, resolver.loadCatalog());
+    return urls && urls.backgroundUrl ? urls.backgroundUrl : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+async function enrichReservationRoomView(view, deps = {}) {
   if (!view || typeof view !== "object") return view;
   const next = Object.assign({}, view);
-  if (!next.clubImageUrl && next.clubLocationId) {
+  if (!next.cardImageUrl && next.clubLocationId) {
+    // s3.4.014: Venue Admin / Master Admin card image (venue -> default -> club main image -> logo).
     try {
-      const admin = require("firebase-admin");
-      const snap = await admin.firestore().collection("clubLocations").doc(next.clubLocationId).get();
-      if (snap.exists) {
-        const tools = require("./bot-dee-tools");
-        const urls = tools.imageUrlsFromClub(snap.data() || {});
-        if (urls[0]) next.clubImageUrl = urls[0];
-      }
+      const cardImage = require("./botdee-reservation-card-image");
+      const db = deps.db || require("firebase-admin").firestore();
+      const [clubSnap, defSnap] = await Promise.all([
+        db.collection("clubLocations").doc(next.clubLocationId).get(),
+        db.collection(cardImage.DEFAULT_DOC.collection).doc(cardImage.DEFAULT_DOC.id).get()
+      ]);
+      const club = clubSnap && clubSnap.exists ? clubSnap.data() || {} : {};
+      const def = defSnap && defSnap.exists ? defSnap.data() || {} : null;
+      const picked = cardImage.resolveCardImage({
+        club,
+        venueSetting: club.reservationCardImage || null,
+        defaultSetting: def,
+        backgroundUrlFor: deps.backgroundUrlFor || smartBackgroundUrl
+      });
+      next.cardImageUrl = picked.url;
+      next.cardImageFrom = picked.from;
+      if (!next.clubImageUrl && picked.from.startsWith("auto")) next.clubImageUrl = picked.url;
     } catch (_) { /* optional */ }
   }
   if (!next.backgroundUrl && next.backgroundId) {
@@ -385,7 +406,9 @@ async function enrichReservationRoomView(view) {
       if (urls && urls.backgroundUrl) next.backgroundUrl = urls.backgroundUrl;
     } catch (_) { /* optional */ }
   }
-  next.heroUrl = text(next.clubImageUrl || next.backgroundUrl, 500);
+  // An admin choice of "none" (venue or default) resolves to an empty URL: no fallback image.
+  const adminNone = (next.cardImageFrom === "venue" || next.cardImageFrom === "default") && !next.cardImageUrl;
+  next.heroUrl = adminNone ? "" : text(next.cardImageUrl || next.clubImageUrl || next.backgroundUrl, 500);
   return next;
 }
 
