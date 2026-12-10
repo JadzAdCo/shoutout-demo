@@ -3979,6 +3979,8 @@
       moveParked(home, parent);
     };
     const returnFocus = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
+    // BOT DEE Face (beta): a small floating tile over the card, so the face stays visible while a card is full screen.
+    take("botDeeFace", canvas.parentNode || root);
     take("botDeeTranscript", chat);
     take("botDeeChatStatus", chat);
     take("botDeeChatForm", chat);

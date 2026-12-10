@@ -1721,6 +1721,7 @@ body.botdee-sv-overlay-open { overflow: hidden; }
 }
 .botdee-session-popout[hidden] { display: none !important; }
 .botdee-session-popout-stage {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -2229,4 +2230,37 @@ body.botdee-session-popout-open { overflow: hidden; }
   .botdee-room-pop-sheet { border-radius: 18px 18px 0 0; max-height: 92vh; }
   .botdee-room-pay-table th:nth-child(3), .botdee-room-pay-table td:nth-child(3),
   .botdee-room-pay-table th:nth-child(4), .botdee-room-pay-table td:nth-child(4) { display: none; }
+}
+
+/* BOT DEE Face (beta) docked in the session pop-out: small tile, bottom-right of the card, AI badge kept. */
+.botdee-session-popout-stage > .botdee-face {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.5rem;
+  z-index: 3;
+  width: 104px;
+  max-width: 30vw;
+  margin: 0;
+  gap: 2px;
+  pointer-events: none;
+}
+.botdee-session-popout-stage > .botdee-face[hidden] {
+  display: none;
+}
+.botdee-session-popout-stage > .botdee-face .botdee-face-frame {
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+.botdee-session-popout-stage > .botdee-face .botdee-face-badge {
+  top: 4px;
+  left: 4px;
+  padding: 1px 6px;
+  font-size: 0.65rem;
+}
+.botdee-session-popout-stage > .botdee-face .botdee-face-caption {
+  padding: 1px 4px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  background: rgba(0, 0, 0, 0.6);
 }

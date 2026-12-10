@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.009 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.010 (stable)
 
+- s3.4.010: BOT DEE Face beta: the face stays visible as a small tile when a SMART card opens full screen, and Rooms show no big face (off by default, member-size tile when on)
 - s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice
 - s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows "You already have an account with b***.d**@hotmail.com"
 - s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values
