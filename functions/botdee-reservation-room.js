@@ -487,5 +487,6 @@ module.exports = {
   mergeDraft,
   buildVipDraftFromFacts,
   introReplyKey,
-  bookingModeAskKey
-};
+  bookingModeAskKey,
+  bookingModeAskText
+};

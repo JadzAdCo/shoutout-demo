@@ -789,7 +789,16 @@ async function reservationVenueStep({reservMod, attached, previousDraft, userPro
       needsBookingMode: !attached.bookingMode,
       nowMs: receivedAtMs
     });
-    return {views: [view], facts: nextFacts, draftPatch: decision.draftPatch || {}};
+    const out = {views: [view], facts: nextFacts, draftPatch: decision.draftPatch || {}};
+    if (decision.reply) {
+      // s3.4.012: near-miss venue ("Aurelius" → Aurelia) — say which venue BOT DEE took, then the room line.
+      const roomLine = view.needsBookingMode
+        ? reservMod.bookingModeAskText()
+        : (attached.reply || "");
+      out.reply = [decision.reply, roomLine].filter(Boolean).join(" ");
+      out.replyKey = "";
+    }
+    return out;
   }
   const room = (attached.smartViews || []).filter(row => row && row.kind === "botDeeReservationRoom");
   return {
@@ -822,6 +831,9 @@ async function mergeReservationRoomWithVip(outcome, stored, userPrompt, received
     nowMs: receivedAtMs
   });
   if (vipNested) view.vip = vipNested;
+  // s3.4.012: a VIP reserV follow-up (night, table, party, Hold it, I agree) updates the room the patron
+  // already has. The chat page refreshes the docked card and does not post another Room SMARTreservation mini.
+  view.refresh = true;
   const enriched = await reservMod.enrichReservationRoomView(view);
   next.smartViews = [enriched].concat(stripPlaceSmartViews(next.smartViews));
   next.skipPlaceAttach = true;
@@ -1829,7 +1841,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE venue search attach failed", error?.message || error);
       }
     }
-    if (!skipPlaceSearch && !shoutExecute && !vipExecute && !skipPlaceForReservation
+    // s3.4.012: a reservation draft left in the thread (yesterday's VIP reserV) must not swallow an explicit
+    // people lookup ("who is Lorna"). It used to skip People search and reply "could not finish".
+    const explicitPeopleLookup = peopleIntent.intent === "person" || peopleIntent.intent === "self";
+    if (!skipPlaceSearch && !shoutExecute && !vipExecute
+      && (!skipPlaceForReservation || explicitPeopleLookup)
       && !roomAttached.handled && !(venueAttached && venueAttached.handled)
       && peopleIntent.intent !== "place_ambiguous" && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)) {
       try {

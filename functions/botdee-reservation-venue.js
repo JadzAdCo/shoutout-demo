@@ -123,6 +123,19 @@ const TEXT = Object.freeze({
     nl: "Dit zijn locaties die VIP reserV aanbieden.",
     ar: "هذه أماكن تدعم VIP reserV."
   },
+  didYouMean: {
+    en: "I think you meant “{name}”.",
+    de: "Ich glaube, du meinst „{name}“.",
+    fr: "Je pense que tu voulais dire « {name} ».",
+    es: "Creo que te refieres a «{name}».",
+    it: "Penso che intendessi «{name}».",
+    pt: "Acho que você quis dizer “{name}”.",
+    ru: "Кажется, ты имел в виду «{name}».",
+    el: "Νομίζω ότι εννοείς «{name}».",
+    pl: "Chyba chodziło ci o „{name}”.",
+    nl: "Ik denk dat je ‘{name}’ bedoelt.",
+    ar: "أظن أنك تقصد «{name}»."
+  },
   tapOrName: {
     en: "Tap one to see it, or tell me the club's name.",
     de: "Tippe auf eine, um sie zu sehen, oder sag mir den Namen des Clubs.",
@@ -318,6 +331,57 @@ function sortNearest(rows, geo) {
     });
 }
 
+/** Edit distance with adjacent swaps (optimal string alignment). */
+function editDistance(a, b) {
+  const x = String(a || "");
+  const y = String(b || "");
+  if (x === y) return 0;
+  if (!x.length) return y.length;
+  if (!y.length) return x.length;
+  const d = Array.from({length: x.length + 1}, (_, i) => [i].concat(new Array(y.length).fill(0)));
+  for (let j = 1; j <= y.length; j += 1) d[0][j] = j;
+  for (let i = 1; i <= x.length; i += 1) {
+    for (let j = 1; j <= y.length; j += 1) {
+      const cost = x[i - 1] === y[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[x.length][y.length];
+}
+
+/**
+ * s3.4.012: the one VIP reserV venue a misspelled name is closest to ("Aurelius" → Aurelia), or null.
+ * candidates: [{id, name}] (names and aliases). Only a clear, unique near-miss counts.
+ */
+function closestVenue(query, candidates) {
+  const q = fold(query).replace(/^(?:the|club)\s+/, "");
+  if (!q || q.length < 3) return null;
+  const allowed = Math.max(1, Math.floor(q.length * 0.25));
+  let best = null;
+  let tie = false;
+  (Array.isArray(candidates) ? candidates : []).forEach(row => {
+    if (!row || !row.id) return;
+    const name = fold(row.name).replace(/^(?:the|club)\s+/, "");
+    if (!name) return;
+    // The full name, or its first word ("Shoko" for Shôko Barcelona) — never a later word, which is
+    // usually a city ("Barcelona") or a generic ("Club").
+    const first = name.split(" ")[0];
+    const options = first && first.length >= 3 && first !== name ? [name, first] : [name];
+    const score = Math.min(...options.map(option => editDistance(q, option)));
+    if (score > allowed) return;
+    if (!best || score < best.score) {
+      best = {id: row.id, name: row.label || row.name, score};
+      tie = false;
+    } else if (score === best.score && best.id !== row.id) {
+      tie = true;
+    }
+  });
+  return best && !tie ? {id: best.id, name: best.name} : null;
+}
+
 function listSentence(lang, geo, rows) {
   const near = !!cleanGeo(geo) && rows.some(row => row.km != null);
   return phrase(near ? "listNear" : "listAny", lang);
@@ -347,6 +411,20 @@ async function decideReservationVenue({facts, raw, previousDraft, lang, name, vo
     try { id = text(await deps.lookupClub(turn.query), 120); } catch (_) { id = ""; }
     if (id && bookable.has(id)) {
       return {kind: "proceed", clubLocationId: id, draftPatch: clearWait};
+    }
+    if (!id) {
+      // A near-miss of a VIP reserV venue ("Aurelius") goes straight on with that venue.
+      let candidates = [];
+      try {
+        candidates = typeof deps.venueCandidates === "function"
+          ? await deps.venueCandidates([...bookable])
+          : ((await deps.loadClubs([...bookable])) || []).map(row => ({id: row.id, name: row.name || row.id}));
+      } catch (_) { candidates = []; }
+      const near = closestVenue(turn.query, candidates.filter(row => bookable.has(row.id)));
+      if (near) {
+        return {kind: "proceed", clubLocationId: near.id, didYouMean: near.name,
+          reply: phrase("didYouMean", lang, {name: near.name}), draftPatch: clearWait};
+      }
     }
     if (id) {
       const list = await nearest();
@@ -403,5 +481,7 @@ module.exports = {
   cleanGeo,
   distanceKm,
   sortNearest,
+  editDistance,
+  closestVenue,
   decideReservationVenue
 };
