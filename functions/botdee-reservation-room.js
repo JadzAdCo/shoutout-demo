@@ -491,9 +491,33 @@ function clipReservationDraft(draft) {
   };
 }
 
+/* s3.4.016 (owner, Dec 10): a reservation session lives while it is in use, then expires and is removed.
+   A VIP hold lives until its 30-minute hold clock runs out; anything else lives 30 minutes after its
+   last change. Drafts saved before this rule have no stamp: they count as stale once the thread has
+   been quiet for 30 minutes. */
+const RESERVATION_SESSION_TTL_MS = 30 * 60 * 1000;
+
+function staleReservationDrafts(data, nowMs = Date.now()) {
+  const row = data && typeof data === "object" ? data : {};
+  const now = Number(nowMs) || Date.now();
+  const vip = row.headlessVipDraft && typeof row.headlessVipDraft === "object" ? row.headlessVipDraft : null;
+  const room = row.reservationRoomDraft && typeof row.reservationRoomDraft === "object" ? row.reservationRoomDraft : null;
+  const lastTouch = draft => Number(draft && draft.draftUpdatedAtMs) || Number(row.lastMessageAtMs) || 0;
+  const holdUntil = vip ? Math.max(0, Math.floor(Number(vip.holdExpiresAtMs) || 0)) : 0;
+  const holdLive = !!(vip && vip.holdId && holdUntil > now);
+  const idleFor = draft => now - lastTouch(draft);
+  const vipStale = !!vip && !holdLive && (
+    (vip.holdId && holdUntil > 0 && holdUntil <= now) || idleFor(vip) > RESERVATION_SESSION_TTL_MS
+  );
+  const roomStale = !!room && !holdLive && idleFor(room) > RESERVATION_SESSION_TTL_MS;
+  return {vip: vipStale, room: roomStale, holdLive};
+}
+
 module.exports = {
   SCHEMA_VERSION,
   KIND,
+  RESERVATION_SESSION_TTL_MS,
+  staleReservationDrafts,
   clipReservationDraft,
   NON_RESERVATION_EXPLAINERS,
   isReservationRoomUtterance,

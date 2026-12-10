@@ -502,7 +502,28 @@ async function loadThreadState(uid, settings, nowMs) {
   const ref = threadRef(uid);
   if (!ref) return emptyState(idle);
   const snap = await ref.get();
-  return snapshotToState(snap, uid, idle, nowMs || Date.now());
+  const now = nowMs || Date.now();
+  const state = snapshotToState(snap, uid, idle, now);
+  // s3.4.016: an expired reservation session (hold ran out, or 30 minutes untouched) is dropped and removed.
+  if (snap && snap.exists) {
+    const stale = require("./botdee-reservation-room").staleReservationDrafts(snap.data() || {}, now);
+    const patch = {};
+    if (stale.vip && state.headlessVipDraft) {
+      state.headlessVipDraft = null;
+      patch.headlessVipDraft = admin.firestore.FieldValue.delete();
+    }
+    if (stale.room && state.reservationRoomDraft) {
+      state.reservationRoomDraft = null;
+      patch.reservationRoomDraft = admin.firestore.FieldValue.delete();
+    }
+    if (Object.keys(patch).length) {
+      state.reservationSessionExpired = true;
+      ref.set({...patch, updatedAtMs: now}, {merge: true}).catch(error => {
+        console.warn("BOT DEE stale reservation cleanup failed", error?.message || error);
+      });
+    }
+  }
+  return state;
 }
 
 /** Idle rotation uses when the patron sent the message, not when Gemini finished.
@@ -833,7 +854,7 @@ async function persistReservationRoomDraft(uid, draft) {
     return {ok: true, cleared: true};
   }
   await ref.set({
-    reservationRoomDraft: reserv.clipReservationDraft(draft),
+    reservationRoomDraft: {...reserv.clipReservationDraft(draft), draftUpdatedAtMs: now},
     updatedAtMs: now
   }, {merge: true});
   return {ok: true};
@@ -852,7 +873,7 @@ async function persistHeadlessVipDraft(uid, draft) {
   }
   const headless = require("./headless-vip-core");
   await ref.set({
-    headlessVipDraft: headless.clipInteractiveDraft(draft),
+    headlessVipDraft: {...headless.clipInteractiveDraft(draft), draftUpdatedAtMs: now},
     updatedAtMs: now
   }, {merge: true});
   return {ok: true};
