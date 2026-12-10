@@ -140,3 +140,9 @@ test("callables, rules, classification, and Master Admin UI are wired", () => {
   assert.match(read("patron-account-merge.js"), /mergePatronAccounts/);
   assert.match(read("docs/FEATURE-WIRING.md"), /Patron phone unifier/);
 });
+
+test("deploy reads the commit message from env so quotes in it cannot break the script", () => {
+  const ci = read(".github/workflows/functions-ci.yml");
+  assert.match(ci, /COMMIT_MSG: \$\{\{ github\.event\.head_commit\.message \}\}/);
+  assert.doesNotMatch(ci, /COMMIT_MSG="\$\{\{ github\.event\.head_commit\.message \}\}"/);
+});
