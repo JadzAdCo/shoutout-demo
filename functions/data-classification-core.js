@@ -126,6 +126,7 @@
     ["botDeeFaceSettings", "secret", 0, "BOT DEE Face beta admin settings: Anam avatar id, voice switch google|donald, Cartesia voice id, portrait URL, likeness name; Functions-only; no API keys"],
     ["botDeeFaceSessions", "ownMaster", 0, "BOT DEE Face beta per voice session: uid, mode, voice used, token count, TTL 2h; no audio, no video, no transcript, no IP; Functions-only"],
     ["botDeeFaceThrottle", "secret", 0, "BOT DEE Face Anam token rate limit per uid (40 / 10 min); Functions-only"],
+    ["botDeeKnowledge", "secret", 0, "BOT DEE knowledge docs (BOT-DEE_whoamI founder bio + highlight facts); owner-approved public copy; Functions-only read"],
     ["botDeeThreads/events", "ownMaster", 1, "Append-only BOT DEE chat events for one uid thread; Functions-write"],
     ["botDeeThreads/archive", "ownMaster", 1, "Opt-in BOT DEE durable messages; survives idle pause; Functions-write; no IP"],
     ["botDeeThreads/memories", "ownMaster", 1, "User-controlled BOT DEE memories; Functions-write; opt-in"],

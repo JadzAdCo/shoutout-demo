@@ -20,6 +20,7 @@ const memory = require("./botdee-memory");
 const smart = require("./botdee-smartview-core");
 const peopleCards = require("./botdee-smartcard-functions");
 const execution = require("./botdee-execution");
+const whoami = require("./botdee-whoami-core");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {__botDeeHelpers} = require("./data-classification-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
@@ -94,6 +95,21 @@ async function loadAllowedFeatures(auth) {
   return {keys, labels, viewer, featureFlags};
 }
 
+/** botDeeKnowledge/BOT-DEE_whoamI, cached 5 min per instance; built-in bio when missing or unreadable. */
+let whoamiCache = {row: null, atMs: 0};
+async function loadWhoami(nowMs = Date.now()) {
+  if (whoamiCache.atMs && nowMs - whoamiCache.atMs < 5 * 60 * 1000) return whoamiCache.row;
+  let row = null;
+  try {
+    const snap = await db.collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    row = snap.exists ? snap.data() : null;
+  } catch (err) {
+    console.warn("BOT DEE whoami load failed", err?.message || err);
+  }
+  whoamiCache = {row, atMs: nowMs};
+  return row;
+}
+
 async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
@@ -108,6 +124,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
   }) || []).filter(decl => !(hints.blockProfileLookup && decl && decl.name === "lookupPublicProfiles"));
   const tools = [{functionDeclarations: declarations}];
+  const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
   let lastSearch = null;
   const actionLinks = [];
   const mediaItems = [];
@@ -121,6 +138,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
       config: {
         systemInstruction: [
           bot.systemInstruction(role, lang, allowed, personalization),
+          whoamiLine,
           hints.placeGuardInstruction || ""
         ].filter(Boolean).join("\n\n"),
         tools,
