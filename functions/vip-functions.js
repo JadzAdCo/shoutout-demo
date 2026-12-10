@@ -841,6 +841,74 @@ exports.saveVipClubSettings = onCall(CALL_OPTS, async request => {
   return {ok: true, clubLocationId, settings: {depositRequired, refundPolicy}};
 });
 
+/* s3.4.014 — Room SMARTreservation card background image.
+   clubLocationId "default" = Master Admin default for every venue (SOS2FA + reason, audited).
+   Any other id = that venue (Club Admin of the venue, or Master Admin). */
+const reservationCardImage = require("./botdee-reservation-card-image");
+
+function cardImageDefaultRef() {
+  const {collection, id} = reservationCardImage.DEFAULT_DOC;
+  return db.collection(collection).doc(id);
+}
+
+exports.getReservationCardImage = onCall(CALL_OPTS, async request => {
+  requireAuth(request.auth);
+  const clubLocationId = text(request.data?.clubLocationId, 120);
+  if (!clubLocationId) throw new HttpsError("invalid-argument", "clubLocationId is required.");
+  const defSnap = await cardImageDefaultRef().get();
+  const defaultSetting = defSnap.exists ? reservationCardImage.normalizeCardImage(defSnap.data()) : null;
+  if (clubLocationId === "default") {
+    if (!isMasterAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin access required.");
+    return {clubLocationId, setting: defaultSetting || {source: "auto"}, defaultSetting};
+  }
+  await requireClubManager(request.auth, clubLocationId);
+  const snap = await db.collection("clubLocations").doc(clubLocationId).get();
+  const club = snap.exists ? snap.data() || {} : {};
+  const venueSetting = club.reservationCardImage ? reservationCardImage.normalizeCardImage(club.reservationCardImage) : null;
+  const picked = reservationCardImage.resolveCardImage({club, venueSetting, defaultSetting});
+  return {
+    clubLocationId,
+    setting: venueSetting || {source: "auto"},
+    defaultSetting,
+    mainImageUrl: reservationCardImage.clubMainImage(club),
+    logoUrl: reservationCardImage.clubLogo(club),
+    previewUrl: picked.url,
+    previewFrom: picked.from
+  };
+});
+
+exports.saveReservationCardImage = onCall(CALL_OPTS, async request => {
+  requireAuth(request.auth);
+  const clubLocationId = text(request.data?.clubLocationId, 120);
+  if (!clubLocationId) throw new HttpsError("invalid-argument", "clubLocationId is required.");
+  let setting;
+  try {
+    setting = reservationCardImage.validateCardImageInput(request.data);
+  } catch (error) {
+    throw new HttpsError("invalid-argument", error.message);
+  }
+  const now = Date.now();
+  if (clubLocationId === "default") {
+    const {email} = await featureAccess.assertAdmin(request, "reservationCardImage.default");
+    const reason = text(request.data?.reason, 500);
+    if (reason.length < 8) throw new HttpsError("invalid-argument", "A reason of at least 8 characters is required.");
+    await cardImageDefaultRef().set({...setting, reason, updatedByEmail: email || "", updatedAtMs: now});
+    await featureAccess.writeUnchainedAudit(featureAccess.auditRecord(request, {
+      eventType: "reservationCardImage.default",
+      outcome: "success",
+      role: "masterAdmin",
+      detail: {source: setting.source, reason: text(reason, 200)}
+    }));
+    return {ok: true, clubLocationId, setting};
+  }
+  await requireClubManager(request.auth, clubLocationId);
+  await db.collection("clubLocations").doc(clubLocationId).set({
+    reservationCardImage: {...setting, updatedAtMs: now, updatedByUid: request.auth.uid},
+    updatedAtMs: now
+  }, {merge: true});
+  return {ok: true, clubLocationId, setting};
+});
+
 /** Club Admin: block or reopen a section for a night (shows closed on the map). */
 exports.setVipSectionBlocked = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);

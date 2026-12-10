@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.014",
+    "text": "s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo"
+  },
+  {
     "id": "s3.4.013",
     "text": "s3.4.013: BOT DEE VIP reserV card: picking a night, area, table or party size no longer posts a chat bubble for each tap; BOT DEE posts one summary line (Venue · Night · Table · Party) once everything is set; Hold it stays inactive until night, table and party are chosen; switch the map between your section and the full floor plan",
     "audiences": [
