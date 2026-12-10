@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.008 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.009 (stable)
 
+- s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice
 - s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows "You already have an account with b***.d**@hotmail.com"
 - s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values
 - s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers

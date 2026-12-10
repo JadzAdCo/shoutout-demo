@@ -57,6 +57,8 @@ module.exports = {
   renameBotDeeChat: require("./bot-dee-functions").renameBotDeeChat,
   saveBotDeePersonalization: require("./bot-dee-functions").saveBotDeePersonalization,
   setBotDeeSettings: require("./bot-dee-functions").setBotDeeSettings,
+  getBotDeeFounderBio: require("./bot-dee-functions").getBotDeeFounderBio,
+  setBotDeeFounderBio: require("./bot-dee-functions").setBotDeeFounderBio,
   listBotDeeCityTokens: require("./bot-dee-functions").listBotDeeCityTokens,
   previewBotDeeCityToken: require("./bot-dee-functions").previewBotDeeCityToken,
   upsertBotDeeCityToken: require("./bot-dee-functions").upsertBotDeeCityToken,

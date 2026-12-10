@@ -953,6 +953,11 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // BOT DEE knowledge (BOT-DEE_whoamI founder bio). Functions-only; owner edits in the console.
+ match /botDeeKnowledge/{docId} {
+ allow read, write: if false;
+ }
+
  // BOT DEE Face beta (Anam avatar): admin settings, per-voice-session token counts, token throttle. Functions-only.
  match /botDeeFaceSettings/{docId} {
  allow read, write: if false;
