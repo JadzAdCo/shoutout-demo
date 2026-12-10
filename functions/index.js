@@ -129,6 +129,7 @@ module.exports = {
   setBetaTesterFeatures: featureServiceFns.setBetaTesterFeatures,
   findBetaPatron: featureServiceFns.findBetaPatron,
   claimPatronPhone: accountUnifierFns.claimPatronPhone,
+  checkSignInConflict: accountUnifierFns.checkSignInConflict,
   lookupPatronAccounts: accountUnifierFns.lookupPatronAccounts,
   previewPatronAccountMerge: accountUnifierFns.previewPatronAccountMerge,
   mergePatronAccounts: accountUnifierFns.mergePatronAccounts,

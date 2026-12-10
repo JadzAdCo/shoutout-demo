@@ -455,6 +455,78 @@ exports.claimPatronPhone = onCall(PATRON_CALL_OPTS, async request => {
   return {ok: true, phoneE164: phone, claimed: true};
 });
 
+async function signInConflictRow(uid) {
+  const [snap, record] = await Promise.all([systemCollection("users").doc(uid).get(), authRecord(uid)]);
+  const row = snap.exists ? snap.data() || {} : {};
+  return {
+    uid,
+    email: text(row.email || record?.email, 254),
+    phoneE164: core.normalizePhoneE164(row.phoneE164 || row.phone || record?.phoneNumber),
+    mergedInto: text(row.mergedInto, 128),
+    accountStatus: text(row.accountStatus, 20),
+    mergedFromUids: Array.isArray(row.mergedFromUids) ? row.mergedFromUids : [],
+    createdMs: record?.metadata?.creationTime || row.createdAtMs || 0
+  };
+}
+
+async function signInConflictCandidates({phone, email}, selfUid) {
+  const uids = new Set();
+  if (phone) {
+    try {
+      const record = await admin.auth().getUserByPhoneNumber(phone);
+      if (record?.uid) uids.add(record.uid);
+    } catch (error) {
+      if (error?.code !== "auth/user-not-found") console.error("checkSignInConflict getUserByPhoneNumber failed", error?.message || error);
+    }
+    const indexSnap = await systemCollection("phoneIndex").doc(core.phoneIndexId(phone)).get();
+    const indexed = indexSnap.exists ? text(indexSnap.data()?.uid, 128) : "";
+    if (indexed) uids.add(indexed);
+    for (const field of ["phoneE164", "phone", "phoneNormalized"]) {
+      const snap = await systemCollection("users").where(field, "==", phone).limit(8).get();
+      snap.docs.forEach(doc => uids.add(doc.id));
+    }
+  }
+  if (email) {
+    for (const [field, op] of [["email", "=="], ["linkedEmails", "array-contains"]]) {
+      const snap = await systemCollection("users").where(field, op, email).limit(8).get();
+      snap.docs.forEach(doc => uids.add(doc.id));
+    }
+  }
+  uids.delete(selfUid);
+  const rows = [];
+  for (const uid of [...uids].slice(0, 12)) rows.push(await signInConflictRow(uid));
+  return rows;
+}
+
+/* Runs right after any patron sign-in. If the email or mobile used to sign in is already on an
+   older live patron profile, the client signs out and shows the masked existing account. */
+exports.checkSignInConflict = onCall(PATRON_CALL_OPTS, async request => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to continue.");
+  const uid = request.auth.uid;
+  const self = await signInConflictRow(uid);
+  if (self.mergedInto || self.accountStatus === "merged") {
+    const owner = self.mergedInto ? await signInConflictRow(self.mergedInto) : {};
+    const masked = core.maskEmail(owner.email) || core.maskPhone(owner.phoneE164);
+    return {ok: false, conflict: true, code: "account_merged", maskedIdentifier: masked, message: core.alreadyHaveAccountMessage(masked)};
+  }
+  const method = core.signInMethod(request.auth.token);
+  const record = await authRecord(uid);
+  const phone = method === "phone" || method === "custom" ? core.normalizePhoneE164(record?.phoneNumber) : "";
+  const email = method === "email" || method === "custom" ? text(record?.email, 254).toLowerCase() : "";
+  if (!phone && !email) return {ok: true, conflict: false};
+  const candidates = await signInConflictCandidates({phone, email}, uid);
+  const conflict = core.pickSignInConflict(self, candidates);
+  if (!conflict) return {ok: true, conflict: false};
+  await writeUnchainedAudit(auditRecord(request, {
+    eventType: "account.signin_conflict",
+    outcome: "denied",
+    role: "patron",
+    target: {type: "patron", id: uid},
+    detail: {code: "identity_in_use", method, existingUid: conflict.uid}
+  }));
+  return {ok: false, conflict: true, code: "identity_in_use", maskedIdentifier: conflict.maskedIdentifier, message: conflict.message};
+});
+
 exports.lookupPatronAccounts = onCall(CALL_OPTS, async request => {
   await assertAdmin(request, "account.lookup");
   const people = await resolvePatron(request.data?.query);
