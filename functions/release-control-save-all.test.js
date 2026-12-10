@@ -65,3 +65,19 @@ test("release-control-save-all.test.js runs in npm test (CI)", () => {
   const pkg = JSON.parse(read("functions/package.json"));
   assert.match(pkg.scripts.test, /release-control-save-all\.test\.js/);
 });
+
+test("Release Control reads the real floqCast / botDee / siteChrome doc, never a legacy alias over it", () => {
+  const js = read("master-feature-services.js");
+  const body = js.slice(js.indexOf("async function loadFeatures"), js.indexOf("const FIELD_LABEL"));
+  assert.match(body, /if \(doc\.id !== key && snap\.docs\.some\(other => other\.id === key\)\) return;/);
+  // featureServices/supRstar sorts after floqCast, so without the guard its stale flags replaced the saved ones.
+  const docs = [{id: "floqCast", flags: 1}, {id: "supRstar", flags: 0}];
+  const alias = {supRstar: "floqCast"};
+  const next = {};
+  docs.forEach(doc => {
+    const key = alias[doc.id] || doc.id;
+    if (doc.id !== key && docs.some(other => other.id === key)) return;
+    next[key] = doc.flags;
+  });
+  assert.equal(next.floqCast, 1);
+});

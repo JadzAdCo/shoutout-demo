@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.006 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.007 (stable)
 
+- s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values
 - s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers
 - s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed
 - s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)
