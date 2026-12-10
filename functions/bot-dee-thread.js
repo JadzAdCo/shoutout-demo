@@ -901,6 +901,8 @@ async function persistUserTurn(uid, settings, userText, opts) {
       {role: "user", text: userStored, seq: userSeq, atMs: receivedAtMs},
       ids.currentConversationId
     );
+    // s3.4.013: a VIP reserV card selection is kept for context but not shown as a chat bubble.
+    if (options.quiet === true) userTurn.quiet = true;
     const nextTurns = bot.clipStoredTurns([...turns, userTurn]);
     const userId = bot.eventDocId(userSeq);
     if (userId) {
@@ -1003,6 +1005,7 @@ async function persistModelTurn(uid, settings, modelText, opts) {
       {role: "model", text: modelStored, seq: modelSeq, atMs: now},
       ids.currentConversationId
     );
+    if (options.quiet === true) modelTurn.quiet = true;
     const media = bot.clipStoredMedia(options.media);
     if (media.length) modelTurn.media = media;
     // Web answers beta: the turn carries only the id; the full answer lives in webAnswers/{id}.

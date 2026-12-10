@@ -2690,9 +2690,76 @@
     return !!(payload && typeof payload === "object" && payload.kind === "botDeeVip");
   }
 
+  /* s3.4.013: card selections (night, area, table, party) are quiet — no value-only bubbles in the chat.
+     BOT DEE posts one key/value summary when night, table and party are all set. */
   function vipChip(prompt, selected, label, extraClass) {
     const cls = extraClass ? ` ${extraClass}` : "";
-    return `<button type="button" class="botdee-sv-tag botdee-vip-chip${selected ? " is-on" : ""}${cls}" data-vip-prompt="${esc(prompt)}">${esc(label || prompt)}</button>`;
+    return `<button type="button" class="botdee-sv-tag botdee-vip-chip${selected ? " is-on" : ""}${cls}" data-vip-prompt="${esc(prompt)}" data-vip-quiet="1">${esc(label || prompt)}</button>`;
+  }
+
+  /** Night, table and party are all chosen — Hold it can run. */
+  function vipSelectionReady(view) {
+    const v = view && typeof view === "object" ? view : {};
+    const nights = Array.isArray(v.nights) ? v.nights : [];
+    const night = String(v.night || (nights.find(row => row && row.selected) || {}).prompt || "").trim();
+    const table = String(v.sectionId || v.sectionLabel || "").trim();
+    const party = Math.floor(Number(v.partySize) || 0);
+    return !!(night && table && party > 0);
+  }
+
+  function vipNightLabel(view) {
+    const v = view && typeof view === "object" ? view : {};
+    const nights = Array.isArray(v.nights) ? v.nights : [];
+    const row = nights.find(item => item && (item.selected || (v.night && (item.iso === v.night || item.night === v.night))));
+    return String((row && (row.label || row.prompt)) || v.night || "").trim();
+  }
+
+  /** "Night: Sat, Dec 12 · Table: B1 · Party: 4" — the one line BOT DEE posts for the patron's choices. */
+  function vipSelectionSummary(view) {
+    if (!vipSelectionReady(view)) return null;
+    const v = view;
+    const venue = String(v.venueName || "").replace(/temp-democlub-1/i, "Aurelia").trim();
+    const parts = [
+      `${t("botdee.vip.night", "Night")}: ${vipNightLabel(v)}`,
+      `${t("botdee.vip.section", "Table")}: ${String(v.sectionLabel || v.sectionId)}`,
+      `${t("botdee.vip.party", "Party")}: ${Math.floor(Number(v.partySize))}`
+    ];
+    if (venue) parts.unshift(`${t("botdee.vip.passVenue", "Venue")}: ${venue}`);
+    return {
+      key: [v.clubLocationId || venue, v.night || vipNightLabel(v), v.sectionId || v.sectionLabel, Math.floor(Number(v.partySize))].join("|"),
+      text: parts.join(" · ")
+    };
+  }
+
+  /* Floor map scope on the card: the selected section (default) or the whole floor with the table marked. */
+  let vipMapScope = "section";
+  const vipPlanCache = new Map();
+
+  function cachedFullMap(view) {
+    const planFile = vipPlanFileForClub(view?.clubLocationId || view?.venueName) || String(view?.planFile || "");
+    const plan = planFile ? vipPlanCache.get(planFile) : null;
+    if (!plan) return view?.mapFull || null;
+    return mapLiteFromPlan(plan, view, {full: true, planFile}) || view?.mapFull || null;
+  }
+
+  function loadVipPlan(view) {
+    const planFile = vipPlanFileForClub(view?.clubLocationId || view?.venueName) || String(view?.planFile || "");
+    if (!planFile) return Promise.resolve(null);
+    if (vipPlanCache.has(planFile)) return Promise.resolve(vipPlanCache.get(planFile));
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    return fetch(`./vip-plans/${planFile}`, {cache: "no-store"})
+      .then(res => res.ok ? res.json() : null)
+      .then(plan => {
+        if (plan) vipPlanCache.set(planFile, plan);
+        return plan;
+      })
+      .catch(() => null);
+  }
+
+  function vipScopeHtml(scope) {
+    const btn = (id, label) => `<button type="button" class="botdee-sv-tag botdee-vip-chip botdee-vip-scope-btn${scope === id ? " is-on" : ""}" role="tab" aria-selected="${scope === id ? "true" : "false"}" data-vip-scope="${id}">${esc(label)}</button>`;
+    return `<div class="botdee-vip-scope" role="tablist" aria-label="${esc(t("botdee.vip.mapScope", "Floor map"))}">${
+      btn("section", t("botdee.vip.scopeSection", "Section"))}${btn("full", t("botdee.vip.scopeFull", "Full floor plan"))}</div>`;
   }
 
   function vipSeatClass(table) {
@@ -2839,7 +2906,7 @@
       const status = String(table.status || "available");
       const locked = status === "booked" || status === "closed";
       const promptAttr = interactive && !locked
-        ? ` data-vip-prompt="${esc(table.prompt || table.label)}"`
+        ? ` data-vip-prompt="${esc(table.prompt || table.label)}" data-vip-quiet="1"`
         : "";
       const disabled = locked ? " disabled" : "";
       return `<button type="button" class="botdee-vip-seat${vipSeatClass(table)}" style="left:${left}%;top:${top}%;width:${tw}%;height:${th}%"${promptAttr}${disabled} title="${esc(status)}">${esc(table.label)}</button>`;
@@ -3096,6 +3163,7 @@
     const payUrl = String(view.checkoutUrl || "").trim();
     const guest = view.guestMode === true;
     const needsVote = false; // s3.4.002: host decides, no group vote
+    const holdReady = vipSelectionReady(view);
     const cta = guest
       ? ""
       : (payUrl
@@ -3104,10 +3172,12 @@
           ? `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-vip-prompt="I agree">${esc(t("botdee.vip.agree", "I agree"))}</button>`
           : (mode === "pass"
             ? `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-vip-popout="pass">${esc(t("botdee.vip.passTitle", "Your VIP reserV pass"))}</button>`
-            : `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-vip-prompt="hold it"${needsVote ? " disabled" : ""}>${esc(t("botdee.vip.holdIt", "Hold it"))}</button>`)));
+            : `<button type="button" class="botdee-sv-action botdee-sv-action-main" data-vip-prompt="hold it"${needsVote || !holdReady ? " disabled" : ""}>${esc(t("botdee.vip.holdIt", "Hold it"))}</button>`)));
     const voteNote = needsVote
       ? `<p class="botdee-vip-terms">${esc(t("botdee.room.holdNeedsVote", "Need 60% yes from joined members before Hold it"))}</p>`
-      : "";
+      : (!guest && !payUrl && (mode === "draft" || mode === "ready") && !holdReady
+        ? `<p class="botdee-vip-terms" data-vip-hold-needs>${esc(t("botdee.vip.holdNeeds", "Pick a night, a table and your party size, then Hold it."))}</p>`
+        : "");
     const areaNav = map?.selectedAreaId
       ? `${vipChip("all areas", false, t("botdee.vip.allAreas", "All areas"))}${areaChips}`
       : areaChips;
@@ -3122,6 +3192,11 @@
       ? t("botdee.vip.venuesHint", "Tap a club, then a night and table.")
       : t("botdee.vip.mapHint", "Tap a night, then an area, then a table.");
     const collapseClass = collapsed ? " is-collapsed" : "";
+    // s3.4.013: with a section on screen, the patron can switch to the whole floor plan (selected table marked).
+    const hasSection = !!(map && (map.selectedAreaId || view.sectionId));
+    const fullMap = hasSection ? cachedFullMap(view) : null;
+    const scope = hasSection && vipMapScope === "full" && fullMap ? "full" : "section";
+    const mapBlock = `${hasSection ? vipScopeHtml(scope) : ""}${vipMapHtml(scope === "full" ? fullMap : map, {interactive: !guest})}`;
     const passLine = mode === "pass" || mode === "checkout"
       ? `<p class="botdee-vip-pass">${esc(t("botdee.vip.passReady", "Table {table} at {venue} — show this at the door.").replace("{table}", view.sectionLabel || view.sectionId || "").replace("{venue}", venue))}</p>`
       : "";
@@ -3131,14 +3206,14 @@
       <p class="botdee-vip-kicker">${esc(kicker)}</p>
       ${needsClub ? `<div class="botdee-vip-rail" aria-label="${esc(t("botdee.vip.chooseVenue", "Choose a venue"))}">${venueChips}</div>` : ""}
       <div class="botdee-vip-rail" aria-label="${esc(t("botdee.vip.night", "Night"))}">${nightChips || vipChip("tonight", true, t("botdee.vip.tonight", "Tonight"))}</div>
-      ${needsClub ? "" : `<div class="botdee-vip-expand">${collapsed ? "" : `<div class="botdee-vip-rail" aria-label="${esc(t("botdee.vip.pickArea", "Area"))}">${areaNav}</div>${vipMapHtml(map, {interactive: !guest})}`}</div>`}
+      ${needsClub ? "" : `<div class="botdee-vip-expand">${collapsed ? "" : `<div class="botdee-vip-rail" aria-label="${esc(t("botdee.vip.pickArea", "Area"))}">${areaNav}</div>${mapBlock}`}</div>`}
       <div class="botdee-so-row"><span>${esc(t("botdee.vip.section", "Table"))}</span><strong>${esc(view.sectionLabel || view.sectionId || (map?.selectedAreaName || "—"))}</strong></div>
       ${collapsed || needsClub ? "" : `<div class="botdee-sv-tags">${tableChips}</div>`}
       <div class="botdee-vip-party">
         <span>${esc(t("botdee.vip.party", "Party"))}</span>
-        ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.max(1, party - 1)} guests" aria-label="-">−</button>`}
+        ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.max(1, party - 1)} guests" data-vip-quiet="1" aria-label="-">−</button>`}
         <strong>${esc(String(party))}${cap ? ` <span class="botdee-vip-cap">${esc(t("botdee.vip.partyMax", "Max {n}").replace("{n}", String(cap)))}</span>` : ""}</strong>
-        ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.min(maxParty, party + 1)} guests" aria-label="+">+</button>`}
+        ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.min(maxParty, party + 1)} guests" data-vip-quiet="1" aria-label="+">+</button>`}
       </div>
       ${holdClock}
       ${terms}
@@ -3194,7 +3269,7 @@
     const hold = card.querySelector('[data-vip-prompt="hold it"]');
     if (hold) {
       const ready = collab.canCommit === true;
-      hold.disabled = guest || !ready;
+      hold.disabled = guest || !ready || !vipSelectionReady(view);
     }
     card._vipView = view;
     lastVipView = view;
@@ -3252,7 +3327,25 @@
         event.preventDefault();
         if (btn.disabled) return;
         const prompt = btn.getAttribute("data-vip-prompt") || "";
-        if (prompt && global.FLOQRBotDeeChat?.sendMessage) global.FLOQRBotDeeChat.sendMessage(prompt);
+        const quiet = btn.getAttribute("data-vip-quiet") === "1";
+        if (prompt && global.FLOQRBotDeeChat?.sendMessage) global.FLOQRBotDeeChat.sendMessage(prompt, quiet ? {quiet: true} : undefined);
+      });
+    });
+    card.querySelectorAll("[data-vip-scope]").forEach(btn => {
+      btn.addEventListener("click", event => {
+        event.preventDefault();
+        const next = btn.getAttribute("data-vip-scope") === "full" ? "full" : "section";
+        vipMapScope = next;
+        const repaint = () => {
+          const host = card.parentElement;
+          if (!host || !card.isConnected) return;
+          const live = card._vipView || {};
+          host.innerHTML = renderVipCard({...live, surface: "dock"});
+          bindVipCard(host.querySelector(".botdee-sv-vip"), live);
+          host.querySelector(`[data-vip-scope="${next}"]`)?.focus?.();
+        };
+        if (next === "full" && !cachedFullMap(card._vipView)) loadVipPlan(card._vipView).then(repaint);
+        else repaint();
       });
     });
     card.querySelectorAll("[data-vip-popout]").forEach(btn => {
@@ -3364,7 +3457,7 @@
       }
       if (data.kind === "prompt" && data.prompt && global.FLOQRBotDeeChat?.sendMessage) {
         if (cardPopShowing("vipMap") && topCardLayer()?.source?.kind === "vipMap") closeCardPop();
-        global.FLOQRBotDeeChat.sendMessage(String(data.prompt));
+        global.FLOQRBotDeeChat.sendMessage(String(data.prompt), {quiet: true});
         return;
       }
       if (data.kind === "paid") {
@@ -4901,6 +4994,15 @@
     clearUsedMinis,
     __roomPopouts: {renderCollabStrip, openFloorPlanPopout, openSharedPaymentPopout, openPaymentStartPopout},
     __reservation: {withoutRoomRefreshes, isRoomRefreshPayload, latestRoomView: () => lastRsvView, vipMapHref, pickVipReservation},
+    vipSelectionReady,
+    vipSelectionSummary,
+    vipViewFromViews: views => {
+      const list = Array.isArray(views) ? views : [];
+      const vip = list.find(isVipPayload);
+      if (vip) return vip;
+      const rsv = list.find(isReservationRoomPayload);
+      return rsv && rsv.vip && isVipPayload(rsv.vip) ? rsv.vip : null;
+    },
     isVersionPayload,
     isRoomPayload,
     isReservationRoomPayload,

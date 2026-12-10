@@ -781,6 +781,7 @@ function clipStoredTurns(turns) {
     if (atMs) item.atMs = atMs;
     const conversationId = clipConversationId(row?.conversationId);
     if (conversationId) item.conversationId = conversationId;
+    if (row?.quiet === true) item.quiet = true;
     if (role === "model") {
       const media = clipStoredMedia(row.media);
       if (media.length) item.media = media;

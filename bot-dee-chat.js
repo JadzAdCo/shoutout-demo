@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.012";
+    return "s3.4.013";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1412,8 +1412,8 @@
     if (el) el.textContent = message || "";
   }
 
-  function pushHistory(role, text) {
-    history.push({role, text});
+  function pushHistory(role, text, quiet) {
+    history.push(quiet ? {role, text, quiet: true} : {role, text});
     while (history.length > MAX_HISTORY) history.shift();
   }
 
@@ -1512,6 +1512,9 @@
     // BOT DEE Voice beta: Gemini Live's ask_botdee tool sends the spoken request here so voice and typing
     // share one pipeline (gates, cards, rooms, durable thread). Returns {reply} for Live to speak.
     const voiceTurn = !!(opts && opts.source === "voice");
+    // s3.4.013: VIP reserV card selections (night, area, table, party) run quietly: no value-only bubble,
+    // no per-step reply. BOT DEE posts one key/value summary once night, table and party are all set.
+    const quietTurn = !!(opts && opts.quiet === true && !voiceTurn);
     if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return {reply: "", busy: true};
     // Keep intentional Shift+Enter newlines; collapse runs of spaces/tabs only.
     const text = String(raw || "")
@@ -1538,9 +1541,9 @@
       liveConversationId = storedConversationId || mintConversationId();
     }
 
-    appendBubble("user", text);
-    pushHistory("user", text);
-    visitLiveTurns.push({role: "user", text, conversationId: liveConversationId});
+    if (!quietTurn) appendBubble("user", text);
+    pushHistory("user", text, quietTurn);
+    if (!quietTurn) visitLiveTurns.push({role: "user", text, conversationId: liveConversationId});
     setChatsOpen(false);
     renderChatsList();
 
@@ -1612,7 +1615,8 @@
         roomId: pendingJoinRoomId || undefined,
         cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION,
         geo: chatGeoForTurn(),
-        inputChannel: voiceTurn ? "voice" : undefined
+        inputChannel: voiceTurn ? "voice" : undefined,
+        quiet: quietTurn || undefined
       };
       const rawData = (await fn(payload))?.data || {};
       applyServerCityCatalog(rawData.cityCatalog);
@@ -1658,15 +1662,23 @@
         try { await global.FLOQRHelpLoader.ensure(); } catch (error) {}
       }
       const webAnswer = data.webAnswer && typeof data.webAnswer === "object" ? data.webAnswer : null;
-      appendBubble("bot", reply, localizeResults(peopleCard ? [] : data.results), media, views, peopleSearch, {
-        replyAfterCards: data.replyAfterCards === true,
-        webAnswerId: webAnswer ? webAnswer.answerId : "",
-        webAnswer
-      });
+      const quietVip = quietTurn ? global.FLOQRBotDeeSmartView?.vipViewFromViews?.(views) : null;
+      if (quietVip) {
+        // The card itself shows the new state; the chat only gets the summary line once all choices are made.
+        global.FLOQRBotDeeSmartView?.applyVipPreviewFromViews?.(views);
+        postVipSummary(quietVip);
+        result = {reply, quiet: true};
+      } else {
+        appendBubble("bot", reply, localizeResults(peopleCard ? [] : data.results), media, views, peopleSearch, {
+          replyAfterCards: data.replyAfterCards === true,
+          webAnswerId: webAnswer ? webAnswer.answerId : "",
+          webAnswer
+        });
+        result = {reply, cards: views.length + (Array.isArray(data.results) ? data.results.length : 0)};
+      }
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
-      result = {reply, cards: views.length + (Array.isArray(data.results) ? data.results.length : 0)};
-      pushHistory("model", reply);
-      if (reply) {
+      pushHistory("model", reply, !!quietVip);
+      if (reply && !quietVip) {
         const liveTurn = {role: "model", text: reply, conversationId: liveConversationId};
         if (webAnswer && webAnswer.answerId) liveTurn.webAnswerId = webAnswer.answerId;
         visitLiveTurns.push(liveTurn);
@@ -1704,6 +1716,18 @@
       if (!voiceTurn) focusComposerUnlessPopout();
     }
     return result;
+  }
+
+  let lastVipSummaryKey = "";
+
+  /** One "Night: … · Table: … · Party: …" line for the patron's VIP reserV choices (not repeated). */
+  function postVipSummary(vipView) {
+    const summary = global.FLOQRBotDeeSmartView?.vipSelectionSummary?.(vipView);
+    if (!summary || summary.key === lastVipSummaryKey) return false;
+    lastVipSummaryKey = summary.key;
+    appendBubble("user", summary.text);
+    visitLiveTurns.push({role: "user", text: summary.text, conversationId: liveConversationId});
+    return true;
   }
 
   function focusComposerUnlessPopout() {
@@ -1803,6 +1827,7 @@
           atMs: row?.atMs
         };
         if (/^wa_[0-9a-f]{24}$/.test(String(row?.webAnswerId || ""))) item.webAnswerId = String(row.webAnswerId);
+        if (row?.quiet === true) item.quiet = true;
         const conversationId = clipConversationId(row?.conversationId);
         if (conversationId) item.conversationId = conversationId;
         return item;
@@ -1939,6 +1964,11 @@
       const media = row.role === "model" ? mergeMedia(row.media, harvestMediaFromText(row.text)) : [];
       const text = modelBubbleText(row.role, row.text, media);
       if (!text && !media.length) return;
+      // s3.4.013: quiet VIP reserV card selections stay in context, not on screen.
+      if (row.quiet) {
+        pushHistory(row.role, text, true);
+        return;
+      }
       appendBubble(row.role === "user" ? "user" : "bot", text, null, media, null, null, {
         webAnswerId: row.role === "model" ? row.webAnswerId || "" : ""
       });
@@ -1949,7 +1979,8 @@
   function recapStatusLine(turns) {
     const prefs = global.FLOQRBotDeePersonalization;
     if (!prefs || prefs.get?.().remindWhereLeftOff === 0) return "";
-    return String(prefs.recapFromTurns?.(turns) || "").trim();
+    const shown = (Array.isArray(turns) ? turns : []).filter(row => !(row && row.quiet));
+    return String(prefs.recapFromTurns?.(shown) || "").trim();
   }
 
   function landCollapsed(data) {
@@ -2055,6 +2086,7 @@
     phase = "fresh";
     setStatus("");
     liveConversationId = mintConversationId();
+    lastVipSummaryKey = "";
     welcome();
     byId("botDeeChatInput")?.focus();
   }
