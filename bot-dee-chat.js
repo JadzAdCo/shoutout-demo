@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.015";
+    return "s3.4.016";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -2381,6 +2381,10 @@
       await loadIdleSettings();
       const user = await waitForAuthUser(8000);
       signedInForChats = !!user;
+      // s3.4.016: a VIP reserV card that is still live (hold clock, pass night, or a 30-minute draft) comes back as its dock link.
+      if (user) {
+        try { global.FLOQRBotDeeSmartView?.restoreVipCard?.(user.uid); } catch (_) { /* optional */ }
+      }
       const getThread = callable("getBotDeeThread");
       if (user && getThread) {
         try {
