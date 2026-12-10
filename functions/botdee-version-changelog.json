@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.009",
+    "text": "s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice"
+  },
+  {
     "id": "s3.4.008",
     "text": "s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows \"You already have an account with b***.d**@hotmail.com\"",
     "audiences": [
