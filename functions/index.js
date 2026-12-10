@@ -104,6 +104,8 @@ module.exports = {
   checkInPass: require("./passes-functions").checkInPass,
   sharePass: require("./passes-functions").sharePass,
   resolvePassToken: require("./passes-functions").resolvePassToken,
+  revokePass: require("./passes-functions").revokePass,
+  distributePass: require("./passes-functions").distributePass,
   ...require("./privacy-dsar-functions"),
   ...require("./venue-geocode-functions"),
   ...require("./whatsapp-otp-functions"),

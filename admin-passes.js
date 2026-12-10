@@ -71,14 +71,20 @@
         const id = esc(r.passId || r.id || "");
         const guest = esc(r.guestName || r.label || "Guest");
         const kind = esc(r.kind || "guestEntry");
-        const status = esc(r.status || "active");
         const nightLabel = esc(r.night || "—");
-        return `<div class="report-row" data-pass-id="${id}">
+        // s3.4.015: Unused / Used / Revoked / Expired chip; Revoke while the pass is still unused.
+        const passStatus = window.FLOQRPassStatus;
+        const state = passStatus ? passStatus.stateOf(r) : "unused";
+        const chip = passStatus ? passStatus.chip(r) : esc(r.status || "active");
+        const owner = r.ownerName && r.ownerName !== r.guestName ? ` · ${esc(t("admin.passesOwner", "Table of"))} ${esc(r.ownerName)}` : "";
+        const live = state === "unused";
+        return `<div class="report-row" data-pass-id="${id}" data-pass-state="${esc(state)}">
           <strong>${guest}</strong>
-          <span>${kind} · ${nightLabel} · ${status}</span>
+          <span>${kind} · ${nightLabel}${owner} · ${chip}</span>
           <span class="button-row">
-            <button type="button" class="buttonlike" data-pass-reveal="${id}">${esc(t("admin.passesReveal", "Show QR"))}</button>
-            <button type="button" class="primary" data-pass-checkin="${id}">${esc(t("admin.passesCheckIn", "Check in"))}</button>
+            ${state === "unused" || state === "used" ? `<button type="button" class="buttonlike" data-pass-reveal="${id}">${esc(t("admin.passesReveal", "Show QR"))}</button>` : ""}
+            ${live ? `<button type="button" class="primary" data-pass-checkin="${id}">${esc(t("admin.passesCheckIn", "Check in"))}</button>` : ""}
+            ${live ? `<button type="button" class="buttonlike danger" data-pass-revoke="${id}">${esc(t("admin.passesRevoke", "Revoke"))}</button>` : ""}
           </span>
           <div class="passes-admin-qr hidden" data-pass-qr="${id}"></div>
         </div>`;
@@ -88,6 +94,9 @@
       });
       list.querySelectorAll("[data-pass-checkin]").forEach(btn => {
         btn.addEventListener("click", () => checkInPass(btn.getAttribute("data-pass-checkin")));
+      });
+      list.querySelectorAll("[data-pass-revoke]").forEach(btn => {
+        btn.addEventListener("click", () => revokePass(btn.getAttribute("data-pass-revoke"), btn));
       });
       setStatus(t("admin.passesReady", "Ready."));
     } catch (err) {
@@ -137,6 +146,33 @@
         id21Checked: true
       });
       setStatus(t("admin.passesCheckedIn", "Checked in."));
+      await refreshList();
+    } catch (err) {
+      setStatus(err?.message || String(err));
+    }
+  }
+
+  /** s3.4.015: revoke an unused pass (a table pass also revokes the guest passes sent from it). Two taps, no browser dialog. */
+  async function revokePass(passId, btn) {
+    if (!passId) return;
+    if (btn && btn.getAttribute("data-confirm") !== "1") {
+      btn.setAttribute("data-confirm", "1");
+      btn.textContent = t("admin.passesRevokeConfirm", "Tap again to revoke");
+      setTimeout(() => {
+        if (btn.isConnected) {
+          btn.removeAttribute("data-confirm");
+          btn.textContent = t("admin.passesRevoke", "Revoke");
+        }
+      }, 4000);
+      return;
+    }
+    setStatus(t("admin.passesRevoking", "Revoking pass…"));
+    try {
+      const res = await callable("revokePass")({passId, reason: "Club Admin revoke"});
+      const kids = Number(res.data?.revokedGuestPasses || 0);
+      setStatus(kids
+        ? `${t("admin.passesRevoked", "Pass revoked.")} +${kids}`
+        : t("admin.passesRevoked", "Pass revoked."));
       await refreshList();
     } catch (err) {
       setStatus(err?.message || String(err));

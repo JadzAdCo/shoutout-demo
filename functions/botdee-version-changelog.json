@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.015",
+    "text": "s3.4.015: Door passes show their state with a colored label: Unused (green), Used (sky blue), Revoked (red) or Expired (purple), and expire the morning after their night; Club Admins and table owners can revoke a pass; table owners can send each guest their own pass by SMS, WhatsApp, email or link, carrying the owner name, night, table and QR",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.015: Door passes show their state with a colored label: Unused (green), Used (sky blue), Revoked (red) or Expired (purple), and expire the morning after their night; Club Admins and table owners can revoke a pass; table owners can send each guest their own pass by SMS, WhatsApp, email or link, carrying the owner name, night, table and QR"
+  },
+  {
     "id": "s3.4.014",
     "text": "s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo",
     "audiences": [

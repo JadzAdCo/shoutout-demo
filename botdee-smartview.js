@@ -3065,6 +3065,7 @@
     ].filter(row => row[1]);
     body.innerHTML = `<section class="botdee-vip-pass-card" data-vip-pass-card>
         <h2 class="botdee-so-title">${esc(t("botdee.vip.passTitle", "Your VIP reserV pass"))}</h2>
+        <p class="botdee-vip-pass-chip" data-vip-pass-chip></p>
         <dl class="botdee-vip-pass-facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
         <div class="botdee-vip-pass-qr floqr-qr" data-vip-pass-qr aria-label="${esc(t("botdee.vip.passQr", "Door QR code"))}"></div>
         <p class="botdee-vip-pass-note" data-vip-pass-note>${esc(t("botdee.vip.passLoading", "Loading your door QR…"))}</p>
@@ -3079,6 +3080,13 @@
       if (!reservationId || !fn) throw new Error("no-reservation");
       const pass = (await fn({reservationId}))?.data || {};
       if (!body.isConnected) return;
+      // s3.4.015: Unused (Green) / Used (SkyBlue) / Revoked (Red) / Expired (Purple).
+      const chipHost = body.querySelector("[data-vip-pass-chip]");
+      if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip(pass);
+      if (pass.ownerName) {
+        const facts = body.querySelector(".botdee-vip-pass-facts");
+        if (facts) facts.insertAdjacentHTML("afterbegin", `<div><dt>${esc(t("botdee.vip.passOwner", "Table owner"))}</dt><dd>${esc(pass.ownerName)}</dd></div>`);
+      }
       const token = String(pass.passToken || "");
       if (!token) throw new Error("no-token");
       global.FLOQRQr?.render?.(qr, token, {size: 200});
@@ -3090,6 +3098,16 @@
     } catch (error) {
       if (!body.isConnected) return;
       if (qr) qr.hidden = true;
+      const dead = /revoked|expired/i.exec(String(error?.message || ""));
+      if (dead) {
+        const chipHost = body.querySelector("[data-vip-pass-chip]");
+        const state = dead[0].toLowerCase();
+        if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip({lifecycle: {state}});
+        if (note) note.textContent = state === "revoked"
+          ? t("botdee.vip.passRevoked", "This pass was revoked.")
+          : t("botdee.vip.passExpired", "This pass has expired.");
+        return;
+      }
       if (note) {
         note.textContent = t("botdee.vip.passPending",
           "Your QR appears here once the deposit confirms. You can also open it in My Profile → Guest List & reserV.");
