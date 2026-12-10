@@ -130,6 +130,7 @@
     ["botDeeThreads/events", "ownMaster", 1, "Append-only BOT DEE chat events for one uid thread; Functions-write"],
     ["botDeeThreads/archive", "ownMaster", 1, "Opt-in BOT DEE durable messages; survives idle pause; Functions-write; no IP"],
     ["botDeeThreads/memories", "ownMaster", 1, "User-controlled BOT DEE memories; Functions-write; opt-in"],
+    ["botDeeThreads/webAnswers", "ownMaster", 1, "BOT DEE web answers beta: full Gemini Google Search answer (text, image URLs, sources, Search Suggestions) linked to one model turn by webAnswerId; owner-read; Functions-write; reopen never re-calls Gemini"],
     ["botDeeThreads/research", "ownMaster", 1, "BOT DEE research library items (IDs/notes, not Google Places copies)"],
     ["botDeeThreads/summaries", "ownMaster", 1, "BOT DEE conversation summaries; Functions-write"],
     ["botDeeThreads/executions", "ownMaster", 0, "Per-thread workflow checkpoints (legacy nested path)"],

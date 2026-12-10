@@ -31,7 +31,7 @@ test("ShoutOut and Passes are live by default; botDee is Beta-enabled; others te
     assert.equal(row.IsFeatureEnabled, 0, row.key);
     assert.equal(row.IsTestFeature, 1, row.key);
   });
-  assert.deepEqual(core.FEATURE_KEYS, ["shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema", "botDeeVoice", "botDeeFace", "roomTravel", "smartViewMinis", "roomFloorPay"]);
+  assert.deepEqual(core.FEATURE_KEYS, ["shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema", "botDeeVoice", "botDeeFace", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch"]);
   assert.equal(core.canonicalizeFeatureKey("traditionalTheme"), "siteChrome");
 });
 

@@ -314,6 +314,7 @@ jobs:
               setBotDeeSettings \
               getBotDeeFounderBio \
               setBotDeeFounderBio \
+              setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \
               upsertBotDeeCityToken \

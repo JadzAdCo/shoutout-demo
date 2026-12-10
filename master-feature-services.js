@@ -230,6 +230,7 @@
       roomTravel: "Travel",
       smartViewMinis: "Minis",
       roomFloorPay: "Room pay",
+      botDeeWebSearch: "Web",
       traditionalTheme: "Chrome"
     };
     return map[key] || featureLabel(key);
@@ -859,6 +860,8 @@
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
+    byId("botDeeGeminiSave")?.addEventListener("click", () => saveBotDeeGeminiSettings());
+    byId("botDeeGeminiReload")?.addEventListener("click", () => loadBotDeeGeminiSettings());
     byId("botDeeMgmtSubtabs")?.addEventListener("click", event => {
       const btn = event.target?.closest?.("[data-botdee-page]");
       if (!btn) return;
@@ -972,6 +975,134 @@
     if (key === "pause") loadBotDeeSettings();
     if (key === "cities") loadBotDeeCityTokens();
     if (key === "personalization") loadBotDeeFounderBio();
+    if (key === "gemini") loadBotDeeGeminiSettings();
+  }
+
+  /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
+  const BOT_DEE_GEMINI_DOC = "botDeeSettings/geminiWeb";
+  const GEMINI_TOPICS = [
+    {id: "politics", label: "Political debate and elections"},
+    {id: "sexual", label: "Sexual or adult content"},
+    {id: "religion", label: "Religious debate"},
+    {id: "violence", label: "Graphic violence and extremism"},
+    {id: "hate", label: "Hate and harassment"},
+    {id: "weapons_drugs", label: "Weapons and illegal drugs"},
+    {id: "self_harm", label: "Suicide and self-harm"},
+    {id: "conspiracy", label: "Conspiracy theories and culture-war controversy"}
+  ];
+  const GEMINI_DEFAULTS = {
+    enabled: 1,
+    imageSearch: 1,
+    maxImages: 6,
+    timeoutMs: 15000,
+    safetyThreshold: "BLOCK_LOW_AND_ABOVE",
+    blockedTopics: GEMINI_TOPICS.map(row => row.id),
+    extraBlockedTerms: []
+  };
+
+  function geminiSettingsFrom(data) {
+    const src = data && typeof data === "object" ? data : {};
+    const pick01 = (value, fallback) => (value === 0 || value === 1 ? value : fallback);
+    return {
+      enabled: pick01(src.enabled, GEMINI_DEFAULTS.enabled),
+      imageSearch: pick01(src.imageSearch, GEMINI_DEFAULTS.imageSearch),
+      maxImages: Number.isFinite(Number(src.maxImages)) ? Number(src.maxImages) : GEMINI_DEFAULTS.maxImages,
+      timeoutMs: Number.isFinite(Number(src.timeoutMs)) ? Number(src.timeoutMs) : GEMINI_DEFAULTS.timeoutMs,
+      safetyThreshold: src.safetyThreshold || GEMINI_DEFAULTS.safetyThreshold,
+      blockedTopics: Array.isArray(src.blockedTopics) ? src.blockedTopics : GEMINI_DEFAULTS.blockedTopics.slice(),
+      extraBlockedTerms: Array.isArray(src.extraBlockedTerms) ? src.extraBlockedTerms : []
+    };
+  }
+
+  function renderGeminiForm(settings) {
+    const row = geminiSettingsFrom(settings);
+    const set = (id, fn) => { const el = byId(id); if (el) fn(el); };
+    set("botDeeGeminiEnabled", el => { el.checked = row.enabled === 1; });
+    set("botDeeGeminiImages", el => { el.checked = row.imageSearch === 1; });
+    set("botDeeGeminiMaxImages", el => { el.value = String(row.maxImages); });
+    set("botDeeGeminiTimeout", el => { el.value = String(Math.round(row.timeoutMs / 1000)); });
+    set("botDeeGeminiSafety", el => { el.value = row.safetyThreshold; });
+    set("botDeeGeminiTerms", el => { el.value = row.extraBlockedTerms.join("\n"); });
+    const host = byId("botDeeGeminiTopics");
+    if (host) {
+      host.innerHTML = GEMINI_TOPICS.map(topic => `<label><input type="checkbox" data-gemini-topic="${esc(topic.id)}"${
+        row.blockedTopics.includes(topic.id) ? " checked" : ""}/> ${esc(topic.label)}</label>`).join("");
+    }
+  }
+
+  function readGeminiForm() {
+    const num = (id, fallback) => {
+      const n = Math.round(Number(byId(id)?.value));
+      return Number.isFinite(n) ? n : fallback;
+    };
+    return {
+      enabled: byId("botDeeGeminiEnabled")?.checked ? 1 : 0,
+      imageSearch: byId("botDeeGeminiImages")?.checked ? 1 : 0,
+      maxImages: Math.min(12, Math.max(0, num("botDeeGeminiMaxImages", GEMINI_DEFAULTS.maxImages))),
+      timeoutMs: Math.min(45, Math.max(5, num("botDeeGeminiTimeout", 15))) * 1000,
+      safetyThreshold: byId("botDeeGeminiSafety")?.value || GEMINI_DEFAULTS.safetyThreshold,
+      blockedTopics: [...document.querySelectorAll("#botDeeGeminiTopics [data-gemini-topic]")]
+        .filter(el => el.checked).map(el => el.dataset.geminiTopic),
+      extraBlockedTerms: String(byId("botDeeGeminiTerms")?.value || "")
+        .split("\n").map(line => line.trim()).filter(Boolean)
+    };
+  }
+
+  function renderGeminiMeta(data) {
+    const meta = byId("botDeeGeminiMeta");
+    if (!meta) return;
+    if (!data || !data.updatedAtIso) {
+      meta.textContent = "Not saved yet — defaults apply (on, images on, strictest safety, every topic blocked).";
+      return;
+    }
+    meta.textContent = `Revision ${data.revision || 0} · ${data.updatedAtIso} · ${data.updatedByEmail || data.updatedByUid || ""} · ${data.lastChangeReason || ""}`;
+  }
+
+  async function loadBotDeeGeminiSettings() {
+    if (!isUnlocked()) {
+      setStatus("botDeeGeminiStatus", "Unlock with SOS2FA to manage BOT DEE web answers.");
+      return;
+    }
+    setStatus("botDeeGeminiStatus", "Loading Gemini settings…");
+    try {
+      const snap = await db().doc(BOT_DEE_GEMINI_DOC).get();
+      const data = snap.exists ? snap.data() || {} : null;
+      renderGeminiForm(data);
+      renderGeminiMeta(data);
+      setStatus("botDeeGeminiStatus", "");
+    } catch (error) {
+      setStatus("botDeeGeminiStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeGeminiSettings() {
+    if (!isUnlocked()) {
+      setStatus("botDeeGeminiStatus", "Unlock with SOS2FA to manage BOT DEE web answers.");
+      return;
+    }
+    const next = readGeminiForm();
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeGeminiStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const reason = await promptApi.ask({
+      summary: `BOT DEE web answers: ${next.enabled ? "on" : "off"}, ${next.blockedTopics.length} blocked topics, ${next.extraBlockedTerms.length} extra words`,
+      minLength: REASON_MIN
+    });
+    if (reason === null) {
+      setStatus("botDeeGeminiStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeeGeminiStatus", "Saving…");
+    try {
+      const data = await call("setBotDeeGeminiWebSettings", {settings: next, reason});
+      renderGeminiForm(data.settings);
+      await loadBotDeeGeminiSettings();
+      setStatus("botDeeGeminiStatus", `Saved — web answers ${data.settings?.enabled === 1 ? "on" : "off"}.`);
+    } catch (error) {
+      setStatus("botDeeGeminiStatus", errorText(error));
+    }
   }
 
   function renderBotDeeMeta(row) {

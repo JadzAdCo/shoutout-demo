@@ -422,18 +422,6 @@ html[data-floqr-chrome="whiteBlack"] .botdee-chats-handle {
   justify-content: flex-end;
 }
 
-.botdee-msg-avatar {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  object-fit: contain;
-  image-rendering: pixelated;
-  border-radius: 10px;
-  margin-top: 2px;
-  box-shadow: 0 0 0 1px rgba(0, 212, 254, 0.4);
-  background: #000;
-}
-
 .botdee-bubble {
   position: relative;
   flex: 1 1 auto;
@@ -464,20 +452,34 @@ html[data-floqr-chrome="whiteBlack"] .botdee-chats-handle {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-bottom-left-radius: 4px;
+  margin-inline-start: 9px;
+  box-shadow: inset 3px 0 0 rgba(0, 212, 254, 0.55);
 }
 
-/* Speech-origin tip pointing at the BOT DEE avatar */
+/* s3.4.011: left speech bubble. The tail sits at the bottom-left corner and points at the chat's left edge,
+   so a BOT DEE reply reads as BOT DEE speaking without a repeated icon on every bubble. */
 .botdee-bubble-tail {
   position: absolute;
-  left: -7px;
-  top: 14px;
-  width: 12px;
-  height: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  left: -9px;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  background: inherit;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  transform: rotate(45deg);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
   pointer-events: none;
+}
+
+[dir="rtl"] .botdee-bubble-bot {
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 4px;
+  box-shadow: inset -3px 0 0 rgba(0, 212, 254, 0.55);
+}
+
+[dir="rtl"] .botdee-bubble-tail {
+  left: auto;
+  right: -9px;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
 }
 
 html[data-floqr-chrome="whiteBlack"] .botdee-bubble-user {
@@ -493,13 +495,7 @@ html[data-floqr-chrome="whiteBlack"] .botdee-bubble-bot {
 }
 
 html[data-floqr-chrome="whiteBlack"] .botdee-bubble-tail {
-  background: #f3f3f3;
-  border-left-color: #d0d0d0;
   border-bottom-color: #d0d0d0;
-}
-
-html[data-floqr-chrome="whiteBlack"] .botdee-msg-avatar {
-  box-shadow: 0 0 0 1px #111;
 }
 
 .botdee-bubble-text {
@@ -1429,4 +1425,274 @@ html[data-floqr-chrome="whiteBlack"] .botdee-intent-fallback {
 .botdee-face[data-face-mode="room"] .botdee-face-caption {
   font-size: 0.7rem;
   text-align: left;
+/* ---- BOT DEE web answers beta (botDeeWebSearch, s3.4.011): fixed placeholder + frameless pop-out (× only). ---- */
+.botdee-web-placeholder-row {
+  margin: 8px 0 0;
+}
+.botdee-web-placeholder {
+  display: inline-block;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #00d4fe);
+  font: inherit;
+  font-size: 0.92rem;
+  font-style: italic;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.botdee-web-placeholder:focus-visible {
+  outline: 2px solid var(--accent, #00d4fe);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+html.botdee-web-pop-open,
+html.botdee-web-pop-open body {
+  overflow: hidden;
+}
+.botdee-web-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(2, 6, 12, 0.72);
+}
+.botdee-web-pop[hidden] {
+  display: none;
+}
+.botdee-web-pop-sheet {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--panel, #07131b);
+  color: var(--text, #f4fbff);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.botdee-web-pop-x {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(7, 19, 27, 0.82);
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.botdee-web-pop-body {
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+  padding-inline-end: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+.botdee-web-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.botdee-web-content p,
+.botdee-web-content ul {
+  margin: 0;
+}
+.botdee-web-content ul {
+  padding-inline-start: 1.25rem;
+}
+.botdee-web-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.botdee-web-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  object-fit: contain;
+  background: #0d1a22;
+}
+.botdee-web-figure.is-loading img {
+  min-height: 160px;
+  min-width: min(100%, 240px);
+  background: linear-gradient(90deg, #0d1a22 25%, #15303d 50%, #0d1a22 75%) 0 0 / 200% 100%;
+  animation: botdee-web-shimmer 1.4s linear infinite;
+}
+.botdee-web-figure.is-slow img {
+  animation: none;
+}
+@keyframes botdee-web-shimmer {
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .botdee-web-figure.is-loading img { animation: none; }
+}
+.botdee-web-figure figcaption,
+.botdee-web-img-missing {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.botdee-web-pop a {
+  color: var(--accent, #00d4fe);
+}
+.botdee-web-sources h3 {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+}
+.botdee-web-sources ol {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.botdee-web-suggest {
+  width: 100%;
+  height: 76px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+}
+.botdee-web-note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.botdee-web-note.is-muted {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+.botdee-web-note.is-error {
+  color: #ffb547;
+}
+@media (max-width: 640px) {
+  .botdee-web-pop {
+    padding: 0;
+  }
+  .botdee-web-pop-sheet {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+  .botdee-web-pop-body {
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    padding-inline-end: 56px;
+  }
+  .botdee-web-pop-x {
+    top: max(6px, env(safe-area-inset-top));
+  }
+}
+
+/* ---- Card links (s3.4.011): one line per SMART card in the transcript and in the docks; full card opens in the × layer. ---- */
+.botdee-sv-link-row {
+  margin: 8px 0 0;
+}
+.botdee-sv-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #2b505a);
+  border-radius: 12px;
+  background: rgba(0, 212, 254, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: start;
+  cursor: pointer;
+}
+.botdee-sv-link:focus-visible {
+  outline: 2px solid var(--accent, #00d4fe);
+  outline-offset: 2px;
+}
+.botdee-sv-link-kind {
+  font-weight: 800;
+  color: var(--accent, #00d4fe);
+}
+.botdee-sv-link-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.botdee-sv-link-status {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.botdee-sv-link-open {
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.botdee-so-dock .botdee-sv-dock-link {
+  margin: 0 0 6px;
+}
+.botdee-so-dock:has(> .botdee-sv-dock-link),
+.botdee-vip-dock.is-open:has(> .botdee-sv-dock-link) {
+  max-height: none;
+  overflow: visible;
+}
+.botdee-card-pop .botdee-web-pop-body .botdee-sv-shoutout,
+.botdee-card-pop .botdee-web-pop-body .botdee-sv-vip,
+.botdee-card-pop .botdee-web-pop-body article {
+  max-height: none;
+}
+
+/* People / venue search results (s3.4.011): 1–2 minis inline, 3+ in a multiPeople / multiVenue SMARTsearch layer. */
+.botdee-sv-mini-row {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+}
+.botdee-sv-search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+.botdee-sv-search-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--accent, #00d4fe);
+}
+.botdee-sv-search-count {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.botdee-sv-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.botdee-card-pop .botdee-sv-search-grid > article {
+  margin: 0;
 }

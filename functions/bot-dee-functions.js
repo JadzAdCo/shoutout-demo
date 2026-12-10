@@ -110,7 +110,7 @@ async function loadWhoami(nowMs = Date.now()) {
   return row;
 }
 
-async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints}) {
+async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
   const ai = new GoogleGenAI({apiKey});
@@ -123,8 +123,12 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   const declarations = (bot.toolDeclarations(allowed, {
     omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
   }) || []).filter(decl => !(hints.blockProfileLookup && decl && decl.name === "lookupPublicProfiles"));
+  // Web answers beta (botDeeWebSearch): FloqR tools first; searchTheWeb is the fallback tool.
+  const webCore = require("./botdee-web-core");
+  if (webSearch) declarations.push(webCore.webToolDeclaration());
   const tools = [{functionDeclarations: declarations}];
   const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
+  let floqrActed = false;
   let lastSearch = null;
   const actionLinks = [];
   const mediaItems = [];
@@ -140,7 +144,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           bot.systemInstruction(role, lang, allowed, personalization),
           whoamiLine,
           hints.whoamiMore ? whoami.moreInstruction() : "",
-          hints.placeGuardInstruction || ""
+          hints.placeGuardInstruction || "",
+          webSearch ? webCore.WEB_TOOL_INSTRUCTION : ""
         ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
@@ -190,9 +195,39 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     };
     contents.push(modelContent);
 
+    const webCall = webSearch ? calls.find(call => call && call.name === webCore.WEB_TOOL_NAME) : null;
+    // FloqR first: the web call ends the session only when it is the sole call this round and FloqR has
+    // neither acted nor found anything this turn. Otherwise the FloqR tools run and the web call is
+    // answered "skipped", so Gemini replies from FloqR results (Bugbot #225).
+    const floqrFound = bot.resultsForClient(lastSearch, lang).length > 0;
+    const webAlone = !!webCall && calls.every(call => call && call.name === webCore.WEB_TOOL_NAME);
+    if (webCall && webAlone && !floqrActed && !floqrFound) {
+      // Stop here: the web answer is a separate grounded call made by executeBotSession.
+      return {
+        webRequest: {
+          query: String(webCall.args?.query || userPrompt || "").slice(0, 400),
+          floqrActed
+        },
+        reply: "",
+        results: [...bot.resultsForClient(lastSearch, lang), ...actionLinks],
+        media: mediaItems.slice(0, 8),
+        provider: "gemini",
+        model: bot.TEXT_MODEL,
+        toolRounds: rounds,
+        uiLanguage: lang
+      };
+    }
+
     const responseParts = [];
     for (const call of calls) {
       const args = call.args && typeof call.args === "object" ? call.args : {};
+      if (webSearch && call.name === webCore.WEB_TOOL_NAME) {
+        responseParts.push(functionResponsePart(call, {
+          ok: false,
+          skipped: "FloqR tools ran or found results this turn. Answer from the FloqR results; no web search."
+        }));
+        continue;
+      }
       const result = await bot.runTool(call.name, args, session);
       if (session?.userId && execution.isConsequentialTool(call.name)) {
         try {
@@ -202,6 +237,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
         }
       }
       if (call.name === "contextualSearch") lastSearch = result;
+      else if (execution.isConsequentialTool(call.name) && result && result.ok !== false) floqrActed = true;
       bot.linksFromToolResult(result, lang).forEach(link => actionLinks.push(link));
       bot.mediaFromToolResult(result).forEach(item => {
         if (!mediaItems.some(existing => existing.url === item.url)) mediaItems.push(item);
@@ -696,6 +732,72 @@ function stripPlaceSmartViews(views) {
     if (row.floqrPublicData && (row.floqrPublicData.smartBackgroundId || row.floqrPublicData.placeTabs)) return false;
     return true;
   });
+}
+
+/**
+ * s3.4.011 Room SMARTreservation venue step (see botdee-reservation-venue.js). Returns null to keep the room
+ * as built, or {views, reply, replyKey, draftPatch, facts}.
+ */
+async function reservationVenueStep({reservMod, attached, previousDraft, userPrompt, uiLanguage, personalization, request, receivedAtMs}) {
+  const venueMod = require("./botdee-reservation-venue");
+  const headless = require("./headless-vip-core");
+  const tools = require("./bot-dee-tools");
+  const prev = previousDraft && typeof previousDraft === "object" ? previousDraft : null;
+  const facts = attached.facts || {};
+  // A booking-mode reply ("headless") or a reopen keeps the venue already chosen in the draft.
+  if (!facts.clubLocationId && !attached.venueQuery && prev && prev.clubLocationId && !prev.awaitingVenue) return null;
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const name = (personalization && (personalization.preferredAddressName || personalization.profileFirstName)) || "";
+  const decision = await venueMod.decideReservationVenue({
+    facts,
+    raw: userPrompt,
+    previousDraft: prev,
+    lang,
+    name,
+    voice: request.data?.inputChannel === "voice",
+    geo: request.data?.geo,
+    deps: {
+      bookableIds: () => headless.listBookableVenues().map(row => row.id),
+      lookupClub: query => headless.resolveClubQuery(query) || tools.resolveClubLocationId(query),
+      loadClubs: async ids => {
+        if (!ids.length) return [];
+        const refs = ids.map(id => db.collection("clubLocations").doc(id));
+        const snaps = await db.getAll(...refs);
+        return snaps.map((snap, i) => ({id: ids[i], name: headless.clubDisplayName(ids[i]), data: snap.exists ? snap.data() || {} : {}}));
+      },
+      venueView: row => {
+        const view = tools.clubSmartView(tools.publicClubCard(row.id, row.data || {}));
+        if (view && row.km != null) view.floqrPublicData.distanceKm = Math.round(row.km * 10) / 10;
+        return view;
+      }
+    }
+  });
+  if (decision.kind === "proceed") {
+    if (!decision.clubLocationId || decision.clubLocationId === facts.clubLocationId) {
+      return {draftPatch: decision.draftPatch || {}};
+    }
+    // Found by the FloqR venue lookup (not the alias list): rebuild the room for that club.
+    const nextFacts = Object.assign({}, facts, {
+      clubQuery: decision.clubLocationId,
+      clubLocationId: decision.clubLocationId,
+      venueName: headless.clubDisplayName(decision.clubLocationId)
+    });
+    const view = reservMod.buildReservationRoomView({
+      utterance: userPrompt,
+      facts: nextFacts,
+      bookingMode: attached.bookingMode,
+      needsBookingMode: !attached.bookingMode,
+      nowMs: receivedAtMs
+    });
+    return {views: [view], facts: nextFacts, draftPatch: decision.draftPatch || {}};
+  }
+  const room = (attached.smartViews || []).filter(row => row && row.kind === "botDeeReservationRoom");
+  return {
+    views: [...(decision.keepRoom ? room : []), ...(decision.smartViews || [])],
+    reply: decision.reply,
+    replyKey: decision.replyKey,
+    draftPatch: decision.draftPatch || {}
+  };
 }
 
 async function mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs) {
@@ -1831,11 +1933,29 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     } else if (!outcome && reservationAttached.handled) {
       let views = Array.isArray(reservationAttached.smartViews) ? reservationAttached.smartViews.slice() : [];
-      if (views[0]) views[0] = await reservMod.enrichReservationRoomView(views[0]);
+      // s3.4.011 venue step: unsupported venue → "Sorry {name}…", unknown → spell / type it, none → 3 nearest.
+      let venueStep = null;
+      try {
+        venueStep = await reservationVenueStep({
+          reservMod,
+          attached: reservationAttached,
+          previousDraft: previousResDraft,
+          userPrompt,
+          uiLanguage,
+          personalization,
+          request,
+          receivedAtMs
+        });
+      } catch (error) {
+        console.warn("BOT DEE reservation venue step failed", error?.message || error);
+      }
+      if (venueStep && venueStep.views) views = venueStep.views;
+      if (views[0] && views[0].kind === "botDeeReservationRoom") views[0] = await reservMod.enrichReservationRoomView(views[0]);
       const draft = Object.assign({}, reservationAttached.facts || {}, {
         needsBookingMode: !!reservationAttached.needsBookingMode,
         bookingMode: reservationAttached.bookingMode || ""
-      });
+      }, venueStep ? venueStep.draftPatch || {} : {});
+      if (venueStep && venueStep.facts) Object.assign(draft, venueStep.facts);
       try {
         await threads.persistReservationRoomDraft(uid, draft);
         await threads.persistHeadlessVipDraft(uid, reservMod.buildVipDraftFromFacts(draft));
@@ -1844,8 +1964,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE reservation room persist failed", error?.message || error);
       }
       outcome = {
-        reply: reservationAttached.reply,
-        replyKey: reservationAttached.replyKey,
+        reply: venueStep && venueStep.reply ? venueStep.reply : reservationAttached.reply,
+        replyKey: venueStep && venueStep.reply ? venueStep.replyKey : reservationAttached.replyKey,
         results: [],
         provider: reservationAttached.provider,
         model: reservationAttached.model,
@@ -2285,11 +2405,62 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           console.warn("BOT DEE room turns load failed", error?.message || error);
         }
       }
+      // Web answers beta: FloqR first, Gemini web search only when the FloqR session asks for it.
+      // Private chat only — a Room SMARTview shares turns with friends, web answers stay off there.
+      const webCore = require("./botdee-web-core");
+      const webFeature = !stored.joinedRoomId
+        && Array.isArray(allowedFeatures) && allowedFeatures.includes(webCore.FEATURE_KEY);
+      const webHelpers = webFeature ? require("./botdee-web-functions").__webHelpers : null;
+      const webSettings = webHelpers ? await webHelpers.loadWebSettings() : null;
+      const webOn = !!(webSettings && webSettings.enabled === 1);
       try {
         outcome = await runGeminiSession({
           apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
-          routingHints: placeTools.geminiRoutingHints(userPrompt, peopleIntent)
+          routingHints: placeTools.geminiRoutingHints(userPrompt, peopleIntent),
+          webSearch: webOn
         });
+        if (outcome && outcome.webRequest) {
+          const decision = webCore.decideWebFallback({
+            featureAllowed: webFeature,
+            settings: webSettings,
+            apiKey,
+            webRequested: true,
+            floqrActed: outcome.webRequest.floqrActed,
+            query: outcome.webRequest.query
+          });
+          if (decision.fallback) {
+            outcome = await webHelpers.webFallbackOutcome({
+              apiKey,
+              uid,
+              query: decision.query,
+              userPrompt,
+              uiLanguage,
+              patronName: (personalization && (personalization.preferredAddressName || personalization.profileFirstName)) || "",
+              conversationId: persistedConversationId,
+              settings: webSettings,
+              persist: !!settings.durableThreads
+            });
+          } else if (decision.blocked) {
+            outcome = {
+              reply: webCore.statusReply("blocked", uiLanguage),
+              results: [],
+              smartViews: [],
+              provider: "gemini-web",
+              model: "topicGate",
+              toolRounds: outcome.toolRounds || 0,
+              uiLanguage,
+              geminiOnView: false
+            };
+          } else {
+            // Gate closed (beta off / FloqR already acted): answer from FloqR search, no web.
+            outcome = localSession(role, userPrompt, {
+              active, uiLanguage, allowedFeatures, featureFlags, personalization, roomSmartViewDeclined: roomDeclined,
+              functionsReachable: true,
+              geminiConfigured: !!apiKey,
+              history
+            });
+          }
+        }
       } catch (error) {
         console.warn("BOT DEE Gemini failed; using contextualSearch fallback", error?.message || error);
         outcome = localSession(role, userPrompt, {
@@ -2349,6 +2520,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         await threads.persistModelTurn(uid, settings, outcome.reply, {
           receivedAtMs,
           media: outcome.media,
+          webAnswerId: outcome.webAnswerSaved ? outcome.webAnswerId : "",
           consent,
           allowEmpty: versionCardOnly,
           conversationId: persistedConversationId
@@ -2454,7 +2626,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       replyKey: outcome.replyKey || outcome.peopleSearch?.replyKey || "",
       replyVars: outcome.replyVars && typeof outcome.replyVars === "object" ? outcome.replyVars : null,
       replyAfterCards: outcome.replyAfterCards === true,
-      geminiOnView: outcome.geminiOnView === true
+      geminiOnView: outcome.geminiOnView === true,
+      // Web answers beta: the inline placeholder + the same record the overlay re-renders on reopen.
+      webAnswer: outcome.webAnswer && outcome.webAnswerId
+        ? {...outcome.webAnswer, saved: outcome.webAnswerSaved === true}
+        : null
     };
   } catch (error) {
     throw asHttps(error);

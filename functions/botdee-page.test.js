@@ -157,12 +157,11 @@ test("BOT DEE page is a guarded satellite with chat only (no Quick intent search
   assert.match(read("botdee.html"), /botdee-personalization-ui\.js/);
   assert.match(read("patron-portal.html"), /id="botDeePersonalizationPanel"/);
   assert.match(read("botdee-help-repository.js"), /id: "help-botdee-privacy-session"/);
-  assert.match(read("bot-dee-chat.js"), /botdee-msg-avatar/);
+  /* s3.4.011: the repeated per-bubble BOT DEE icon is gone; bot bubbles are left speech bubbles with a tail. */
+  assert.doesNotMatch(read("bot-dee-chat.js"), /botdee-msg-avatar/);
   assert.match(read("bot-dee-chat.js"), /botdee-bubble-tail/);
-  assert.match(read("bot-dee-chat.js"), /botdee-chat-avatar\.png/);
-  assert.doesNotMatch(read("bot-dee-chat.js"), /botdee-msg-avatar[\s\S]{0,200}data-floqr-chrome-icon/, "bubble avatar is the robot-head asset, not Site chrome");
   assert.match(read("bot-dee-chat.css"), /\.botdee-bubble-tail/);
-  assert.match(read("bot-dee-chat.css"), /\.botdee-msg-avatar/);
+  assert.doesNotMatch(read("bot-dee-chat.css"), /\.botdee-msg-avatar/);
   assert.ok(fs.existsSync(path.join(root, "images", "botdee-chat-avatar.png")), "chat avatar PNG present");
 });
 
