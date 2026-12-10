@@ -139,6 +139,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
         systemInstruction: [
           bot.systemInstruction(role, lang, allowed, personalization),
           whoamiLine,
+          hints.whoamiMore ? whoami.moreInstruction() : "",
           hints.placeGuardInstruction || ""
         ].filter(Boolean).join("\n\n"),
         tools,
@@ -1766,6 +1767,47 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE people→city safety net failed", error?.message || error);
       }
     }
+    }
+    // Founder / who-is-BOT-DEE (BOT-DEE_whoamI): before ack ("yes"), identity and people lookups ("who is Don Papi").
+    const founder = outcome ? null : whoami.founderRoute(userPrompt, history);
+    if (founder && founder.kind !== "more") {
+      outcome = {
+        reply: founder.kind === "who" ? whoami.whoReply() : whoami.highlightsReply(await loadWhoami()),
+        results: [],
+        provider: "local-whoami",
+        model: founder.kind === "who" ? "whoami-who" : "whoami-highlights",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder && !apiKey) {
+      outcome = {
+        reply: whoami.moreFallbackReply(await loadWhoami()),
+        results: [],
+        provider: "local-whoami",
+        model: "whoami-more",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder) {
+      try {
+        outcome = await runGeminiSession({
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: {whoamiMore: true}
+        });
+      } catch (error) {
+        console.warn("BOT DEE whoami more failed", error?.message || error);
+        outcome = {
+          reply: whoami.moreFallbackReply(await loadWhoami()),
+          results: [],
+          provider: "local-whoami",
+          model: "whoami-more",
+          toolRounds: 0,
+          uiLanguage,
+          geminiOnView: false
+        };
+      }
     }
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {

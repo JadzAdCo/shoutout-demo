@@ -73,3 +73,24 @@ test("voice: BOT DEE speaks with a male prebuilt voice (Charon) in token config 
   assert.deepEqual(wire.setup.generationConfig.speechConfig, config.speechConfig);
   assert.equal(voice.buildLiveConfig({voiceName: "Orus"}).speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Orus");
 });
+
+test("whoami routing (Bugbot #224): yes after an offer, founder names and who-are-you beat ack / people / identity", () => {
+  const route = (q, last) => whoami.founderRoute(q, last ? [{role: "user", text: "hi"}, {role: "model", text: last}] : []);
+  assert.deepEqual(route("Who are you?"), {kind: "who"});
+  assert.deepEqual(route("who is BOT DEE"), {kind: "who"});
+  for (const q of ["Who is your founder?", "who is Don Papi", "tell me about @DonPapi", "Who is Don Banyong?", "who made you", "who is don"]) {
+    assert.deepEqual(route(q), {kind: "highlights"}, q);
+  }
+  assert.equal(route("who is Don Smith"), null);
+  assert.equal(route("thanks"), null);
+  assert.equal(route("yes"), null, "plain yes with no founder offer stays an ack");
+  assert.deepEqual(route("yes", whoami.whoReply()), {kind: "highlights"});
+  assert.deepEqual(route("Sure!", whoami.highlightsReply(null, () => 0)), {kind: "more"});
+  assert.match(whoami.highlightsReply(null, () => 0), /Would you like to know more about Don\?$/);
+  assert.doesNotMatch(whoami.moreFallbackReply(null), /^I am a chatbot/);
+  const fn = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
+  const founderAt = fn.indexOf("whoami.founderRoute(userPrompt, history)");
+  const chainAt = fn.indexOf("// Greetings / identity stay chat-like even when Gemini is down");
+  assert.ok(founderAt > 0 && founderAt < chainAt, "founder route runs before the ack / identity / people chain");
+  assert.match(fn, /hints\.whoamiMore \? whoami\.moreInstruction\(\) : ""/);
+});

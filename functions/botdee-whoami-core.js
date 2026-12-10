@@ -90,7 +90,82 @@ function whoamiInstruction(row, rng = Math.random) {
   ].join("\n");
 }
 
+/* ---------- local routing (Bugbot #224: ack / identity / people lookup used to swallow these turns) ---------- */
+
+const WHO_OFFER = "Want to hear a bit about him?";
+const MORE_OFFER = "Would you like to know more about Don?";
+
+function norm(raw) {
+  return String(raw || "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9@' ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+const BOT_NAME = "(?:bot ?dee|botdee|bot d)";
+const WHO_RE = new RegExp(`^(?:(?:hey|hi|yo|ok|okay) )?(?:${BOT_NAME} )?(?:who are you|who r u|what are you|who is ${BOT_NAME}|who s ${BOT_NAME}|who's ${BOT_NAME}|tell me about yourself|introduce yourself)$`);
+const FOUNDER_RE = new RegExp([
+  `\\b(?:your|the|floqr ?s?|${BOT_NAME} ?s?) (?:founder|creator|maker|owner)\\b`,
+  `\\bwho (?:made|created|built|founded|designed|owns) (?:you|floqr|${BOT_NAME})\\b`,
+  "\\bdon ?papi\\b",
+  "@donpapi\\b",
+  "\\bdon banyong\\b",
+  "^(?:who is|who s|who's|tell me about) don$"
+].join("|"));
+const YES_RE = /^(?:yes|yeah|yea|yep|yup|ya|sure|ok|okay|please|yes please|sure thing|of course|absolutely|definitely|go on|go ahead|tell me more|more|why not|i would|i'd love to|i would love to|love to|let s hear it|let's hear it)(?: please| bot ?dee)?$/;
+
+function lastModelText(history) {
+  const rows = Array.isArray(history) ? history : [];
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const row = rows[i];
+    if (row && (row.role === "model" || row.role === "assistant" || row.role === "bot")) return String(row.text || row.content || "");
+  }
+  return "";
+}
+
+/**
+ * Founder / who-is-BOT-DEE routing, checked before ack, identity and people lookups.
+ * → null | {kind:"who"} | {kind:"highlights"} | {kind:"more"}
+ */
+function founderRoute(prompt, history) {
+  const q = norm(prompt);
+  if (!q || q.length > 160) return null;
+  if (YES_RE.test(q)) {
+    const last = lastModelText(history);
+    if (last.includes(MORE_OFFER)) return {kind: "more"};
+    if (last.includes(WHO_OFFER)) return {kind: "highlights"};
+    return null;
+  }
+  if (FOUNDER_RE.test(q)) return {kind: "highlights"};
+  if (WHO_RE.test(q)) return {kind: "who"};
+  return null;
+}
+
+function whoReply() {
+  return `I'm BOT DEE, FLOQR's AI chatbot, designed after my founder, Don Banyong (Don Papi). ${WHO_OFFER}`;
+}
+
+function highlightsReply(row, rng = Math.random) {
+  const {facts} = normalizeWhoami(row);
+  const picks = pickHighlights(facts, rng);
+  return [`Here's a bit about my founder, Don Banyong:`, ...picks.map(p => `• ${p}`), "", MORE_OFFER].join("\n");
+}
+
+/** Extra system line for the "tell me more" turn (Gemini retells the full bio in its own words). */
+function moreInstruction() {
+  return "The patron just said yes to hearing more about the founder. Tell them the rest of the founder bio in your own words, warmly and conversationally, in a short paragraph or two. Skip the highlights already shared in the chat. Do not call any tools. Do not read the bio out word for word.";
+}
+
+/** No-Gemini fallback for the "tell me more" turn. */
+function moreFallbackReply(row) {
+  return normalizeWhoami(row).bio.replace(/^I am a chatbot designed after my handsome and smart founder, Don Banyong\.\s*/, "");
+}
+
 module.exports = {
+  WHO_OFFER,
+  MORE_OFFER,
+  founderRoute,
+  whoReply,
+  highlightsReply,
+  moreInstruction,
+  moreFallbackReply,
   COLLECTION,
   DOC_ID,
   DEFAULT_BIO,
