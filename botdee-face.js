@@ -106,6 +106,7 @@
     const visible = state.allowed && ["sleeping", "connecting", "live"].includes(state.phase);
     panel.hidden = !visible;
     panel.dataset.facePhase = state.phase;
+    panel.dataset.faceMode = state.mode === "room" ? "room" : "private";
     const video = byId("botDeeFaceVideo");
     const portrait = byId("botDeeFacePortrait");
     if (video) video.hidden = state.phase !== "live";

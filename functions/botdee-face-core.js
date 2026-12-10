@@ -72,7 +72,8 @@ function normalizeFaceSettings(raw) {
     cartesiaModel: CARTESIA_MODELS.includes(cartesiaModel) ? cartesiaModel : "sonic-3",
     portraitUrl: cleanPortraitUrl(row.portraitUrl),
     likenessName: cleanName(row.likenessName),
-    faceInRooms: row.faceInRooms !== false,
+    // Owner rule (Dec 10 2026): rooms keep their space. Off unless set to true, and then only a member-size tile.
+    faceInRooms: row.faceInRooms === true,
     idleSeconds: clampInt(row.idleSeconds, 10, 300, DEFAULT_IDLE_SECONDS),
     maxSessionSeconds: clampInt(row.maxSessionSeconds, 60, 2 * 60 * 60, DEFAULT_MAX_SESSION_SECONDS)
   };

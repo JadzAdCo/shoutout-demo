@@ -36,7 +36,8 @@ test("settings: safe defaults, Google voice unless switched, bad values dropped"
   const empty = face.normalizeFaceSettings(null);
   assert.equal(empty.voice, "google");
   assert.equal(empty.avatarId, "");
-  assert.equal(empty.faceInRooms, true);
+  assert.equal(empty.faceInRooms, false, "rooms: face off unless the owner turns it on");
+  assert.equal(face.normalizeFaceSettings({faceInRooms: true}).faceInRooms, true);
   assert.equal(empty.idleSeconds, 30);
   assert.equal(empty.maxSessionSeconds, 180);
   assert.equal(empty.cartesiaModel, "sonic-3");
@@ -73,8 +74,11 @@ test("face is blocked until configured, and can be kept out of rooms", () => {
   assert.equal(face.blockedReason(s, "none", "private"), "face_not_configured");
   assert.equal(face.blockedReason(face.normalizeFaceSettings({}), "key", "private"), "face_not_configured");
   assert.equal(face.blockedReason(s, "key", "private"), "");
-  assert.equal(face.blockedReason(s, "key", "room"), "");
-  assert.equal(face.blockedReason({...s, faceInRooms: false}, "key", "room"), "face_off_in_rooms");
+  assert.equal(face.blockedReason(s, "key", "room"), "face_off_in_rooms", "rooms: off by default");
+  assert.equal(face.blockedReason({...s, faceInRooms: true}, "key", "room"), "");
+  const css = require("fs").readFileSync(require("path").join(__dirname, "..", "bot-dee-chat.css"), "utf8");
+  assert.match(css, /\.botdee-face\[data-face-mode="room"\] \.botdee-face-frame \{[^}]*width: 44px/);
+  assert.match(require("fs").readFileSync(require("path").join(__dirname, "..", "botdee-face.js"), "utf8"), /panel\.dataset\.faceMode = /);
 });
 
 test("Anam token request: audio passthrough on, no Anam LLM / voice / mic config, key only in the header", () => {
