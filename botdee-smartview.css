@@ -2265,3 +2265,23 @@ body.botdee-session-popout-open { overflow: hidden; }
   line-height: 1.2;
   background: rgba(0, 0, 0, 0.6);
 }
+
+/* s3.4.013: Section / Full floor plan toggle above the VIP map, and a clearly inactive Hold it until night, table and party are set. */
+.botdee-vip-scope {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0.15rem 0 0.3rem;
+}
+.botdee-vip-scope .botdee-vip-scope-btn {
+  flex: 1 1 0;
+  justify-content: center;
+  text-align: center;
+}
+.botdee-sv-vip .botdee-sv-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+.botdee-sv-vip [data-vip-hold-needs] {
+  color: color-mix(in srgb, var(--accent, #00d4fe) 70%, #fff);
+}

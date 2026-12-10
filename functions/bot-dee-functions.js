@@ -1469,7 +1469,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           consent,
           conversationId: request.data?.conversationId,
           // BOT DEE Voice beta: the browser marks turns that came from Gemini Live (ask_botdee).
-          channel: request.data?.inputChannel === "voice" ? "voice" : ""
+          channel: request.data?.inputChannel === "voice" ? "voice" : "",
+          quiet: request.data?.quiet === true
         });
         if (persistedUser && persistedUser.conversationId) {
           persistedConversationId = persistedUser.conversationId;
@@ -2539,6 +2540,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           webAnswerId: outcome.webAnswerSaved ? outcome.webAnswerId : "",
           consent,
           allowEmpty: versionCardOnly,
+          quiet: request.data?.quiet === true,
           conversationId: persistedConversationId
         });
         if (bot.isFarewellPrompt(userPrompt)) {
