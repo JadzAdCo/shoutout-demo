@@ -855,6 +855,8 @@
     byId("botDeeSettingsReload")?.addEventListener("click", () => loadBotDeeSettings());
     byId("botDeeCitySave")?.addEventListener("click", () => saveBotDeeCityToken());
     byId("botDeeCityReload")?.addEventListener("click", () => loadBotDeeCityTokens());
+    byId("botDeeFounderSave")?.addEventListener("click", () => saveBotDeeFounderBio());
+    byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
     byId("botDeeMgmtSubtabs")?.addEventListener("click", event => {
@@ -969,6 +971,7 @@
     }
     if (key === "pause") loadBotDeeSettings();
     if (key === "cities") loadBotDeeCityTokens();
+    if (key === "personalization") loadBotDeeFounderBio();
   }
 
   function renderBotDeeMeta(row) {
@@ -1204,6 +1207,80 @@
       setStatus("botDeeSettingsStatus", `Saved — idle pause ${clampIdleSeconds(settings.conversationIdleSeconds)}s.`);
     } catch (error) {
       setStatus("botDeeSettingsStatus", errorText(error));
+    }
+  }
+
+  /* Founder's Bio (botDeeKnowledge/BOT-DEE_whoamI) — read and written through Functions only. */
+  let founderLoaded = null;
+
+  function founderFactsFromInput() {
+    return String(byId("botDeeFounderFacts")?.value || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  }
+
+  function renderFounderMeta(data) {
+    const meta = byId("botDeeFounderMeta");
+    if (!meta) return;
+    meta.textContent = data && !data.isDefault && data.updatedAtIso
+      ? `Revision ${data.revision || 0} · saved ${data.updatedAtIso}${data.updatedByEmail ? ` by ${data.updatedByEmail}` : ""}`
+      : "Built-in text (not edited yet).";
+  }
+
+  async function loadBotDeeFounderBio() {
+    if (!isUnlocked()) {
+      setStatus("botDeeFounderStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeFounderStatus", "Loading founder's bio…");
+    try {
+      const data = await call("getBotDeeFounderBio", {});
+      founderLoaded = {bio: String(data.bio || ""), facts: Array.isArray(data.facts) ? data.facts : []};
+      const bio = byId("botDeeFounderBio");
+      const facts = byId("botDeeFounderFacts");
+      if (bio) bio.value = founderLoaded.bio;
+      if (facts) facts.value = founderLoaded.facts.join("\n");
+      renderFounderMeta(data);
+      setStatus("botDeeFounderStatus", "");
+    } catch (error) {
+      setStatus("botDeeFounderStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeFounderBio() {
+    if (!isUnlocked()) {
+      setStatus("botDeeFounderStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const bio = String(byId("botDeeFounderBio")?.value || "").trim();
+    const facts = founderFactsFromInput();
+    if (founderLoaded && founderLoaded.bio === bio && JSON.stringify(founderLoaded.facts) === JSON.stringify(facts)) {
+      setStatus("botDeeFounderStatus", "Nothing changed.");
+      return;
+    }
+    if (facts.length < 3) {
+      setStatus("botDeeFounderStatus", "Add at least 3 highlights, one per line.");
+      return;
+    }
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeFounderStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const reason = await promptApi.ask({
+      summary: `BOT DEE founder's bio: ${bio.length} characters, ${facts.length} highlights`,
+      minLength: REASON_MIN
+    });
+    if (reason === null) {
+      setStatus("botDeeFounderStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeeFounderStatus", "Saving…");
+    try {
+      const data = await call("setBotDeeFounderBio", {bio, facts, reason});
+      founderLoaded = {bio: data.bio, facts: data.facts};
+      renderFounderMeta(data);
+      setStatus("botDeeFounderStatus", "Saved. BOT DEE uses the new bio within 5 minutes.");
+    } catch (error) {
+      setStatus("botDeeFounderStatus", errorText(error));
     }
   }
 

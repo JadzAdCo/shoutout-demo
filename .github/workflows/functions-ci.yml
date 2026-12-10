@@ -254,7 +254,7 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
             SUBSET=1
-            add_fns claimPatronPhone lookupPatronAccounts previewPatronAccountMerge mergePatronAccounts
+            add_fns claimPatronPhone checkSignInConflict lookupPatronAccounts previewPatronAccountMerge mergePatronAccounts
             echo "Patron account unifier deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-crawl\]'; then
@@ -312,6 +312,8 @@ jobs:
               renameBotDeeChat \
               saveBotDeePersonalization \
               setBotDeeSettings \
+              getBotDeeFounderBio \
+              setBotDeeFounderBio \
               listBotDeeCityTokens \
               previewBotDeeCityToken \
               upsertBotDeeCityToken \

@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.4.007"/>
-  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.4.007"/>  <script>    try{
+<link rel="stylesheet" href="./styles.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.4.009"/>
+  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.4.009"/>  <script>    try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
@@ -1599,6 +1599,7 @@
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="smartviews" data-i18n="master.botDeeSubSmartviews">SMARTviews</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="smartpreview" data-i18n="master.botDeeSubSmartpreview">SMARTpreview</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="cities" data-i18n="master.botDeeSubCities">City / place tokens</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="personalization" data-i18n="master.botDeeSubPersonalization">Personalization</button>
           </div>
         </div>
         <div class="card botdee-mgmt-page" data-botdee-page="pause">
@@ -1721,6 +1722,29 @@
             <button type="button" id="botDeeMasterLoadSmartPreview" class="buttonlike" data-i18n="master.botDeeSmartpreviewShow">Show ShoutOut SMARTpreview</button>
           </p>
           <div id="botDeeMasterSmartPreviewDemo" class="botdee-sv-host botdee-so-master-host report-block" aria-live="polite"></div>
+        </div>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="personalization" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-founder-bio"
+            data-floqr-help-title="BOT DEE founder's bio"
+            data-floqr-help-search="founder bio|who is bot dee|bot dee founder|whoami|personalization"
+            data-floqr-help-body="What BOT DEE says about its founder. BOT DEE only uses it when a patron asks specifically about the founder (for example: Who is your founder?). It shares 3 to 5 random highlights, asks if they want more, then tells the rest of the bio in its own words. Asking about a person named Don stays a People search. Saving needs SOS2FA and a reason, and takes effect within 5 minutes."
+            data-i18n="master.botDeeFounderBioTitle"
+          >Founder's Bio</h3>
+          <p class="sub small" data-i18n="master.botDeeFounderBioNote">BOT DEE uses this only when a patron asks about the founder. It shares 3 to 5 random highlights, then the full bio in its own words if they want more.</p>
+          <p id="botDeeFounderStatus" class="status" aria-live="polite"></p>
+          <label data-i18n="master.botDeeFounderBioLabel">Full bio
+            <textarea id="botDeeFounderBio" rows="10" maxlength="6000"></textarea>
+          </label>
+          <label data-i18n="master.botDeeFounderFactsLabel">Highlights (one per line, at least 3)
+            <textarea id="botDeeFounderFacts" rows="8"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeFounderSave" class="primary" data-i18n="app.save">Save</button>
+            <button type="button" id="botDeeFounderReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <p class="sub small" id="botDeeFounderMeta"></p>
         </div>
         <div class="card botdee-mgmt-page hidden" data-botdee-page="cities" hidden>
           <h3
@@ -2545,70 +2569,70 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./floqr-i18n.js?v=s3.4.007"></script>
-<script src="./firebase-config.js?v=s3.4.007"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.007"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.007"></script>
-<script src="./floqr-app-check.js?v=s3.4.007"></script>
-<script src="./floqr-nav.js?v=s3.4.007"></script>
-<script src="./floqr-save-busy.js?v=s3.4.007"></script>
-<script src="./global-profile-status.js?v=s3.4.007"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.007"></script>
-<script src="./shared-data.js?v=s3.4.007"></script>
-<script src="./feature-gates.js?v=s3.4.007"></script>
-<script src="./sos2fa.js?v=s3.4.007"></script>
-<script src="./entity-management.js?v=s3.4.007"></script>
-<script src="./ai-service.js?v=s3.4.007"></script>
-<script src="./ai-index-service.js?v=s3.4.007"></script>
-<script src="./ai-search-service.js?v=s3.4.007"></script>
-<script src="./floqr-venue-datapoints.js?v=s3.4.007"></script>
-<script src="./floqr-discovery-gates.js?v=s3.4.007"></script>
-<script src="./ai-discovery-service.js?v=s3.4.007"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.007"></script>
-<script src="./floqr-help-loader.js?v=s3.4.007" data-floqr-help-audience="masterAdmin"></script>
-<script src="./help-attach.js?v=s3.4.007"></script>
-<script src="./helper-popouts.js?v=s3.4.007"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.007"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.4.007"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.007"></script>
-<script src="./ad-campaigns.js?v=s3.4.007"></script>
-<script src="./ai-diagnostics-service.js?v=s3.4.007"></script>
-<script src="./master-admin-rollup.js?v=s3.4.007"></script>
-<script src="./duplicate-record-service.js?v=s3.4.007"></script>
-<script src="./patron-account-merge.js?v=s3.4.007"></script>
-<script src="./floqr-logger.js?v=s3.4.007"></script>
-<script src="./payment-service.js?v=s3.4.007"></script>
-<script src="./floqr-access-notice.js?v=s3.4.007"></script>
-<script src="./master-admin-app.js?v=s3.4.007"></script>
-<script src="./master-ad-management.js?v=s3.4.007"></script>
-<script src="./master-admin-translation-overrides.js?v=s3.4.007"></script>
-<script src="./floqr-feature-services.js?v=s3.4.007"></script>
-<script src="./floqr-reason-prompt.js?v=s3.4.007"></script>
-<script src="./botdee-smartview.js?v=s3.4.007"></script>
-<script src="./features-smartview-core.js?v=s3.4.007"></script>
-<script src="./floqr-features-smartview.js?v=s3.4.007"></script>
-<script src="./smartvisuals-resolver.js?v=s3.4.007"></script>
-<script src="./smartvisuals-view.js?v=s3.4.007"></script>
-<script src="./smartvisuals-studio.js?v=s3.4.007"></script>
-<script src="./smartvisuals-place-content.js?v=s3.4.007"></script>
-<script src="./smartview-studio-v2.js?v=s3.4.007"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.4.007"></script>
-<script src="./master-feature-services.js?v=s3.4.007"></script>
-<script src="./master-demo-employees.js?v=s3.4.007"></script>
-<script src="./floqr-data-classification.js?v=s3.4.007"></script>
-<script src="./master-data-classification.js?v=s3.4.007"></script>
-<script src="./master-admin-shoutouts.js?v=s3.4.007"></script>
-<script src="./floqr-critical-log-blink.js?v=s3.4.007"></script>
-<script src="./master-display-security.js?v=s3.4.007"></script>
-<script src="./master-diagnostics-panels.js?v=s3.4.007"></script>
-<script src="./master-services-extension.js?v=s3.4.007"></script>
-<script src="./master-logging-extension.js?v=s3.4.007"></script>
-<script src="./master-floqcast-logging.js?v=s3.4.007"></script>
-<script src="./master-shoutout-logging.js?v=s3.4.007"></script>
-<script src="./master-aicrawl-logging.js?v=s3.4.007"></script>
-<script src="./master-mail-logging.js?v=s3.4.007"></script>
-<script src="./master-twilio-logging.js?v=s3.4.007"></script>
-<script src="./notification-center.js?v=s3.4.007"></script>
-<script src="./profile-access-guard.js?v=s3.4.007"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
+<script src="./floqr-i18n.js?v=s3.4.009"></script>
+<script src="./firebase-config.js?v=s3.4.009"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.009"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.009"></script>
+<script src="./floqr-app-check.js?v=s3.4.009"></script>
+<script src="./floqr-nav.js?v=s3.4.009"></script>
+<script src="./floqr-save-busy.js?v=s3.4.009"></script>
+<script src="./global-profile-status.js?v=s3.4.009"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.009"></script>
+<script src="./shared-data.js?v=s3.4.009"></script>
+<script src="./feature-gates.js?v=s3.4.009"></script>
+<script src="./sos2fa.js?v=s3.4.009"></script>
+<script src="./entity-management.js?v=s3.4.009"></script>
+<script src="./ai-service.js?v=s3.4.009"></script>
+<script src="./ai-index-service.js?v=s3.4.009"></script>
+<script src="./ai-search-service.js?v=s3.4.009"></script>
+<script src="./floqr-venue-datapoints.js?v=s3.4.009"></script>
+<script src="./floqr-discovery-gates.js?v=s3.4.009"></script>
+<script src="./ai-discovery-service.js?v=s3.4.009"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.009"></script>
+<script src="./floqr-help-loader.js?v=s3.4.009" data-floqr-help-audience="masterAdmin"></script>
+<script src="./help-attach.js?v=s3.4.009"></script>
+<script src="./helper-popouts.js?v=s3.4.009"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.009"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.4.009"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.009"></script>
+<script src="./ad-campaigns.js?v=s3.4.009"></script>
+<script src="./ai-diagnostics-service.js?v=s3.4.009"></script>
+<script src="./master-admin-rollup.js?v=s3.4.009"></script>
+<script src="./duplicate-record-service.js?v=s3.4.009"></script>
+<script src="./patron-account-merge.js?v=s3.4.009"></script>
+<script src="./floqr-logger.js?v=s3.4.009"></script>
+<script src="./payment-service.js?v=s3.4.009"></script>
+<script src="./floqr-access-notice.js?v=s3.4.009"></script>
+<script src="./master-admin-app.js?v=s3.4.009"></script>
+<script src="./master-ad-management.js?v=s3.4.009"></script>
+<script src="./master-admin-translation-overrides.js?v=s3.4.009"></script>
+<script src="./floqr-feature-services.js?v=s3.4.009"></script>
+<script src="./floqr-reason-prompt.js?v=s3.4.009"></script>
+<script src="./botdee-smartview.js?v=s3.4.009"></script>
+<script src="./features-smartview-core.js?v=s3.4.009"></script>
+<script src="./floqr-features-smartview.js?v=s3.4.009"></script>
+<script src="./smartvisuals-resolver.js?v=s3.4.009"></script>
+<script src="./smartvisuals-view.js?v=s3.4.009"></script>
+<script src="./smartvisuals-studio.js?v=s3.4.009"></script>
+<script src="./smartvisuals-place-content.js?v=s3.4.009"></script>
+<script src="./smartview-studio-v2.js?v=s3.4.009"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.4.009"></script>
+<script src="./master-feature-services.js?v=s3.4.009"></script>
+<script src="./master-demo-employees.js?v=s3.4.009"></script>
+<script src="./floqr-data-classification.js?v=s3.4.009"></script>
+<script src="./master-data-classification.js?v=s3.4.009"></script>
+<script src="./master-admin-shoutouts.js?v=s3.4.009"></script>
+<script src="./floqr-critical-log-blink.js?v=s3.4.009"></script>
+<script src="./master-display-security.js?v=s3.4.009"></script>
+<script src="./master-diagnostics-panels.js?v=s3.4.009"></script>
+<script src="./master-services-extension.js?v=s3.4.009"></script>
+<script src="./master-logging-extension.js?v=s3.4.009"></script>
+<script src="./master-floqcast-logging.js?v=s3.4.009"></script>
+<script src="./master-shoutout-logging.js?v=s3.4.009"></script>
+<script src="./master-aicrawl-logging.js?v=s3.4.009"></script>
+<script src="./master-mail-logging.js?v=s3.4.009"></script>
+<script src="./master-twilio-logging.js?v=s3.4.009"></script>
+<script src="./notification-center.js?v=s3.4.009"></script>
+<script src="./profile-access-guard.js?v=s3.4.009"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
 </body>
 </html>

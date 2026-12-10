@@ -11,6 +11,25 @@ const LIVE_MODEL = process.env.FLOQR_GEMINI_LIVE_MODEL || "gemini-3.8-live";
 /** @google/genai ^2.31 sends ephemeral tokens to BidiGenerateContentConstrained on v1alpha. */
 const LIVE_API_VERSION = process.env.FLOQR_GEMINI_LIVE_API_VERSION || "v1alpha";
 const FEATURE_KEY = "botDeeVoice";
+/**
+ * Gemini Live prebuilt voice. Owner ask (Dec 10 2026): BOT DEE speaks with a natural male voice.
+ * "Charon" = Google's calm, natural male voice. Override with FLOQR_GEMINI_LIVE_VOICE (must be a known prebuilt name).
+ */
+const PREBUILT_VOICES = Object.freeze([
+  "Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe", "Autonoe",
+  "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib", "Rasalgethi", "Laomedeia", "Achernar",
+  "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat"
+]);
+const DEFAULT_VOICE_NAME = "Charon";
+
+function liveVoiceName(raw) {
+  const wanted = String(raw || "").trim().toLowerCase();
+  return PREBUILT_VOICES.find(name => name.toLowerCase() === wanted) || DEFAULT_VOICE_NAME;
+}
+
+function speechConfigFor(voiceName) {
+  return {voiceConfig: {prebuiltVoiceConfig: {voiceName: liveVoiceName(voiceName)}}};
+}
 const SESSIONS = "botDeeVoiceSessions";
 const THROTTLE = "botDeeVoiceThrottle";
 const VOICE_SESSION_ID_RE = /^vs_[0-9a-f]{32}$/;
@@ -76,6 +95,7 @@ function voiceSystemInstruction({lang, mode} = {}) {
     "You are an AI assistant. Never claim to be human or to be a real person, even if you are shown with a person's face; if asked, say you are BOT DEE, FLOQR's AI assistant.",
     `Reply in ${LANG_NAMES[code]} unless the user clearly speaks another language.`,
     "For every real request, call ask_botdee with what the user asked, then speak its result.",
+    "Questions about who BOT DEE is, who made you, or your founder are real requests: call ask_botdee for them.",
     "While ask_botdee runs you may say one short filler such as \"One sec\". Never invent venues, prices, tables, times, people or bookings.",
     "Speak the ask_botdee result faithfully and briefly. Do not read out links, codes or ids. If it mentions a card on screen, say it is on screen.",
     "You never book, hold, pay, invite, kick or confirm anything yourself. Buttons on screen do that.",
@@ -94,10 +114,11 @@ function voiceSystemInstruction({lang, mode} = {}) {
 }
 
 /** SDK LiveConnectConfig (used to lock the ephemeral token). */
-function buildLiveConfig({lang, mode} = {}) {
+function buildLiveConfig({lang, mode, voiceName} = {}) {
   const room = normalizeMode(mode) === "room";
   return {
     responseModalities: ["AUDIO"],
+    speechConfig: speechConfigFor(voiceName || process.env.FLOQR_GEMINI_LIVE_VOICE),
     systemInstruction: voiceSystemInstruction({lang, mode}),
     // Fresh copy: @google/genai rewrites `parameters` in place and throws on the frozen constant.
     tools: [{functionDeclarations: [JSON.parse(JSON.stringify(ASK_BOTDEE))]}],
@@ -139,7 +160,10 @@ function toWireSetup(model, config, handle) {
   const cfg = config || {};
   const setup = {
     model: `models/${String(model || LIVE_MODEL).replace(/^models\//, "")}`,
-    generationConfig: {responseModalities: cfg.responseModalities || ["AUDIO"]},
+    generationConfig: {
+      responseModalities: cfg.responseModalities || ["AUDIO"],
+      speechConfig: cfg.speechConfig || speechConfigFor("")
+    },
     systemInstruction: {parts: [{text: String(cfg.systemInstruction || "")}]},
     tools: cfg.tools || [],
     realtimeInputConfig: cfg.realtimeInputConfig || {},
@@ -203,6 +227,10 @@ function endReason(raw) {
 
 module.exports = {
   LIVE_MODEL,
+  PREBUILT_VOICES,
+  DEFAULT_VOICE_NAME,
+  liveVoiceName,
+  speechConfigFor,
   LIVE_API_VERSION,
   FEATURE_KEY,
   SESSIONS,

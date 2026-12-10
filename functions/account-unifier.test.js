@@ -141,6 +141,59 @@ test("callables, rules, classification, and Master Admin UI are wired", () => {
   assert.match(read("docs/FEATURE-WIRING.md"), /Patron phone unifier/);
 });
 
+test("sign-in conflict: masked hints stay recognizable", () => {
+  assert.equal(core.maskEmail("bans.don@hotmail.com"), "b***.d**@hotmail.com");
+  assert.equal(core.maskEmail("Bans.Don@Hotmail.com"), "b***.d**@hotmail.com");
+  assert.equal(core.maskEmail("not-an-email"), "");
+  assert.equal(core.maskPhone("+12027330274"), "+1 ******0274");
+  assert.equal(core.maskPhone("+237677123456"), "+237 *****3456");
+  assert.equal(core.maskPhone("junk"), "");
+  assert.equal(
+    core.alreadyHaveAccountMessage("b***.d**@hotmail.com"),
+    "You already have an account with b***.d**@hotmail.com. Sign in with that instead."
+  );
+});
+
+test("sign-in conflict: method comes from the token", () => {
+  assert.equal(core.signInMethod({firebase: {sign_in_provider: "phone"}}), "phone");
+  assert.equal(core.signInMethod({firebase: {sign_in_provider: "custom"}, whatsappOtp: true}), "phone");
+  assert.equal(core.signInMethod({firebase: {sign_in_provider: "custom"}, emailOtp: true}), "email");
+  assert.equal(core.signInMethod({firebase: {sign_in_provider: "google.com"}}), "email");
+  assert.equal(core.signInMethod({firebase: {sign_in_provider: "custom"}}), "custom");
+});
+
+test("sign-in conflict: newer duplicate is blocked, original account never is", () => {
+  const master = {uid: "master", email: "bans.don@hotmail.com", phoneE164: "+12027330274", createdMs: "2025-01-01T00:00:00Z"};
+  const dup = {uid: "dup", email: "", phoneE164: "+12027330274", createdMs: "2026-12-01T00:00:00Z"};
+  const blocked = core.pickSignInConflict(dup, [master]);
+  assert.equal(blocked.uid, "master");
+  assert.equal(blocked.maskedIdentifier, "b***.d**@hotmail.com");
+  assert.match(blocked.message, /You already have an account with b\*\*\*\.d\*\*@hotmail\.com/);
+  assert.equal(core.pickSignInConflict(master, [dup]), null);
+  assert.equal(core.pickSignInConflict(dup, [{...master, accountStatus: "merged"}]), null);
+  assert.equal(core.pickSignInConflict(dup, [{...master, mergedInto: "x"}]), null);
+  assert.equal(core.pickSignInConflict({...dup, mergedFromUids: ["master"]}, [master]), null);
+  assert.equal(core.pickSignInConflict(dup, [dup]), null);
+  const phoneOnly = core.pickSignInConflict(dup, [{...master, email: ""}]);
+  assert.equal(phoneOnly.maskedIdentifier, "+1 ******0274");
+});
+
+test("sign-in conflict guard is wired into callable, deploy subset, and login screens", () => {
+  const fns = read("functions/account-unifier-functions.js");
+  assert.match(fns, /exports\.checkSignInConflict = onCall\(PATRON_CALL_OPTS/);
+  assert.match(fns, /account\.signin_conflict/);
+  assert.match(read("functions/index.js"), /\bcheckSignInConflict: accountUnifierFns\.checkSignInConflict\b/);
+  assert.match(read(".github/workflows/functions-ci.yml"), /add_fns claimPatronPhone checkSignInConflict/);
+  const client = read("floqr-account-unifier.js");
+  assert.match(client, /callable\("checkSignInConflict"\)/);
+  assert.match(client, /signOut\(\)/);
+  assert.match(read("patron-app.js"), /checkSignInConflict\?\.\(\)[\s\S]{0,400}signInGuard\.message/);
+  assert.match(read("patron-app.js"), /takeSignInConflictMessage/);
+  /* Bugbot: a blocked sign-in from Search or a restored session must land on the login page with the hint. */
+  assert.match(read("patron-app.js"), /if \(signInGuard\?\.conflict\) \{[\s\S]{0,260}showPage\("landingPage"\);\s*setStatus\(signInGuard\.message\);/);
+  assert.match(read("patron-portal-app.js"), /checkSignInConflict\?\.\(\)/);
+});
+
 test("deploy reads the commit message from env so quotes in it cannot break the script", () => {
   const ci = read(".github/workflows/functions-ci.yml");
   assert.match(ci, /COMMIT_MSG: \$\{\{ github\.event\.head_commit\.message \}\}/);

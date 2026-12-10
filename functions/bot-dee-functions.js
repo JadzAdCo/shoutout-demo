@@ -20,6 +20,7 @@ const memory = require("./botdee-memory");
 const smart = require("./botdee-smartview-core");
 const peopleCards = require("./botdee-smartcard-functions");
 const execution = require("./botdee-execution");
+const whoami = require("./botdee-whoami-core");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {__botDeeHelpers} = require("./data-classification-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
@@ -94,6 +95,21 @@ async function loadAllowedFeatures(auth) {
   return {keys, labels, viewer, featureFlags};
 }
 
+/** botDeeKnowledge/BOT-DEE_whoamI, cached 5 min per instance; built-in bio when missing or unreadable. */
+let whoamiCache = {row: null, atMs: 0};
+async function loadWhoami(nowMs = Date.now()) {
+  if (whoamiCache.atMs && nowMs - whoamiCache.atMs < 5 * 60 * 1000) return whoamiCache.row;
+  let row = null;
+  try {
+    const snap = await db.collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    row = snap.exists ? snap.data() : null;
+  } catch (err) {
+    console.warn("BOT DEE whoami load failed", err?.message || err);
+  }
+  whoamiCache = {row, atMs: nowMs};
+  return row;
+}
+
 async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
@@ -108,6 +124,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
   }) || []).filter(decl => !(hints.blockProfileLookup && decl && decl.name === "lookupPublicProfiles"));
   const tools = [{functionDeclarations: declarations}];
+  const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
   let lastSearch = null;
   const actionLinks = [];
   const mediaItems = [];
@@ -121,6 +138,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
       config: {
         systemInstruction: [
           bot.systemInstruction(role, lang, allowed, personalization),
+          whoamiLine,
+          hints.whoamiMore ? whoami.moreInstruction() : "",
           hints.placeGuardInstruction || ""
         ].filter(Boolean).join("\n\n"),
         tools,
@@ -1749,6 +1768,47 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     }
     }
+    // Founder / who-is-BOT-DEE (BOT-DEE_whoamI): before ack ("yes"), identity and people lookups ("who is Don Papi").
+    const founder = outcome ? null : whoami.founderRoute(userPrompt, history);
+    if (founder && founder.kind !== "more") {
+      outcome = {
+        reply: founder.kind === "who" ? whoami.whoReply() : whoami.highlightsReply(await loadWhoami()),
+        results: [],
+        provider: "local-whoami",
+        model: founder.kind === "who" ? "whoami-who" : "whoami-highlights",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder && !apiKey) {
+      outcome = {
+        reply: whoami.moreFallbackReply(await loadWhoami()),
+        results: [],
+        provider: "local-whoami",
+        model: "whoami-more",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder) {
+      try {
+        outcome = await runGeminiSession({
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: {whoamiMore: true}
+        });
+      } catch (error) {
+        console.warn("BOT DEE whoami more failed", error?.message || error);
+        outcome = {
+          reply: whoami.moreFallbackReply(await loadWhoami()),
+          results: [],
+          provider: "local-whoami",
+          model: "whoami-more",
+          toolRounds: 0,
+          uiLanguage,
+          geminiOnView: false
+        };
+      }
+    }
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
       /* join already handled */
@@ -2451,6 +2511,86 @@ exports.setBotDeeSettings = onCall(ADMIN_CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, settings: bot.normalizeBotDeeSettings(after), before, after};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/** Master Admin → Features Mgmt → BOT DEE → Personalization → Founder's Bio (botDeeKnowledge/BOT-DEE_whoamI). */
+exports.getBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const row = whoami.normalizeWhoami(raw);
+    return {
+      ok: true,
+      bio: row.bio,
+      facts: row.facts,
+      isDefault: !raw,
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      limits: {maxBioChars: whoami.MAX_BIO_CHARS, maxFacts: whoami.MAX_FACTS, maxFactChars: whoami.MAX_FACT_CHARS}
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+const FOUNDER_BIO_ERRORS = {
+  bio_too_short: "The bio needs at least 40 characters.",
+  bio_too_long: `The bio can be at most ${whoami.MAX_BIO_CHARS} characters.`,
+  facts_too_few: "Add at least 3 highlights, one per line.",
+  facts_too_many: `Use at most ${whoami.MAX_FACTS} highlights.`,
+  fact_too_long: `Each highlight can be at most ${whoami.MAX_FACT_CHARS} characters.`
+};
+
+exports.setBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const checked = whoami.validateEdit({bio: request.data?.bio, facts: request.data?.facts});
+    if (!checked.ok) throw new HttpsError("invalid-argument", FOUNDER_BIO_ERRORS[checked.error] || "Invalid founder bio.");
+    const ref = db.collection(whoami.COLLECTION).doc(whoami.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    const before = whoami.normalizeWhoami(snap.exists ? prev : null);
+    if (before.bio === checked.bio && JSON.stringify(before.facts) === JSON.stringify(checked.facts)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      bio: checked.bio,
+      facts: checked.facts,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    whoamiCache = {row: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.founder_bio_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      bioChars: after.bio.length,
+      facts: after.facts.length,
+      reason: after.lastChangeReason
+    }));
+    return {ok: true, bio: after.bio, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
   } catch (error) {
     throw asHttps(error);
   }
