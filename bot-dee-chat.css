@@ -456,7 +456,7 @@ html[data-floqr-chrome="whiteBlack"] .botdee-chats-handle {
   box-shadow: inset 3px 0 0 rgba(0, 212, 254, 0.55);
 }
 
-/* s3.4.008: left speech bubble. The tail sits at the bottom-left corner and points at the chat's left edge,
+/* s3.4.011: left speech bubble. The tail sits at the bottom-left corner and points at the chat's left edge,
    so a BOT DEE reply reads as BOT DEE speaking without a repeated icon on every bubble. */
 .botdee-bubble-tail {
   position: absolute;
@@ -1425,7 +1425,7 @@ html[data-floqr-chrome="whiteBlack"] .botdee-intent-fallback {
 .botdee-face[data-face-mode="room"] .botdee-face-caption {
   font-size: 0.7rem;
   text-align: left;
-/* ---- BOT DEE web answers beta (botDeeWebSearch, s3.4.008): fixed placeholder + frameless pop-out (× only). ---- */
+/* ---- BOT DEE web answers beta (botDeeWebSearch, s3.4.011): fixed placeholder + frameless pop-out (× only). ---- */
 .botdee-web-placeholder-row {
   margin: 8px 0 0;
 }
@@ -1607,7 +1607,7 @@ html.botdee-web-pop-open body {
   }
 }
 
-/* ---- Card links (s3.4.008): one line per SMART card in the transcript and in the docks; full card opens in the × layer. ---- */
+/* ---- Card links (s3.4.011): one line per SMART card in the transcript and in the docks; full card opens in the × layer. ---- */
 .botdee-sv-link-row {
   margin: 8px 0 0;
 }
@@ -1665,7 +1665,7 @@ html.botdee-web-pop-open body {
   max-height: none;
 }
 
-/* People / venue search results (s3.4.008): 1–2 minis inline, 3+ in a multiPeople / multiVenue SMARTsearch layer. */
+/* People / venue search results (s3.4.011): 1–2 minis inline, 3+ in a multiPeople / multiVenue SMARTsearch layer. */
 .botdee-sv-mini-row {
   display: grid;
   gap: 8px;

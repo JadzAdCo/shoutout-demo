@@ -168,7 +168,7 @@ test("BOT DEE retrieval cites catalog records and admits uncertainty", () => {
   assert.equal(mingl.smartViews[0].kind, "featuresSmartView");
   assert.equal(mingl.smartViews[0].productName, "Mingl");
   assert.equal(mingl.smartViews[0].admitUncertainty, true);
-  // s3.4.008: friendly wording; still says the status and that dates are unconfirmed.
+  // s3.4.011: friendly wording; still says the status and that dates are unconfirmed.
   assert.match(mingl.reply, /^Here's what Mingl can do\. It's in beta right now\./);
   assert.match(mingl.reply, /Release dates aren't confirmed yet\./);
   assert.ok(mingl.smartViews[0].citations.every(row => String(row.href).includes("features-smartview.html")));

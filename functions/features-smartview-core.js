@@ -187,7 +187,7 @@
     if (/\bopen\s+room\s+smartview\b/.test(q) || /\bcancun\s+trip\b/.test(q)) return false;
     if (/\bthrow\b.{0,24}\bshout\s*out/.test(q)) return false;
     if (/\bhold\b.{0,24}\b(vip|table)\b/.test(q)) return false;
-    // s3.4.008: "What is my Mingl handle?" is about the patron's own account, not the product catalog.
+    // s3.4.011: "What is my Mingl handle?" is about the patron's own account, not the product catalog.
     if (isPersonalAccountQuestion(q)) return false;
     const product = detectProductId(q) || (
       /\bfeatures?\s+smartview\b|\bwhat(?:'s|s| is)?\s+new\b|\bcoming soon\b|\bfeature journey\b/.test(q)
@@ -470,7 +470,7 @@
     };
   }
 
-  /** s3.4.008: plain-language status for chat replies ("It's in testing right now."). */
+  /** s3.4.011: plain-language status for chat replies ("It's in testing right now."). */
   function friendlyStatus(status) {
     if (status === STATUS_PRODUCTION) return "It's live now.";
     if (status === STATUS_TESTING) return "It's in testing right now.";

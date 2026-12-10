@@ -157,7 +157,7 @@ test("BOT DEE page is a guarded satellite with chat only (no Quick intent search
   assert.match(read("botdee.html"), /botdee-personalization-ui\.js/);
   assert.match(read("patron-portal.html"), /id="botDeePersonalizationPanel"/);
   assert.match(read("botdee-help-repository.js"), /id: "help-botdee-privacy-session"/);
-  /* s3.4.008: the repeated per-bubble BOT DEE icon is gone; bot bubbles are left speech bubbles with a tail. */
+  /* s3.4.011: the repeated per-bubble BOT DEE icon is gone; bot bubbles are left speech bubbles with a tail. */
   assert.doesNotMatch(read("bot-dee-chat.js"), /botdee-msg-avatar/);
   assert.match(read("bot-dee-chat.js"), /botdee-bubble-tail/);
   assert.match(read("bot-dee-chat.css"), /\.botdee-bubble-tail/);

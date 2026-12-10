@@ -190,7 +190,7 @@ exports.exportBotDeeData = onCall(CALL_OPTS, async request => {
       threadRef(uid).collection("archive").limit(200).get(),
       threadRef(uid).collection("memories").limit(50).get(),
       threadRef(uid).collection("research").limit(50).get(),
-      // s3.4.008 web answers beta: saved Gemini web answers are the patron's chat data too.
+      // s3.4.011 web answers beta: saved Gemini web answers are the patron's chat data too.
       threadRef(uid).collection("webAnswers").orderBy("createdAtMs", "desc").limit(100).get()
     ]);
     const payload = memory.exportPayload({

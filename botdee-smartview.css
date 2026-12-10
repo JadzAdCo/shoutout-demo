@@ -1773,7 +1773,7 @@ body.botdee-sv-overlay-open { overflow: hidden; }
   overflow: hidden;
   border-top: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 45%, transparent);
 }
-/* s3.4.008: the chat column is a sibling of the stage, not a grid row inside it. The old grid left the
+/* s3.4.011: the chat column is a sibling of the stage, not a grid row inside it. The old grid left the
    chat at height:auto, so the transcript grew past the screen under overflow:hidden and could not scroll.
    60/40 split as two flex children; the transcript scrolls inside its own box. */
 .botdee-session-popout-rsv .botdee-session-popout-stage {

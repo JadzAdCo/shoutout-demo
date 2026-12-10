@@ -1,6 +1,6 @@
 "use strict";
 
-/* BOT DEE chat cards batch (s3.4.008): people/venue search minis and SMARTsearch layers,
+/* BOT DEE chat cards batch (s3.4.011): people/venue search minis and SMARTsearch layers,
    left speech bubbles, SMARTreservation venue handling, Feature SMARTview tabs. */
 const test = require("node:test");
 const assert = require("node:assert/strict");

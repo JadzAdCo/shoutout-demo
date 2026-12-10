@@ -343,7 +343,7 @@ function shouldOpenReservationSession(raw, opts = {}) {
   const options = opts && typeof opts === "object" ? opts : {};
   if (isReservationRoomUtterance(raw, options)) return true;
   if (options.previousDraft && bookingModeFromReply(raw)) return true;
-  // s3.4.008: BOT DEE asked which venue (or to spell it) — the next spelled / typed name continues the room.
+  // s3.4.011: BOT DEE asked which venue (or to spell it) — the next spelled / typed name continues the room.
   if (options.previousDraft && options.previousDraft.awaitingVenue
     && venueStep().venueTextFromTurn(raw, options.previousDraft).query) return true;
   return false;

@@ -311,7 +311,7 @@
         </article>`;
       }).join(""))
       : "";
-    /* s3.4.008: Overview for one product always shows content first — a short product summary, then its
+    /* s3.4.011: Overview for one product always shows content first — a short product summary, then its
        features — so the card never opens on tabs and empty space. */
     const productSummary = st.view === "overview" && product
       ? `<section class="floqr-fsv-overview-product">

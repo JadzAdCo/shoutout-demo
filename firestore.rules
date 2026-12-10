@@ -851,7 +851,7 @@ service cloud.firestore {
  && get(/databases/$(database)/documents/botDeeThreads/$(threadId)).data.uid == request.auth.uid;
  allow write: if false;
  }
- // s3.4.008 BOT DEE web answers beta: one saved Gemini web answer per chat turn (owner-read, Functions-write).
+ // s3.4.011 BOT DEE web answers beta: one saved Gemini web answer per chat turn (owner-read, Functions-write).
  match /webAnswers/{answerId} {
  allow read: if signedIn()
  && request.auth.uid == threadId

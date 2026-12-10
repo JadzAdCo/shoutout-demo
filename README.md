@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.010 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.011 (stable)
 
+- s3.4.011: BOT DEE web answers beta (FloqR first, filtered Gemini web search in a pop-out, Master Admin Gemini tab); people and venue results as Mini cards or a multiPeople / multiVenue SMARTsearch pop-out; left speech bubbles; Room SMARTreservation asks to spell an unknown club, says when a venue has no VIP reserV yet, and shows the 3 closest venues
 - s3.4.010: BOT DEE Face beta: the face stays visible as a small tile when a SMART card opens full screen, and Rooms show no big face (off by default, member-size tile when on)
 - s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice
 - s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows "You already have an account with b***.d**@hotmail.com"

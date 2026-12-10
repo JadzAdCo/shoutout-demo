@@ -735,7 +735,7 @@ function stripPlaceSmartViews(views) {
 }
 
 /**
- * s3.4.008 Room SMARTreservation venue step (see botdee-reservation-venue.js). Returns null to keep the room
+ * s3.4.011 Room SMARTreservation venue step (see botdee-reservation-venue.js). Returns null to keep the room
  * as built, or {views, reply, replyKey, draftPatch, facts}.
  */
 async function reservationVenueStep({reservMod, attached, previousDraft, userPrompt, uiLanguage, personalization, request, receivedAtMs}) {
@@ -1933,7 +1933,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     } else if (!outcome && reservationAttached.handled) {
       let views = Array.isArray(reservationAttached.smartViews) ? reservationAttached.smartViews.slice() : [];
-      // s3.4.008 venue step: unsupported venue → "Sorry {name}…", unknown → spell / type it, none → 3 nearest.
+      // s3.4.011 venue step: unsupported venue → "Sorry {name}…", unknown → spell / type it, none → 3 nearest.
       let venueStep = null;
       try {
         venueStep = await reservationVenueStep({

@@ -4344,7 +4344,7 @@
       <span class="botdee-sv-link-open">${esc(open)} ›</span></button></p>`;
   }
 
-  /* ---- Card layers (s3.4.008) ----
+  /* ---- Card layers (s3.4.011) ----
      Frameless × layers over the BOT DEE chat. They stack: a multiPeople / multiVenue SMARTsearch layer lists
      minis, and a mini opens its full SMARTview in a layer above it. × or Esc closes the top layer only, so the
      patron lands back on the list, then on the chat. Closing never changes the chat turn. */
@@ -4499,7 +4499,7 @@
     if (layer) paintCardPop(layer.source, layer);
   }
 
-  /* ---- People / venue search results in chat (s3.4.008) ----
+  /* ---- People / venue search results in chat (s3.4.011) ----
      1–2 matches: Mini SMARTview cards inline in the reply. 3+ matches: one multiPeople / multiVenue SMARTsearch
      link that opens a layer of minis. Any mini opens its full SMARTview in a layer above. */
   const INLINE_MINI_MAX = 2;

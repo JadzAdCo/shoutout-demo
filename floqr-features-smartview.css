@@ -209,7 +209,7 @@
   z-index:5;
 }
 
-/* s3.4.008: compact tab strip and no inherited pre-wrap from chat bubbles (no empty gaps). */
+/* s3.4.011: compact tab strip and no inherited pre-wrap from chat bubbles (no empty gaps). */
 .floqr-fsv-root{white-space:normal}
 .floqr-fsv-tabs{
   flex-wrap:nowrap;

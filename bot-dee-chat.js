@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.010";
+    return "s3.4.011";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1265,7 +1265,7 @@
     article.appendChild(gallery);
   }
 
-  /* s3.4.008: rough patron location for "closest venues" (Room SMARTreservation with no venue named).
+  /* s3.4.011: rough patron location for "closest venues" (Room SMARTreservation with no venue named).
      Same order as venue search: GPS (only when the patron already allowed it, so the chat never prompts),
      then the IP estimate. Sent with each turn; the server rounds it and does not store it. */
   let chatGeo = null;
@@ -1313,7 +1313,7 @@
     const row = document.createElement("div");
     row.className = `botdee-msg botdee-msg-${isUser ? "user" : "bot"}`;
 
-    /* s3.4.008: no repeated BOT DEE icon per reply. Bot bubbles sit on the left with a speech tail. */
+    /* s3.4.011: no repeated BOT DEE icon per reply. Bot bubbles sit on the left with a speech tail. */
     const article = document.createElement("article");
     article.className = `botdee-bubble botdee-bubble-${isUser ? "user" : "bot"}`;
     article.setAttribute("data-role", isUser ? "user" : "bot");

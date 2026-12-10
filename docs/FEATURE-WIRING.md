@@ -1299,7 +1299,7 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Deploy | Functions (`searchRoomTravel`) + Pages (`floqr-feature-services.js`, `master-feature-services.js`). Then Master Admin enables `roomTravel` and grants testers. |
 | Go-live | Per partner: sandbox account → record evidence in Version and legal gates → fill slot → a separate reviewed PR adds the live adapter. Duffel card mode = airline is merchant of record, no fare markup, platform liable for chargebacks. Viator Basic = redirect only; booking in-Room needs Full + Booking approval. |
 
-## BOT DEE web answers (beta, `botDeeWebSearch`) — FloqR first, Gemini Google Search fallback (s3.4.008)
+## BOT DEE web answers (beta, `botDeeWebSearch`) — FloqR first, Gemini Google Search fallback (s3.4.011)
 
 **Purpose:** When FloqR has no answer, BOT DEE searches the web with Gemini (Grounding with Google Search, web + image search) behind topic filters. The chat shows a short `{patron}` notice plus one fixed link; the full answer (text, images, sources) opens in a frameless pop-out and is saved with that chat turn.
 
@@ -1315,7 +1315,7 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Tests | `functions/botdee-web.test.js`. |
 | Deploy | Functions `[firebase-deploy-botdee]` (`executeBotSession`, `getBotDeeThread`, `exportBotDeeData`, `setBotDeeGeminiWebSettings`) + Firestore rules + Pages. Then Master Admin sets `botDeeWebSearch` to Beta and ticks **Web** for testers. |
 
-## BOT DEE card links (s3.4.008) — one line per SMART card, full card in the × layer
+## BOT DEE card links (s3.4.011) — one line per SMART card, full card in the × layer
 
 **Purpose:** Owner screenshots (Dec 9 2026, 7:35 and 7:45 PM) showed cards squeezed and clipped in the chat. The transcript now shows one line per card; the full card opens in the same frameless × layer as web answers.
 
@@ -1327,7 +1327,7 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | i18n | `botdee.cardLink.*` (6 keys, 11 langs). |
 | Pending | Face panel height (`#botDeeFace`, `.botdee-face-*`) is review-locked — proposed, not changed. |
 
-## BOT DEE chat cards batch (s3.4.008) — SMARTsearch layers, left bubbles, SMARTreservation venue step
+## BOT DEE chat cards batch (s3.4.011) — SMARTsearch layers, left bubbles, SMARTreservation venue step
 
 - **People / venue results** (`botdee-smartview.js` `planChatCards`, `paintCardLinks`): 1–2 matches render Mini SMARTview cards inline; 3+ render one **multiPeople SMARTsearch** / **multiVenue SMARTsearch** link. Minis never open the session pop-out from the chat; they open the full card in a card layer.
 - **Card layers stack** (`openCardPop` / `closeCardPop` / `closeAllCardPops`): opened from inside a layer, the new layer sits above it (z = 2147483000 + depth). × or Esc closes the top layer only. Docks (VIP, ShoutOut) always open a fresh stack.

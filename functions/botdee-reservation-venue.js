@@ -1,5 +1,5 @@
 /**
- * Room SMARTreservation venue step (s3.4.008).
+ * Room SMARTreservation venue step (s3.4.011).
  *
  * BOT DEE already fills in a Room SMARTreservation from what the patron says. This step decides what happens
  * with the venue part of the request:
