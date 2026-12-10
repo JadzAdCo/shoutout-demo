@@ -784,10 +784,18 @@ function clipStoredTurns(turns) {
     if (role === "model") {
       const media = clipStoredMedia(row.media);
       if (media.length) item.media = media;
+      const webAnswerId = clipWebAnswerId(row.webAnswerId);
+      if (webAnswerId) item.webAnswerId = webAnswerId;
     }
     out.push(item);
   });
   return out;
+}
+
+/** Web answers beta: id of botDeeThreads/{uid}/webAnswers/{id} linked to one model turn. */
+function clipWebAnswerId(raw) {
+  const id = String(raw || "").trim();
+  return /^wa_[0-9a-f]{24}$/.test(id) ? id : "";
 }
 
 function conversationIsActive(history, lastMessageAtMs, idleSeconds, nowMs) {
@@ -1378,6 +1386,7 @@ module.exports = {
   PRIVILEGE_REFUSE: guard.PRIVILEGE_REFUSE,
   extractText,
   formatSearchFallback,
+  clipWebAnswerId,
   resultsForClient,
   linksFromToolResult,
   isAllowedPhotoUrl,

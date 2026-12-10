@@ -31,7 +31,9 @@
     // No Search tile — SMARTview minis beta changes how BOT DEE shows cards in chat.
     {key: "smartViewMinis", label: "SMARTview minis", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 96, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — FloorPlan + SharedPayment pop-outs inside the BOT DEE Room (mock payments in beta).
-    {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — BOT DEE web answers (Gemini Google Search fallback) show as a placeholder + pop-out in chat.
+    {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => key !== "shoutOut"));

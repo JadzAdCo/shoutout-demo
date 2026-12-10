@@ -208,3 +208,41 @@
 .botdee-rs-live .floqr-fsv-detail{
   z-index:5;
 }
+
+/* s3.4.008: compact tab strip and no inherited pre-wrap from chat bubbles (no empty gaps). */
+.floqr-fsv-root{white-space:normal}
+.floqr-fsv-tabs{
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  gap:4px;
+  padding:0 0 4px;
+  border-bottom:1px solid color-mix(in srgb, var(--accent,#00d4fe) 25%, transparent);
+}
+.floqr-fsv-tabs button{
+  flex:0 0 auto;
+  width:auto;
+  min-height:40px;
+  padding:6px 12px;
+  border-radius:999px;
+  border:1px solid transparent;
+  background:transparent;
+  color:inherit;
+  font-size:.85rem;
+  font-weight:700;
+  white-space:nowrap;
+}
+.floqr-fsv-tabs button[aria-selected="true"]{
+  outline:none;
+  background:var(--accent,#00d4fe);
+  color:#04121a;
+}
+.floqr-fsv-overview-product{
+  display:grid;
+  gap:4px;
+  margin:0 0 12px;
+  padding:12px;
+  border:1px solid color-mix(in srgb, var(--accent,#00d4fe) 30%, transparent);
+  border-radius:14px;
+}

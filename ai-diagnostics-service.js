@@ -1664,8 +1664,8 @@
         {label:"Identity prompt local path", file:"functions/bot-dee-core.js", includes:["isIdentityPrompt", "identityReply"]},
         {label:"Help popout viewport fit", file:"helper-popouts.js", includes:["fitHelpPopoutInViewport", "data-help-align"]},
         {label:"Help popout CSS no clip", file:"styles.css", includes:["data-help-align=\"end\"", "overflow-wrap:anywhere"]},
-        {label:"Robot-head avatar src", file:"bot-dee-chat.js", includes:["botdee-chat-avatar.png", "isIdentityPrompt", "botdee-msg-avatar"]},
-        {label:"Bot bubble CSS tip", file:"bot-dee-chat.css", includes:["botdee-bubble-tail", "botdee-msg-avatar", "pixelated"]},
+        {label:"Identity prompt in chat (bubble avatar retired s3.4.008)", file:"bot-dee-chat.js", includes:["isIdentityPrompt"]},
+        {label:"Bot bubble CSS tip", file:"bot-dee-chat.css", includes:["botdee-bubble-tail"]},
         {label:"Manual test Gemini", file:"ai-diagnostics-service.js", includes:["s3-2-67-botdee-gemini-name"]},
         {label:"Manual test help popout", file:"ai-diagnostics-service.js", includes:["s3-2-67-help-popout-viewport"]},
         {label:"Preview links package", file:"ai-diagnostics-service.js", includes:["PREVIEW_LINKS_PACKAGE = \"s3.2.68\""]}
@@ -1676,8 +1676,8 @@
       title: "s3.2.66 — BOT DEE bubble avatar + speech tip",
       checks: [
         {label:"Package version s3.2.66", file:"floqr-nav.js", includes:["const APP_V = \"s3.2.66\""]},
-        {label:"Bot bubble avatar", file:"bot-dee-chat.js", includes:["botdee-msg-avatar", "botdee-bubble-tail"]},
-        {label:"Bot bubble CSS tip", file:"bot-dee-chat.css", includes:["botdee-bubble-tail", "botdee-msg-avatar"]},
+        {label:"Bot bubble tail (avatar retired s3.4.008)", file:"bot-dee-chat.js", includes:["botdee-bubble-tail"]},
+        {label:"Bot bubble CSS tip", file:"bot-dee-chat.css", includes:["botdee-bubble-tail"]},
         {label:"Manual test s3.2.66", file:"ai-diagnostics-service.js", includes:["s3-2-66-botdee-bubble-avatar"]},
         {label:"Preview links package", file:"ai-diagnostics-service.js", includes:["PREVIEW_LINKS_PACKAGE = \"s3.2.66\""]}
       ]

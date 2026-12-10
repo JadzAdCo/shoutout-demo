@@ -175,6 +175,11 @@
   }
 
   /** Product-discovery questions. Never matches Ver/Vers/Version aliases or Room/Cancun. */
+  function isPersonalAccountQuestion(q) {
+    return /\b(?:my|mine|your|his|her|their|our)\b.{0,24}\b(?:handle|user ?name|username|profile|account|name|id|friends?|password|settings|messages?|inbox|followers?|photos?|pictures?|number|email|bio|status|points|balance|orders?|tickets?|reservations?|bookings?)\b/.test(q)
+      || /\b(?:handle|user ?name|username)\b.{0,24}\b(?:my|mine)\b/.test(q);
+  }
+
   function isFeaturesSmartViewPrompt(raw) {
     const q = normalizePrompt(raw);
     if (!q || q.length > 220) return false;
@@ -182,6 +187,8 @@
     if (/\bopen\s+room\s+smartview\b/.test(q) || /\bcancun\s+trip\b/.test(q)) return false;
     if (/\bthrow\b.{0,24}\bshout\s*out/.test(q)) return false;
     if (/\bhold\b.{0,24}\b(vip|table)\b/.test(q)) return false;
+    // s3.4.008: "What is my Mingl handle?" is about the patron's own account, not the product catalog.
+    if (isPersonalAccountQuestion(q)) return false;
     const product = detectProductId(q) || (
       /\bfeatures?\s+smartview\b|\bwhat(?:'s|s| is)?\s+new\b|\bcoming soon\b|\bfeature journey\b/.test(q)
         ? "any"
@@ -463,6 +470,14 @@
     };
   }
 
+  /** s3.4.008: plain-language status for chat replies ("It's in testing right now."). */
+  function friendlyStatus(status) {
+    if (status === STATUS_PRODUCTION) return "It's live now.";
+    if (status === STATUS_TESTING) return "It's in testing right now.";
+    if (status === STATUS_BETA) return "It's in beta right now.";
+    return "It's still in development.";
+  }
+
   function buildSmartView(catalog, prompt, accessRaw) {
     const payload = retrieve(catalog, prompt, accessRaw);
     const productName = payload.productId ? (payload.productName || productDisplayName(payload.productId)) : "";
@@ -476,9 +491,9 @@
       if (named) {
         const flags = flagsForProductId(payload.productId, accessRaw);
         const status = flagStatusLabel(flags.IsFeatureEnabled, flags.IsTestFeature);
-        reply = productName + " is " + status + ". Dates are not verified. I will not treat a plan as shipped.";
+        reply = "Here's what " + productName + " can do. " + friendlyStatus(status) + " Release dates aren't confirmed yet.";
       } else {
-        reply = "Dates are not verified. Status is Production, Testing, Beta, or In development from Features & Services flags. I will not treat a plan as shipped.";
+        reply = "Here are FloqR's features. Each one shows whether it's live, in testing, in beta, or in development. Release dates aren't confirmed yet.";
       }
     } else {
       reply = named

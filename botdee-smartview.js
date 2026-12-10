@@ -3156,10 +3156,23 @@
     el.classList.remove("is-open");
     el.innerHTML = "";
     global.document?.body?.classList.remove("botdee-vip-dock-open");
+    if (cardPopShowing("vipDock")) closeAllCardPops();
   }
 
   function paintVipDock(el, view) {
     lastVipView = view;
+    // Card links: the dock is one line; the live card opens in the × layer (and repaints there while open).
+    if (!isCardPopHost(el) && el.closest && !el.closest("[data-session-popout-canvas]")) {
+      const status = view.mode === "pass" ? t("botdee.cardLink.vipPass", "Pass ready")
+        : (view.mode === "hold" || view.holdId ? t("botdee.cardLink.vipHold", "Table on hold") : "");
+      el.innerHTML = dockLinkHtml("VIP reserV", String(view.clubName || view.venueName || view.locationName || "").slice(0, 60), status);
+      el.querySelector("[data-dock-link]")?.addEventListener("click", event => {
+        event.preventDefault();
+        openCardPop({kind: "vipDock"}, event.currentTarget);
+      });
+      repaintCardPop("vipDock");
+      return;
+    }
     el.innerHTML = renderVipCard({...view, surface: "dock"});
     bindVipCard(el.querySelector(".botdee-sv-vip"), view);
   }
@@ -3940,6 +3953,13 @@
     const homes = state.homes || [];
     for (let i = homes.length - 1; i >= 0; i -= 1) unparkNode(homes[i]);
     popoutState = null;
+    // Docks parked in the session canvas showed full cards; back under the transcript they are one-line bars.
+    const vipDock = vipPreviewHost();
+    if (vipDock && !vipDock.hidden && lastVipView) paintVipDock(vipDock, lastVipView);
+    const soDock = shoutPreviewHost();
+    if (soDock && !soDock.hidden && Array.isArray(soDock.__floqrDockViews) && soDock.__floqrDockViews[0]) {
+      dockShoutOutPreview(soDock.__floqrDockViews[0]);
+    }
     if (root) {
       root.hidden = true;
       root.classList.remove("botdee-session-popout-rsv");
@@ -4127,7 +4147,7 @@
   function bindPlacePopout(root) {
     if (!root?.querySelectorAll) return;
     root.querySelectorAll(".botdee-sv-place").forEach(card => {
-      if (isPopoutCanvasCard(card)) return;
+      if (isPopoutCanvasCard(card) || isCardPopHost(card)) return;
       if (card.dataset.svPlacePopBound === "1") return;
       card.dataset.svPlacePopBound = "1";
       if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "0");
@@ -4230,7 +4250,9 @@
     el.classList.remove("is-open");
     el.innerHTML = "";
     el.__floqrSmartViews = [];
+    el.__floqrDockViews = [];
     global.document?.body?.classList.remove("botdee-so-dock-open");
+    if (cardPopShowing("shoutDock")) closeAllCardPops();
   }
 
   function dockShoutOutPreview(view) {
@@ -4242,7 +4264,19 @@
     el.hidden = false;
     el.classList.add("is-open");
     global.document?.body?.classList.add("botdee-so-dock-open");
-    mount(el, [{...view, surface: "dock"}]);
+    el.__floqrDockViews = [{...view, surface: "dock"}];
+    if (el.closest && el.closest("[data-session-popout-canvas]")) {
+      mount(el, el.__floqrDockViews);
+      return true;
+    }
+    // Card links: one-line bar above the composer; the live ShoutOut card opens in the × layer.
+    stopLive(el);
+    el.innerHTML = dockLinkHtml("ShoutOut", String(view.locationName || view.clubName || view.templateLabel || "").slice(0, 60), "");
+    el.querySelector("[data-dock-link]")?.addEventListener("click", event => {
+      event.preventDefault();
+      openCardPop({kind: "shoutDock"}, event.currentTarget);
+    });
+    repaintCardPop("shoutDock");
     return true;
   }
 
@@ -4262,7 +4296,366 @@
     return {docked: false, inline: list};
   }
 
+  /* ---- Card links (owner spec, Dec 10 2026): the chat transcript shows one line per SMART card;
+     tapping it opens the full card in a frameless × layer above BOT DEE (same layer as web answers).
+     Closing only hides the layer. Docked VIP reserV / ShoutOut previews become one-line bars too. ---- */
+  function isCardPopHost(el) {
+    return !!el?.closest?.("[data-card-pop]");
+  }
+
+  function isTranscriptCardHost(el) {
+    if (!el?.closest || isCardPopHost(el)) return false;
+    if (el.closest("[data-session-popout-canvas]")) return false;
+    return !!el.closest("#botDeeTranscript");
+  }
+
+  /** Kinds that are already one-line links (minis, Room SMARTreservation) or run their own pop-out (Room). */
+  function keepsInlineCard(payload) {
+    return isMiniPayload(payload) || isReservationRoomPayload(payload) || isRoomPayload(payload);
+  }
+
+  function cardLinkKind(payload) {
+    if (isVipPayload(payload)) return "VIP reserV";
+    if (isShoutOutPayload(payload)) return "ShoutOut";
+    if (isVersionPayload(payload)) return t("botdee.cardLink.version", "BOT DEE version");
+    if (isFeaturesPayload(payload)) return t("botdee.cardLink.features", "FloqR features");
+    if (peopleOf(payload)) return t("botdee.sc.cardLabel", "People SMARTcard");
+    if (payload.kind === "venue") return t("botdee.mini.venue", "Venue SMARTview");
+    if (payload.kind === "event") return t("botdee.mini.event", "Event SMARTview");
+    return t("botdee.pop.placeTitle", "Place SMARTview");
+  }
+
+  function cardLinkTitle(payload) {
+    const people = peopleOf(payload);
+    const pd = payload.floqrPublicData || {};
+    return String(
+      (people && people.displayName)
+      || payload.clubName || payload.venueName || payload.locationName
+      || pd.placeFullName || payload.title || payload.subtitle || ""
+    ).trim().slice(0, 90);
+  }
+
+  function renderCardLink(payload, index) {
+    const kind = cardLinkKind(payload);
+    const title = cardLinkTitle(payload);
+    const open = t("botdee.cardLink.open", "Tap to open");
+    return `<p class="botdee-sv-link-row"><button type="button" class="botdee-sv-link" data-card-link="${index}" aria-haspopup="dialog">
+      <span class="botdee-sv-link-kind">${esc(kind)}</span>${title ? `<span class="botdee-sv-link-title">${esc(title)}</span>` : ""}
+      <span class="botdee-sv-link-open">${esc(open)} ›</span></button></p>`;
+  }
+
+  /* ---- Card layers (s3.4.008) ----
+     Frameless × layers over the BOT DEE chat. They stack: a multiPeople / multiVenue SMARTsearch layer lists
+     minis, and a mini opens its full SMARTview in a layer above it. × or Esc closes the top layer only, so the
+     patron lands back on the list, then on the chat. Closing never changes the chat turn. */
+  const CARD_POP_Z = 2147483000;
+  const cardLayers = [];
+
+  function topCardLayer() {
+    return cardLayers.length ? cardLayers[cardLayers.length - 1] : null;
+  }
+
+  function createCardLayer(depth) {
+    const doc = global.document;
+    const pop = doc.createElement("div");
+    pop.className = "botdee-web-pop botdee-card-pop";
+    pop.style.zIndex = String(CARD_POP_Z + depth);
+    pop.setAttribute("data-card-depth", String(depth));
+    pop.innerHTML = `<div class="botdee-web-pop-sheet" role="dialog" aria-modal="true">
+        <button type="button" class="botdee-web-pop-x" data-card-pop-close>×</button>
+        <div class="botdee-web-pop-body botdee-sv-host" data-card-pop tabindex="-1"></div>
+      </div>`;
+    pop.addEventListener("click", event => {
+      if (event.target === pop || event.target.closest("[data-card-pop-close]")) closeCardPop();
+    });
+    pop.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeCardPop();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = popoutFocusable(pop);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && doc.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+    doc.body.appendChild(pop);
+    return pop;
+  }
+
+  function searchGroupLabel(group, count) {
+    return group === "venue"
+      ? t("botdee.search.multiVenue", "multiVenue SMARTsearch")
+      : t("botdee.search.multiPeople", "multiPeople SMARTsearch");
+  }
+
+  function searchCountLabel(group, count) {
+    return (group === "venue"
+      ? t("botdee.search.venueCount", "{count} venues")
+      : t("botdee.search.peopleCount", "{count} people")).replace("{count}", String(count));
+  }
+
+  /** Paint a multiPeople / multiVenue SMARTsearch list of minis into a layer body. */
+  function paintSearchLayer(body, source) {
+    const rows = Array.isArray(source.rows) ? source.rows : [];
+    body.innerHTML = `<section class="botdee-sv-search" data-search-group="${esc(source.group)}">
+        <header class="botdee-sv-search-head">
+          <h3 class="botdee-sv-search-title">${esc(searchGroupLabel(source.group))}</h3>
+          <p class="botdee-sv-search-count">${esc(searchCountLabel(source.group, rows.length))}</p>
+        </header>
+        <div class="botdee-sv-search-grid">${rows.map((row, i) => searchMiniHtml(row, i)).join("")}</div>
+      </section>`;
+    bindSearchMinis(body, rows);
+  }
+
+  /** source: {kind:"views", views, peopleSearch} | {kind:"search", group, rows} | {kind:"vipDock"} | {kind:"shoutDock"} */
+  function paintCardPop(source, layer) {
+    const target = layer || topCardLayer();
+    if (!target) return;
+    const body = target.pop.querySelector("[data-card-pop]");
+    stopLive(body);
+    if (source.kind === "vipDock") {
+      if (!lastVipView) return;
+      body.innerHTML = renderVipCard({...lastVipView, surface: "dock"});
+      bindVipCard(body.querySelector(".botdee-sv-vip"), lastVipView);
+      return;
+    }
+    if (source.kind === "shoutDock") {
+      const dock = shoutPreviewHost();
+      const view = dock && Array.isArray(dock.__floqrDockViews) ? dock.__floqrDockViews[0] : null;
+      if (!view) return;
+      mount(body, [view]);
+      return;
+    }
+    if (source.kind === "search") {
+      paintSearchLayer(body, source);
+      return;
+    }
+    mount(body, source.views || [], source.peopleSearch);
+  }
+
+  /**
+   * Open a card layer. Opened from inside a layer, it stacks above that layer; opened from anywhere else,
+   * it replaces whatever layers were showing.
+   */
+  function openCardPop(source, from) {
+    const doc = global.document;
+    const stack = !!(from && isCardPopHost(from) && cardLayers.length);
+    if (!stack) closeAllCardPops({restoreFocus: false});
+    const pop = createCardLayer(cardLayers.length);
+    const layer = {pop, source, back: from || doc.activeElement};
+    cardLayers.push(layer);
+    const label = source.kind === "search" ? searchGroupLabel(source.group) : t("botdee.cardLink.dialog", "SMART card");
+    pop.querySelector(".botdee-web-pop-sheet")?.setAttribute("aria-label", label);
+    pop.querySelector("[data-card-pop-close]")?.setAttribute("aria-label", t("botdee.web.close", "Close"));
+    paintCardPop(source, layer);
+    doc.documentElement.classList.add("botdee-web-pop-open");
+    try { pop.querySelector("[data-card-pop-close]").focus(); } catch (_) { /* ignore */ }
+  }
+
+  function dropCardLayer(layer) {
+    const body = layer.pop.querySelector("[data-card-pop]");
+    if (body) {
+      stopLive(body);
+      body.innerHTML = "";
+    }
+    if (layer.source && layer.source.kind === "vipDock") stopHoldClock();
+    layer.pop.remove();
+  }
+
+  /** Dismiss only the top layer — the chat turn, its views and any live draft stay. */
+  function closeCardPop() {
+    const layer = cardLayers.pop();
+    if (!layer) return;
+    dropCardLayer(layer);
+    if (!cardLayers.length) global.document.documentElement.classList.remove("botdee-web-pop-open");
+    const back = layer.back;
+    if (back && back.isConnected && typeof back.focus === "function") {
+      try { back.focus({preventScroll: true}); } catch (_) { back.focus(); }
+    }
+  }
+
+  function closeAllCardPops(opts) {
+    const first = cardLayers.length ? cardLayers[0].back : null;
+    while (cardLayers.length) dropCardLayer(cardLayers.pop());
+    global.document.documentElement.classList.remove("botdee-web-pop-open");
+    if (opts && opts.restoreFocus === false) return;
+    if (first && first.isConnected && typeof first.focus === "function") {
+      try { first.focus({preventScroll: true}); } catch (_) { first.focus(); }
+    }
+  }
+
+  function cardPopShowing(kind) {
+    return cardLayers.some(layer => layer.source && layer.source.kind === kind);
+  }
+
+  /** Repaint a showing dock layer in place (VIP hold clock, ShoutOut draft changes). */
+  function repaintCardPop(kind) {
+    const layer = cardLayers.find(row => row.source && row.source.kind === kind);
+    if (layer) paintCardPop(layer.source, layer);
+  }
+
+  /* ---- People / venue search results in chat (s3.4.008) ----
+     1–2 matches: Mini SMARTview cards inline in the reply. 3+ matches: one multiPeople / multiVenue SMARTsearch
+     link that opens a layer of minis. Any mini opens its full SMARTview in a layer above. */
+  const INLINE_MINI_MAX = 2;
+
+  function searchGroupOf(payload) {
+    if (!payload || typeof payload !== "object") return "";
+    if (isPeopleMiniPayload(payload)) return "people";
+    if (isVenueMiniPayload(payload)) return "venue";
+    if (isMiniPayload(payload)) return "";
+    if (isVipPayload(payload) || isShoutOutPayload(payload) || isVersionPayload(payload) || isFeaturesPayload(payload)) return "";
+    if (peopleOf(payload)) return "people";
+    if (payload.kind === "venue") return "venue";
+    return "";
+  }
+
+  /** {mini, full} for a people/venue payload (full or mini). */
+  function searchRow(payload) {
+    if (isMiniPayload(payload)) return {mini: payload, full: payload.peopleView || payload.placeView || null};
+    return {mini: miniFromFull(payload), full: payload};
+  }
+
+  function searchMiniHtml(row, index) {
+    const mini = row && row.mini;
+    if (!mini) return "";
+    const html = isPeopleMiniPayload(mini) ? renderPeopleMiniCard(mini) : renderVenueMiniCard(mini);
+    /* These minis open a card layer, never the session pop-out. */
+    return html.replace(/data-session-open="[^"]*"/, `data-search-mini="${index}" aria-haspopup="dialog"`);
+  }
+
+  function bindSearchMinis(root, rows) {
+    root.querySelectorAll("[data-search-mini]").forEach(btn => {
+      btn.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const row = rows[Number(btn.getAttribute("data-search-mini"))];
+        if (!row || !row.full) return;
+        openCardPop({kind: "views", views: [row.full]}, btn);
+      });
+    });
+  }
+
+  function renderSearchLink(group, count, index) {
+    const open = t("botdee.cardLink.open", "Tap to open");
+    return `<p class="botdee-sv-link-row"><button type="button" class="botdee-sv-link botdee-sv-search-link" data-search-link="${index}" aria-haspopup="dialog">
+      <span class="botdee-sv-link-kind">${esc(searchGroupLabel(group))}</span><span class="botdee-sv-link-title">${esc(searchCountLabel(group, count))}</span>
+      <span class="botdee-sv-link-open">${esc(open)} ›</span></button></p>`;
+  }
+
+  /**
+   * Split a reply's views into render parts: {type:"card"|"link"|"minis"|"search", ...}.
+   * Pure; exported for tests.
+   */
+  function planChatCards(list) {
+    const rows = Array.isArray(list) ? list : [];
+    const groups = {people: [], venue: []};
+    rows.forEach(payload => {
+      const group = searchGroupOf(payload);
+      if (group) groups[group].push(searchRow(payload));
+    });
+    const parts = [];
+    const placed = {people: false, venue: false};
+    rows.forEach((payload, index) => {
+      const group = searchGroupOf(payload);
+      if (group) {
+        if (placed[group]) return;
+        placed[group] = true;
+        const found = groups[group].filter(row => row.mini);
+        if (!found.length) return;
+        parts.push(found.length > INLINE_MINI_MAX
+          ? {type: "search", group, rows: found}
+          : {type: "minis", group, rows: found});
+        return;
+      }
+      parts.push(keepsInlineCard(payload) ? {type: "card", payload, index} : {type: "link", payload, index});
+    });
+    return parts;
+  }
+
+  function paintCardLinks(el, list, peopleSearch) {
+    stopLive(el);
+    el.__floqrSmartViews = list;
+    el.__floqrPeopleSearch = peopleSearch || el.__floqrPeopleSearch || null;
+    const inline = [];
+    const parts = planChatCards(list);
+    const html = parts.map((part, partIndex) => {
+      if (part.type === "card") {
+        inline.push(part.payload);
+        return renderCard(part.payload);
+      }
+      if (part.type === "link") return renderCardLink(part.payload, part.index);
+      if (part.type === "search") return renderSearchLink(part.group, part.rows.length, partIndex);
+      return `<div class="botdee-sv-mini-row" data-search-part="${partIndex}">${part.rows.map(searchMiniHtml).join("")}</div>`;
+    }).join("");
+    const meta = el.__floqrPeopleSearch || {};
+    el.innerHTML = html + (meta.hasMore
+      ? `<p class="botdee-sc-more"><button type="button" class="botdee-sv-action" data-sc-more>${esc(t("botdee.sc.moreResults", "Show more people"))}</button></p>`
+      : "");
+    bindMore(el, meta);
+    el.querySelectorAll("[data-card-link]").forEach(btn => {
+      btn.addEventListener("click", event => {
+        event.preventDefault();
+        const payload = list[Number(btn.getAttribute("data-card-link"))];
+        if (!payload) return;
+        openCardPop({kind: "views", views: [payload]}, btn);
+      });
+    });
+    el.querySelectorAll("[data-search-link]").forEach(btn => {
+      btn.addEventListener("click", event => {
+        event.preventDefault();
+        const part = parts[Number(btn.getAttribute("data-search-link"))];
+        if (part) openCardPop({kind: "search", group: part.group, rows: part.rows}, btn);
+      });
+    });
+    el.querySelectorAll("[data-search-part]").forEach(row => {
+      const part = parts[Number(row.getAttribute("data-search-part"))];
+      if (part) bindSearchMinis(row, part.rows);
+    });
+    if (!inline.length) return;
+    el.querySelectorAll(".botdee-sv-rsv-mini").forEach(card => bindReservationMiniCard(card));
+    const own = selector => [...el.querySelectorAll(selector)].filter(card => !card.querySelector("[data-search-mini]"));
+    let placeMiniIndex = 0;
+    const placeMinis = inline.filter(isPlaceMiniPayload);
+    own(".botdee-sv-place-mini").forEach(card => {
+      bindPlaceMiniCard(card, placeMinis[placeMiniIndex] || {});
+      placeMiniIndex += 1;
+    });
+    let peopleMiniIndex = 0;
+    const peopleMinis = inline.filter(isPeopleMiniPayload);
+    own(".botdee-sv-people-mini").forEach(card => {
+      bindPeopleMiniCard(card, peopleMinis[peopleMiniIndex] || {});
+      peopleMiniIndex += 1;
+    });
+    const miniRows = inline.filter(isMiniPayload);
+    own("[data-mini]").forEach((card, i) => bindMiniPayload(card, miniRows[i]));
+    el.querySelectorAll(".botdee-sv-room").forEach(card => bindRoomCard(card));
+    bindSessionOpen(el);
+    if (minisEnabled()) paintUsedMinis();
+    consumeRoomPopout(el, list);
+  }
+
+  function dockLinkHtml(kind, title, status) {
+    const open = t("botdee.cardLink.open", "Tap to open");
+    return `<button type="button" class="botdee-sv-link botdee-sv-dock-link" data-dock-link aria-haspopup="dialog">
+      <span class="botdee-sv-link-kind">${esc(kind)}</span>${title ? `<span class="botdee-sv-link-title">${esc(title)}</span>` : ""}${
+      status ? `<span class="botdee-sv-link-status">${esc(status)}</span>` : ""}
+      <span class="botdee-sv-link-open">${esc(open)} ›</span></button>`;
+  }
+
   function paintHost(el, list, peopleSearch) {
+    if (isTranscriptCardHost(el)) {
+      if (minisEnabled()) {
+        list = applyChatMiniRule(list).filter(row => !(isMiniPayload(row) && isUsedMini(row)));
+      }
+      paintCardLinks(el, list, peopleSearch);
+      return;
+    }
     if (minisEnabled()) {
       list = applyChatMiniRule(list).filter(row => !(isMiniPayload(row) && isUsedMini(row)));
     }
@@ -4385,6 +4778,10 @@
     mount,
     openSessionPopout,
     closeSessionPopout,
+    openCardPop,
+    closeCardPop,
+    closeAllCardPops,
+    planChatCards,
     armRoomPopout,
     sessionPopoutOpen,
     resolveSameOriginHref,

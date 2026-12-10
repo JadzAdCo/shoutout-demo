@@ -983,7 +983,6 @@
   }
 
   // Dedicated robot-head mark for bubble origin (not Site-chrome pack JPG).
-  const BOT_AVATAR_SRC = "./images/botdee-chat-avatar.png";
 
   function hostEndsWith(host, suffix) {
     return host === suffix || host.endsWith(`.${suffix}`);
@@ -1266,6 +1265,46 @@
     article.appendChild(gallery);
   }
 
+  /* s3.4.008: rough patron location for "closest venues" (Room SMARTreservation with no venue named).
+     Same order as venue search: GPS (only when the patron already allowed it, so the chat never prompts),
+     then the IP estimate. Sent with each turn; the server rounds it and does not store it. */
+  let chatGeo = null;
+  let chatGeoPending = null;
+
+  async function gpsAlreadyAllowed() {
+    try {
+      const status = await global.navigator?.permissions?.query?.({name: "geolocation"});
+      return !!status && status.state === "granted";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function warmChatGeo() {
+    const Geo = global.FLOQRGeoSearch;
+    if (chatGeo || chatGeoPending || !Geo?.resolveUserLocation) return chatGeoPending;
+    chatGeoPending = (async () => {
+      try {
+        const allowed = await gpsAlreadyAllowed();
+        const where = await Geo.resolveUserLocation({
+          geolocation: allowed ? global.navigator?.geolocation : null,
+          onLateGps: () => { chatGeo = null; chatGeoPending = null; warmChatGeo(); }
+        });
+        if (where && Number.isFinite(where.latitude) && Number.isFinite(where.longitude)) {
+          chatGeo = {lat: where.latitude, lng: where.longitude, source: where.source};
+        }
+      } catch (_) { /* location is optional */ }
+      chatGeoPending = null;
+      return chatGeo;
+    })();
+    return chatGeoPending;
+  }
+
+  function chatGeoForTurn() {
+    if (!chatGeo) warmChatGeo();
+    return chatGeo || undefined;
+  }
+
   function appendBubble(role, text, results, media, smartViews, peopleSearch, extra) {
     const log = byId("botDeeTranscript");
     if (!log) return;
@@ -1274,21 +1313,12 @@
     const row = document.createElement("div");
     row.className = `botdee-msg botdee-msg-${isUser ? "user" : "bot"}`;
 
-    if (!isUser) {
-      const avatar = document.createElement("img");
-      avatar.className = "botdee-msg-avatar";
-      avatar.src = BOT_AVATAR_SRC;
-      avatar.alt = "BOT DEE";
-      avatar.width = 36;
-      avatar.height = 36;
-      avatar.decoding = "async";
-      row.appendChild(avatar);
-    }
-
+    /* s3.4.008: no repeated BOT DEE icon per reply. Bot bubbles sit on the left with a speech tail. */
     const article = document.createElement("article");
     article.className = `botdee-bubble botdee-bubble-${isUser ? "user" : "bot"}`;
     article.setAttribute("data-role", isUser ? "user" : "bot");
     if (!isUser) {
+      article.setAttribute("aria-label", "BOT DEE");
       const tail = document.createElement("span");
       tail.className = "botdee-bubble-tail";
       tail.setAttribute("aria-hidden", "true");
@@ -1323,6 +1353,10 @@
     if (cardsFirst) mountCards();
     else appendText();
     if (!isUser) appendPhotoGallery(article, media);
+    // Web answers beta: a fixed placeholder; the full Gemini answer opens in a pop-out layer.
+    if (!isUser && opts.webAnswerId) {
+      global.FLOQRBotDeeWebAnswer?.appendPlaceholder?.(article, opts.webAnswerId, opts.webAnswer || null);
+    }
     if (Array.isArray(results) && results.length) {
       const list = document.createElement("ul");
       list.className = "botdee-result-links";
@@ -1573,6 +1607,7 @@
         joinToken: pendingJoinToken || undefined,
         roomId: pendingJoinRoomId || undefined,
         cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION,
+        geo: chatGeoForTurn(),
         inputChannel: voiceTurn ? "voice" : undefined
       };
       const rawData = (await fn(payload))?.data || {};
@@ -1618,13 +1653,20 @@
       if (global.FLOQRHelpLoader && typeof global.FLOQRHelpLoader.ensure === "function" && currentUiLanguage() !== "en") {
         try { await global.FLOQRHelpLoader.ensure(); } catch (error) {}
       }
+      const webAnswer = data.webAnswer && typeof data.webAnswer === "object" ? data.webAnswer : null;
       appendBubble("bot", reply, localizeResults(peopleCard ? [] : data.results), media, views, peopleSearch, {
-        replyAfterCards: data.replyAfterCards === true
+        replyAfterCards: data.replyAfterCards === true,
+        webAnswerId: webAnswer ? webAnswer.answerId : "",
+        webAnswer
       });
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
       result = {reply, cards: views.length + (Array.isArray(data.results) ? data.results.length : 0)};
       pushHistory("model", reply);
-      if (reply) visitLiveTurns.push({role: "model", text: reply, conversationId: liveConversationId});
+      if (reply) {
+        const liveTurn = {role: "model", text: reply, conversationId: liveConversationId};
+        if (webAnswer && webAnswer.answerId) liveTurn.webAnswerId = webAnswer.answerId;
+        visitLiveTurns.push(liveTurn);
+      }
       if (data.conversationId && /^cv_[0-9a-f]{32}$/.test(String(data.conversationId))) {
         liveConversationId = String(data.conversationId);
         visitLiveTurns.forEach(row => {
@@ -1728,7 +1770,15 @@
       if (fromPrefs) return fromPrefs;
       return t("botdee.chatHello", "Good afternoon. How can I help?");
     }
-    return scrubGatedBrands(stripBackendLinks(text));
+    return stripMarkdownEmphasis(scrubGatedBrands(stripBackendLinks(text)));
+  }
+
+  /** Chat bubbles are plain text: drop Gemini's **bold** / __bold__ markers instead of showing asterisks. */
+  function stripMarkdownEmphasis(value) {
+    return String(value || "")
+      .replace(/\*\*([^*\n]+?)\*\*/g, "$1")
+      .replace(/__([^_\n]+?)__/g, "$1")
+      .replace(/^#{1,6}\s+/gm, "");
   }
 
   function modelBubbleText(role, raw, media) {
@@ -1748,6 +1798,7 @@
           seq: row?.seq,
           atMs: row?.atMs
         };
+        if (/^wa_[0-9a-f]{24}$/.test(String(row?.webAnswerId || ""))) item.webAnswerId = String(row.webAnswerId);
         const conversationId = clipConversationId(row?.conversationId);
         if (conversationId) item.conversationId = conversationId;
         return item;
@@ -1884,7 +1935,9 @@
       const media = row.role === "model" ? mergeMedia(row.media, harvestMediaFromText(row.text)) : [];
       const text = modelBubbleText(row.role, row.text, media);
       if (!text && !media.length) return;
-      appendBubble(row.role === "user" ? "user" : "bot", text, null, media);
+      appendBubble(row.role === "user" ? "user" : "bot", text, null, media, null, null, {
+        webAnswerId: row.role === "model" ? row.webAnswerId || "" : ""
+      });
       if (text) pushHistory(row.role, text);
     });
   }
@@ -2434,6 +2487,7 @@
     pinComposerToViewport();
     global.FLOQRBotDeePersonalization?.bind?.();
     captureJoinToken();
+    try { global.setTimeout(warmChatGeo, 1200); } catch (_) { /* optional */ }
     const q = opts.q || new URL(location.href).searchParams.get("q");
     if (q) {
       const input = byId("botDeeChatInput");

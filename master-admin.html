@@ -1600,6 +1600,7 @@
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="smartpreview" data-i18n="master.botDeeSubSmartpreview">SMARTpreview</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="cities" data-i18n="master.botDeeSubCities">City / place tokens</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="personalization" data-i18n="master.botDeeSubPersonalization">Personalization</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="gemini" data-i18n="master.botDeeSubGemini">Gemini</button>
           </div>
         </div>
         <div class="card botdee-mgmt-page" data-botdee-page="pause">
@@ -1745,6 +1746,46 @@
             <button type="button" id="botDeeFounderReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
           </p>
           <p class="sub small" id="botDeeFounderMeta"></p>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="gemini" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-gemini-web"
+            data-floqr-help-title="BOT DEE web answers (Gemini)"
+            data-floqr-help-search="gemini|web answers|google search|internet search|bot dee web|content filter|blocked topics"
+            data-floqr-help-body="BOT DEE answers from FloqR first. Only when FloqR has no answer does it search the web with Gemini and Google Search. The chat shows a short notice and one fixed link; the full answer opens in a pop-out and is saved with that chat turn. Turn the beta on for testers in Release Control (BOT DEE web answers). This tab is the kill switch, the Gemini safety level, the blocked topics, and extra blocked words in any language."
+            data-i18n="master.botDeeSubGemini"
+          >Gemini</h3>
+          <p class="sub small" data-i18n="master.botDeeGeminiNote">Web answers beta: BOT DEE answers from FloqR first and searches the web with Gemini only when FloqR has no answer. Who gets it is set in Release Control → BOT DEE web answers (Gemini). Every change needs SOS2FA and a reason.</p>
+          <p id="botDeeGeminiStatus" class="status" aria-live="polite"></p>
+          <div class="profile-grid">
+            <label><input id="botDeeGeminiEnabled" type="checkbox"/> <span data-i18n="master.botDeeGeminiEnabled">Web answers on (kill switch)</span></label>
+            <label><input id="botDeeGeminiImages" type="checkbox"/> <span data-i18n="master.botDeeGeminiImages">Include images from Google image search</span></label>
+            <label data-i18n="master.botDeeGeminiMaxImages">Most images per answer (0–12)
+              <input id="botDeeGeminiMaxImages" type="number" min="0" max="12" step="1" inputmode="numeric"/>
+            </label>
+            <label data-i18n="master.botDeeGeminiTimeout">Time limit (seconds, 5–45)
+              <input id="botDeeGeminiTimeout" type="number" min="5" max="45" step="1" inputmode="numeric"/>
+            </label>
+            <label data-i18n="master.botDeeGeminiSafety">Gemini safety level (sexual, hate, harassment, dangerous)
+              <select id="botDeeGeminiSafety">
+                <option value="BLOCK_LOW_AND_ABOVE" data-i18n="master.botDeeGeminiSafetyMost">Block most (strictest)</option>
+                <option value="BLOCK_MEDIUM_AND_ABOVE" data-i18n="master.botDeeGeminiSafetySome">Block some</option>
+                <option value="BLOCK_ONLY_HIGH" data-i18n="master.botDeeGeminiSafetyFew">Block few</option>
+              </select>
+            </label>
+          </div>
+          <fieldset class="report-block">
+            <legend data-i18n="master.botDeeGeminiTopics">Blocked topics (checked by Gemini on the question and the answer)</legend>
+            <div id="botDeeGeminiTopics" class="profile-grid"></div>
+          </fieldset>
+          <label data-i18n="master.botDeeGeminiTerms">Extra blocked words or phrases, one per line, any language
+            <textarea id="botDeeGeminiTerms" rows="5" maxlength="8000" spellcheck="false"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeGeminiSave" class="primary" data-i18n="app.save">Save</button>
+            <button type="button" id="botDeeGeminiReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <p class="sub small" id="botDeeGeminiMeta"></p>
         </div>
         <div class="card botdee-mgmt-page hidden" data-botdee-page="cities" hidden>
           <h3

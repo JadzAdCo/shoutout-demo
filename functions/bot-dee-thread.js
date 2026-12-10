@@ -642,6 +642,8 @@ function publicTurn(row) {
   const item = {role: row.role, text: row.text};
   const conversationId = clipConversationId(row && row.conversationId);
   if (conversationId) item.conversationId = conversationId;
+  const webAnswerId = row && row.role === "model" ? bot.clipWebAnswerId(row.webAnswerId) : "";
+  if (webAnswerId) item.webAnswerId = webAnswerId;
   return item;
 }
 
@@ -660,6 +662,8 @@ function eventsToTurns(rows, limit, minSeq) {
       };
       const conversationId = clipConversationId(row?.conversationId);
       if (conversationId) item.conversationId = conversationId;
+      const webAnswerId = item.role === "model" ? bot.clipWebAnswerId(row?.webAnswerId) : "";
+      if (webAnswerId) item.webAnswerId = webAnswerId;
       return item;
     })
     .filter(row => row.text && (min === 0 || row.seq >= min))
@@ -667,6 +671,7 @@ function eventsToTurns(rows, limit, minSeq) {
     .map(row => {
       const item = {role: row.role, text: row.text, seq: row.seq, atMs: row.atMs};
       if (row.conversationId) item.conversationId = row.conversationId;
+      if (row.webAnswerId) item.webAnswerId = row.webAnswerId;
       return item;
     });
 }
@@ -1000,17 +1005,28 @@ async function persistModelTurn(uid, settings, modelText, opts) {
     );
     const media = bot.clipStoredMedia(options.media);
     if (media.length) modelTurn.media = media;
+    // Web answers beta: the turn carries only the id; the full answer lives in webAnswers/{id}.
+    const webAnswerId = bot.clipWebAnswerId(options.webAnswerId);
+    if (webAnswerId) {
+      modelTurn.webAnswerId = webAnswerId;
+      modelTurn.webPlaceholderKey = "botdee.web.placeholder";
+    }
     const nextTurns = bot.clipStoredTurns([...turns, modelTurn]);
     const modelId = bot.eventDocId(modelSeq);
     if (modelId) {
-      tx.set(ref.collection("events").doc(modelId), eventFields({
+      const eventRow = {
         seq: modelSeq,
         epoch,
         role: "model",
         text: modelStored,
         atMs: now,
         uid
-      }, ids.currentConversationId));
+      };
+      if (webAnswerId) {
+        eventRow.webAnswerId = webAnswerId;
+        eventRow.webPlaceholderKey = "botdee.web.placeholder";
+      }
+      tx.set(ref.collection("events").doc(modelId), eventFields(eventRow, ids.currentConversationId));
     }
     eventCount = modelSeq;
     while (eventCount - firstSeq + 1 > bot.MAX_STORED_EVENTS && firstSeq <= eventCount) {

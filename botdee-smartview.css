@@ -1773,20 +1773,22 @@ body.botdee-sv-overlay-open { overflow: hidden; }
   overflow: hidden;
   border-top: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 45%, transparent);
 }
+/* s3.4.008: the chat column is a sibling of the stage, not a grid row inside it. The old grid left the
+   chat at height:auto, so the transcript grew past the screen under overflow:hidden and could not scroll.
+   60/40 split as two flex children; the transcript scrolls inside its own box. */
 .botdee-session-popout-rsv .botdee-session-popout-stage {
-  flex: 1 1 auto;
+  flex: 6 1 0;
   min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 6fr) minmax(9.5rem, 4fr);
-  gap: 0;
+  display: flex;
+  flex-direction: column;
 }
 .botdee-session-popout-rsv .botdee-session-popout-canvas {
-  flex: none;
+  flex: 1 1 auto;
   min-height: 0;
   max-height: none;
 }
 .botdee-session-popout-rsv .botdee-session-popout-chat {
-  flex: none;
+  flex: 4 1 0;
   height: auto;
   min-height: 9.5rem;
   max-height: none;
@@ -2012,9 +2014,8 @@ body.botdee-session-popout-open { overflow: hidden; }
     min-height: 9.25rem;
     max-height: 36%;
   }
-  .botdee-session-popout-rsv .botdee-session-popout-stage {
-    grid-template-rows: minmax(0, 3fr) minmax(9.25rem, 2fr);
-  }
+  .botdee-session-popout-rsv .botdee-session-popout-stage { flex: 3 1 0; }
+  .botdee-session-popout-rsv .botdee-session-popout-chat { flex: 2 1 0; min-height: 9.25rem; height: auto; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .botdee-session-popout { transition: none; }

@@ -59,6 +59,7 @@ module.exports = {
   setBotDeeSettings: require("./bot-dee-functions").setBotDeeSettings,
   getBotDeeFounderBio: require("./bot-dee-functions").getBotDeeFounderBio,
   setBotDeeFounderBio: require("./bot-dee-functions").setBotDeeFounderBio,
+  setBotDeeGeminiWebSettings: require("./botdee-web-functions").setBotDeeGeminiWebSettings,
   listBotDeeCityTokens: require("./bot-dee-functions").listBotDeeCityTokens,
   previewBotDeeCityToken: require("./bot-dee-functions").previewBotDeeCityToken,
   upsertBotDeeCityToken: require("./bot-dee-functions").upsertBotDeeCityToken,

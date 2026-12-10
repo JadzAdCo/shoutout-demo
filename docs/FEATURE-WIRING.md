@@ -1299,6 +1299,49 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Deploy | Functions (`searchRoomTravel`) + Pages (`floqr-feature-services.js`, `master-feature-services.js`). Then Master Admin enables `roomTravel` and grants testers. |
 | Go-live | Per partner: sandbox account → record evidence in Version and legal gates → fill slot → a separate reviewed PR adds the live adapter. Duffel card mode = airline is merchant of record, no fare markup, platform liable for chargebacks. Viator Basic = redirect only; booking in-Room needs Full + Booking approval. |
 
+## BOT DEE web answers (beta, `botDeeWebSearch`) — FloqR first, Gemini Google Search fallback (s3.4.008)
+
+**Purpose:** When FloqR has no answer, BOT DEE searches the web with Gemini (Grounding with Google Search, web + image search) behind topic filters. The chat shows a short `{patron}` notice plus one fixed link; the full answer (text, images, sources) opens in a frameless pop-out and is saved with that chat turn.
+
+| Layer | Wiring |
+|---|---|
+| Gate | Features & Services key `botDeeWebSearch` (`IsFeatureEnabled 0 / IsTestFeature 1`, no Search tile, Release Control column **Web**). Kill switch + filters on `botDeeSettings/geminiWeb` (Master Admin → Features Mgmt → BOT DEE → **Gemini** tab, `#featuresBotDee` `data-botdee-page="gemini"`, `master-feature-services.js` `loadBotDeeGeminiSettings` / `saveBotDeeGeminiSettings` → callable `setBotDeeGeminiWebSettings`, SOS2FA + reason). Off in Room SMARTview chats. |
+| Decision | `executeBotSession` local routing (greetings, help, People / Place / VIP / ShoutOut / Room) runs first. Only the generic Gemini branch gets the extra `searchTheWeb` tool (`botdee-web-core.js` `webToolDeclaration` + `WEB_TOOL_INSTRUCTION`). If the FloqR Gemini session calls it, `runGeminiSession` stops and returns `webRequest`; `decideWebFallback` checks feature, kill switch, key, that no FloqR product tool acted this turn, and the Master Admin blocked words. Gate closed → local FloqR search reply. |
+| Filters | 1) Blocked words (any script, NFKC + lower-case substring). 2) Gemini topic check on the **question** (JSON verdict; topics politics, sexual, religion, violence, hate, weapons_drugs, self_harm, conspiracy). 3) Gemini safety settings on every call (harassment, hate, sexual, dangerous; default Block most). 4) Topic check + blocked words on the **answer**. Any hit → localized "can't search the web for that topic" reply, nothing stored. |
+| Notice | `fallbackNotice({lang, name, seed})`: 3 variants × 11 langs, named and no-name twins (never "Hi ,"). `{patron}` = `personalization.preferredAddressName` (My BOT DEE name) else profile first name, cleaned. The notice is the chat reply, so BOT DEE Voice / Face speak it with no change to the locked voice files. Empty / failed / timeout → localized status reply, no placeholder; failures logged to `geminiApiAccessLogs` (`operation: botdee_web_search`). |
+| Data | `botDeeThreads/{uid}/webAnswers/{answerId}` (`wa_` + 24 hex): status, query, prompt, lang, notice, text, ordered `blocks` (text / image with https `src`, `sourceUri`, `domain`), `sources`, `searchQueries`, `searchEntryPoint` (Google Search Suggestions HTML), model, createdAtMs. Owner-read, Functions-write (`firestore.rules`, classification `botDeeThreads/webAnswers`). The model turn (thread `turns[]` + `events/{seq}`) carries only `webAnswerId`; `clipStoredTurns`, `eventsToTurns`, `publicTurn` keep it so `getBotDeeThread` restores the placeholder. Included in `exportBotDeeData` (`webAnswers`). |
+| Client | `botdee-web-answer.js` (`FLOQRBotDeeWebAnswer`): `appendPlaceholder` (static label `botdee.web.placeholder`, one per turn, tied to its own id), `open` (cache from the `executeBotSession` response, else reads the Firestore doc; never calls Gemini), `close` (dismiss only). Layer `.botdee-web-pop` (z-index 2147483000, × only, Esc, focus trap, full screen ≤640px, RTL for Arabic). Images lazy-load with a shimmer; broken image → "Image unavailable. Open the source page."; a late load after close is dropped (`openToken`). Search Suggestions render in a sandboxed `srcdoc` iframe (no scripts). Hooks in `bot-dee-chat.js`: `appendBubble(..., {webAnswerId, webAnswer})`, `restoreTurns`, `cloneTurns`, `visitLiveTurns`. i18n `botdee.web.*` (9 keys) + `master.botDeeGemini*` (12 keys), 11 langs. |
+| Backend | `functions/botdee-web-core.js` (pure), `functions/botdee-web-functions.js` (`runWebAnswer`, `webFallbackOutcome`, `setBotDeeGeminiWebSettings`). Model `FLOQR_GEMINI_TEXT_MODEL` (default `gemini-3.6-flash`); gate model `FLOQR_GEMINI_GATE_MODEL`. Image search falls back to text-only if the model refuses it. Billing: Gemini 3 grounding is per search query (5,000/month free, then $14 / 1,000). |
+| Tests | `functions/botdee-web.test.js`. |
+| Deploy | Functions `[firebase-deploy-botdee]` (`executeBotSession`, `getBotDeeThread`, `exportBotDeeData`, `setBotDeeGeminiWebSettings`) + Firestore rules + Pages. Then Master Admin sets `botDeeWebSearch` to Beta and ticks **Web** for testers. |
+
+## BOT DEE card links (s3.4.008) — one line per SMART card, full card in the × layer
+
+**Purpose:** Owner screenshots (Dec 9 2026, 7:35 and 7:45 PM) showed cards squeezed and clipped in the chat. The transcript now shows one line per card; the full card opens in the same frameless × layer as web answers.
+
+| Layer | Wiring |
+|---|---|
+| Rule | `botdee-smartview.js` `paintHost` → `isTranscriptCardHost(el)` (inside `#botDeeTranscript`, not the session canvas, not the layer) → `paintCardLinks`: each VIP / ShoutOut / Place / Venue / Event / People / Version / Features card becomes `renderCardLink` (kind + title + "Tap to open ›"). Minis, Room SMARTreservation and Room SMARTview cards stay as they are (already links / own pop-out). People "Show more" stays. |
+| Layer | `openCardPop(source)` / `closeCardPop()` — `.botdee-web-pop.botdee-card-pop`, × only, Esc, focus trap; body `[data-card-pop]` gets `mount(...)` so the full card keeps its bindings. Close = dismiss only. Place cards inside the layer do not open the session pop-out. |
+| Docks | `paintVipDock` and `dockShoutOutPreview` render a one-line bar (`dockLinkHtml`, VIP shows "Table on hold" / "Pass ready"); tapping opens the live card in the layer, which repaints when the dock updates and closes when the dock clears. Inside the Room / reservation session canvas the docks still show full cards; `closeSessionPopout` turns them back into bars. |
+| i18n | `botdee.cardLink.*` (6 keys, 11 langs). |
+| Pending | Face panel height (`#botDeeFace`, `.botdee-face-*`) is review-locked — proposed, not changed. |
+
+## BOT DEE chat cards batch (s3.4.008) — SMARTsearch layers, left bubbles, SMARTreservation venue step
+
+- **People / venue results** (`botdee-smartview.js` `planChatCards`, `paintCardLinks`): 1–2 matches render Mini SMARTview cards inline; 3+ render one **multiPeople SMARTsearch** / **multiVenue SMARTsearch** link. Minis never open the session pop-out from the chat; they open the full card in a card layer.
+- **Card layers stack** (`openCardPop` / `closeCardPop` / `closeAllCardPops`): opened from inside a layer, the new layer sits above it (z = 2147483000 + depth). × or Esc closes the top layer only. Docks (VIP, ShoutOut) always open a fresh stack.
+- **Room SMARTreservation pop-out**: stage and chat are flex children (60/40), so the transcript scrolls (`botdee-smartview.css`).
+- **Bubbles**: no per-reply BOT DEE icon. Bot replies are left speech bubbles with a bottom-left tail (`bot-dee-chat.css` `.botdee-bubble-tail`).
+- **Venue step** (`functions/botdee-reservation-venue.js`, `reservationVenueStep` in `bot-dee-functions.js`):
+  - venue named and has a floorplan → room as before;
+  - venue exists but no floorplan / VIP reserV → "Sorry {BOT DEE name}, this feature is not available yet at this venue." + closest VIP reserV venues;
+  - venue not found → ask to spell it (voice turn) or type it again (text); the next spelled ("D E C A D E S") or bare name continues the room (`awaitingVenue` on the draft); after 3 misses, venues are shown;
+  - no venue named → the 3 closest VIP reserV venues (room stays). Location comes from the chat page (`floqr-geo-search.js`: GPS only if already allowed, else IP), sent as `geo` on each turn, rounded, never stored.
+  - Replies are server text in 11 languages.
+- **Feature SMARTview**: "What is my Mingl handle?" (personal account questions) no longer opens the Features card (`isPersonalAccountQuestion`, both copies of `features-smartview-core.js`). Friendlier replies. Tabs are a compact horizontal strip; Overview for one product shows a product summary first; `.floqr-fsv-root` resets `white-space` so chat pre-wrap no longer adds gaps.
+- Tests: `functions/botdee-chat-cards.test.js`.
+
 ## SMARTview minis (beta, `smartViewMinis`) + SMARTview Studio β (s3.4.002)
 
 **Purpose:** Minis per the owner spec, and a simpler Master Admin screen to create and edit SMARTviews.

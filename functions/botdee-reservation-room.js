@@ -343,7 +343,24 @@ function shouldOpenReservationSession(raw, opts = {}) {
   const options = opts && typeof opts === "object" ? opts : {};
   if (isReservationRoomUtterance(raw, options)) return true;
   if (options.previousDraft && bookingModeFromReply(raw)) return true;
+  // s3.4.008: BOT DEE asked which venue (or to spell it) — the next spelled / typed name continues the room.
+  if (options.previousDraft && options.previousDraft.awaitingVenue
+    && venueStep().venueTextFromTurn(raw, options.previousDraft).query) return true;
   return false;
+}
+
+function venueStep() {
+  return require("./botdee-reservation-venue");
+}
+
+/** Facts for a follow-up that only names the venue: keep the night / party / time from the draft. */
+function followUpFacts(venueText, previous, nowMs) {
+  const facts = parseReservationFacts(`at ${venueText}`, nowMs);
+  const prev = previous && typeof previous === "object" ? previous : {};
+  ["night", "partySize", "eventTime", "cityPlaceId", "sectionQuery"].forEach(key => {
+    if (!facts[key] && prev[key]) facts[key] = prev[key];
+  });
+  return facts;
 }
 
 async function enrichReservationRoomView(view) {
@@ -378,8 +395,11 @@ function buildReservationRoomSession(raw, opts = {}) {
     return {handled: false};
   }
   const workflow = options.workflow || intentCore.classifySessionWorkflow(raw);
-  const facts = parseReservationFacts(raw, options.nowMs);
   const previous = options.previousDraft;
+  const venueTurn = venueStep().venueTextFromTurn(raw, previous);
+  const followUp = !!(previous && previous.awaitingVenue && venueTurn.query && !isReservationRoomUtterance(raw, options));
+  const facts = followUp ? followUpFacts(venueTurn.query, previous, options.nowMs) : parseReservationFacts(raw, options.nowMs);
+  facts.venueQuery = venueTurn.query;
   const modeFromReply = bookingModeFromReply(raw);
   const bookingMode = modeFromReply || (previous && previous.bookingMode) || "";
   const draft = mergeDraft(previous, facts, bookingMode);
@@ -420,7 +440,10 @@ function buildReservationRoomSession(raw, opts = {}) {
     provider: "local-reservation-room",
     model: "reservationRoom",
     geminiOnView: false,
-    skipPlaceAttach: true
+    skipPlaceAttach: true,
+    venueQuery: venueTurn.query,
+    venueSpelled: venueTurn.spelled,
+    followUp
   };
 }
 
@@ -437,7 +460,11 @@ function clipReservationDraft(draft) {
     bookingMode: text(draft.bookingMode, 24),
     needsBookingMode: !!draft.needsBookingMode,
     roomOpen: !!draft.roomOpen,
-    venueName: text(draft.venueName, 80)
+    venueName: text(draft.venueName, 80),
+    awaitingVenue: !!draft.awaitingVenue,
+    venueAttempts: Math.max(0, Math.min(9, Math.floor(Number(draft.venueAttempts) || 0))),
+    venueQuery: text(draft.venueQuery, 60),
+    unsupportedClubId: text(draft.unsupportedClubId, 120)
   };
 }
 

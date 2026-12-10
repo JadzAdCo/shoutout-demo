@@ -311,6 +311,15 @@
         </article>`;
       }).join(""))
       : "";
+    /* s3.4.008: Overview for one product always shows content first — a short product summary, then its
+       features — so the card never opens on tabs and empty space. */
+    const productSummary = st.view === "overview" && product
+      ? `<section class="floqr-fsv-overview-product">
+          <span class="floqr-fsv-badge ${badgeClass(product.lifecycleLabel)}">${esc(badgeText(product.lifecycleLabel))}</span>
+          <p class="floqr-fsv-mission">${esc(product.mission || "")}</p>
+          <p class="floqr-fsv-note">${esc(t("fsv.featureCount", "{n} catalog features", {n: rows.length}))}</p>
+        </section>`
+      : "";
     const grid = st.view === "overview" && !product
       ? `<div class="floqr-fsv-grid">${overviewCards}</div>`
       : st.view === "journey"
@@ -345,6 +354,7 @@
       ${tabs(st.view)}
       ${search}
       ${tagRow}
+      ${productSummary}
       ${grid}
       <div class="floqr-fsv-sheet${open ? " is-open" : ""}" data-fsv-sheet ${open ? "" : "hidden"}>${open ? detailHtml(open) : ""}</div>
     </div>`;
