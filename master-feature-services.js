@@ -100,7 +100,9 @@
       const key = canon(doc.id);
       const row = root.FLOQRFeatureServices.normalize(key, doc.data());
       if (!row) return;
-      if (doc.id === "traditionalTheme" && next.siteChrome?.persisted) return;
+      // A legacy alias doc (supRstar → floqCast, floqAi → botDee, traditionalTheme → siteChrome) never
+      // overrides the real doc. Saves write the real doc, so letting the alias win made those saves look lost.
+      if (doc.id !== key && snap.docs.some(other => other.id === key)) return;
       next[key] = row;
     });
     features = next;

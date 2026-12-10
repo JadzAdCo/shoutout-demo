@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.007",
+    "text": "s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and floqAi rows no longer hide the saved values"
+  },
+  {
     "id": "s3.4.006",
     "text": "s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers",
     "audiences": [
