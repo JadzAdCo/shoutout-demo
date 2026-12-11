@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.021 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.022 (stable)
 
+- s3.4.022: BOT DEE now speaks in the owner's cloned voice whenever voice is on, with or without his face, and can see what your phone camera points at: ask him what you are holding and he takes one snapshot when you finish speaking (nothing is saved, and he never identifies people). If his voice cannot start, My BOT DEE lets you keep answers in the chat or use a backup voice. Voice now turns off after 1 minute of silence, with a warning at 30 seconds
 - s3.4.021: Every page now follows your site language: Search/home, Pickup (with its live ride status), Privacy, Mingl Chat, the VIP reserV pages, the Help pop-up labels and the VIP guest-pass form are translated into all 11 FloqR languages
 - s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)
 - s3.4.019: Master Admin Find patron (Beta & Testing) now finds patrons by name, part of a name, FLOQR handle or email, and lists every match to pick from

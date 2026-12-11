@@ -5,6 +5,10 @@
    → executeBotSession, so voice uses the same gates, cards, rooms and durable thread as typing.
    Room mode: Live only answers when addressed by name ("BOT DEE, …"); voice never books, holds, pays or invites —
    those stay on-screen buttons. No audio or transcript is stored by this module.
+   s3.4.022 (owner-approved Dec 10 2026): BOT DEE speaks in the owner's cloned voice at all times. start() first tries
+   botdee-clone-voice.js (Anam custom LLM, cloned voice, optional camera). Gemini Live below is used only when the
+   clone is not configured, or when the clone fails and the patron chose "Use a backup voice" in My BOT DEE.
+   Default when the clone fails: voice turns off and BOT DEE keeps answering in the chat (captions only).
    Wiring: docs/FEATURE-WIRING.md → "BOT DEE Voice (beta)". */
 (function (global) {
   "use strict";
@@ -12,7 +16,10 @@
   const FEATURE_KEY = "botDeeVoice";
   const WS_BASE = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.";
   const OUTPUT_RATE = 24000;
-  const IDLE_MS = 5 * 60 * 1000; // matches BOT DEE's 300 s conversation idle pause
+  // Owner rule (Dec 10 2026, s3.4.022): voice turns off after 1 minute of silence; the patron is warned at 30 s
+  // and can always turn the mic back on. BOT DEE speaking counts as activity.
+  const IDLE_MS = 60 * 1000;
+  const IDLE_WARN_MS = 30 * 1000;
   const MAX_RECONNECTS = 3;
   const MAX_SPOKEN_WORDS = 90;
 
@@ -86,6 +93,7 @@
 
   const state = {
     status: "off", // off | starting | live | reconnecting
+    engine: "gemini", // gemini (Gemini Live, Google's voice) | clone (owner's cloned voice on Anam)
     mode: "private",
     ws: null,
     session: null,
@@ -169,8 +177,18 @@
     if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(msg));
   }
 
-  function touch() {
-    state.lastActivityAt = Date.now();
+  /** Activity resets the idle timer. aheadMs: BOT DEE is still speaking for about that long. */
+  function touch(aheadMs) {
+    const at = Date.now() + Math.max(0, Number(aheadMs) || 0);
+    state.lastActivityAt = Math.max(state.lastActivityAt || 0, at);
+    if (state.idleWarned) {
+      state.idleWarned = false;
+      if (state.status === "live") setStatus(listeningText());
+    }
+  }
+
+  function idleWarnText() {
+    return t("botdee.voice.idleWarn", "Still there? Voice turns off in 30 seconds. Say something to keep talking.");
   }
 
   /* playback (24 kHz PCM from Live) */
@@ -360,6 +378,7 @@
       }
       (sc.modelTurn?.parts || []).forEach(part => {
         const data = part?.inlineData?.data;
+        if (data) touch(); // BOT DEE speaking is not silence
         if (data && faceHook("takeAudio", data) !== true) playChunk(data);
       });
       if (sc.inputTranscription?.text) {
@@ -394,10 +413,18 @@
     clearTimers();
     state.timers.push(global.setInterval(() => {
       if (state.status === "off") return;
-      if (Date.now() - state.lastActivityAt > IDLE_MS) {
+      const quietMs = Date.now() - state.lastActivityAt;
+      if (quietMs > IDLE_MS) {
         stop("idle");
-        setStatus(t("botdee.voice.idleOff", "Voice turned off after 5 minutes of silence."));
+        setStatus(t("botdee.voice.idleOff", "Voice turned off after 1 minute of silence. Tap the mic to talk again."));
         return;
+      }
+      if (quietMs > IDLE_WARN_MS && !state.idleWarned && state.status === "live") {
+        state.idleWarned = true;
+        const warning = idleWarnText();
+        setStatus(warning);
+        // On the cloned voice BOT DEE also says it (not counted as activity).
+        if (state.engine === "clone") global.FLOQRBotDeeCloneVoice?.say?.(warning);
       }
       // Entering or leaving a Room / reservation pop-out changes the locked Live persona → fresh session.
       const mode = currentMode();
@@ -406,6 +433,23 @@
   }
 
   async function restartForMode(mode) {
+    if (state.engine === "clone") {
+      state.mode = mode;
+      state.status = "starting";
+      renderButton();
+      try {
+        await global.FLOQRBotDeeCloneVoice.start({mode, voiceSessionId: state.session?.voiceSessionId || undefined, hooks: cloneHooks()});
+        state.session = {voiceSessionId: global.FLOQRBotDeeCloneVoice.voiceSessionId()};
+        state.status = "live";
+        setStatus(listeningText());
+      } catch (error) {
+        console.warn("BOT DEE cloned voice mode switch failed", error?.message || error);
+        stop("error");
+        setStatus(cloneDownText());
+      }
+      renderButton();
+      return;
+    }
     stopSocket();
     state.mode = mode;
     state.session = null;
@@ -432,6 +476,86 @@
     flushPlayback();
   }
 
+  /** Patron choice (My BOT DEE): "captions" (default) or "google" when the cloned voice can't run. */
+  function voiceFallback() {
+    try {
+      return global.FLOQRBotDeePersonalization?.get?.()?.voiceFallback === "google" ? "google" : "captions";
+    } catch (_) {
+      return "captions";
+    }
+  }
+
+  function cloneDownText() {
+    return t("botdee.voice.cloneDown", "BOT DEE’s voice is unavailable right now. His answers stay in the chat — keep typing, or tap the mic to try again.");
+  }
+
+  function cloneHooks() {
+    return {
+      onActivity: aheadMs => touch(aheadMs),
+      onStatus: setStatus,
+      onListening: () => { if (state.status === "live") setStatus(listeningText()); },
+      onInterrupted: () => { state.stats.interruptions += 1; },
+      onMicBlocked: () => {
+        stop("error");
+        setStatus(t("botdee.voice.micBlocked", "Microphone access is blocked. Allow it in your browser settings."));
+      },
+      onFailed: () => onCloneFailed()
+    };
+  }
+
+  /** Try the owner's cloned voice. true = voice is live on it; false = continue with Gemini Live. */
+  async function startClone() {
+    const clone = global.FLOQRBotDeeCloneVoice;
+    if (!clone?.available?.()) return false;
+    try {
+      const res = await clone.start({
+        mode: state.mode,
+        voiceSessionId: state.session?.voiceSessionId || undefined,
+        hooks: cloneHooks()
+      });
+      state.engine = "clone";
+      state.session = {voiceSessionId: res.voiceSessionId};
+      return true;
+    } catch (error) {
+      if (error?.code === "not_configured") return false; // owner has not set the clone up: today's voice
+      if (error?.code === "mic_blocked") {
+        const blocked = new Error("mic_blocked");
+        blocked.code = "mic_blocked";
+        throw blocked;
+      }
+      console.warn("BOT DEE cloned voice failed to start", error?.message || error);
+      if (voiceFallback() === "google") return false;
+      const down = new Error("clone_down");
+      down.code = "clone_down";
+      throw down;
+    }
+  }
+
+  /** The cloned voice dropped mid-session and could not reconnect. */
+  async function onCloneFailed() {
+    if (state.status === "off" || state.engine !== "clone") return;
+    if (voiceFallback() !== "google") {
+      stop("error");
+      setStatus(cloneDownText());
+      return;
+    }
+    state.engine = "gemini";
+    state.status = "starting";
+    renderButton();
+    try {
+      await startCapture();
+      await connect();
+      state.status = "live";
+      renderButton();
+      setStatus(listeningText());
+      faceHook("onVoiceStart", {voiceSessionId: state.session?.voiceSessionId, mode: state.mode});
+    } catch (error) {
+      console.warn("BOT DEE backup voice failed", error?.message || error);
+      stop("error");
+      setStatus(t("botdee.voice.error", "Voice is unavailable right now. You can still type."));
+    }
+  }
+
   async function start() {
     if (state.status !== "off") return;
     state.mode = currentMode();
@@ -443,6 +567,27 @@
     state.reconnectTries = 0;
     renderButton();
     setStatus(t("botdee.voice.connecting", "Starting voice…"));
+    state.engine = "gemini";
+    let onClone = false;
+    try {
+      onClone = await startClone();
+    } catch (error) {
+      state.status = "off";
+      renderButton();
+      setStatus(error?.code === "mic_blocked"
+        ? t("botdee.voice.micBlocked", "Microphone access is blocked. Allow it in your browser settings.")
+        : cloneDownText());
+      return;
+    }
+    if (onClone) {
+      state.status = "live";
+      state.startedAt = Date.now();
+      touch();
+      armWatchers();
+      renderButton();
+      setStatus(listeningText());
+      return;
+    }
     try {
       await startCapture();
     } catch (error) {
@@ -476,6 +621,12 @@
     const session = state.session;
     const seconds = state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
     state.status = "off";
+    state.idleWarned = false;
+    state.lastActivityAt = 0;
+    if (state.engine === "clone") {
+      try { global.FLOQRBotDeeCloneVoice?.stop?.(); } catch (_) {}
+      state.engine = "gemini";
+    }
     faceHook("onVoiceStop");
     clearTimers();
     stopSocket();
@@ -555,6 +706,9 @@
     toggle,
     applyGate,
     status: () => state.status,
+    engine: () => state.engine,
+    IDLE_MS,
+    IDLE_WARN_MS,
     mode: () => state.mode,
     voiceSessionId: () => state.session?.voiceSessionId || "",
     toSpoken,

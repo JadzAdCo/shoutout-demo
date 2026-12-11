@@ -97,6 +97,22 @@ async function loadAllowedFeatures(auth) {
 
 /** botDeeKnowledge/BOT-DEE_whoamI, cached 5 min per instance; built-in bio when missing or unreadable. */
 let whoamiCache = {row: null, atMs: 0};
+/* BOT DEE Vision switch (botDeeFaceSettings/default.vision; on unless the owner sets false). Cached 60 s. */
+let visionSwitchCache = {atMs: 0, on: false};
+async function visionEnabled(nowMs = Date.now()) {
+  if (nowMs - visionSwitchCache.atMs < 60 * 1000) return visionSwitchCache.on;
+  let on = false;
+  try {
+    const faceCore = require("./botdee-face-core");
+    const snap = await db.collection(faceCore.SETTINGS_COLLECTION).doc(faceCore.SETTINGS_DOC).get();
+    on = faceCore.normalizeFaceSettings(snap.exists ? snap.data() : {}).vision === true;
+  } catch (err) {
+    console.warn("BOT DEE vision switch load failed", err?.message || err);
+  }
+  visionSwitchCache = {atMs: nowMs, on};
+  return on;
+}
+
 async function loadWhoami(nowMs = Date.now()) {
   if (whoamiCache.atMs && nowMs - whoamiCache.atMs < 5 * 60 * 1000) return whoamiCache.row;
   let row = null;
@@ -110,13 +126,16 @@ async function loadWhoami(nowMs = Date.now()) {
   return row;
 }
 
-async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch}) {
+async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch, visionFrame}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
   const ai = new GoogleGenAI({apiKey});
   const contents = modelContext
     ? bot.contextToContents(modelContext, userPrompt)
     : bot.historyToContents(history, userPrompt);
+  // s3.4.022 BOT DEE Vision: the patron's camera frame rides in the latest user turn. Never stored.
+  const vision = visionFrame ? require("./botdee-vision-core") : null;
+  if (vision) vision.attachFrame(contents, visionFrame);
   const hints = routingHints || {};
   // s3.3.098: a turn that names a catalog place and is not a clear person lookup must not
   // reach lookupPublicProfiles — the tool is removed, not just discouraged in the prompt.
@@ -145,7 +164,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           whoamiLine,
           hints.whoamiMore ? whoami.moreInstruction() : "",
           hints.placeGuardInstruction || "",
-          webSearch ? webCore.WEB_TOOL_INSTRUCTION : ""
+          webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
+          vision ? vision.visionInstruction() : ""
         ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
@@ -1486,6 +1506,18 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     });
 
     const apiKey = geminiKey();
+    // s3.4.022 BOT DEE Vision (owner-approved Dec 10 2026): one camera snapshot on a cloned-voice turn, private
+    // chat only, and only when the caller has BOT DEE Voice and the owner has not turned vision off.
+    const visionCore = require("./botdee-vision-core");
+    let visionFrame = "";
+    if (request.data?.inputChannel === "voice" && request.data?.visionFrame && !stored.joinedRoomId) {
+      visionFrame = visionCore.cleanVisionFrame(request.data.visionFrame);
+      if (visionFrame && !(Array.isArray(allowedFeatures) && allowedFeatures.includes("botDeeVoice")
+        && await visionEnabled())) {
+        visionFrame = "";
+      }
+    }
+    const visionTurn = !!(visionFrame && apiKey && visionCore.isVisualPrompt(userPrompt));
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -1956,6 +1988,29 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
       /* join already handled */
+    } else if (visionTurn) {
+      // Camera question: BOT DEE's own brain + the frame. No People lookup from a picture (owner rule).
+      try {
+        outcome = await runGeminiSession({
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: {blockProfileLookup: true},
+          visionFrame
+        });
+      } catch (error) {
+        console.warn("BOT DEE vision turn failed", error?.message || error);
+        outcome = {
+          reply: visionCore.unavailableReply(uiLanguage),
+          results: [],
+          smartViews: [],
+          provider: "gemini",
+          model: "visionFallback",
+          toolRounds: 0,
+          uiLanguage,
+          geminiOnView: false
+        };
+      }
+      outcome.vision = true;
+      outcome.skipPlaceAttach = true;
     } else if (shoutExecute) {
       try {
         outcome = await tryHeadlessShoutOut(
@@ -2459,7 +2514,9 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         outcome = await runGeminiSession({
           apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
           routingHints: placeTools.geminiRoutingHints(userPrompt, peopleIntent),
-          webSearch: webOn
+          webSearch: webOn,
+          // Follow-ups ("how much is it?") still see the camera; the no-identify rule rides along.
+          visionFrame: stored.joinedRoomId ? "" : visionFrame
         });
         if (outcome && outcome.webRequest) {
           const decision = webCore.decideWebFallback({

@@ -196,7 +196,7 @@ const CATALOG = [
     ],
     manual: [
       {key: "likenessReleaseSigned", label: "Owner signed the written likeness and voice release before any avatar or voice clone was made"},
-      {key: "faceSettingsDoc", label: "Firestore botDeeFaceSettings/default has avatarId (from Anam Lab), voice google|donald, cartesiaVoiceId if donald, likenessName, optional portraitUrl"}
+      {key: "faceSettingsDoc", label: "Firestore botDeeFaceSettings/default has avatarId (from Anam Lab), voice anam (default: owner's cloned Anam voice)|google|donald, optional anamVoiceId and vision:false, cartesiaVoiceId if donald, likenessName, optional portraitUrl"}
     ]
   },
   {

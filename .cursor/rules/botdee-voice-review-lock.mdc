@@ -30,6 +30,17 @@ BOT DEE Face (Anam avatar) beta, added 2026-12-09 under the same lock (Claude Co
 - The `botDeeFace` catalog rows, the `botDeeFaceSettings` / `botDeeFaceSessions` / `botDeeFaceThrottle` blocks in
   `firestore.rules` and the data-classification files, and `[firebase-deploy-face]` in `.github/workflows/functions-ci.yml`
 
+BOT DEE cloned voice + Vision beta, added 2026-12-10 under the same lock (owner approved in the Claude thread
+"Modify BOT-DEE vision avatar"; s3.4.022):
+
+- `botdee-clone-voice.js` (Anam custom-LLM voice in the owner's cloned voice, camera snapshot, room wake word)
+- `functions/botdee-vision-core.js`, `functions/botdee-vision.test.js`
+- `startBotDeeCloneVoice` in `functions/botdee-face-functions.js`, the `anam` voice / `anamVoiceId` / `vision` settings in
+  `functions/botdee-face-core.js`, and the `visionTurn` / `visionFrame` paths in `functions/bot-dee-functions.js`
+- The `#botDeeCameraBtn` / `#botDeeCameraDock` markup in `botdee.html`, the `.botdee-camera-*` rules in `bot-dee-chat.css`
+- The `voiceFallback` patron setting (`botdee-personalization.js`, `botdee-personalization-ui.js`, both dialogs)
+- Owner rules: BOT DEE speaks in the owner's cloned voice at all times; never identifies a real person from the camera.
+
 If a task needs a change there:
 
 1. **Stop** and do not edit the file.
