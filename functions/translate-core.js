@@ -283,6 +283,16 @@ function nextThrottle(row, nowMs, limit = THROTTLE_LIMIT) {
   return {allowed: count <= limit, row: {windowStartMs: fresh ? nowMs : start, count}};
 }
 
+/** A join code row may be deleted by a room only while it still points at that room (codes are reused after expiry). */
+function codeBelongsTo(codeRow, roomId) {
+  return !!codeRow && !!roomId && codeRow.roomId === roomId;
+}
+
+/** Invite text. Honest about storage: audio is never kept; room text is deleted after 24 hours. */
+function inviteBody(inviterName) {
+  return `${cleanName(inviterName) || "A Mingl friend"} invited you to FLOQR Translate. You'll hear everyone in your own language. Audio is never recorded; the room's text is deleted after 24 hours.`;
+}
+
 /** What the browser may see of a room (no codes for non-hosts). */
 function publicRoom(room, uid) {
   const out = {
@@ -337,5 +347,7 @@ module.exports = {
   joinBlock,
   speakBlock,
   nextThrottle,
+  codeBelongsTo,
+  inviteBody,
   publicRoom
 };
