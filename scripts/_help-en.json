@@ -566,5 +566,37 @@
   "help-sinema-render": {
     "title": "Rendering a Si-nema shot",
     "body": "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide clip. Gemini Omni works from the start and end frames and is used for close-ups. Each try is counted on the shot with its estimated cost, and there is a daily spending limit. Screens stay on a plain pattern until the brand's approved creative is added. Shots with a cast member cannot be rendered until that person's age check is done."
+  },
+  "help-vip-club-admin": {
+    "title": "Club Admin VIP reserV management",
+    "body": "Club Admin → Feature Mgmt → VIP reserV manages tonight’s reservations: check in, no-show, cancel, block/unblock sections, and walk-in book. Feature Mgmt also holds ShoutOut (Queue / Display / Template Mgmt) and FloqCAST. Firestore isBooked controls map booked status — set to 1 only after deposit pay (FloqMedia/Club Stripe), Club POS confirm, or admin-recorded payment. Cancel always clears isBooked to 0. For FloqMedia / Club Stripe, Cancel can also refund the deposit per the club’s refund policy (full by default, or hours-based partial/none). Club POS voids stay on Toast/SpotOn. Holds never set isBooked. Door staff can also use VIP reserV Door."
+  },
+  "help-vip-deposit-settings": {
+    "title": "VIP reserV deposit before booked",
+    "body": "Clubs set Require deposit before table is marked booked in Club Admin → VIP reserV. When required, holding a table only shows amber; the floor map turns red (booked/unavailable) after FloqR Stripe deposit payment — or after Club Admin records payment on a walk-in. If deposit is not required, confirming Terms marks the table booked without checkout."
+  },
+  "help-staff-scheduling-admin": {
+    "title": "Calendar & Scheduler",
+    "body": "Internal Calendar shows Draft (purple), Pending (amber), Confirmed (green), and Open/unfilled cards — each with a written status. Website ingest returns Confirmed assignments only. staffSchedulingPaid 1 unlocks both panes."
+  },
+  "help-staff-schedule-grid": {
+    "title": "Scheduler",
+    "body": "People × days week grid. Save shift closes the editor and shows Schedule card successfully saved. Create drafts, Publish schedule so workers confirm pending→confirmed. Select shifts to multi-delete (day header + chips). Website ingest publishes JSON, RSS, or iframe with a one-time secret. Drafts never appear on the club site."
+  },
+  "help-staff-calendar-week": {
+    "title": "Calendar",
+    "body": "Week view of confirmed service-member shifts, using the same week as Scheduler. Tap a day header for that day's confirmed roster. Drafts and pending stay on Scheduler until workers confirm."
+  },
+  "help-schedule-shift-audit": {
+    "title": "Schedule log",
+    "body": "Each create, publish, notify, and worker confirm/decline is written to scheduleShiftAudit. Use this log when testing Publish schedule and notification channels: who created, who published, which staff confirmed after the Inbox / Email / SMS / WhatsApp message."
+  },
+  "help-floqcast-go-live": {
+    "title": "Go live as a FloqCAST",
+    "body": "Be a superstar — pick a venue, preview yourself privately, pay $20, get Club Admin approval, then go live on the FloqCAST board."
+  },
+  "help-floqcast-preview": {
+    "title": "Private preview",
+    "body": "This page is private — it is not on the club board yet. Pay $20, wait for Club Admin approval, then go live."
   }
 }

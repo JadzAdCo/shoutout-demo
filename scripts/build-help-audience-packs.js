@@ -120,6 +120,13 @@ function packSource(audience, entries, packs) {
 /* Help ids that pages declare inline (data-floqr-help-id / data-help-id) but that have no
    repository entry. Their locale rows still ship in the audience pack the page loads, or the
    pop-up stays English after ? opens. */
+function jsHelpIds(src) {
+  const ids = new Set();
+  for (const m of src.matchAll(/\battach\(\s*\{[\s\S]{0,400}?\bid:\s*"(help-[\w-]+)"/g)) ids.add(m[1]);
+  for (const m of src.matchAll(/data-floqr-help-id=\\?"(help-[\w-]+)/g)) ids.add(m[1]);
+  return ids;
+}
+
 function pageHelpIds() {
   const byAudience = {};
   fs.readdirSync(ROOT).filter(name => name.endsWith(".html")).forEach(name => {
@@ -129,6 +136,12 @@ function pageHelpIds() {
     const audience = loader[1] || "patron";
     const ids = byAudience[audience] || (byAudience[audience] = new Set());
     for (const m of html.matchAll(/data-(?:floqr-)?help-id="([^"]+)"/g)) ids.add(m[1]);
+    // s3.4.023: help that the page's own scripts attach (FLOQRHelpAttach.attach({id: ...}) or
+    // data-floqr-help-id in rendered HTML) ships in the same pack, or it stays English.
+    for (const m of html.matchAll(/<script[^>]+src="\.\/([\w.-]+\.js)(?:\?[^"]*)?"/g)) {
+      if (!fs.existsSync(path.join(ROOT, m[1]))) continue;
+      jsHelpIds(read(m[1])).forEach(id => ids.add(id));
+    }
   });
   return byAudience;
 }
@@ -181,4 +194,5 @@ function main() {
   console.log(`Wrote ${Object.keys(files).join(", ")}`);
 }
 
-main();
+if (require.main === module) main();
+module.exports = {build, pageHelpIds, jsHelpIds};

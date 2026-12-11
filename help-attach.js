@@ -114,6 +114,24 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     return String(value == null ? "" : value).trim();
   }
 
+  function uiLanguage() {
+    try {
+      const lang = global.FLOQRI18n?.getLanguage?.() || global.FLOQRI18n?.current || localStorage.getItem("floqr.uiLanguage") || "en";
+      return String(lang).toLowerCase().split(/[-_]/)[0] || "en";
+    } catch (_) {
+      return "en";
+    }
+  }
+
+  /** "Help" in the UI language (English until floqr-i18n.js has loaded). */
+  function helpWord() {
+    try {
+      const out = global.FLOQRI18n?.t?.("nav.help");
+      if (out && out !== "nav.help") return out;
+    } catch (_) {}
+    return "Help";
+  }
+
   function resolveHelpCopy({ id, title, body, bodyHtml }) {
     const baseTitle = textOf(title);
     const baseBody = textOf(body);
@@ -135,10 +153,14 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     } catch (_error) {
       /* localization optional */
     }
+    // s3.4.023: a rich English bodyHtml gives way to the translated body when the UI language
+    // is not English and a translation exists, so venue-admin help is not left in English.
+    const translatedBody = textOf(entry.body);
+    const useTranslation = Boolean(bodyHtml) && translatedBody && translatedBody !== baseBody && uiLanguage() !== "en";
     return {
-      title: textOf(entry.title) || baseTitle || "Help",
-      body: bodyHtml ? baseBody : (textOf(entry.body) || baseBody),
-      bodyHtml: bodyHtml || ""
+      title: textOf(entry.title) || baseTitle || helpWord(),
+      body: bodyHtml && !useTranslation ? baseBody : (translatedBody || baseBody),
+      bodyHtml: useTranslation ? "" : (bodyHtml || "")
     };
   }
 
@@ -233,7 +255,7 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     const helpId = textOf(opts.id);
     const resolved = resolveHelpCopy({
       id: helpId,
-      title: textOf(opts.title) || textOf(host.querySelector(".help-label-text")?.textContent) || "Help",
+      title: textOf(opts.title) || textOf(host.querySelector(".help-label-text")?.textContent) || helpWord(),
       body: opts.body || "",
       bodyHtml: opts.bodyHtml || ""
     });
@@ -348,7 +370,7 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     return attach({
       ...opts,
       target: heading,
-      title: opts.title || textOf(heading.textContent).replace(/\?$/g, "").trim() || "Help"
+      title: opts.title || textOf(heading.textContent).replace(/\?$/g, "").trim() || helpWord()
     });
   }
 
@@ -454,6 +476,7 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     mountAll,
     ensureLabelShell,
     ensureCss,
-    helpAriaLabel
+    helpAriaLabel,
+    resolveHelpCopy
   };
 })(window);

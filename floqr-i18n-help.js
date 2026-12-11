@@ -2,9 +2,41 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.022";
+  const VERSION = "s3.4.023";
   const packs = {
     "ru": {
+      "help-vip-club-admin": {
+        title: "Управление VIP reserV в Club Admin",
+        body: "Club Admin → «Управление функциями» → VIP reserV управляет бронями на вечер: регистрация, неявка, отмена, блокировка/разблокировка секций и бронь на месте. В «Управлении функциями» также есть ShoutOut (очередь / экран / шаблоны) и FloqCAST. Поле Firestore isBooked управляет статусом «забронировано» на плане — оно становится 1 только после оплаты депозита (Stripe FloqMedia/клуба), подтверждения кассой клуба или оплаты, записанной админом. Отмена всегда сбрасывает isBooked в 0. Для Stripe FloqMedia / клуба отмена может также вернуть депозит по правилам клуба (по умолчанию полностью, либо частично/без возврата в зависимости от времени). Аннулирования в кассе клуба остаются в Toast/SpotOn. Удержание никогда не ставит isBooked. Персонал на входе может также использовать VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Депозит VIP reserV до брони",
+        body: "Клубы включают «Требовать депозит до отметки столика как забронированного» в Club Admin → VIP reserV. Если депозит обязателен, удерживаемый столик только жёлтый; на плане он становится красным (забронирован/недоступен) после оплаты депозита через Stripe FloqR — или после того, как Club Admin запишет оплату гостя без брони. Если депозит не требуется, принятие условий бронирует столик без оплаты."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Календарь и планировщик",
+        body: "Внутренний календарь показывает карточки «Черновик» (фиолетовый), «Ожидает» (жёлтый), «Подтверждено» (зелёный) и «Открыто/не занято» — у каждой есть текстовый статус. Интеграция с сайтом возвращает только подтверждённые назначения. staffSchedulingPaid 1 открывает обе панели."
+      },
+      "help-staff-schedule-grid": {
+        title: "Планировщик",
+        body: "Недельная сетка люди × дни. «Сохранить смену» закрывает редактор и показывает «Карточка расписания сохранена». Создайте черновики, затем «Опубликовать расписание», чтобы сотрудники подтвердили ожидающие→подтверждённые. «Выбрать смены» для массового удаления (заголовок дня + метки). Интеграция с сайтом публикует JSON, RSS или iframe с одноразовым секретом. Черновики никогда не появляются на сайте клуба."
+      },
+      "help-staff-calendar-week": {
+        title: "Календарь",
+        body: "Недельный вид подтверждённых смен сотрудников, на той же неделе, что и Планировщик. Нажмите заголовок дня, чтобы увидеть подтверждённый состав на этот день. Черновики и ожидающие смены остаются в Планировщике до подтверждения сотрудниками."
+      },
+      "help-schedule-shift-audit": {
+        title: "Журнал расписания",
+        body: "Каждое создание, публикация, уведомление и подтверждение/отказ сотрудника записываются в scheduleShiftAudit. Используйте журнал при проверке «Опубликовать расписание» и каналов уведомлений: кто создал, кто опубликовал, кто из персонала подтвердил после сообщения во «Входящие» / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Выйти в эфир как FloqCAST",
+        body: "Станьте суперзвездой — выберите заведение, посмотрите себя в приватном предпросмотре, оплатите $20, получите одобрение Club Admin и выходите в эфир на табло FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Приватный предпросмотр",
+        body: "Эта страница приватная — её ещё нет на табло клуба. Оплатите $20, дождитесь одобрения Club Admin, затем выходите в эфир."
+      },
       "help-smartvisuals-create": {
         title: "Создать / изменить SMARTvisuals",
         body: "Создайте или измените черновик SMARTstencil или SMARTbackground. Название обязательно. SMARTstencils только SVG. SMARTbackgrounds: SVG, JPEG, PNG или WebP. Файлы очищаются на сервере. Черновики не видны гостям до проверенной публикации. Это иллюстрация FLOQR, не фото и не официальный знак места или Fashion Week."
@@ -31,7 +63,7 @@
       },
       "help-botdee-place-search": {
         title: "Спросить BOT DEE про площадки FLOQR",
-        body: "Спросите простыми словами — суши-рестораны в Washington DC, клубы в DC или конкретный клуб. BOT DEE ищет только onboarded площадки FLOQR, не Google и не Yelp. Совпадения открывают компактный Place SMARTview (название, краткий текст, рейтинги, ссылка на публичную страницу) с SMARTbackground — не фото-лунку. Hey и Hi — приветствия, без поиска площадок. Miami или let’s talk Miami всё равно прикрепляют Miami Place SMARTview, даже если клубы уже в списке. Название города вместе с VIP reserV (reservations in Miami) всё равно прикрепляет Place SMARTview рядом с картой VIP. Фото посетителей и питчи ShoutOut не показываются, если вы об этом не просили. Если площадки ещё нет — BOT DEE так и скажет. Place SMARTview — текст сценария, опубликованный SMARTbackground и теги места/темы. Резерв стола в клубе в Milan на Milan Fashion Week запускает VIP reserV. Если намерения нет — сначала карточка, потом обычная фраза (не внутренние подписи продукта). Вставка собственной Place-фразы BOT DEE — это не ShoutOut и не VIP reserV. Если просто поговорить — Don Papi the founder said humans like talking to bots. Вкладки «Чем заняться», «Безопасность» и «Поездки» показывают только то, что FLOQR уже опубликовал для площадки или города — вечера, возраст и дресс-код, адрес — и пусты, если ничего не опубликовано. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Спросите простыми словами — суши-рестораны в Washington DC, клубы в DC или конкретный клуб. BOT DEE ищет только onboarded площадки FLOQR, не Google и не Yelp. Совпадения открывают компактный Place SMARTview (название, краткий текст, рейтинги, ссылка на публичную страницу) с SMARTbackground — не фото-лунку. Hey и Hi — приветствия, без поиска площадок. Miami или let’s talk Miami всё равно прикрепляют Miami Place SMARTview, даже если клубы уже в списке. Название города вместе с VIP reserV (reservations in Miami) всё равно прикрепляет Place SMARTview рядом с картой VIP. Фото посетителей и питчи ShoutOut не показываются, если вы об этом не просили. Если площадки ещё нет — BOT DEE так и скажет. Place SMARTview — текст сценария, опубликованный SMARTbackground и теги места/темы. Резерв стола в клубе в Milan на Milan Fashion Week запускает VIP reserV. Если намерения нет — сначала карточка, потом обычная фраза (не внутренние подписи продукта). Вставка собственной Place-фразы BOT DEE — это не ShoutOut и не VIP reserV. Если просто поговорить — Don Papi the founder said humans like talking to bots. Вкладки «Чем заняться», «Безопасность» и «Поездки» показывают только то, что FLOQR уже опубликовал для площадки или города — вечера, возраст и дресс-код, адрес — и пусты, если ничего не опубликовано. Если указан только город, прикрепляется Place SMARTview без списка клубов — пока вы не спросите о клубах или конкретном заведении."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -174,7 +206,7 @@
         body: "Меняйте видимость в «Моём профиле» — BOT DEE не добавляет второй публичный переключатель. Неверную веб-привязку можно оспорить, не меняя профиль. BOT DEE не обещает удаление на стороннем сайте."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Объяснить мою рекомендацию",
         body: "Каждая рекомендация может показать доказательства, дату проверки, персонализацию и спонсорство. Можно попросить BOT DEE не персонализировать этот поиск."
       },
       "help-botdee-research-library": {
@@ -230,7 +262,7 @@
         body: "Как бета-тестер FloqR вы принимаете, что отменить платежи в бета-фазе сложно. Продажи билетов, бронирование столов, VIP-вход и другие платежи по бета-функциям окончательны и не подлежат возврату FloqMedia. Вы участвуете на свой риск. Споры о входе или оплате решаются с заведением или платёжным процессором (например, Stripe, Papi или Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Входящие FloqR",
         body: "FloqR Inbox хранит System Messages и внутренние сообщения поддержки. Список загружается первым, чтобы письма появлялись быстро. Нажмите плавающую кнопку New Message, чтобы написать — введите имя или @username, чтобы найти разрешённого получателя (Club Admin, CSR или одобренный персонал). Переписка patron–patron остаётся в Mingl после взаимного Mingl. Открытие приглашения на смену не подтверждает её — просмотрите и нажмите Approve selected в Work Calendar."
       },
       "help-location-search": {
@@ -267,11 +299,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Выберите площадку FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Найдите или выберите заведение. Первые четыре клуба — ближайшие площадки FloqCAST (GPS / геолокация). На карточках указан размер экрана и поддержка звука. Введите название клуба или события, чтобы найти другие. Здесь показаны только клубы с включённым FloqCAST."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Выберите заведение для ShoutOut",
+        body: "Найдите или выберите клуб FLOQR для вашего ShoutOut. Первые четыре — ближайшие (GPS). На карточках указаны поддерживаемые размеры LED-экранов и могут ли гости создавать свои ShoutOut. Выберите заведение, чтобы перейти к шаблонам."
       },
       "help-shoutout-headless-smartview": {
         title: "ShoutOut SMARTpreview",
@@ -286,7 +318,7 @@
         body: "Features SMARTview — каталог продуктов BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema и Si-tube. Откройте Обзор, Что нового, Путь функции, Все функции, Скоро или Прошлое/Retired. Статус остаётся Production, Testing, Beta, or In development, пока нет доказательств доступности. «Что нового» пусто, пока рецензент не одобрит проверенный релиз. Это не Room SMARTview и не Version SMARTview. Планы никогда не считаются выпущенными. Страница каталога открывается без входа через Поиск. Close закрывает карточку продукта."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Продакшн, Тестирование, Бета, В разработке",
         body: "Features SMARTview показывает Production, Testing, Beta, or In development, если живые флаги, выкладка Pages или даты доступности для patron не проверялись. Merged on — время слияния pull request, не Available since. Released только при доказательстве деплоя или доступности. Строки SAMPLE и слова из разговора не доказывают живой релиз."
       },
       "help-features-smartview-botdee": {
@@ -299,11 +331,11 @@
       },
       "help-vip-choose-venue": {
         title: "Выберите клуб VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Здесь показаны только клубы с подпиской VIP reserV. Первые четыре — ближайшие (GPS). На карточках — дни работы, минимальный депозит, дресс-код и возраст. Ищите по названию, городу или жанру, затем «Выбрать заведение», чтобы открыть план зала и выбор вечера этого клуба."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. У Decades, Lima Twist Club и Aurelia есть опубликованный 2D-план; у Aurelia также есть Explore 3D walk-through."
+        title: "План зала VIP reserV",
+        body: "Зелёный = свободно, жёлтый = удержано, красный = забронировано, серый = нельзя забронировать, синий = DJ-пульт. На телефоне план открывается на одной зоне с метками для перехода; масштабируйте и двигайте пальцами; зоны нажатия не меньше 44 px. Названия зон клуб может менять; напечатанные номера столиков остаются как нарисованы. У Decades, Lima Twist Club и Aurelia есть опубликованный 2D-план; у Aurelia также есть Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Стать Club Admin",
@@ -482,8 +514,8 @@
         body: "Эксклюзив Aurelia за $30. Кошка Shiloh сидит в левой части экрана, а ваш ShoutOut светится белым на тёмной стороне рядом с ней. Эмодзи приветствуются. Введите в поиске «Shiloh», напишите до трёх коротких строк и при желании добавьте свой @ник. Показывается на экранах тех размеров, которые есть в Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (снята)",
+        body: "Black Card убрана из каталога ShoutOut. Используйте вместо неё Baller's Alert — $100 с вашим лицом под шлемом воина, компания по желанию (до 18, ЗАГЛАВНЫМИ)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -575,6 +607,38 @@
       }
     },
     "nl": {
+      "help-vip-club-admin": {
+        title: "VIP reserV-beheer voor Club Admin",
+        body: "Club Admin → Functiebeheer → VIP reserV beheert de reserveringen van vanavond: inchecken, no-show, annuleren, secties blokkeren/deblokkeren en walk-in boeken. Functiebeheer bevat ook ShoutOut (wachtrij / scherm / sjabloonbeheer) en FloqCAST. Het Firestore-veld isBooked bepaalt de geboekte status op de plattegrond — het wordt pas 1 na betaling van de aanbetaling (FloqMedia-/club-Stripe), bevestiging via de kassa van de club of een door de admin geregistreerde betaling. Annuleren zet isBooked altijd op 0. Bij FloqMedia- / club-Stripe kan Annuleren de aanbetaling ook terugbetalen volgens het restitutiebeleid van de club (standaard volledig, of op basis van uren gedeeltelijk/niets). Annuleringen via de clubkassa blijven in Toast/SpotOn. Vasthouden zet isBooked nooit. Deurpersoneel kan ook VIP reserV Door gebruiken."
+      },
+      "help-vip-deposit-settings": {
+        title: "VIP reserV-aanbetaling vóór boeking",
+        body: "Clubs stellen in Club Admin → VIP reserV Aanbetaling vereist voordat de tafel als geboekt geldt in. Indien vereist toont een vastgehouden tafel alleen oranje; de plattegrond wordt rood (geboekt/niet beschikbaar) na betaling van de aanbetaling via FloqR-Stripe — of nadat de Club Admin de betaling van een walk-in heeft geregistreerd. Zonder vereiste aanbetaling markeert het accepteren van de voorwaarden de tafel als geboekt zonder afrekenen."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Kalender & planner",
+        body: "De interne kalender toont kaarten voor Concept (paars), Open (oranje), Bevestigd (groen) en Openstaand/onbezet — elk met een geschreven status. De website-koppeling geeft alleen bevestigde toewijzingen terug. staffSchedulingPaid 1 ontgrendelt beide panelen."
+      },
+      "help-staff-schedule-grid": {
+        title: "Planner",
+        body: "Weekraster personen × dagen. Dienst opslaan sluit de editor en toont Roosterkaart opgeslagen. Maak concepten en kies Rooster publiceren zodat medewerkers open→bevestigd bevestigen. Diensten selecteren om er meerdere te verwijderen (daghoofd + chips). De website-koppeling publiceert JSON, RSS of iframe met een eenmalig secret. Concepten verschijnen nooit op de clubsite."
+      },
+      "help-staff-calendar-week": {
+        title: "Kalender",
+        body: "Weekoverzicht van bevestigde diensten van serviceleden, in dezelfde week als de Planner. Tik op een daghoofd voor de bevestigde bezetting van die dag. Concepten en openstaande diensten blijven in de Planner tot medewerkers bevestigen."
+      },
+      "help-schedule-shift-audit": {
+        title: "Roosterlogboek",
+        body: "Elke aanmaak, publicatie, melding en bevestiging/afwijzing door een medewerker wordt in scheduleShiftAudit geschreven. Gebruik dit logboek bij het testen van Rooster publiceren en meldingskanalen: wie heeft aangemaakt, wie heeft gepubliceerd, welk personeel bevestigde na het Inbox- / e-mail- / SMS- / WhatsApp-bericht."
+      },
+      "help-floqcast-go-live": {
+        title: "Live gaan als FloqCAST",
+        body: "Word een superster — kies een locatie, bekijk jezelf privé, betaal $20, krijg goedkeuring van de Club Admin en ga live op het FloqCAST-bord."
+      },
+      "help-floqcast-preview": {
+        title: "Privévoorbeeld",
+        body: "Deze pagina is privé — ze staat nog niet op het clubbord. Betaal $20, wacht op goedkeuring van de Club Admin en ga dan live."
+      },
       "help-smartvisuals-create": {
         title: "SMARTvisuals maken / bewerken",
         body: "Maak of bewerk een SMARTstencil- of SMARTbackground-concept. Naam is verplicht. SMARTstencils moeten SVG zijn. SMARTbackgrounds accepteren SVG, JPEG, PNG of WebP. Bestanden worden op de server schoongemaakt. Concepten bereiken gasten pas na een gecontroleerde publicatie. De scene is FLOQR-illustratie, geen foto en geen officieel bestemming- of Fashion Week-merkteken."
@@ -601,7 +665,7 @@
       },
       "help-botdee-place-search": {
         title: "Vraag BOT DEE naar FLOQR-venues",
-        body: "Vraag in gewone taal — sushi restaurants in Washington DC, clubs in DC of een clubnaam. BOT DEE zoekt alleen onboarded FLOQR-venues, niet Google of Yelp. Treffers openen een compacte Place SMARTview (naam, korte blurb, ratings, publiekspagina) met een SMARTbackground — geen fotobak. Hey en Hi zijn begroetingen — geen venuesearch. Miami of let’s talk Miami koppelt Miami Place SMARTview, ook als clubs in de lijst staan. Een stad noemen bij VIP reserV (reservations in Miami) koppelt nog steeds Place SMARTview naast de VIP-kaart. Patronfoto’s en ShoutOut-pitches blijven weg tenzij u daarnaar vroeg. Als er nog niets onboarded is, zegt BOT DEE dat. Place SMARTview = workflowtekst, gepubliceerde SMARTbackground en tags. Een tafel reserveren in een club in Milan tijdens Milan Fashion Week start VIP reserV. Zonder intent: eerst de kaart, daarna gewone taal (geen interne productlabels). BOT DEE’s eigen Place-tekst plakken is geen ShoutOut of VIP reserV. Alleen praten: Don Papi the founder said humans like talking to bots. De tabbladen Dingen om te doen, Veiligheid en Woon-werk tonen alleen wat FLOQR al publiceerde voor die club of stad — avonden, leeftijd en kleding, en adres — en blijven leeg als er niets is gepubliceerd. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Vraag in gewone taal — sushi restaurants in Washington DC, clubs in DC of een clubnaam. BOT DEE zoekt alleen onboarded FLOQR-venues, niet Google of Yelp. Treffers openen een compacte Place SMARTview (naam, korte blurb, ratings, publiekspagina) met een SMARTbackground — geen fotobak. Hey en Hi zijn begroetingen — geen venuesearch. Miami of let’s talk Miami koppelt Miami Place SMARTview, ook als clubs in de lijst staan. Een stad noemen bij VIP reserV (reservations in Miami) koppelt nog steeds Place SMARTview naast de VIP-kaart. Patronfoto’s en ShoutOut-pitches blijven weg tenzij u daarnaar vroeg. Als er nog niets onboarded is, zegt BOT DEE dat. Place SMARTview = workflowtekst, gepubliceerde SMARTbackground en tags. Een tafel reserveren in een club in Milan tijdens Milan Fashion Week start VIP reserV. Zonder intent: eerst de kaart, daarna gewone taal (geen interne productlabels). BOT DEE’s eigen Place-tekst plakken is geen ShoutOut of VIP reserV. Alleen praten: Don Papi the founder said humans like talking to bots. De tabbladen Dingen om te doen, Veiligheid en Woon-werk tonen alleen wat FLOQR al publiceerde voor die club of stad — avonden, leeftijd en kleding, en adres — en blijven leeg als er niets is gepubliceerd. Alleen een stad geeft Place SMARTview zonder clublijst, totdat je om clubs of een locatienaam vraagt."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -744,7 +808,7 @@
         body: "Wijzig in Mijn profiel wat andere FLOQR-gebruikers zien — BOT DEE voegt geen tweede openbare schakelaar toe. Verkeerde webkoppeling kunt u betwisten zonder uw profiel te wijzigen. BOT DEE belooft geen verwijdering op sites van derden."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Mijn aanbeveling uitleggen",
         body: "Elke aanbeveling kan bewijs, controledatum, personalisatie en sponsoring tonen. U kunt BOT DEE vragen deze zoekopdracht niet te personaliseren."
       },
       "help-botdee-research-library": {
@@ -800,7 +864,7 @@
         body: "Als FloqR-bètatester accepteer je dat betalingen terugdraaien tijdens de bèta moeilijk is. Ticketverkoop, tafelreserveringen, VIP-toegang en andere betalingen op bètafuncties zijn definitief en niet-restitueerbaar door FloqMedia. Je doet mee op eigen risico. Geschillen over toegang of betaling regel je met de venue of de betaalverwerker (bijv. Stripe, Papi of Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "FloqR-inbox",
         body: "FloqR Inbox bevat System Messages en interne supportberichten. De lijst laadt eerst zodat berichten snel verschijnen. Tik op de zwevende knop New Message om te schrijven — typ een naam of @username om een toegestane ontvanger te vinden (Club Admin, CSR of goedgekeurd personeel). Patron-naar-patron chat blijft in Mingl na wederzijds Mingl. Een shift-uitnodiging openen bevestigt niet — bekijk en tik Approve selected op Work Calendar."
       },
       "help-location-search": {
@@ -837,11 +901,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Kies een FloqCAST-venue",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Zoek of kies een locatie. De eerste vier clubs zijn de dichtstbijzijnde FloqCAST-locaties (GPS / locatie). Kaarten tonen het schermformaat en of geluid wordt ondersteund. Typ een club- of evenementnaam om meer te vinden. Alleen clubs met FloqCAST ingeschakeld verschijnen hier."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Kies een ShoutOut-locatie",
+        body: "Zoek of kies een FLOQR-club voor je ShoutOut. De eerste vier zijn het dichtstbij (GPS). Kaarten tonen de ondersteunde ledschermformaten en of bezoekers eigen ShoutOuts kunnen maken. Selecteer een locatie om door te gaan naar de sjablonen."
       },
       "help-shoutout-headless-smartview": {
         title: "ShoutOut SMARTpreview",
@@ -856,7 +920,7 @@
         body: "Features SMARTview is de productcatalogus voor BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema en Si-tube. Open Overzicht, Nieuw, Feature-reis, Alle features, Binnenkort of Verleden/Retired. Status blijft Production, Testing, Beta, or In development tot beschikbaarheid is bewezen. Nieuw blijft leeg tot een reviewer een geverifieerde release goedkeurt. Dit is niet Room SMARTview en niet Version SMARTview. Plannen gelden nooit als geleverd. De cataloguspagina opent zonder aanmelden via Zoeken. Close sluit het productdetailblad."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Productie, Testen, Bèta, In ontwikkeling",
         body: "Features SMARTview toont Production, Testing, Beta, or In development wanneer live flags, Pages-uitrol of patron-beschikbaarheidsdata niet zijn gecontroleerd. Merged on is een pull-request-mergetijd, niet Available since. Released verschijnt alleen met deploy- of beschikbaarheidsbewijs. SAMPLE-rijen en gesprekclaims bewijzen geen live release."
       },
       "help-features-smartview-botdee": {
@@ -869,11 +933,11 @@
       },
       "help-vip-choose-venue": {
         title: "Kies een VIP reserV-venue",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Alleen clubs met een VIP reserV-abonnement verschijnen hier. De eerste vier zijn het dichtstbij (GPS). Kaarten tonen openingsdagen, minimale aanbetaling, dresscode en leeftijd. Zoek op naam, stad of genre en kies dan Locatie selecteren om de plattegrond en avondkeuze van die club te openen."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club en Aurelia hebben elk een gepubliceerd 2D-plan; Aurelia biedt ook Explore 3D walk-through."
+        title: "VIP reserV-plattegrond",
+        body: "Groen = beschikbaar, oranje = vastgehouden, rood = geboekt, grijs = niet boekbaar, blauw = dj-booth. Op telefoons opent de plattegrond op één zone met chips om te springen; knijp en sleep; doelen zijn minstens 44 px. Zonenamen kan de club aanpassen; gedrukte tafelnummers blijven zoals getekend. Decades, Lima Twist Club en Aurelia hebben elk een gepubliceerd 2D-plan; Aurelia biedt ook Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Word Club Admin",
@@ -1052,8 +1116,8 @@
         body: "Exclusief bij Aurelia voor $30. De kat Shiloh zit links op het scherm en je ShoutOut gloeit wit aan de donkere kant naast haar. Emoji zijn welkom. Typ ‘Shiloh’ in Zoeken, schrijf maximaal drie korte regels en voeg desgewenst je @handle toe. Speelt op de schermformaten die Aurelia heeft."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (gestopt)",
+        body: "Black Card is uit de ShoutOut-catalogus gehaald. Gebruik in plaats daarvan Baller's Alert — $100 met je gezicht onder de strijdershelm, bedrijf optioneel (max. 18, HOOFDLETTERS)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -1145,6 +1209,38 @@
       }
     },
     "fr": {
+      "help-vip-club-admin": {
+        title: "Gestion VIP reserV du Club Admin",
+        body: "Club Admin → Gestion des fonctionnalités → VIP reserV gère les réservations du soir : arrivée, absence, annulation, blocage/déblocage de sections et réservation sur place. La gestion des fonctionnalités contient aussi ShoutOut (file / écran / gestion des modèles) et FloqCAST. Le champ Firestore isBooked contrôle l'état réservé sur le plan — il passe à 1 seulement après paiement de l'acompte (Stripe FloqMedia/club), confirmation par la caisse du club ou paiement enregistré par l'admin. Annuler remet toujours isBooked à 0. Avec Stripe FloqMedia / club, Annuler peut aussi rembourser l'acompte selon la politique du club (total par défaut, ou partiel/aucun selon le délai). Les annulations côté caisse restent sur Toast/SpotOn. Une option de maintien ne définit jamais isBooked. Le personnel d'entrée peut aussi utiliser VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Acompte VIP reserV avant réservation",
+        body: "Les clubs activent Exiger un acompte avant que la table soit marquée réservée dans Club Admin → VIP reserV. Si c'est exigé, une table en attente reste orange ; le plan passe au rouge (réservée/indisponible) après le paiement de l'acompte via Stripe FloqR — ou après l'enregistrement du paiement d'un client sur place par le Club Admin. Sans acompte exigé, accepter les conditions marque la table réservée sans paiement."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Calendrier et planificateur",
+        body: "Le calendrier interne affiche les cartes Brouillon (violet), En attente (orange), Confirmé (vert) et Ouvert/non pourvu — chacune avec un statut écrit. L'intégration au site web ne renvoie que les affectations Confirmées. staffSchedulingPaid 1 débloque les deux volets."
+      },
+      "help-staff-schedule-grid": {
+        title: "Planificateur",
+        body: "Grille de la semaine personnes × jours. Enregistrer le service ferme l'éditeur et affiche Carte de planning enregistrée. Créez des brouillons, puis Publier le planning pour que les travailleurs confirment en attente→confirmé. Sélectionner des services pour en supprimer plusieurs (en-tête de jour + pastilles). L'intégration site web publie JSON, RSS ou iframe avec un secret à usage unique. Les brouillons n'apparaissent jamais sur le site du club."
+      },
+      "help-staff-calendar-week": {
+        title: "Calendrier",
+        body: "Vue hebdomadaire des services confirmés des membres du service, sur la même semaine que le Planificateur. Touchez un en-tête de jour pour voir l'équipe confirmée de ce jour. Brouillons et services en attente restent dans le Planificateur jusqu'à la confirmation des travailleurs."
+      },
+      "help-schedule-shift-audit": {
+        title: "Journal du planning",
+        body: "Chaque création, publication, notification et confirmation/refus d'un travailleur est écrite dans scheduleShiftAudit. Utilisez ce journal pour tester Publier le planning et les canaux de notification : qui a créé, qui a publié, quel membre du personnel a confirmé après le message Boîte de réception / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Passer en direct en tant que FloqCAST",
+        body: "Devenez une superstar — choisissez un lieu, prévisualisez-vous en privé, payez 20 $, obtenez l'approbation du Club Admin, puis passez en direct sur le tableau FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Aperçu privé",
+        body: "Cette page est privée — elle n'est pas encore sur le tableau du club. Payez 20 $, attendez l'approbation du Club Admin, puis passez en direct."
+      },
       "help-smartvisuals-create": {
         title: "Créer / modifier SMARTvisuals",
         body: "Créez ou modifiez un brouillon SMARTstencil ou SMARTbackground. Le nom est requis. Les SMARTstencils doivent être en SVG. Les SMARTbackgrounds acceptent SVG, JPEG, PNG ou WebP. Les fichiers sont nettoyés côté serveur. Les brouillons n’atteignent pas les patrons avant une publication auditée. L’art est une illustration FLOQR, pas une photo ni une marque officielle de destination ou de Fashion Week."
@@ -1171,7 +1267,7 @@
       },
       "help-botdee-place-search": {
         title: "Demander à BOT DEE des lieux FLOQR",
-        body: "Demandez en mots simples — restaurants de sushi à Washington DC, clubs à DC, ou un club nommé. BOT DEE ne cherche que les venues FLOQR embarquées, pas Google ni Yelp. Les correspondances ouvrent une Place SMARTview compacte (nom, court texte, notes, lien page publique) avec un SMARTbackground — pas un puits photo. Hey et Hi sont des salutations — pas une recherche de lieux. Miami ou let’s talk Miami attache Miami Place SMARTview même si des clubs sont listés. Nommer une ville avec VIP reserV (reservations in Miami) attache toujours Place SMARTview à côté de la carte VIP. Photos de patrons et pitches ShoutOut restent hors sujet sauf si vous les avez demandés. S’il n’y a encore rien, BOT DEE le dit. Place SMARTview = texte du flux, SMARTbackground publié et tags. Réserver une table dans un club à Milan pendant Milan Fashion Week lance VIP reserV. Sans intention : la carte d’abord, puis une phrase naturelle (pas d’étiquette interne). Coller la copie Place de BOT DEE n’est pas un ShoutOut ni VIP reserV. Juste parler : Don Papi the founder said humans like talking to bots. Les onglets Choses à faire, Sécurité et Trajet n’affichent que ce que FLOQR a déjà publié pour ce lieu ou cette ville — soirées, âge et tenue, et adresse — et restent vides si rien n’est publié. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Demandez en mots simples — restaurants de sushi à Washington DC, clubs à DC, ou un club nommé. BOT DEE ne cherche que les venues FLOQR embarquées, pas Google ni Yelp. Les correspondances ouvrent une Place SMARTview compacte (nom, court texte, notes, lien page publique) avec un SMARTbackground — pas un puits photo. Hey et Hi sont des salutations — pas une recherche de lieux. Miami ou let’s talk Miami attache Miami Place SMARTview même si des clubs sont listés. Nommer une ville avec VIP reserV (reservations in Miami) attache toujours Place SMARTview à côté de la carte VIP. Photos de patrons et pitches ShoutOut restent hors sujet sauf si vous les avez demandés. S’il n’y a encore rien, BOT DEE le dit. Place SMARTview = texte du flux, SMARTbackground publié et tags. Réserver une table dans un club à Milan pendant Milan Fashion Week lance VIP reserV. Sans intention : la carte d’abord, puis une phrase naturelle (pas d’étiquette interne). Coller la copie Place de BOT DEE n’est pas un ShoutOut ni VIP reserV. Juste parler : Don Papi the founder said humans like talking to bots. Les onglets Choses à faire, Sécurité et Trajet n’affichent que ce que FLOQR a déjà publié pour ce lieu ou cette ville — soirées, âge et tenue, et adresse — et restent vides si rien n’est publié. Une simple ville affiche Place SMARTview sans liste de clubs, jusqu'à ce que vous demandiez des clubs ou un nom de lieu."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -1314,7 +1410,7 @@
         body: "Changez ce que les autres utilisateurs FLOQR voient dans la visibilité de Mon profil — BOT DEE n’ajoute pas un second interrupteur public. Si la recherche web a lié la mauvaise personne, vous pouvez contester sans changer votre profil. BOT DEE ne promet pas qu’un site tiers supprimera la page d’origine."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Expliquer ma recommandation",
         body: "Chaque recommandation peut montrer les preuves, la date de vérification, si la personnalisation était active, et si un emplacement est sponsorisé. Vous pouvez demander à BOT DEE de ne pas personnaliser cette recherche."
       },
       "help-botdee-research-library": {
@@ -1370,7 +1466,7 @@
         body: "En tant que bêta-testeur FloqR, vous acceptez qu’il est difficile d’annuler des paiements pendant la bêta. Billets, réservations de table, entrées VIP et autres paiements sur les fonctions bêta sont définitifs et non remboursables par FloqMedia. Vous participez à vos risques. Les litiges d’entrée ou de paiement se règlent avec le lieu ou le processeur de paiement (p. ex. Stripe, Papi ou Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Boîte de réception FloqR",
         body: "FloqR Inbox contient les System Messages et les messages de support internes. La liste se charge d’abord pour afficher vos messages rapidement. Appuyez sur le bouton flottant New Message pour composer — saisissez un nom ou @username pour trouver un destinataire autorisé (Club Admin, CSR ou personnel approuvé). Le chat patron-à-patron reste dans Mingl après un Mingl mutuel. Ouvrir une invitation de shift ne confirme pas — examinez et Approve selected sur Work Calendar."
       },
       "help-location-search": {
@@ -1407,11 +1503,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Choisir un lieu FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Cherchez ou choisissez un lieu. Les quatre premiers clubs sont les lieux FloqCAST les plus proches (GPS / localisation). Les cartes indiquent la taille de l'écran et si le son est pris en charge. Tapez un nom de club ou d'événement pour en trouver d'autres. Seuls les clubs où FloqCAST est activé apparaissent ici."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Choisir un lieu ShoutOut",
+        body: "Cherchez ou choisissez un club FLOQR pour votre ShoutOut. Les quatre premiers sont les plus proches (GPS). Les cartes indiquent les tailles d'écran LED prises en charge et si les clients peuvent créer des ShoutOuts personnalisés. Sélectionnez un lieu pour passer aux modèles."
       },
       "help-shoutout-headless-smartview": {
         title: "SMARTpreview ShoutOut",
@@ -1426,7 +1522,7 @@
         body: "Features SMARTview est le catalogue produits de BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema et Si-tube. Ouvrez Aperçu, Nouveautés, Parcours, Toutes les fonctions, Bientôt ou Passé/retiré. Le statut reste Production, Testing, Beta, or In development tant que la disponibilité n’est pas prouvée. Nouveautés reste vide jusqu’à l’approbation d’une version vérifiée. Ce n’est pas Room SMARTview ni Version SMARTview. Les plans ne sont jamais traités comme livrés. La page catalogue s’ouvre sans connexion Recherche. Close ferme la fiche produit."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Production, Test, Bêta, En développement",
         body: "Features SMARTview affiche Production, Testing, Beta, or In development lorsque les flags live, le déploiement Pages ou les dates de disponibilité patrons n’ont pas été vérifiés. Merged on est une heure de fusion de pull request, pas Available since. Released n’apparaît qu’avec une preuve de déploiement ou de disponibilité. Les lignes SAMPLE et les propos de conversation ne prouvent pas une version live."
       },
       "help-features-smartview-botdee": {
@@ -1439,11 +1535,11 @@
       },
       "help-vip-choose-venue": {
         title: "Choisir un lieu VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Seuls les clubs abonnés à VIP reserV apparaissent ici. Les quatre premiers sont les plus proches (GPS). Les cartes indiquent les jours d'ouverture, l'acompte minimum, le code vestimentaire et l'âge. Cherchez par nom, ville ou genre, puis Sélectionner le lieu pour ouvrir le plan de salle et le choix de la soirée de ce club."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club et Aurelia ont chacun un plan 2D publié ; Aurelia propose aussi Explore 3D walk-through."
+        title: "Plan de salle VIP reserV",
+        body: "Vert = disponible, orange = en attente, rouge = réservée, gris = non réservable, bleu = cabine DJ. Sur téléphone, le plan s'ouvre sur une zone avec des pastilles pour passer d'une zone à l'autre ; pincez et faites glisser ; les cibles font au moins 44 px. Les noms de zones sont modifiables par le club ; les numéros de table imprimés restent tels quels. Decades, Lima Twist Club et Aurelia ont chacun un plan 2D publié ; Aurelia propose aussi Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Devenez un Club Admin",
@@ -1622,8 +1718,8 @@
         body: "Exclusivité Aurelia à 30 $. Le chat Shiloh est assis à gauche de l’écran et votre ShoutOut brille en blanc sur le côté sombre, juste à côté. Les emoji sont les bienvenus. Tapez « Shiloh » dans Recherche, écrivez jusqu’à trois lignes courtes et ajoutez votre @pseudo si vous le souhaitez. S’affiche sur les tailles d’écran dont dispose Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (retirée)",
+        body: "Black Card a été retirée du catalogue ShoutOut. Utilisez plutôt Baller's Alert — 100 $ avec votre visage sous le casque de guerrier, société facultative (18 max., MAJUSCULES)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -1715,6 +1811,38 @@
       }
     },
     "de": {
+      "help-vip-club-admin": {
+        title: "VIP reserV-Verwaltung im Club Admin",
+        body: "Club Admin → Feature-Verwaltung → VIP reserV verwaltet die Reservierungen des Abends: Check-in, No-Show, Stornieren, Bereiche sperren/freigeben und Walk-in-Buchung. In der Feature-Verwaltung liegen auch ShoutOut (Warteschlange / Display / Vorlagenverwaltung) und FloqCAST. Das Firestore-Feld isBooked steuert den Buchungsstatus auf dem Plan — es wird erst nach Anzahlung (FloqMedia-/Club-Stripe), Bestätigung durch die Club-Kasse oder vom Admin erfasster Zahlung auf 1 gesetzt. Stornieren setzt isBooked immer auf 0. Bei FloqMedia- / Club-Stripe kann Stornieren die Anzahlung auch gemäß Erstattungsrichtlinie des Clubs zurückzahlen (standardmäßig voll, oder je nach Stunden teilweise/keine). Stornos über die Club-Kasse bleiben bei Toast/SpotOn. Reservierungen ohne Zahlung setzen isBooked nie. Das Einlasspersonal kann auch VIP reserV Door nutzen."
+      },
+      "help-vip-deposit-settings": {
+        title: "VIP reserV-Anzahlung vor Buchung",
+        body: "Clubs aktivieren im Club Admin → VIP reserV die Option Anzahlung erforderlich, bevor der Tisch als gebucht gilt. Ist sie aktiv, zeigt ein gehaltener Tisch nur Gelb; der Plan wird erst nach der Anzahlung über FloqR-Stripe rot (gebucht/nicht verfügbar) — oder nachdem der Club Admin die Zahlung eines Walk-ins erfasst hat. Ohne Anzahlungspflicht markiert die Annahme der Bedingungen den Tisch ohne Checkout als gebucht."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Kalender & Planer",
+        body: "Der interne Kalender zeigt Karten für Entwurf (lila), Ausstehend (gelb), Bestätigt (grün) und Offen/unbesetzt — jeweils mit schriftlichem Status. Die Website-Einbindung liefert nur bestätigte Einsätze. staffSchedulingPaid 1 schaltet beide Bereiche frei."
+      },
+      "help-staff-schedule-grid": {
+        title: "Planer",
+        body: "Wochenraster Personen × Tage. Schicht speichern schließt den Editor und zeigt Planungskarte erfolgreich gespeichert. Entwürfe anlegen, dann Zeitplan veröffentlichen, damit Mitarbeitende ausstehend→bestätigt bestätigen. Schichten auswählen zum Mehrfachlöschen (Tageskopf + Chips). Die Website-Einbindung veröffentlicht JSON, RSS oder iframe mit einem einmaligen Secret. Entwürfe erscheinen nie auf der Club-Website."
+      },
+      "help-staff-calendar-week": {
+        title: "Kalender",
+        body: "Wochenansicht der bestätigten Schichten der Service-Mitglieder, in derselben Woche wie der Planer. Tippe auf einen Tageskopf für die bestätigte Besetzung dieses Tages. Entwürfe und Ausstehendes bleiben im Planer, bis die Mitarbeitenden bestätigen."
+      },
+      "help-schedule-shift-audit": {
+        title: "Planungsprotokoll",
+        body: "Jedes Erstellen, Veröffentlichen, Benachrichtigen und jede Bestätigung/Absage wird in scheduleShiftAudit geschrieben. Nutze dieses Protokoll beim Testen von Zeitplan veröffentlichen und den Benachrichtigungskanälen: wer erstellt hat, wer veröffentlicht hat, welche Mitarbeitenden nach der Inbox- / E-Mail- / SMS- / WhatsApp-Nachricht bestätigt haben."
+      },
+      "help-floqcast-go-live": {
+        title: "Als FloqCAST live gehen",
+        body: "Werde Superstar — wähle eine Location, sieh dich privat in der Vorschau, zahle $20, hol dir die Club Admin-Freigabe und geh live auf dem FloqCAST-Board."
+      },
+      "help-floqcast-preview": {
+        title: "Private Vorschau",
+        body: "Diese Seite ist privat — sie ist noch nicht auf dem Club-Board. Zahle $20, warte auf die Club Admin-Freigabe und geh dann live."
+      },
       "help-smartvisuals-create": {
         title: "SMARTvisuals erstellen / bearbeiten",
         body: "Erstellen oder bearbeiten Sie einen SMARTstencil- oder SMARTbackground-Entwurf. Name ist Pflicht. SMARTstencils müssen SVG sein. SMARTbackgrounds akzeptieren SVG, JPEG, PNG oder WebP. Dateien werden serverseitig geprüft. Entwürfe erreichen Gäste erst nach geprüfter Veröffentlichung. Die Szene ist FLOQR-Illustration, kein Foto und kein offizielles Destinations- oder Fashion-Week-Zeichen."
@@ -1741,7 +1869,7 @@
       },
       "help-botdee-place-search": {
         title: "BOT DEE nach FLOQR-Locations fragen",
-        body: "Fragen Sie in einfachen Worten — Sushi-Restaurants in Washington DC, Clubs in DC oder einen Clubnamen. BOT DEE sucht nur onboardete FLOQR-Venues, nicht Google oder Yelp. Treffer öffnen eine kompakte Place SMARTview (Name, Kurztext, Bewertungen, Public-Page-Link) mit SMARTbackground — keinen Fotoschacht. Hey und Hi sind Begrüßungen — keine Venue-Suche. Miami oder let’s talk Miami hängt Miami Place SMARTview an, auch wenn Clubs gelistet sind. Eine Stadt mit VIP reserV (reservations in Miami) hängt Place SMARTview weiter neben der VIP-Karte an. Patron-Fotos und ShoutOut-Pitches bleiben weg, außer Sie haben danach gefragt. Ist noch nichts onboardet, sagt BOT DEE das. Place SMARTview = Workflow-Text, veröffentlichtes SMARTbackground und Tags. Tisch in einem Club in Milan während Milan Fashion Week startet VIP reserV. Ohne Absicht: zuerst die Karte, dann eine natürliche Zeile (keine internen Produktlabels). BOT DEE’s eigene Place-Zeile einfügen ist kein ShoutOut und kein VIP reserV. Nur reden: Don Papi the founder said humans like talking to bots. Die Reiter Dinge zu tun, Sicherheit und Pendeln zeigen nur, was FLOQR für den Ort oder die Stadt bereits veröffentlicht hat — Nächte, Alter und Kleidung sowie Adresse — und bleiben leer, wenn nichts veröffentlicht ist. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Fragen Sie in einfachen Worten — Sushi-Restaurants in Washington DC, Clubs in DC oder einen Clubnamen. BOT DEE sucht nur onboardete FLOQR-Venues, nicht Google oder Yelp. Treffer öffnen eine kompakte Place SMARTview (Name, Kurztext, Bewertungen, Public-Page-Link) mit SMARTbackground — keinen Fotoschacht. Hey und Hi sind Begrüßungen — keine Venue-Suche. Miami oder let’s talk Miami hängt Miami Place SMARTview an, auch wenn Clubs gelistet sind. Eine Stadt mit VIP reserV (reservations in Miami) hängt Place SMARTview weiter neben der VIP-Karte an. Patron-Fotos und ShoutOut-Pitches bleiben weg, außer Sie haben danach gefragt. Ist noch nichts onboardet, sagt BOT DEE das. Place SMARTview = Workflow-Text, veröffentlichtes SMARTbackground und Tags. Tisch in einem Club in Milan während Milan Fashion Week startet VIP reserV. Ohne Absicht: zuerst die Karte, dann eine natürliche Zeile (keine internen Produktlabels). BOT DEE’s eigene Place-Zeile einfügen ist kein ShoutOut und kein VIP reserV. Nur reden: Don Papi the founder said humans like talking to bots. Die Reiter Dinge zu tun, Sicherheit und Pendeln zeigen nur, was FLOQR für den Ort oder die Stadt bereits veröffentlicht hat — Nächte, Alter und Kleidung sowie Adresse — und bleiben leer, wenn nichts veröffentlicht ist. Nur ein Städtename zeigt Place SMARTview ohne Clubliste, bis du nach Clubs oder einem Locationnamen fragst."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -1884,7 +2012,7 @@
         body: "Ändern Sie in Mein Profil, was andere FLOQR-Nutzer sehen — BOT DEE fügt keinen zweiten Öffentlich-Schalter hinzu. Falsche Web-Zuordnung können Sie widersprechen, ohne das Profil zu ändern. BOT DEE verspricht keine Löschung auf Drittseiten."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Meine Empfehlung erklären",
         body: "Jede Empfehlung kann Belege, Prüfdatum, Personalisierung und Sponsoring zeigen. Sie können BOT DEE bitten, diese Suche nicht zu personalisieren."
       },
       "help-botdee-research-library": {
@@ -1940,7 +2068,7 @@
         body: "Als FloqR-Betatester akzeptierst du, dass Rückbuchungen in der Beta-Phase schwierig sind. Ticketverkäufe, Tischreservierungen, VIP-Eintritt und andere Zahlungen auf Beta-Funktionen sind endgültig und von FloqMedia nicht erstattungsfähig. Du nimmst auf eigenes Risiko teil. Streitigkeiten zu Eintritt oder Zahlung klärst du mit dem Venue oder dem Zahlungsanbieter (z. B. Stripe, Papi oder Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "FloqR Posteingang",
         body: "FloqR Inbox enthält System Messages und interne Support-Nachrichten. Die Liste lädt zuerst, damit Nachrichten schnell erscheinen. Tippe auf den schwebenden New Message-Button zum Verfassen — gib einen Namen oder @username ein, um einen erlaubten Empfänger zu finden (Club Admin, CSR oder genehmigtes Personal). Patron-zu-Patron-Chat bleibt in Mingl nach gegenseitigem Mingl. Eine Schicht-Einladung zu öffnen bestätigt nicht — prüfe und tippe Approve selected im Work Calendar."
       },
       "help-location-search": {
@@ -1977,11 +2105,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "FloqCAST-Venue wählen",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Suche oder wähle eine Location. Die ersten vier Clubs sind die nächstgelegenen FloqCAST-Locations (GPS / Standort). Die Karten zeigen Bildschirmgröße und ob Ton unterstützt wird. Gib einen Club- oder Eventnamen ein, um mehr zu finden. Hier erscheinen nur Clubs mit aktiviertem FloqCAST."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "ShoutOut-Location wählen",
+        body: "Suche oder wähle einen FLOQR-Club für deinen ShoutOut. Die ersten vier sind die nächstgelegenen (GPS). Die Karten zeigen unterstützte LED-Displaygrößen und ob Gäste eigene ShoutOuts erstellen können. Wähle eine Location, um zu den Vorlagen zu gelangen."
       },
       "help-shoutout-headless-smartview": {
         title: "ShoutOut SMARTpreview",
@@ -1996,7 +2124,7 @@
         body: "Features SMARTview ist der Produktkatalog für BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema und Si-tube. Öffne Überblick, Neuigkeiten, Feature-Reise, Alle Features, Demnächst oder Vergangen/Retired. Der Status bleibt Production, Testing, Beta, or In development, bis Verfügbarkeit belegt ist. Neuigkeiten bleibt leer, bis ein Reviewer ein geprüftes Release freigibt. Das ist nicht Room SMARTview und nicht Version SMARTview. Pläne gelten nie als ausgeliefert. Die Katalogseite öffnet ohne Suche-Anmeldung. Close schließt das Produktdetail."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Produktion, Test, Beta, In Entwicklung",
         body: "Features SMARTview zeigt Production, Testing, Beta, or In development, wenn Live-Flags, Pages-Rollout oder Patron-Verfügbarkeitsdaten nicht geprüft wurden. Merged on ist eine Pull-Request-Merge-Zeit, nicht Available since. Released erscheint nur mit Deploy- oder Verfügbarkeitsbeleg. SAMPLE-Zeilen und Gesprächsbehauptungen beweisen kein Live-Release."
       },
       "help-features-smartview-botdee": {
@@ -2009,11 +2137,11 @@
       },
       "help-vip-choose-venue": {
         title: "VIP reserV-Venue wählen",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Hier erscheinen nur Clubs mit VIP reserV-Abo. Die ersten vier sind die nächstgelegenen (GPS). Die Karten zeigen Öffnungstage, Mindestanzahlung, Dresscode und Alter. Suche nach Name, Stadt oder Genre und tippe dann auf Location wählen, um Grundriss und Abendauswahl dieses Clubs zu öffnen."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club und Aurelia haben je einen veröffentlichten 2D-Plan; Aurelia bietet auch Explore 3D walk-through."
+        title: "VIP reserV-Grundriss",
+        body: "Grün = frei, Gelb = gehalten, Rot = gebucht, Grau = nicht buchbar, Blau = DJ-Pult. Auf dem Handy öffnet der Plan einen Bereich mit Chips zum Springen; mit zwei Fingern zoomen und verschieben; Ziele sind mindestens 44 px groß. Bereichsnamen kann der Club ändern; gedruckte Tischnummern bleiben wie gezeichnet. Decades, Lima Twist Club und Aurelia haben je einen veröffentlichten 2D-Plan; Aurelia bietet auch Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Werde ein Club Admin",
@@ -2192,8 +2320,8 @@
         body: "Exklusiv bei Aurelia für 30 $. Die Katze Shiloh sitzt links auf der Anzeige, und dein ShoutOut leuchtet weiß auf der dunklen Seite neben ihr. Emojis sind willkommen. Gib „Shiloh“ in der Suche ein, schreib bis zu drei kurze Zeilen und füge auf Wunsch dein @Handle hinzu. Läuft auf den Displaygrößen, die Aurelia hat."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (eingestellt)",
+        body: "Black Card wurde aus dem ShoutOut-Katalog entfernt. Nutze stattdessen Baller's Alert — $100 mit deinem Gesicht unter dem Kriegerhelm, Firma optional (max. 18, GROSSBUCHSTABEN)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -2285,6 +2413,38 @@
       }
     },
     "es": {
+      "help-vip-club-admin": {
+        title: "Gestión de VIP reserV del Club Admin",
+        body: "Club Admin → Gestión de funciones → VIP reserV gestiona las reservas de la noche: registro de llegada, no presentado, cancelar, bloquear/desbloquear secciones y reservas en el momento. En Gestión de funciones también están ShoutOut (cola / pantalla / gestión de plantillas) y FloqCAST. El campo isBooked de Firestore controla el estado reservado del plano: solo pasa a 1 tras pagar el depósito (Stripe de FloqMedia/del club), la confirmación del TPV del club o un pago registrado por el admin. Cancelar siempre deja isBooked en 0. Con Stripe de FloqMedia / del club, Cancelar también puede reembolsar el depósito según la política del club (total por defecto, o parcial/ninguno según las horas). Las anulaciones del TPV del club se hacen en Toast/SpotOn. Las retenciones nunca activan isBooked. El personal de puerta también puede usar VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Depósito de VIP reserV antes de reservar",
+        body: "Los clubes activan Exigir depósito antes de marcar la mesa como reservada en Club Admin → VIP reserV. Si se exige, una mesa retenida solo se ve ámbar; el plano se pone rojo (reservada/no disponible) tras pagar el depósito con Stripe de FloqR, o cuando el Club Admin registra el pago de un cliente sin reserva. Si no se exige depósito, aceptar los términos marca la mesa como reservada sin pago."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Calendario y planificador",
+        body: "El calendario interno muestra tarjetas Borrador (morado), Pendiente (ámbar), Confirmado (verde) y Abierto/sin cubrir, cada una con su estado escrito. La integración web solo devuelve asignaciones Confirmadas. staffSchedulingPaid 1 desbloquea ambos paneles."
+      },
+      "help-staff-schedule-grid": {
+        title: "Planificador",
+        body: "Cuadrícula semanal personas × días. Guardar turno cierra el editor y muestra Tarjeta de horario guardada. Crea borradores y luego Publicar horario para que los trabajadores confirmen pendiente→confirmado. Seleccionar turnos para borrar varios (cabecera del día + etiquetas). La integración web publica JSON, RSS o iframe con un secreto de un solo uso. Los borradores nunca aparecen en la web del club."
+      },
+      "help-staff-calendar-week": {
+        title: "Calendario",
+        body: "Vista semanal de los turnos confirmados del personal de servicio, con la misma semana que el Planificador. Toca la cabecera de un día para ver el equipo confirmado de ese día. Borradores y pendientes siguen en el Planificador hasta que los trabajadores confirman."
+      },
+      "help-schedule-shift-audit": {
+        title: "Registro de horarios",
+        body: "Cada creación, publicación, aviso y confirmación/rechazo del trabajador se escribe en scheduleShiftAudit. Usa este registro al probar Publicar horario y los canales de aviso: quién creó, quién publicó y qué personal confirmó tras el mensaje de Bandeja / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Sal en vivo como FloqCAST",
+        body: "Sé una superestrella: elige un local, mírate en una vista previa privada, paga $20, consigue la aprobación del Club Admin y sal en vivo en el tablero FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Vista previa privada",
+        body: "Esta página es privada: todavía no está en el tablero del club. Paga $20, espera la aprobación del Club Admin y luego sal en vivo."
+      },
       "help-smartvisuals-create": {
         title: "Crear / editar SMARTvisuals",
         body: "Cree o edite un borrador de SMARTstencil o SMARTbackground. El nombre es obligatorio. Los SMARTstencils deben ser SVG. Los SMARTbackgrounds aceptan SVG, JPEG, PNG o WebP. Los archivos se sanitizan en el servidor. Los borradores no llegan a patrons hasta una publicación auditada. El arte es ilustración FLOQR, no fotografía ni una marca oficial de destino o Fashion Week."
@@ -2311,7 +2471,7 @@
       },
       "help-botdee-place-search": {
         title: "Preguntar a BOT DEE por locales FLOQR",
-        body: "Pregunte en palabras simples — restaurantes de sushi en Washington DC, clubs en DC o un club concreto. BOT DEE busca solo venues FLOQR dadas de alta, no Google ni Yelp. Las coincidencias abren un Place SMARTview compacto (nombre, texto corto, valoraciones, enlace a la página pública) con un SMARTbackground — no un pozo de foto. Hey y Hi son saludos — no buscan venues. Miami o let’s talk Miami adjunta Miami Place SMARTview aunque haya clubs en la lista. Nombrar una ciudad con VIP reserV (reservations in Miami) sigue adjuntando Place SMARTview junto a la tarjeta VIP. Las fotos de patrons y los pitches de ShoutOut no aparecen salvo que los pida. Si aún no hay nada, BOT DEE lo dice. Place SMARTview = texto del flujo, SMARTbackground publicado y etiquetas. Reservar mesa en un club en Milan en Milan Fashion Week inicia VIP reserV. Sin intención: primero la tarjeta, luego una frase natural (sin etiquetas internas). Pegar la copia Place de BOT DEE no es un ShoutOut ni VIP reserV. Solo hablar: Don Papi the founder said humans like talking to bots. Las pestañas Cosas que hacer, Seguridad y Traslado muestran solo lo que FLOQR ya publicó para ese local o ciudad: noches, edad y vestimenta, y dirección. Quedan vacías si no hay nada publicado. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Pregunte en palabras simples — restaurantes de sushi en Washington DC, clubs en DC o un club concreto. BOT DEE busca solo venues FLOQR dadas de alta, no Google ni Yelp. Las coincidencias abren un Place SMARTview compacto (nombre, texto corto, valoraciones, enlace a la página pública) con un SMARTbackground — no un pozo de foto. Hey y Hi son saludos — no buscan venues. Miami o let’s talk Miami adjunta Miami Place SMARTview aunque haya clubs en la lista. Nombrar una ciudad con VIP reserV (reservations in Miami) sigue adjuntando Place SMARTview junto a la tarjeta VIP. Las fotos de patrons y los pitches de ShoutOut no aparecen salvo que los pida. Si aún no hay nada, BOT DEE lo dice. Place SMARTview = texto del flujo, SMARTbackground publicado y etiquetas. Reservar mesa en un club en Milan en Milan Fashion Week inicia VIP reserV. Sin intención: primero la tarjeta, luego una frase natural (sin etiquetas internas). Pegar la copia Place de BOT DEE no es un ShoutOut ni VIP reserV. Solo hablar: Don Papi the founder said humans like talking to bots. Las pestañas Cosas que hacer, Seguridad y Traslado muestran solo lo que FLOQR ya publicó para ese local o ciudad: noches, edad y vestimenta, y dirección. Quedan vacías si no hay nada publicado. Si solo escribes una ciudad, se adjunta Place SMARTview sin lista de clubes hasta que pidas clubes o el nombre de un local."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -2454,7 +2614,7 @@
         body: "Cambie lo que otros usuarios FLOQR ven en la visibilidad de Mi perfil — BOT DEE no añade un segundo interruptor público. Si la investigación web asoció a la persona equivocada, puede disputarlo sin cambiar su perfil. BOT DEE no promete que un sitio tercero borre la página original."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Explicar mi recomendación",
         body: "Cada recomendación puede mostrar evidencias, fecha de comprobación, si hubo personalización y si un espacio es patrocinado. Puede pedir a BOT DEE que no personalice esta búsqueda."
       },
       "help-botdee-research-library": {
@@ -2510,7 +2670,7 @@
         body: "Como beta tester de FloqR, aceptas que revertir pagos es difícil durante la beta. Ventas de entradas, reservas de mesa, entrada VIP y otros pagos en funciones beta son definitivos y no reembolsables por FloqMedia. Participas bajo tu propio riesgo. Las disputas de entrada o pago se resuelven con el local o el procesador de pagos (p. ej., Stripe, Papi o Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Bandeja de FloqR",
         body: "FloqR Inbox guarda System Messages y mensajes internos de soporte. La lista carga primero para que tus mensajes aparezcan rápido. Pulsa el botón flotante New Message para redactar — escribe un nombre o @username para encontrar un destinatario permitido (Club Admin, CSR o personal aprobado). El chat patron-a-patron sigue en Mingl tras Mingl mutuo. Abrir una invitación de turno no confirma — revisa y Approve selected en Work Calendar."
       },
       "help-location-search": {
@@ -2547,11 +2707,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Elige un local FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Busca o elige un local. Los cuatro primeros clubes son los locales FloqCAST más cercanos (GPS / localización). Las tarjetas muestran el tamaño de pantalla y si admite sonido. Escribe el nombre de un club o evento para ver más. Aquí solo aparecen clubes con FloqCAST activado."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Elige un local para ShoutOut",
+        body: "Busca o elige un club de FLOQR para tu ShoutOut. Los cuatro primeros son los más cercanos (GPS). Las tarjetas muestran los tamaños de pantalla LED compatibles y si los clientes pueden crear ShoutOuts personalizados. Selecciona un local para pasar a las plantillas."
       },
       "help-shoutout-headless-smartview": {
         title: "SMARTpreview de ShoutOut",
@@ -2566,7 +2726,7 @@
         body: "Features SMARTview es el catálogo de BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema y Si-tube. Abre Resumen, Novedades, Recorrido, Todas las funciones, Próximamente o Pasado/Retired. El estado permanece Production, Testing, Beta, or In development hasta que haya evidencia de disponibilidad. Novedades queda vacío hasta que un revisor apruebe una versión verificada. No es Room SMARTview ni Version SMARTview. Los planes nunca se tratan como entregados. La página del catálogo se abre sin iniciar sesión en Búsqueda. Close cierra la ficha del producto."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Producción, Pruebas, Beta, En desarrollo",
         body: "Features SMARTview muestra Production, Testing, Beta, or In development cuando no se comprobaron flags en vivo, el despliegue de Pages o las fechas de disponibilidad para patrons. Merged on es la hora de fusión de un pull request, no Available since. Released solo aparece con evidencia de despliegue o disponibilidad. Filas SAMPLE y afirmaciones de conversación no prueban una versión en vivo."
       },
       "help-features-smartview-botdee": {
@@ -2579,11 +2739,11 @@
       },
       "help-vip-choose-venue": {
         title: "Elegir un local VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Aquí solo aparecen clubes suscritos a VIP reserV. Los cuatro primeros son los más cercanos (GPS). Las tarjetas muestran días de apertura, depósito mínimo, código de vestimenta y edad. Busca por nombre, ciudad o género y luego Seleccionar local para abrir el plano y el selector de noche de ese club."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club y Aurelia tienen cada uno un plano 2D publicado; Aurelia también ofrece Explore 3D walk-through."
+        title: "Plano de VIP reserV",
+        body: "Verde = disponible, ámbar = retenida, rojo = reservada, gris = no reservable, azul = cabina de DJ. En el móvil el plano se abre en una zona con etiquetas para saltar; pellizca y desplaza; los objetivos miden al menos 44 px. El club puede editar los nombres de zona; los números de mesa impresos se mantienen como están dibujados. Decades, Lima Twist Club y Aurelia tienen cada uno un plano 2D publicado; Aurelia también ofrece Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Conviértete en un Club Admin",
@@ -2762,8 +2922,8 @@
         body: "Exclusivo de Aurelia por $30. La gata Shiloh aparece a la izquierda de la pantalla y tu ShoutOut brilla en blanco en el lado oscuro, a su lado. Los emojis son bienvenidos. Escribe «Shiloh» en Buscar, escribe hasta tres líneas cortas y añade tu @usuario si quieres. Se muestra en los tamaños de pantalla que tiene Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (retirada)",
+        body: "Black Card se retiró del catálogo de ShoutOut. Usa Baller's Alert en su lugar: $100 con tu cara bajo el casco de guerrero y empresa opcional (máx. 18, MAYÚSCULAS)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -2855,6 +3015,38 @@
       }
     },
     "it": {
+      "help-vip-club-admin": {
+        title: "Gestione VIP reserV del Club Admin",
+        body: "Club Admin → Gestione funzionalità → VIP reserV gestisce le prenotazioni della serata: check-in, no-show, annullamento, blocco/sblocco delle sezioni e prenotazione sul posto. In Gestione funzionalità ci sono anche ShoutOut (coda / display / gestione modelli) e FloqCAST. Il campo Firestore isBooked controlla lo stato prenotato sulla piantina: diventa 1 solo dopo il pagamento del deposito (Stripe FloqMedia/del club), la conferma della cassa del club o un pagamento registrato dall'admin. Annulla riporta sempre isBooked a 0. Con Stripe FloqMedia / del club, Annulla può anche rimborsare il deposito secondo la politica del club (totale per impostazione predefinita, o parziale/nessuno in base alle ore). Gli storni della cassa del club restano su Toast/SpotOn. I blocchi temporanei non impostano mai isBooked. Il personale all'ingresso può usare anche VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Deposito VIP reserV prima della prenotazione",
+        body: "I club attivano Richiedi deposito prima che il tavolo risulti prenotato in Club Admin → VIP reserV. Se richiesto, un tavolo in attesa è solo giallo; la piantina diventa rossa (prenotato/non disponibile) dopo il pagamento del deposito con Stripe di FloqR, oppure dopo che il Club Admin registra il pagamento di un cliente arrivato senza prenotazione. Se il deposito non è richiesto, accettare i Termini segna il tavolo come prenotato senza pagamento."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Calendario e pianificatore",
+        body: "Il calendario interno mostra le schede Bozza (viola), In attesa (giallo), Confermato (verde) e Aperto/non coperto, ognuna con uno stato scritto. L'integrazione sito restituisce solo gli incarichi Confermati. staffSchedulingPaid 1 sblocca entrambi i pannelli."
+      },
+      "help-staff-schedule-grid": {
+        title: "Pianificatore",
+        body: "Griglia settimanale persone × giorni. Salva turno chiude l'editor e mostra Scheda turno salvata. Crea bozze, poi Pubblica i turni perché i lavoratori confermino in attesa→confermato. Seleziona turni per eliminarne diversi (intestazione del giorno + etichette). L'integrazione sito pubblica JSON, RSS o iframe con un secret monouso. Le bozze non compaiono mai sul sito del club."
+      },
+      "help-staff-calendar-week": {
+        title: "Calendario",
+        body: "Vista settimanale dei turni confermati dei membri del servizio, sulla stessa settimana del Pianificatore. Tocca l'intestazione di un giorno per vedere il personale confermato di quel giorno. Bozze e turni in attesa restano nel Pianificatore finché i lavoratori non confermano."
+      },
+      "help-schedule-shift-audit": {
+        title: "Registro turni",
+        body: "Ogni creazione, pubblicazione, notifica e conferma/rifiuto del lavoratore viene scritta in scheduleShiftAudit. Usa questo registro quando provi Pubblica i turni e i canali di notifica: chi ha creato, chi ha pubblicato, quale personale ha confermato dopo il messaggio di Posta in arrivo / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Vai in diretta come FloqCAST",
+        body: "Diventa una superstar: scegli un locale, guardati in anteprima privata, paga $20, ottieni l'approvazione del Club Admin e vai in diretta sul tabellone FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Anteprima privata",
+        body: "Questa pagina è privata: non è ancora sul tabellone del club. Paga $20, attendi l'approvazione del Club Admin, poi vai in diretta."
+      },
       "help-smartvisuals-create": {
         title: "Crea / modifica SMARTvisuals",
         body: "Crea o modifica una bozza SMARTstencil o SMARTbackground. Il nome è obbligatorio. Gli SMARTstencils devono essere SVG. Gli SMARTbackgrounds accettano SVG, JPEG, PNG o WebP. I file sono sanificati sul server. Le bozze non arrivano ai patron prima di una pubblicazione con audit. L’arte è illustrazione FLOQR, non foto né un marchio ufficiale di destinazione o Fashion Week."
@@ -2881,7 +3073,7 @@
       },
       "help-botdee-place-search": {
         title: "Chiedere a BOT DEE i locali FLOQR",
-        body: "Chiedi in parole semplici — ristoranti di sushi a Washington DC, club a DC o un club per nome. BOT DEE cerca solo venue FLOQR onboardate, non Google o Yelp. I risultati aprono una Place SMARTview compatta (nome, breve testo, valutazioni, link alla pagina pubblica) con SMARTbackground — non un pozzo foto. Hey e Hi sono saluti — non cercano venue. Miami o let’s talk Miami allega Miami Place SMARTview anche se i club sono già elencati. Nominare una città con VIP reserV (reservations in Miami) allega ancora Place SMARTview accanto alla card VIP. Foto dei patron e pitch ShoutOut restano fuori se non li hai chiesti. Se non c’è ancora nulla, BOT DEE lo dice. Place SMARTview = testo del flusso, SMARTbackground pubblicato e tag. Prenotare un tavolo in un club a Milano in Milan Fashion Week avvia VIP reserV. Senza intento: prima la scheda, poi una frase naturale (niente etichette interne). Incollare la copia Place di BOT DEE non è uno ShoutOut né VIP reserV. Solo parlare: Don Papi the founder said humans like talking to bots. Le schede Cose da fare, Sicurezza e Pendolarismo mostrano solo ciò che FLOQR ha già pubblicato per il locale o la città: serate, età e abbigliamento, indirizzo. Restano vuote se non c’è nulla. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Chiedi in parole semplici — ristoranti di sushi a Washington DC, club a DC o un club per nome. BOT DEE cerca solo venue FLOQR onboardate, non Google o Yelp. I risultati aprono una Place SMARTview compatta (nome, breve testo, valutazioni, link alla pagina pubblica) con SMARTbackground — non un pozzo foto. Hey e Hi sono saluti — non cercano venue. Miami o let’s talk Miami allega Miami Place SMARTview anche se i club sono già elencati. Nominare una città con VIP reserV (reservations in Miami) allega ancora Place SMARTview accanto alla card VIP. Foto dei patron e pitch ShoutOut restano fuori se non li hai chiesti. Se non c’è ancora nulla, BOT DEE lo dice. Place SMARTview = testo del flusso, SMARTbackground pubblicato e tag. Prenotare un tavolo in un club a Milano in Milan Fashion Week avvia VIP reserV. Senza intento: prima la scheda, poi una frase naturale (niente etichette interne). Incollare la copia Place di BOT DEE non è uno ShoutOut né VIP reserV. Solo parlare: Don Papi the founder said humans like talking to bots. Le schede Cose da fare, Sicurezza e Pendolarismo mostrano solo ciò che FLOQR ha già pubblicato per il locale o la città: serate, età e abbigliamento, indirizzo. Restano vuote se non c’è nulla. Se scrivi solo una città, viene allegata Place SMARTview senza elenco di club finché non chiedi club o il nome di un locale."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -3024,7 +3216,7 @@
         body: "Cambia in Il mio profilo cosa vedono gli altri utenti FLOQR — BOT DEE non aggiunge un secondo interruttore pubblico. Se la ricerca web ha collegato la persona sbagliata, puoi contestare senza cambiare il profilo. BOT DEE non promette la cancellazione su siti terzi."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Spiega la mia raccomandazione",
         body: "Ogni raccomandazione può mostrare prove, data di verifica, personalizzazione e sponsorship. Puoi chiedere a BOT DEE di non personalizzare questa ricerca."
       },
       "help-botdee-research-library": {
@@ -3080,7 +3272,7 @@
         body: "Come beta tester FloqR, accetti che annullare i pagamenti durante la beta è difficile. Vendite di biglietti, prenotazioni tavolo, ingresso VIP e altri pagamenti sulle funzioni beta sono definitivi e non rimborsabili da FloqMedia. Partecipi a tuo rischio. Le controversie su ingresso o pagamento si risolvono con il locale o il processore di pagamento (es. Stripe, Papi o Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Posta in arrivo FloqR",
         body: "FloqR Inbox contiene System Messages e messaggi di supporto interni. L’elenco si carica per primo così i messaggi appaiono subito. Tocca il pulsante fluttuante New Message per scrivere — digita un nome o @username per trovare un destinatario consentito (Club Admin, CSR o staff approvato). La chat patron-a-patron resta in Mingl dopo il Mingl reciproco. Aprire un invito di turno non conferma — rivedi e Approve selected su Work Calendar."
       },
       "help-location-search": {
@@ -3117,11 +3309,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Scegli un locale FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Cerca o scegli un locale. I primi quattro club sono i locali FloqCAST più vicini (GPS / localizzazione). Le schede mostrano la dimensione dello schermo e se l'audio è supportato. Scrivi il nome di un club o di un evento per trovarne altri. Qui compaiono solo i club con FloqCAST attivo."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Scegli un locale per lo ShoutOut",
+        body: "Cerca o scegli un club FLOQR per il tuo ShoutOut. I primi quattro sono i più vicini (GPS). Le schede mostrano le dimensioni LED supportate e se i clienti possono creare ShoutOut personalizzati. Seleziona un locale per passare ai modelli."
       },
       "help-shoutout-headless-smartview": {
         title: "SMARTpreview ShoutOut",
@@ -3136,7 +3328,7 @@
         body: "Features SMARTview è il catalogo prodotti di BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema e Si-tube. Apri Panoramica, Novità, Percorso, Tutte le funzioni, Prossimamente o Passato/Retired. Lo stato resta Production, Testing, Beta, or In development finché la disponibilità non è evidenziata. Novità resta vuoto finché un revisore non approva una release verificata. Non è Room SMARTview né Version SMARTview. I piani non sono mai trattati come rilasciati. La pagina catalogo si apre senza accesso da Ricerca. Close chiude la scheda prodotto."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Produzione, Test, Beta, In sviluppo",
         body: "Features SMARTview mostra Production, Testing, Beta, or In development quando flag live, rollout Pages o date di disponibilità patron non sono stati controllati. Merged on è l’ora di merge di una pull request, non Available since. Released compare solo con evidenza di deploy o disponibilità. Righe SAMPLE e affermazioni in chat non provano una release live."
       },
       "help-features-smartview-botdee": {
@@ -3149,11 +3341,11 @@
       },
       "help-vip-choose-venue": {
         title: "Scegli un locale VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Qui compaiono solo i club abbonati a VIP reserV. I primi quattro sono i più vicini (GPS). Le schede mostrano giorni di apertura, deposito minimo, dress code ed età. Cerca per nome, città o genere, poi Seleziona locale per aprire la piantina e la scelta della serata di quel club."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club e Aurelia hanno ciascuno una pianta 2D pubblicata; Aurelia offre anche Explore 3D walk-through."
+        title: "Piantina VIP reserV",
+        body: "Verde = disponibile, giallo = in attesa, rosso = prenotato, grigio = non prenotabile, blu = consolle DJ. Sul telefono la piantina si apre su una zona con etichette per spostarsi; pizzica e trascina; i bersagli sono di almeno 44 px. I nomi delle zone sono modificabili dal club; i numeri dei tavoli stampati restano come disegnati. Decades, Lima Twist Club e Aurelia hanno ciascuno una pianta 2D pubblicata; Aurelia offre anche Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Diventa un Club Admin",
@@ -3332,8 +3524,8 @@
         body: "Esclusiva Aurelia a 30 $. La gatta Shiloh è seduta a sinistra dello schermo e il tuo ShoutOut brilla in bianco sul lato scuro accanto a lei. Le emoji sono benvenute. Scrivi «Shiloh» in Cerca, scrivi fino a tre righe brevi e aggiungi il tuo @handle se vuoi. Va in onda sulle dimensioni di schermo che ha Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (ritirata)",
+        body: "Black Card è stata rimossa dal catalogo ShoutOut. Usa invece Baller's Alert: $100 con il tuo volto sotto l'elmo da guerriero, azienda facoltativa (max 18, MAIUSCOLE)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -3384,7 +3576,7 @@
         body: "Pubblica un flyer o un video fino a 30 secondi a nome del tuo club. Una volta pagato e approvato da FLOQR, appare nella schermata di caricamento della ricerca, in Mingl, RydR e in altre schermate FLOQR. Pubblicatori di annunci del club consente a un membro del team di pubblicare annunci per il club (ruolo Club Ad Poster). Nessun credito SMS necessario."
       },
       "help-public-media-sharing": {
-        title: "Public Media and Data Sharing",
+        title: "Media pubblici e condivisione dei dati",
         body: "Scegli più immagini o brevi video insieme, poi definisci l'ordine nel profilo pubblico. I profili supportano fino a 8 immagini e 2 brevi video."
       },
       "help-vip-terms-consent": {
@@ -3425,6 +3617,38 @@
       }
     },
     "pt": {
+      "help-vip-club-admin": {
+        title: "Gestão do VIP reserV no Club Admin",
+        body: "Club Admin → Gestão de recursos → VIP reserV gerencia as reservas da noite: check-in, não comparecimento, cancelamento, bloquear/desbloquear seções e reserva na hora. A Gestão de recursos também tem ShoutOut (fila / tela / gestão de modelos) e FloqCAST. O campo isBooked do Firestore controla o status reservado no mapa — só vira 1 após o pagamento do depósito (Stripe do FloqMedia/clube), confirmação do PDV do clube ou pagamento registrado pelo admin. Cancelar sempre volta isBooked para 0. Com Stripe do FloqMedia / clube, Cancelar também pode reembolsar o depósito conforme a política do clube (total por padrão, ou parcial/nenhum conforme as horas). Estornos no PDV do clube ficam no Toast/SpotOn. Retenções nunca definem isBooked. A equipe da porta também pode usar o VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Depósito do VIP reserV antes da reserva",
+        body: "Os clubes ativam Exigir depósito antes de marcar a mesa como reservada em Club Admin → VIP reserV. Quando exigido, uma mesa retida fica só âmbar; o mapa fica vermelho (reservada/indisponível) após o pagamento do depósito pelo Stripe do FloqR — ou depois que o Club Admin registra o pagamento de um cliente sem reserva. Sem depósito exigido, aceitar os Termos marca a mesa como reservada sem checkout."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Calendário e agendador",
+        body: "O calendário interno mostra cartões Rascunho (roxo), Pendente (âmbar), Confirmado (verde) e Aberto/não preenchido — cada um com status escrito. A integração com o site retorna só atribuições Confirmadas. staffSchedulingPaid 1 libera os dois painéis."
+      },
+      "help-staff-schedule-grid": {
+        title: "Agendador",
+        body: "Grade semanal pessoas × dias. Salvar turno fecha o editor e mostra Cartão de escala salvo. Crie rascunhos e depois Publicar escala para os trabalhadores confirmarem pendente→confirmado. Selecionar turnos para excluir vários (cabeçalho do dia + etiquetas). A integração com o site publica JSON, RSS ou iframe com um segredo de uso único. Rascunhos nunca aparecem no site do clube."
+      },
+      "help-staff-calendar-week": {
+        title: "Calendário",
+        body: "Visão semanal dos turnos confirmados dos membros de serviço, na mesma semana do Agendador. Toque no cabeçalho de um dia para ver a equipe confirmada daquele dia. Rascunhos e pendentes ficam no Agendador até os trabalhadores confirmarem."
+      },
+      "help-schedule-shift-audit": {
+        title: "Registro da escala",
+        body: "Cada criação, publicação, aviso e confirmação/recusa do trabalhador é gravada em scheduleShiftAudit. Use este registro ao testar Publicar escala e os canais de aviso: quem criou, quem publicou, qual pessoa da equipe confirmou após a mensagem da Caixa de entrada / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Entre ao vivo como FloqCAST",
+        body: "Seja uma superestrela — escolha um local, veja sua prévia em privado, pague $20, obtenha a aprovação do Club Admin e entre ao vivo no painel FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Prévia privada",
+        body: "Esta página é privada — ainda não está no painel do clube. Pague $20, aguarde a aprovação do Club Admin e depois entre ao vivo."
+      },
       "help-smartvisuals-create": {
         title: "Criar / editar SMARTvisuals",
         body: "Crie ou edite um rascunho SMARTstencil ou SMARTbackground. O nome é obrigatório. SMARTstencils têm de ser SVG. SMARTbackgrounds aceitam SVG, JPEG, PNG ou WebP. Os ficheiros são limpos no servidor. Rascunhos não chegam a patrons até uma publicação auditada. A arte é ilustração FLOQR, não fotografia nem marca oficial de destino ou Fashion Week."
@@ -3451,7 +3675,7 @@
       },
       "help-botdee-place-search": {
         title: "Perguntar ao BOT DEE por locais FLOQR",
-        body: "Pergunte em palavras simples — restaurantes de sushi em Washington DC, clubs em DC ou um clube pelo nome. O BOT DEE pesquisa só venues FLOQR onboardadas, não Google nem Yelp. As correspondências abrem um Place SMARTview compacto (nome, texto curto, classificações, ligação à página pública) com SMARTbackground — não um poço de foto. Hey e Hi são cumprimentos — não pesquisam venues. Miami ou let’s talk Miami anexa Miami Place SMARTview mesmo com clubs na lista. Nomear uma cidade com VIP reserV (reservations in Miami) continua a anexar Place SMARTview ao lado do cartão VIP. Fotos de patrons e pitches de ShoutOut ficam de fora salvo se pedir. Se ainda não houver listing, o BOT DEE diz. Place SMARTview = texto do fluxo, SMARTbackground publicado e tags. Reservar mesa num clube em Milan na Milan Fashion Week inicia VIP reserV. Sem intenção: primeiro o cartão, depois uma frase natural (sem rótulos internos). Colar a cópia Place do BOT DEE não é ShoutOut nem VIP reserV. Só conversar: Don Papi the founder said humans like talking to bots. As abas Coisas para fazer, Segurança e Deslocamento mostram só o que a FLOQR já publicou para o local ou a cidade — noites, idade e traje, e endereço — e ficam vazias se nada foi publicado. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Pergunte em palavras simples — restaurantes de sushi em Washington DC, clubs em DC ou um clube pelo nome. O BOT DEE pesquisa só venues FLOQR onboardadas, não Google nem Yelp. As correspondências abrem um Place SMARTview compacto (nome, texto curto, classificações, ligação à página pública) com SMARTbackground — não um poço de foto. Hey e Hi são cumprimentos — não pesquisam venues. Miami ou let’s talk Miami anexa Miami Place SMARTview mesmo com clubs na lista. Nomear uma cidade com VIP reserV (reservations in Miami) continua a anexar Place SMARTview ao lado do cartão VIP. Fotos de patrons e pitches de ShoutOut ficam de fora salvo se pedir. Se ainda não houver listing, o BOT DEE diz. Place SMARTview = texto do fluxo, SMARTbackground publicado e tags. Reservar mesa num clube em Milan na Milan Fashion Week inicia VIP reserV. Sem intenção: primeiro o cartão, depois uma frase natural (sem rótulos internos). Colar a cópia Place do BOT DEE não é ShoutOut nem VIP reserV. Só conversar: Don Papi the founder said humans like talking to bots. As abas Coisas para fazer, Segurança e Deslocamento mostram só o que a FLOQR já publicou para o local ou a cidade — noites, idade e traje, e endereço — e ficam vazias se nada foi publicado. Se você digitar só uma cidade, o Place SMARTview aparece sem lista de clubes até você pedir clubes ou o nome de um local."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -3594,7 +3818,7 @@
         body: "Altere em O meu perfil o que outros utilizadores FLOQR veem — o BOT DEE não adiciona um segundo interruptor público. Se a pesquisa web associou a pessoa errada, pode contestar sem alterar o perfil. O BOT DEE não promete que um site terceiro apague a página original."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Explicar minha recomendação",
         body: "Cada recomendação pode mostrar evidências, data da verificação, personalização e patrocínio. Pode pedir ao BOT DEE para não personalizar esta pesquisa."
       },
       "help-botdee-research-library": {
@@ -3650,7 +3874,7 @@
         body: "Como beta tester FloqR, aceita que reverter pagamentos durante a beta é difícil. Vendas de bilhetes, reservas de mesa, entrada VIP e outros pagamentos em funções beta são finais e não reembolsáveis pela FloqMedia. Participa por sua conta e risco. Litígios de entrada ou pagamento resolvem-se com o local ou o processador de pagamentos (p. ex., Stripe, Papi ou Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Caixa de entrada FloqR",
         body: "O FloqR Inbox guarda System Messages e mensagens internas de suporte. A lista carrega primeiro para as mensagens aparecerem depressa. Toque no botão flutuante New Message para escrever — digite um nome ou @username para encontrar um destinatário permitido (Club Admin, CSR ou staff aprovado). O chat patron-a-patron fica no Mingl após Mingl mútuo. Abrir um convite de turno não confirma — reveja e Approve selected no Work Calendar."
       },
       "help-location-search": {
@@ -3687,11 +3911,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Escolher um local FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Pesquise ou escolha um local. Os quatro primeiros clubes são os locais FloqCAST mais próximos (GPS / localização). Os cartões mostram o tamanho da tela e se há suporte a som. Digite o nome de um clube ou evento para ver mais. Só aparecem aqui clubes com FloqCAST ativado."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Escolha um local para o ShoutOut",
+        body: "Pesquise ou escolha um clube FLOQR para o seu ShoutOut. Os quatro primeiros são os mais próximos (GPS). Os cartões mostram os tamanhos de tela LED compatíveis e se os clientes podem criar ShoutOuts personalizados. Selecione um local para seguir para os modelos."
       },
       "help-shoutout-headless-smartview": {
         title: "SMARTpreview ShoutOut",
@@ -3706,7 +3930,7 @@
         body: "Features SMARTview é o catálogo de BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema e Si-tube. Abra Visão geral, Novidades, Jornada, Todas as funções, Em breve ou Passado/Retired. O estado permanece Production, Testing, Beta, or In development até haver evidência de disponibilidade. Novidades fica vazio até um revisor aprovar uma versão verificada. Não é Room SMARTview nem Version SMARTview. Planos nunca são tratados como entregues. A página do catálogo abre sem entrar pela Pesquisa. Close fecha a ficha do produto."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Produção, Teste, Beta, Em desenvolvimento",
         body: "Features SMARTview mostra Production, Testing, Beta, or In development quando flags ao vivo, o rollout Pages ou datas de disponibilidade para patrons não foram checados. Merged on é o horário de merge de um pull request, não Available since. Released só aparece com evidência de deploy ou disponibilidade. Linhas SAMPLE e afirmações de conversa não provam um lançamento ao vivo."
       },
       "help-features-smartview-botdee": {
@@ -3719,11 +3943,11 @@
       },
       "help-vip-choose-venue": {
         title: "Escolher um local VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Só aparecem aqui clubes assinantes do VIP reserV. Os quatro primeiros são os mais próximos (GPS). Os cartões mostram dias de funcionamento, depósito mínimo, traje e idade. Pesquise por nome, cidade ou gênero e depois Selecionar local para abrir a planta e o seletor de noite desse clube."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club e Aurelia têm cada um um mapa 2D publicado; Aurelia também oferece Explore 3D walk-through."
+        title: "Planta do VIP reserV",
+        body: "Verde = disponível, âmbar = retida, vermelho = reservada, cinza = não reservável, azul = cabine do DJ. No celular a planta abre em uma área com etiquetas para pular; use pinça e arraste; os alvos têm pelo menos 44 px. Os nomes das áreas podem ser editados pelo clube; os números de mesa impressos ficam como desenhados. Decades, Lima Twist Club e Aurelia têm cada um um mapa 2D publicado; Aurelia também oferece Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Torne-se um Club Admin",
@@ -3902,8 +4126,8 @@
         body: "Exclusivo do Aurelia por US$ 30. A gata Shiloh fica à esquerda da tela e o seu ShoutOut brilha em branco no lado escuro, ao lado dela. Emojis são bem-vindos. Digite «Shiloh» na Busca, escreva até três linhas curtas e adicione seu @usuário se quiser. Aparece nos tamanhos de tela que o Aurelia tem."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (descontinuado)",
+        body: "O Black Card saiu do catálogo do ShoutOut. Use o Baller's Alert — $100 com seu rosto sob o capacete de guerreiro, empresa opcional (até 18, MAIÚSCULAS)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -3995,6 +4219,38 @@
       }
     },
     "el": {
+      "help-vip-club-admin": {
+        title: "Διαχείριση VIP reserV από τον Club Admin",
+        body: "Club Admin → Διαχείριση λειτουργιών → VIP reserV διαχειρίζεται τις κρατήσεις της βραδιάς: άφιξη, μη εμφάνιση, ακύρωση, κλείδωμα/ξεκλείδωμα τμημάτων και κράτηση επί τόπου. Στη Διαχείριση λειτουργιών υπάρχουν επίσης ShoutOut (ουρά / οθόνη / διαχείριση προτύπων) και FloqCAST. Το πεδίο Firestore isBooked ελέγχει την κατάσταση κράτησης στον χάρτη — γίνεται 1 μόνο μετά την πληρωμή προκαταβολής (Stripe FloqMedia/κλαμπ), επιβεβαίωση από το ταμείο του κλαμπ ή πληρωμή που κατέγραψε ο admin. Η ακύρωση πάντα μηδενίζει το isBooked. Με Stripe FloqMedia / κλαμπ, η ακύρωση μπορεί επίσης να επιστρέψει την προκαταβολή βάσει της πολιτικής του κλαμπ (πλήρης από προεπιλογή ή μερική/καμία ανάλογα με τις ώρες). Οι ακυρώσεις στο ταμείο του κλαμπ γίνονται στο Toast/SpotOn. Οι δεσμεύσεις δεν ορίζουν ποτέ isBooked. Το προσωπικό εισόδου μπορεί επίσης να χρησιμοποιεί το VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Προκαταβολή VIP reserV πριν την κράτηση",
+        body: "Τα κλαμπ ενεργοποιούν το Απαιτείται προκαταβολή πριν το τραπέζι σημειωθεί κρατημένο στο Club Admin → VIP reserV. Όταν απαιτείται, ένα δεσμευμένο τραπέζι δείχνει μόνο πορτοκαλί· ο χάρτης γίνεται κόκκινος (κρατημένο/μη διαθέσιμο) μετά την πληρωμή προκαταβολής μέσω Stripe του FloqR — ή αφού ο Club Admin καταγράψει πληρωμή πελάτη χωρίς κράτηση. Αν δεν απαιτείται προκαταβολή, η αποδοχή των Όρων σημειώνει το τραπέζι ως κρατημένο χωρίς πληρωμή."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Ημερολόγιο & προγραμματιστής",
+        body: "Το εσωτερικό ημερολόγιο δείχνει κάρτες Πρόχειρο (μωβ), Εκκρεμεί (πορτοκαλί), Επιβεβαιωμένο (πράσινο) και Ανοιχτό/ακάλυπτο — καθεμία με γραπτή κατάσταση. Η ενσωμάτωση ιστότοπου επιστρέφει μόνο Επιβεβαιωμένες αναθέσεις. Το staffSchedulingPaid 1 ξεκλειδώνει και τα δύο πλαίσια."
+      },
+      "help-staff-schedule-grid": {
+        title: "Προγραμματιστής",
+        body: "Εβδομαδιαίο πλέγμα άτομα × ημέρες. Το Αποθήκευση βάρδιας κλείνει τον επεξεργαστή και δείχνει Η κάρτα προγράμματος αποθηκεύτηκε. Δημιουργήστε πρόχειρα και μετά Δημοσίευση προγράμματος ώστε οι εργαζόμενοι να επιβεβαιώσουν εκκρεμής→επιβεβαιωμένη. Επιλογή βαρδιών για μαζική διαγραφή (κεφαλίδα ημέρας + ετικέτες). Η ενσωμάτωση ιστότοπου δημοσιεύει JSON, RSS ή iframe με μυστικό μίας χρήσης. Τα πρόχειρα δεν εμφανίζονται ποτέ στον ιστότοπο του κλαμπ."
+      },
+      "help-staff-calendar-week": {
+        title: "Ημερολόγιο",
+        body: "Εβδομαδιαία προβολή επιβεβαιωμένων βαρδιών προσωπικού, στην ίδια εβδομάδα με τον Προγραμματιστή. Πατήστε την κεφαλίδα μιας ημέρας για το επιβεβαιωμένο προσωπικό εκείνης της ημέρας. Τα πρόχειρα και τα εκκρεμή μένουν στον Προγραμματιστή μέχρι να επιβεβαιώσουν οι εργαζόμενοι."
+      },
+      "help-schedule-shift-audit": {
+        title: "Αρχείο προγράμματος",
+        body: "Κάθε δημιουργία, δημοσίευση, ειδοποίηση και επιβεβαίωση/απόρριψη εργαζομένου καταγράφεται στο scheduleShiftAudit. Χρησιμοποιήστε αυτό το αρχείο όταν δοκιμάζετε τη Δημοσίευση προγράμματος και τα κανάλια ειδοποιήσεων: ποιος δημιούργησε, ποιος δημοσίευσε, ποιο μέλος προσωπικού επιβεβαίωσε μετά το μήνυμα Εισερχομένων / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Βγείτε ζωντανά ως FloqCAST",
+        body: "Γίνετε σούπερ σταρ — επιλέξτε χώρο, δείτε τον εαυτό σας σε ιδιωτική προεπισκόπηση, πληρώστε $20, πάρτε έγκριση από τον Club Admin και βγείτε ζωντανά στον πίνακα FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Ιδιωτική προεπισκόπηση",
+        body: "Αυτή η σελίδα είναι ιδιωτική — δεν είναι ακόμη στον πίνακα του κλαμπ. Πληρώστε $20, περιμένετε την έγκριση του Club Admin και μετά βγείτε ζωντανά."
+      },
       "help-smartvisuals-create": {
         title: "Δημιουργία / επεξεργασία SMARTvisuals",
         body: "Δημιουργήστε ή επεξεργαστείτε προσχέδιο SMARTstencil ή SMARTbackground. Το όνομα είναι υποχρεωτικό. Τα SMARTstencils πρέπει να είναι SVG. Τα SMARTbackgrounds δέχονται SVG, JPEG, PNG ή WebP. Τα αρχεία καθαρίζονται στον διακομιστή. Τα προσχέδια δεν φτάνουν στους patrons πριν από ελεγμένη δημοσίευση. Η τέχνη είναι εικονογράφηση FLOQR, όχι φωτογραφία ούτε επίσημο σήμα προορισμού ή Fashion Week."
@@ -4021,7 +4277,7 @@
       },
       "help-botdee-place-search": {
         title: "Ρωτήστε τον BOT DEE για χώρους FLOQR",
-        body: "Ρωτήστε απλά — εστιατόρια σούσι στην Washington DC, clubs στην DC ή ένα club με όνομα. Ο BOT DEE ψάχνει μόνο onboarded χώρους FLOQR, όχι Google ή Yelp. Τα αποτελέσματα ανοίγουν μια συμπαγή Place SMARTview (όνομα, σύντομο κείμενο, βαθμολογίες, σύνδεσμος δημόσιας σελίδας) με SMARTbackground — όχι πηγάδι φωτογραφίας. Hey και Hi είναι χαιρετισμοί — όχι αναζήτηση χώρων. Miami ή let’s talk Miami επισυνάπτει Miami Place SMARTview ακόμα κι αν υπάρχουν clubs στη λίστα. Αν ονομάσετε μια πόλη με VIP reserV (reservations in Miami), το Place SMARTview επισυνάπτεται ακόμα δίπλα στην κάρτα VIP. Φωτογραφίες patrons και pitches ShoutOut μένουν εκτός εκτός αν τα ζητήσατε. Αν δεν υπάρχει ακόμα, ο BOT DEE το λέει. Place SMARTview = κείμενο ροής, δημοσιευμένο SMARTbackground και ετικέτες. Κράτηση τραπεζιού σε club στο Milan στο Milan Fashion Week ξεκινά VIP reserV. Χωρίς πρόθεση: πρώτα η κάρτα, μετά φυσική φράση (όχι εσωτερικές ετικέτες). Η επικόλληση του Place κειμένου του BOT DEE δεν είναι ShoutOut ούτε VIP reserV. Μόνο κουβέντα: Don Papi the founder said humans like talking to bots. Οι καρτέλες Πράγματα να κάνεις, Ασφάλεια και Μετακίνηση δείχνουν μόνο όσα έχει ήδη δημοσιεύσει το FLOQR για τον χώρο ή την πόλη — βραδιές, ηλικία και εμφάνιση, και διεύθυνση — και μένουν άδειες αν δεν υπάρχει δημοσίευση. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Ρωτήστε απλά — εστιατόρια σούσι στην Washington DC, clubs στην DC ή ένα club με όνομα. Ο BOT DEE ψάχνει μόνο onboarded χώρους FLOQR, όχι Google ή Yelp. Τα αποτελέσματα ανοίγουν μια συμπαγή Place SMARTview (όνομα, σύντομο κείμενο, βαθμολογίες, σύνδεσμος δημόσιας σελίδας) με SMARTbackground — όχι πηγάδι φωτογραφίας. Hey και Hi είναι χαιρετισμοί — όχι αναζήτηση χώρων. Miami ή let’s talk Miami επισυνάπτει Miami Place SMARTview ακόμα κι αν υπάρχουν clubs στη λίστα. Αν ονομάσετε μια πόλη με VIP reserV (reservations in Miami), το Place SMARTview επισυνάπτεται ακόμα δίπλα στην κάρτα VIP. Φωτογραφίες patrons και pitches ShoutOut μένουν εκτός εκτός αν τα ζητήσατε. Αν δεν υπάρχει ακόμα, ο BOT DEE το λέει. Place SMARTview = κείμενο ροής, δημοσιευμένο SMARTbackground και ετικέτες. Κράτηση τραπεζιού σε club στο Milan στο Milan Fashion Week ξεκινά VIP reserV. Χωρίς πρόθεση: πρώτα η κάρτα, μετά φυσική φράση (όχι εσωτερικές ετικέτες). Η επικόλληση του Place κειμένου του BOT DEE δεν είναι ShoutOut ούτε VIP reserV. Μόνο κουβέντα: Don Papi the founder said humans like talking to bots. Οι καρτέλες Πράγματα να κάνεις, Ασφάλεια και Μετακίνηση δείχνουν μόνο όσα έχει ήδη δημοσιεύσει το FLOQR για τον χώρο ή την πόλη — βραδιές, ηλικία και εμφάνιση, και διεύθυνση — και μένουν άδειες αν δεν υπάρχει δημοσίευση. Αν γράψετε μόνο πόλη, επισυνάπτεται Place SMARTview χωρίς λίστα κλαμπ μέχρι να ζητήσετε κλαμπ ή όνομα χώρου."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -4164,7 +4420,7 @@
         body: "Αλλάξτε στο Προφίλ μου τι βλέπουν άλλοι χρήστες FLOQR — το BOT DEE δεν προσθέτει δεύτερο δημόσιο διακόπτη. Λάθος διαδικτυακή αντιστοίχιση μπορείτε να αμφισβητήσετε χωρίς αλλαγή προφίλ. Το BOT DEE δεν υπόσχεται διαγραφή σε ιστότοπο τρίτου."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Εξήγηση της πρότασής μου",
         body: "Κάθε σύσταση μπορεί να δείξει στοιχεία, ημερομηνία ελέγχου, εξατομίκευση και χορηγία. Μπορείτε να ζητήσετε από το BOT DEE να μην εξατομικεύσει αυτή την αναζήτηση."
       },
       "help-botdee-research-library": {
@@ -4220,7 +4476,7 @@
         body: "Ως beta tester FloqR, αποδέχεστε ότι η αντιστροφή πληρωμών είναι δύσκολη κατά τη beta. Πωλήσεις εισιτηρίων, κρατήσεις τραπεζιών, VIP είσοδος και άλλες πληρωμές σε beta λειτουργίες είναι οριστικές και μη επιστρέψιμες από τη FloqMedia. Συμμετέχετε με δική σας ευθύνη. Διαφορές εισόδου ή πληρωμής επιλύονται με τον χώρο ή τον επεξεργαστή πληρωμών (π.χ. Stripe, Papi ή Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Εισερχόμενα FloqR",
         body: "Το FloqR Inbox κρατά System Messages και εσωτερικά μηνύματα υποστήριξης. Η λίστα φορτώνει πρώτη ώστε τα μηνύματα να εμφανίζονται γρήγορα. Πατήστε το αιωρούμενο κουμπί New Message για σύνταξη — πληκτρολογήστε όνομα ή @username για επιτρεπόμενο παραλήπτη (Club Admin, CSR ή εγκεκριμένο προσωπικό). Η συνομιλία patron-προς-patron μένει στο Mingl μετά από αμοιβαίο Mingl. Το άνοιγμα πρόσκλησης βάρδιας δεν επιβεβαιώνει — ελέγξτε και Approve selected στο Work Calendar."
       },
       "help-location-search": {
@@ -4257,11 +4513,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Επιλέξτε χώρο FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Αναζητήστε ή επιλέξτε χώρο. Τα τέσσερα πρώτα κλαμπ είναι οι κοντινότεροι χώροι FloqCAST (GPS / εντοπισμός). Οι κάρτες δείχνουν μέγεθος οθόνης και αν υποστηρίζεται ήχος. Πληκτρολογήστε όνομα κλαμπ ή εκδήλωσης για περισσότερα. Εδώ εμφανίζονται μόνο κλαμπ με ενεργό FloqCAST."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Επιλέξτε χώρο για ShoutOut",
+        body: "Αναζητήστε ή επιλέξτε κλαμπ FLOQR για το ShoutOut σας. Τα τέσσερα πρώτα είναι τα κοντινότερα (GPS). Οι κάρτες δείχνουν τα υποστηριζόμενα μεγέθη οθόνης LED και αν οι πελάτες μπορούν να δημιουργούν δικά τους ShoutOuts. Επιλέξτε χώρο για να συνεχίσετε στα πρότυπα."
       },
       "help-shoutout-headless-smartview": {
         title: "ShoutOut SMARTpreview",
@@ -4276,7 +4532,7 @@
         body: "Το Features SMARTview είναι ο κατάλογος προϊόντων για BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema και Si-tube. Ανοίξτε Επισκόπηση, Νέα, Διαδρομή, Όλες τις λειτουργίες, Σύντομα ή Παρελθόν/Retired. Η κατάσταση μένει Production, Testing, Beta, or In development μέχρι να τεκμηριωθεί η διαθεσιμότητα. Τα Νέα μένουν κενά μέχρι να εγκριθεί επαληθευμένη έκδοση. Δεν είναι Room SMARTview ούτε Version SMARTview. Τα σχέδια δεν θεωρούνται ποτέ παραδομένα. Η σελίδα καταλόγου ανοίγει χωρίς σύνδεση από την Αναζήτηση. Το Close κλείνει το φύλλο λεπτομερειών."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Παραγωγή, Δοκιμή, Beta, Σε ανάπτυξη",
         body: "Το Features SMARTview δείχνει Production, Testing, Beta, or In development όταν δεν ελέγχθηκαν ζωντανά flags, το rollout Pages ή ημερομηνίες διαθεσιμότητας για patrons. Το Merged on είναι ώρα συγχώνευσης pull request, όχι Available since. Το Released εμφανίζεται μόνο με τεκμήριο deploy ή διαθεσιμότητας. Γραμμές SAMPLE και ισχυρισμοί συνομιλίας δεν αποδεικνύουν ζωντανή έκδοση."
       },
       "help-features-smartview-botdee": {
@@ -4289,11 +4545,11 @@
       },
       "help-vip-choose-venue": {
         title: "Επιλέξτε χώρο VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Εδώ εμφανίζονται μόνο κλαμπ με συνδρομή VIP reserV. Τα τέσσερα πρώτα είναι τα κοντινότερα (GPS). Οι κάρτες δείχνουν ημέρες λειτουργίας, ελάχιστη προκαταβολή, ενδυμασία και ηλικία. Αναζητήστε με όνομα, πόλη ή είδος και μετά Επιλογή χώρου για να ανοίξει η κάτοψη και η επιλογή βραδιάς του κλαμπ."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Τα Decades, Lima Twist Club και Aurelia έχουν δημοσιευμένο 2D σχέδιο· η Aurelia προσφέρει και Explore 3D walk-through."
+        title: "Κάτοψη VIP reserV",
+        body: "Πράσινο = διαθέσιμο, πορτοκαλί = δεσμευμένο, κόκκινο = κρατημένο, γκρι = μη διαθέσιμο για κράτηση, μπλε = κονσόλα DJ. Στα κινητά ο χάρτης ανοίγει σε μία περιοχή με ετικέτες για μετάβαση· τσιμπήστε και σύρετε· οι στόχοι είναι τουλάχιστον 44 px. Τα ονόματα περιοχών τα αλλάζει το κλαμπ· οι τυπωμένοι αριθμοί τραπεζιών μένουν όπως σχεδιάστηκαν. Τα Decades, Lima Twist Club και Aurelia έχουν δημοσιευμένο 2D σχέδιο· η Aurelia προσφέρει και Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Γίνε Club Admin",
@@ -4472,8 +4728,8 @@
         body: "Αποκλειστικό του Aurelia στα 30 $. Η γάτα Shiloh κάθεται στα αριστερά της οθόνης και το ShoutOut σας λάμπει λευκό στη σκοτεινή πλευρά δίπλα της. Τα emoji είναι ευπρόσδεκτα. Πληκτρολογήστε «Shiloh» στην Αναζήτηση, γράψτε έως τρεις σύντομες γραμμές και προσθέστε το @handle σας αν θέλετε. Παίζει στα μεγέθη οθόνης που έχει το Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (αποσύρθηκε)",
+        body: "Η Black Card αφαιρέθηκε από τον κατάλογο ShoutOut. Χρησιμοποιήστε το Baller's Alert — $100 με το πρόσωπό σας κάτω από το κράνος πολεμιστή, προαιρετική εταιρεία (έως 18, ΚΕΦΑΛΑΙΑ)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -4565,6 +4821,38 @@
       }
     },
     "pl": {
+      "help-vip-club-admin": {
+        title: "Zarządzanie VIP reserV w Club Admin",
+        body: "Club Admin → Zarządzanie funkcjami → VIP reserV obsługuje rezerwacje na dziś: zameldowanie, nieobecność, anulowanie, blokowanie/odblokowanie sekcji i rezerwację na miejscu. W Zarządzaniu funkcjami są też ShoutOut (kolejka / ekran / szablony) i FloqCAST. Pole Firestore isBooked steruje statusem zarezerwowania na planie — ustawia się na 1 dopiero po wpłacie depozytu (Stripe FloqMedia/klubu), potwierdzeniu z kasy klubu lub płatności zapisanej przez admina. Anulowanie zawsze ustawia isBooked na 0. Przy Stripe FloqMedia / klubu anulowanie może też zwrócić depozyt zgodnie z polityką klubu (domyślnie w całości lub częściowo/wcale zależnie od czasu). Anulacje w kasie klubu zostają w Toast/SpotOn. Wstępne blokady nigdy nie ustawiają isBooked. Obsługa wejścia może też korzystać z VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "Depozyt VIP reserV przed rezerwacją",
+        body: "Kluby włączają Wymagaj depozytu, zanim stolik zostanie oznaczony jako zarezerwowany w Club Admin → VIP reserV. Gdy jest wymagany, wstępnie zajęty stolik jest tylko pomarańczowy; plan robi się czerwony (zarezerwowany/niedostępny) po wpłacie depozytu przez Stripe FloqR — albo gdy Club Admin zapisze płatność gościa bez rezerwacji. Bez wymaganego depozytu akceptacja Warunków oznacza stolik jako zarezerwowany bez płatności."
+      },
+      "help-staff-scheduling-admin": {
+        title: "Kalendarz i planer",
+        body: "Wewnętrzny kalendarz pokazuje karty Szkic (fioletowe), Oczekujące (pomarańczowe), Potwierdzone (zielone) i Otwarte/nieobsadzone — każda z opisem statusu. Integracja ze stroną zwraca tylko Potwierdzone przydziały. staffSchedulingPaid 1 odblokowuje oba panele."
+      },
+      "help-staff-schedule-grid": {
+        title: "Planer",
+        body: "Siatka tygodnia osoby × dni. Zapisz zmianę zamyka edytor i pokazuje Karta grafiku zapisana. Twórz szkice, potem Opublikuj grafik, aby pracownicy potwierdzili oczekujące→potwierdzone. Zaznacz zmiany, aby usunąć kilka (nagłówek dnia + etykiety). Integracja ze stroną publikuje JSON, RSS lub iframe z jednorazowym sekretem. Szkice nigdy nie pojawiają się na stronie klubu."
+      },
+      "help-staff-calendar-week": {
+        title: "Kalendarz",
+        body: "Widok tygodnia z potwierdzonymi zmianami pracowników, w tym samym tygodniu co Planer. Stuknij nagłówek dnia, aby zobaczyć potwierdzony skład na ten dzień. Szkice i oczekujące zostają w Planerze, dopóki pracownicy nie potwierdzą."
+      },
+      "help-schedule-shift-audit": {
+        title: "Dziennik grafiku",
+        body: "Każde utworzenie, publikacja, powiadomienie i potwierdzenie/odrzucenie przez pracownika jest zapisywane w scheduleShiftAudit. Używaj tego dziennika przy testowaniu Opublikuj grafik i kanałów powiadomień: kto utworzył, kto opublikował, kto z personelu potwierdził po wiadomości w Skrzynce / Email / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "Wejdź na żywo jako FloqCAST",
+        body: "Zostań gwiazdą — wybierz lokal, obejrzyj się w prywatnym podglądzie, zapłać $20, uzyskaj zgodę Club Admina i wejdź na żywo na tablicę FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "Prywatny podgląd",
+        body: "Ta strona jest prywatna — nie ma jej jeszcze na tablicy klubu. Zapłać $20, poczekaj na zgodę Club Admina, a potem wejdź na żywo."
+      },
       "help-smartvisuals-create": {
         title: "Utwórz / edytuj SMARTvisuals",
         body: "Utwórz lub edytuj szkic SMARTstencil albo SMARTbackground. Nazwa jest wymagana. SMARTstencils muszą być SVG. SMARTbackgrounds przyjmują SVG, JPEG, PNG lub WebP. Pliki są czyszczone na serwerze. Szkice nie trafiają do gości przed audytowaną publikacją. To ilustracja FLOQR, nie zdjęcie i nie oficjalny znak destynacji ani Fashion Week."
@@ -4591,7 +4879,7 @@
       },
       "help-botdee-place-search": {
         title: "Zapytaj BOT DEE o lokale FLOQR",
-        body: "Pytaj zwykłym językiem — restauracje sushi w Washington DC, kluby w DC albo konkretny klub. BOT DEE szuka tylko onboardowanych venue FLOQR, nie Google ani Yelp. Trafienia otwierają zwartą kartę Place SMARTview (nazwa, krótki opis, oceny, link do strony publicznej) ze SMARTbackground — nie studnią zdjęcia. Hey i Hi to powitania — bez wyszukiwania lokali. Miami lub let’s talk Miami dołącza Miami Place SMARTview nawet gdy kluby są na liście. Podanie miasta z VIP reserV (reservations in Miami) nadal dołącza Place SMARTview obok karty VIP. Zdjęcia patronów i pitch ShoutOut zostają pominięte, chyba że o nie poprosisz. Jeśli nic jeszcze nie jest onboardowane, BOT DEE to powie. Place SMARTview = tekst przepływu, opublikowane SMARTbackground i tagi. Rezerwacja stolika w klubie w Milan podczas Milan Fashion Week startuje VIP reserV. Bez zamiaru: najpierw karta, potem naturalna linia (bez wewnętrznych etykiet). Wklejenie własnej kopii Place BOT DEE to nie ShoutOut ani VIP reserV. Tylko rozmowa: Don Papi the founder said humans like talking to bots. Karty Rzeczy do zrobienia, Bezpieczeństwo i Dojazd pokazują tylko to, co FLOQR już opublikował dla klubu lub miasta — wieczory, wiek i strój oraz adres — i są puste, gdy nic nie opublikowano. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "Pytaj zwykłym językiem — restauracje sushi w Washington DC, kluby w DC albo konkretny klub. BOT DEE szuka tylko onboardowanych venue FLOQR, nie Google ani Yelp. Trafienia otwierają zwartą kartę Place SMARTview (nazwa, krótki opis, oceny, link do strony publicznej) ze SMARTbackground — nie studnią zdjęcia. Hey i Hi to powitania — bez wyszukiwania lokali. Miami lub let’s talk Miami dołącza Miami Place SMARTview nawet gdy kluby są na liście. Podanie miasta z VIP reserV (reservations in Miami) nadal dołącza Place SMARTview obok karty VIP. Zdjęcia patronów i pitch ShoutOut zostają pominięte, chyba że o nie poprosisz. Jeśli nic jeszcze nie jest onboardowane, BOT DEE to powie. Place SMARTview = tekst przepływu, opublikowane SMARTbackground i tagi. Rezerwacja stolika w klubie w Milan podczas Milan Fashion Week startuje VIP reserV. Bez zamiaru: najpierw karta, potem naturalna linia (bez wewnętrznych etykiet). Wklejenie własnej kopii Place BOT DEE to nie ShoutOut ani VIP reserV. Tylko rozmowa: Don Papi the founder said humans like talking to bots. Karty Rzeczy do zrobienia, Bezpieczeństwo i Dojazd pokazują tylko to, co FLOQR już opublikował dla klubu lub miasta — wieczory, wiek i strój oraz adres — i są puste, gdy nic nie opublikowano. Samo miasto dołącza Place SMARTview bez listy klubów, dopóki nie zapytasz o kluby lub nazwę lokalu."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -4734,7 +5022,7 @@
         body: "W Mój profil zmień, co widzą inni użytkownicy FLOQR — BOT DEE nie dodaje drugiego przełącznika publicznego. Błędne powiązanie z sieci możesz zgłosić bez zmiany profilu. BOT DEE nie obiecuje usunięcia na stronie trzeciej."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "Wyjaśnij moją rekomendację",
         body: "Każda rekomendacja może pokazać dowody, datę sprawdzenia, personalizację i sponsoring. Możesz poprosić BOT DEE, aby nie personalizował tego wyszukiwania."
       },
       "help-botdee-research-library": {
@@ -4790,7 +5078,7 @@
         body: "Jako tester beta FloqR akceptujesz, że cofanie płatności w fazie beta jest trudne. Sprzedaż biletów, rezerwacje stolików, wejście VIP i inne płatności na funkcjach beta są ostateczne i niepodlegające zwrotowi przez FloqMedia. Bierzesz udział na własne ryzyko. Spory o wejście lub płatność rozstrzygasz z lokalem lub procesorem płatności (np. Stripe, Papi lub Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "Skrzynka odbiorcza FloqR",
         body: "FloqR Inbox przechowuje System Messages i wewnętrzne wiadomości wsparcia. Lista ładuje się najpierw, aby wiadomości pojawiały się szybko. Dotknij pływającego przycisku New Message, aby napisać — wpisz imię lub @username, by znaleźć dozwolonego odbiorcę (Club Admin, CSR lub zatwierdzony personel). Czat patron-do-patron zostaje w Mingl po wzajemnym Mingl. Otwarcie zaproszenia na zmianę nie potwierdza — przejrzyj i Approve selected w Work Calendar."
       },
       "help-location-search": {
@@ -4827,11 +5115,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "Wybierz lokal FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "Wyszukaj lub wybierz lokal. Pierwsze cztery kluby to najbliższe lokale FloqCAST (GPS / lokalizacja). Karty pokazują rozmiar ekranu i to, czy obsługiwany jest dźwięk. Wpisz nazwę klubu lub wydarzenia, aby znaleźć więcej. Pojawiają się tu tylko kluby z włączonym FloqCAST."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "Wybierz lokal na ShoutOut",
+        body: "Wyszukaj lub wybierz klub FLOQR dla swojego ShoutOut. Pierwsze cztery są najbliżej (GPS). Karty pokazują obsługiwane rozmiary ekranów LED i to, czy goście mogą tworzyć własne ShoutOuty. Wybierz lokal, aby przejść do szablonów."
       },
       "help-shoutout-headless-smartview": {
         title: "ShoutOut SMARTpreview",
@@ -4846,7 +5134,7 @@
         body: "Features SMARTview to katalog produktów BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema i Si-tube. Otwórz Przegląd, Nowości, Ścieżkę, Wszystkie funkcje, Wkrótce lub Przeszłość/Retired. Status zostaje Production, Testing, Beta, or In development, dopóki dostępność nie ma dowodu. Nowości zostają puste, aż recenzent zatwierdzi zweryfikowane wydanie. To nie Room SMARTview i nie Version SMARTview. Planów nigdy nie traktujemy jako dostarczonych. Strona katalogu otwiera się bez logowania w Wyszukiwaniu. Close zamyka kartę szczegółów produktu."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "Produkcja, Testy, Beta, W budowie",
         body: "Features SMARTview pokazuje Production, Testing, Beta, or In development, gdy nie sprawdzono flag na żywo, wdrożenia Pages ani dat dostępności dla patronów. Merged on to czas scalenia pull request, nie Available since. Released pojawia się tylko z dowodem wdrożenia lub dostępności. Wiersze SAMPLE i twierdzenia z rozmowy nie dowodzą wydania na żywo."
       },
       "help-features-smartview-botdee": {
@@ -4859,11 +5147,11 @@
       },
       "help-vip-choose-venue": {
         title: "Wybierz lokal VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "Pojawiają się tu tylko kluby z subskrypcją VIP reserV. Pierwsze cztery są najbliżej (GPS). Karty pokazują dni otwarcia, minimalny depozyt, dress code i wiek. Szukaj po nazwie, mieście lub gatunku, a potem Wybierz lokal, aby otworzyć plan sali i wybór wieczoru tego klubu."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. Decades, Lima Twist Club i Aurelia mają opublikowany plan 2D; Aurelia oferuje też Explore 3D walk-through."
+        title: "Plan sali VIP reserV",
+        body: "Zielony = wolny, pomarańczowy = wstępnie zajęty, czerwony = zarezerwowany, szary = niedostępny do rezerwacji, niebieski = konsola DJ. Na telefonie plan otwiera się na jednej strefie z etykietami do przeskakiwania; szczypnij i przesuwaj; cele mają co najmniej 44 px. Nazwy stref klub może edytować; wydrukowane numery stolików zostają jak na rysunku. Decades, Lima Twist Club i Aurelia mają opublikowany plan 2D; Aurelia oferuje też Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "Zostań Club Admin",
@@ -5042,8 +5330,8 @@
         body: "Wyłącznie w Aurelia za 30 $. Kotka Shiloh siedzi po lewej stronie ekranu, a Twój ShoutOut świeci na biało po ciemnej stronie obok niej. Emoji są mile widziane. Wpisz „Shiloh” w wyszukiwarce, napisz do trzech krótkich linijek i dodaj swój @nick, jeśli chcesz. Wyświetla się na ekranach w rozmiarach, które ma Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (wycofana)",
+        body: "Black Card usunięto z katalogu ShoutOut. Użyj zamiast niej Baller's Alert — $100 z twoją twarzą pod hełmem wojownika, firma opcjonalnie (maks. 18, WIELKIE LITERY)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -5135,6 +5423,38 @@
       }
     },
     "ar": {
+      "help-vip-club-admin": {
+        title: "إدارة VIP reserV لدى Club Admin",
+        body: "Club Admin ← إدارة الميزات ← VIP reserV يدير حجوزات الليلة: تسجيل الوصول، وعدم الحضور، والإلغاء، وحظر/فك حظر الأقسام، والحجز عند الوصول. وتضم إدارة الميزات أيضًا ShoutOut (قائمة الانتظار / الشاشة / إدارة القوالب) وFloqCAST. يتحكم حقل isBooked في Firestore بحالة الحجز على المخطط — ولا يصبح 1 إلا بعد دفع العربون (Stripe الخاص بـ FloqMedia أو النادي)، أو تأكيد نقطة البيع في النادي، أو دفعة سجّلها المشرف. يعيد الإلغاء دائمًا isBooked إلى 0. ومع Stripe الخاص بـ FloqMedia / النادي يمكن للإلغاء أيضًا استرداد العربون وفق سياسة النادي (كاملًا افتراضيًا، أو جزئيًا/دون استرداد حسب الساعات). تبقى إلغاءات نقطة بيع النادي على Toast/SpotOn. الحجز المؤقت لا يضبط isBooked أبدًا. ويمكن لطاقم الباب أيضًا استخدام VIP reserV Door."
+      },
+      "help-vip-deposit-settings": {
+        title: "عربون VIP reserV قبل الحجز",
+        body: "تفعّل النوادي خيار «اشتراط العربون قبل وسم الطاولة كمحجوزة» في Club Admin ← VIP reserV. عند اشتراطه، تظهر الطاولة المحجوزة مؤقتًا باللون الكهرماني فقط؛ ويصبح المخطط أحمر (محجوزة/غير متاحة) بعد دفع العربون عبر Stripe الخاص بـ FloqR — أو بعد أن يسجّل Club Admin دفعة زبون حضر دون حجز. إذا لم يكن العربون مطلوبًا، فإن قبول الشروط يحجز الطاولة دون دفع."
+      },
+      "help-staff-scheduling-admin": {
+        title: "التقويم والمُجدوِل",
+        body: "يعرض التقويم الداخلي بطاقات مسودة (بنفسجي) ومعلّق (كهرماني) ومؤكَّد (أخضر) ومفتوح/غير مشغول — ولكل منها حالة مكتوبة. لا يعيد تكامل الموقع إلا المهام المؤكَّدة. يفتح staffSchedulingPaid 1 اللوحتين معًا."
+      },
+      "help-staff-schedule-grid": {
+        title: "المُجدوِل",
+        body: "شبكة أسبوعية أشخاص × أيام. «حفظ المناوبة» يُغلق المحرّر ويعرض «تم حفظ بطاقة الجدول». أنشئ مسودات ثم «انشر الجدول» ليؤكّد العاملون معلّق←مؤكَّد. «تحديد المناوبات» لحذف عدة منها (رأس اليوم + الشارات). ينشر تكامل الموقع JSON أو RSS أو iframe بسرّ يُستخدم مرة واحدة. لا تظهر المسودات أبدًا على موقع النادي."
+      },
+      "help-staff-calendar-week": {
+        title: "التقويم",
+        body: "عرض أسبوعي لمناوبات أعضاء الخدمة المؤكَّدة، للأسبوع نفسه في المُجدوِل. اضغط رأس يوم لرؤية الفريق المؤكَّد لذلك اليوم. تبقى المسودات والمعلّقة في المُجدوِل حتى يؤكّدها العاملون."
+      },
+      "help-schedule-shift-audit": {
+        title: "سجل الجدول",
+        body: "يُكتب كل إنشاء ونشر وإشعار وتأكيد/رفض من العامل في scheduleShiftAudit. استخدم هذا السجل عند اختبار «انشر الجدول» وقنوات الإشعار: من أنشأ، ومن نشر، وأي موظف أكّد بعد رسالة الوارد / البريد / SMS / WhatsApp."
+      },
+      "help-floqcast-go-live": {
+        title: "ابدأ البث كـ FloqCAST",
+        body: "كن نجمًا — اختر مكانًا، وعاين نفسك بشكل خاص، وادفع $20، واحصل على موافقة Club Admin، ثم ابدأ البث على لوحة FloqCAST."
+      },
+      "help-floqcast-preview": {
+        title: "معاينة خاصة",
+        body: "هذه الصفحة خاصة — ليست على لوحة النادي بعد. ادفع $20، وانتظر موافقة Club Admin، ثم ابدأ البث."
+      },
       "help-smartvisuals-create": {
         title: "إنشاء / تعديل SMARTvisuals",
         body: "أنشئ أو عدّل مسودة SMARTstencil أو SMARTbackground. الاسم مطلوب. يجب أن تكون SMARTstencils بصيغة SVG. تقبل SMARTbackgrounds SVG أو JPEG أو PNG أو WebP. تُنظَّف الملفات على الخادم. لا تصل المسودات إلى الرواد قبل نشر مُدقَّق. الفن رسم FLOQR وليس صورة ولا علامة رسمية لوجهة أو لأسبوع الموضة."
@@ -5161,7 +5481,7 @@
       },
       "help-botdee-place-search": {
         title: "اسأل BOT DEE عن أماكن FLOQR",
-        body: "اسأل بكلمات بسيطة — مطاعم السوشي في Washington DC أو النوادي في DC أو نادٍ باسمه. يبحث BOT DEE فقط في أماكن FLOQR المسجّلة، وليس Google أو Yelp. النتائج تفتح Place SMARTview مضغوطًا (الاسم، نبذة قصيرة، التقييمات، رابط الصفحة العامة) مع SMARTbackground — وليس بئر صورة. Hey و Hi تحيات — ليست بحث أماكن. Miami أو let’s talk Miami يُرفق Miami Place SMARTview حتى عند ظهور النوادي. ذكر مدينة مع VIP reserV (reservations in Miami) ما زال يُرفق Place SMARTview بجانب بطاقة VIP. صور الرواد وعروض ShoutOut لا تظهر إلا إذا طلبتها. إذا لم يُدرج المكان بعد، يقول BOT DEE ذلك. Place SMARTview = نص سير العمل وSMARTbackground منشور ووسوم المكان/الموضوع. حجز طاولة في نادٍ في Milan خلال Milan Fashion Week يبدأ VIP reserV. بلا نية: البطاقة أولاً ثم جملة طبيعية (بدون تسميات داخلية للمنتج). لصق نص Place الخاص بـ BOT DEE ليس ShoutOut ولا VIP reserV. للحديث فقط: Don Papi the founder said humans like talking to bots. تبويبات أشياء للقيام بها والأمن والتنقل تعرض فقط ما نشرته FLOQR بالفعل لهذا المكان أو المدينة — الليالي والعمر واللباس والعنوان — وتبقى فارغة إن لم يُنشر شيء. City-only prompts attach Place SMARTview without club listings until you ask for clubs or a venue name."
+        body: "اسأل بكلمات بسيطة — مطاعم السوشي في Washington DC أو النوادي في DC أو نادٍ باسمه. يبحث BOT DEE فقط في أماكن FLOQR المسجّلة، وليس Google أو Yelp. النتائج تفتح Place SMARTview مضغوطًا (الاسم، نبذة قصيرة، التقييمات، رابط الصفحة العامة) مع SMARTbackground — وليس بئر صورة. Hey و Hi تحيات — ليست بحث أماكن. Miami أو let’s talk Miami يُرفق Miami Place SMARTview حتى عند ظهور النوادي. ذكر مدينة مع VIP reserV (reservations in Miami) ما زال يُرفق Place SMARTview بجانب بطاقة VIP. صور الرواد وعروض ShoutOut لا تظهر إلا إذا طلبتها. إذا لم يُدرج المكان بعد، يقول BOT DEE ذلك. Place SMARTview = نص سير العمل وSMARTbackground منشور ووسوم المكان/الموضوع. حجز طاولة في نادٍ في Milan خلال Milan Fashion Week يبدأ VIP reserV. بلا نية: البطاقة أولاً ثم جملة طبيعية (بدون تسميات داخلية للمنتج). لصق نص Place الخاص بـ BOT DEE ليس ShoutOut ولا VIP reserV. للحديث فقط: Don Papi the founder said humans like talking to bots. تبويبات أشياء للقيام بها والأمن والتنقل تعرض فقط ما نشرته FLOQR بالفعل لهذا المكان أو المدينة — الليالي والعمر واللباس والعنوان — وتبقى فارغة إن لم يُنشر شيء. عند كتابة مدينة فقط يُرفق Place SMARTview دون قائمة نوادٍ، حتى تطلب نوادي أو اسم مكان."
       },
       "help-botdee-page": {
         title: "BOT DEE",
@@ -5304,7 +5624,7 @@
         body: "غيّر في ملفي ما يراه مستخدمو FLOQR الآخرون — لا يضيف BOT DEE مفتاحًا عامًا ثانيًا. إذا ربط البحث شخصًا خطأ، يمكنك الاعتراض دون تغيير ملفك. لا يعد BOT DEE بحذف الصفحة الأصلية لدى طرف ثالث."
       },
       "help-botdee-explain": {
-        title: "Explain My Recommendation",
+        title: "اشرح توصيتي",
         body: "يمكن لكل توصية إظهار الأدلة وتاريخ الفحص وما إذا كان التخصيص قيد التشغيل وما إذا كان الموضع مدعومًا. يمكنك أن تطلب من BOT DEE عدم تخصيص هذا البحث."
       },
       "help-botdee-research-library": {
@@ -5360,7 +5680,7 @@
         body: "كمختبر بيتا لـ FloqR، تقبل أن عكس المدفوعات صعب أثناء مرحلة البيتا. مبيعات التذاكر وحجوزات الطاولات ودخول VIP والمدفوعات الأخرى على ميزات البيتا نهائية وغير قابلة للاسترداد من FloqMedia. تشارك على مسؤوليتك. تُحل نزاعات الدخول أو الدفع مع المكان أو معالج الدفع (مثل Stripe أو Papi أو Social OS)."
       },
       "help-floqr-inbox-rules": {
-        title: "FloqR Inbox",
+        title: "صندوق وارد FloqR",
         body: "يحفظ FloqR Inbox رسائل System Messages ورسائل الدعم الداخلية. تُحمَّل القائمة أولاً لتظهر رسائلك بسرعة. اضغط زر New Message العائم للكتابة — اكتب اسمًا أو @username للعثور على مستلم مسموح (Club Admin أو CSR أو طاقم معتمد). محادثة patron-إلى-patron تبقى في Mingl بعد Mingl متبادل. فتح دعوة وردية لا يؤكدها — راجع ثم Approve selected في Work Calendar."
       },
       "help-location-search": {
@@ -5397,11 +5717,11 @@
       },
       "help-floqcast-choose-venue": {
         title: "اختر مكان FloqCAST",
-        body: "Search or choose a venue. The first four clubs are the nearest FloqCAST venues (GPS / localization). Cards show screen size and whether sound is supported. Type a club or event name to find more. Only clubs with FloqCAST enabled appear here."
+        body: "ابحث عن مكان أو اختره. أول أربعة نوادٍ هي أقرب أماكن FloqCAST (GPS / تحديد الموقع). تعرض البطاقات حجم الشاشة وما إذا كان الصوت مدعومًا. اكتب اسم نادٍ أو فعالية للعثور على المزيد. لا تظهر هنا إلا النوادي المفعّل فيها FloqCAST."
       },
       "help-shoutout-choose-venue": {
-        title: "Choose a ShoutOut venue",
-        body: "Search or choose a FLOQR club for your ShoutOut. The first four are nearest (GPS). Cards show LED display sizes supported and whether patrons can create custom ShoutOuts. Select a venue to continue to templates."
+        title: "اختر مكانًا لـ ShoutOut",
+        body: "ابحث عن نادٍ في FLOQR أو اختره لرسالة ShoutOut. الأربعة الأولى هي الأقرب (GPS). تعرض البطاقات مقاسات شاشات LED المدعومة وما إذا كان بإمكان الزبائن إنشاء ShoutOuts مخصّصة. اختر مكانًا للانتقال إلى القوالب."
       },
       "help-shoutout-headless-smartview": {
         title: "ShoutOut SMARTpreview",
@@ -5416,7 +5736,7 @@
         body: "Features SMARTview هو كتالوج منتجات BOT-DEE وMingl وShoutOut وRydR وfloqCast وVIP reserV وSi-nema وSi-tube. افتح نظرة عامة أو ما الجديد أو رحلة الميزة أو كل الميزات أو قريبًا أو السابق/Retired. تبقى الحالة Production, Testing, Beta, or In development حتى يثبت التوفر. ما الجديد يبقى فارغًا حتى يوافق مراجع على إصدار موثّق. هذا ليس Room SMARTview وليس Version SMARTview. لا تُعامل الخطط كأنها أُطلقت. تفتح صفحة الكتالوج دون تسجيل الدخول من البحث. Close يغلق ورقة تفاصيل المنتج."
       },
       "help-features-smartview-status": {
-        title: "Production, Testing, Beta, In development",
+        title: "الإنتاج، الاختبار، بيتا، قيد التطوير",
         body: "يعرض Features SMARTview الحالة Production, Testing, Beta, or In development عندما لم تُفحص الأعلام الحية أو طرح Pages أو تواريخ توفر الـ patron. Merged on وقت دمج طلب سحب، وليس Available since. Released يظهر فقط مع دليل نشر أو توفر. صفوف SAMPLE وادّعاءات المحادثة ليست إثباتًا لإصدار حي."
       },
       "help-features-smartview-botdee": {
@@ -5429,11 +5749,11 @@
       },
       "help-vip-choose-venue": {
         title: "اختر مكان VIP reserV",
-        body: "Only clubs subscribed to VIP reserV appear here. The first four are nearest (GPS). Cards show open days, minimum deposit, dress code, and age. Search by name, city, or genre, then Select venue to open that club’s floor map and night picker."
+        body: "لا تظهر هنا إلا النوادي المشتركة في VIP reserV. الأربعة الأولى هي الأقرب (GPS). تعرض البطاقات أيام العمل والحد الأدنى للعربون وقواعد اللباس والعمر. ابحث بالاسم أو المدينة أو النمط، ثم «اختر المكان» لفتح مخطط القاعة واختيار الليلة لذلك النادي."
       },
       "help-vip-floor-map": {
-        title: "VIP reserV floor map",
-        body: "Green = available, amber = held, red = booked, grey = not bookable, blue = DJ booth. On phones the map opens on one area with chips to jump; pinch and pan; targets are at least 44px. Area names are club-editable; printed table labels stay as drawn. لدى Decades وLima Twist Club وAurelia خطة 2D منشورة؛ Aurelia توفر أيضاً Explore 3D walk-through."
+        title: "مخطط قاعة VIP reserV",
+        body: "الأخضر = متاحة، الكهرماني = محجوزة مؤقتًا، الأحمر = محجوزة، الرمادي = غير قابلة للحجز، الأزرق = منصة الـDJ. على الهاتف يفتح المخطط على منطقة واحدة مع شارات للانتقال؛ قرّب بإصبعين واسحب؛ أهداف اللمس 44 بكسل على الأقل. يمكن للنادي تعديل أسماء المناطق؛ وتبقى أرقام الطاولات المطبوعة كما رُسمت. لدى Decades وLima Twist Club وAurelia خطة 2D منشورة؛ Aurelia توفر أيضاً Explore 3D walk-through."
       },
       "help-become-club-admin": {
         title: "كن Club Admin",
@@ -5612,8 +5932,8 @@
         body: "حصري في Aurelia مقابل 30 $. تجلس القطة Shiloh على يسار الشاشة ويتوهّج ShoutOut الخاص بك باللون الأبيض على الجانب الداكن بجانبها. الرموز التعبيرية مرحّب بها. اكتب «Shiloh» في البحث، واكتب حتى ثلاثة أسطر قصيرة، وأضف @اسمك إن أردت. يُعرض على أحجام الشاشات المتوفرة في Aurelia."
       },
       "help-black-card": {
-        title: "Black Card (retired)",
-        body: "Black Card was removed from the ShoutOut catalog. Use Baller's Alert instead — $100 with your face under the warrior helmet, optional company (max 18, UPPERCASE)."
+        title: "Black Card (متوقفة)",
+        body: "أُزيلت Black Card من كتالوج ShoutOut. استخدم Baller's Alert بدلًا منها — $100 بوجهك تحت خوذة المحارب، مع اسم شركة اختياري (حتى 18 حرفًا كبيرًا)."
       },
       "help-ballers-alert": {
         title: "Baller's Alert",
@@ -5755,6 +6075,7 @@
       const id = String(
         node.dataset?.helpId
         || node.getAttribute?.("data-help-id")
+        || node.getAttribute?.("data-floqr-help-id")
         || node.dataset?.botdeeHelpId || node.dataset?.floqaiHelpId
         || node.getAttribute?.("data-botdee-help-id")
         || node.getAttribute?.("data-floqai-help-id")
