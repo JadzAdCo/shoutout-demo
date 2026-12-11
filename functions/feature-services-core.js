@@ -22,6 +22,8 @@ const FEATURE_CATALOG = Object.freeze([
   {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1},
   // BOT DEE Face (Anam talking avatar) beta — shows over BOT DEE Voice only; needs botDee + botDeeVoice too. No Search tile.
   {key: "botDeeFace", label: "BOT DEE Face", patronGate: "", route: "./botdee.html", sortOrder: 92, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // My AI portrait beta (s3.4.030): photo of yourself → clean photoreal portrait (Gemini image edit), 18+, consent each run. No Search tile.
+  {key: "botDeePortrait", label: "My AI portrait", patronGate: "", route: "./botdee-portrait.html", sortOrder: 93, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Room travel beta (flights / hotels / experiences via Duffel, LiteAPI, Viator) — mock-only until legal gates clear. No Search tile.
   {key: "roomTravel", label: "Room travel", patronGate: "", route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1},
   // SMARTview minis beta (s3.4.002): venue/event minis, never full + minis together, used minis archived for recall. No Search tile.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.030",
+    "text": "s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still"
+  },
+  {
     "id": "s3.4.029",
     "text": "s3.4.029: Si-nema character step: cast consent and the ID check are asked at the time of use, and a reference set is built from the cast member's own photos",
     "audiences": [

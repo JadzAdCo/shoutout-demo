@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.029 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.030 (stable)
 
+- s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still
 - s3.4.029: Si-nema character step: cast consent and the ID check are asked at the time of use, and a reference set is built from the cast member's own photos
 - s3.4.026: Translate (beta) is here for testers: a new Search tile opens three ways to talk across languages: Share earbuds (one phone, Left and Right earbud each hear their own language), Phone to phone (each on your own phone, join with a code or link) and Meeting room (up to 8 people, everyone picks the language they hear). Nothing you say is recorded. Also: a one-time age check (18+; only the age band is kept), invite Mingl friends into a Translate room, and the website is ready to move to Azure (docs/AZURE-MIGRATION.md)
 - s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send
