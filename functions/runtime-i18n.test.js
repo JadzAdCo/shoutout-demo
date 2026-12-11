@@ -309,3 +309,107 @@ test("help pop-ups find their translation by data-floqr-help-id and drop English
   const english = win.FLOQRHelpAttach.resolveHelpCopy({id: "help-staff-schedule-grid", title: "Scheduler", body: "x", bodyHtml: "<b>x</b>"});
   assert.equal(english.bodyHtml, "<b>x</b>");
 });
+
+/* ---- s3.4.026: pages moved onto the shared site chrome, help button names, shifted VIP block ---- */
+const S026 = require(path.join(ROOT, "scripts", "add-s3-4-026-i18n.js"));
+const {untaggedStrings: untagged026} = require("./i18n-page-scan");
+const HELP_PACKS_026 = (() => {
+  const win = {document: {addEventListener() {}}};
+  win.window = win;
+  vm.runInContext(read("floqr-i18n-help.js"), vm.createContext(win));
+  return win.FLOQRI18nHelp.packs;
+})();
+const inlineJs = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
+
+// Words that stay as written on these pages: brand eyebrow, protected brand, and the translation
+// policy's own examples (each one is already in the language it shows).
+const PAGES_026 = {
+  "sms-consent.html": ["FLOQR · Social OS"],
+  "translation-policy.html": ["Envoyer un ShoutOut", "Einen ShoutOut senden", "Invia un ShoutOut", "Enviar un ShoutOut", "Een ShoutOut sturen"],
+  "botdee-vip-popout.html": [],
+  "botdee-photo-popout.html": [],
+  "suprstar-live-popout.html": []
+};
+
+test("s3.4.026 pages show no untagged English and their scripts write none", () => {
+  const found = {};
+  for (const [page, allowed] of Object.entries(PAGES_026)) {
+    const html = read(page);
+    const left = [
+      ...untagged026(html, {allowed: new Set(allowed)}),
+      ...untranslatedJsStrings(inlineJs(html)).filter(s => !/: VIP reserV$/.test(s))
+    ];
+    if (left.length) found[page] = left;
+  }
+  const smsLeft = untranslatedJsStrings(read("sms-consent-app.js"));
+  if (smsLeft.length) found["sms-consent-app.js"] = smsLeft;
+  assert.deepEqual(found, {});
+});
+
+test("s3.4.026 keys exist in all 11 languages, translated, with their {placeholders}", () => {
+  const keys = new Set(Object.keys(S026.KEYS));
+  for (const page of Object.keys(PAGES_026)) {
+    for (const m of read(page).matchAll(/data-i18n(?:-aria)?="([^"]+)"|\bL\("([\w.]+)"/g)) keys.add(m[1] || m[2]);
+  }
+  for (const m of read("sms-consent-app.js").matchAll(/\bL\("([\w.]+)"/g)) keys.add(m[1]);
+  // Spelled the same as English in that language.
+  const same = new Set(["floqcast.livePop.live:de", "floqcast.livePop.live:nl", "page.vip.title:*", "pg.vip.tables:fr"]);
+  const problems = [];
+  for (const key of keys) {
+    for (const lang of ORDER) {
+      const value = PACKS[lang]?.[key];
+      if (!value) { problems.push(`${lang} ${key} missing`); continue; }
+      if (lang !== "en" && value === PACKS.en[key] && !same.has(`${key}:${lang}`) && !same.has(`${key}:*`) && !namesOnly(value)) {
+        problems.push(`${lang} ${key} is English`);
+      }
+      if (vars(value) !== vars(PACKS.en[key])) problems.push(`${lang} ${key} placeholders`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("SMS consent status lines follow the page language and redraw when it changes", () => {
+  const app = read("sms-consent-app.js");
+  assert.match(app, /floqr:ui-language/);
+  assert.doesNotMatch(app, /setStatus\(\s*["'`]/, "status text must go through L(key, English)");
+  // Carrier keywords stay STOP / HELP in every language.
+  for (const lang of ORDER) {
+    assert.match(PACKS[lang]["pg.smsConsent.stopHelp"], /STOP/);
+    assert.match(PACKS[lang]["pg.smsConsent.stopHelp"], /HELP/);
+  }
+});
+
+test("help pop-ups name buttons and tabs by the label the page shows in that language", () => {
+  const table = S026.labelTable();
+  const left = [];
+  for (const [lang, pack] of Object.entries(HELP_PACKS_026)) {
+    for (const [id, entry] of Object.entries(pack)) {
+      for (const field of ["title", "body"]) {
+        const {count} = S026.relabel(entry[field], lang, table);
+        if (count) left.push(`${lang} ${id} ${field}`);
+      }
+    }
+  }
+  assert.deepEqual(left, []);
+  // Spot check: the French ShoutOut tips name the French buttons.
+  assert.match(HELP_PACKS_026.fr["help-shoutout-recommendations"].body, /Améliorer mon ShoutOut/);
+  assert.doesNotMatch(HELP_PACKS_026.fr["help-shoutout-recommendations"].body, /Improve My ShoutOut/);
+});
+
+test("no chrome string sits in another language's pack (VIP reserV block shift)", () => {
+  const scripts = {ru: /[\u0400-\u04FF]/, el: /[\u0370-\u03FF]/, ar: /[\u0600-\u06FF]/};
+  const wrong = [];
+  for (const lang of ORDER) {
+    for (const [key, value] of Object.entries(PACKS[lang])) {
+      if (typeof value !== "string") continue;
+      for (const [owner, re] of Object.entries(scripts)) {
+        if (owner !== lang && re.test(value.replace(/β/g, ""))) wrong.push(`${lang} ${key}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.equal(PACKS.de["page.vip.floorMap"], "Saalplan");
+  assert.equal(PACKS.fr["page.vip.floorMap"], "Plan de salle");
+  assert.equal(PACKS.it["page.vip.explore3d"], "Esplora tour 3D");
+  assert.equal(PACKS.ru["page.vip.explore3d"], "Открыть 3D-тур");
+});

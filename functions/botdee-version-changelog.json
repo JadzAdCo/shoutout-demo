@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.026",
+    "text": "s3.4.026: Every patron, venue and admin page now wears the shared site chrome (your Site chrome colors, language and Back button), the SMS consent page, translation policy and BOT DEE / FloqCAST pop-outs are translated into all 11 languages, older help pop-ups name buttons in your language, and the VIP reserV page no longer mixes languages",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.026: Every patron, venue and admin page now wears the shared site chrome (your Site chrome colors, language and Back button), the SMS consent page, translation policy and BOT DEE / FloqCAST pop-outs are translated into all 11 languages, older help pop-ups name buttons in your language, and the VIP reserV page no longer mixes languages"
+  },
+  {
     "id": "s3.4.025",
     "text": "s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send",
     "audiences": [
