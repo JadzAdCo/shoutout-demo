@@ -340,6 +340,9 @@ jobs:
               setBotDeeSettings \
               getBotDeeFounderBio \
               setBotDeeFounderBio \
+              getBotDeePronunciation \
+              getBotDeePronunciationAdmin \
+              setBotDeePronunciationAdmin \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \

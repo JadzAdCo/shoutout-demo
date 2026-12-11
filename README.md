@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.031 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.032 (stable)
 
+- s3.4.032: BOT DEE says goodbye like a host: say bye, bye bye, I'm out or hang up in any language and he wishes you well, ends with bye now, unless you change your mind, and closes the call 4 seconds after he finishes if you stay quiet. He now says FloqR as Flocker, BOT DEE as bot-dee, FloqMedia and Don Banyong the right way, and you can tell him how to say your own name in My BOT DEE. Master Admin gets a Pronunciation page. BOT DEE also has a smoother, more relaxed personality: a charming VIP concierge who keeps spoken answers short
 - s3.4.031: Translate beta review fixes: late joiners no longer see earlier room conversation, no missed translations from phone clock drift, ending a room can no longer cancel another room's join code, room create/join is rate-limited, and invites say plainly that audio is never recorded and room text is deleted after 24 hours
 - s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still
 - s3.4.029: Si-nema character step: cast consent and the ID check are asked at the time of use, and a reference set is built from the cast member's own photos
