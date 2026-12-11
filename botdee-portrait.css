@@ -1,0 +1,28 @@
+/* My AI portrait (beta) — botdee-portrait.html. Same visual language as translate.css. */
+.portrait-page{--pt-line:rgba(127,127,127,.35);--pt-soft:rgba(127,127,127,.12)}
+.portrait-page .hidden{display:none!important}
+.pt-beta{font-size:.45em;vertical-align:middle;padding:3px 9px;border-radius:999px;border:1px solid var(--pt-line);font-weight:700;letter-spacing:.04em}
+.pt-lead,.pt-status,.pt-card{max-width:560px;margin-left:auto;margin-right:auto;width:100%}
+.pt-lead{margin-top:0;margin-bottom:12px;font-size:15px;line-height:1.45}
+.pt-status{min-height:1.2em;margin-bottom:10px;font-size:14px}
+.pt-status[data-kind="error"]{color:#ff5d73}
+.pt-status[data-kind="ok"]{color:#2fd08a}
+.pt-card{display:flex;flex-direction:column;gap:12px;padding:16px;margin-bottom:20px;border-radius:18px;border:1px solid var(--pt-line);background:var(--pt-soft)}
+.pt-card h2{margin:0;font-size:18px}
+.pt-image{width:100%;max-width:420px;aspect-ratio:1/1;object-fit:cover;border-radius:16px;align-self:center;background:#222}
+.pt-preview{width:100%;max-width:260px;max-height:260px;object-fit:contain;border-radius:12px;align-self:center}
+.pt-ai-note{margin:0;font-size:12px;font-weight:700;letter-spacing:.04em;text-align:center;opacity:.8}
+.pt-hint{margin:0;font-size:13px;line-height:1.45;opacity:.85}
+.pt-file,.pt-field{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pt-field select{min-height:40px;border-radius:10px;padding:0 10px;font:inherit;border:1px solid var(--pt-line);background:transparent;color:inherit}
+.pt-field option{color:#111}
+.pt-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.pt-check input{margin-top:3px;width:18px;height:18px;flex:none}
+.pt-row{display:flex;gap:10px;flex-wrap:wrap}
+.pt-row>*{flex:1;min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.pt-primary{min-height:48px;background:linear-gradient(90deg,#00c8ff,#5b2dff 48%,#ff2eb8)!important;color:#06101c!important;font-weight:800;border:0!important}
+.pt-primary:disabled{opacity:.45;cursor:not-allowed}
+.pt-danger{background:#ff4d6a!important;color:#06101c!important;border:0!important;font-weight:800}
+.pt-busy .pt-primary{animation:pt-pulse 1.2s ease-in-out infinite}
+@keyframes pt-pulse{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.pt-busy .pt-primary{animation:none}}

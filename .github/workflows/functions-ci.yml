@@ -319,6 +319,12 @@ jobs:
             add_fns startBotDeeFace startBotDeeCloneVoice
             echo "BOT DEE Face (Anam avatar) + cloned-voice callables only"
           fi
+          # [firebase-deploy-portrait] deploys only the My AI portrait beta callables. Uses the existing GEMINI_API_KEY secret.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-portrait\]'; then
+            SUBSET=1
+            add_fns makeBotDeePortrait getBotDeePortrait deleteBotDeePortrait useBotDeePortraitForFace
+            echo "My AI portrait beta callables only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1
             add_fns executeBotSession

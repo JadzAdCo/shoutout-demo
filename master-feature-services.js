@@ -227,6 +227,7 @@
       siteChrome: "Chrome",
       botDeeVoice: "Voice",
       botDeeFace: "Face",
+      botDeePortrait: "Portrait",
       roomTravel: "Travel",
       smartViewMinis: "Minis",
       roomFloorPay: "Room pay",

@@ -1405,3 +1405,16 @@ Owner-approved Dec 11 2026 (design canvas "BOT DEE Translate (beta) proposal"). 
 | Age gate | `floqr-age-gate.js` asks the date of birth once → `setAgeBand` stores only `users.ageBand` (`under18` \| `18-20` \| `21+`) + `ageBandSetAtMs` (backend-only in rules; 15-minute correction window, then support). Every Translate callable runs `assertAdult`. Next: BOT DEE and My Likeness. |
 | Not yet | Patron's own cloned voice (My Likeness), EU region. See the migration follow-up. |
 | Tests | `functions/translate-core.test.js`, catalog parity in `functions/feature-services-core.test.js`, classification rows in `functions/data-classification-core.js`. |
+
+## My AI portrait (beta, `botDeePortrait`) — photo of yourself → clean photoreal portrait (s3.4.030)
+
+Owner-approved Dec 11 2026 (Claude thread "Make Don's avatar with BOT DEE"). Built per person so it can open to patrons later. Ships **Off**; Master Admin sets **On + Test** in Features Mgmt and grants testers the `botDeePortrait` key (short label **Portrait**).
+
+| Part | Where |
+| --- | --- |
+| Page | `botdee-portrait.html` (guarded `data-floqr-feature="botDeePortrait"`, no Search tile), `botdee-portrait-app.js`, `botdee-portrait.css`. i18n `portrait.*` (11 langs). 18+ via `floqr-age-gate.js`. The browser resizes the photo to ≤1600 px JPEG (drops EXIF/location) before sending. |
+| Callables | `functions/botdee-portrait-functions.js`: `makeBotDeePortrait` (Auth + feature + 18+ + consent + 8/day throttle → Gemini image edit `FLOQR_PORTRAIT_IMAGE_MODEL` / `FLOQR_GEMINI_IMAGE_MODEL`, default `gemini-3.1-flash-image`, 1:1), `getBotDeePortrait`, `deleteBotDeePortrait` (no feature gate: anyone can always delete their own), `useBotDeePortraitForFace` (Master Admin only: sets `botDeeFaceSettings/default.portraitUrl`, the BOT DEE Face sleeping still). Deploy tag `[firebase-deploy-portrait]`; uses the existing `GEMINI_API_KEY`. |
+| Pure logic | `functions/botdee-portrait-core.js`: fixed prompt (identity preserved, no beautifying, plain background, mouth closed); the person picks only the background (`studio` / `dark` / `white`); refuses with `PORTRAIT_REFUSED` when the photo is not exactly one adult face. Consent text version `portrait-consent-v1` is checked server-side and recorded with the time. |
+| Data | `botDeePortraits/{uid}` (one row: URL, Storage path, background, model, consent, `usedForBotDeeFace`) and `botDeePortraitThrottle/{uid}`; both Functions-only. Storage `botDeePortraits/{uid}/portrait-<ms>.<ext>` (download-token URL); the previous file is deleted when a new portrait is made. The uploaded photo is never stored. |
+| Not Si-nema | A portrait is **not** a Si-nema cast profile and does not pass `castUsable()` (consent + ID-verified 18+ stay required there). |
+| Anam avatar | The talking avatar is still made in Anam Lab: download the portrait and create a custom avatar there, then set `avatarId` (see `docs/BOTDEE-FACE-BETA-TESTING.md`). |
