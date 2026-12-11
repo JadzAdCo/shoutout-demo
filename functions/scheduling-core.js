@@ -1,7 +1,7 @@
 /* FLOQR staff-scheduling helpers — status + notify (no Firebase). */
 "use strict";
 
-const DEFAULT_ORIGIN = "https://jadzadco.github.io/shoutout-demo";
+const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 
 function text(value = "", max = 500) {
   return String(value == null ? "" : value).trim().slice(0, max);

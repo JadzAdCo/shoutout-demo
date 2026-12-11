@@ -1,0 +1,39 @@
+{
+  "$comment": "FLOQR on Azure Static Web Apps (s3.4.026). Multi-page site: no SPA fallback. club-embed.html is embedded on venue sites, so no global frame block. Microphone, camera and location stay allowed for BOT DEE Voice/Vision and Translate.",
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Permissions-Policy": "microphone=(self), camera=(self), geolocation=(self), payment=(self \"https://checkout.stripe.com\")",
+    "Cross-Origin-Opener-Policy": "same-origin-allow-popups"
+  },
+  "mimeTypes": {
+    ".mjs": "text/javascript",
+    ".webmanifest": "application/manifest+json",
+    ".json": "application/json",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+    ".woff2": "font/woff2",
+    ".txt": "text/plain"
+  },
+  "routes": [
+    {
+      "route": "/images/*",
+      "headers": {"Cache-Control": "public, max-age=604800"}
+    },
+    {
+      "route": "/*.html",
+      "headers": {"Cache-Control": "no-cache"}
+    },
+    {
+      "route": "/",
+      "headers": {"Cache-Control": "no-cache"}
+    }
+  ],
+  "responseOverrides": {
+    "404": {
+      "rewrite": "/index.html",
+      "statusCode": 404
+    }
+  }
+}

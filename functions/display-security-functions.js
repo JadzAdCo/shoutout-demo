@@ -28,7 +28,7 @@ const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "ban
   .map((x) => x.trim().toLowerCase())
   .filter(Boolean);
 
-const PUBLIC_DISPLAY_BASE = String(process.env.FLOQR_DISPLAY_BASE_URL || "https://jadzadco.github.io/shoutout-demo").replace(/\/$/, "");
+const PUBLIC_DISPLAY_BASE = String(process.env.FLOQR_DISPLAY_BASE_URL || require("./public-origin").publicOrigin()).replace(/\/$/, "");
 
 function text(value, max = 200) {
   return String(value == null ? "" : value).trim().slice(0, max);

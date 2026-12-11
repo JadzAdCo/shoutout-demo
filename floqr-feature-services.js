@@ -33,7 +33,9 @@
     // No Search tile — FloorPlan + SharedPayment pop-outs inside the BOT DEE Room (mock payments in beta).
     {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — BOT DEE web answers (Gemini Google Search fallback) show as a placeholder + pop-out in chat.
-    {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", buttonIds: [], route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // Search tile `translateBtnCard` (spot 4) — Master Admin / granted beta see it while it is a test feature.
+    {key: "translate", label: "Translate", patronGate: "", buttonIds: ["translateBtnCard"], route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => key !== "shoutOut"));

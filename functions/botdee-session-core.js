@@ -48,7 +48,7 @@ function hashInviteToken(token) {
 }
 
 function publicOrigin() {
-  return String(process.env.FLOQR_PUBLIC_ORIGIN || "https://jadzadco.github.io/shoutout-demo").replace(/\/$/, "");
+  return require("./public-origin").publicOrigin();
 }
 
 function roomHref(roomId, token) {

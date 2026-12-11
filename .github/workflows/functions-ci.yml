@@ -294,6 +294,26 @@ jobs:
           fi
           # [firebase-deploy-face] deploys only the BOT DEE Face token callable. Needs secrets
           # BOTDEE_ANAM_API_KEY and BOTDEE_CARTESIA_API_KEY ("none" until a voice is cloned) first.
+          # [firebase-deploy-translate] deploys only the Translate beta callables (Share earbuds,
+          # Phone to phone, Meeting room). Uses the existing GEMINI_API_KEY secret.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-translate\]'; then
+            SUBSET=1
+            add_fns \
+              getAgeBand \
+              setAgeBand \
+              translateIntro \
+              translatePairTurn \
+              translateSpeech \
+              createTranslateRoom \
+              joinTranslateRoom \
+              translateRoomTurn \
+              updateTranslateMember \
+              hostTranslateRoom \
+              leaveTranslateRoom \
+              listTranslateFriends \
+              inviteTranslateFriend
+            echo "Translate beta callables only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
             SUBSET=1
             add_fns startBotDeeFace startBotDeeCloneVoice

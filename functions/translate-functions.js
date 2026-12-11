@@ -1,0 +1,385 @@
+/* Translate (beta, feature key "translate") — callables for the three modes.
+ *   translateIntro / translatePairTurn / translateSpeech  → Mode 1 "Share earbuds" (stateless, nothing stored)
+ *   createTranslateRoom / joinTranslateRoom / translateRoomTurn / updateTranslateMember /
+ *   hostTranslateRoom / leaveTranslateRoom                → Modes 2 "Phone to phone" and 3 "Meeting room"
+ * Gates: Auth + Features & Services "translate" (test feature: Master Admins + granted beta testers only).
+ * Audio is processed in memory and never stored. Room turns keep text only, for 24 h (expireAt).
+ * Deploy only with the owner's OK: commit tag [firebase-deploy-translate].
+ * Pure logic: ./translate-core.js. Wiring: docs/FEATURE-WIRING.md → "Translate (beta)". */
+"use strict";
+
+const admin = require("firebase-admin");
+const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {defineSecret} = require("firebase-functions/params");
+const {GoogleGenAI} = require("@google/genai");
+const tr = require("./translate-core");
+const {__featureServiceHelpers: audit} = require("./feature-services-functions");
+
+if (!admin.apps.length) admin.initializeApp();
+
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
+const TEXT_MODEL = process.env.FLOQR_TRANSLATE_MODEL || process.env.FLOQR_GEMINI_TEXT_MODEL || "gemini-3.6-flash";
+const TTS_MODEL = process.env.FLOQR_TRANSLATE_TTS_MODEL || "gemini-2.5-flash-preview-tts";
+const TTS_VOICE = process.env.FLOQR_TRANSLATE_TTS_VOICE || "Kore";
+const AI_OPTS = {region: "us-central1", timeoutSeconds: 60, memory: "512MiB", secrets: [GEMINI_API_KEY]};
+const ROOM_OPTS = {region: "us-central1", timeoutSeconds: 20, memory: "256MiB"};
+
+function db() {
+  return admin.firestore();
+}
+
+function apiKey() {
+  const fromEnv = String(process.env.GEMINI_API_KEY || "").trim();
+  if (fromEnv) return fromEnv;
+  try {
+    return String(GEMINI_API_KEY.value() || "").trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+async function assertAccess(request) {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to use Translate.");
+  await audit.assertFeatureAccess(request.auth, tr.FEATURE_KEY, request);
+  // 18+ only (Gemini API terms; age gate s3.4.026). Band comes from setAgeBand, never from the client.
+  await require("./age-gate-functions").__ageGateHelpers.assertAdult(request.auth.uid);
+  return request.auth.uid;
+}
+
+async function consumeThrottle(uid, nowMs) {
+  const ref = db().collection(tr.THROTTLE).doc(uid);
+  let allowed = false;
+  await db().runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const next = tr.nextThrottle(snap.exists ? snap.data() : null, nowMs);
+    allowed = next.allowed;
+    tx.set(ref, {...next.row, expireAt: admin.firestore.Timestamp.fromMillis(nowMs + 2 * 60 * 60 * 1000)});
+  });
+  if (!allowed) throw new HttpsError("resource-exhausted", "translate_busy");
+}
+
+function audioOrThrow(base64, mimeType, maxBytes) {
+  try {
+    return tr.readAudio(base64, mimeType, maxBytes);
+  } catch (err) {
+    throw new HttpsError("invalid-argument", err.code || "bad_audio");
+  }
+}
+
+function aiClient() {
+  const key = apiKey();
+  if (!key) throw new HttpsError("failed-precondition", "translate_not_configured");
+  return new GoogleGenAI({apiKey: key});
+}
+
+async function askJson(parts) {
+  const ai = aiClient();
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: TEXT_MODEL,
+      contents: [{role: "user", parts}],
+      config: {temperature: 0.2, responseMimeType: "application/json"}
+    });
+  } catch (err) {
+    console.error("Translate Gemini call failed", err?.message || err);
+    throw new HttpsError("unavailable", "translate_unavailable");
+  }
+  const body = (response?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
+  const parsed = tr.parseJsonReply(body);
+  if (!parsed) throw new HttpsError("unavailable", "translate_unreadable");
+  return parsed;
+}
+
+// ---------------------------------------------------------------- Mode 1: Share earbuds
+
+exports.translateIntro = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  await consumeThrottle(uid, Date.now());
+  const clip = audioOrThrow(request.data?.audio, request.data?.mimeType);
+  const side = request.data?.side === "right" ? "right" : "left";
+  const reply = await askJson([
+    {text: tr.introPrompt(side)},
+    {inlineData: {mimeType: clip.mimeType, data: clip.data}}
+  ]);
+  return tr.normalizeIntro(reply);
+});
+
+exports.translatePairTurn = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  await consumeThrottle(uid, Date.now());
+  const clip = audioOrThrow(request.data?.audio, request.data?.mimeType);
+  const left = request.data?.left || {};
+  const right = request.data?.right || {};
+  if (!tr.normalizeLang(left.language) || !tr.normalizeLang(right.language)) {
+    throw new HttpsError("invalid-argument", "languages_required");
+  }
+  const force = ["left", "right"].includes(request.data?.forceSpeaker) ? request.data.forceSpeaker : "";
+  const parts = [{text: tr.pairPrompt(left, right, force)}];
+  for (const [label, s] of [["LEFT", left], ["RIGHT", right]]) {
+    if (!s.sample) continue;
+    try {
+      const ref = tr.readAudio(s.sample, s.sampleType || "audio/wav", tr.MAX_SAMPLE_BYTES);
+      parts.push({text: `Reference voice: ${label} earbud (${tr.cleanName(s.name) || label}).`});
+      parts.push({inlineData: {mimeType: ref.mimeType, data: ref.data}});
+    } catch (_) {
+      // A bad reference clip only weakens voice matching; language still decides.
+    }
+  }
+  parts.push({text: "New speech to handle:"});
+  parts.push({inlineData: {mimeType: clip.mimeType, data: clip.data}});
+  const reply = await askJson(parts);
+  if (force) reply.speaker = force;
+  return tr.normalizePairResult(reply, left, right);
+});
+
+/** Speech for one earbud. Returns raw 24 kHz 16-bit mono PCM; the browser routes it to Left or Right. */
+exports.translateSpeech = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  await consumeThrottle(uid, Date.now());
+  const text = tr.cleanText(request.data?.text, 600);
+  const lang = tr.normalizeLang(request.data?.language);
+  if (!text) throw new HttpsError("invalid-argument", "text_required");
+  const ai = aiClient();
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: TTS_MODEL,
+      contents: [{role: "user", parts: [{text: `Say this naturally in ${tr.languageName(lang) || "the language it is written in"}: ${text}`}]}],
+      config: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: TTS_VOICE}}}
+      }
+    });
+  } catch (err) {
+    console.error("Translate speech failed", err?.message || err);
+    throw new HttpsError("unavailable", "speech_unavailable");
+  }
+  const part = (response?.candidates?.[0]?.content?.parts || []).find(p => p?.inlineData?.data);
+  if (!part) throw new HttpsError("unavailable", "speech_unavailable");
+  const mime = String(part.inlineData.mimeType || "");
+  const rate = Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000;
+  return {audio: part.inlineData.data, format: "pcm16", sampleRate: rate};
+});
+
+// ---------------------------------------------------------------- Modes 2 + 3: rooms
+
+async function loadRoom(roomId) {
+  const id = String(roomId || "").trim();
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(id)) throw new HttpsError("invalid-argument", "room_not_found");
+  const ref = db().collection(tr.ROOMS).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "room_not_found");
+  return {ref, room: snap.data()};
+}
+
+async function profileName(uid, fallback) {
+  const given = tr.cleanName(fallback);
+  if (given) return given;
+  try {
+    const snap = await db().collection("users").doc(uid).get();
+    const u = snap.exists ? snap.data() : {};
+    return tr.cleanName(u.firstName || u.displayName || u.name || "") || "Guest";
+  } catch (_) {
+    return "Guest";
+  }
+}
+
+exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  const mode = tr.normalizeMode(request.data?.mode);
+  const hearLanguage = tr.normalizeLang(request.data?.hearLanguage) || "en";
+  const name = await profileName(uid, request.data?.displayName);
+  const ref = db().collection(tr.ROOMS).doc();
+  let code = "";
+  for (let i = 0; i < 5 && !code; i++) {
+    const candidate = tr.newCode();
+    const codeRef = db().collection(tr.CODES).doc(candidate);
+    const free = await db().runTransaction(async tx => {
+      const snap = await tx.get(codeRef);
+      if (snap.exists && Number(snap.data().expiresAtMs || 0) > nowMs) return false;
+      tx.set(codeRef, {
+        roomId: ref.id,
+        expiresAtMs: nowMs + tr.ROOM_TTL_MS,
+        expireAt: admin.firestore.Timestamp.fromMillis(nowMs + tr.ROOM_TTL_MS)
+      });
+      return true;
+    });
+    if (free) code = candidate;
+  }
+  if (!code) throw new HttpsError("unavailable", "try_again");
+  const room = tr.newRoom({mode, hostUid: uid, hostName: name, hearLanguage, code, nowMs});
+  await ref.set({...room, expireAt: admin.firestore.Timestamp.fromMillis(room.expiresAtMs)});
+  return {roomId: ref.id, code, mode, expiresAtMs: room.expiresAtMs};
+});
+
+exports.joinTranslateRoom = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  const code = tr.normalizeCode(request.data?.code);
+  if (!code) throw new HttpsError("invalid-argument", "bad_code");
+  const codeSnap = await db().collection(tr.CODES).doc(code).get();
+  if (!codeSnap.exists || Number(codeSnap.data().expiresAtMs || 0) <= nowMs) throw new HttpsError("not-found", "bad_code");
+  const roomRef = db().collection(tr.ROOMS).doc(codeSnap.data().roomId);
+  const name = await profileName(uid, request.data?.displayName);
+  const hearLanguage = tr.normalizeLang(request.data?.hearLanguage) || "en";
+  const out = await db().runTransaction(async tx => {
+    const snap = await tx.get(roomRef);
+    const room = snap.exists ? snap.data() : null;
+    const block = tr.joinBlock(room, uid, nowMs);
+    if (block) throw new HttpsError("failed-precondition", block);
+    if (!room.memberUids.includes(uid)) {
+      tx.update(roomRef, {
+        memberUids: admin.firestore.FieldValue.arrayUnion(uid),
+        [`members.${uid}`]: tr.memberRow({name, hearLanguage, nowMs})
+      });
+    } else {
+      tx.update(roomRef, {[`members.${uid}.hearLanguage`]: hearLanguage});
+    }
+    return {roomId: roomRef.id, mode: room.mode};
+  });
+  return out;
+});
+
+exports.translateRoomTurn = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  const block = tr.speakBlock(room, uid, nowMs);
+  if (block) throw new HttpsError("failed-precondition", block);
+  const clip = audioOrThrow(request.data?.audio, request.data?.mimeType);
+  const me = room.members[uid] || {};
+  const targets = tr.roomTargets(room);
+  const reply = await askJson([
+    {text: tr.roomPrompt(me.name, me.hearLanguage, targets)},
+    {inlineData: {mimeType: clip.mimeType, data: clip.data}}
+  ]);
+  const result = tr.normalizeRoomResult(reply, targets);
+  if (result.empty) return {empty: true};
+  const turnRef = ref.collection(tr.TURNS).doc();
+  await turnRef.set({
+    speakerUid: uid,
+    speakerName: me.name || "Guest",
+    sourceLanguage: result.sourceLanguage,
+    transcript: result.transcript,
+    translations: result.translations,
+    createdAtMs: nowMs,
+    expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
+  });
+  await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
+  return {turnId: turnRef.id, empty: false};
+});
+
+exports.updateTranslateMember = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  const patch = {};
+  const lang = tr.normalizeLang(request.data?.hearLanguage);
+  if (lang) patch[`members.${uid}.hearLanguage`] = lang;
+  if (request.data?.handRaised !== undefined) {
+    const up = request.data.handRaised ? 1 : 0;
+    patch[`members.${uid}.handRaised`] = up;
+    patch[`members.${uid}.handAtMs`] = up ? Date.now() : 0;
+  }
+  if (!Object.keys(patch).length) return {ok: true};
+  await ref.update(patch);
+  return {ok: true};
+});
+
+exports.hostTranslateRoom = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  if (room.hostUid !== uid) throw new HttpsError("permission-denied", "host_only");
+  const action = String(request.data?.action || "");
+  const target = String(request.data?.targetUid || "");
+  const patch = {};
+  if (action === "giveFloor") {
+    if (target && !(room.memberUids || []).includes(target)) throw new HttpsError("invalid-argument", "not_a_member");
+    patch.floorUid = target;
+    if (target) {
+      patch[`members.${target}.handRaised`] = 0;
+      patch[`members.${target}.handAtMs`] = 0;
+    }
+  } else if (action === "oneSpeaker") {
+    patch.oneSpeaker = request.data?.value ? 1 : 0;
+  } else if (action === "mute" || action === "unmute") {
+    if (!(room.memberUids || []).includes(target) || target === uid) throw new HttpsError("invalid-argument", "not_a_member");
+    patch[`members.${target}.muted`] = action === "mute" ? 1 : 0;
+  } else if (action === "muteAll") {
+    for (const m of room.memberUids || []) if (m !== uid) patch[`members.${m}.muted`] = 1;
+    patch.floorUid = "";
+  } else if (action === "end") {
+    patch.status = "ended";
+    patch.endedAtMs = Date.now();
+    await db().collection(tr.CODES).doc(room.code).delete().catch(() => {});
+  } else {
+    throw new HttpsError("invalid-argument", "bad_action");
+  }
+  await ref.update(patch);
+  return {ok: true};
+});
+
+exports.leaveTranslateRoom = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) return {ok: true};
+  if (room.hostUid === uid) {
+    await ref.update({status: "ended", endedAtMs: Date.now()});
+    await db().collection(tr.CODES).doc(room.code).delete().catch(() => {});
+    return {ok: true, ended: true};
+  }
+  await ref.update({
+    memberUids: admin.firestore.FieldValue.arrayRemove(uid),
+    [`members.${uid}`]: admin.firestore.FieldValue.delete(),
+    ...(room.floorUid === uid ? {floorUid: ""} : {})
+  });
+  return {ok: true};
+});
+
+// ---------------------------------------------------------------- Mingl friend invites (s3.4.026)
+// Reuses the BOT DEE Room friend rules: mutual Mingl connection, never a blocked pair.
+
+exports.listTranslateFriends = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const {room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  const store = require("./botdee-session-store");
+  const friends = await store.listMinglFriends(uid);
+  return {
+    friends: friends.map(f => ({uid: f.uid, name: f.displayName || f.handle || "Mingl friend", inRoom: (room.memberUids || []).includes(f.uid)})),
+    seatsLeft: Math.max(0, Number(room.cap || tr.capFor(room.mode)) - (room.memberUids || []).length)
+  };
+});
+
+exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
+  const targetUid = String(request.data?.targetUid || "").trim().slice(0, 80);
+  if (!targetUid || targetUid === uid) throw new HttpsError("invalid-argument", "bad_target");
+  if ((room.memberUids || []).includes(targetUid)) return {ok: true, alreadyIn: true};
+  if ((room.memberUids || []).length >= Number(room.cap || tr.capFor(room.mode))) throw new HttpsError("failed-precondition", "room_full");
+  const store = require("./botdee-session-store");
+  const gate = await store.friendGate(uid, targetUid);
+  if (!gate.ok) throw new HttpsError("permission-denied", "not_mingl_friends");
+  const me = room.members?.[uid] || {};
+  await db().collection("inboxNotifications").add({
+    recipientUid: targetUid,
+    createdByUid: uid,
+    type: "translateInvite",
+    title: room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate",
+    body: `${tr.cleanName(me.name) || "A Mingl friend"} invited you to FLOQR Translate. You'll hear everyone in your own language. Nothing is recorded.`,
+    link: `./translate.html?join=${encodeURIComponent(room.code)}`,
+    read: false,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return {ok: true};
+});
+
+exports.__translateHelpers = {assertAccess, loadRoom};

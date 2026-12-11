@@ -42,7 +42,7 @@ const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "ban
   .map(value => value.trim().toLowerCase())
   .filter(Boolean);
 
-const DEFAULT_ORIGIN = process.env.FLOQR_PUBLIC_ORIGIN || "https://jadzadco.github.io/shoutout-demo";
+const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 const MESSAGING_SECRETS = [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM, CLUB_AUTH_CODE_PEPPER];
 const SCHEDULE_NOTIFY_SECRETS = [...MESSAGING_SECRETS, SENDGRID_API_KEY];
 
