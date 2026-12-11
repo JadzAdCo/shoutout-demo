@@ -145,3 +145,67 @@ test("every portrait.* key used on the page exists in all 11 languages", () => {
     assert.equal(count, 11, key);
   }
 });
+
+/* ---- Review fixes (PR 247 code review) ---- */
+
+test("planReplace carries the BOT DEE Face still to the new portrait instead of a deleted file", () => {
+  const old = {url: "https://old", storagePath: "botDeePortraits/u1/a.png", usedForBotDeeFace: true};
+  const plan = pc.planReplace("u1", old, "https://old", "botDeePortraits/u1/b.png");
+  assert.equal(plan.carryFace, true);
+  assert.deepEqual(plan.deletePaths, ["botDeePortraits/u1/a.png"]);
+  assert.equal(pc.planReplace("u1", old, "https://someone-else", "x").carryFace, false, "Face moved on: don't touch it");
+  assert.equal(pc.planReplace("u1", {...old, usedForBotDeeFace: false}, "https://old", "x").carryFace, false);
+  assert.deepEqual(pc.planReplace("u1", null, "", "x"), {carryFace: false, deletePaths: []});
+});
+
+test("planReplace also clears files an earlier delete could not remove, and never another uid's", () => {
+  const old = {url: "u", storagePath: "botDeePortraits/u1/a.png", stalePaths: ["botDeePortraits/u1/z.png", "botDeePortraits/u2/evil.png", "botDeePortraits/u1/a.png"]};
+  assert.deepEqual(pc.planReplace("u1", old, "", "botDeePortraits/u1/b.png").deletePaths, ["botDeePortraits/u1/a.png", "botDeePortraits/u1/z.png"]);
+});
+
+test("refundThrottle gives one use back and never goes below zero", () => {
+  assert.deepEqual(pc.refundThrottle({windowStartMs: NOW, count: 3}), {windowStartMs: NOW, count: 2});
+  assert.equal(pc.refundThrottle({windowStartMs: NOW, count: 0}).count, 0);
+  assert.equal(pc.refundThrottle(null).count, 0);
+});
+
+test("download name follows the real image type", () => {
+  assert.equal(pc.downloadName("image/jpeg"), "my-ai-portrait.jpg");
+  assert.equal(pc.downloadName("image/png"), "my-ai-portrait.png");
+});
+
+test("make swaps the row in a transaction, moves Face, refunds failures, and removes its own file when the swap fails", () => {
+  const fns = read("functions/botdee-portrait-functions.js");
+  const make = fns.slice(fns.indexOf("exports.makeBotDeePortrait"), fns.indexOf("exports.getBotDeePortrait"));
+  assert.match(make, /runTransaction[\s\S]*planReplace\(uid, old, face\.exists/);
+  assert.match(make, /if \(plan\.carryFace\) \{\s*tx\.set\(faceRef\(\), \{portraitUrl: url/);
+  assert.match(make, /catch \(err\) \{\s*await removeFiles\(\[path\]\);\s*await refundThrottle\(uid\);/);
+  assert.equal((make.match(/await refundThrottle\(uid\)/g) || []).length, 4, "Gemini error, no image, save error, swap error");
+  assert.match(make, /crypto\.randomUUID\(\)\.slice\(0, 8\)/, "overlapping makes never share a file name");
+  assert.match(make, /stalePaths: admin\.firestore\.FieldValue\.arrayUnion\(\.\.\.left\)/);
+  assert.match(fns, /contentDisposition: `attachment; filename="\$\{pc\.downloadName\(mimeType\)\}"`/);
+});
+
+test("delete fails loudly when Storage refuses, and keeps the row so the file stays tracked", () => {
+  const fns = read("functions/botdee-portrait-functions.js");
+  const remove = fns.slice(fns.indexOf("async function removeFile"), fns.indexOf("async function removeFiles"));
+  assert.doesNotMatch(remove, /catch/, "removeFile must not swallow errors");
+  const del = fns.slice(fns.indexOf("exports.deleteBotDeePortrait"), fns.indexOf("exports.useBotDeePortraitForFace"));
+  assert.ok(del.indexOf("portrait_delete_failed") < del.indexOf("tx.delete(ref)"), "files go first, row last");
+  assert.match(del, /portraitFromUid: ""/);
+});
+
+test("use-for-Face clears the previous admin's 'used' flag", () => {
+  const fns = read("functions/botdee-portrait-functions.js");
+  const use = fns.slice(fns.indexOf("exports.useBotDeePortraitForFace"));
+  assert.match(use, /previousUid && previousUid !== uid[\s\S]*usedForBotDeeFace: false/);
+});
+
+test("page: newest photo pick wins, no-photo and outdated-consent have their own messages, Download is not a new tab", () => {
+  const app = read("botdee-portrait-app.js");
+  assert.match(app, /if \(seq !== pickSeq\) return;/);
+  assert.match(app, /errorText\(photo \? "consent_" : "no_photo"\)/);
+  assert.ok(app.indexOf("consent_outdated:") < app.indexOf("consent_:"), "specific consent code matches before the prefix");
+  const html = read("botdee-portrait.html");
+  assert.doesNotMatch(html, /id="ptDownload"[^>]*target="_blank"/);
+});

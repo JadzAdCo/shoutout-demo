@@ -12,6 +12,7 @@
   let current = null;
   let canUseForFace = false;
   let busy = false;
+  let pickSeq = 0; // only the newest photo pick may set `photo`
 
   function t(key, fallback) {
     const s = global.FLOQRI18n?.t?.(key);
@@ -43,6 +44,9 @@
       image_too_large: t("portrait.err.tooLarge", "That photo is too large. Try another one."),
       image_too_small: t("portrait.err.tooSmall", "That photo is too small. Use a larger, clearer one."),
       bad_image: t("portrait.err.badImage", "That file isn't a photo we can use. Try a JPG or PNG."),
+      consent_outdated: t("portrait.err.outdated", "This page was updated. Reload it and try again."),
+      portrait_delete_failed: t("portrait.err.deleteFailed", "We couldn't delete your portrait just now. Try again in a minute."),
+      no_photo: t("portrait.err.noPhoto", "Choose a photo of yourself first."),
       consent_: t("portrait.err.consent", "Tick both boxes to continue."),
       age_required: t("ageGate.sub", "Enter your date of birth once. We only keep whether you're 18+ or 21+, never the date."),
       age_restricted: t("ageGate.under18", "This feature is for people 18 and over."),
@@ -71,6 +75,7 @@
     if (!current) return;
     $("ptImage").src = current.url;
     $("ptImage").alt = t("portrait.imageAlt", "Your AI portrait");
+    // The Storage object is served with Content-Disposition: attachment and the right extension, so this saves it.
     $("ptDownload").href = current.url;
     show($("ptUseFace"), canUseForFace);
     show($("ptFaceNote"), canUseForFace);
@@ -107,26 +112,28 @@
 
   async function onFile() {
     const file = $("ptFile").files?.[0];
+    const seq = ++pickSeq;
     photo = null;
     show($("ptPreview"), false);
     refreshButton();
     if (!file) return;
     try {
       const read = await readPhoto(file);
+      if (seq !== pickSeq) return; // a newer pick replaced this one while it decoded
       photo = {base64: read.base64, mimeType: read.mimeType};
       $("ptPreview").src = read.dataUrl;
       $("ptPreview").alt = t("portrait.previewAlt", "The photo you chose");
       show($("ptPreview"), true);
       status("");
     } catch (err) {
-      status(errorText(err), "error");
+      if (seq === pickSeq) status(errorText(err), "error");
     }
     refreshButton();
   }
 
   async function onMake(ev) {
     ev.preventDefault();
-    if (!canMake()) return status(errorText("consent_"), "error");
+    if (!canMake()) return status(errorText(photo ? "consent_" : "no_photo"), "error");
     setBusy(true);
     status(t("portrait.working", "Making your portrait. This can take up to a minute…"));
     try {

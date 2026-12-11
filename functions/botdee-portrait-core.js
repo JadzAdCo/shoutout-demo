@@ -122,6 +122,30 @@ function nextThrottle(row, nowMs, limit = THROTTLE_LIMIT) {
   return {allowed: count <= limit, row: {windowStartMs: fresh ? nowMs : start, count}};
 }
 
+/** Gives back one use when a make fails after the throttle counted it (Gemini error, refusal, empty reply, save error). */
+function refundThrottle(row) {
+  const count = Math.max(0, Number(row?.count || 0) - 1);
+  return {windowStartMs: Number(row?.windowStartMs || 0), count};
+}
+
+/**
+ * Plan for swapping in a new portrait row (runs inside the Firestore transaction).
+ * carryFace: the old portrait is the live BOT DEE Face still, so Face moves to the new URL instead of a deleted file.
+ * deletePaths: the caller's older files (previous portrait + any file an earlier delete could not remove).
+ */
+function planReplace(uid, oldRow, facePortraitUrl, newPath) {
+  const old = oldRow || null;
+  const carryFace = !!old && !!old.url && old.usedForBotDeeFace === true && String(facePortraitUrl || "") === String(old.url);
+  const candidates = old ? [old.storagePath, ...(Array.isArray(old.stalePaths) ? old.stalePaths : [])] : [];
+  const deletePaths = [...new Set(candidates.filter(p => p && p !== newPath && ownsPath(uid, p)))];
+  return {carryFace, deletePaths};
+}
+
+/** Download name the Storage object carries (Content-Disposition), so Download saves instead of opening. */
+function downloadName(mimeType) {
+  return `my-ai-portrait.${extensionFor(mimeType)}`;
+}
+
 /** What the browser sees of a stored portrait row. */
 function publicPortrait(row) {
   if (!row || !row.url) return null;
@@ -137,5 +161,5 @@ module.exports = {
   FEATURE_KEY, COLLECTION, THROTTLE, STORAGE_PREFIX, CONSENT_VERSION, MAX_IMAGE_BYTES, MIN_IMAGE_BYTES,
   IMAGE_TYPES, THROTTLE_LIMIT, THROTTLE_WINDOW_MS, REFUSAL_TOKEN, BACKGROUNDS,
   readImage, checkConsent, cleanBackground, buildPrompt, pickImage, extensionFor, storagePath, ownsPath,
-  nextThrottle, publicPortrait, codeError
+  nextThrottle, refundThrottle, planReplace, downloadName, publicPortrait, codeError
 };

@@ -58,6 +58,19 @@ async function consumeThrottle(uid, nowMs) {
   if (!allowed) throw new HttpsError("resource-exhausted", "portrait_busy");
 }
 
+/** A failed make (Gemini error, refusal, empty reply, save error) does not use up one of the day's portraits. */
+async function refundThrottle(uid) {
+  const ref = db().collection(pc.THROTTLE).doc(uid);
+  try {
+    await db().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (snap.exists) tx.set(ref, pc.refundThrottle(snap.data()), {merge: true});
+    });
+  } catch (err) {
+    console.warn("botDeePortrait refund failed", String(err?.message || err).slice(0, 200));
+  }
+}
+
 function orThrow(fn, kind = "invalid-argument") {
   try {
     return fn();
@@ -66,11 +79,24 @@ function orThrow(fn, kind = "invalid-argument") {
   }
 }
 
+/** Deletes one Storage file. Not-found counts as done; any other error is thrown so callers never report a false delete. */
 async function removeFile(path) {
   if (!path) return;
-  try {
-    await admin.storage().bucket().file(path).delete({ignoreNotFound: true});
-  } catch (_) {}
+  await admin.storage().bucket().file(path).delete({ignoreNotFound: true});
+}
+
+/** Best effort for files that are already replaced: returns the paths that could not be removed so they stay tracked. */
+async function removeFiles(paths) {
+  const left = [];
+  for (const path of paths) {
+    try {
+      await removeFile(path);
+    } catch (err) {
+      console.warn("botDeePortrait file delete failed", path, String(err?.message || err).slice(0, 200));
+      left.push(path);
+    }
+  }
+  return left;
 }
 
 async function savePortrait(path, buffer, mimeType) {
@@ -79,9 +105,17 @@ async function savePortrait(path, buffer, mimeType) {
   await bucket.file(path).save(buffer, {
     resumable: false,
     contentType: mimeType,
-    metadata: {cacheControl: "private, max-age=3600", metadata: {firebaseStorageDownloadTokens: token, floqrGeneratedBy: "botdee-portrait"}}
+    metadata: {
+      cacheControl: "private, max-age=3600",
+      contentDisposition: `attachment; filename="${pc.downloadName(mimeType)}"`,
+      metadata: {firebaseStorageDownloadTokens: token, floqrGeneratedBy: "botdee-portrait"}
+    }
   });
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${encodeURIComponent(token)}`;
+}
+
+function faceRef() {
+  return db().collection(FACE_SETTINGS.collection).doc(FACE_SETTINGS.doc);
 }
 
 exports.makeBotDeePortrait = onCall(MAKE_OPTS, async request => {
@@ -105,29 +139,58 @@ exports.makeBotDeePortrait = onCall(MAKE_OPTS, async request => {
     picked = pc.pickImage(res);
   } catch (err) {
     console.warn("makeBotDeePortrait gemini failed", String(err?.message || err).slice(0, 300));
+    await refundThrottle(uid);
     throw new HttpsError("unavailable", "portrait_failed");
   }
-  if (!picked.ok) throw new HttpsError("failed-precondition", picked.reason);
+  if (!picked.ok) {
+    await refundThrottle(uid);
+    throw new HttpsError("failed-precondition", picked.reason);
+  }
 
+  // Unique per call, so two overlapping makes (two tabs, double submit) never write the same file.
+  const path = pc.storagePath(uid, nowMs, picked.mimeType).replace(/(\.[a-z]+)$/, `-${crypto.randomUUID().slice(0, 8)}$1`);
+  let url;
+  try {
+    url = await savePortrait(path, Buffer.from(picked.data, "base64"), picked.mimeType);
+  } catch (err) {
+    await refundThrottle(uid);
+    throw new HttpsError("unavailable", "portrait_failed");
+  }
+
+  // Swap the row in one transaction: the newest committed make wins, the previous file is queued for delete, and
+  // when the old portrait is the live BOT DEE Face still, Face moves to the new URL instead of a deleted file.
   const ref = db().collection(pc.COLLECTION).doc(uid);
-  const before = await ref.get();
-  const path = pc.storagePath(uid, nowMs, picked.mimeType);
-  const url = await savePortrait(path, Buffer.from(picked.data, "base64"), picked.mimeType);
-  const row = {
-    uid,
-    url,
-    storagePath: path,
-    background,
-    model: IMAGE_MODEL,
-    createdAtMs: nowMs,
-    consent: {...consent, agreedAtMs: nowMs},
-    usedForBotDeeFace: false,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  };
-  await ref.set(row);
-  // Keep one portrait per person: the old file goes once the new one is saved.
-  const oldPath = before.exists ? before.data().storagePath : "";
-  if (oldPath && oldPath !== path && pc.ownsPath(uid, oldPath)) await removeFile(oldPath);
+  let plan;
+  let row;
+  try {
+    await db().runTransaction(async tx => {
+      const [before, face] = await Promise.all([tx.get(ref), tx.get(faceRef())]);
+      const old = before.exists ? before.data() : null;
+      plan = pc.planReplace(uid, old, face.exists ? face.data().portraitUrl : "", path);
+      row = {
+        uid,
+        url,
+        storagePath: path,
+        stalePaths: [],
+        background,
+        model: IMAGE_MODEL,
+        createdAtMs: nowMs,
+        consent: {...consent, agreedAtMs: nowMs},
+        usedForBotDeeFace: plan.carryFace,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      };
+      tx.set(ref, row);
+      if (plan.carryFace) {
+        tx.set(faceRef(), {portraitUrl: url, portraitFromUid: uid, portraitSetAt: admin.firestore.FieldValue.serverTimestamp()}, {merge: true});
+      }
+    });
+  } catch (err) {
+    await removeFiles([path]);
+    await refundThrottle(uid);
+    throw new HttpsError("aborted", "portrait_failed");
+  }
+  const left = await removeFiles(plan.deletePaths);
+  if (left.length) await ref.set({stalePaths: admin.firestore.FieldValue.arrayUnion(...left)}, {merge: true});
   return {portrait: pc.publicPortrait(row), consentVersion: pc.CONSENT_VERSION};
 });
 
@@ -150,13 +213,22 @@ exports.deleteBotDeePortrait = onCall(LIGHT_OPTS, async request => {
   const snap = await ref.get();
   if (!snap.exists) return {deleted: false};
   const row = snap.data();
-  if (pc.ownsPath(uid, row.storagePath)) await removeFile(row.storagePath);
-  if (row.usedForBotDeeFace === true) {
-    const faceRef = db().collection(FACE_SETTINGS.collection).doc(FACE_SETTINGS.doc);
-    const face = await faceRef.get();
-    if (face.exists && face.data().portraitUrl === row.url) await faceRef.set({portraitUrl: ""}, {merge: true});
+  const paths = pc.planReplace(uid, row, "", "").deletePaths;
+  // Files first: if Storage refuses, the row stays so the file is still tracked, and the person is told.
+  try {
+    for (const path of paths) await removeFile(path);
+  } catch (err) {
+    console.warn("deleteBotDeePortrait file delete failed", String(err?.message || err).slice(0, 200));
+    throw new HttpsError("unavailable", "portrait_delete_failed");
   }
-  await ref.delete();
+  await db().runTransaction(async tx => {
+    const face = await tx.get(faceRef());
+    const f = face.exists ? face.data() : {};
+    if (row.url && (f.portraitUrl === row.url || f.portraitFromUid === uid)) {
+      tx.set(faceRef(), {portraitUrl: f.portraitUrl === row.url ? "" : f.portraitUrl || "", portraitFromUid: ""}, {merge: true});
+    }
+    tx.delete(ref);
+  });
   return {deleted: true};
 });
 
@@ -165,16 +237,23 @@ exports.useBotDeePortraitForFace = onCall(LIGHT_OPTS, async request => {
   const viewer = await audit.viewerFor(request.auth);
   if (viewer.isMasterAdmin !== true) throw new HttpsError("permission-denied", "master_admin_only");
   const ref = db().collection(pc.COLLECTION).doc(uid);
-  const snap = await ref.get();
-  const portrait = snap.exists ? pc.publicPortrait(snap.data()) : null;
-  if (!portrait) throw new HttpsError("failed-precondition", "portrait_missing");
-  await db().collection(FACE_SETTINGS.collection).doc(FACE_SETTINGS.doc).set({
-    portraitUrl: portrait.url,
-    portraitFromUid: uid,
-    portraitSetAt: admin.firestore.FieldValue.serverTimestamp()
-  }, {merge: true});
-  await ref.set({usedForBotDeeFace: true}, {merge: true});
-  return {ok: true, portraitUrl: portrait.url};
+  let url = "";
+  await db().runTransaction(async tx => {
+    const [snap, face] = await Promise.all([tx.get(ref), tx.get(faceRef())]);
+    const portrait = snap.exists ? pc.publicPortrait(snap.data()) : null;
+    if (!portrait) throw new HttpsError("failed-precondition", "portrait_missing");
+    const previousUid = face.exists ? String(face.data().portraitFromUid || "") : "";
+    // Only one row may say "Used for BOT DEE Face": clear the previous admin's flag.
+    if (previousUid && previousUid !== uid) {
+      const prevRef = db().collection(pc.COLLECTION).doc(previousUid);
+      const prev = await tx.get(prevRef);
+      if (prev.exists) tx.set(prevRef, {usedForBotDeeFace: false}, {merge: true});
+    }
+    url = portrait.url;
+    tx.set(faceRef(), {portraitUrl: url, portraitFromUid: uid, portraitSetAt: admin.firestore.FieldValue.serverTimestamp()}, {merge: true});
+    tx.set(ref, {usedForBotDeeFace: true}, {merge: true});
+  });
+  return {ok: true, portraitUrl: url};
 });
 
 exports.__portraitInternals = {IMAGE_MODEL, assertAccess};
