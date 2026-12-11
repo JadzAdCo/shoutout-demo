@@ -84,6 +84,9 @@ function normalizeFaceSettings(raw) {
     avatarModel: MODEL_RE.test(avatarModel) ? avatarModel : "",
     voice,
     anamVoiceId: cleanUuid(row.anamVoiceId) || OWNER_ANAM_VOICE_ID,
+    // s3.4.024: the cloned voice runs whenever Anam is configured, whatever the older `voice` field says
+    // (settings saved during the Face beta still say "google"/"donald"). Emergency off switch: cloneVoice: false.
+    cloneVoice: row.cloneVoice !== false,
     // Patron camera (BOT DEE Vision) on the cloned-voice path. On unless the owner sets vision: false.
     vision: row.vision !== false,
     cartesiaVoiceId: cleanId(row.cartesiaVoiceId),
@@ -109,10 +112,14 @@ function effectiveVoice(settings, cartesiaKey) {
   return s.voice === "donald" && s.cartesiaVoiceId && usableKey(cartesiaKey) ? "donald" : "google";
 }
 
-/** The cloned-voice path (Anam custom LLM) can run: switch on, Anam key and avatar set. */
+/**
+ * The cloned-voice path (Anam custom LLM) can run: Anam key, avatar and voice id set, not switched off.
+ * Owner rule (Dec 10 2026): BOT DEE speaks in the owner's cloned voice at all times, so the older `voice`
+ * switch ("google" | "donald", used by the audio-passthrough face) does not turn the clone off.
+ */
 function cloneVoiceReady(settings, anamKey) {
   const s = settings || {};
-  return s.voice === "anam" && !!usableKey(anamKey) && !!s.avatarId && !!s.anamVoiceId;
+  return s.cloneVoice !== false && !!usableKey(anamKey) && !!s.avatarId && !!s.anamVoiceId;
 }
 
 /** Why the face cannot start (empty = it can). Mode comes from the caller's active voice session. */

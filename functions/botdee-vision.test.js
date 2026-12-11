@@ -80,7 +80,10 @@ test("cloned voice: Anam custom-LLM token with the owner's voice id, no Anam bra
   assert.equal(face.cloneVoiceReady(s, "anam_key"), true);
   assert.equal(face.cloneVoiceReady(s, ""), false, "no key → Gemini Live");
   assert.equal(face.cloneVoiceReady(face.normalizeFaceSettings({}), "anam_key"), false, "no avatar → Gemini Live");
-  assert.equal(face.cloneVoiceReady(face.normalizeFaceSettings({avatarId: "av_123abc", voice: "google"}), "k"), false);
+  // s3.4.024 regression: Face-beta settings saved voice "google"/"donald"; the clone must still run (owner rule).
+  assert.equal(face.cloneVoiceReady(face.normalizeFaceSettings({avatarId: "av_123abc", voice: "google"}), "anam_key"), true);
+  assert.equal(face.cloneVoiceReady(face.normalizeFaceSettings({avatarId: "av_123abc", voice: "donald"}), "anam_key"), true);
+  assert.equal(face.cloneVoiceReady(face.normalizeFaceSettings({avatarId: "av_123abc", cloneVoice: false}), "anam_key"), false, "emergency off switch");
   const req = face.anamCloneTokenRequest({apiKey: "anam_key", settings: s});
   const body = JSON.parse(req.init.body);
   assert.equal(req.url, "https://api.anam.ai/v1/auth/session-token");

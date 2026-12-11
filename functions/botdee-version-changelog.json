@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.024",
+    "text": "s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice"
+  },
+  {
     "id": "s3.4.023",
     "text": "s3.4.023: The home page's live status lines, the door pass page, the Search help cards and the help pop-ups now show in all 11 FloqR languages instead of English, and a test fails if a new English line skips translation",
     "audiences": [
