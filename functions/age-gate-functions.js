@@ -45,7 +45,10 @@ exports.setAgeBand = onCall(OPTS, async request => {
   await db().runTransaction(async tx => {
     const snap = await tx.get(ref);
     const existing = snap.exists ? snap.data() : null;
-    if (!age.mayChange(existing, nowMs) && existing.ageBand !== band) throw new HttpsError("failed-precondition", "age_locked");
+    // Same band: keep the original stamp. Re-stamping would reopen (or keep extending) the
+    // 15-minute change window and let a locked band be switched later.
+    if (existing && existing.ageBand === band) return;
+    if (!age.mayChange(existing, nowMs)) throw new HttpsError("failed-precondition", "age_locked");
     tx.set(ref, {ageBand: band, ageBandSetAtMs: nowMs}, {merge: true});
   });
   return {ageBand: band};

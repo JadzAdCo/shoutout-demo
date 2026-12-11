@@ -521,6 +521,8 @@
 
   async function leaveRoom() {
     stopRoomMic();
+    // Empty the queue first: cancelling the current utterance lets drainSpeech move on to the next turn.
+    room.queue = [];
     A().stopSpeaking();
     room.unsubRoom?.();
     room.unsubTurns?.();

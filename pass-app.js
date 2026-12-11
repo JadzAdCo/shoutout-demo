@@ -52,6 +52,14 @@
       return;
     }
     if (view.phase === "error") {
+      if (title) title.textContent = L("pass.page.title", "Door pass");
+      // An unknown or forged token must not look like a network blip at the door.
+      if (view.errorCode === "not-found") {
+        if (meta) meta.textContent = L("pass.page.notRecognizedMeta", "This QR does not match any FLOQR pass.");
+        if (status) status.textContent = L("pass.page.notRecognized", "Pass not recognized.");
+        if (qrHost) qrHost.classList.add("is-dead");
+        return;
+      }
       if (meta) meta.textContent = L("pass.page.showAtDoor", "Show this QR at the door with ID 21+.");
       // Server error text is English; show the translated line and keep the detail in the console.
       if (status) status.textContent = L("pass.page.loadFailed", "Could not load pass details.");
@@ -107,6 +115,7 @@
     } catch (err) {
       view.phase = "error";
       view.errorMessage = err?.message || "";
+      view.errorCode = String(err?.code || "").replace(/^functions\//, "");
       try { console.warn("resolvePassToken failed", view.errorMessage); } catch (_) {}
     }
     render();

@@ -668,6 +668,12 @@ exports.checkInVipReservation = onCall(CALL_OPTS, async request => {
   if (text(row.status, 40) !== "confirmed") {
     throw new HttpsError("failed-precondition", "Only confirmed reservations can check in.");
   }
+  // Revoking the mirrored door pass (passes.revokePass) only voids the passes row, so the
+  // reservation's own QR token would still work here. Refuse when that pass was revoked.
+  const mirrored = await db.collection("passes").where("sourceReservationId", "==", ref.id).limit(1).get();
+  if (!mirrored.empty && text(mirrored.docs[0].data()?.status, 40) === "void") {
+    throw new HttpsError("failed-precondition", "This pass was revoked.");
+  }
 
   const now = Date.now();
   await ref.set({
