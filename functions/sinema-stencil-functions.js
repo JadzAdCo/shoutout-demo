@@ -107,6 +107,8 @@ const ACTIONS = {
       if (!previous) return [404, { error: "missing" }];
     } else {
       previous = await ownedByTag(C.cast, uid, oidc.text(data.tag, 60));
+      // "New profile" never lands on an existing one that has the same tag.
+      if (previous && data.create === true) return [409, { error: "cast_tag_taken", castId: previous.castId }];
     }
     // Built inside the transaction from the stored row, so a racing consent withdrawal
     // or photo upload is never overwritten by a stale copy.
@@ -122,6 +124,9 @@ const ACTIONS = {
       delete fields.consent;
       delete fields.age;
       delete fields.photos;
+      delete fields.create;
+      // An existing profile keeps its tag; only its name and height change here.
+      if (current) fields.tag = current.tag;
       const built = core.buildCastProfile(fields, { ownerFloqrSubject: uid, previous: current });
       if (!built.ok) return { status: 400, error: built.reason };
       tx.set(db.collection(C.cast).doc(built.profile.castId), built.profile);

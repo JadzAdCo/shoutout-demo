@@ -164,3 +164,10 @@ test("reference runs: a set keeps its start time and the photos that were actual
   assert.deepEqual(two.views.find((v) => v.view === "face_front").sourcePhotoIds, ["p1"]);
   assert.deepEqual(two.views.find((v) => v.view === "body_front").sourcePhotoIds, ["p1", "p2"]);
 });
+
+test("cast.save: New profile never overwrites a same-tag profile, and updates keep the tag", () => {
+  const fn = read("sinema-stencil-functions.js");
+  const save = fn.slice(fn.indexOf('async "cast.save"'), fn.indexOf('async "cast.list"'));
+  assert.match(save, /if \(previous && data\.create === true\) return \[409, \{ error: "cast_tag_taken"/);
+  assert.match(save, /if \(current\) fields\.tag = current\.tag;/);
+});
