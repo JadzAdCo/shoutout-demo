@@ -23,13 +23,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./botdee-search.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.026"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.028"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.028"/>
+  <link rel="stylesheet" href="./botdee-search.css?v=s3.4.028"/>
+  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.028"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.028"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.028"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.028"/>
   <link rel="preload" href="./smartvisuals/catalog.json" as="fetch" crossorigin="anonymous"/>
   <link rel="preload" href="./features-smartview/catalog.json" as="fetch" crossorigin="anonymous"/>
 </head>
@@ -37,7 +37,7 @@
 <main class="botdee-standalone-main botdee-shell">
   <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=search" data-i18n="nav.backToSearchArrow">← Back to Search</a>
 
-  <section id="botDeeChatPage" class="page botdee-chat-page active" aria-label="BOT DEE chat">
+  <section id="botDeeChatPage" class="page botdee-chat-page active" aria-label="BOT DEE chat" data-i18n-aria="pg.botdee.chatAria">
     <header class="botdee-chat-header">
       <div class="botdee-chat-header-main">
         <img data-floqr-chrome-icon="botDee" src="./images/chrome/botdee-nightlife.jpg" alt="" class="botdee-chat-icon" width="56" height="56"/>
@@ -90,17 +90,17 @@
         <textarea id="botDeeChatInput" rows="1" maxlength="2000" data-i18n-placeholder="botdee.chatPlaceholder" placeholder="Ask BOT DEE…" aria-describedby="botDeeChatStatus botDeeComposerHint"></textarea>
       </label>
       <!-- BOT DEE Voice beta (botDeeVoice): small mic Enable toggle; hidden unless Master Admin or a granted beta tester. -->
-      <button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden aria-pressed="false" aria-label="Enable microphone">
+      <button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden aria-pressed="false" aria-label="Enable microphone" data-i18n-aria="botdee.voice.enable">
         <svg class="botdee-voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11a6 6 0 0 1-12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="botdee-voice-beta" aria-hidden="true">β</span>
       </button>
       <!-- BOT DEE Vision beta: camera toggle, shown only while voice runs on the cloned voice in a private chat. -->
-      <button id="botDeeCameraBtn" class="botdee-voice-btn botdee-camera-btn" type="button" hidden aria-pressed="false" aria-label="Turn camera on">
+      <button id="botDeeCameraBtn" class="botdee-voice-btn botdee-camera-btn" type="button" hidden aria-pressed="false" aria-label="Turn camera on" data-i18n-aria="botdee.camera.on">
         <svg class="botdee-voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7.5h3l1.6-2h6.8l1.6 2h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
       </button>
       <button id="botDeeChatSend" class="buttonlike botdee-chat-send" type="submit" data-i18n="botdee.chatSend">Send</button>
     </form>
-    <p id="botDeeComposerHint" class="visually-hidden">Press Enter to send a message. Shift+Enter starts a new line. Type help or privacy for more.</p>
+    <p id="botDeeComposerHint" class="visually-hidden"><span data-i18n="pg.botdee.composerHint">Press Enter to send a message. Shift+Enter starts a new line. Type help or privacy for more.</span></p>
     <div id="botDeePersonalizationDialog" class="botdee-pref-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="botDeePrefTitle">
       <div class="botdee-pref-card">
         <h2 id="botDeePrefTitle" class="botdee-pref-title" data-i18n="botdee.prefsTitle">BOT DEE settings</h2>
@@ -171,40 +171,40 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.026"></script>
-<script src="./floqr-app-check.js?v=s3.4.026"></script>
-<script src="./floqr-session-shell.js?v=s3.4.026"></script>
-<script src="./floqr-nav.js?v=s3.4.026"></script>
-<script src="./floqr-save-busy.js?v=s3.4.026"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.026"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.026"></script>
-<script src="./floqr-i18n.js?v=s3.4.026"></script>
-<script src="./floqr-place-i18n.js?v=s3.4.026"></script>
-<script src="./floqr-help-loader.js?v=s3.4.026" data-floqr-help-audience="patron"></script>
-<script src="./floqr-venue-query.js?v=s3.4.026"></script>
-<script src="./floqr-data-classification.js?v=s3.4.026"></script>
-<script src="./botdee-access.js?v=s3.4.026"></script>
-<script src="./feature-gates.js?v=s3.4.026"></script>
-<script src="./floqr-feature-services.js?v=s3.4.026"></script>
-<script src="./helper-popouts.js?v=s3.4.026"></script>
-<script src="./botdee-personalization-ui.js?v=s3.4.026"></script>
-<script src="./smartvisuals-resolver.js?v=s3.4.026"></script>
-<script src="./botdee-room-smartview.js?v=s3.4.026"></script>
-<script src="./smartvisuals-view.js?v=s3.4.026"></script>
-<script src="./features-smartview-core.js?v=s3.4.026"></script>
-<script src="./floqr-features-smartview.js?v=s3.4.026"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.026"></script>
-<script src="./floqr-qr.js?v=s3.4.026"></script>
-<script src="./floqr-pass-status.js?v=s3.4.026"></script>
-<script src="./botdee-smartview.js?v=s3.4.026"></script>
-<script src="./botdee-lookup-phrases-pack.js?v=s3.4.026"></script>
-<script src="./floqr-geo-search.js?v=s3.4.026"></script>
-<script src="./botdee-web-answer.js?v=s3.4.026"></script>
-<script src="./bot-dee-chat.js?v=s3.4.026"></script>
-<script src="./botdee-composer.js?v=s3.4.026"></script>
-<script src="./botdee-face.js?v=s3.4.026"></script>
-<script src="./botdee-clone-voice.js?v=s3.4.026"></script>
-<script src="./botdee-voice.js?v=s3.4.026"></script>
-<script src="./botdee-page.js?v=s3.4.026"></script>
+<script src="./firebase-config.js?v=s3.4.028"></script>
+<script src="./floqr-app-check.js?v=s3.4.028"></script>
+<script src="./floqr-session-shell.js?v=s3.4.028"></script>
+<script src="./floqr-nav.js?v=s3.4.028"></script>
+<script src="./floqr-save-busy.js?v=s3.4.028"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.028"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.028"></script>
+<script src="./floqr-i18n.js?v=s3.4.028"></script>
+<script src="./floqr-place-i18n.js?v=s3.4.028"></script>
+<script src="./floqr-help-loader.js?v=s3.4.028" data-floqr-help-audience="patron"></script>
+<script src="./floqr-venue-query.js?v=s3.4.028"></script>
+<script src="./floqr-data-classification.js?v=s3.4.028"></script>
+<script src="./botdee-access.js?v=s3.4.028"></script>
+<script src="./feature-gates.js?v=s3.4.028"></script>
+<script src="./floqr-feature-services.js?v=s3.4.028"></script>
+<script src="./helper-popouts.js?v=s3.4.028"></script>
+<script src="./botdee-personalization-ui.js?v=s3.4.028"></script>
+<script src="./smartvisuals-resolver.js?v=s3.4.028"></script>
+<script src="./botdee-room-smartview.js?v=s3.4.028"></script>
+<script src="./smartvisuals-view.js?v=s3.4.028"></script>
+<script src="./features-smartview-core.js?v=s3.4.028"></script>
+<script src="./floqr-features-smartview.js?v=s3.4.028"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.028"></script>
+<script src="./floqr-qr.js?v=s3.4.028"></script>
+<script src="./floqr-pass-status.js?v=s3.4.028"></script>
+<script src="./botdee-smartview.js?v=s3.4.028"></script>
+<script src="./botdee-lookup-phrases-pack.js?v=s3.4.028"></script>
+<script src="./floqr-geo-search.js?v=s3.4.028"></script>
+<script src="./botdee-web-answer.js?v=s3.4.028"></script>
+<script src="./bot-dee-chat.js?v=s3.4.028"></script>
+<script src="./botdee-composer.js?v=s3.4.028"></script>
+<script src="./botdee-face.js?v=s3.4.028"></script>
+<script src="./botdee-clone-voice.js?v=s3.4.028"></script>
+<script src="./botdee-voice.js?v=s3.4.028"></script>
+<script src="./botdee-page.js?v=s3.4.028"></script>
 </body>
 </html>

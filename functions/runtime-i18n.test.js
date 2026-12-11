@@ -413,3 +413,74 @@ test("no chrome string sits in another language's pack (VIP reserV block shift)"
   assert.equal(PACKS.it["page.vip.explore3d"], "Esplora tour 3D");
   assert.equal(PACKS.ru["page.vip.explore3d"], "Открыть 3D-тур");
 });
+
+/* ---- s3.4.028: Club Admin and the smaller site-chrome pages ---- */
+const S028 = require(path.join(ROOT, "scripts", "add-s3-4-028-i18n.js"));
+const {scan: scan028} = require(path.join(ROOT, "scripts", "s3-4-028-page-tagger.js"));
+const {SAME_AS_ENGLISH: SAME_028} = require(path.join(ROOT, "scripts", "i18n-data", "s3-4-028-keep.js"));
+const KEEP_028 = new Set(S028.KEEP.map(k => k.text));
+
+test("s3.4.028: every site-chrome page except Master Admin shows no untagged English", () => {
+  // Master Admin is the only page left out; anything else that is added to site-chrome-pages.js is checked.
+  const chrome = require(path.join(ROOT, "scripts", "site-chrome-pages.js"));
+  assert.deepEqual([...chrome.FULL, ...chrome.POPOUT].filter(p => !S028.PAGES.includes(p)), ["master-admin.html"]);
+  const found = {};
+  for (const page of S028.PAGES) {
+    const {items} = scan028(read(page), {skipInside: new Set(S028.SKIP_INSIDE[page] || []), runtimeIds: new Set(S028.RUNTIME_IDS[page] || [])});
+    const left = [...new Set(items.map(i => `${i.kind}: ${i.english}`))].filter(s => !KEEP_028.has(s.replace(/^[^:]+: /, "")));
+    if (left.length) found[page] = left;
+  }
+  assert.deepEqual(found, {}, "tag the text (scripts/add-s3-4-028-i18n.js) or list it with a reason in scripts/i18n-data/s3-4-028-keep.js");
+});
+
+test("s3.4.028: every key those pages use exists in all 11 languages with its {placeholders}", () => {
+  const problems = [];
+  for (const page of S028.PAGES) {
+    for (const m of read(page).matchAll(/data-i18n(?:-placeholder|-aria|-tooltip)?="([^"]+)"/g)) {
+      const key = m[1];
+      for (const lang of ORDER) {
+        const value = PACKS[lang]?.[key];
+        if (!value) problems.push(`${page} ${lang} ${key} missing`);
+        else if (vars(value) !== vars(PACKS.en[key])) problems.push(`${page} ${lang} ${key} placeholders`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(problems)], []);
+});
+
+test("s3.4.028: new keys are translated, not copied from English", () => {
+  const english = [];
+  for (const [key, values] of Object.entries(S028.KEYS)) {
+    ORDER.forEach((lang, i) => {
+      if (i === 0) return;
+      assert.equal(PACKS[lang][key], values[i], `${lang} ${key} not in floqr-i18n.js`);
+      if (values[i] === values[0] && !(SAME_028[key] || []).includes(lang) && !namesOnly(values[i])) english.push(`${lang} ${key}`);
+    });
+  }
+  assert.deepEqual(english, []);
+});
+
+test("s3.4.028: page text keeps its markup and the beta agreement stays English", () => {
+  // A translated label with markup inside its key would be cut short at the first tag.
+  assert.doesNotMatch(read("floqcast-preview.html"), /data-i18n="page\.floqcastPreview\.sub">[^<]*<strong>/);
+  // The Agreement is legal text; the translated line above it says the Agreement is in English.
+  const beta = read("beta-invite.html");
+  assert.match(beta, /data-i18n="beta\.agreementSub"[^>]*>[^<]*Agreement text is in English/);
+  assert.doesNotMatch(beta.slice(beta.indexOf('id="betaAgreementBody"'), beta.indexOf("</article>", beta.indexOf('id="betaAgreementBody"'))), /<(?:p|h3|strong|li)\b[^>]*data-i18n=/);
+  // No mojibake (UTF-8 read as Windows-1252) left on these pages.
+  for (const page of S028.PAGES) assert.doesNotMatch(read(page), /Â·|â€[™¦”“œ]/, page);
+});
+
+test("s3.4.028: repaired older keys no longer show English in other languages", () => {
+  const packs = loadPacks();
+  const bad = [];
+  for (const key of Object.keys(S028.REPAIR)) {
+    for (const lang of S028.ORDER.slice(1)) {
+      const en = packs.en && packs.en[key];
+      const v = packs[lang] && packs[lang][key];
+      if (!v) bad.push(`${key}:${lang} missing`);
+      else if (v === en && S028.REPAIR[key][S028.ORDER.indexOf(lang)] !== en) bad.push(`${key}:${lang}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

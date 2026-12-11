@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.026 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.028 (stable)
 
+- s3.4.028: Club Admin and the smaller patron, venue and staff pages (club profile, BartR marketplace, guest list, promoter admin, role profiles, services, FloqCAST, RydR, pickup and more) now show their labels, hints and buttons in all 11 languages, and seven pages no longer show garbled characters
 - s3.4.026: Every patron, venue and admin page now wears the shared site chrome (your Site chrome colors, language and Back button), the SMS consent page, translation policy and BOT DEE / FloqCAST pop-outs are translated into all 11 languages, older help pop-ups name buttons in your language, and the VIP reserV page no longer mixes languages
 - s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send
 - s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice

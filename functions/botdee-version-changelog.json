@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.028",
+    "text": "s3.4.028: Club Admin and the smaller patron, venue and staff pages (club profile, BartR marketplace, guest list, promoter admin, role profiles, services, FloqCAST, RydR, pickup and more) now show their labels, hints and buttons in all 11 languages, and seven pages no longer show garbled characters",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.028: Club Admin and the smaller patron, venue and staff pages (club profile, BartR marketplace, guest list, promoter admin, role profiles, services, FloqCAST, RydR, pickup and more) now show their labels, hints and buttons in all 11 languages, and seven pages no longer show garbled characters"
+  },
+  {
     "id": "s3.4.026",
     "text": "s3.4.026: Every patron, venue and admin page now wears the shared site chrome (your Site chrome colors, language and Back button), the SMS consent page, translation policy and BOT DEE / FloqCAST pop-outs are translated into all 11 languages, older help pop-ups name buttons in your language, and the VIP reserV page no longer mixes languages",
     "audiences": [

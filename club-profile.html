@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.026"/>  <script>
+<link rel="stylesheet" href="./styles.css?v=s3.4.028"/>  <script>
     /* Paint Site chrome before CSS so this page matches Appearance (s3.4.026 site chrome). */
     try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
@@ -48,15 +48,15 @@
         <div class="club-profile-hero-shade"></div>
         <div class="club-profile-hero-copy">
           <div id="clubProfileLogo" class="club-profile-logo"></div>
-          <p id="clubProfileType" class="eyebrow">FLOQR Venue</p>
-          <h1 id="clubProfileName">Club</h1>
+          <p id="clubProfileType" class="eyebrow"><span data-i18n="pg.club.eyebrow">FLOQR Venue</span></p>
+          <h1 id="clubProfileName"><span data-i18n="pg.club.club">Club</span></h1>
           <p id="clubProfileTagline" class="club-profile-tagline"></p>
           <p id="clubProfileLocation" class="club-profile-location"></p>
           <div id="clubProfileGenres" class="badge-row"></div>
         </div>
       </section>
 
-      <nav class="club-profile-actions" aria-label="Club actions">
+      <nav class="club-profile-actions" aria-label="Club actions" data-i18n-aria="pg.club.actionsAria">
         <a id="clubShoutoutLink" class="buttonlike primary" href="#" data-i18n="page.clubProfile.shoutout">Throw a ShoutOut</a>
         <a id="clubGuestListLink" class="buttonlike" href="#" data-i18n="page.clubProfile.guestList">Guest List / RSVP</a>
         <a id="clubDirectionsLink" class="buttonlike" target="_blank" rel="noopener" href="#" data-i18n="page.clubProfile.directions">Directions</a>
@@ -67,45 +67,45 @@
       </nav>
 
       <section id="clubAboutSection" class="card club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">About</p><h2>Venue Profile</h2></div></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.about">About</p><h2 data-i18n="pg.club.venueProfile">Venue Profile</h2></div></div>
         <p id="clubProfileDescription" class="club-profile-description"></p>
         <div id="clubProfileQuickFacts" class="club-profile-facts"></div>
       </section>
 
       <section id="clubEventsSection" class="club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">What&rsquo;s happening</p><h2>Upcoming Events</h2></div></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.happening">What&rsquo;s happening</p><h2 data-i18n="pg.club.upcoming">Upcoming Events</h2></div></div>
         <div id="clubUpcomingEvents" class="club-profile-card-grid"></div>
       </section>
 
       <section id="clubTalentSection" class="club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">Featured</p><h2>DJs & Talent</h2></div><span class="sub small">Tap a profile for details</span></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.featured">Featured</p><h2 data-i18n="pg.club.djsTalent">DJs & Talent</h2></div><span class="sub small" data-i18n="pg.club.tapProfile">Tap a profile for details</span></div>
         <div id="clubFeaturedDjs" class="club-profile-talent-row"></div>
       </section>
 
       <section id="clubStaffSection" class="club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">Meet the team</p><h2>Featured Service Staff</h2></div><span class="sub small">Waiters, waitresses and bottle service</span></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.meetTeam">Meet the team</p><h2 data-i18n="pg.club.serviceStaff">Featured Service Staff</h2></div><span class="sub small" data-i18n="pg.club.serviceStaffSub">Waiters, waitresses and bottle service</span></div>
         <div id="clubFeaturedStaff" class="club-profile-talent-row"></div>
       </section>
 
       <section id="clubPromotersSection" class="club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">Tonight&rsquo;s network</p><h2>Promotion Groups</h2></div></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.network">Tonight&rsquo;s network</p><h2 data-i18n="pg.club.promoGroups">Promotion Groups</h2></div></div>
         <div id="clubPromotionGroups" class="club-profile-card-grid"></div>
       </section>
 
       <section id="clubGallerySection" class="club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">Inside the venue</p><h2>Gallery</h2></div></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.inside">Inside the venue</p><h2 data-i18n="page.clubEmbed.gallery">Gallery</h2></div></div>
         <div id="clubProfileGallery" class="club-profile-gallery"></div>
       </section>
 
       <section id="clubPastEventsSection" class="club-profile-section">
         <details class="club-profile-history">
-          <summary>Past Events</summary>
+          <summary data-i18n="pg.club.pastEvents">Past Events</summary>
           <div id="clubPastEvents" class="club-profile-card-grid"></div>
         </details>
       </section>
 
       <section id="clubContactSection" class="card club-profile-section">
-        <div class="club-profile-section-head"><div><p class="eyebrow">Connect</p><h2>Contact & Socials</h2></div></div>
+        <div class="club-profile-section-head"><div><p class="eyebrow" data-i18n="pg.club.connect">Connect</p><h2 data-i18n="pg.club.contactSocials">Contact & Socials</h2></div></div>
         <div id="clubProfileContact" class="club-profile-contact"></div>
       </section>
     </div>
@@ -113,35 +113,35 @@
 
   <div id="clubProfilePersonModal" class="club-person-modal hidden" role="dialog" aria-modal="true" aria-labelledby="clubPersonName">
     <div class="club-person-modal-card">
-      <button id="clubPersonCloseBtn" class="club-person-close" type="button" aria-label="Close profile">&times;</button>
+      <button id="clubPersonCloseBtn" class="club-person-close" type="button" aria-label="Close profile" data-i18n-aria="pg.club.closeProfile">&times;</button>
       <div id="clubPersonPhoto" class="club-person-photo"></div>
       <p id="clubPersonRole" class="eyebrow"></p>
       <h2 id="clubPersonName"></h2>
       <p id="clubPersonBio" class="sub"></p>
       <div id="clubPersonLinks" class="button-row"></div>
-      <button id="clubPersonCloseWindowBtn" type="button">Close Window</button>
+      <button id="clubPersonCloseWindowBtn" type="button"><span data-i18n="pg.club.closeWindow">Close Window</span></button>
     </div>
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-  <script src="./firebase-config.js?v=s3.4.026"></script>
-  <script src="./floqr-chrome-scheme.js?v=s3.4.026"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.026"></script>
-<script src="./floqr-i18n.js?v=s3.4.026"></script>
-  <script src="./floqr-place-i18n.js?v=s3.4.026"></script>
-  <script src="./floqr-nav.js?v=s3.4.026"></script>
-<script src="./floqr-save-busy.js?v=s3.4.026"></script>
-  <script src="./global-profile-status.js?v=s3.4.026"></script>
-  <script src="./floqr-temp-qa-showcase.js?v=s3.4.026"></script>
-  <script src="./shared-data.js?v=s3.4.026"></script>
-  <script src="./feature-gates.js?v=s3.4.026"></script>
-  <script src="./floqr-action-feedback.js?v=s3.4.026"></script>
-  <script src="./helper-popouts.js?v=s3.4.026"></script>
-  <script src="./floqr-identity.js?v=s3.4.026"></script>
-  <script src="./floqr-venue-calendar.js?v=s3.4.026"></script>
-  <script src="./club-profile-app.js?v=s3.4.026"></script><script>
+  <script src="./firebase-config.js?v=s3.4.028"></script>
+  <script src="./floqr-chrome-scheme.js?v=s3.4.028"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.028"></script>
+<script src="./floqr-i18n.js?v=s3.4.028"></script>
+  <script src="./floqr-place-i18n.js?v=s3.4.028"></script>
+  <script src="./floqr-nav.js?v=s3.4.028"></script>
+<script src="./floqr-save-busy.js?v=s3.4.028"></script>
+  <script src="./global-profile-status.js?v=s3.4.028"></script>
+  <script src="./floqr-temp-qa-showcase.js?v=s3.4.028"></script>
+  <script src="./shared-data.js?v=s3.4.028"></script>
+  <script src="./feature-gates.js?v=s3.4.028"></script>
+  <script src="./floqr-action-feedback.js?v=s3.4.028"></script>
+  <script src="./helper-popouts.js?v=s3.4.028"></script>
+  <script src="./floqr-identity.js?v=s3.4.028"></script>
+  <script src="./floqr-venue-calendar.js?v=s3.4.028"></script>
+  <script src="./club-profile-app.js?v=s3.4.028"></script><script>
   document.addEventListener("DOMContentLoaded", () => {
     const from = new URLSearchParams(location.search).get("from") || "";
     const back = document.getElementById("floqrGlobalBack");
