@@ -228,3 +228,9 @@ test("#248 fix: older member rows keep reading turns; rooms have their own limit
   assert.equal((fns.match(/consumeThrottle\(uid, nowMs, ROOM_BUCKET\)/g) || []).length, 2, "create and join use the room bucket");
   assert.match(read("translate-app.js"), /room_busy: t\("translate\.err\.roomBusy"/);
 });
+
+test("#252 review: the page lets pre-s3.4.031 members back in, like the rules", () => {
+  const app = read("translate-app.js");
+  assert.match(app, /if \(!row \|\| !\(data\?\.memberUids \|\| \[\]\)\.includes\(user\.uid\)\) return -1;/);
+  assert.match(app, /if \(room\.joinedAtMs < 0\) throw new Error\("not_a_member"\)/);
+});

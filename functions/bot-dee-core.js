@@ -352,7 +352,7 @@ const CHITCHAT_TAIL =
 function isAckPrompt(raw) {
   const q = normalize(raw);
   if (!q || q.length > 80) return false;
-  if (new RegExp(`^(?:thanks|thank you|thx|ty|ok|okay|k|kk|cool|nice|great|awesome|perfect|sweet|lit|bet|fire|dope|solid|rad|alright|all right|got it|sounds good|sounds cool|that s cool|thats cool|that is cool|makes sense|copy|roger|yes|yeah|yep|yup|sure|absolutely|for sure|no problem|np|bye|goodbye|see ya|see you|later|peace|good to know)${CHITCHAT_TAIL}$`).test(q)) {
+  if (new RegExp(`^(?:thanks|thank you|thx|ty|ok|okay|k|kk|cool|nice|great|awesome|perfect|sweet|lit|bet|fire|dope|solid|rad|alright|all right|got it|sounds good|sounds cool|that s cool|thats cool|that is cool|makes sense|copy|roger|yes|yeah|yep|yup|sure|absolutely|for sure|no problem|np|bye|goodbye|see ya|see you|peace|good to know)${CHITCHAT_TAIL}$`).test(q)) {
     return true;
   }
   return false;
@@ -850,7 +850,7 @@ function sanitizeBotReply(raw, opts) {
 function isFarewellPrompt(raw) {
   const q = normalize(raw);
   if (!q || q.length > 80) return false;
-  return new RegExp(`^(?:bye|goodbye|see ya|see you|later|peace)${CHITCHAT_TAIL}$`).test(q);
+  return new RegExp(`^(?:bye|goodbye|see ya|see you|peace)${CHITCHAT_TAIL}$`).test(q);
 }
 
 function identityReply() {

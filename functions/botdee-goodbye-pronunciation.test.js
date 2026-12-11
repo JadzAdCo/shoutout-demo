@@ -168,10 +168,25 @@ test("#250 fix: a patron's name is case-sensitive and wins over the built-in lis
   const client = loadClientPronunciation();
   assert.equal(client.applyPronunciation("Will, I will check.", [mine], "en"), "Vill, I will check.");
   assert.match(read("botdee-pronunciation.js"), /caseSensitive: true/);
-  // A voice goodbye skips the local reply so the server can close the call.
-  assert.match(read("bot-dee-chat.js"), /!\(voiceTurn && isFarewellPrompt\(text\)\)/);
   // Gemini Live uses the saved list.
   assert.match(read("functions/botdee-voice-functions.js"), /pronunciation: await savedPronunciation\(\)/);
   const voice = require("./botdee-voice-core");
   assert.match(voice.voiceSystemInstruction({lang: "en", pronunciation: [{written: ["Zed"], spoken: "Zedd", langs: [], enabled: true}]}), /Zed → "Zedd"/);
+});
+
+test("#252 review: one pronunciation pass, longest first, never respelled twice", () => {
+  const don = {written: ["Don"], spoken: "Dohn", langs: [], caseSensitive: true};
+  assert.equal(pron.applyPronunciation("Don Banyong founded FloqR", [don, ...pron.DEFAULT_ENTRIES], "en"), "Don Ban-nyong founded Flocker");
+  const flo = {written: ["Flo"], spoken: "FloqR", langs: [], caseSensitive: true};
+  assert.equal(pron.applyPronunciation("Hi Flo", [flo, ...pron.DEFAULT_ENTRIES], "en"), "Hi FloqR");
+  const client = loadClientPronunciation();
+  assert.equal(client.applyPronunciation("Hi Flo", [flo, ...pron.DEFAULT_ENTRIES], "en"), "Hi FloqR");
+  // "later" answers questions, so no farewell path treats it as goodbye (client and server).
+  const core = require("./bot-dee-core");
+  assert.equal(core.isAckPrompt("later"), false);
+  assert.doesNotMatch(read("bot-dee-chat.js"), /see you\|later\|peace/);
+  assert.match(read("bot-dee-chat.js"), /const voiceGoodbye = voiceTurn && \(isFarewellPrompt\(text\) \|\| \/\^\(\?:good \?night/);
+  // An admin list with every entry off means no pronunciation line, not the defaults.
+  const voice = require("./botdee-voice-core");
+  assert.doesNotMatch(voice.voiceSystemInstruction({lang: "en", pronunciation: []}), /Say these names exactly/);
 });
