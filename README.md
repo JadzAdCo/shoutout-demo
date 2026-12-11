@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.020 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.021 (stable)
 
+- s3.4.021: Every page now follows your site language: Search/home, Pickup (with its live ride status), Privacy, Mingl Chat, the VIP reserV pages, the Help pop-up labels and the VIP guest-pass form are translated into all 11 FloqR languages
 - s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)
 - s3.4.019: Master Admin Find patron (Beta & Testing) now finds patrons by name, part of a name, FLOQR handle or email, and lists every match to pick from
 - s3.4.018: WhatsApp sign-in codes no longer say sent before WhatsApp delivers them: the screen waits for delivery, shows Code delivered when it lands, names the reason when WhatsApp or Twilio refuses it, and suggests Email sign-in when delivery is not confirmed

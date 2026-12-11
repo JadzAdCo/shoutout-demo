@@ -24,12 +24,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./mingl-chat-chrome.css?v=s3.4.020"/></head>
+<link rel="stylesheet" href="./styles.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./mingl-chat-chrome.css?v=s3.4.021"/></head>
 <body class="mingl-page" data-floqr-feature="mingl">
 <main class="app admin-shell">
-  <a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./patron-portal.html">&lt; Back</a>
+  <a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./patron-portal.html" data-i18n="nav.backShort">&lt; Back</a>
   <section class="page active">
     <header class="topbar mingl-chat-hero">
       <div class="mingl-chat-hero-main">
@@ -51,7 +51,7 @@
 
     <div id="minglChatShell" class="mingl-layout hidden">
       <div class="card mingl-chat-list-card">
-        <h2>Chats <span id="minglStandaloneCount">(0/0)</span></h2>
+        <h2 data-i18n="pg.minglChat.chats">Chats <span id="minglStandaloneCount">(0/0)</span></h2>
         <div id="minglStandaloneList" class="mingl-chat-list"></div>
       </div>
       <div id="minglStandaloneChatCard" class="card mingl-chat-popout hidden" aria-hidden="true">
@@ -61,7 +61,7 @@
             <h2 id="minglStandaloneTitle">Select a Mingl Chat</h2>
             <p id="minglStandaloneRoomStatus" class="sub small">Choose a mutual chat from the list.</p>
           </div>
-          <button id="minglStandaloneCloseChatBtn" class="mingl-chat-close" type="button" aria-label="Close Mingl chat">&times;</button>
+          <button id="minglStandaloneCloseChatBtn" class="mingl-chat-close" type="button" aria-label="Close Mingl chat" data-i18n-aria="pg.minglChat.closeMinglChat">&times;</button>
         </div>
         <input id="minglStandaloneBackgroundInput" class="visually-hidden-file" type="file" accept="image/*"/>
         <input id="minglStandaloneImageInput" class="visually-hidden-file" type="file" accept="image/*,video/*"/>
@@ -69,37 +69,37 @@
         <div id="minglStandaloneMessages" class="mingl-messages"></div>
         <p id="minglStandaloneGrammarHint" class="grammar-hint hidden"></p>
         <div class="mingl-compose mingl-compose-clean">
-          <input id="minglStandaloneMessageInput" maxlength="600" placeholder="Write a Mingl message..."/>
-          <button id="minglStandaloneSendBtn" class="primary" type="button">Send</button>
+          <input id="minglStandaloneMessageInput" maxlength="600" placeholder="Write a Mingl message..." data-i18n-placeholder="pp.mingl.messagePh"/>
+          <button id="minglStandaloneSendBtn" class="primary" type="button" data-i18n="botdee.chatSend">Send</button>
           <details id="minglStandaloneActionMenu" class="mingl-compose-menu">
-            <summary aria-label="Mingl message actions">+</summary>
+            <summary aria-label="Mingl message actions" data-i18n-aria="pp.mingl.actionsAria">+</summary>
             <div class="mingl-compose-menu-panel">
-              <strong>Emoji Actions</strong>
-              <div class="emoji-row compact-emoji-row" aria-label="Mingl emoji shortcuts">
-                <button type="button" data-mingl-emoji-code="128522" data-mingl-emoji-effect="smile">Smile</button>
-                <button type="button" data-mingl-emoji-code="128293" data-mingl-emoji-effect="fire">Fire</button>
-                <button type="button" data-mingl-emoji-code="127881" data-mingl-emoji-effect="confetti">Party</button>
-                <button type="button" data-mingl-emoji-code="10084" data-mingl-emoji-effect="heart">Heart</button>
-                <button type="button" data-mingl-emoji-code="128514" data-mingl-emoji-effect="laugh">Laugh</button>
+              <strong data-i18n="pg.minglChat.emojiActions">Emoji Actions</strong>
+              <div class="emoji-row compact-emoji-row" aria-label="Mingl emoji shortcuts" data-i18n-aria="pp.mingl.emojiAria">
+                <button type="button" data-mingl-emoji-code="128522" data-mingl-emoji-effect="smile" data-i18n="pg.minglChat.smile">Smile</button>
+                <button type="button" data-mingl-emoji-code="128293" data-mingl-emoji-effect="fire" data-i18n="pg.minglChat.fire">Fire</button>
+                <button type="button" data-mingl-emoji-code="127881" data-mingl-emoji-effect="confetti" data-i18n="botdee.vip.party">Party</button>
+                <button type="button" data-mingl-emoji-code="10084" data-mingl-emoji-effect="heart" data-i18n="pg.minglChat.heart">Heart</button>
+                <button type="button" data-mingl-emoji-code="128514" data-mingl-emoji-effect="laugh" data-i18n="pg.minglChat.laugh">Laugh</button>
                 <button type="button" id="minglMoreEmojiActionsBtn" class="emoji-more-btn">+</button>
               </div>
-              <div id="minglAdvancedEmojiActions" class="emoji-row compact-emoji-row hidden" aria-label="More Mingl emoji actions">
-                <button type="button" data-mingl-emoji-value="ðŸ’™" data-mingl-emoji-effect="heart-blue">Blue heart</button>
-                <button type="button" data-mingl-emoji-value="â¤ï¸" data-mingl-emoji-effect="heart-red">Red heart</button>
-                <button type="button" data-mingl-emoji-value="ðŸ’—" data-mingl-emoji-effect="heart-pink">Pink heart</button>
-                <button type="button" data-mingl-emoji-value="ðŸ’”" data-mingl-emoji-effect="broken-heart">Broken heart</button>
-                <button type="button" data-mingl-emoji-value="ðŸŒ¹" data-mingl-emoji-effect="rose-red">Red rose</button>
-                <button type="button" data-mingl-emoji-value="ðŸ¤ðŸŒ¹" data-mingl-emoji-effect="rose-white">White rose</button>
-                <button type="button" data-mingl-emoji-value="ðŸ’™ðŸŒ¹" data-mingl-emoji-effect="rose-blue">Blue rose</button>
-                <button type="button" data-mingl-emoji-human="middle-finger" data-mingl-emoji-effect="middle-finger">Middle finger</button>
+              <div id="minglAdvancedEmojiActions" class="emoji-row compact-emoji-row hidden" aria-label="More Mingl emoji actions" data-i18n-aria="pg.minglChat.moreMinglEmojiActions">
+                <button type="button" data-mingl-emoji-value="ðŸ’™" data-mingl-emoji-effect="heart-blue" data-i18n="pg.minglChat.blueHeart">Blue heart</button>
+                <button type="button" data-mingl-emoji-value="â¤ï¸" data-mingl-emoji-effect="heart-red" data-i18n="pg.minglChat.redHeart">Red heart</button>
+                <button type="button" data-mingl-emoji-value="ðŸ’—" data-mingl-emoji-effect="heart-pink" data-i18n="pg.minglChat.pinkHeart">Pink heart</button>
+                <button type="button" data-mingl-emoji-value="ðŸ’”" data-mingl-emoji-effect="broken-heart" data-i18n="pg.minglChat.brokenHeart">Broken heart</button>
+                <button type="button" data-mingl-emoji-value="ðŸŒ¹" data-mingl-emoji-effect="rose-red" data-i18n="pg.minglChat.redRose">Red rose</button>
+                <button type="button" data-mingl-emoji-value="ðŸ¤ðŸŒ¹" data-mingl-emoji-effect="rose-white" data-i18n="pg.minglChat.whiteRose">White rose</button>
+                <button type="button" data-mingl-emoji-value="ðŸ’™ðŸŒ¹" data-mingl-emoji-effect="rose-blue" data-i18n="pg.minglChat.blueRose">Blue rose</button>
+                <button type="button" data-mingl-emoji-human="middle-finger" data-mingl-emoji-effect="middle-finger" data-i18n="pg.minglChat.middleFinger">Middle finger</button>
               </div>
-              <strong>Add Photo/Video</strong>
-              <label class="chat-file-button" for="minglStandaloneImageInput">Choose Photo/Video</label>
-              <button id="minglStandaloneClearImageBtn" type="button">Remove Photo/Video</button>
-              <strong>Edit</strong>
-              <button id="minglStandaloneImproveBtn" type="button">Correct Grammar/Spelling</button>
-              <strong>Chat Background</strong>
-              <label class="chat-file-button" for="minglStandaloneBackgroundInput">Change Background</label>
+              <strong data-i18n="pg.minglChat.addPhotoVideo">Add Photo/Video</strong>
+              <label class="chat-file-button" for="minglStandaloneImageInput" data-i18n="pg.minglChat.choosePhotoVideo">Choose Photo/Video</label>
+              <button id="minglStandaloneClearImageBtn" type="button" data-i18n="pg.minglChat.removePhotoVideo">Remove Photo/Video</button>
+              <strong data-i18n="pp.mingl.act.edit">Edit</strong>
+              <button id="minglStandaloneImproveBtn" type="button" data-i18n="pg.minglChat.correctGrammarSpelling">Correct Grammar/Spelling</button>
+              <strong data-i18n="pp.mingl.chatBg">Chat Background</strong>
+              <label class="chat-file-button" for="minglStandaloneBackgroundInput" data-i18n="pg.minglChat.changeBackground">Change Background</label>
             </div>
           </details>
         </div>
@@ -113,24 +113,24 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.020"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.020"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.020"></script>
-<script src="./floqr-people-directory.js?v=s3.4.020"></script>
-<script src="./floqr-i18n.js?v=s3.4.020"></script>
-<script src="./floqr-session-shell.js?v=s3.4.020"></script>
-<script src="./floqr-feature-services.js?v=s3.4.020"></script>
-<script src="./floqr-nav.js?v=s3.4.020"></script>
-<script src="./floqr-save-busy.js?v=s3.4.020"></script>
-<script src="./global-profile-status.js?v=s3.4.020"></script>
-<script src="./shared-data.js?v=s3.4.020"></script>
-<script src="./ai-grammar-service.js?v=s3.4.020"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.020"></script>
-<script src="./helper-popouts.js?v=s3.4.020"></script>
-<script src="./floqr-blocks.js?v=s3.4.020"></script>
-<script src="./floqr-access-notice.js?v=s3.4.020"></script>
-<script src="./mingl-chat-app.js?v=s3.4.020"></script>
-<script src="./profile-access-guard.js?v=s3.4.020"></script><script>
+<script src="./firebase-config.js?v=s3.4.021"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.021"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.021"></script>
+<script src="./floqr-people-directory.js?v=s3.4.021"></script>
+<script src="./floqr-i18n.js?v=s3.4.021"></script>
+<script src="./floqr-session-shell.js?v=s3.4.021"></script>
+<script src="./floqr-feature-services.js?v=s3.4.021"></script>
+<script src="./floqr-nav.js?v=s3.4.021"></script>
+<script src="./floqr-save-busy.js?v=s3.4.021"></script>
+<script src="./global-profile-status.js?v=s3.4.021"></script>
+<script src="./shared-data.js?v=s3.4.021"></script>
+<script src="./ai-grammar-service.js?v=s3.4.021"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.021"></script>
+<script src="./helper-popouts.js?v=s3.4.021"></script>
+<script src="./floqr-blocks.js?v=s3.4.021"></script>
+<script src="./floqr-access-notice.js?v=s3.4.021"></script>
+<script src="./mingl-chat-app.js?v=s3.4.021"></script>
+<script src="./profile-access-guard.js?v=s3.4.021"></script><script>
   document.addEventListener("DOMContentLoaded", () => {
     const back = document.getElementById("floqrGlobalBack");
     if (back && !new URLSearchParams(location.search).get("from")) back.dataset.from = "portal";

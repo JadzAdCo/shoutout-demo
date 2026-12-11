@@ -12,6 +12,17 @@
     return node.matches("p.sub.small, p.helper-text, .helper-text");
   }
 
+  /** "About {title}" in the UI language (English until floqr-i18n.js has loaded). */
+  function aboutTitle(title) {
+    if (!title) return "Help";
+    const t = window.FLOQRI18n?.t;
+    if (typeof t === "function") {
+      const label = t("help.aboutTitle", { title });
+      if (label && label !== "help.aboutTitle") return label;
+    }
+    return `About ${title}`;
+  }
+
   function convert(node) {
     if (!shouldConvert(node)) return;
     const attach = window.FLOQRHelpAttach;
@@ -26,7 +37,7 @@
       .replace(/\?$/g, "")
       .trim();
     const result = attach.attachBesideHeading(node, {
-      title: title ? `About ${title}` : "Help",
+      title: aboutTitle(title),
       bodyHtml,
       source: "help-popout-converted"
     });

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.021",
+    "text": "s3.4.021: Every page now follows your site language: Search/home, Pickup (with its live ride status), Privacy, Mingl Chat, the VIP reserV pages, the Help pop-up labels and the VIP guest-pass form are translated into all 11 FloqR languages",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.021: Every page now follows your site language: Search/home, Pickup (with its live ride status), Privacy, Mingl Chat, the VIP reserV pages, the Help pop-up labels and the VIP guest-pass form are translated into all 11 FloqR languages"
+  },
+  {
     "id": "s3.4.020",
     "text": "s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)",
     "audiences": [

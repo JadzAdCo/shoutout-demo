@@ -43,7 +43,8 @@ test("email sign-in matches the Facebook color and exposes a selected confirmati
 
 test("email verification explicitly prompts for the eight-character code", () => {
   const html = readReleaseFile("index.html");
-  assert.match(html, /<label>Enter 8-character code\s*<input id="emailOtpCode" maxlength="8"/);
+  assert.match(html, /<label[^>]*>Enter 8-character code\s*<input id="emailOtpCode" maxlength="8"/);
+  assert.match(html, /<label data-i18n="pg\.index\.enter8CharacterCode">/);
   assert.match(html, /id="emailOtpStatus"[^>]+aria-live="polite"/);
 });
 
