@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.030 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.031 (stable)
 
+- s3.4.031: Translate beta review fixes: late joiners no longer see earlier room conversation, no missed translations from phone clock drift, ending a room can no longer cancel another room's join code, room create/join is rate-limited, and invites say plainly that audio is never recorded and room text is deleted after 24 hours
 - s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still
 - s3.4.029: Si-nema character step: cast consent and the ID check are asked at the time of use, and a reference set is built from the cast member's own photos
 - s3.4.026: Translate (beta) is here for testers: a new Search tile opens three ways to talk across languages: Share earbuds (one phone, Left and Right earbud each hear their own language), Phone to phone (each on your own phone, join with a code or link) and Meeting room (up to 8 people, everyone picks the language they hear). Nothing you say is recorded. Also: a one-time age check (18+; only the age band is kept), invite Mingl friends into a Translate room, and the website is ready to move to Azure (docs/AZURE-MIGRATION.md)

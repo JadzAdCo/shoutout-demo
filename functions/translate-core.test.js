@@ -178,3 +178,44 @@ test("translate.html is a guarded page that loads its app", () => {
   assert.match(page, /translate-app\.js/);
   assert.match(page, /translate-audio\.js/);
 });
+
+// ---------------------------------------------------------------- s3.4.031 review fixes
+
+test("a join code is released only by the room it still points at", () => {
+  assert.equal(tr.codeBelongsTo({roomId: "roomA"}, "roomA"), true);
+  assert.equal(tr.codeBelongsTo({roomId: "roomB"}, "roomA"), false, "code reused by a newer room must survive");
+  assert.equal(tr.codeBelongsTo(null, "roomA"), false);
+  assert.equal(tr.codeBelongsTo({roomId: "roomA"}, ""), false);
+});
+
+test("ending or leaving a room never deletes a join code blindly", () => {
+  const src = read("functions/translate-functions.js");
+  assert.doesNotMatch(src, /collection\(tr\.CODES\)\.doc\(room\.code\)\.delete/);
+  assert.equal((src.match(/releaseCode\(room\.code, ref\.id\)/g) || []).length, 2);
+});
+
+test("creating and joining rooms are throttled (no fast code guessing)", () => {
+  const src = read("functions/translate-functions.js");
+  for (const name of ["createTranslateRoom", "joinTranslateRoom"]) {
+    const start = src.indexOf(`exports.${name}`);
+    const body = src.slice(start, src.indexOf("\nexports.", start + 10));
+    assert.match(body, /consumeThrottle\(uid, nowMs\)/, `${name} must consume the throttle`);
+  }
+});
+
+test("invite text is honest about storage", () => {
+  const body = tr.inviteBody("Ana <b>");
+  assert.match(body, /^Ana b invited you/);
+  assert.match(body, /Audio is never recorded/);
+  assert.match(body, /deleted after 24 hours/);
+  assert.doesNotMatch(body, /Nothing is recorded/);
+  assert.match(tr.inviteBody(""), /^A Mingl friend invited/);
+});
+
+test("turns: rules limit reads to the member's join time and the page subscribes from the server join time", () => {
+  const rules = read("firestore.rules");
+  assert.match(rules, /resource\.data\.createdAtMs >= get\(\/databases\/\$\(database\)\/documents\/translateRooms\/\$\(roomId\)\)\.data\.members\[request\.auth\.uid\]\.joinedAtMs/);
+  const app = read("translate-app.js");
+  assert.doesNotMatch(app, /joinedAtMs = Date\.now\(\)/, "no phone-clock join time");
+  assert.match(app, /room\.joinedAtMs = serverJoinedAt\(first\.data\(\)\)/);
+});

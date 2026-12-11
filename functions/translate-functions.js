@@ -58,6 +58,21 @@ async function consumeThrottle(uid, nowMs) {
   if (!allowed) throw new HttpsError("resource-exhausted", "translate_busy");
 }
 
+/** Delete a room's join code only if it still points at this room (s3.4.031: codes are reused after 24 h). */
+async function releaseCode(code, roomId) {
+  const id = tr.normalizeCode(code);
+  if (!id) return;
+  const ref = db().collection(tr.CODES).doc(id);
+  try {
+    await db().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (snap.exists && tr.codeBelongsTo(snap.data(), roomId)) tx.delete(ref);
+    });
+  } catch (err) {
+    console.warn("Translate code release failed", err?.message || err);
+  }
+}
+
 function audioOrThrow(base64, mimeType, maxBytes) {
   try {
     return tr.readAudio(base64, mimeType, maxBytes);
@@ -188,6 +203,7 @@ async function profileName(uid, fallback) {
 exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs); // s3.4.031: no unlimited room/code creation
   const mode = tr.normalizeMode(request.data?.mode);
   const hearLanguage = tr.normalizeLang(request.data?.hearLanguage) || "en";
   const name = await profileName(uid, request.data?.displayName);
@@ -217,6 +233,7 @@ exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
 exports.joinTranslateRoom = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs); // s3.4.031: every join attempt counts, so codes can't be guessed at speed
   const code = tr.normalizeCode(request.data?.code);
   if (!code) throw new HttpsError("invalid-argument", "bad_code");
   const codeSnap = await db().collection(tr.CODES).doc(code).get();
@@ -314,7 +331,7 @@ exports.hostTranslateRoom = onCall(ROOM_OPTS, async request => {
   } else if (action === "end") {
     patch.status = "ended";
     patch.endedAtMs = Date.now();
-    await db().collection(tr.CODES).doc(room.code).delete().catch(() => {});
+    await releaseCode(room.code, ref.id);
   } else {
     throw new HttpsError("invalid-argument", "bad_action");
   }
@@ -328,7 +345,7 @@ exports.leaveTranslateRoom = onCall(ROOM_OPTS, async request => {
   if (!(room.memberUids || []).includes(uid)) return {ok: true};
   if (room.hostUid === uid) {
     await ref.update({status: "ended", endedAtMs: Date.now()});
-    await db().collection(tr.CODES).doc(room.code).delete().catch(() => {});
+    await releaseCode(room.code, ref.id);
     return {ok: true, ended: true};
   }
   await ref.update({
@@ -374,7 +391,7 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
     createdByUid: uid,
     type: "translateInvite",
     title: room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate",
-    body: `${tr.cleanName(me.name) || "A Mingl friend"} invited you to FLOQR Translate. You'll hear everyone in your own language. Nothing is recorded.`,
+    body: tr.inviteBody(me.name),
     link: `./translate.html?join=${encodeURIComponent(room.code)}`,
     read: false,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
