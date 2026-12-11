@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.026";
+    return "s3.4.027";
   }
 
   function isVersionSmartViewAlias(raw) {

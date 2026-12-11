@@ -11,6 +11,7 @@ const oidc = require("./floqr-oidc-core");
 const access = require("./floqr-studio-access");
 const core = require("./sinema-stencil-core");
 const renderFns = require("./sinema-render-functions");
+const castFns = require("./sinema-cast-functions");
 const { __featureServiceHelpers: featureAccess } = require("./feature-services-functions");
 
 if (!admin.apps.length) admin.initializeApp();
@@ -110,11 +111,11 @@ const ACTIONS = {
     const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous });
     if (!built.ok) return [400, { error: built.reason }];
     if (!(await setOwned(C.cast, built.profile.castId, uid, built.profile))) return [403, { error: "not_owner" }];
-    return [200, { profile: built.profile, usable: core.castUsable(built.profile) }];
+    return [200, { profile: built.profile, usable: core.castUsable(built.profile), needs: core.castNeeds(built.profile) }];
   },
   async "cast.list"(uid) {
     const rows = await listOwned(C.cast, uid, 20);
-    return [200, { profiles: rows.map((p) => ({ ...p, usable: core.castUsable(p) })) }];
+    return [200, { profiles: rows.map((p) => ({ ...p, usable: core.castUsable(p), needs: core.castNeeds(p) })) }];
   },
   async "cast.withdrawConsent"(uid, data) {
     const row = await loadOwned(C.cast, "castId", uid, data.castId);
@@ -152,7 +153,8 @@ const ACTIONS = {
     if (!row) return [403, { error: "not_owner" }];
     return [200, { shot: row }];
   },
-  ...renderFns.RENDER_ACTIONS
+  ...renderFns.RENDER_ACTIONS,
+  ...castFns.CAST_ACTIONS
 };
 
 exports.sinemaStudioApi = onRequest(HTTP_OPTS, async (req, res) => {
@@ -180,7 +182,7 @@ exports.sinemaStudioApi = onRequest(HTTP_OPTS, async (req, res) => {
     return;
   }
   try {
-    const [status, payload] = await handler(caller.uid, body.data && typeof body.data === "object" ? body.data : {});
+    const [status, payload] = await handler(caller.uid, body.data && typeof body.data === "object" ? body.data : {}, caller.auth);
     res.status(status).json(payload);
   } catch (err) {
     console.error("sinemaStudioApi failed", { action: oidc.text(body.action, 40), message: String(err?.message || err).slice(0, 200) });
