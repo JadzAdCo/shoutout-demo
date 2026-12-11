@@ -229,7 +229,8 @@ test("beta invite accept requires Agreement + Booking Disclaimer consent", () =>
   assert.match(fns, /agreementSha256/);
   assert.match(fns, /This beta invite link was already used/);
   assert.match(fns, /FLOQR_PUBLIC_ORIGIN/);
-  assert.match(fns, /jadzadco\.github\.io\/shoutout-demo/);
+  assert.match(fns, /require\("\.\/public-origin"\)\.publicOrigin\(\)/);
+  assert.equal(require("./public-origin").publicOrigin({}), "https://jadzadco.github.io/shoutout-demo");
   assert.match(fns, /\$\{publicOrigin\}\/beta-invite\.html\?t=/);
 });
 

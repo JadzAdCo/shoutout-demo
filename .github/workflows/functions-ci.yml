@@ -299,6 +299,8 @@ jobs:
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-translate\]'; then
             SUBSET=1
             add_fns \
+              getAgeBand \
+              setAgeBand \
               translateIntro \
               translatePairTurn \
               translateSpeech \
@@ -307,7 +309,9 @@ jobs:
               translateRoomTurn \
               updateTranslateMember \
               hostTranslateRoom \
-              leaveTranslateRoom
+              leaveTranslateRoom \
+              listTranslateFriends \
+              inviteTranslateFriend
             echo "Translate beta callables only"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then

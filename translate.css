@@ -76,3 +76,14 @@
 .tr-controls .tr-mic{flex:0 0 76px;height:76px;border-radius:50%;border:0;font:inherit;font-weight:800;cursor:pointer;color:#06101c;background:linear-gradient(135deg,var(--tr-left),#00c8ff);touch-action:none;user-select:none;-webkit-user-select:none}
 .tr-controls .tr-mic.tr-mic-on{box-shadow:0 0 0 6px rgba(255,46,184,.3)}
 .tr-toggle{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700}
+/* Age check (floqr-age-gate.js) */
+.floqr-age-gate{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.6)}
+.floqr-age-gate.hidden{display:none!important}
+.floqr-age-gate-body{width:min(440px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:22px 18px;border-radius:22px;background:#0b1226;color:#fff}
+.floqr-age-gate-body h2{margin:0}
+.floqr-age-gate-sub,.floqr-age-gate-msg{margin:0;font-size:14px;line-height:1.45}
+.floqr-age-gate-msg{color:#ff8a9b;min-height:1.2em}
+.floqr-age-gate-label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.floqr-age-gate-label input{min-height:44px;border-radius:10px;padding:0 10px;font:inherit;color:#111}
+.floqr-age-gate-row{display:flex;gap:10px}
+.floqr-age-gate-row>*{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center}

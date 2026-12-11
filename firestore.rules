@@ -29,6 +29,7 @@ rules_version = '2';
 // PREVIOUS PACKAGE MARKER RETAINED FOR DIAGNOSTICS: FLOQR FIRESTORE RULES VERSION: v28.59-diagnostic-cleanup-rules
 // PREVIOUS PACKAGE MARKER RETAINED FOR DIAGNOSTICS: FLOQR FIRESTORE RULES VERSION: v28.57-mingl-diagnostic-rules
 // Last required Firestore rules update added/confirmed:
+// - s3.4.026: users.ageBand / ageBandSetAtMs backend-only (age gate stores the band, never the birth date)
 // - s3.4.026: Translate beta rooms (translateRooms + turns member-read; codes/throttle Functions-only; text only, no audio, no IP)
 // - s3.3.069: BOT DEE scheduled rooms (status scheduled|open|ended|expired|cancelled); Search notifications callable-only; no client writes; no IP
 // - s3.3.052: phoneIndex Functions-only; users mergedInto/accountStatus/phoneE164 backend-only; no IP
@@ -181,7 +182,9 @@ service cloud.firestore {
  "accountStatus",
  "linkedAuthUids",
  "phoneE164",
- "phoneNormalized"
+ "phoneNormalized",
+ "ageBand",
+ "ageBandSetAtMs"
  ]);
  }
 
@@ -205,7 +208,9 @@ service cloud.firestore {
  "accountStatus",
  "linkedAuthUids",
  "phoneE164",
- "phoneNormalized"
+ "phoneNormalized",
+ "ageBand",
+ "ageBandSetAtMs"
  ]);
  }
 

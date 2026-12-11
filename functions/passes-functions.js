@@ -111,11 +111,14 @@ async function requireClubIssuer(authContext, clubId, {promoterOk = true} = {}) 
 function pagesOrigin(request) {
   const h = request.rawRequest?.headers || {};
   const origin = text(h.origin || h.referer, 300);
-  if (origin.includes("jadzadco.github.io")) return "https://jadzadco.github.io/shoutout-demo";
+  const site = require("./public-origin");
+  if (origin.includes("jadzadco.github.io")) return site.LEGACY_PAGES_ORIGIN;
+  const known = site.matchKnownBase(origin);
+  if (known) return known;
   if (origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
     try { return new URL(origin).origin; } catch (_) { /* ignore */ }
   }
-  return "https://jadzadco.github.io/shoutout-demo";
+  return site.publicOrigin();
 }
 
 async function writePass({

@@ -60,7 +60,7 @@ function hashToken(token) {
   return crypto.createHash("sha256").update(String(token || ""), "utf8").digest("hex");
 }
 
-function passPublicUrl(token, origin = "https://jadzadco.github.io/shoutout-demo") {
+function passPublicUrl(token, origin = require("./public-origin").publicOrigin()) {
   const t = text(token, 200);
   if (!t) return "";
   const base = String(origin || "").replace(/\/$/, "");

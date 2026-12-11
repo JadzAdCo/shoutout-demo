@@ -364,7 +364,7 @@ exports.createBetaInvite = onCall(CALL_OPTS, async request => {
   const nowMs = Date.now();
   const expiresAtMs = nowMs + core.INVITE_TTL_MS;
   // Absolute URL so email / copy-paste / in-app browsers keep `t=` (relative ./ breaks outside the portal).
-  const publicOrigin = String(process.env.FLOQR_PUBLIC_ORIGIN || "https://jadzadco.github.io/shoutout-demo").replace(/\/$/, "");
+  const publicOrigin = require("./public-origin").publicOrigin(); // FLOQR_PUBLIC_ORIGIN, see functions/public-origin.js
   const invitePath = `${publicOrigin}/beta-invite.html?t=${encodeURIComponent(token)}&from=beta-invite`;
 
   await db.runTransaction(async tx => {

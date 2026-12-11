@@ -41,6 +41,8 @@ function apiKey() {
 async function assertAccess(request) {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to use Translate.");
   await audit.assertFeatureAccess(request.auth, tr.FEATURE_KEY, request);
+  // 18+ only (Gemini API terms; age gate s3.4.026). Band comes from setAgeBand, never from the client.
+  await require("./age-gate-functions").__ageGateHelpers.assertAdult(request.auth.uid);
   return request.auth.uid;
 }
 
@@ -333,6 +335,49 @@ exports.leaveTranslateRoom = onCall(ROOM_OPTS, async request => {
     memberUids: admin.firestore.FieldValue.arrayRemove(uid),
     [`members.${uid}`]: admin.firestore.FieldValue.delete(),
     ...(room.floorUid === uid ? {floorUid: ""} : {})
+  });
+  return {ok: true};
+});
+
+// ---------------------------------------------------------------- Mingl friend invites (s3.4.026)
+// Reuses the BOT DEE Room friend rules: mutual Mingl connection, never a blocked pair.
+
+exports.listTranslateFriends = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const {room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  const store = require("./botdee-session-store");
+  const friends = await store.listMinglFriends(uid);
+  return {
+    friends: friends.map(f => ({uid: f.uid, name: f.displayName || f.handle || "Mingl friend", inRoom: (room.memberUids || []).includes(f.uid)})),
+    seatsLeft: Math.max(0, Number(room.cap || tr.capFor(room.mode)) - (room.memberUids || []).length)
+  };
+});
+
+exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
+  const targetUid = String(request.data?.targetUid || "").trim().slice(0, 80);
+  if (!targetUid || targetUid === uid) throw new HttpsError("invalid-argument", "bad_target");
+  if ((room.memberUids || []).includes(targetUid)) return {ok: true, alreadyIn: true};
+  if ((room.memberUids || []).length >= Number(room.cap || tr.capFor(room.mode))) throw new HttpsError("failed-precondition", "room_full");
+  const store = require("./botdee-session-store");
+  const gate = await store.friendGate(uid, targetUid);
+  if (!gate.ok) throw new HttpsError("permission-denied", "not_mingl_friends");
+  const me = room.members?.[uid] || {};
+  await db().collection("inboxNotifications").add({
+    recipientUid: targetUid,
+    createdByUid: uid,
+    type: "translateInvite",
+    title: room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate",
+    body: `${tr.cleanName(me.name) || "A Mingl friend"} invited you to FLOQR Translate. You'll hear everyone in your own language. Nothing is recorded.`,
+    link: `./translate.html?join=${encodeURIComponent(room.code)}`,
+    read: false,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
   return {ok: true};
 });

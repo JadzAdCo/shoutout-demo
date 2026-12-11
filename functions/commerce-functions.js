@@ -32,7 +32,7 @@ const {
   shoutoutReceiptTitle,
   formatPaidAt
 } = require("./receipt-delivery");
-const DEFAULT_ORIGIN = "https://jadzadco.github.io/shoutout-demo";
+const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 const RECEIPT_FROM_EMAIL = process.env.FLOQR_EMAIL_OTP_FROM || "login@floqr.com";
 const {isServerAdminAuth} = require("./admin-trust");
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
@@ -512,9 +512,8 @@ function safeReturnBase(request) {
   const candidate = text(request?.data?.returnBase || request?.rawRequest?.headers?.origin || "", 500);
   try {
     const url = new URL(candidate);
-    const production = new URL(`${DEFAULT_ORIGIN}/`);
-    const productionPath = production.pathname.endsWith("/") ? production.pathname : `${production.pathname}/`;
-    const hosted = url.protocol === "https:" && url.origin === production.origin && (url.pathname === productionPath.slice(0, -1) || url.pathname.startsWith(productionPath));
+    // Any known site base (GitHub Pages, Azure, custom domain) — see functions/public-origin.js.
+    const hosted = !!require("./public-origin").matchKnownBase(url.href);
     const local = process.env.FUNCTIONS_EMULATOR === "true" && url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
     if (hosted || local) {
       url.search = "";

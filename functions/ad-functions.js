@@ -28,8 +28,8 @@ const TWILIO_WHATSAPP_FROM = defineSecret("TWILIO_WHATSAPP_FROM");
 const TWILIO_SECRETS = [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM];
 
 const STRIPE_API_VERSION = "2026-06-24.dahlia";
-const DEFAULT_ORIGIN = process.env.FLOQR_PUBLIC_ORIGIN || "https://jadzadco.github.io/shoutout-demo";
-const RETURN_ORIGINS = [DEFAULT_ORIGIN, "https://jadzadco.github.io/shoutout-demo", "https://www.floqr.com"];
+const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
+const RETURN_ORIGINS = require("./public-origin").knownOrigins();
 const {isServerAdminAuth} = require("./admin-trust");
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
   .split(",").map(v => v.trim().toLowerCase()).filter(Boolean);

@@ -52,6 +52,8 @@
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
       translate_not_configured: t("translate.err.setup", "Translate isn't set up on the server yet."),
+      age_required: t("ageGate.sub", "Enter your date of birth once. We only keep whether you're 18+ or 21+, never the date."),
+      age_restricted: t("ageGate.under18", "This feature is for people 18 and over."),
       NotAllowedError: t("translate.err.mic", "Allow the microphone to use Translate.")
     };
     for (const [k, v] of Object.entries(map)) if (code.includes(k) || err?.name === k) return v;
@@ -352,6 +354,30 @@
         });
       }, err => status(errorText(err), "error"));
     try { history.replaceState(null, "", "./translate.html?room=" + encodeURIComponent(roomId)); } catch (_) {}
+    loadFriends();
+  }
+
+  async function loadFriends() {
+    const card = $("trFriendsCard");
+    try {
+      const out = await call("listTranslateFriends", {roomId: room.id});
+      const list = (out.friends || []).filter(f => !f.inRoom);
+      show(card, list.length > 0 && out.seatsLeft > 0);
+      $("trFriends").innerHTML = list.map(f => `<li class="tr-member"><strong>${esc(f.name)}</strong><button type="button" class="buttonlike" data-invite="${esc(f.uid)}">${esc(t("translate.friends.invite", "Invite"))}</button></li>`).join("");
+    } catch (_) {
+      show(card, false);
+    }
+  }
+
+  async function inviteFriend(btn) {
+    btn.disabled = true;
+    try {
+      await call("inviteTranslateFriend", {roomId: room.id, targetUid: btn.dataset.invite});
+      btn.textContent = t("translate.friends.sent", "Invited");
+    } catch (err) {
+      btn.disabled = false;
+      status(String(err?.message || "").includes("not_mingl_friends") ? t("translate.friends.notFriends", "You can only invite mutual Mingl friends.") : errorText(err), "error");
+    }
   }
 
   function joinUrl(code) {
@@ -624,10 +650,21 @@
       if (uid) host("giveFloor", {targetUid: uid});
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
+    $("trFriends").addEventListener("click", e => {
+      const btn = e.target?.closest?.("[data-invite]");
+      if (btn) inviteFriend(btn);
+    });
   }
 
   async function onSignedIn(u) {
     user = u;
+    // 18+ only. Asks the date of birth once; the server keeps only the band.
+    const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
+    if (!adult) {
+      document.querySelectorAll(".tr-mode-card, #trJoinForm button").forEach(b => { b.disabled = true; });
+      status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
+      return;
+    }
     const params = new URLSearchParams(location.search);
     const join = params.get("join");
     const roomId = params.get("room");

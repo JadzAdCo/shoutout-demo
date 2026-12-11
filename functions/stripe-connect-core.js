@@ -76,7 +76,7 @@ function buildRecipientAccountParams({bindingId, entityType, entityId, displayNa
       currency:"usd",
       locales:["en-US"],
       profile:{
-        business_url:"https://jadzadco.github.io/shoutout-demo/",
+        business_url:`${require("./public-origin").publicOrigin()}/`,
         doing_business_as:bounded(displayName || "FLOQR seller", 120),
         product_description:"Nightlife services, ShoutOuts, and marketplace goods sold through FLOQR."
       },
