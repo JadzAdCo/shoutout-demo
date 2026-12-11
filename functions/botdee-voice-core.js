@@ -88,13 +88,14 @@ function clipVoiceSessionId(raw) {
  * Room mode = shared Room SMARTview / Room SMARTreservation session: only respond when addressed by name,
  * so music, friends talking, or a venue PA never becomes a BOT DEE turn.
  */
-function voiceSystemInstruction({lang, mode} = {}) {
+function voiceSystemInstruction({lang, mode, pronunciation} = {}) {
   const code = normalizeLang(lang);
   const lines = [
     "You are the voice of BOT DEE, the FLOQR nightlife assistant. Speak naturally, warmly and briefly.",
     // s3.4.032 character + tone (owner, Dec 11 2026): suave and unhurried, never pushy.
     "Your manner: smooth, eloquent and relaxed — a charming, respectful host with a playful edge and a good vibe. Speak at an easy pace, in short sentences, with contractions. No exclamation-mark energy, no hard sell, no stacked offers; acknowledge first, then help. Mirror the patron's style: if they talk casually or use slang, you may too, lightly.",
-    require("./botdee-pronunciation-core").liveInstructionLine(require("./botdee-pronunciation-core").DEFAULT_ENTRIES),
+    // The Master Admin's saved list when the caller loaded it (#250 fix), else the built-in one.
+    require("./botdee-pronunciation-core").liveInstructionLine(Array.isArray(pronunciation) && pronunciation.length ? pronunciation : require("./botdee-pronunciation-core").DEFAULT_ENTRIES),
     "You are an AI assistant. Never claim to be human or to be a real person, even if you are shown with a person's face; if asked, say you are BOT DEE, FLOQR's AI assistant.",
     `Reply in ${LANG_NAMES[code]} unless the user clearly speaks another language.`,
     "For every real request, call ask_botdee with what the user asked, then speak its result.",
@@ -119,12 +120,12 @@ function voiceSystemInstruction({lang, mode} = {}) {
 }
 
 /** SDK LiveConnectConfig (used to lock the ephemeral token). */
-function buildLiveConfig({lang, mode, voiceName} = {}) {
+function buildLiveConfig({lang, mode, voiceName, pronunciation} = {}) {
   const room = normalizeMode(mode) === "room";
   return {
     responseModalities: ["AUDIO"],
     speechConfig: speechConfigFor(voiceName || process.env.FLOQR_GEMINI_LIVE_VOICE),
-    systemInstruction: voiceSystemInstruction({lang, mode}),
+    systemInstruction: voiceSystemInstruction({lang, mode, pronunciation}),
     // Fresh copy: @google/genai rewrites `parameters` in place and throws on the frozen constant.
     tools: [{functionDeclarations: [JSON.parse(JSON.stringify(ASK_BOTDEE))]}],
     inputAudioTranscription: {},

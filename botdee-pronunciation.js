@@ -22,20 +22,29 @@
     let out = String(text || "");
     if (!out) return out;
     const code = String(lang || "").slice(0, 2).toLowerCase();
-    const pairs = [];
+    const exact = [];
+    const loose = [];
     (Array.isArray(entries) ? entries : []).forEach(e => {
       if (!e || e.enabled === false) return;
       if (Array.isArray(e.langs) && e.langs.length && !e.langs.includes(code)) return;
-      (e.written || []).forEach(w => { if (w) pairs.push([String(w), String(e.spoken || "")]); });
+      (e.written || []).forEach(w => { if (w) (e.caseSensitive ? exact : loose).push([String(w), String(e.spoken || "")]); });
     });
-    pairs.sort((a, b) => b[0].length - a[0].length);
-    if (!pairs.length) return out;
-    const index = new Map(pairs.map(([w, s]) => [w.toLowerCase(), s]));
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${pairs.map(([w]) => escapeRe(w).replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "giu");
-    return out.replace(re, match => {
-      const key = match.replace(/\s+/g, " ").toLowerCase();
-      return index.has(key) ? index.get(key) : match;
-    });
+    // Case-sensitive entries (a patron's own name: "Will" but never "will") go first; then the list, where the
+    // first entry for a written form wins, so a patron's choice is never overridden by a built-in one.
+    const pass = (input, pairs, flags) => {
+      if (!pairs.length) return input;
+      const fold = flags.includes("i");
+      const keyOf = w => (fold ? w.toLowerCase() : w).replace(/\s+/g, " ");
+      const index = new Map();
+      pairs.forEach(([w, s]) => { if (!index.has(keyOf(w))) index.set(keyOf(w), s); });
+      const sorted = [...pairs].sort((a, b) => b[0].length - a[0].length);
+      const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${sorted.map(([w]) => escapeRe(w).replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, flags);
+      return input.replace(re, match => {
+        const key = keyOf(match);
+        return index.has(key) ? index.get(key) : match;
+      });
+    };
+    return pass(pass(out, exact, "gu"), loose, "giu");
   }
 
   const state = {entries: DEFAULT_ENTRIES, loadedAt: 0, loading: null};
@@ -48,7 +57,8 @@
       if (!spoken) return null;
       const written = [p.preferredAddressName, p.profileFirstName]
         .map(v => String(v || "").trim()).filter(v => v.length >= 2);
-      return written.length ? {written, spoken, langs: []} : null;
+      // Case-sensitive: "Will" said "Vill" must not turn "I will check" into "I Vill check".
+      return written.length ? {written, spoken, langs: [], caseSensitive: true} : null;
     } catch (_) {
       return null;
     }

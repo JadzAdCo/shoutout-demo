@@ -23,9 +23,9 @@ function loadClientPronunciation() {
 
 test("goodbye: detected in all 11 languages, with slang, leads and tails", () => {
   const farewells = [
-    "Bye bye", "bye!", "Ok, bye BOT DEE", "thanks, goodbye", "I’m out", "peace out bro", "imma dip", "gtg", "later",
+    "Bye bye", "bye!", "Ok, bye BOT DEE", "thanks, goodbye", "I’m out", "peace out bro", "imma dip", "gtg", "laters",
     "Good night everyone", "Tschüss!", "À plus tard", "Adiós", "Arrivederci", "Tchau", "Пока", "Αντίο",
-    "Do widzenia", "Doei", "مع السلامة"
+    "Do widzenia", "Doei", "مع السلامة", "وداعًا"
   ];
   farewells.forEach(q => assert.equal(goodbye.goodbyeKind(q), "farewell", q));
   ["hang up", "End the call please", "Leg auf", "Raccroche", "cuelga", "Положи трубку", "ophangen"].forEach(q => {
@@ -146,4 +146,32 @@ test("new strings exist in all 11 languages", () => {
     "master.botDeePronunciationTitle", "master.botDeePronunciationNote", "master.botDeePronunciationLabel"].forEach(key => {
     assert.equal(i18n.split(`"${key}":`).length - 1, 11, key);
   });
+});
+
+test("#250 fix: greetings and answers to BOT DEE's questions never hang up", () => {
+  // "سلام" is also hello; "later" answers "hold it now or later?"; the rest also answer questions.
+  ["سلام", "later", "Later.", "I'm done", "that's all", "fui", "pa", "ik ga", "dip"].forEach(q => {
+    assert.equal(goodbye.goodbyeKind(q), "", q);
+  });
+  // Arabic entries with combining marks still match (entries are normalized like the utterance).
+  assert.equal(goodbye.goodbyeKind("وداعًا"), "farewell");
+  assert.equal(goodbye.goodbyeKind("أنهِ المكالمة"), "hangup");
+});
+
+test("#250 fix: a patron's name is case-sensitive and wins over the built-in list", () => {
+  const mine = {written: ["Will"], spoken: "Vill", langs: [], caseSensitive: true};
+  assert.equal(pron.applyPronunciation("Will, I will check.", [mine], "en"), "Vill, I will check.");
+  const own = {written: ["Banyong"], spoken: "Bahn-yong", langs: [], caseSensitive: true};
+  assert.equal(pron.applyPronunciation("Hi Banyong", [own, ...pron.DEFAULT_ENTRIES], "en"), "Hi Bahn-yong");
+  const first = [{written: ["Floq"], spoken: "A", langs: []}, {written: ["floq"], spoken: "B", langs: []}];
+  assert.equal(pron.applyPronunciation("Floq", first, "en"), "A", "the first entry for a written form wins");
+  const client = loadClientPronunciation();
+  assert.equal(client.applyPronunciation("Will, I will check.", [mine], "en"), "Vill, I will check.");
+  assert.match(read("botdee-pronunciation.js"), /caseSensitive: true/);
+  // A voice goodbye skips the local reply so the server can close the call.
+  assert.match(read("bot-dee-chat.js"), /!\(voiceTurn && isFarewellPrompt\(text\)\)/);
+  // Gemini Live uses the saved list.
+  assert.match(read("functions/botdee-voice-functions.js"), /pronunciation: await savedPronunciation\(\)/);
+  const voice = require("./botdee-voice-core");
+  assert.match(voice.voiceSystemInstruction({lang: "en", pronunciation: [{written: ["Zed"], spoken: "Zedd", langs: [], enabled: true}]}), /Zed → "Zedd"/);
 });

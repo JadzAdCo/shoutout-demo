@@ -1551,7 +1551,8 @@
     // Durable path always hits executeBotSession so refresh / another phone can resume.
     // Version always uses executeBotSession — localVersionPayload is Degraded by design
     // (Functions/Gemini not in that request) and would lie next to a live ShoutOut draft.
-    if (!durableEnabled && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
+    // A goodbye on a voice call goes to the server, which answers with the close action (s3.4.032 #250 fix).
+    if (!durableEnabled && !(voiceTurn && isFarewellPrompt(text)) && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
       const roomSession = !isFeaturesSmartViewPrompt(text) && !isHelpPrompt(text) && !isPrivacyPrompt(text)
         ? buildLocalRoomSession(text)
         : null;

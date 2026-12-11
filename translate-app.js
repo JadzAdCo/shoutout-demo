@@ -49,6 +49,7 @@
       room_ended: t("translate.err.ended", "That room has ended."),
       room_expired: t("translate.err.ended", "That room has ended."),
       bad_code: t("translate.err.badCode", "That code didn't work. Check it and try again."),
+      room_busy: t("translate.err.roomBusy", "You've opened or joined a lot of rooms in a short time. Wait a few minutes and try again."),
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
       translate_not_configured: t("translate.err.setup", "Translate isn't set up on the server yet."),
