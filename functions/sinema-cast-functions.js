@@ -3,11 +3,15 @@
    asked at the time of use, not when the profile is made:
      cast.photo.upload       owner adds a clothed reference photo (JPEG/PNG, 8 MB max)
      cast.consent            owner accepts the consent text and confirms 18+ (self_attested)
+     cast.withdrawConsent    owner withdraws; the generated reference set is deleted
+     cast.pendingIdChecks    Master Admin: consented profiles still waiting for an ID check
      cast.verifyAge          a Master Admin who checked the ID marks it id_verified (audited)
-     cast.reference.generate builds the reference set (face front, ¾ left, ¾ right, full body)
-                             with Gemini image from the owner's photos; needs castUsable()
-   Each refusal names what is missing (cast_needs: consent | adult | id_check) so Studio
-   can ask for it in place. See docs/SINEMA-STENCILS.md. */
+     cast.reference.generate builds ONE reference view per call (face front, ¾ left, ¾ right,
+                             full body) with Gemini image from the owner's photos, so each call
+                             stays inside the function time limit; needs castUsable()
+   Every profile write re-reads the stored row inside a transaction, so a racing upload or
+   save can never undo a withdrawal. Refusals name what is missing (cast_needs: consent |
+   adult | id_check) so Studio can ask for it in place. See docs/SINEMA-STENCILS.md. */
 "use strict";
 
 const crypto = require("crypto");
@@ -25,7 +29,9 @@ const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 const MAX_REFERENCE_INPUTS = 4;
 const IMAGE_MODEL = process.env.SINEMA_CAST_IMAGE_MODEL || "gemini-3.1-flash-image";
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
-const GEMINI_CALL_MS = 90000;
+// sinemaStudioApi has a 120 s limit; one view is one Gemini call with room to store it.
+const GEMINI_CALL_MS = 80000;
+const RUN_ID = /^ref_[a-z0-9]{4,20}$/;
 
 /** The reference set: one image per view, all from the same photos. */
 const REFERENCE_VIEWS = Object.freeze([
@@ -69,12 +75,35 @@ function referencePrompt(view, displayName) {
   ].join(" ");
 }
 
-async function loadOwnedCast(uid, castId) {
+function castRef(castId) {
   const id = clean(castId);
-  if (!id) return null;
-  const snap = await db.collection(C.cast).doc(id).get();
-  const row = snap.exists ? snap.data() : null;
-  return row && row.ownerFloqrSubject === uid && row.castId === id ? row : null;
+  return id ? db.collection(C.cast).doc(id) : null;
+}
+
+function owned(snap, uid) {
+  const row = snap?.exists ? snap.data() : null;
+  return row && row.ownerFloqrSubject === uid ? row : null;
+}
+
+async function loadOwnedCast(uid, castId) {
+  const ref = castRef(castId);
+  return ref ? owned(await ref.get(), uid) : null;
+}
+
+/**
+ * Read the stored profile, change it and write it in one transaction.
+ * fn(profile) returns { profile } to write, or { status, error } / { reply } to stop.
+ */
+async function mutateCast(uid, castId, fn) {
+  const ref = castRef(castId);
+  if (!ref) return { status: 404, error: "missing" };
+  return db.runTransaction(async (tx) => {
+    const profile = owned(await tx.get(ref), uid);
+    if (!profile) return { status: 404, error: "missing" };
+    const out = fn(profile);
+    if (out.profile) tx.set(ref, out.profile);
+    return out;
+  });
 }
 
 async function saveWithToken(path, buffer, contentType) {
@@ -86,6 +115,14 @@ async function saveWithToken(path, buffer, contentType) {
     metadata: { metadata: { firebaseStorageDownloadTokens: token, floqrSource: "sinema-cast" } }
   });
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${encodeURIComponent(token)}`;
+}
+
+function referencePrefix(uid, castId) {
+  return `sinema/cast/${uid}/${castId}/reference/`;
+}
+
+async function deleteReferenceFiles(uid, castId) {
+  await admin.storage().bucket().deleteFiles({ prefix: referencePrefix(uid, castId) }).catch(() => {});
 }
 
 async function audit(row) {
@@ -133,39 +170,91 @@ function parseImageReply(body = {}) {
   return { ok: true, buffer, mediaType };
 }
 
+/** Adds one view to the profile's reference set; a new runId starts a fresh set. */
+function mergeReferenceView(profile, { runId, view, model, nowMs }) {
+  const current = profile.referenceSet && profile.referenceSet.runId === runId ? profile.referenceSet : null;
+  const views = [...(current?.views || []).filter((v) => v.view !== view.view), view]
+    .sort((a, b) => REFERENCE_VIEWS.findIndex((r) => r.view === a.view) - REFERENCE_VIEWS.findIndex((r) => r.view === b.view));
+  return {
+    runId,
+    model,
+    consentId: profile.consent.consentId,
+    sourcePhotoIds: (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS).map((p) => p.photoId),
+    views,
+    complete: views.length === REFERENCE_VIEWS.length,
+    generatedAtMs: nowMs
+  };
+}
+
+function withNeeds(profile) {
+  return { ...profile, usable: core.castUsable(profile), needs: core.castNeeds(profile) };
+}
+
 const CAST_ACTIONS = {
   /** data: { castId, photoId, kind, dataBase64 } — the photo must show the owner in fitted clothing. */
   async "cast.photo.upload"(uid, data) {
-    const profile = await loadOwnedCast(uid, data.castId);
-    if (!profile) return [404, { error: "missing" }];
     const raw = String(data.dataBase64 || "");
     if (raw.length > PHOTO_MAX_BYTES * 1.4) return [413, { error: "photo_too_large" }];
     const buffer = Buffer.from(raw, "base64");
     if (!buffer.length || buffer.length > PHOTO_MAX_BYTES) return [413, { error: "photo_too_large" }];
     const mediaType = sniffImage(buffer);
     if (!mediaType) return [400, { error: "photo_type_invalid" }];
-    const others = (profile.photos || []).filter((p) => p.photoId !== clean(data.photoId));
-    const built = core.buildCastProfile({
-      tag: profile.tag,
-      displayName: profile.displayName,
-      measurements: profile.measurements,
-      photos: [...others, { photoId: clean(data.photoId), kind: clean(data.kind, 30), attire: "fitted_clothing" }]
-    }, { ownerFloqrSubject: uid, previous: profile });
-    if (!built.ok) return [400, { error: built.reason }];
-    const photo = built.profile.photos.find((p) => p.photoId === clean(data.photoId));
+    const photoId = clean(data.photoId);
+    const plan = (profile) => {
+      const others = (profile.photos || []).filter((p) => p.photoId !== photoId);
+      const built = core.buildCastProfile({
+        tag: profile.tag,
+        displayName: profile.displayName,
+        measurements: profile.measurements,
+        photos: [...others, { photoId, kind: clean(data.kind, 30), attire: "fitted_clothing" }]
+      }, { ownerFloqrSubject: uid, previous: profile });
+      return built.ok ? built : { status: 400, error: built.reason };
+    };
+    // Validate first, store the file, then add it to the profile from the stored row.
+    const current = await loadOwnedCast(uid, data.castId);
+    if (!current) return [404, { error: "missing" }];
+    const check = plan(current);
+    if (check.error) return [check.status, { error: check.error }];
+    const photo = check.profile.photos.find((p) => p.photoId === photoId);
     await saveWithToken(photo.storagePath, buffer, mediaType);
-    await db.collection(C.cast).doc(profile.castId).set(built.profile);
-    return [200, { castId: profile.castId, photo, photos: built.profile.photos.length }];
+    const out = await mutateCast(uid, current.castId, plan);
+    if (out.error) return [out.status, { error: out.error }];
+    return [200, { castId: current.castId, photo, photos: out.profile.photos.length }];
   },
 
   /** data: { castId, consent:{accepted,version,scopes}, age:{over18:true} } — the owner, at the time of use. */
   async "cast.consent"(uid, data) {
-    const profile = await loadOwnedCast(uid, data.castId);
-    const out = core.recordCastConsent(profile, data, { ownerFloqrSubject: uid });
-    if (!out.ok) return [out.reason === "missing" ? 404 : 400, { error: out.reason }];
-    await db.collection(C.cast).doc(out.profile.castId).set(out.profile);
+    const out = await mutateCast(uid, data.castId, (profile) => {
+      const next = core.recordCastConsent(profile, data, { ownerFloqrSubject: uid });
+      return next.ok ? next : { status: 400, error: next.reason };
+    });
+    if (out.error) return [out.status, { error: out.error }];
     await audit({ event: "cast.consent", castId: out.profile.castId, ownerFloqrSubject: uid, consentId: out.profile.consent.consentId, ageMethod: out.profile.age.method });
-    return [200, { profile: out.profile, needs: core.castNeeds(out.profile) }];
+    return [200, { profile: withNeeds(out.profile), needs: core.castNeeds(out.profile) }];
+  },
+
+  /** data: { castId } — withdraws consent and deletes the generated reference set. */
+  async "cast.withdrawConsent"(uid, data) {
+    const out = await mutateCast(uid, data.castId, (profile) => {
+      const next = core.withdrawCastConsent(profile, { ownerFloqrSubject: uid });
+      if (!next.ok) return { status: 400, error: next.reason };
+      const { referenceSet, ...rest } = next.profile;
+      return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0 } };
+    });
+    if (out.error) return [out.status, { error: out.error }];
+    await deleteReferenceFiles(uid, out.profile.castId);
+    await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid });
+    return [200, { profile: withNeeds(out.profile) }];
+  },
+
+  /** Master Admin: consented profiles waiting for an ID check (name and tag only, no photos). */
+  async "cast.pendingIdChecks"(uid, data, auth) {
+    if (!isServerAdminAuth(auth)) return [403, { error: "master_admin_only" }];
+    const snap = await db.collection(C.cast).where("status", "==", "active").limit(100).get();
+    const rows = snap.docs.map((d) => d.data())
+      .filter((p) => p.consent?.status === "active" && p.age?.over18 === true && p.age?.method !== "id_verified")
+      .map((p) => ({ castId: p.castId, tag: p.tag, displayName: p.displayName, ownerFloqrSubject: p.ownerFloqrSubject, consentedAtMs: p.consent.acceptedAtMs }));
+    return [200, { pending: rows }];
   },
 
   /** data: { castId, ownerFloqrSubject?, reason } — a Master Admin records that they checked the person's ID. */
@@ -174,22 +263,25 @@ const CAST_ACTIONS = {
     const reason = clean(data.reason, 300);
     if (reason.length < 8) return [400, { error: "reason_required" }];
     const owner = clean(data.ownerFloqrSubject, 128) || uid;
-    const profile = await loadOwnedCast(owner, data.castId);
-    if (!profile) return [404, { error: "missing" }];
-    if (profile.age?.over18 !== true) return needsReply(profile);
     const verifier = clean(auth?.token?.email, 80) || uid;
-    const out = core.markAgeVerified(profile, { verifier });
-    if (!out.ok) return [400, { error: out.reason }];
-    await db.collection(C.cast).doc(out.profile.castId).set(out.profile);
+    const out = await mutateCast(owner, data.castId, (profile) => {
+      if (core.castNeeds(profile).some((n) => n === "consent" || n === "adult")) return { reply: needsReply(profile) };
+      const next = core.markAgeVerified(profile, { verifier });
+      return next.ok ? next : { status: 400, error: next.reason };
+    });
+    if (out.reply) return out.reply;
+    if (out.error) return [out.status, { error: out.error }];
     await audit({ event: "cast.verifyAge", castId: out.profile.castId, ownerFloqrSubject: owner, verifierUid: uid, verifier, selfVerified: owner === uid, reason });
-    return [200, { profile: out.profile, needs: core.castNeeds(out.profile) }];
+    return [200, { profile: withNeeds(out.profile), needs: core.castNeeds(out.profile) }];
   },
 
-  /** data: { castId } — builds the reference set from the owner's photos. */
+  /** data: { castId, view, runId? } — builds one view; call once per REFERENCE_VIEWS entry with the same runId. */
   async "cast.reference.generate"(uid, data) {
     const profile = await loadOwnedCast(uid, data.castId);
     if (!profile) return [404, { error: "missing" }];
     if (!core.castUsable(profile).ok) return needsReply(profile);
+    const view = REFERENCE_VIEWS.find((v) => v.view === clean(data.view, 40)) || REFERENCE_VIEWS[0];
+    const runId = RUN_ID.test(clean(data.runId, 30)) ? clean(data.runId, 30) : `ref_${Date.now().toString(36)}`;
     const sources = (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS);
     if (!sources.length) return [400, { error: "photos_required" }];
     const key = geminiKey();
@@ -202,26 +294,24 @@ const CAST_ACTIONS = {
       if (mediaType) images.push({ buffer, mediaType });
     }
     if (!images.length) return [400, { error: "photos_required" }];
-    const runId = `ref_${Date.now().toString(36)}`;
-    const views = [];
-    const failed = [];
-    for (const view of REFERENCE_VIEWS) {
-      const out = await callGeminiImage(key, referencePrompt(view, profile.displayName), images);
-      if (!out.ok) {
-        failed.push({ view: view.view, reason: out.reason });
-        continue;
-      }
-      const ext = out.mediaType === "image/png" ? "png" : "jpg";
-      const storagePath = `sinema/cast/${uid}/${profile.castId}/reference/${runId}/${view.view}.${ext}`;
-      const url = await saveWithToken(storagePath, out.buffer, out.mediaType);
-      views.push({ view: view.view, storagePath, url, mediaType: out.mediaType, bytes: out.buffer.length });
+    const made = await callGeminiImage(key, referencePrompt(view, profile.displayName), images);
+    if (!made.ok) return [502, { error: "reference_failed", view: view.view, reason: made.reason }];
+    const ext = made.mediaType === "image/png" ? "png" : "jpg";
+    const storagePath = `${referencePrefix(uid, profile.castId)}${runId}/${view.view}.${ext}`;
+    const url = await saveWithToken(storagePath, made.buffer, made.mediaType);
+    const entry = { view: view.view, storagePath, url, mediaType: made.mediaType, bytes: made.buffer.length };
+    // Re-check consent in the transaction: a withdrawal during the Gemini call wins.
+    const out = await mutateCast(uid, profile.castId, (current) => {
+      if (!core.castUsable(current).ok) return { reply: needsReply(current) };
+      return { profile: { ...current, referenceSet: mergeReferenceView(current, { runId, view: entry, model: IMAGE_MODEL, nowMs: Date.now() }), updatedAtMs: Date.now() } };
+    });
+    if (out.reply || out.error) {
+      await bucket.file(storagePath).delete().catch(() => {});
+      return out.reply || [out.status, { error: out.error }];
     }
-    if (!views.length) return [502, { error: "reference_failed", failed }];
-    const referenceSet = { runId, model: IMAGE_MODEL, consentId: profile.consent.consentId, sourcePhotoIds: sources.map((p) => p.photoId), views, failed, generatedAtMs: Date.now() };
-    await db.collection(C.cast).doc(profile.castId).set({ referenceSet, updatedAtMs: Date.now() }, { merge: true });
-    await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, consentId: profile.consent.consentId, views: views.length, failed: failed.length });
-    return [200, { castId: profile.castId, referenceSet }];
+    await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, view: view.view, consentId: profile.consent.consentId });
+    return [200, { castId: profile.castId, runId, view: entry, referenceSet: out.profile.referenceSet, nextView: REFERENCE_VIEWS.find((v) => !out.profile.referenceSet.views.some((d) => d.view === v.view))?.view || "" }];
   }
 };
 
-module.exports = { CAST_ACTIONS, CAST_SECRETS: [GEMINI_API_KEY], REFERENCE_VIEWS, referencePrompt, sniffImage, parseImageReply };
+module.exports = { CAST_ACTIONS, CAST_SECRETS: [GEMINI_API_KEY], REFERENCE_VIEWS, referencePrompt, sniffImage, parseImageReply, mergeReferenceView };

@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.027";
+  const VERSION = "s3.4.028";
   const packs = {
     "ru": {
       "help-vip-club-admin": {

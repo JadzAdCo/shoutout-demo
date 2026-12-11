@@ -66,14 +66,20 @@ Stencil to guide to render. Spatial Studio renders a guide from a stencil camera
 ## Cast: consent and ID check at the time of use
 
 A cast profile (`cast.save`) can be saved with only a tag, name and height. Without
-consent it is `pending` and never usable. The owner is always the person shown.
+consent it is `pending` and never usable. The owner is always the person shown. Re-saving
+without a photo list keeps the photos on file. A shot may name a pending cast member
+(`shot.save` refuses only a missing or withdrawn one); `render.start` asks for the missing step.
+Every profile write re-reads the stored row in a transaction, so a racing save or upload can
+never undo a withdrawal.
 
 | Action | Who | What it does |
 | --- | --- | --- |
 | `cast.photo.upload` | owner | Adds a clothed reference photo (JPEG/PNG by magic bytes, 8 MB max) at `sinema/cast/{uid}/{castId}/{photoId}`. |
 | `cast.consent` | owner | Accepts consent `sinema-cast-2026-12` (scope `likeness_in_own_films`) and confirms 18+. Age becomes `self_attested`. Audited. |
-| `cast.verifyAge` | Master Admin | Records that they checked the person's ID (`id_verified`, verifier email, reason of 8+ characters). A Master Admin may verify their own profile; the audit row marks `selfVerified`. |
-| `cast.reference.generate` | owner | Needs `castUsable()`. Builds the reference set (face front, ¾ left, ¾ right, full body; clothed, plain background) with Gemini image (`SINEMA_CAST_IMAGE_MODEL`, default `gemini-3.1-flash-image`) from up to 4 photos. Stored under `.../reference/{runId}/` and on the profile as `referenceSet`. Audited. |
+| `cast.withdrawConsent` | owner | Withdraws consent, removes `referenceSet` and deletes `.../reference/` files. Audited. |
+| `cast.pendingIdChecks` | Master Admin | Lists consented profiles still waiting for an ID check (name, tag, owner uid; no photos). |
+| `cast.verifyAge` | Master Admin | Records that they checked the person's ID (`id_verified`, verifier email, reason of 8+ characters), for any owner via `ownerFloqrSubject`. A Master Admin may verify their own profile; the audit row marks `selfVerified`. |
+| `cast.reference.generate` | owner | Needs `castUsable()`. Builds one view per call (`view`: face_front, face_three_quarter_left, face_three_quarter_right, body_front; same `runId` for one set) with Gemini image (`SINEMA_CAST_IMAGE_MODEL`, default `gemini-3.1-flash-image`, 80 s per call) from up to 4 photos. Clothed, plain background. Stored under `.../reference/{runId}/`; a withdrawal during the call wins. Audited. |
 
 When something is missing, `cast.reference.generate` returns `409 { error: "cast_needs", needs: [...] }` and
 `render.start` returns `409 { error, castNeeds: [{ castTag, castId, needs }] }`, with needs from

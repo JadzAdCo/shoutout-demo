@@ -315,7 +315,10 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
   const castId = previous?.castId || newId("cst");
   const measured = normalizeMeasurements(input.measurements || {});
   if (!measured.ok) return measured;
-  const photos = normalizePhotos(owner, castId, input.photos);
+  // Saving name or height without a photo list keeps the photos already on file.
+  const photos = input.photos == null && previous
+    ? { ok: true, photos: previous.photos || [] }
+    : normalizePhotos(owner, castId, input.photos);
   if (!photos.ok) return photos;
   // Consent and age are asked at the time of use (reference set or render), not as an
   // upfront blocker: a profile without them is saved as "pending" and is never usable.
@@ -519,9 +522,12 @@ function buildShotRecord(input = {}, ctx = {}) {
   if (!stencil.cameras.some((c) => c.tag === cameraTag)) return fail("camera_missing");
   const castTags = [...new Set((Array.isArray(input.castTags) ? input.castTags : []).map((t) => text(t, 60)))];
   if (castTags.length > MAX_CAST_PER_SHOT) return fail("too_many_cast");
+  // A shot may name a cast member whose consent or ID check is still pending: those are
+  // asked at the time of use (render.start checks castUsable). Withdrawn or missing cast is refused.
   for (const tag of castTags) {
-    const usable = castUsable(get(ctx.castByTag, tag));
-    if (!usable.ok) return { ok: false, reason: `${usable.reason}:${tag}` };
+    const profile = get(ctx.castByTag, tag);
+    if (!profile) return { ok: false, reason: `cast_missing:${tag}` };
+    if (profile.status === "withdrawn" || profile.consent?.status === "withdrawn") return { ok: false, reason: `consent_withdrawn:${tag}` };
   }
   const action = text(input.action, 30) || "idle";
   if (!ACTIONS.includes(action)) return fail("action_invalid");

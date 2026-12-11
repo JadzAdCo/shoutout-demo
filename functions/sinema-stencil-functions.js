@@ -108,22 +108,27 @@ const ACTIONS = {
     } else {
       previous = await ownedByTag(C.cast, uid, oidc.text(data.tag, 60));
     }
-    const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous });
-    if (!built.ok) return [400, { error: built.reason }];
-    if (!(await setOwned(C.cast, built.profile.castId, uid, built.profile))) return [403, { error: "not_owner" }];
-    return [200, { profile: built.profile, usable: core.castUsable(built.profile), needs: core.castNeeds(built.profile) }];
+    // Built inside the transaction from the stored row, so a racing consent withdrawal
+    // or photo upload is never overwritten by a stale copy.
+    const id = previous?.castId || "";
+    const ref = id ? db.collection(C.cast).doc(id) : null;
+    const out = await db.runTransaction(async (tx) => {
+      const snap = ref ? await tx.get(ref) : null;
+      const current = snap?.exists ? snap.data() : null;
+      if (current && current.ownerFloqrSubject !== uid) return { status: 403, error: "not_owner" };
+      const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous: current });
+      if (!built.ok) return { status: 400, error: built.reason };
+      tx.set(db.collection(C.cast).doc(built.profile.castId), built.profile);
+      return { profile: built.profile };
+    });
+    if (out.error) return [out.status, { error: out.error }];
+    return [200, { profile: out.profile, usable: core.castUsable(out.profile), needs: core.castNeeds(out.profile) }];
   },
   async "cast.list"(uid) {
     const rows = await listOwned(C.cast, uid, 20);
     return [200, { profiles: rows.map((p) => ({ ...p, usable: core.castUsable(p), needs: core.castNeeds(p) })) }];
   },
-  async "cast.withdrawConsent"(uid, data) {
-    const row = await loadOwned(C.cast, "castId", uid, data.castId);
-    const out = core.withdrawCastConsent(row, { ownerFloqrSubject: uid });
-    if (!out.ok) return [out.reason === "missing" ? 404 : 400, { error: out.reason }];
-    await db.collection(C.cast).doc(out.profile.castId).set(out.profile);
-    return [200, { profile: out.profile }];
-  },
+  // cast.withdrawConsent lives in sinema-cast-functions.js (it also deletes the reference set).
   async "shot.save"(uid, data) {
     const [stencils, cast] = await Promise.all([listOwned(C.stencils, uid), listOwned(C.cast, uid, 20)]);
     const built = core.buildShotRecord(data, {

@@ -79,7 +79,7 @@ test("image replies: only real JPEG/PNG bytes are kept", () => {
 });
 
 test("cast actions are on the Studio API; ID verification is Master Admin only and audited", () => {
-  for (const action of ["cast.photo.upload", "cast.consent", "cast.verifyAge", "cast.reference.generate"]) {
+  for (const action of ["cast.photo.upload", "cast.consent", "cast.withdrawConsent", "cast.pendingIdChecks", "cast.verifyAge", "cast.reference.generate"]) {
     assert.equal(typeof cast.CAST_ACTIONS[action], "function", action);
   }
   const api = read("sinema-stencil-functions.js");
@@ -98,4 +98,45 @@ test("render.start names each cast member's missing step instead of a bare refus
   const src = read("sinema-render-functions.js");
   assert.match(src, /castNeeds: stencilCore\.castNeeds\(profile\)|needs: stencilCore\.castNeeds\(profile\)/);
   assert.match(src, /\.\.\.\(castNeeds\.length \? \{ castNeeds \} : \{\}\)/);
+});
+
+test("re-saving a profile keeps its photos; a shot may name a cast member whose consent is pending", () => {
+  const withPhoto = core.buildCastProfile({ tag: "don.profile", measurements: { heightCm: 180 }, photos: [{ photoId: "p1", kind: "face_front", attire: "fitted_clothing" }] }, { ownerFloqrSubject: OWNER, previous: pendingProfile() });
+  const renamed = core.buildCastProfile({ tag: "don.profile", displayName: "Donald", measurements: { heightCm: 181 } }, { ownerFloqrSubject: OWNER, previous: withPhoto.profile });
+  assert.equal(renamed.profile.photos.length, 1);
+  const src = read("sinema-stencil-core.js");
+  const shot = src.slice(src.indexOf("function buildShotRecord"));
+  assert.match(shot, /cast_missing:\$\{tag\}/);
+  assert.match(shot, /consent_withdrawn:\$\{tag\}/);
+  assert.doesNotMatch(shot.slice(0, shot.indexOf("const action")), /castUsable\(/, "shot.save does not demand consent up front");
+});
+
+test("reference set is built one view per call and keeps one run", () => {
+  const profile = { consent: { consentId: "cns_1" }, photos: [{ photoId: "p1" }] };
+  const one = cast.mergeReferenceView(profile, { runId: "ref_a1", view: { view: "body_front" }, model: "m", nowMs: 1 });
+  const two = cast.mergeReferenceView({ ...profile, referenceSet: one }, { runId: "ref_a1", view: { view: "face_front" }, model: "m", nowMs: 2 });
+  assert.deepEqual(two.views.map((v) => v.view), ["face_front", "body_front"]);
+  assert.equal(two.complete, false);
+  const fresh = cast.mergeReferenceView({ ...profile, referenceSet: two }, { runId: "ref_b2", view: { view: "face_front" }, model: "m", nowMs: 3 });
+  assert.equal(fresh.views.length, 1, "a new run starts a new set");
+  const src = read("sinema-cast-functions.js");
+  assert.match(src, /const GEMINI_CALL_MS = 80000;/);
+  const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
+  assert.equal((generate.match(/callGeminiImage\(/g) || []).length, 1, "one Gemini call per request");
+  assert.match(generate, /a withdrawal during the Gemini call wins/);
+});
+
+test("withdrawal is transactional and deletes the reference set; admins can list pending ID checks", () => {
+  const src = read("sinema-cast-functions.js");
+  const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.pendingIdChecks"'));
+  assert.match(withdraw, /mutateCast\(/);
+  assert.match(withdraw, /deleteReferenceFiles\(uid, out\.profile\.castId\)/);
+  assert.match(withdraw, /const \{ referenceSet, \.\.\.rest \}/);
+  const pending = src.slice(src.indexOf('async "cast.pendingIdChecks"'), src.indexOf('async "cast.verifyAge"'));
+  assert.match(pending, /isServerAdminAuth\(auth\)/);
+  assert.doesNotMatch(pending, /photos|url/, "the admin list carries no photos");
+  const upload = src.slice(src.indexOf('async "cast.photo.upload"'), src.indexOf('async "cast.consent"'));
+  assert.match(upload, /mutateCast\(uid, current\.castId, plan\)/, "photo upload re-reads the stored row");
+  assert.doesNotMatch(read("sinema-stencil-functions.js"), /async "cast\.withdrawConsent"/);
+  assert.match(read("sinema-stencil-functions.js"), /Built inside the transaction from the stored row/);
 });
