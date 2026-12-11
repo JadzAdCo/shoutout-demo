@@ -180,6 +180,8 @@
     ["serviceOrders", "ownClubAdmin", 1, "Paid service orders"],
     ["sinemaCastProfiles", "ownMaster", 1, "Si-nema cast likeness profiles (clothed reference photo refs, body measurements, consent record, 18+ age assurance); DLP labels tied to consent; Functions-write; no IP"],
     ["sinemaRenderSpend", "ownMaster", 0, "Si-nema per-owner daily render spend estimate (USD counter, day key); Functions-write"],
+    ["sinemaCastTags", "ownMaster", 0, "Si-nema cast tag locks (owner uid, tag, cast id) so one owner never gets two profiles with the same tag; Functions-write"],
+    ["sinemaCastAudit", "ownMaster", 1, "Si-nema cast consent, ID-check and reference-set events (cast id, owner uid, consent id, verifier email, reason); Functions-write"],
     ["sinemaRenderJobs", "ownMaster", 0, "Si-nema render jobs (provider, prompt, guide file paths, estimated cost, status, output path); provider keys never stored; Functions-write"],
     ["sinemaShots", "ownMaster", 0, "Si-nema shot records (stencil/camera/cast tags, scene_end, placement slots, attempts cost meter, render guide file refs); Functions-write"],
     ["sinemaStencils", "ownMaster", 0, "Si-nema place stencils (grant pin + named FloqMedia camera ids; no geometry copy); Functions-write"],
