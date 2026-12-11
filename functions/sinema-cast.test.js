@@ -192,3 +192,14 @@ test("round 5: consent-bound views, orphan-safe stores, one-photo-set runs, exac
   assert.match(fn, /if \(!current\) tx\.set\(lockRef,/);
   assert.match(read("data-classification-core.js"), /"sinemaCastTags", "ownMaster"/);
 });
+
+test("merge blockers: a new consent ends old views; a view needs all its photos still on file", () => {
+  const live = cast.livePaths({ consent: { status: "active", consentId: "c2" }, photos: [], referenceSet: { views: [{ storagePath: "old", consentId: "c1" }, { storagePath: "new", consentId: "c2" }] } });
+  assert.deepEqual([...live], ["new"], "views from an earlier consent are not live");
+  const src = read("sinema-cast-functions.js");
+  const consent = src.slice(src.indexOf('async "cast.consent"'), src.indexOf('async "cast.withdrawConsent"'));
+  assert.match(consent, /next\.profile\.consent\.consentId !== set\.consentId/);
+  assert.match(consent, /sweepDueAtMs: Date\.now\(\)/);
+  const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
+  assert.match(generate, /sourcePhotoIds\.every\(\(id\) => onFile\.has\(id\)\)/);
+});

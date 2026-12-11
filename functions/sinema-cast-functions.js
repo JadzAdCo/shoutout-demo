@@ -151,7 +151,10 @@ function uniqueSuffix() {
 /** Paths the stored profile uses right now; the sweep never deletes these. */
 function livePaths(profile) {
   const live = new Set((profile.photos || []).map((p) => p.storagePath));
-  if (profile.consent?.status === "active") for (const v of profile.referenceSet?.views || []) live.add(v.storagePath);
+  // Only views made under the current consent are live.
+  if (profile.consent?.status === "active") {
+    for (const v of profile.referenceSet?.views || []) if (v.consentId === profile.consent.consentId) live.add(v.storagePath);
+  }
   return live;
 }
 
@@ -358,9 +361,18 @@ const CAST_ACTIONS = {
   async "cast.consent"(uid, data) {
     const out = await mutateCast(uid, data.castId, (profile) => {
       const next = core.recordCastConsent(profile, data, { ownerFloqrSubject: uid });
-      return next.ok ? next : { status: 400, error: next.reason };
+      if (!next.ok) return { status: 400, error: next.reason };
+      // A new consent (for example a narrower scope) ends every view made under the old one:
+      // the set is dropped and its images swept.
+      const set = next.profile.referenceSet;
+      if (set && next.profile.consent.consentId !== set.consentId) {
+        const { referenceSet, ...rest } = next.profile;
+        return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0, sweepDueAtMs: Date.now() } };
+      }
+      return next;
     });
     if (out.error) return [out.status, { error: out.error }];
+    if (out.profile.referenceSetDeletedAtMs && !out.profile.referenceSet) await trySweep(uid, out.profile.castId);
     await audit({ event: "cast.consent", castId: out.profile.castId, ownerFloqrSubject: uid, consentId: out.profile.consent.consentId, ageMethod: out.profile.age.method });
     return [200, { profile: withNeeds(out.profile), needs: core.castNeeds(out.profile) }];
   },
@@ -481,6 +493,9 @@ const CAST_ACTIONS = {
       entry = { view: view.view, storagePath, url, mediaType: made.mediaType, bytes: made.buffer.length, consentId, sourcePhotoIds };
       if (!core.castUsable(current).ok) return { reply: needsReply(current) };
       if (current.consent?.consentId !== consentId) return { reply: [409, { error: "consent_changed" }] };
+      // Every photo the view was made from must still be on the profile (not replaced or removed).
+      const onFile = new Set((current.photos || []).map((p) => p.photoId));
+      if (!sourcePhotoIds.every((id) => onFile.has(id))) return { reply: [409, { error: "reference_sources_changed", runId }] };
       const other = current.referenceSet && current.referenceSet.runId !== runId ? current.referenceSet : null;
       // Runs are ordered by when they started: a call continuing a run that is no longer the
       // current set, or a run that started before the current one, never replaces it.
