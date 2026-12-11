@@ -428,8 +428,15 @@
   function renderPatronHits(hits) {
     return hits.map(user => {
       const already = user.isActiveBetaTester ? " <small>Already a beta tester — use Save in the table below.</small>" : "";
-      return `<label class="queue-item beta-patron-pick"><input type="radio" name="betaInvitePick" value="${esc(user.uid)}"/> <span><strong>${esc(userLabel(user))}</strong> <small>${esc(user.email || "")}</small>${already}</span></label>`;
+      const handle = user.floqrHandle && userLabel(user) !== user.floqrHandle ? ` <small>@${esc(user.floqrHandle.replace(/^@+/, ""))}</small>` : "";
+      return `<label class="queue-item beta-patron-pick"><input type="radio" name="betaInvitePick" value="${esc(user.uid)}"/> <span><strong>${esc(userLabel(user))}</strong>${handle} <small>${esc(user.email || "")}</small>${already}</span></label>`;
     }).join("");
+  }
+
+  function patronHitsHeader(count) {
+    if (count < 2) return "";
+    const more = count >= RESULT_LIMIT ? ` (showing the first ${RESULT_LIMIT}; type more of the name to narrow it)` : "";
+    return `<p class="sub small">${count} patrons match. Pick one${more}.</p>`;
   }
 
   async function searchPatronsByEmailFallback(raw) {
@@ -469,8 +476,8 @@
         hits = await withTimeout(searchPatronsByEmailFallback(raw), "Patron search");
       }
       out.innerHTML = hits.length
-        ? renderPatronHits(hits)
-        : "<p class=\"sub small\">No patrons match that email or FLOQR handle. Paste the full sign-in email.</p>";
+        ? patronHitsHeader(hits.length) + renderPatronHits(hits)
+        : "<p class=\"sub small\">No patrons match that name, FLOQR handle or email. Try part of the name or the sign-in email.</p>";
     } catch (error) {
       out.innerHTML = `<p class="sub small">${esc(errorText(error))}</p>`;
     }

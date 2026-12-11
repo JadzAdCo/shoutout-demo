@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.018";
+  const VERSION = "s3.4.019";
   const packs = {
     "ru": {
       "help-smartvisuals-create": {

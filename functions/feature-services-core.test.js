@@ -494,3 +494,37 @@ test("in-app ad splash: 5 second loading message, no countdown or Skip", () => {
   assert.match(app, /const AD_SPLASH_MS = 5000;/);
   assert.doesNotMatch(app, /skipAdBtn|skipAdSplash/);
 });
+
+test("Find patron matches by name, partial name, handle and email (s3.4.013)", () => {
+  const core = require("./feature-services-core");
+  const aniko = {displayName: "Anikó Kovács", floqrHandle: "anikok", email: "aniko.k@example.com"};
+  assert.equal(core.patronSearchScore(aniko, "Aniko"), 80);
+  assert.equal(core.patronSearchScore(aniko, "aniko kovacs"), 100);
+  assert.ok(core.patronSearchScore(aniko, "kovacs") >= 70);
+  assert.ok(core.patronSearchScore(aniko, "anik") > 0);
+  assert.equal(core.patronSearchScore(aniko, "@anikok"), 100);
+  assert.equal(core.patronSearchScore(aniko, "aniko.k"), 100);
+  assert.ok(core.patronSearchScore(aniko, "example.com") > 0);
+  assert.equal(core.patronSearchScore(aniko, "zoltan"), 0);
+  assert.equal(core.patronSearchScore(aniko, "a"), 0);
+  assert.equal(core.patronSearchScore({firstName: "Aniko", lastName: "Szabo"}, "aniko szabo"), 100);
+  assert.equal(core.patronSearchScore({bio: "aniko"}, "aniko"), 0);
+  const ranked = core.rankPatronMatches([
+    {uid: "b", data: {displayName: "Hanikoa Diaz"}},
+    {uid: "a", data: {displayName: "Aniko Toth"}},
+    {uid: "c", data: {displayName: "Someone Else"}},
+    {uid: "d", data: {displayName: "Aniko Kovacs"}}
+  ], "aniko");
+  assert.deepEqual(ranked.map(row => row.uid), ["d", "a", "b"]);
+});
+
+test("findBetaPatron searches names server-side with a lean projection", () => {
+  const fns = fs.readFileSync(path.join(__dirname, "feature-services-functions.js"), "utf8");
+  const fn = fns.slice(fns.indexOf("async function scanPatronsByName"), fns.indexOf("exports.setBetaTesterFeatures"));
+  assert.match(fn, /\.select\(\.\.\.core\.PATRON_SEARCH_FIELDS/);
+  assert.match(fn, /rankPatronMatches/);
+  assert.match(fn, /PATRON_SCAN_MAX/);
+  const app = fs.readFileSync(path.join(__dirname, "..", "master-feature-services.js"), "utf8");
+  assert.match(app, /No patrons match that name, FLOQR handle or email/);
+  assert.match(app, /patronHitsHeader/);
+});
