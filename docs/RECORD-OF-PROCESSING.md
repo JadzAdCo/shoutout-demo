@@ -46,13 +46,23 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Retention:** life of the account; removed on account deletion.
 - **Rights:** included in export (profile); cleared on erasure.
 
+### A3. Receipt retention after account deletion (tokenization)
+- **Purpose:** keep records of sales for tax and accounting after a patron deletes their account.
+- **Legal basis:** legal obligation (Art. 6(1)(c)); erasure exception Art. 17(3)(b). _Counsel to confirm._
+- **People:** patrons who bought a paid ShoutOut or VIP reserV and then deleted their account.
+- **Data kept:** receipt lines (service, reference, venue, date/time, status, paid at, invoice, total, Stripe payment reference) under a random token. **Removed:** name/email, card digits, checkout IP, approximate location, links.
+- **Re-identification:** `privacyTokens` (token → uid), server-only, for audits, disputes and chargebacks.
+- **Retention:** configurable `privacySettings/retention.receiptRetentionYears` (1–15; placeholder 7 until confirmed) from the paid date; token map expires with the last receipt. Firestore TTL on `expireAt`.
+- **Setup:** `docs/wiki/Data-Retention-Setup.md`. **ADR:** `docs/adr/0002-receipt-retention-tokenization.md`.
+- **Not yet covered:** receipts of active accounts and payment-side records (ADR 0002 phase 2).
+
 ## TTL policies (owner switches these on)
 
-CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
+CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateThrottle inboxNotifications; do
+for g in translateRooms turns translateRoomCodes translateThrottle inboxNotifications privacyTokens; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -62,6 +72,7 @@ gcloud firestore fields ttls list
 |---|---|
 | `translateRooms`, `translateRoomCodes`, `translateThrottle` | Translate-only collections |
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
-| `inboxNotifications` | Only Translate invites carry `expireAt`; every other inbox row has no such field and is untouched |
+| `inboxNotifications` | Only Translate invites and tokenized receipts of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
+| `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 
 Status: **not yet on** (11 Dec 2026). Translate stays Off + Test until it is.

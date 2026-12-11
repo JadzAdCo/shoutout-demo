@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.4.032";
 const NEXT_NUM = "3.4.032";
-const NOTE = "Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision";
+const NOTE = "Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision, plus receipt tokenization on account deletion (receipts kept for tax without name, email, card digits or IP, for a retention period set in privacySettings/retention), ADR 0002 and a data-retention setup guide";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

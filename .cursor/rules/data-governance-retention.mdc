@@ -20,6 +20,10 @@ Same standing as `gdpr-data-residency.mdc` and `feature-data-classification-secu
 4. **Residency.** EU/EEA/UK patron data must be able to live and be processed in the EU (`gdpr-data-residency.mdc`). AI calls on EU patron data use an **EU endpoint (Vertex AI)** before public launch — not an API key to a global endpoint.
 5. **Access.** Firestore rules: least privilege; Functions-only writes for anything sensitive; tests in `rules-tests/`.
 
+## Records that must outlive an account (receipts, legal records)
+
+Don't keep them under the patron's identity. Tokenize on account deletion (pattern: `functions/privacy-retention.js`, ADR 0002): replace the uid with a `privacyTokens` token, strip everything not needed for the legal purpose, and set `expireAt` from a **configurable** retention period (`privacySettings/retention`, documented in `docs/wiki/Data-Retention-Setup.md`). Tokenized data is still personal data until the token map expires, so it needs an end date too. "Never deleted" is not a retention period.
+
 ## Records to update in the same PR
 
 - [ ] `functions/data-classification-core.js` (then `node scripts/sync-data-classification-client.js`)
@@ -28,6 +32,7 @@ Same standing as `gdpr-data-residency.mdc` and `feature-data-classification-secu
 - [ ] **DSAR:** `functions/privacy-dsar-functions.js` export includes it, and both delete paths erase it (see `functions/translate-privacy.js` as the pattern), with a test
 - [ ] The feature's ADR in `docs/adr/` records the storage decision and its compliance reasoning
 - [ ] `docs/FEATURE-WIRING.md`
+- [ ] Setup steps the owner must do go in `docs/wiki/` (e.g. TTL policies, settings docs)
 
 ## Release report
 

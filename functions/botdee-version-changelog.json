@@ -1,11 +1,11 @@
 [
   {
     "id": "s3.4.032",
-    "text": "s3.4.032: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision",
+    "text": "s3.4.032: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision, plus receipt tokenization on account deletion (receipts kept for tax without name, email, card digits or IP, for a retention period set in privacySettings/retention), ADR 0002 and a data-retention setup guide",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.032: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision"
+    "whatsNewText": "s3.4.032: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision, plus receipt tokenization on account deletion (receipts kept for tax without name, email, card digits or IP, for a retention period set in privacySettings/retention), ADR 0002 and a data-retention setup guide"
   },
   {
     "id": "s3.4.031",

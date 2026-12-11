@@ -13,15 +13,26 @@ const auth = admin.auth();
 
 const {isServerAdminAuth} = require("./admin-trust");
 const translatePrivacy = require("./translate-privacy");
+const privacyRetention = require("./privacy-retention");
 
 /** s3.4.032: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 async function eraseFeatureData(uid) {
+  const out = {};
   try {
-    return {translate: await translatePrivacy.eraseTranslate(db, admin.firestore.FieldValue, uid)};
+    out.translate = await translatePrivacy.eraseTranslate(db, admin.firestore.FieldValue, uid);
   } catch (err) {
     console.warn("eraseTranslate", err?.message || err);
-    return {translate: {error: text(err?.message, 200)}};
+    out.translate = {error: text(err?.message, 200)};
   }
+  // s3.4.032 owner decision: receipts are tokenized and kept for the configured retention period;
+  // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
+  try {
+    out.retention = await privacyRetention.tokenizeAccountRecords(db, admin.firestore.Timestamp, uid);
+  } catch (err) {
+    console.warn("tokenizeAccountRecords", err?.message || err);
+    out.retention = {error: text(err?.message, 200)};
+  }
+  return out;
 }
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
   .split(",")
