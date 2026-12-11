@@ -90,3 +90,7 @@ A new photo of the same kind replaces the old one and deletes its file. Generati
 photos to Gemini (its inline limit is 20 MB) and returns `photo_missing` if stored photos are gone. A new
 `runId` replaces the previous set and deletes its images. If deleting reference images fails on withdrawal,
 the call returns `503 reference_delete_failed` and sets `referenceCleanupPending`; calling withdraw again retries.
+Any likeness file or folder whose delete fails (withdrawal, replaced photo, old run, cancelled view) is kept in
+`pendingStorageDeletes` and retried by every later cast action on that profile. A run that is no longer the
+current set (or started before it was last written) gets `409 reference_run_superseded` and deletes nothing.
+`cast.pendingIdChecks` pages through `status == active` and `age.method == self_attested` 100 at a time (`after`/`next`).

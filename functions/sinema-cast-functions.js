@@ -34,6 +34,7 @@ const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interaction
 // sinemaStudioApi has a 120 s limit; one view is one Gemini call with room to store it.
 const GEMINI_CALL_MS = 80000;
 const RUN_ID = /^ref_[a-z0-9]{4,20}$/;
+const PENDING_PAGE = 100;
 
 /** The reference set: one image per view, all from the same photos. */
 const REFERENCE_VIEWS = Object.freeze([
@@ -123,16 +124,40 @@ function referencePrefix(uid, castId) {
   return `sinema/cast/${uid}/${castId}/reference/`;
 }
 
-/** Deletes reference images; retries once and reports failure instead of hiding it. */
-async function deleteReferenceFiles(uid, castId, runId = "") {
-  const prefix = `${referencePrefix(uid, castId)}${runId ? `${runId}/` : ""}`;
+/**
+ * Deletes a likeness file (path) or folder (prefix ending in "/"). A failed delete is
+ * recorded on the profile in pendingStorageDeletes, so nothing is left untracked; every
+ * later cast action on that profile retries them (sweepPendingDeletes).
+ */
+async function deleteOrTrack(castId, target) {
+  const bucket = admin.storage().bucket();
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      await admin.storage().bucket().deleteFiles({ prefix });
+      if (target.endsWith("/")) await bucket.deleteFiles({ prefix: target });
+      else await bucket.file(target).delete({ ignoreNotFound: true });
       return true;
     } catch (_) { /* retry once */ }
   }
+  await castRef(castId).set({ pendingStorageDeletes: admin.firestore.FieldValue.arrayUnion(target), referenceCleanupPending: true }, { merge: true });
   return false;
+}
+
+async function sweepPendingDeletes(profile) {
+  const targets = Array.isArray(profile?.pendingStorageDeletes) ? profile.pendingStorageDeletes : [];
+  if (!targets.length) {
+    if (profile?.referenceCleanupPending) await castRef(profile.castId).set({ referenceCleanupPending: false }, { merge: true });
+    return true;
+  }
+  const done = [];
+  for (const target of targets) {
+    if (await deleteOrTrack(profile.castId, target)) done.push(target);
+  }
+  if (done.length) {
+    await castRef(profile.castId).set({ pendingStorageDeletes: admin.firestore.FieldValue.arrayRemove(...done) }, { merge: true });
+  }
+  const left = targets.length - done.length;
+  if (!left) await castRef(profile.castId).set({ referenceCleanupPending: false }, { merge: true });
+  return left === 0;
 }
 
 async function audit(row) {
@@ -235,10 +260,11 @@ const CAST_ACTIONS = {
       return plan(profile);
     });
     if (out.error) {
-      await admin.storage().bucket().file(photo.storagePath).delete().catch(() => {});
+      await deleteOrTrack(current.castId, photo.storagePath);
       return [out.status, { error: out.error }];
     }
-    for (const old of replaced) await admin.storage().bucket().file(old.storagePath).delete().catch(() => {});
+    for (const old of replaced) await deleteOrTrack(current.castId, old.storagePath);
+    await sweepPendingDeletes(current);
     return [200, { castId: current.castId, photo, photos: out.profile.photos.length }];
   },
 
@@ -257,31 +283,38 @@ const CAST_ACTIONS = {
   async "cast.withdrawConsent"(uid, data) {
     const out = await mutateCast(uid, data.castId, (profile) => {
       // Calling again after a failed file delete retries the delete.
-      if (profile.status === "withdrawn" && !profile.referenceSet) return { profile };
+      if (profile.status === "withdrawn" && !profile.referenceSet) return { profile: { ...profile, referenceCleanupPending: true } };
       const next = core.withdrawCastConsent(profile, { ownerFloqrSubject: uid });
       if (!next.ok) return { status: 400, error: next.reason };
       const { referenceSet, ...rest } = next.profile;
       return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0 } };
     });
     if (out.error) return [out.status, { error: out.error }];
-    const deleted = await deleteReferenceFiles(uid, out.profile.castId);
+    const deleted = (await deleteOrTrack(out.profile.castId, referencePrefix(uid, out.profile.castId)))
+      && (await sweepPendingDeletes(out.profile));
     await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid, referenceFilesDeleted: deleted });
     if (!deleted) {
-      await castRef(out.profile.castId).set({ referenceCleanupPending: true }, { merge: true });
       return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(out.profile) }];
     }
-    if (out.profile.referenceCleanupPending) await castRef(out.profile.castId).set({ referenceCleanupPending: false }, { merge: true });
     return [200, { profile: withNeeds(out.profile) }];
   },
 
   /** Master Admin: consented profiles waiting for an ID check (name and tag only, no photos). */
   async "cast.pendingIdChecks"(uid, data, auth) {
     if (!isServerAdminAuth(auth)) return [403, { error: "master_admin_only" }];
-    const snap = await db.collection(C.cast).where("status", "==", "active").limit(100).get();
+    // Only profiles still waiting (consented, self-attested 18+), a page at a time.
+    let query = db.collection(C.cast)
+      .where("status", "==", "active")
+      .where("age.method", "==", "self_attested")
+      .orderBy(admin.firestore.FieldPath.documentId())
+      .limit(PENDING_PAGE);
+    const after = clean(data.after, 80);
+    if (after) query = query.startAfter(after);
+    const snap = await query.get();
     const rows = snap.docs.map((d) => d.data())
-      .filter((p) => p.consent?.status === "active" && p.age?.over18 === true && p.age?.method !== "id_verified")
+      .filter((p) => p.consent?.status === "active" && p.age?.over18 === true)
       .map((p) => ({ castId: p.castId, tag: p.tag, displayName: p.displayName, ownerFloqrSubject: p.ownerFloqrSubject, consentedAtMs: p.consent.acceptedAtMs }));
-    return [200, { pending: rows }];
+    return [200, { pending: rows, next: snap.size === PENDING_PAGE ? snap.docs[snap.size - 1].id : "" }];
   },
 
   /** data: { castId, ownerFloqrSubject?, reason } — a Master Admin records that they checked the person's ID. */
@@ -308,7 +341,9 @@ const CAST_ACTIONS = {
     if (!profile) return [404, { error: "missing" }];
     if (!core.castUsable(profile).ok) return needsReply(profile);
     const view = REFERENCE_VIEWS.find((v) => v.view === clean(data.view, 40)) || REFERENCE_VIEWS[0];
-    const runId = RUN_ID.test(clean(data.runId, 30)) ? clean(data.runId, 30) : `ref_${Date.now().toString(36)}`;
+    const startedAtMs = Date.now();
+    const continuing = RUN_ID.test(clean(data.runId, 30));
+    const runId = continuing ? clean(data.runId, 30) : `ref_${startedAtMs.toString(36)}`;
     const sources = (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS);
     if (!sources.length) return [400, { error: "photos_required" }];
     const key = geminiKey();
@@ -341,17 +376,22 @@ const CAST_ACTIONS = {
     let oldRunId = "";
     const out = await mutateCast(uid, profile.castId, (current) => {
       if (!core.castUsable(current).ok) return { reply: needsReply(current) };
-      oldRunId = current.referenceSet && current.referenceSet.runId !== runId ? current.referenceSet.runId : "";
+      const other = current.referenceSet && current.referenceSet.runId !== runId ? current.referenceSet : null;
+      // A slow older run never replaces a newer one: continuing a run that is no longer the
+      // current set, or a new run that started before the current set was last written, stops here.
+      if (other && (continuing || Number(other.generatedAtMs) > startedAtMs)) {
+        return { reply: [409, { error: "reference_run_superseded", runId: other.runId }] };
+      }
+      oldRunId = other ? other.runId : "";
       return { profile: { ...current, referenceSet: mergeReferenceView(current, { runId, view: entry, model: IMAGE_MODEL, nowMs: Date.now() }), updatedAtMs: Date.now() } };
     });
     if (out.reply || out.error) {
-      await bucket.file(storagePath).delete().catch(() => {});
+      await deleteOrTrack(profile.castId, storagePath);
       return out.reply || [out.status, { error: out.error }];
     }
     // A new set replaces the old one: its images are deleted so they are not left online.
-    if (oldRunId && !(await deleteReferenceFiles(uid, profile.castId, oldRunId))) {
-      await castRef(profile.castId).set({ referenceCleanupPending: true, staleRunIds: admin.firestore.FieldValue.arrayUnion(oldRunId) }, { merge: true });
-    }
+    if (oldRunId) await deleteOrTrack(profile.castId, `${referencePrefix(uid, profile.castId)}${oldRunId}/`);
+    await sweepPendingDeletes(out.profile);
     await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, view: view.view, consentId: profile.consent.consentId });
     return [200, { castId: profile.castId, runId, view: entry, referenceSet: out.profile.referenceSet, nextView: REFERENCE_VIEWS.find((v) => !out.profile.referenceSet.views.some((d) => d.view === v.view))?.view || "" }];
   }

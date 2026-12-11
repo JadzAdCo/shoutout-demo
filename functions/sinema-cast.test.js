@@ -130,7 +130,7 @@ test("withdrawal is transactional and deletes the reference set; admins can list
   const src = read("sinema-cast-functions.js");
   const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.pendingIdChecks"'));
   assert.match(withdraw, /mutateCast\(/);
-  assert.match(withdraw, /deleteReferenceFiles\(uid, out\.profile\.castId\)/);
+  assert.match(withdraw, /deleteOrTrack\(out\.profile\.castId, referencePrefix\(uid, out\.profile\.castId\)\)/);
   assert.match(withdraw, /const \{ referenceSet, \.\.\.rest \}/);
   const pending = src.slice(src.indexOf('async "cast.pendingIdChecks"'), src.indexOf('async "cast.verifyAge"'));
   assert.match(pending, /isServerAdminAuth\(auth\)/);
@@ -153,10 +153,25 @@ test("second review: save cannot activate or drop photos; uploads replace by kin
   const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.pendingIdChecks"'));
   assert.match(withdraw, /reference_delete_failed/);
   assert.match(withdraw, /referenceCleanupPending: true/);
-  assert.doesNotMatch(src.slice(src.indexOf("async function deleteReferenceFiles"), src.indexOf("async function audit")), /\.catch\(\(\) => \{\}\)/);
   const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
   assert.match(generate, /"photo_missing"/);
   assert.match(generate, /buffer\.length > budget/);
   assert.match(src, /GEMINI_INLINE_BUDGET_BYTES = 14 \* 1024 \* 1024/);
-  assert.match(generate, /deleteReferenceFiles\(uid, profile\.castId, oldRunId\)/);
+  assert.match(generate, /deleteOrTrack\(profile\.castId, `\$\{referencePrefix\(uid, profile\.castId\)\}\$\{oldRunId\}\/`\)/);
+});
+
+test("third review: failed deletes stay tracked, stale runs never delete newer sets, ID queue pages", () => {
+  const kept = core.buildCastProfile({ tag: "don.profile", measurements: { heightCm: 180 } }, { ownerFloqrSubject: OWNER, previous: { ...pendingProfile(), pendingStorageDeletes: ["sinema/cast/x/reference/ref_old/"], referenceCleanupPending: true } });
+  assert.deepEqual(kept.profile.pendingStorageDeletes, ["sinema/cast/x/reference/ref_old/"]);
+  assert.equal(kept.profile.referenceCleanupPending, true);
+  const src = read("sinema-cast-functions.js");
+  assert.doesNotMatch(src, /\.delete\(\)\.catch\(\(\) => \{\}\)/, "no silently ignored likeness deletes");
+  assert.match(src, /pendingStorageDeletes: admin\.firestore\.FieldValue\.arrayUnion\(target\)/);
+  const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
+  assert.match(generate, /reference_run_superseded/);
+  assert.match(generate, /continuing \|\| Number\(other\.generatedAtMs\) > startedAtMs/);
+  const pending = src.slice(src.indexOf('async "cast.pendingIdChecks"'), src.indexOf('async "cast.verifyAge"'));
+  assert.match(pending, /where\("age\.method", "==", "self_attested"\)/);
+  assert.match(pending, /startAfter\(after\)/);
+  assert.match(pending, /next:/);
 });

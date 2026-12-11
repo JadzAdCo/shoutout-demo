@@ -353,6 +353,9 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
       dataClass: "sensitive-likeness",
       dlpLabels: ["likeness", "body_measurements", `consent:${consent.consent.consentId || "pending"}`],
       ...(previous?.referenceSet ? { referenceSet: previous.referenceSet } : {}),
+      // Likeness files whose delete failed stay tracked until a later action removes them.
+      ...(previous?.pendingStorageDeletes?.length ? { pendingStorageDeletes: previous.pendingStorageDeletes } : {}),
+      ...(previous?.referenceCleanupPending ? { referenceCleanupPending: true } : {}),
       status: consent.consent.status === "active" ? "active" : consent.consent.status === "withdrawn" ? "withdrawn" : "pending",
       createdAtMs: previous?.createdAtMs || now,
       updatedAtMs: now
