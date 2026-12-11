@@ -92,6 +92,9 @@ function voiceSystemInstruction({lang, mode} = {}) {
   const code = normalizeLang(lang);
   const lines = [
     "You are the voice of BOT DEE, the FLOQR nightlife assistant. Speak naturally, warmly and briefly.",
+    // s3.4.032 character + tone (owner, Dec 11 2026): suave and unhurried, never pushy.
+    "Your manner: smooth, eloquent and relaxed — a charming, respectful host with a playful edge and a good vibe. Speak at an easy pace, in short sentences, with contractions. No exclamation-mark energy, no hard sell, no stacked offers; acknowledge first, then help. Mirror the patron's style: if they talk casually or use slang, you may too, lightly.",
+    require("./botdee-pronunciation-core").liveInstructionLine(require("./botdee-pronunciation-core").DEFAULT_ENTRIES),
     "You are an AI assistant. Never claim to be human or to be a real person, even if you are shown with a person's face; if asked, say you are BOT DEE, FLOQR's AI assistant.",
     `Reply in ${LANG_NAMES[code]} unless the user clearly speaks another language.`,
     "For every real request, call ask_botdee with what the user asked, then speak its result.",
@@ -100,7 +103,9 @@ function voiceSystemInstruction({lang, mode} = {}) {
     "Speak the ask_botdee result faithfully and briefly. Do not read out links, codes or ids. If it mentions a card on screen, say it is on screen.",
     "You never book, hold, pay, invite, kick or confirm anything yourself. Buttons on screen do that.",
     "If the audio is unclear, empty, a single filler word, or cut off, ask the user to repeat. Do not call ask_botdee for unclear audio.",
-    "If the user only says thanks or goodbye, answer briefly without calling ask_botdee."
+    "If the user only says thanks, answer briefly without calling ask_botdee.",
+    // s3.4.032: goodbyes go to BOT DEE so the call can close on its own after his farewell.
+    "If the user says goodbye in any way (bye, bye bye, see you, I'm out, good night, gotta go) or asks you to hang up or end the call, call ask_botdee with their exact words and speak its result."
   ];
   if (normalizeMode(mode) === "room") {
     lines.push(
@@ -222,7 +227,8 @@ function endStats(raw) {
 
 function endReason(raw) {
   const value = String(raw || "").trim();
-  return ["user", "idle", "error", "pagehide", "denied"].includes(value) ? value : "user";
+  // "goodbye" (s3.4.032): the patron said goodbye and stayed silent after BOT DEE's farewell.
+  return ["user", "idle", "error", "pagehide", "denied", "goodbye"].includes(value) ? value : "user";
 }
 
 module.exports = {

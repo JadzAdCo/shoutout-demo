@@ -1518,6 +1518,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     }
     const visionTurn = !!(visionFrame && apiKey && visionCore.isVisualPrompt(userPrompt));
+    // s3.4.032 goodbyes (owner rule Dec 11 2026): any language, "bye bye", "I'm out", "hang up"… On a voice call the
+    // reply ends "…bye now, unless you change your mind" and the browser closes the call after 4 s of silence.
+    const goodbyeCore = require("./botdee-goodbye-core");
+    const goodbyeKind = goodbyeCore.goodbyeKind(userPrompt);
+    const voiceTurn = request.data?.inputChannel === "voice";
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -1988,6 +1993,24 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
       /* join already handled */
+    } else if (goodbyeKind) {
+      const lang = goodbyeCore.replyLang(userPrompt, uiLanguage);
+      outcome = {
+        reply: goodbyeCore.goodbyeReply({
+          lang,
+          name: personalization?.preferredAddressName || personalization?.profileFirstName || "",
+          voice: voiceTurn,
+          pick: Math.floor(Date.now() / 1000)
+        }),
+        results: [],
+        smartViews: [],
+        provider: "local-chitchat",
+        model: `goodbye-${goodbyeKind}`,
+        toolRounds: 0,
+        uiLanguage,
+        skipPlaceAttach: true,
+        voiceAction: voiceTurn ? {type: "close", afterMs: goodbyeCore.CLOSE_AFTER_MS} : null
+      };
     } else if (visionTurn) {
       // Camera question: BOT DEE's own brain + the frame. No People lookup from a picture (owner rule).
       try {
@@ -2625,7 +2648,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           quiet: request.data?.quiet === true,
           conversationId: persistedConversationId
         });
-        if (bot.isFarewellPrompt(userPrompt)) {
+        if (goodbyeKind || bot.isFarewellPrompt(userPrompt)) {
           await threads.markIdleEnded(uid, settings);
         }
       } catch (err) {
@@ -2727,6 +2750,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       replyVars: outcome.replyVars && typeof outcome.replyVars === "object" ? outcome.replyVars : null,
       replyAfterCards: outcome.replyAfterCards === true,
       geminiOnView: outcome.geminiOnView === true,
+      // s3.4.032: {type: "close", afterMs} on a voice goodbye — the browser ends the call after that much silence.
+      voiceAction: outcome.voiceAction && outcome.voiceAction.type === "close" ? outcome.voiceAction : null,
       // Web answers beta: the inline placeholder + the same record the overlay re-renders on reopen.
       webAnswer: outcome.webAnswer && outcome.webAnswerId
         ? {...outcome.webAnswer, saved: outcome.webAnswerSaved === true}
@@ -2867,6 +2892,113 @@ exports.setBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, bio: after.bio, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/* ---- BOT DEE pronunciation (s3.4.032, owner request Dec 11 2026) ----
+   How BOT DEE says names when he speaks. botDeeKnowledge/BOT-DEE_pronunciation, Functions-only.
+   getBotDeePronunciation: any signed-in patron (brand words only, no personal data) — read when a call starts.
+   get/setBotDeePronunciationAdmin: Master Admin, SOS2FA + reason, audit log line. */
+const pronunciation = require("./botdee-pronunciation-core");
+let pronunciationCache = {raw: null, atMs: 0};
+
+async function loadPronunciationDoc(nowMs = Date.now()) {
+  if (pronunciationCache.atMs && nowMs - pronunciationCache.atMs < 5 * 60 * 1000) return pronunciationCache.raw;
+  const snap = await db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID).get();
+  pronunciationCache = {raw: snap.exists ? snap.data() || {} : null, atMs: nowMs};
+  return pronunciationCache.raw;
+}
+
+exports.getBotDeePronunciation = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to talk to BOT DEE.");
+    let raw = null;
+    try {
+      raw = await loadPronunciationDoc();
+    } catch (err) {
+      console.warn("BOT DEE pronunciation load failed; built-in list", err?.message || err);
+    }
+    return {ok: true, entries: pronunciation.entriesFromDoc(raw).filter(e => e.enabled)};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.getBotDeePronunciationAdmin = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const entries = pronunciation.entriesFromDoc(raw);
+    return {
+      ok: true,
+      entries,
+      text: pronunciation.formatLines(entries),
+      isDefault: !raw,
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      maxEntries: pronunciation.MAX_ENTRIES
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.setBotDeePronunciationAdmin = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const parsed = pronunciation.parseLines(request.data?.text);
+    if (parsed.errors.length) {
+      throw new HttpsError("invalid-argument", `Line ${parsed.errors.slice(0, 5).join(", ")}: write it as  Written, Other spelling = How to say it`);
+    }
+    if (!parsed.entries.length) throw new HttpsError("invalid-argument", "Add at least one line.");
+    const ref = db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    if (JSON.stringify(pronunciation.entriesFromDoc(snap.exists ? prev : null)) === JSON.stringify(parsed.entries)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      entries: parsed.entries,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    pronunciationCache = {raw: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.pronunciation_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      entries: after.entries.length,
+      reason: after.lastChangeReason
+    }));
+    return {
+      ok: true,
+      entries: after.entries,
+      text: pronunciation.formatLines(after.entries),
+      revision: after.revision,
+      updatedAtIso: after.updatedAtIso,
+      updatedByEmail: after.updatedByEmail
+    };
   } catch (error) {
     throw asHttps(error);
   }

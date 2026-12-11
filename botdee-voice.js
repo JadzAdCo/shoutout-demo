@@ -21,7 +21,8 @@
   const IDLE_MS = 60 * 1000;
   const IDLE_WARN_MS = 30 * 1000;
   const MAX_RECONNECTS = 3;
-  const MAX_SPOKEN_WORDS = 90;
+  // s3.4.032 tone (owner): shorter spoken answers feel relaxed, not like a pitch. Details stay on screen.
+  const MAX_SPOKEN_WORDS = 55;
 
   const SCRIPT_VERSION = (() => {
     try {
@@ -51,6 +52,11 @@
       .replace(/^\s*[-•]\s+/gm, "")
       .replace(/\s+/g, " ")
       .trim();
+    // s3.4.032: say names the owner's way (FloqR = "Flocker"…) and the patron's own name their way. Screen text
+    // is untouched; only what is spoken changes. botdee-pronunciation.js; built-in list until Master Admin's loads.
+    try {
+      if (global.FLOQRBotDeePronunciation?.apply) text = global.FLOQRBotDeePronunciation.apply(text);
+    } catch (_) {}
     const words = text.split(" ").filter(Boolean);
     if (words.length <= maxWords) return text;
     const clipped = words.slice(0, maxWords).join(" ");
@@ -192,6 +198,41 @@
   }
 
   /* playback (24 kHz PCM from Live) */
+  /* ---------- goodbye (s3.4.032, owner rule Dec 11 2026) ----------
+     After BOT DEE says "…bye now, unless you change your mind", the call ends once he has finished speaking and
+     the patron has stayed silent for the server's afterMs (4 s). Anything the patron says cancels it. */
+  function speakingMs(text) {
+    const words = String(text || "").split(/\s+/).filter(Boolean).length;
+    return Math.round((words / 2.5) * 1000);
+  }
+
+  function cancelGoodbyeClose() {
+    if (state.goodbye?.timer) global.clearTimeout(state.goodbye.timer);
+    state.goodbye = {timer: 0, pending: null};
+  }
+
+  function endCallAfterGoodbye() {
+    cancelGoodbyeClose();
+    if (state.status === "off") return;
+    stop("goodbye");
+    setStatus(t("botdee.voice.callEnded", "Call ended. Tap the mic to talk again."));
+  }
+
+  function armGoodbyeClose(delayMs) {
+    if (state.goodbye?.timer) global.clearTimeout(state.goodbye.timer);
+    state.goodbye = state.goodbye || {timer: 0, pending: null};
+    state.goodbye.timer = global.setTimeout(endCallAfterGoodbye, Math.max(0, Math.round(delayMs)));
+  }
+
+  /** Gemini Live: called on turnComplete — audio still queued to play, or the rest of the estimate, plus afterMs. */
+  function armGoodbyeAfterSpeech() {
+    const pending = state.goodbye?.pending;
+    if (!pending) return;
+    const queuedMs = state.playCtx ? Math.max(0, (state.nextPlayAt - state.playCtx.currentTime) * 1000) : 0;
+    const estimateLeftMs = Math.max(0, pending.estMs - (Date.now() - pending.atMs));
+    armGoodbyeClose(Math.max(queuedMs, estimateLeftMs) + pending.afterMs);
+  }
+
   function playChunk(b64) {
     if (!state.playCtx) return;
     const samples = base64ToFloat32(b64);
@@ -343,6 +384,8 @@
     }
     const utterance = String(call.args?.utterance || "").trim().slice(0, 2000);
     let reply = "";
+    let voiceAction = null;
+    cancelGoodbyeClose(); // the patron spoke again: they changed their mind
     if (utterance.length >= 2) {
       touch();
       state.stats.askCount += 1;
@@ -351,6 +394,7 @@
         const result = await chat?.askFromVoice?.(utterance);
         if (!result?.busy) {
           reply = result?.reply || "";
+          voiceAction = result?.voiceAction || null;
           break;
         }
         await new Promise(r => global.setTimeout(r, 500));
@@ -359,6 +403,12 @@
     if (state.cancelled.has(id)) return;
     const spoken = toSpoken(reply) || t("botdee.chatEmpty", "No answer yet — try asking another way.");
     send({toolResponse: {functionResponses: [{id, name, response: {result: spoken, scheduling: "WHEN_IDLE"}}]}});
+    if (voiceAction && voiceAction.type === "close") {
+      const afterMs = Math.min(15000, Math.max(1000, Number(voiceAction.afterMs) || 4000));
+      state.goodbye = {timer: 0, pending: {afterMs, estMs: speakingMs(spoken), atMs: Date.now()}};
+      // Safety net if Live never reports turnComplete: estimated speech + afterMs + 2 s.
+      armGoodbyeClose(speakingMs(spoken) + afterMs + 2000);
+    }
   }
 
   function onServerMessage(msg) {
@@ -382,6 +432,7 @@
         if (data && faceHook("takeAudio", data) !== true) playChunk(data);
       });
       if (sc.inputTranscription?.text) {
+        cancelGoodbyeClose();
         faceHook("onInputText", sc.inputTranscription.text);
         touch();
         state.inCaption += sc.inputTranscription.text;
@@ -392,6 +443,7 @@
         faceHook("onOutputText", sc.outputTranscription.text);
       }
       if (sc.turnComplete) {
+        armGoodbyeAfterSpeech();
         faceHook("onTurnComplete");
         state.inCaption = "";
         state.outCaption = "";
@@ -499,7 +551,8 @@
         stop("error");
         setStatus(t("botdee.voice.micBlocked", "Microphone access is blocked. Allow it in your browser settings."));
       },
-      onFailed: () => onCloneFailed()
+      onFailed: () => onCloneFailed(),
+      onCloseRequested: () => endCallAfterGoodbye()
     };
   }
 
@@ -558,6 +611,11 @@
 
   async function start() {
     if (state.status !== "off") return;
+    // Fresh pronunciation list for this call (never blocks the call for long; the built-in list is the fallback).
+    try {
+      const loading = global.FLOQRBotDeePronunciation?.load?.();
+      if (loading) await Promise.race([loading, new Promise(r => global.setTimeout(r, 1500))]);
+    } catch (_) {}
     state.mode = currentMode();
     state.status = "starting";
     state.stats = {askCount: 0, interruptions: 0, reconnects: 0};
@@ -622,6 +680,7 @@
     const seconds = state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
     state.status = "off";
     state.idleWarned = false;
+    cancelGoodbyeClose();
     state.lastActivityAt = 0;
     if (state.engine === "clone") {
       try { global.FLOQRBotDeeCloneVoice?.stop?.(); } catch (_) {}

@@ -16,6 +16,7 @@
       demeanor: "balanced",
       remindWhereLeftOff: 1,
       voiceFallback: "captions",
+      namePronunciation: "",
       botDeePersonalizationVersion: 0,
       profileFirstName: "",
       [LAST_USED_FIELD]: 0
@@ -37,6 +38,11 @@
   }
 
   /** s3.4.022: if BOT DEE's cloned voice fails — "captions" (default, stay in the chat) or "google" (backup voice). */
+  /** s3.4.032: how BOT DEE should say the patron's name, spelled as it sounds. Spoken only. */
+  function clipPronunciation(raw) {
+    return String(raw || "").replace(/[^\p{L}\p{M}\s'’-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  }
+
   function normalizeVoiceFallback(raw) {
     return String(raw || "").trim() === "google" ? "google" : "captions";
   }
@@ -133,6 +139,7 @@
         demeanor: normalizeDemeanor(row.demeanor),
         remindWhereLeftOff: row.remindWhereLeftOff === 0 ? 0 : 1,
         voiceFallback: normalizeVoiceFallback(row.voiceFallback),
+        namePronunciation: clipPronunciation(row.namePronunciation),
         botDeePersonalizationVersion: CURRENT_VERSION
       }));
     } catch (_) {}
@@ -145,6 +152,7 @@
       demeanor: normalizeDemeanor(src.demeanor),
       remindWhereLeftOff: src.remindWhereLeftOff === 0 ? 0 : 1,
       voiceFallback: normalizeVoiceFallback(src.voiceFallback),
+      namePronunciation: clipPronunciation(src.namePronunciation),
       botDeePersonalizationVersion: Math.max(0, Math.floor(Number(src.botDeePersonalizationVersion) || 0)),
       profileFirstName: clipName(src.profileFirstName),
       [LAST_USED_FIELD]: Number(src[LAST_USED_FIELD]) || 0
@@ -165,7 +173,8 @@
       preferredAddressName: clipName(row.preferredAddressName),
       demeanor: normalizeDemeanor(row.demeanor),
       remindWhereLeftOff: row.remindWhereLeftOff === 0 ? 0 : 1,
-      voiceFallback: normalizeVoiceFallback(row.voiceFallback ?? state.personalization.voiceFallback)
+      voiceFallback: normalizeVoiceFallback(row.voiceFallback ?? state.personalization.voiceFallback),
+      namePronunciation: clipPronunciation(row.namePronunciation ?? state.personalization.namePronunciation)
     };
     mergePersonalization({...state.personalization, ...payload, botDeePersonalizationVersion: CURRENT_VERSION});
     if (!state.signedIn) {
@@ -210,6 +219,8 @@
     const name = byId("botDeePrefName");
     const recap = byId("botDeePrefRecap");
     if (name) name.value = state.personalization.preferredAddressName || state.personalization.profileFirstName || "";
+    const sayIt = byId("botDeePrefSayName");
+    if (sayIt) sayIt.value = state.personalization.namePronunciation || "";
     document.querySelectorAll("input[name='botDeePrefDemeanor']").forEach(input => {
       input.checked = input.value === state.personalization.demeanor;
     });
@@ -249,9 +260,10 @@
     const voiceFallback = normalizeVoiceFallback(
       document.querySelector("input[name='botDeePrefVoiceFallback']:checked")?.value || state.personalization.voiceFallback
     );
+    const namePronunciation = clipPronunciation(byId("botDeePrefSayName")?.value ?? state.personalization.namePronunciation);
     const status = byId("botDeePrefStatus");
     try {
-      await persist({preferredAddressName: name, demeanor, remindWhereLeftOff: recap, voiceFallback});
+      await persist({preferredAddressName: name, demeanor, remindWhereLeftOff: recap, voiceFallback, namePronunciation});
       if (status) status.textContent = t("botdee.prefsSaved", "Saved.");
       if (byId("botDeePersonalizationDialog")) closeDialog();
       state.setupStep = "done";
