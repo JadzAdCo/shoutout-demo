@@ -394,7 +394,9 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
     body: tr.inviteBody(me.name),
     link: `./translate.html?join=${encodeURIComponent(room.code)}`,
     read: false,
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    // s3.4.033 retention: the invite (names + join link) is deleted with its room by the Firestore TTL on expireAt.
+    expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   });
   return {ok: true};
 });
