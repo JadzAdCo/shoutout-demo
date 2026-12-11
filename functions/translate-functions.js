@@ -173,6 +173,18 @@ async function loadRoom(roomId) {
   return {ref, room: snap.data()};
 }
 
+// #242: the join code lives in a host-only doc, not on the room doc every member can read.
+function hostSecretRef(roomRef) {
+  return roomRef.collection("private").doc("host");
+}
+
+/** The room's join code (older rooms kept it on the room doc). */
+async function roomCode(roomRef, room) {
+  if (room && room.code) return room.code;
+  const snap = await hostSecretRef(roomRef).get().catch(() => null);
+  return snap && snap.exists ? String(snap.data().code || "") : "";
+}
+
 async function profileName(uid, fallback) {
   const given = tr.cleanName(fallback);
   if (given) return given;
@@ -209,8 +221,12 @@ exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
     if (free) code = candidate;
   }
   if (!code) throw new HttpsError("unavailable", "try_again");
-  const room = tr.newRoom({mode, hostUid: uid, hostName: name, hearLanguage, code, nowMs});
-  await ref.set({...room, expireAt: admin.firestore.Timestamp.fromMillis(room.expiresAtMs)});
+  const {code: joinCode, ...room} = tr.newRoom({mode, hostUid: uid, hostName: name, hearLanguage, code, nowMs});
+  const expireAt = admin.firestore.Timestamp.fromMillis(room.expiresAtMs);
+  const batch = db().batch();
+  batch.set(ref, {...room, expireAt});
+  batch.set(hostSecretRef(ref), {code: joinCode, hostUid: uid, expireAt});
+  await batch.commit();
   return {roomId: ref.id, code, mode, expiresAtMs: room.expiresAtMs};
 });
 
@@ -314,7 +330,8 @@ exports.hostTranslateRoom = onCall(ROOM_OPTS, async request => {
   } else if (action === "end") {
     patch.status = "ended";
     patch.endedAtMs = Date.now();
-    await db().collection(tr.CODES).doc(room.code).delete().catch(() => {});
+    const code = await roomCode(ref, room);
+    if (code) await db().collection(tr.CODES).doc(code).delete().catch(() => {});
   } else {
     throw new HttpsError("invalid-argument", "bad_action");
   }
@@ -328,7 +345,8 @@ exports.leaveTranslateRoom = onCall(ROOM_OPTS, async request => {
   if (!(room.memberUids || []).includes(uid)) return {ok: true};
   if (room.hostUid === uid) {
     await ref.update({status: "ended", endedAtMs: Date.now()});
-    await db().collection(tr.CODES).doc(room.code).delete().catch(() => {});
+    const code = await roomCode(ref, room);
+    if (code) await db().collection(tr.CODES).doc(code).delete().catch(() => {});
     return {ok: true, ended: true};
   }
   await ref.update({
@@ -358,7 +376,7 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
-  const {room} = await loadRoom(request.data?.roomId);
+  const {ref, room} = await loadRoom(request.data?.roomId);
   if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
   if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
   const targetUid = String(request.data?.targetUid || "").trim().slice(0, 80);
@@ -369,13 +387,15 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   const gate = await store.friendGate(uid, targetUid);
   if (!gate.ok) throw new HttpsError("permission-denied", "not_mingl_friends");
   const me = room.members?.[uid] || {};
+  const code = await roomCode(ref, room);
+  if (!code) throw new HttpsError("failed-precondition", "room_ended");
   await db().collection("inboxNotifications").add({
     recipientUid: targetUid,
     createdByUid: uid,
     type: "translateInvite",
     title: room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate",
     body: `${tr.cleanName(me.name) || "A Mingl friend"} invited you to FLOQR Translate. You'll hear everyone in your own language. Nothing is recorded.`,
-    link: `./translate.html?join=${encodeURIComponent(room.code)}`,
+    link: `./translate.html?join=${encodeURIComponent(code)}`,
     read: false,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });

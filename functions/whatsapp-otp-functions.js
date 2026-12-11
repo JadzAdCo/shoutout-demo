@@ -24,6 +24,8 @@ const IP_LIMITS = "otpRateLimits";
 const SOURCE = "whatsapp-otp-functions";
 const CONSENT = {type: "user-initiated", surface: "index.html#landingPage", notice: "otp.whatsappNote"};
 const STATUS_POLL_DELAYS_MS = [1200, 1800, 2500];
+// getWhatsAppOtpStatus asks Twilio at most this often per challenge; in between it answers from Firestore.
+const STATUS_RECHECK_MS = 2500;
 
 function secretValue(secret, envName) {
   try {
@@ -89,7 +91,7 @@ async function enforceIpLimit(request) {
   });
 }
 
-async function openChallenge(phone, code) {
+async function openChallenge(phone, code, statusToken) {
   const challengeId = core.challengeIdFor(phone);
   const ref = db.collection(CHALLENGES).doc(challengeId);
   await db.runTransaction(async tx => {
@@ -107,6 +109,13 @@ async function openChallenge(phone, code) {
       attempts: 0,
       used: false,
       voided: false,
+      // A new request owns the doc: drop the previous message's delivery facts so a status check
+      // that lands before the new messageSid is written cannot void or "deliver" this code.
+      statusTokenHash: core.hashStatusToken(statusToken),
+      messageSid: admin.firestore.FieldValue.delete(),
+      deliveryStatus: admin.firestore.FieldValue.delete(),
+      deliveryErrorCode: admin.firestore.FieldValue.delete(),
+      statusCheckedAtMs: admin.firestore.FieldValue.delete(),
       requestedAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAt: admin.firestore.Timestamp.fromMillis(Date.now() + core.CODE_TTL_MS)
     }, {merge: true});
@@ -132,7 +141,8 @@ exports.requestWhatsAppOtp = onCall({region: "us-central1", secrets: SECRETS}, a
   await enforceIpLimit(request);
 
   const code = core.createNumericCode();
-  const {challengeId, ref} = await openChallenge(phone, code);
+  const statusToken = core.createStatusToken();
+  const {challengeId, ref} = await openChallenge(phone, code, statusToken);
   const creds = {
     accountSid: secretValue(TWILIO_ACCOUNT_SID, "TWILIO_ACCOUNT_SID"),
     authToken: secretValue(TWILIO_AUTH_TOKEN, "TWILIO_AUTH_TOKEN")
@@ -179,6 +189,7 @@ exports.requestWhatsAppOtp = onCall({region: "us-central1", secrets: SECRETS}, a
   }
   return {
     challengeId,
+    statusToken,
     expiresInSeconds: core.CODE_TTL_MS / 1000,
     deliveryStatus: delivery.status || "queued",
     delivered: core.isDeliveredStatus(delivery.status),
@@ -191,18 +202,29 @@ exports.requestWhatsAppOtp = onCall({region: "us-central1", secrets: SECRETS}, a
 exports.getWhatsAppOtpStatus = onCall({region: "us-central1", secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN]}, async request => {
   const phone = core.normalizeWhatsAppPhone(request.data?.phone);
   const challengeId = String(request.data?.challengeId || "");
-  if (!phone || challengeId !== core.challengeIdFor(phone)) {
+  const statusToken = String(request.data?.statusToken || "");
+  if (!phone || challengeId !== core.challengeIdFor(phone) || !statusToken) {
     throw new HttpsError("invalid-argument", "Request a new code.");
   }
   const ref = db.collection(CHALLENGES).doc(challengeId);
   const snap = await ref.get();
   const data = snap.exists ? snap.data() || {} : {};
-  if (!snap.exists || data.used || !data.messageSid) return {deliveryStatus: "unknown", delivered: false, failed: false};
+  // Only the browser that requested this code may ask about it (not anyone who knows the number),
+  // and a superseded request's token stops matching as soon as a new code is opened.
+  if (!snap.exists || !core.statusTokenMatches(data.statusTokenHash, statusToken)) {
+    throw new HttpsError("permission-denied", "Request a new code.");
+  }
+  if (data.used || !data.messageSid) return {deliveryStatus: "unknown", delivered: false, failed: false};
   if (data.voided) {
     return {deliveryStatus: data.deliveryStatus || "failed", delivered: false, failed: true, message: core.explainWhatsAppError(data.deliveryErrorCode)};
   }
   const known = String(data.deliveryStatus || "");
   if (core.isDeliveredStatus(known)) return {deliveryStatus: known, delivered: true, failed: false};
+  const nowMs = Date.now();
+  if (nowMs - Number(data.statusCheckedAtMs || 0) < STATUS_RECHECK_MS) {
+    return {deliveryStatus: known || "queued", delivered: false, failed: false};
+  }
+  await ref.set({statusCheckedAtMs: nowMs}, {merge: true});
   const creds = {
     accountSid: secretValue(TWILIO_ACCOUNT_SID, "TWILIO_ACCOUNT_SID"),
     authToken: secretValue(TWILIO_AUTH_TOKEN, "TWILIO_AUTH_TOKEN")

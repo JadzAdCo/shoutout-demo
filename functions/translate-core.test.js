@@ -178,3 +178,16 @@ test("translate.html is a guarded page that loads its app", () => {
   assert.match(page, /translate-app\.js/);
   assert.match(page, /translate-audio\.js/);
 });
+
+test("#242: the join code is host-only, never on the member-readable room doc", () => {
+  const fns = read("functions/translate-functions.js");
+  assert.match(fns, /const \{code: joinCode, \.\.\.room\} = tr\.newRoom/);
+  assert.match(fns, /batch\.set\(ref, \{\.\.\.room, expireAt\}\)/);
+  assert.match(fns, /batch\.set\(hostSecretRef\(ref\), \{code: joinCode, hostUid: uid, expireAt\}\)/);
+  assert.doesNotMatch(fns, /doc\(room\.code\)/);
+  assert.doesNotMatch(fns, /encodeURIComponent\(room\.code\)/);
+  const rules = read("firestore.rules");
+  assert.match(rules, /match \/private\/\{docId\} \{\s*allow read: if signedIn\(\)\s*&& request\.auth\.uid == resource\.data\.hostUid;\s*allow write: if false;/);
+  const app = read("translate-app.js");
+  assert.match(app, /collection\("private"\)\.doc\("host"\)/);
+});

@@ -674,7 +674,18 @@
     } else if (roomId) {
       try {
         const snap = await firebase.firestore().collection("translateRooms").doc(roomId).get();
-        if (snap.exists && snap.data().status === "open") await enterRoom(roomId, snap.data().mode, snap.data().hostUid === u.uid ? snap.data().code : "");
+        if (snap.exists && snap.data().status === "open") {
+          // #242: only the host can read the join code (host-only doc; older rooms kept it on the room).
+          let code = "";
+          if (snap.data().hostUid === u.uid) {
+            code = snap.data().code || "";
+            if (!code) {
+              const secret = await snap.ref.collection("private").doc("host").get().catch(() => null);
+              code = secret && secret.exists ? String(secret.data().code || "") : "";
+            }
+          }
+          await enterRoom(roomId, snap.data().mode, code);
+        }
       } catch (_) {}
     }
   }

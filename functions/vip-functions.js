@@ -585,6 +585,17 @@ exports.getMyVipReservations = onCall(CALL_OPTS, async request => {
   return {reservations: rows};
 });
 
+/** #230: void a reservation's table pass and guest passes. Never blocks the cancel itself. */
+async function voidReservationPasses(reservationId, opts) {
+  try {
+    const passes = require("./passes-functions").__passesHelpers;
+    return await passes.voidPassesForReservation(reservationId, opts);
+  } catch (error) {
+    console.error("VIP pass void failed", reservationId, error?.message || error);
+    return {tablePass: 0, guestPasses: 0, error: "void_failed"};
+  }
+}
+
 exports.getVipReservationPass = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
   const uid = requireAuth(request.auth);
@@ -700,7 +711,9 @@ exports.markVipNoShow = onCall(CALL_OPTS, async request => {
     noShowByUid: uid,
     updatedAtMs: now
   }, {merge: true});
-  return {ok: true, reservation: publicReservation(reservationId, {...row, status: "noShow", IsNoShow: 1})};
+  // #230: a no-show table's pass and its guest passes read "Revoked" and stop working at the door.
+  const passesVoided = await voidReservationPasses(reservationId, {reason: "revoked", byUid: uid, note: "No-show"});
+  return {ok: true, reservation: publicReservation(reservationId, {...row, status: "noShow", IsNoShow: 1}), passesVoided};
 });
 
 exports.listVipReservations = onCall(CALL_OPTS, async request => {
@@ -1358,11 +1371,20 @@ exports.cancelVipReservation = onCall(CALL_OPTS_STRIPE, async request => {
       now
     });
   });
+  // #230: the table pass and every guest pass sent from it stop working. They read
+  // "Cancelled and Refunded" when a refund went through, otherwise "Revoked" (both Red).
+  const refunded = !!refundResult.refunded || text(row.paymentStatus, 40) === "refunded";
+  const passesVoided = await voidReservationPasses(reservationId, {
+    reason: refunded ? "cancelledRefunded" : "revoked",
+    byUid: uid,
+    note: reason || (refunded ? "Table cancelled and refunded" : "Table cancelled")
+  });
   return {
     ok: true,
     reservationId,
     status: "cancelled",
     isBooked: "0",
+    passesVoided,
     refund: refundResult,
     refundPolicy: refundPlan.policy
   };

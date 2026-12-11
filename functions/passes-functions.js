@@ -32,7 +32,11 @@ const {
 /** s3.4.015: refuse a pass that is Revoked or Expired, with the words the patron sees. */
 function assertPassLive(row, {allowUsed = true} = {}) {
   const life = passLifecycle(row);
-  if (life.state === "revoked") throw new HttpsError("failed-precondition", "This pass was revoked.");
+  if (life.state === "revoked") {
+    throw new HttpsError("failed-precondition", life.reason === "cancelledRefunded"
+      ? "This table was cancelled and refunded."
+      : "This pass was revoked.");
+  }
   if (life.state === "expired") throw new HttpsError("failed-precondition", "This pass has expired.");
   if (!allowUsed && life.state === "used") throw new HttpsError("failed-precondition", "This pass was already used.");
   return life;
@@ -208,6 +212,43 @@ async function upsertPassFromVipReservation(reservationId, reservation = {}, pas
   });
 }
 
+/**
+ * #230: when a VIP table is cancelled, refunded or marked no-show, its table pass and every guest
+ * pass sent from it stop working. reason "cancelledRefunded" shows "Cancelled and Refunded" (Red);
+ * anything else shows "Revoked" (Red). Passes already used at the door keep their record.
+ */
+async function voidPassesForReservation(reservationId, {reason = "revoked", byUid = "", note = ""} = {}) {
+  const id = text(reservationId, 120);
+  if (!id) return {tablePass: 0, guestPasses: 0};
+  const voidReason = core.VOID_REASONS[reason] ? reason : "revoked";
+  const now = Date.now();
+  const patch = {
+    status: "void",
+    voidReason,
+    revokedAtMs: now,
+    revokedByUid: text(byUid, 120),
+    revokeReason: text(note, 300),
+    updatedAtMs: now
+  };
+  const found = await db.collection("passes").where("sourceReservationId", "==", id).limit(5).get();
+  let tablePass = 0;
+  let guestPasses = 0;
+  for (const doc of found.docs) {
+    if (text(doc.data()?.status, 40) === "active") {
+      await doc.ref.set(patch, {merge: true});
+      tablePass += 1;
+    }
+    const kids = await db.collection("passes").where("parentPassId", "==", doc.id).limit(40).get();
+    for (const kid of kids.docs) {
+      if (text(kid.data()?.status, 40) === "active") {
+        await kid.ref.set(patch, {merge: true});
+        guestPasses += 1;
+      }
+    }
+  }
+  return {tablePass, guestPasses};
+}
+
 /** The Passes row mirrored from a VIP reservation, or null. */
 async function findPassForReservation(reservationId) {
   const id = text(reservationId, 120);
@@ -351,6 +392,26 @@ exports.checkInPass = onCall(CALL_OPTS, async request => {
     return publicPass(snap.id, row);
   }
   assertPassLive(row, {allowUsed: false});
+  // #230: a guest pass is only as good as the table pass it came from.
+  const parentId = text(row.parentPassId, 120);
+  let tableReservationId = text(row.sourceReservationId, 120);
+  if (parentId) {
+    const parent = await db.collection("passes").doc(parentId).get();
+    if (parent.exists) {
+      assertPassLive(parent.data() || {});
+      tableReservationId = tableReservationId || text(parent.data()?.sourceReservationId, 120);
+    }
+  }
+  // Backstop if the void on cancel did not land: a cancelled, refunded or no-show table admits no one.
+  if (tableReservationId) {
+    const res = await db.collection("vipReservations").doc(tableReservationId).get();
+    const resRow = res.exists ? res.data() || {} : {};
+    const resStatus = text(resRow.status, 40);
+    if (["cancelled", "refunded", "noShow"].includes(resStatus)) {
+      const refunded = resStatus === "refunded" || text(resRow.paymentStatus, 40) === "refunded";
+      throw new HttpsError("failed-precondition", refunded ? "This table was cancelled and refunded." : "This pass was revoked.");
+    }
+  }
   const now = Date.now();
   await snap.ref.set({status: "checkedIn", checkedInAtMs: now, updatedAtMs: now, IsCheckedIn: 1}, {merge: true});
   const resId = text(row.sourceReservationId, 120);
@@ -497,7 +558,7 @@ exports.revokePass = onCall(CALL_OPTS, async request => {
   if (life.state === "revoked") return publicPass(passId, row);
   if (life.state === "used") throw new HttpsError("failed-precondition", "This pass was already used at the door.");
   const now = Date.now();
-  const patch = {status: "void", revokedAtMs: now, revokedByUid: uid, revokeReason: text(request.data?.reason, 300), updatedAtMs: now};
+  const patch = {status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: text(request.data?.reason, 300), updatedAtMs: now};
   await snap.ref.set(patch, {merge: true});
   let children = 0;
   const kids = await db.collection("passes").where("parentPassId", "==", passId).limit(40).get();
@@ -559,6 +620,7 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
 exports.__passesHelpers = {
   upsertPassFromVipReservation,
   findPassForReservation,
+  voidPassesForReservation,
   assertPassLive,
   writePass,
   publicPass,
