@@ -1,5 +1,12 @@
 [
   {
+    "id": "s3.4.018",
+    "text": "s3.4.018: WhatsApp sign-in codes no longer say sent before WhatsApp delivers them: the screen waits for delivery, shows Code delivered when it lands, names the reason when WhatsApp or Twilio refuses it, and suggests Email sign-in when delivery is not confirmed",
+    "audiences": [
+      "other"
+    ]
+  },
+  {
     "id": "s3.4.016",
     "text": "s3.4.016: BOT DEE VIP reserV card stays with you while it is live: after a reload or a paused chat it comes back as the one-line Tap to open link until the 30-minute hold runs out (or, for a pass, the morning after the night; for an unfinished card, 30 minutes after your last change). When a hold runs out the card cancels it even if the card is closed",
     "audiences": [
