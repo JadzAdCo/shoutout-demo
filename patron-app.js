@@ -1,6 +1,17 @@
 /* patron-app.js v29.09.1 */
+/* s3.4.023: L(key, english, vars) returns the line in the UI language, or the English line with
+   {vars} filled in when the language packs have not loaded yet. Shared by every block below. */
+var FLOQR_PATRON_L = function (key, en, vars) {
+  const dict = vars || {};
+  try {
+    const out = window.FLOQRI18n?.t?.(key, dict);
+    if (out && out !== key) return out;
+  } catch (_) {}
+  return String(en).replace(/\{(\w+)\}/g, (m, name) => (Object.prototype.hasOwnProperty.call(dict, name) ? String(dict[name]) : m));
+};
 (function () {
   "use strict";
+  const L = FLOQR_PATRON_L;
   const byId = id => document.getElementById(id);
   const setText = (id, value) => { const el = byId(id); if (el) el.textContent = value; };
   const setStatus = value => {
@@ -16,6 +27,48 @@
   const FOOTBALL_TEAM_MEMBER_COUNT = 4;
   const FOOTBALL_AI_TIMEOUT_MS = 5000;
   const floqrId = () => window.FLOQRIdentity || {};
+  /* s3.4.023: the club-action list titles, suggestion source labels and house ads in the UI language. */
+  const CLUB_ACTION_TITLES = {
+    "reserve-a-table": ["pa.clubAction.reserveATable", "Reserve A Table"],
+    "join-guest-list": ["pa.clubAction.joinGuestList", "Join Guest List"],
+    "pay-vip-entry": ["pa.clubAction.payVipEntry", "Pay VIP Entry"],
+    "pay-event-entry": ["pa.clubAction.payEventEntry", "Pay Event Entry"],
+    "pay-std-entry": ["pa.clubAction.payStdEntry", "Pay Std Entry"]
+  };
+  function clubActionTitle(type) {
+    const slug = String(type || "").replace("club-action:", "");
+    const row = CLUB_ACTION_TITLES[slug];
+    if (row) return L(row[0], row[1]);
+    return L("pa.clubAction.generic", "Continue");
+  }
+  const PROVIDER_MODE_LABELS = {
+    contextual: ["pa.mode.contextual", "contextual"],
+    trending: ["pa.mode.trending", "trending"],
+    generic: ["pa.mode.generic", "generic"],
+    "birthday context": ["pa.mode.birthday", "birthday context"],
+    "curated-fallback": ["pa.mode.curated", "curated"]
+  };
+  function providerModeLabel(mode) {
+    const text = String(mode || "");
+    const row = PROVIDER_MODE_LABELS[text];
+    if (row) return L(row[0], row[1]);
+    const approved = /^Master Admin approved\s*(.*)$/.exec(text);
+    if (approved) return L("pa.mode.masterApproved", "Master Admin approved {genre}", {genre: approved[1] || ""}).trim();
+    const withContext = /^(\S+) - (.*)$/.exec(text);
+    if (withContext && PROVIDER_MODE_LABELS[withContext[1]]) return `${providerModeLabel(withContext[1])} - ${withContext[2]}`;
+    return text;
+  }
+  function localizedAdContent(slot) {
+    const ad = AD_CONTENT[slot] || AD_CONTENT.default;
+    const id = AD_CONTENT[slot] ? slot : "default";
+    return {
+      ...ad,
+      title: ad.title === "Advertise Here" ? L("pa.ad.advertiseHere", "Advertise Here") : ad.title,
+      body: L(`pa.ad.${id}.body`, ad.body),
+      badge: L(`pa.ad.${id}.badge`, ad.badge)
+    };
+  }
+
   function tt(key, vars, fallback) {
     try {
       const fn = window.FLOQRI18n?.t;
@@ -252,7 +305,7 @@
     if (mediaCard && alert) {
       const note = mediaCard.querySelector(".single-media-upload-note");
       if (note) {
-        note.textContent = "Face photo required — Upload photo (library/files) or Take photo (camera). Gemini isolates the person; you place the face under the warrior helmet.";
+        note.textContent = L("pa.facePhotoRequiredUploadPhotoLibrary", "Face photo required — Upload photo (library/files) or Take photo (camera). Gemini isolates the person; you place the face under the warrior helmet.");
       }
       const label = mediaCard.querySelector(".file-upload-label");
       // Visually hide the native label but keep the input in the accessibility tree / clickable.
@@ -287,11 +340,11 @@
       actions.className = "baller-face-actions button-row";
       // One Upload control only — no duplicate "Take photo" beside the native picker sheet.
       actions.innerHTML = `
-        <button type="button" id="ballerUploadPhotoBtn" class="primary">Upload photo</button>
-        <button type="button" id="ballerFaceRetryBtn" class="hidden">Retry background removal</button>
-        <div id="ballerUploadChooser" class="baller-upload-chooser hidden" role="menu" aria-label="Face photo source">
-          <button type="button" id="ballerUploadLibraryBtn" role="menuitem">Photo library / files</button>
-          <button type="button" id="ballerUploadCameraBtn" role="menuitem">Camera — face guide</button>
+        <button type="button" id="ballerUploadPhotoBtn" class="primary">${esc(L("pa.uploadPhoto", "Upload photo"))}</button>
+        <button type="button" id="ballerFaceRetryBtn" class="hidden">${esc(L("pa.retryBackgroundRemoval", "Retry background removal"))}</button>
+        <div id="ballerUploadChooser" class="baller-upload-chooser hidden" role="menu" aria-label="${esc(L("pa.facePhotoSource", "Face photo source"))}">
+          <button type="button" id="ballerUploadLibraryBtn" role="menuitem">${esc(L("pa.photoLibraryFiles", "Photo library / files"))}</button>
+          <button type="button" id="ballerUploadCameraBtn" role="menuitem">${esc(L("pa.cameraFaceGuide", "Camera \u2014 face guide"))}</button>
         </div>
         <p id="ballerFaceStatus" class="status" aria-live="polite"></p>`;
       const note = mediaCard.querySelector(".single-media-upload-note");
@@ -305,10 +358,10 @@
         chooser.id = "ballerUploadChooser";
         chooser.className = "baller-upload-chooser hidden";
         chooser.setAttribute("role", "menu");
-        chooser.setAttribute("aria-label", "Face photo source");
+        chooser.setAttribute("aria-label", L("pa.facePhotoSource", "Face photo source"));
         chooser.innerHTML = `
-          <button type="button" id="ballerUploadLibraryBtn" role="menuitem">Photo library / files</button>
-          <button type="button" id="ballerUploadCameraBtn" role="menuitem">Camera — face guide</button>`;
+          <button type="button" id="ballerUploadLibraryBtn" role="menuitem">${esc(L("pa.photoLibraryFiles", "Photo library / files"))}</button>
+          <button type="button" id="ballerUploadCameraBtn" role="menuitem">${esc(L("pa.cameraFaceGuide", "Camera \u2014 face guide"))}</button>`;
         byId("ballerUploadPhotoBtn").insertAdjacentElement("afterend", chooser);
         actions.dataset.bound = "";
       }
@@ -345,11 +398,11 @@
       openBallerFaceCameraCapture().catch((err) => {
         // Explicit Cancel only — do not treat getUserMedia AbortError as cancel.
         if (err?.ballerCameraCancelled === true || err?.name === "BallerCameraCancelled") {
-          setBallerFaceStatus("Camera cancelled — choose Photo library or try Camera again.");
+          setBallerFaceStatus(L("pa.cameraCancelledChoosePhotoLibraryOr", "Camera cancelled — choose Photo library or try Camera again."));
           return;
         }
         console.warn("baller face camera modal", err?.message || err);
-        setBallerFaceStatus(`Camera unavailable — use Photo library. ${String(err?.message || "").slice(0, 100)}`);
+        setBallerFaceStatus(L("pa.cameraUnavailableUsePhotoLibrary", "Camera unavailable \u2014 use Photo library. {detail}", {detail: String(err?.message || "").slice(0, 100)}));
         input.accept = "image/*";
         input.removeAttribute("capture");
         input.click();
@@ -379,7 +432,7 @@
     if (mediaTypeField) mediaTypeField.value = "image";
     if (preview) {
       preview.classList.remove("hidden");
-      preview.innerHTML = `<div class="media-preview-stage baller-face-local-preview"><img src="${esc(objectUrl)}" alt="Selected face photo"><div class="media-preview-overlay"><strong>${esc(ballerNameFromSource() || "YOUR NAME")}</strong><span>Face photo selected — removing background…</span></div></div>`;
+      preview.innerHTML = `<div class="media-preview-stage baller-face-local-preview"><img src="${esc(objectUrl)}" alt="${esc(L("pa.selectedFacePhoto", "Selected face photo"))}"><div class="media-preview-overlay"><strong>${esc(ballerNameFromSource() || L("pa.yourNameCaps", "YOUR NAME"))}</strong><span>${esc(L("pa.facePhotoSelectedRemovingBackground", "Face photo selected \u2014 removing background\u2026"))}</span></div></div>`;
     }
     lastValidBallerFace = {
       ...(lastValidBallerFace || {}),
@@ -391,15 +444,15 @@
 
   async function processBallerFaceSelection(file) {
     if (!file || !String(file.type || "").startsWith("image/")) {
-      setBallerFaceStatus("Choose an image file (JPEG, PNG, or WebP).", {retry: false});
+      setBallerFaceStatus(L("pa.chooseAnImageFileJpegPng", "Choose an image file (JPEG, PNG, or WebP)."), {retry: false});
       return;
     }
     const objectUrl = URL.createObjectURL(file);
     showBallerFaceLocalPreview(file, objectUrl);
-    setBallerFaceStatus("Uploading face photo…");
+    setBallerFaceStatus(L("pa.uploadingFacePhoto", "Uploading face photo…"));
     try {
-      if (!currentUser?.uid) throw new Error("Sign in to preview background removal.");
-      if (!storage && !firebase.storage) throw new Error("Firebase Storage is not loaded.");
+      if (!currentUser?.uid) throw new Error(L("pa.signInToPreviewBackgroundRemoval", "Sign in to preview background removal."));
+      if (!storage && !firebase.storage) throw new Error(L("pa.firebaseStorageIsNotLoaded", "Firebase Storage is not loaded."));
       const referenceNumber = `baller-preview-${Date.now()}`;
       const safeName = `${referenceNumber}-${file.name}`.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
       const storagePath = `shoutouts/${currentUser.uid}/${referenceNumber}/original/${safeName}`;
@@ -434,14 +487,14 @@
         const preview = byId("shoutoutMediaPreview");
         if (preview) {
           preview.classList.remove("hidden");
-          preview.innerHTML = `<div class="media-preview-stage baller-face-local-preview"><img src="${esc(enhanced.mediaUrl)}" alt="Background-removed face"><div class="media-preview-overlay"><strong>${esc(ballerNameFromSource() || "YOUR NAME")}</strong><span>${enhanced.aiEnhancementApplied ? "Background removed — adjust zoom/position" : "Original photo (background removal unavailable)"}</span></div></div>`;
+          preview.innerHTML = `<div class="media-preview-stage baller-face-local-preview"><img src="${esc(enhanced.mediaUrl)}" alt="${esc(L("pa.backgroundRemovedFace", "Background-removed face"))}"><div class="media-preview-overlay"><strong>${esc(ballerNameFromSource() || L("pa.yourNameCaps", "YOUR NAME"))}</strong><span>${esc(enhanced.aiEnhancementApplied ? L("pa.backgroundRemovedAdjustZoom", "Background removed \u2014 adjust zoom/position") : L("pa.originalPhotoRemovalUnavailable", "Original photo (background removal unavailable)"))}</span></div></div>`;
         }
         lastValidBallerFace = {file, previewUrl: enhanced.mediaUrl, uploadResult: enhanced};
         if (typeof window.updatePreview === "function") window.updatePreview();
       }
     } catch (error) {
       console.warn("baller face selection failed", error?.message || error);
-      setBallerFaceStatus(`Could not process photo: ${String(error?.message || error).slice(0, 160)}`, {retry: true});
+      setBallerFaceStatus(L("pa.couldNotProcessPhoto", "Could not process photo: {detail}", {detail: String(error?.message || error).slice(0, 160)}), {retry: true});
       if (typeof window.updatePreview === "function") window.updatePreview();
     }
   }
@@ -457,7 +510,7 @@
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("Could not decode portrait image."));
+      img.onerror = () => reject(new Error(L("pa.couldNotDecodePortraitImage", "Could not decode portrait image.")));
       img.src = src;
     });
   }
@@ -481,7 +534,7 @@
    */
   async function loadImageElement(url) {
     const src = String(url || "").trim();
-    if (!src) throw new Error("Could not decode portrait image. (empty URL)");
+    if (!src) throw new Error(L("pa.couldNotDecodePortraitImageEmpty", "Could not decode portrait image. (empty URL)"));
     if (src.startsWith("blob:") || src.startsWith("data:")) {
       try {
         if (typeof createImageBitmap === "function") {
@@ -497,9 +550,9 @@
     let objectUrl = "";
     try {
       const res = await fetch(src, { mode: "cors", credentials: "omit", cache: "no-store" });
-      if (!res.ok) throw new Error(`Portrait fetch failed (${res.status})`);
+      if (!res.ok) throw new Error(L("pa.portraitFetchFailed", "Portrait fetch failed ({status})", {status: res.status}));
       const blob = await res.blob();
-      if (!blob || !blob.size) throw new Error("Portrait fetch returned an empty image.");
+      if (!blob || !blob.size) throw new Error(L("pa.portraitFetchReturnedAnEmptyImage", "Portrait fetch returned an empty image."));
       if (typeof createImageBitmap === "function") {
         try {
           const bmp = await createImageBitmap(blob);
@@ -515,7 +568,7 @@
       try {
         return await loadImageFromSrc(src);
       } catch (_) {
-        throw new Error(`Could not decode portrait image. ${String(first?.message || first).slice(0, 140)}`);
+        throw new Error(L("pa.couldNotDecodePortraitImageDetail", "Could not decode portrait image. {detail}", {detail: String(first?.message || first).slice(0, 140)}));
       }
     }
   }
@@ -526,7 +579,7 @@
    */
   async function openBallerFaceCameraCapture() {
     if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Camera API not available in this browser.");
+      throw new Error(L("pa.cameraApiNotAvailableInThis", "Camera API not available in this browser."));
     }
     const existing = byId("ballerFaceCameraModal");
     existing?.remove();
@@ -535,18 +588,18 @@
     modal.className = "baller-face-camera-modal";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
-    modal.setAttribute("aria-label", "Face camera");
+    modal.setAttribute("aria-label", L("pa.faceCamera", "Face camera"));
     modal.innerHTML = `
       <div class="baller-face-camera-dialog">
-        <p class="baller-face-camera-title">Center your face in the oval</p>
+        <p class="baller-face-camera-title">${esc(L("pa.centerYourFaceInTheOval", "Center your face in the oval"))}</p>
         <div class="baller-face-camera-stage">
           <video id="ballerFaceCameraVideo" playsinline autoplay muted></video>
           <div class="baller-face-camera-oval" aria-hidden="true"></div>
         </div>
-        <p class="baller-face-camera-hint">Fill the oval — shoulders optional. Background is removed after capture.</p>
+        <p class="baller-face-camera-hint">${esc(L("pa.fillTheOvalHint", "Fill the oval \u2014 shoulders optional. Background is removed after capture."))}</p>
         <div class="button-row baller-face-camera-actions">
-          <button type="button" id="ballerFaceCameraCaptureBtn" class="primary">Capture face</button>
-          <button type="button" id="ballerFaceCameraCancelBtn">Cancel</button>
+          <button type="button" id="ballerFaceCameraCaptureBtn" class="primary">${esc(L("pa.captureFace", "Capture face"))}</button>
+          <button type="button" id="ballerFaceCameraCancelBtn">${esc(L("pa.cancel", "Cancel"))}</button>
         </div>
         <p id="ballerFaceCameraStatus" class="status" aria-live="polite"></p>
       </div>`;
@@ -576,7 +629,7 @@
     return new Promise((resolve, reject) => {
       let settled = false;
       const rejectCancelled = () => {
-        const cancelErr = new Error("Camera cancelled.");
+        const cancelErr = new Error(L("pa.cameraCancelled", "Camera cancelled."));
         cancelErr.name = "BallerCameraCancelled";
         cancelErr.ballerCameraCancelled = true;
         reject(cancelErr);
@@ -594,7 +647,7 @@
         try {
           const w = video.videoWidth || 720;
           const h = video.videoHeight || 720;
-          if (!w || !h) throw new Error("Camera frame not ready.");
+          if (!w || !h) throw new Error(L("pa.cameraFrameNotReady", "Camera frame not ready."));
           // Map the on-screen oval (inset 11% / 19% of the 3:4 stage over object-fit:cover)
           // back into source video pixels so the crop matches what the user framed.
           const stageAspect = 3 / 4;
@@ -629,7 +682,7 @@
           const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
           // Cancel during toBlob — do not upload or resolve.
           if (settled) return;
-          if (!blob) throw new Error("Could not capture face frame.");
+          if (!blob) throw new Error(L("pa.couldNotCaptureFaceFrame", "Could not capture face frame."));
           const file = new File([blob], `baller-face-${Date.now()}.jpg`, { type: "image/jpeg" });
           settled = true;
           cleanup();
@@ -696,7 +749,7 @@
       ctx.drawImage(mCanvas, 0, 0);
       ctx.globalCompositeOperation = "source-over";
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!blob) throw new Error("Portrait composite failed.");
+      if (!blob) throw new Error(L("pa.portraitCompositeFailed", "Portrait composite failed."));
       return blob;
     } finally {
       releaseLoadedImage(orig);
@@ -706,7 +759,7 @@
   }
 
   async function uploadBallerCutoutBlob(blob, referenceNumber, uid) {
-    if (!storage) throw new Error("Firebase Storage is not initialized.");
+    if (!storage) throw new Error(L("pa.firebaseStorageIsNotInitialized", "Firebase Storage is not initialized."));
     const path = `shoutouts/${uid}/${referenceNumber || Date.now()}/enhanced/baller-cutout-${Date.now()}.png`;
     const ref = storage.ref().child(path);
     const snap = await ref.put(blob, {contentType: "image/png", customMetadata: {uploadedBy: uid, kind: "baller-portrait-cutout"}});
@@ -720,7 +773,7 @@
       return uploadResult;
     }
     const seq = ++ballerFaceRequestSeq;
-    setBallerFaceStatus("Removing background (Gemini)…");
+    setBallerFaceStatus(L("pa.removingBackgroundGemini", "Removing background (Gemini)…"));
     try {
       const client = firebase.app().functions(window.FLOQR_AI_FUNCTIONS_REGION || undefined);
       const callable = client.httpsCallable(window.FLOQR_AI_GEMINI_MEDIA_FUNCTION || "aiEnhanceShoutOutMedia");
@@ -731,12 +784,12 @@
           enhancementType: "baller-portrait-mask",
           prompt: "Segment primary person for Baller's Alert face oval."
         }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Portrait background removal timed out")), 90000))
+        new Promise((_, reject) => setTimeout(() => reject(new Error(L("pa.portraitBackgroundRemovalTimedOut", "Portrait background removal timed out"))), 90000))
       ]);
       if (seq !== ballerFaceRequestSeq) return lastValidBallerFace?.uploadResult || uploadResult;
       const data = result?.data || {};
       if (data.status === "masked" && data.maskMediaUrl) {
-        setBallerFaceStatus("Compositing cutout…");
+        setBallerFaceStatus(L("pa.compositingCutout", "Compositing cutout…"));
         const cutoutBlob = await compositeBallerPortraitCutout(
           data.originalMediaUrl || uploadResult.mediaUrl,
           data.maskMediaUrl
@@ -766,14 +819,14 @@
         };
         lastValidBallerFace = {uploadResult: next, previewUrl: cutout.url};
         setBallerFaceStatus(data.limitations
-          ? "Background removed (coarse mask — hair edges approximate)."
-          : "Background removed. Adjust face zoom/position if needed.");
+          ? L("pa.backgroundRemovedCoarseMaskHairEdges", "Background removed (coarse mask — hair edges approximate).")
+          : L("pa.backgroundRemovedAdjustFaceZoomPosition", "Background removed. Adjust face zoom/position if needed."));
         return next;
       }
       throw new Error(data.aiMediaSafetyNotes || "Mask response incomplete.");
     } catch (error) {
       console.warn("baller portrait mask fallback", error?.message || error);
-      setBallerFaceStatus(`Background removal failed — original kept. ${String(error?.message || "").slice(0, 160)}`, {retry: true});
+      setBallerFaceStatus(L("pa.backgroundRemovalFailedOriginalKept", "Background removal failed \u2014 original kept. {detail}", {detail: String(error?.message || "").slice(0, 160)}), {retry: true});
       return {
         ...uploadResult,
         aiEnhancementType: "none",
@@ -965,7 +1018,7 @@
       .filter(group => group.teams.length);
     const fallback = allowed && allowed.length === 1 ? allowed[0] : "";
     const current = preferredTeamId || select.value || fallback || "";
-    select.innerHTML = `<option value="">Select a team…</option>${groups.map(group =>
+    select.innerHTML = `<option value="">${esc(L("pa.selectATeam", "Select a team\u2026"))}</option>${groups.map(group =>
       `<optgroup label="${esc(group.league)}">${group.teams.map(team =>
         `<option value="${esc(team.id)}">${esc(team.teamName || team.name)}</option>`
       ).join("")}</optgroup>`
@@ -1020,7 +1073,7 @@
     return !!nameShoutout().isNameOnly?.(getTemplate());
   }
   function nameShoutoutKindLabel(kind) {
-    const fallbacks = {ownMingl: "Your Mingl handle", ownInstagram: "Your Instagram", ownName: "Your display name", mingl: "Mingl", instagram: "Instagram"};
+    const fallbacks = {ownMingl: L("pa.yourMinglHandle", "Your Mingl handle"), ownInstagram: L("pa.yourInstagram", "Your Instagram"), ownName: L("pa.yourDisplayName", "Your display name"), mingl: "Mingl", instagram: "Instagram"};
     return tt(`nameShoutout.kind.${kind}`, null, fallbacks[kind] || "");
   }
   async function loadNameShoutoutPool() {
@@ -1090,14 +1143,14 @@
     const floqrAttrHint = document.querySelector(".attribution-controls .sub.small");
     const floqrAttrLabel = document.querySelector(".attribution-controls .consent-line span");
     if (shoutDual) {
-      if (floqrAttrLabel) floqrAttrLabel.textContent = "Show FROM @handle on the FloqR card (Instagram / display name — not the jersey name)";
+      if (floqrAttrLabel) floqrAttrLabel.textContent = L("pa.showFromHandleOnTheFloqr", "Show FROM @handle on the FloqR card (Instagram / display name — not the jersey name)");
       if (floqrAttrHint) {
         floqrAttrHint.textContent = isNbaJerseyPairTemplate()
-          ? "Optional FloqR card only. Jersey name + number above; leave ShoutOut blank to show the jersey pair for 7s only."
-          : "Optional FloqR card only. Jersey name above stays separate. Pick Instagram here when you want FROM @instagram on the card.";
+          ? L("pa.optionalFloqrCardOnlyJerseyName", "Optional FloqR card only. Jersey name + number above; leave ShoutOut blank to show the jersey pair for 7s only.")
+          : L("pa.optionalFloqrCardOnlyJerseyName2", "Optional FloqR card only. Jersey name above stays separate. Pick Instagram here when you want FROM @instagram on the card.");
       }
     } else if (floqrAttrLabel) {
-      floqrAttrLabel.textContent = "Show my name or social handle in the animated identity rail";
+      floqrAttrLabel.textContent = L("pa.showMyNameOrSocialHandle", "Show my name or social handle in the animated identity rail");
     }
     if (syncNameShoutoutFields()) return;
     if (!soccer) return;
@@ -1110,7 +1163,7 @@
     const numberLimit = Math.min(2, Math.max(1, Number(caps.jerseyNumberMax || caps.sub || caps.maxSubCharacters || 2)));
     if (byId("soccerManualName")) {
       byId("soccerManualName").maxLength = nameLimit;
-      byId("soccerManualName").placeholder = `Name on jersey (max ${nameLimit})`;
+      byId("soccerManualName").placeholder = L("pa.nameOnJerseyMax", "Name on jersey (max {max})", {max: nameLimit});
     }
     // HTML maxlength counts UTF-16 units and blocks emoji — rely on grapheme glyphCap instead.
     if (byId("soccerJerseyNumber")) byId("soccerJerseyNumber").removeAttribute("maxlength");
@@ -1129,10 +1182,10 @@
         if (isUseShoutOutPlaceholder(main.value)) main.value = "";
         main.value = glyphCap(main.value || "", shoutLimit);
         main.placeholder = isNbaJerseyPairTemplate()
-          ? `Optional ShoutOut (blank = jersey pair 7s only · max ${shoutLimit})`
+          ? L("pa.optionalShoutoutBlankJerseyPair7s", "Optional ShoutOut (blank = jersey pair 7s only · max {max})", {max: shoutLimit})
           : caps.lineCount >= 4
-            ? `ShoutOut text (max ${shoutLimit} · ${caps.lineCount} lines · emoji OK)`
-            : `ShoutOut text (max ${shoutLimit} · 3 lines · emoji OK)`;
+            ? L("pa.shoutoutTextMaxLinesEmojiOk", "ShoutOut text (max {max} · {lines} lines · emoji OK)", {max: shoutLimit, lines: caps.lineCount})
+            : L("pa.shoutoutTextMax3LinesEmoji", "ShoutOut text (max {max} · 3 lines · emoji OK)", {max: shoutLimit});
       }
       return;
     }
@@ -1217,19 +1270,19 @@
     if (!slot || !file) return;
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
       input.value = "";
-      setText("footballTeamStatus", `Player ${slot}: choose a JPG, PNG, or WEBP image.`);
+      setText("footballTeamStatus", L("pa.playerChooseAJpgPngOr", "Player {slot}: choose a JPG, PNG, or WEBP image.", {slot}));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
       input.value = "";
-      setText("footballTeamStatus", `Player ${slot}: the image must be 10 MB or smaller.`);
+      setText("footballTeamStatus", L("pa.playerTheImageMustBe10", "Player {slot}: the image must be 10 MB or smaller.", {slot}));
       return;
     }
     if (input.dataset.previewUrl) URL.revokeObjectURL(input.dataset.previewUrl);
     input.dataset.previewUrl = URL.createObjectURL(file);
     const preview = byId(`footballTeamPreview${slot}`);
-    if (preview) preview.innerHTML = `<img src="${esc(input.dataset.previewUrl)}" alt="Player ${slot} preview">`;
-    setText("footballTeamStatus", `${footballTeamDraftMembers().filter(member => member.file).length} of 4 photos ready.`);
+    if (preview) preview.innerHTML = `<img src="${esc(input.dataset.previewUrl)}" alt="${esc(L("pa.playerPreview", "Player {slot} preview", {slot}))}">`;
+    setText("footballTeamStatus", L("pa.photosReady", "{count} of 4 photos ready.", {count: footballTeamDraftMembers().filter(member => member.file).length}));
     updatePreview();
   }
   function populateFootballThemeSelect() {
@@ -1260,7 +1313,7 @@
       allowVideo:false,
       maxBytes:12 * 1024 * 1024,
       upload: async file => {
-        if (!currentUser?.uid) throw new Error("Sign in before uploading a background image.");
+        if (!currentUser?.uid) throw new Error(L("pa.signInBeforeUploadingABackground", "Sign in before uploading a background image."));
         return window.FLOQRUrlMediaField.upload(file, {
           pathPrefix:`shoutouts/${currentUser.uid}/backgrounds`,
           allowVideo:false,
@@ -1272,18 +1325,18 @@
     for (let slot = 1; slot <= FOOTBALL_TEAM_MEMBER_COUNT; slot += 1) autofillFootballIdentityValue(slot);
   }
   async function uploadFootballTeamMembers(referenceNumber) {
-    if (!storage) throw new Error("Firebase Storage is not initialized.");
-    if (!byId("footballPhotoConsent")?.checked) throw new Error("Confirm that you have permission to use all four photos.");
+    if (!storage) throw new Error(L("pa.firebaseStorageIsNotInitialized", "Firebase Storage is not initialized."));
+    if (!byId("footballPhotoConsent")?.checked) throw new Error(L("pa.confirmThatYouHavePermissionTo", "Confirm that you have permission to use all four photos."));
     const drafts = footballTeamDraftMembers();
-    if (drafts.some(member => !member.file)) throw new Error("Upload all four player photos before checkout.");
+    if (drafts.some(member => !member.file)) throw new Error(L("pa.uploadAllFourPlayerPhotosBefore", "Upload all four player photos before checkout."));
     drafts.forEach(member => {
-      if (!/^image\/(jpeg|png|webp)$/i.test(member.file.type)) throw new Error(`Player ${member.slot}: only JPG, PNG, and WEBP images are allowed.`);
-      if (member.file.size > 10 * 1024 * 1024) throw new Error(`Player ${member.slot}: the image must be 10 MB or smaller.`);
+      if (!/^image\/(jpeg|png|webp)$/i.test(member.file.type)) throw new Error(L("pa.playerOnlyJpgPngAndWebp", "Player {slot}: only JPG, PNG, and WEBP images are allowed.", {slot: member.slot}));
+      if (member.file.size > 10 * 1024 * 1024) throw new Error(L("pa.playerTheImageMustBe10", "Player {slot}: the image must be 10 MB or smaller.", {slot: member.slot}));
     });
 
     const originals = [];
     for (const member of drafts) {
-      setText("footballTeamStatus", `Uploading player ${member.slot} of 4...`);
+      setText("footballTeamStatus", L("pa.uploadingPlayerOf4", "Uploading player {slot} of 4...", {slot: member.slot}));
       const safeName = `${member.slot}-${member.file.name}`.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
       const mediaStoragePath = `shoutouts/${currentUser.uid}/${referenceNumber}/original/team/${Date.now()}-${safeName}`;
       const ref = storage.ref().child(mediaStoragePath);
@@ -1315,11 +1368,11 @@
     }
 
     if (!byId("footballAiTreatment")?.checked) {
-      setText("footballTeamStatus", "Four original photos uploaded. Opening $30 checkout...");
+      setText("footballTeamStatus", L("pa.fourOriginalPhotosUploadedOpening30", "Four original photos uploaded. Opening $30 checkout..."));
       return originals;
     }
 
-    setText("footballTeamStatus", "Animating portraits (up to 5 seconds). Originals remain if enhancement fails...");
+    setText("footballTeamStatus", L("pa.animatingPortraitsUpTo5Seconds", "Animating portraits (up to 5 seconds). Originals remain if enhancement fails..."));
     const callable = functions.httpsCallable(window.FLOQR_AI_GEMINI_MEDIA_FUNCTION || "aiEnhanceShoutOutMedia");
     let fallbackCount = 0;
     const motionPrompt = "Subtle cinematic portrait motion for an LED stadium display. Preserve this person's recognizable face and natural identity. Add gentle Ken Burns-style zoom and parallax only—no filters, uniforms, logos, text, or stylized football gear. Keep lighting natural and high-contrast for a live venue screen.";
@@ -1332,7 +1385,7 @@
           prompt:motionPrompt
         });
         const data = response?.data || {};
-        if (data.status !== "enhanced" || !data.enhancedMediaUrl) throw new Error("No enhanced image returned.");
+        if (data.status !== "enhanced" || !data.enhancedMediaUrl) throw new Error(L("pa.noEnhancedImageReturned", "No enhanced image returned."));
         return {
           ...member,
           mediaUrl:data.enhancedMediaUrl,
@@ -1356,13 +1409,13 @@
     try {
       enhanced = await Promise.race([
         enhanceAll,
-        new Promise((_, reject) => setTimeout(() => reject(new Error("AI enhancement timed out after 5 seconds.")), FOOTBALL_AI_TIMEOUT_MS))
+        new Promise((_, reject) => setTimeout(() => reject(new Error(L("pa.aiEnhancementTimedOutAfter5", "AI enhancement timed out after 5 seconds."))), FOOTBALL_AI_TIMEOUT_MS))
       ]);
     } catch (error) {
       fallbackCount = 4;
       enhanced = originals.map(member => ({...member, aiEnhancementType:"none", aiMediaSafetyStatus:"fallback", aiMediaSafetyNotes:String(error?.message || "Timed out; originals retained.").slice(0, 180)}));
     }
-    setText("footballTeamStatus", fallbackCount ? `${4 - fallbackCount} animated portrait(s) ready; ${fallbackCount} original photo(s) retained. Opening $30 checkout...` : "Four animated portraits ready. Opening $30 checkout...");
+    setText("footballTeamStatus", fallbackCount ? L("pa.animatedPortraitSReadyOriginalPhoto", "{ready} animated portrait(s) ready; {kept} original photo(s) retained. Opening $30 checkout...", {ready: 4 - fallbackCount, kept: fallbackCount}) : L("pa.fourAnimatedPortraitsReadyOpening30", "Four animated portraits ready. Opening $30 checkout..."));
     return enhanced;
   }
   function safeUser() { return (currentUser?.email || currentUser?.phoneNumber || "unknown").toLowerCase(); }
@@ -1596,7 +1649,7 @@
 
   function updateUserMenu(user, profile = cachedUserProfile || {}) {
     const photoURL = profilePhotoUrl(user, profile);
-    const displayName = profile.displayName || profile.fullName || user?.displayName || user?.email || user?.phoneNumber || "Please Sign-In or Sign-Up:";
+    const displayName = profile.displayName || profile.fullName || user?.displayName || user?.email || user?.phoneNumber || L("pa.pleaseSignInOrSignUp", "Please Sign-In or Sign-Up:");
     const email = user?.email || user?.phoneNumber || "Guest";
     const userPhoto = byId("userPhoto");
     const dropdownPhoto = byId("dropdownUserPhoto");
@@ -1735,7 +1788,7 @@
     } else {
       const img = document.createElement("img");
       img.src = ad.image;
-      img.alt = ad.title || "Sponsored";
+      img.alt = ad.title || L("pa.sponsored", "Sponsored");
       img.decoding = "async";
       media.appendChild(img);
     }
@@ -1747,7 +1800,7 @@
       cta.classList.toggle("hidden", !href);
       if (href) {
         cta.href = href;
-        cta.textContent = ad.callToAction || window.FLOQRI18n?.t?.("ad.splash.learnMore") || "Learn more";
+        cta.textContent = ad.callToAction || L("ad.splash.learnMore", "Learn more");
         cta.onclick = () => { window.FLOQRAdTracking?.click?.(ad, slot); };
       }
     }
@@ -1787,7 +1840,7 @@
     const clubName = activeLocation.locationName || activeLocation.brandName || "Club";
     const clubLogoUrl = activeLocation.logoUrl || activeLocation.clubLogoUrl || "";
     setText("adTitle", clubName);
-    setText("adBody", window.FLOQRI18n?.t?.("ad.splash.venueBody") || "Your shoutout goes live after this splash.");
+    setText("adBody", L("ad.splash.venueBody", "Your shoutout goes live after this splash."));
     const clubLogo = byId("splashClubLogo");
     const clubLogoFallback = byId("splashClubLogoFallback");
     if (clubLogo) {
@@ -2126,27 +2179,27 @@
 
   function profileSaveErrorMessage(error) {
     const code = error?.code || "";
-    const message = error?.message || String(error || "Unknown error");
+    const message = error?.message || String(error || L("pa.unknownError", "Unknown error"));
     if (code === "permission-denied" || /missing or insufficient permissions/i.test(message)) {
-      return "Profile save was blocked by Firestore rules. Publish this package's firestore.rules and confirm users/{uid} allows the signed-in user to create/update their own profile.";
+      return L("pa.profileSaveWasBlockedByFirestore", "Profile save was blocked by Firestore rules. Publish this package's firestore.rules and confirm users/{uid} allows the signed-in user to create/update their own profile.");
     }
     return message;
   }
 
   function profileReadErrorMessage(error) {
     const code = error?.code || "";
-    const message = error?.message || String(error || "Unknown error");
+    const message = error?.message || String(error || L("pa.unknownError", "Unknown error"));
     if (code === "permission-denied" || /missing or insufficient permissions/i.test(message)) {
-      return "FLOQR could not read your existing profile because Firestore rules are blocking users/{uid}. Your saved profile data was not changed. Please publish this package's firestore.rules, then sign in again.";
+      return L("pa.floqrCouldNotReadYourExisting", "FLOQR could not read your existing profile because Firestore rules are blocking users/{uid}. Your saved profile data was not changed. Please publish this package's firestore.rules, then sign in again.");
     }
     return message;
   }
 
   function minglUploadErrorMessage(error) {
     const code = error?.code || "";
-    const message = error?.message || String(error || "Unknown error");
+    const message = error?.message || String(error || L("pa.unknownError", "Unknown error"));
     if (code === "storage/unauthorized" || /unauthorized|permission|storage rules/i.test(message)) {
-      return "Mingl picture upload failed because Firebase Storage rules are blocking mingl-chat/{uid}/{roomId}. Publish this package's storage.rules, then try the picture again.";
+      return L("pa.minglPictureUploadFailedBecauseFirebase", "Mingl picture upload failed because Firebase Storage rules are blocking mingl-chat/{uid}/{roomId}. Publish this package's storage.rules, then try the picture again.");
     }
     return message;
   }
@@ -2169,14 +2222,14 @@
     const status = byId("profileStatus");
     try {
       if (!currentUser) {
-        status.textContent = "Please sign in first.";
+        status.textContent = L("pa.pleaseSignInFirst", "Please sign in first.");
         return;
       }
 
       const rawHandle = byId("profileUsername").value.trim();
       const floqrHandle = floqrId().normalizeFloqrHandle?.(rawHandle) || rawHandle;
       if (!floqrHandle || !floqrId().isValidFloqrHandle?.(floqrHandle)) {
-        status.textContent = "Please choose a valid FloqR / Mingl handle (letters, numbers, underscores, dashes).";
+        status.textContent = L("pa.pleaseChooseAValidFloqrMingl", "Please choose a valid FloqR / Mingl handle (letters, numbers, underscores, dashes).");
         return;
       }
       const username = floqrId().normalizeFloqrHandle?.(rawHandle, {requireAt:false}) || floqrHandle.replace(/^@+/, "");
@@ -2201,7 +2254,7 @@
           {required: true}
         );
       if (phoneCheck && !phoneCheck.ok) {
-        status.textContent = phoneCheck.error || window.FLOQRI18n?.t?.("profile.phone.required") || "Mobile is required. Enter your mobile number in international format.";
+        status.textContent = phoneCheck.error || L("profile.phone.required", "Mobile is required. Enter your mobile number in international format.");
         return;
       }
       const pickupParts = pickupCheck?.ok && !pickupCheck.empty ? (pickupCheck.parts || {}) : {};
@@ -2266,7 +2319,7 @@
       const existingProfile = existingSnap.exists ? existingSnap.data() : {};
       if (profileAlreadySaved(existingProfile) && existingProfile.profileCompleted === true) {
         cachedUserProfile = existingProfile;
-        status.textContent = "Profile saved.";
+        status.textContent = L("pa.profileSaved", "Profile saved.");
         await continueToMainCategories();
         return;
       }
@@ -2277,14 +2330,14 @@
       const claimed = await window.FLOQRAccountUnifier?.claimRequiredPhone?.(savePayload.phone, status);
       if (!claimed?.ok) {
         if (!window.FLOQRAccountUnifier) {
-          status.textContent = window.FLOQRI18n?.t?.("profile.phone.required") || "Mobile is required. Enter your mobile number in international format.";
+          status.textContent = L("profile.phone.required", "Mobile is required. Enter your mobile number in international format.");
         }
         return;
       }
 
       await profileRef.set(savePayload, { merge: true });
 
-      status.textContent = "Profile saved.";
+      status.textContent = L("pa.profileSaved", "Profile saved.");
       await continueToMainCategories();
     } catch (e) {
       console.error(e);
@@ -2452,7 +2505,7 @@
     }
     if (window.FLOQRFeatureGates?.entityIsOffboarded(profile) || profile.appEnabled === false || String(profile.status || "").toLowerCase() === "disabled") {
       if (!window.FLOQRFeatureGates?.isSuperAdmin(currentUser, profile)) {
-        setStatus("This account is disabled or offboarded and cannot use FLOQR features.");
+        setStatus(L("pa.thisAccountIsDisabledOrOffboarded", "This account is disabled or offboarded and cannot use FLOQR features."));
         showPage("landingPage");
         return;
       }
@@ -2479,24 +2532,24 @@
 
   function oauthAuthErrorMessage(e, label = "Sign-in") {
     const code = e?.code || "error";
-    const message = e?.message || String(e || "Unknown error");
+    const message = e?.message || String(e || L("pa.unknownError", "Unknown error"));
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-      return `${label} was cancelled. Tap Continue with ${label} again.`;
+      return L("pa.wasCancelledTapContinueWithAgain", "{provider} was cancelled. Tap Continue with {provider} again.", {provider: label});
     }
     if (code === "auth/popup-blocked") {
-      return `Your browser blocked the ${label} window. Allow popups for jadzadco.github.io, then tap Continue with ${label} again.`;
+      return L("pa.yourBrowserBlockedTheWindowAllow", "Your browser blocked the {provider} window. Allow popups for jadzadco.github.io, then tap Continue with {provider} again.", {provider: label});
     }
     if (code === "auth/unauthorized-domain") {
-      return "This site is not authorized for sign-in. Add jadzadco.github.io under Firebase Authentication → Settings → Authorized domains.";
+      return L("pa.thisSiteIsNotAuthorizedFor", "This site is not authorized for sign-in. Add jadzadco.github.io under Firebase Authentication → Settings → Authorized domains.");
     }
     if (code === "auth/operation-not-allowed") {
-      return `${label} is not enabled in Firebase Authentication.`;
+      return L("pa.isNotEnabledInFirebaseAuthentication", "{provider} is not enabled in Firebase Authentication.", {provider: label});
     }
     if (code === "auth/account-exists-with-different-credential") {
-      return "This email already exists with another sign-in method. Sign in with the original provider first.";
+      return L("pa.thisEmailAlreadyExistsWithAnother", "This email already exists with another sign-in method. Sign in with the original provider first.");
     }
     if (code === "auth/invalid-credential" || code === "auth/invalid-oauth-client-id") {
-      return `${label} OAuth configuration appears invalid. Check Firebase provider settings.`;
+      return L("pa.oauthConfigurationAppearsInvalidCheckFirebase", "{provider} OAuth configuration appears invalid. Check Firebase provider settings.", {provider: label});
     }
     return `${code}: ${message}`;
   }
@@ -2504,7 +2557,7 @@
   async function signInProviderRedirect(provider, label) {
     try {
       sessionStorage.setItem(AUTH_REDIRECT_PENDING_KEY, label);
-      setStatus(`Opening ${label} secure sign-in…`);
+      setStatus(L("pa.openingSecureSignIn", "Opening {provider} secure sign-in…", {provider: label}));
       await auth.signInWithRedirect(provider);
     } catch (redirectErr) {
       try { sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY); } catch (_) {}
@@ -2520,7 +2573,7 @@
    */
   async function signInProvider(provider, label) {
     try {
-      setStatus(`Opening ${label} sign-in...`);
+      setStatus(L("pa.openingSignIn", "Opening {provider} sign-in...", {provider: label}));
       await auth.signInWithPopup(provider);
       try { sessionStorage.removeItem(AUTH_PREFER_POPUP_KEY); } catch (_) {}
     } catch (e) {
@@ -2533,7 +2586,7 @@
         let preferPopup = false;
         try { preferPopup = sessionStorage.getItem(AUTH_PREFER_POPUP_KEY) === "1"; } catch (_) {}
         if (preferPopup) {
-          setStatus(oauthAuthErrorMessage(e, label) + " Or use Email / SMS OTP.");
+          setStatus(oauthAuthErrorMessage(e, label) + " " + L("pa.orUseEmailSmsOtp", "Or use Email / SMS OTP."));
           return;
         }
         await signInProviderRedirect(provider, label);
@@ -2569,9 +2622,9 @@
     button.classList.toggle("email-selected", willOpen);
     button.setAttribute("aria-expanded", String(willOpen));
     button.setAttribute("aria-pressed", String(willOpen));
-    button.textContent = willOpen ? "Email sign-in selected" : "Continue with your own Email";
+    button.textContent = willOpen ? L("pa.emailSignInSelected", "Email sign-in selected") : L("pa.continueWithYourOwnEmail", "Continue with your own Email");
     if (willOpen && !emailOtpChallengeId) {
-      setText("emailOtpStatus", "Email sign-in selected. Enter your email address to receive a secure code.");
+      setText("emailOtpStatus", L("pa.emailSignInSelectedEnterYour", "Email sign-in selected. Enter your email address to receive a secure code."));
     }
     if (willOpen) byId("emailOtpAddress")?.focus();
   }
@@ -2595,9 +2648,9 @@
       const redirected = !!delivery.redirected;
       const intended = String(delivery.intendedEmail || email || "").trim();
       if (redirected && deliveredTo && intended && deliveredTo.toLowerCase() !== intended.toLowerCase()) {
-        emailLine.textContent = `Sent to ${deliveredTo} (demo → ${intended})`;
+        emailLine.textContent = L("pa.sentToDemo", "Sent to {email} (demo → {intended})", {email: deliveredTo, intended});
       } else if (deliveredTo) {
-        emailLine.textContent = `Sent to ${deliveredTo}`;
+        emailLine.textContent = L("pa.sentTo", "Sent to {email}", {email: deliveredTo});
       } else {
         emailLine.textContent = "";
       }
@@ -2614,7 +2667,7 @@
     const status = byId("emailOtpStatus");
     if (!status || !emailOtpExpiresAt) return;
     const seconds = Math.max(0, Math.ceil((emailOtpExpiresAt - Date.now()) / 1000));
-    status.textContent = seconds ? `Code sent. Expires in ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}.` : "This code expired. Request a new one.";
+    status.textContent = seconds ? L("pa.codeSentExpiresIn", "Code sent. Expires in {minutes}:{seconds}.", {minutes: Math.floor(seconds / 60), seconds: String(seconds % 60).padStart(2, "0")}) : L("otp.expired", "This code expired. Request a new one.");
     if (!seconds && emailOtpTimer) { clearInterval(emailOtpTimer); emailOtpTimer = null; }
   }
   function brokenDemoEmailHint(email = "") {
@@ -2622,34 +2675,34 @@
     if (!normalized.endsWith("@floqr-demo.com")) return "";
     if (/^temp_[a-z0-9]+_\d+@floqr-demo\.com$/.test(normalized)) return "";
     if (/^temp_[a-z0-9]+_n@floqr-demo\.com$/.test(normalized)) {
-      return "Demo accounts use a club number 1–10, not the letter N. Example: temp_waitress_1@floqr-demo.com";
+      return L("pa.demoAccountsUseAClubNumber", "Demo accounts use a club number 1–10, not the letter N. Example: temp_waitress_1@floqr-demo.com");
     }
-    return "Enter a valid demo email such as temp_waitress_1@floqr-demo.com (number 1–10).";
+    return L("pa.enterAValidDemoEmailSuch", "Enter a valid demo email such as temp_waitress_1@floqr-demo.com (number 1–10).");
   }
 
   async function requestEmailOtp() {
     const email = String(byId("emailOtpAddress")?.value || "").trim().toLowerCase();
-    if (!email) { setText("emailOtpStatus", "Enter your email address first."); byId("emailOtpAddress")?.focus?.(); return; }
+    if (!email) { setText("emailOtpStatus", L("pa.enterYourEmailAddressFirst", "Enter your email address first.")); byId("emailOtpAddress")?.focus?.(); return; }
     const demoHint = brokenDemoEmailHint(email);
     if (demoHint) { setText("emailOtpStatus", demoHint); byId("emailOtpAddress")?.focus?.(); return; }
-    if (!functions) { setText("emailOtpStatus", "Firebase Functions is unavailable on this page."); return; }
+    if (!functions) { setText("emailOtpStatus", L("pa.firebaseFunctionsIsUnavailableOnThis", "Firebase Functions is unavailable on this page.")); return; }
     try {
-      setText("emailOtpStatus", "Sending your secure sign-in code...");
+      setText("emailOtpStatus", L("pa.sendingYourSecureSignInCode", "Sending your secure sign-in code..."));
       const response = await functions.httpsCallable("requestEmailOtp")({email});
       const data = response.data || {};
       emailOtpChallengeId = data.challengeId || "";
-      if (!emailOtpChallengeId) throw new Error("The email code could not be confirmed. Please try again.");
+      if (!emailOtpChallengeId) throw new Error(L("pa.theEmailCodeCouldNotBe", "The email code could not be confirmed. Please try again."));
       emailOtpExpiresAt = Date.now() + Number(data.expiresInSeconds || 360) * 1000;
       clearInterval(emailOtpTimer);
       emailOtpTimer = setInterval(updateEmailOtpCountdown, 1000);
       updateEmailOtpCountdown();
       showEmailOtpSentModal(email, data);
       if (data.redirected && data.deliveredTo) {
-        setText("emailOtpStatus", `Code sent to ${data.deliveredTo}. Enter the 8-character code from that inbox.`);
+        setText("emailOtpStatus", L("pa.codeSentToEnterThe8", "Code sent to {email}. Enter the 8-character code from that inbox.", {email: data.deliveredTo}));
       }
       byId("emailOtpCode")?.focus();
     } catch (error) {
-      const message = error?.message || "The email code could not be sent.";
+      const message = error?.message || L("pa.theEmailCodeCouldNotBe2", "The email code could not be sent.");
       setText("emailOtpStatus", email.endsWith("@floqr-demo.com") ? `${message} ${emailHaveCodeHint()}` : message);
     }
   }
@@ -2680,24 +2733,24 @@
   async function verifyEmailOtp() {
     const email = String(byId("emailOtpAddress")?.value || "").trim().toLowerCase();
     const code = String(byId("emailOtpCode")?.value || "").trim().toUpperCase();
-    if (!functions) { setText("emailOtpStatus", "Firebase Functions is unavailable on this page."); return; }
-    if (!email) { setText("emailOtpStatus", "Enter your email address first."); byId("emailOtpAddress")?.focus?.(); return; }
+    if (!functions) { setText("emailOtpStatus", L("pa.firebaseFunctionsIsUnavailableOnThis", "Firebase Functions is unavailable on this page.")); return; }
+    if (!email) { setText("emailOtpStatus", L("pa.enterYourEmailAddressFirst", "Enter your email address first.")); byId("emailOtpAddress")?.focus?.(); return; }
     if (!/^[A-Z2-9]{8}$/.test(code)) {
-      setText("emailOtpStatus", "Enter the 8-character code from the email (not the Master Admin QA ref).");
+      setText("emailOtpStatus", L("pa.enterThe8CharacterCodeFrom", "Enter the 8-character code from the email (not the Master Admin QA ref)."));
       return;
     }
     try {
       const challengeId = await emailOtpChallengeIdFor(email);
-      if (!challengeId) { setText("emailOtpStatus", "Request a new code first."); return; }
-      setText("emailOtpStatus", "Verifying code...");
+      if (!challengeId) { setText("emailOtpStatus", L("pa.requestANewCodeFirst", "Request a new code first.")); return; }
+      setText("emailOtpStatus", L("pa.verifyingCode", "Verifying code..."));
       const response = await functions.httpsCallable("verifyEmailOtp")({email, code, challengeId});
       await auth.signInWithCustomToken(response.data.customToken);
       clearInterval(emailOtpTimer);
       emailOtpTimer = null;
       emailOtpChallengeId = "";
-      setText("emailOtpStatus", "Email verified. You are signed in.");
+      setText("emailOtpStatus", L("pa.emailVerifiedYouAreSignedIn", "Email verified. You are signed in."));
     } catch (error) {
-      const message = error?.message || "The email code could not be verified.";
+      const message = error?.message || L("pa.theEmailCodeCouldNotBe3", "The email code could not be verified.");
       setText("emailOtpStatus", message);
       if (/already used|incorrect|expired|different email/i.test(message)) {
         // Force a fresh challenge for the next attempt.
@@ -2794,7 +2847,7 @@
   async function requestWhatsAppOtp() {
     const phone = buildWhatsAppPhone();
     if (!phone) { setText("whatsappOtpStatus", otpText("otp.enterPhone", "Enter your phone number first.")); byId("whatsappNationalNumber")?.focus(); return; }
-    if (!functions) { setText("whatsappOtpStatus", "Firebase Functions is unavailable on this page."); return; }
+    if (!functions) { setText("whatsappOtpStatus", L("pa.firebaseFunctionsIsUnavailableOnThis", "Firebase Functions is unavailable on this page.")); return; }
     try {
       stopWhatsAppOtpPoll();
       whatsappOtpDelivery = "";
@@ -2811,7 +2864,7 @@
       if (!data.delivered && whatsappOtpChallengeId) pollWhatsAppOtpDelivery(whatsappOtpChallengeId, phone);
       byId("whatsappOtpCode")?.focus();
     } catch (error) {
-      setText("whatsappOtpStatus", error?.message || "WhatsApp could not send the code.");
+      setText("whatsappOtpStatus", error?.message || L("pa.whatsappCouldNotSendTheCode", "WhatsApp could not send the code."));
     }
   }
   async function verifyWhatsAppOtp() {
@@ -2828,7 +2881,7 @@
       stopWhatsAppOtpPoll();
       setText("whatsappOtpStatus", otpText("otp.verified", "Verified. You are signed in."));
     } catch (error) {
-      const message = error?.message || "The code could not be verified.";
+      const message = error?.message || L("pa.theCodeCouldNotBeVerified", "The code could not be verified.");
       setText("whatsappOtpStatus", message);
       if (/cannot be used|expired|Too many/i.test(message)) { whatsappOtpChallengeId = ""; whatsappOtpExpiresAt = 0; }
     }
@@ -2836,7 +2889,7 @@
   function showSmsOtpPanel() {
     byId("smsOtpPanel")?.classList.remove("hidden");
     setupPhoneAuth();
-    setStatus("Enter your phone number, then send the SMS OTP.");
+    setStatus(L("pa.enterYourPhoneNumberThenSend", "Enter your phone number, then send the SMS OTP."));
   }
   function setupPhoneAuth() {
     if (!byId("recaptcha-container") || window.recaptchaVerifier) return;
@@ -2853,14 +2906,14 @@
     try {
       setupPhoneAuth();
       const phone = buildSmsPhoneNumber();
-      if (!phone.startsWith("+")) { setStatus("Use international format, for example +12025550123."); return; }
-      if (phone.replace(/[^\d]/g, "").length < 8) { setStatus("Enter a valid phone number."); return; }
+      if (!phone.startsWith("+")) { setStatus(L("pa.useInternationalFormatForExample12025550123", "Use international format, for example +12025550123.")); return; }
+      if (phone.replace(/[^\d]/g, "").length < 8) { setStatus(L("pa.enterAValidPhoneNumber", "Enter a valid phone number.")); return; }
       confirmationResult = await auth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
       byId("phoneCodeBlock")?.classList.remove("hidden");
-      setStatus("Code sent. Enter it below.");
+      setStatus(L("pa.codeSentEnterItBelow", "Code sent. Enter it below."));
     } catch(e) { setStatus(`${e.code || "error"}: ${e.message}`); }
   }
-  async function verifyPhoneCode() { try { if (!confirmationResult) { setStatus("Send the OTP first."); return; } await confirmationResult.confirm(byId("phoneCode").value.trim()); } catch(e) { setStatus(`${e.code || "error"}: ${e.message}`); } }
+  async function verifyPhoneCode() { try { if (!confirmationResult) { setStatus(L("pa.sendTheOtpFirst", "Send the OTP first.")); return; } await confirmationResult.confirm(byId("phoneCode").value.trim()); } catch(e) { setStatus(`${e.code || "error"}: ${e.message}`); } }
 
 
   function openGuestListForSelectedLocation() {
@@ -2898,7 +2951,7 @@
     byId("listingTitle").textContent =
       type === "events" ? tt("listing.searchEvents", {}, "Search Events") :
       type === "shoutout" ? tt("listing.chooseLocationShoutout", {}, "Choose Location for ShoutOut") :
-      type.startsWith("club-action:") ? type.replace("club-action:","").replaceAll("-"," ").replace(/\b\w/g, c => c.toUpperCase()) :
+      type.startsWith("club-action:") ? clubActionTitle(type) :
       tt("listing.searchClubs", {}, "Search Clubs");
     byId("listingIntro").textContent =
       type === "shoutout" ? tt("listing.introShoutout", {}, "Pick the exact location where your ShoutOut should appear.") :
@@ -3344,7 +3397,7 @@
   async function showShoutoutLanding() {
     const g = window.FLOQRFeatureGates;
     if (g && !g.patronMayUse("shoutOut", currentUser, cachedUserProfile)) {
-      setStatus("ShoutOut is currently disabled for patrons.");
+      setStatus(L("pa.shoutoutIsCurrentlyDisabledForPatrons", "ShoutOut is currently disabled for patrons."));
       return;
     }
     const draft = readReuseShoutoutDraft();
@@ -3391,7 +3444,7 @@
     }
     const g = window.FLOQRFeatureGates;
     if (g && !g.patronMayUse("shoutOut", currentUser, cachedUserProfile)) {
-      setStatus("ShoutOut is currently disabled for patrons.");
+      setStatus(L("pa.shoutoutIsCurrentlyDisabledForPatrons", "ShoutOut is currently disabled for patrons."));
       return;
     }
     pendingTemplateQuery = template.name || "";
@@ -3487,12 +3540,12 @@
 
   async function showMinglLanding() {
     if (!currentUser) {
-      setStatus("Please sign in before using Mingl.");
+      setStatus(L("pa.pleaseSignInBeforeUsingMingl", "Please sign in before using Mingl."));
       showPage("landingPage");
       return;
     }
     if (!featureServiceAllows("mingl")) {
-      setStatus(window.FLOQRFeatureServices?.unavailableMessage?.() || "This feature isn't available on your account yet.");
+      setStatus(window.FLOQRFeatureServices?.unavailableMessage?.() || L("pa.thisFeatureIsnTAvailableOn", "This feature isn't available on your account yet."));
       showPage("categoryPage");
       return;
     }
@@ -3549,7 +3602,7 @@
       if (!values.length) return "";
       const id = `${prefix}-${point.key}-${index}`;
       return `<details class="profile-datapoint">
-        <summary>${esc(point.label)}</summary>
+        <summary>${esc(L(`pa.datapoint.${point.key}`, point.label))}</summary>
         <div>${values.map(value => `<span>${esc(value)}</span>`).join("")}</div>
       </details>`;
     }).join("")}</div>`;
@@ -3574,10 +3627,10 @@
     const profile = cachedUserProfile || {};
     const photo = profileMinglPhoto(profile) || currentUser.photoURL || "";
     wrap.innerHTML = `
-      <div class="mingl-self-photo">${photo ? `<img src="${esc(photo)}" alt="${esc(profile.displayName || "Your profile")}">` : `<span>${esc((profile.displayName || currentUser.displayName || "M").slice(0,1).toUpperCase())}</span>`}</div>
+      <div class="mingl-self-photo">${photo ? `<img src="${esc(photo)}" alt="${esc(profile.displayName || L("pa.yourProfileAlt", "Your profile"))}">` : `<span>${esc((profile.displayName || currentUser.displayName || "M").slice(0,1).toUpperCase())}</span>`}</div>
       <div>
-        <p class="eyebrow">Mingl Profile</p>
-        <h3>${esc(profile.displayName || currentUser.displayName || currentUser.email || "Your Profile")}</h3>
+        <p class="eyebrow">${esc(L("pa.minglProfile", "Mingl Profile"))}</p>
+        <h3>${esc(profile.displayName || currentUser.displayName || currentUser.email || L("pa.yourProfile", "Your Profile"))}</h3>
         ${profileContactLine(profile) ? `<div class="mingl-contact-row">${profileContactLine(profile)}</div>` : ""}
         ${renderProfileDatapoints(profile, "self")}
       </div>`;
@@ -3629,10 +3682,10 @@
       const isMutual = status.state === "mutual";
       const matchReasonOnly = !isMutual;
       const matchReasonText = sharedLabels.length > 1
-        ? (window.FLOQRI18n?.t?.("mingl.matchReasonCount", {n: sharedLabels.length}) || `Matched on ${sharedLabels.length} shared interest areas`)
-        : (window.FLOQRI18n?.t?.("mingl.matchReason") || "Matched on shared interests");
+        ? L("mingl.matchReasonCount", "Matched on {n} shared interest areas", {n: sharedLabels.length})
+        : L("mingl.matchReason", "Matched on shared interests");
       card.innerHTML = `
-        <div class="mingl-person-photo">${photoUrl ? `<img src="${esc(photoUrl)}" alt="${esc(profile.displayName || "Mingl profile")}">` : `<span>${esc((profile.displayName || profile.username || "M").slice(0,1).toUpperCase())}</span>`}</div>
+        <div class="mingl-person-photo">${photoUrl ? `<img src="${esc(photoUrl)}" alt="${esc(profile.displayName || L("pa.minglProfileAlt", "Mingl profile"))}">` : `<span>${esc((profile.displayName || profile.username || "M").slice(0,1).toUpperCase())}</span>`}</div>
         <div>
           <h3>${esc(profile.displayName || profile.username || memberFallback)}</h3>
           ${profileContactLine(profile) ? `<div class="mingl-contact-row">${profileContactLine(profile)}</div>` : ""}
@@ -3648,21 +3701,21 @@
       if ((index + 1) % 4 === 0) {
         const ad = window.FLOQRAdCampaigns
           ? window.FLOQRAdCampaigns.pickCampaign?.("mingl", cachedUserProfile || {})
-          : (AD_CONTENT.mingl || AD_CONTENT.default);
+          : localizedAdContent(AD_CONTENT.mingl ? "mingl" : "default");
         if (ad) {
           const adCard = document.createElement("div");
           adCard.className = "mingl-person-ad-card";
           const href = safeAdHref(ad.sourceUrl);
           const mediaHtml = ad.creativeType === "video" && ad.videoUrl
             ? `<video src="${esc(ad.videoUrl)}" muted autoplay loop playsinline></video>`
-            : (ad.image ? `<img src="${esc(ad.image)}" alt="${esc(ad.title || "Sponsored")}">` : `<span>Ad</span>`);
+            : (ad.image ? `<img src="${esc(ad.image)}" alt="${esc(ad.title || L("pa.sponsored", "Sponsored"))}">` : `<span>${esc(L("pa.adShort", "Ad"))}</span>`);
           adCard.innerHTML = `
             <div class="mingl-person-photo">${mediaHtml}</div>
             <div>
-              <span class="ad-badge">${esc(ad.badge || "Sponsored")}</span>
-              <h3>${esc(ad.title || "Sponsored")}</h3>
+              <span class="ad-badge">${esc(ad.badge || L("pa.sponsored", "Sponsored"))}</span>
+              <h3>${esc(ad.title || L("pa.sponsored", "Sponsored"))}</h3>
               <p>${esc(ad.body || "")}</p>
-              ${href ? `<a class="button-link" href="${esc(href)}" target="_blank" rel="sponsored noopener">${esc(ad.callToAction || "Learn more")}</a>` : `<small>${esc(ad.callToAction || "Learn more")}</small>`}
+              ${href ? `<a class="button-link" href="${esc(href)}" target="_blank" rel="sponsored noopener">${esc(ad.callToAction || L("ad.splash.learnMore", "Learn more"))}</a>` : `<small>${esc(ad.callToAction || L("ad.splash.learnMore", "Learn more"))}</small>`}
             </div>`;
           grid.appendChild(adCard);
           window.FLOQRAdTracking?.impression?.(ad, "mingl");
@@ -3678,7 +3731,7 @@
     if (window.FLOQRBlocks?.isBlockedPair) {
       const blocked = await window.FLOQRBlocks.isBlockedPair(db, currentUser.uid, targetUid);
       if (blocked) {
-        setStatus("UnMingl is active with this patron. Unblock them in Patron Portal → Manage Mingl Friends first.");
+        setStatus(L("pa.unminglIsActiveWithThisPatron", "UnMingl is active with this patron. Unblock them in Patron Portal → Manage Mingl Friends first."));
         return;
       }
     }
@@ -3688,10 +3741,10 @@
       return;
     }
     return (window.FLOQRActionFeedback?.run || ((messages, action) => action()))({
-      starting: status.state === "received" ? "Opening Mingl Chat..." : "Sending Let's Mingl request...",
-      wait: status.state === "received" ? "We are confirming the mutual Mingl approval." : "We are sending your Friend or Mingl Request.",
-      success: status.state === "received" ? "Mingl approved" : "Let's Mingl request sent",
-      redirecting: status.state === "received" ? "Both patrons approved. Opening Mingl Chat." : "Friend or Mingl Request sent, returning to Mingl.",
+      starting: status.state === "received" ? L("pa.openingMinglChat", "Opening Mingl Chat...") : L("pa.sendingLetSMinglRequest", "Sending Let's Mingl request..."),
+      wait: status.state === "received" ? L("pa.weAreConfirmingTheMutualMingl", "We are confirming the mutual Mingl approval.") : L("pa.weAreSendingYourFriendOr", "We are sending your Friend or Mingl Request."),
+      success: status.state === "received" ? L("pa.minglApproved", "Mingl approved") : L("pa.letSMinglRequestSent", "Let's Mingl request sent"),
+      redirecting: status.state === "received" ? L("pa.bothPatronsApprovedOpeningMinglChat", "Both patrons approved. Opening Mingl Chat.") : L("pa.friendOrMinglRequestSentReturning", "Friend or Mingl Request sent, returning to Mingl."),
       returnTo:"Mingl"
     }, async () => {
     const id = pairId(currentUser.uid, targetUid);
@@ -3737,7 +3790,7 @@
       const roomId = await ensureMinglChatRoom(id, participants, summary);
       await addMinglSystemMessage(roomId, id, participants, minglRequestBody(profile, sharedLabels, "mutual"));
     }
-    setStatus(nextStatus === "mutual" ? "You both Mingled back. Chat is now open." : "Mingl request sent.");
+    setStatus(nextStatus === "mutual" ? L("pa.youBothMingledBackChatIs", "You both Mingled back. Chat is now open.") : L("pa.minglRequestSent", "Mingl request sent."));
     await loadMingl();
     });
   }
@@ -3746,10 +3799,10 @@
     const connectionId = connection?.connectionId || connection?.id;
     if (!currentUser || !connectionId) return;
     return (window.FLOQRActionFeedback?.run || ((messages, action) => action()))({
-      starting:"Declining Mingl request…",
-      wait:"FLOQR is updating this Friend or Mingl Request.",
-      success:"Mingl request declined",
-      redirecting:"The request status has been updated.",
+      starting:L("pa.decliningMinglRequest", "Declining Mingl request…"),
+      wait:L("pa.floqrIsUpdatingThisFriendOr", "FLOQR is updating this Friend or Mingl Request."),
+      success:L("pa.minglRequestDeclined", "Mingl request declined"),
+      redirecting:L("pa.theRequestStatusHasBeenUpdated", "The request status has been updated."),
       returnTo:"Mingl"
     }, async () => {
       const ref = db.collection("minglConnections").doc(connectionId);
@@ -3828,14 +3881,14 @@
       .map(connection => `mingl_${connection.connectionId || connection.id}`)
       .filter(Boolean);
     const rooms = (await getParticipantCollectionSafe("chatRooms", currentUser.uid, 1000, fallbackRoomIds)).filter(x => x.type === "mingl");
-    list.innerHTML = rooms.length ? "" : "<p class='sub'>No Mingl chats yet. Send a Mingl request and wait for them to Mingl back.</p>";
+    list.innerHTML = rooms.length ? "" : `<p class='sub'>${esc(L("pa.noMinglChatsYet", "No Mingl chats yet. Send a Mingl request and wait for them to Mingl back."))}</p>`;
     rooms.forEach(room => {
       const otherUid = (room.participants || []).find(uid => uid !== currentUser.uid);
       const other = room.userSummaries?.[otherUid] || {};
       const item = document.createElement("button");
       item.type = "button";
       item.className = "mingl-chat-item";
-      item.innerHTML = `<strong>${esc(other.displayName || room.title || "Mingl Chat")}</strong><span>${esc(room.lastMessage || "Open chat")}</span>`;
+      item.innerHTML = `<strong>${esc(other.displayName || room.title || L("pa.minglChat", "Mingl Chat"))}</strong><span>${esc(room.lastMessage || L("pa.openChat", "Open chat"))}</span>`;
       item.addEventListener("click", () => openMinglChat(room));
       list.appendChild(item);
     });
@@ -3946,7 +3999,7 @@
     const hint = byId("minglGrammarHint");
     if (button) button.classList.toggle("hidden", !settings.aiGrammarEnabled);
     if (hint && !settings.aiGrammarEnabled) {
-      hint.textContent = "Enable grammar help in My Profile and Settings > Language Settings.";
+      hint.textContent = L("pa.enableGrammarHelpInMyProfile", "Enable grammar help in My Profile and Settings > Language Settings.");
       hint.classList.add("hidden");
     }
   }
@@ -3967,7 +4020,7 @@
     input.classList.toggle("grammar-spelling-warning", settings.highlightSpellingErrors && hasSpelling);
     input.classList.toggle("grammar-grammar-warning", settings.highlightGrammarSuggestions && hasGrammar);
     if (hint) {
-      hint.textContent = issues.length ? "Possible typo or grammar issue found. Tap Fix Grammar to review a suggestion." : "";
+      hint.textContent = issues.length ? L("pa.possibleTypoOrGrammarIssueFound", "Possible typo or grammar issue found. Tap Fix Grammar to review a suggestion.") : "";
       hint.classList.toggle("hidden", !issues.length);
     }
   }
@@ -3979,7 +4032,7 @@
     const bubble = document.createElement("div");
     bubble.className = `mingl-message ${message.mine ? "mine" : ""} ${message.system ? "system" : ""} ${message.pending ? "pending" : ""}`.trim();
     if (message.id) bubble.dataset.messageId = message.id;
-    const label = message.system ? "System Message" : (message.mine ? "" : (message.senderName || "Member"));
+    const label = message.system ? L("pa.systemMessage", "System Message") : (message.mine ? "" : (message.senderName || L("pa.member", "Member")));
     bubble.innerHTML = `${label ? `<strong>${esc(label)}</strong>` : ""}<p>${esc(message.body || "")}</p>${minglMessageMediaHtml(message)}<small>${esc(message.time || new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}))}${message.pending ? " - sending" : ""}</small>`;
     wrap.appendChild(bubble);
     wrap.scrollTop = wrap.scrollHeight;
@@ -3990,17 +4043,17 @@
     document.querySelector(".floqr-grammar-modal")?.remove();
     const modal = document.createElement("div");
     modal.className = "floqr-grammar-modal";
-    modal.innerHTML = `<div class="floqr-grammar-dialog" role="dialog" aria-modal="true" aria-label="Suggested Correction">
-      <h2>Suggested Correction</h2>
+    modal.innerHTML = `<div class="floqr-grammar-dialog" role="dialog" aria-modal="true" aria-label="${esc(L("pa.suggestedCorrection", "Suggested Correction"))}">
+      <h2>${esc(L("pa.suggestedCorrection", "Suggested Correction"))}</h2>
       <div class="grammar-compare">
-        <div><strong>Original</strong><p>${esc(original)}</p></div>
-        <div><strong>Suggested</strong><p>${esc(result.correctedText || original)}</p></div>
+        <div><strong>${esc(L("pa.original", "Original"))}</strong><p>${esc(original)}</p></div>
+        <div><strong>${esc(L("pa.suggested", "Suggested"))}</strong><p>${esc(result.correctedText || original)}</p></div>
       </div>
-      <p class="sub">${esc(result.explanation || "Review the suggestion before replacing your draft.")}</p>
+      <p class="sub">${esc(result.explanation || L("pa.reviewTheSuggestionBeforeReplacingYour", "Review the suggestion before replacing your draft."))}</p>
       <div class="button-row">
-        <button class="primary" type="button" data-grammar-use>Use Suggestion</button>
-        <button type="button" data-grammar-keep>Keep Original</button>
-        <button type="button" data-grammar-edit>Edit Manually</button>
+        <button class="primary" type="button" data-grammar-use>${esc(L("pa.useSuggestion", "Use Suggestion"))}</button>
+        <button type="button" data-grammar-keep>${esc(L("pa.keepOriginal", "Keep Original"))}</button>
+        <button type="button" data-grammar-edit>${esc(L("pa.editManually", "Edit Manually"))}</button>
       </div>
     </div>`;
     document.body.appendChild(modal);
@@ -4031,9 +4084,9 @@
     const room = roomDoc.exists ? {id:roomDoc.id, ...roomDoc.data()} : connectionOrRoom;
     const otherUid = (room.participants || []).find(uid => uid !== currentUser.uid);
     const other = room.userSummaries?.[otherUid] || {};
-    const title = other.displayName || "Mingl Chat";
+    const title = other.displayName || L("pa.minglChat", "Mingl Chat");
     setText("minglChatTitle", title);
-    setText("minglChatStatus", "Mingl chat is open. Messages stay in this conversation.");
+    setText("minglChatStatus", L("pa.minglChatIsOpenMessagesStay", "Mingl chat is open. Messages stay in this conversation."));
     const avatar = byId("minglChatAvatar");
     if (avatar) {
       avatar.innerHTML = other.photoURL || other.profilePhotoUrl
@@ -4054,7 +4107,7 @@
 
   function minglMessageMediaHtml(msg = {}) {
     if (!msg.mediaUrl || msg.unsent) return "";
-    const fileName = esc(msg.mediaFileName || "Shared picture");
+    const fileName = esc(msg.mediaFileName || L("pa.sharedPicture", "Shared picture"));
     return `<figure class="mingl-message-media"><img src="${esc(msg.mediaUrl)}" alt="${fileName}" loading="lazy"><figcaption>${fileName}</figcaption></figure>`;
   }
 
@@ -4067,8 +4120,8 @@
   function minglReadReceiptHtml(msg = {}, mine = false) {
     if (!mine || msg.senderUid === "system" || msg.messageType === "system" || msg.unsent) return "";
     return minglMessageReadByOther(msg)
-      ? ` <span class="mingl-read-receipt" title="Read by recipient">👍 Read</span>`
-      : ` <span class="mingl-read-receipt unread" title="Not read yet">Sent</span>`;
+      ? ` <span class="mingl-read-receipt" title="${esc(L("pa.readByRecipient", "Read by recipient"))}">👍 ${esc(L("pa.read", "Read"))}</span>`
+      : ` <span class="mingl-read-receipt unread" title="${esc(L("pa.notReadYet", "Not read yet"))}">${esc(L("pa.sent", "Sent"))}</span>`;
   }
 
   function markMinglMessagesRead(rows = []) {
@@ -4122,21 +4175,21 @@
       return;
     }
     if (!/^image\//.test(minglAttachmentFile.type)) {
-      setStatus("Mingl chat picture sharing accepts image files only.");
+      setStatus(L("pa.minglChatPictureSharingAcceptsImage", "Mingl chat picture sharing accepts image files only."));
       clearMinglAttachment();
       return;
     }
     const url = URL.createObjectURL(minglAttachmentFile);
     preview.classList.remove("hidden");
-    preview.innerHTML = `<img src="${esc(url)}" alt=""><div><strong>${esc(minglAttachmentFile.name)}</strong><button type="button" data-clear-mingl-attachment>Remove Picture</button></div>`;
+    preview.innerHTML = `<img src="${esc(url)}" alt=""><div><strong>${esc(minglAttachmentFile.name)}</strong><button type="button" data-clear-mingl-attachment>${esc(L("pa.removePicture", "Remove Picture"))}</button></div>`;
     preview.querySelector("[data-clear-mingl-attachment]")?.addEventListener("click", clearMinglAttachment);
   }
 
   async function uploadMinglAttachment(roomId, file) {
     if (!file) return {};
-    if (!storage) throw new Error("Firebase Storage is not initialized for Mingl pictures.");
-    if (!/^image\//.test(file.type)) throw new Error("Mingl chat picture sharing accepts image files only.");
-    if (file.size > 8 * 1024 * 1024) throw new Error("Mingl chat pictures must be 8MB or smaller.");
+    if (!storage) throw new Error(L("pa.firebaseStorageIsNotInitializedFor", "Firebase Storage is not initialized for Mingl pictures."));
+    if (!/^image\//.test(file.type)) throw new Error(L("pa.minglChatPictureSharingAcceptsImage", "Mingl chat picture sharing accepts image files only."));
+    if (file.size > 8 * 1024 * 1024) throw new Error(L("pa.minglChatPicturesMustBe8mb", "Mingl chat pictures must be 8MB or smaller."));
     const path = `mingl-chat/${currentUser.uid}/${roomId}/${Date.now()}-${safeStorageFileName(file.name)}`;
     const snap = await storage.ref().child(path).put(file, {contentType:file.type, customMetadata:{uploadedBy:currentUser.uid, roomId}});
     return {
@@ -4197,7 +4250,7 @@
     const snap = await db.collection("chatMessages").doc(messageId).get();
     if (!snap.exists || snap.data().senderUid !== currentUser.uid) return;
     if (minglMessageReadByOther({id:snap.id, ...snap.data()})) {
-      setStatus("This Mingl message has already been read and cannot be unsent.");
+      setStatus(L("pa.thisMinglMessageHasAlreadyBeen", "This Mingl message has already been read and cannot be unsent."));
       return;
     }
     await updateOwnMinglMessage(messageId, {
@@ -4238,18 +4291,18 @@
     } catch (error) {}
     const readByRecipient = message ? minglMessageReadByOther(message) : false;
     const unsendDisabled = readByRecipient || message?.unsent === true;
-    const unsendTitle = message?.unsent ? "Message already unsent" : readByRecipient ? "Recipient has already read this message" : "Unsend while unread";
+    const unsendTitle = message?.unsent ? L("pa.messageAlreadyUnsent", "Message already unsent") : readByRecipient ? L("pa.recipientHasAlreadyReadThisMessage", "Recipient has already read this message") : L("pa.unsendWhileUnread", "Unsend while unread");
     const popout = document.createElement("div");
     popout.className = "mingl-message-action-popout";
-    popout.innerHTML = `<div class="mingl-message-action-menu" role="menu" aria-label="Mingl message actions">
-      <button type="button" data-action="bounce">Bounce</button>
-      <button type="button" data-action="explode">Explode</button>
-      <button type="button" data-action="graffiti">Throw Graffiti</button>
-      <button type="button" data-action="edit">Edit</button>
-      <button type="button" data-action="autocorrect">Auto Correct</button>
-      <button type="button" data-action="deleteAfterRead">Delete after read</button>
-      <button type="button" data-action="unsend" ${unsendDisabled ? "disabled" : ""} title="${esc(unsendTitle)}">Unsend</button>
-      ${readByRecipient ? `<small class="mingl-action-note">Recipient has read this message, so Unsend is locked.</small>` : ""}
+    popout.innerHTML = `<div class="mingl-message-action-menu" role="menu" aria-label="${esc(L("pa.minglMessageActions", "Mingl message actions"))}">
+      <button type="button" data-action="bounce">${esc(L("pa.bounce", "Bounce"))}</button>
+      <button type="button" data-action="explode">${esc(L("pa.explode", "Explode"))}</button>
+      <button type="button" data-action="graffiti">${esc(L("pa.throwGraffiti", "Throw Graffiti"))}</button>
+      <button type="button" data-action="edit">${esc(L("pa.edit", "Edit"))}</button>
+      <button type="button" data-action="autocorrect">${esc(L("pa.autoCorrect", "Auto Correct"))}</button>
+      <button type="button" data-action="deleteAfterRead">${esc(L("pa.deleteAfterReadAction", "Delete after read"))}</button>
+      <button type="button" data-action="unsend" ${unsendDisabled ? "disabled" : ""} title="${esc(unsendTitle)}">${esc(L("pa.unsend", "Unsend"))}</button>
+      ${readByRecipient ? `<small class="mingl-action-note">${esc(L("pa.unsendLocked", "Recipient has read this message, so Unsend is locked."))}</small>` : ""}
     </div>`;
     document.body.appendChild(popout);
     const rect = anchor?.getBoundingClientRect?.() || {left:24, top:160, bottom:180};
@@ -4267,7 +4320,7 @@
         else if (action === "deleteAfterRead") await markMinglDeleteAfterRead(messageId);
         else await animateMinglMessage(messageId, action);
       } catch (error) {
-        setStatus(`Mingl message action failed: ${error.message || error}`);
+        setStatus(L("pa.minglMessageActionFailed", "Mingl message action failed: {detail}", {detail: error.message || error}));
       }
     });
   }
@@ -4285,16 +4338,16 @@
     wrap.innerHTML = rows.length ? rows.map(msg => {
       const mine = msg.senderUid === currentUser.uid;
       const system = msg.senderUid === "system" || msg.messageType === "system";
-      const label = system ? "System Message" : (mine ? "" : (msg.senderName || "Member"));
-      const actionHint = mine && !system && !msg.unsent ? " Tap for actions." : "";
-      const deletedNote = msg.deleteAfterRead ? " - delete after read" : "";
+      const label = system ? L("pa.systemMessage", "System Message") : (mine ? "" : (msg.senderName || L("pa.member", "Member")));
+      const actionHint = mine && !system && !msg.unsent ? " " + L("pa.tapForActions", "Tap for actions.") : "";
+      const deletedNote = msg.deleteAfterRead ? " - " + L("pa.deleteAfterRead", "delete after read") : "";
       return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${msg.unsent ? "unsent" : ""} ${minglMessageAnimationClass(msg.animationType)}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'tabindex="0" data-own-message="1"' : ""}>
         ${label ? `<strong>${esc(label)}</strong>` : ""}
         <p>${esc(msg.body || "")}</p>
         ${minglMessageMediaHtml(msg)}
-        <small>${esc(msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleString() : "")}${msg.edited ? " - edited" : ""}${msg.unsent ? " - unsent" : ""}${deletedNote}${minglReadReceiptHtml(msg, mine)}${actionHint}</small>
+        <small>${esc(msg.createdAt?.toDate ? msg.createdAt.toDate().toLocaleString() : "")}${msg.edited ? ` - ${esc(L("pa.edited", "edited"))}` : ""}${msg.unsent ? ` - ${esc(L("pa.unsent", "unsent"))}` : ""}${deletedNote}${minglReadReceiptHtml(msg, mine)}${actionHint}</small>
       </div>`;
-    }).join("") : "<p class='mingl-empty-state'>Start the conversation.</p>";
+    }).join("") : `<p class='mingl-empty-state'>${esc(L("pa.startTheConversation", "Start the conversation."))}</p>`;
     wrap.querySelectorAll("[data-own-message]").forEach(node => {
       node.addEventListener("click", () => showMinglMessageActions(node.dataset.messageId, node));
       node.addEventListener("keydown", event => {
@@ -4311,7 +4364,7 @@
     const wrap = byId("minglMessages");
     if (!wrap || !activeMinglRoomId) return;
     if (minglMessagesUnsubscribe) minglMessagesUnsubscribe();
-    wrap.innerHTML = "<p class='sub'>Loading Mingl messages...</p>";
+    wrap.innerHTML = `<p class='sub'>${esc(L("pa.loadingMinglMessages", "Loading Mingl messages..."))}</p>`;
     try {
       minglMessagesUnsubscribe = db.collection("chatMessages")
         .where("roomId", "==", activeMinglRoomId)
@@ -4331,7 +4384,7 @@
     if (!currentUser || !activeMinglRoomId || (!body && !attachmentFile)) return;
     const roomSnap = await db.collection("chatRooms").doc(activeMinglRoomId).get();
     if (!roomSnap.exists || !(roomSnap.data().participants || []).includes(currentUser.uid)) {
-      setStatus("Mingl chat is available only after both patrons Mingl back.");
+      setStatus(L("pa.minglChatIsAvailableOnlyAfter", "Mingl chat is available only after both patrons Mingl back."));
       return;
     }
     const room = roomSnap.data();
@@ -4367,7 +4420,7 @@
       pending?.remove();
       if (input) input.value = body;
       minglAttachmentFile = attachmentFile;
-      setStatus(`Could not send Mingl message: ${minglUploadErrorMessage(e)}`);
+      setStatus(L("pa.couldNotSendMinglMessage", "Could not send Mingl message: {detail}", {detail: minglUploadErrorMessage(e)}));
     }
   }
 
@@ -4375,7 +4428,7 @@
     if (!currentUser || !messageId) return;
     const snap = await db.collection("chatMessages").doc(messageId).get();
     if (!snap.exists || snap.data().senderUid !== currentUser.uid) return;
-    const next = prompt("Edit Mingl message", snap.data().body || "");
+    const next = prompt(L("pa.editMinglMessage", "Edit Mingl message"), snap.data().body || "");
     if (next == null || !next.trim()) return;
     await db.collection("chatMessages").doc(messageId).set({
       body:next.trim(),
@@ -4436,7 +4489,7 @@
       .filter(([id,e]) => !parsed || window.FLOQRVenueQuery.matchesFilters(parsed, e, getLocation(e.locationId)?.locationName || ""));
     const coordsOfEvent = ([id,e]) => window.FLOQRGeoSearch?.recordCoordinates(e) || window.FLOQRGeoSearch?.recordCoordinates(getLocation(e.locationId)) || null;
     const matches = sortListingNearest(filtered, context, coordsOfEvent, ([id,e]) => e.eventName || id);
-    grid.innerHTML = matches.length ? "" : '<div class="empty">No matching events found.</div>';
+    grid.innerHTML = matches.length ? "" : `<div class="empty">${esc(L("pa.noMatchingEventsFound", "No matching events found."))}</div>`;
     matches.forEach(([id,e]) => {
       const loc = getLocation(e.locationId);
       const card = document.createElement("div");
@@ -4454,7 +4507,7 @@
           activateListingVenue(e.locationId, {event: {id, ...e}});
           return;
         }
-        const msg = "Ticket checkout will be connected in the next payment integration. For now, you can throw a ShoutOut at this event location.";
+        const msg = L("pa.ticketCheckoutWillBeConnectedIn", "Ticket checkout will be connected in the next payment integration. For now, you can throw a ShoutOut at this event location.");
         alert(msg);
         selectLocationForShoutOut(e.locationId, {event: {id, ...e}});
       });
@@ -4533,10 +4586,10 @@
         shown: shown.length,
         query: textQuery,
         locationContext: context,
-        featureLabel: type === "shoutout" ? "ShoutOut venues" : "venues"
+        featureLabel: type === "shoutout" ? L("pa.shoutoutVenues", "ShoutOut venues") : L("featureLanding.venues", "venues")
       });
     }
-    grid.innerHTML = shown.length ? "" : '<div class="empty">No matching results found.</div>';
+    grid.innerHTML = shown.length ? "" : `<div class="empty">${esc(L("pa.noMatchingResultsFound", "No matching results found."))}</div>`;
     shown.forEach(([id,l]) => {
       const card = document.createElement("div");
       card.className = "club-option feature-landing-card-host";
@@ -4745,15 +4798,15 @@
   }
   async function openStudioForTemplate(template) {
     if (!clubAllowsPatronBackgroundEditing()) {
-      alert("This club has disabled patron background customization. You can still use the original and club-curated templates.");
+      alert(L("pa.thisClubHasDisabledPatronBackground", "This club has disabled patron background customization. You can still use the original and club-curated templates."));
       return;
     }
     if (template.backgroundEditable === false) {
-      alert("This template background is locked. You can still use its original approved design.");
+      alert(L("pa.thisTemplateBackgroundIsLockedYou", "This template background is locked. You can still use its original approved design."));
       return;
     }
     if (!window.FLOQRStudio) {
-      alert("FLOQR Studio is not loaded.");
+      alert(L("pa.floqrStudioIsNotLoaded", "FLOQR Studio is not loaded."));
       return;
     }
     await window.FLOQRStudio.openFloqrTemplateStudio({
@@ -4781,7 +4834,7 @@
   function jerseyPublicTags(template) {
     const team = template.teamName || String(template.name || "").replace(/\s+Jersey$/i, "");
     const sportTag = template.sport === "nfl" ? "NFL" : "Soccer";
-    const kind = template.league === "National teams" ? "Country" : (template.sport === "soccer" ? "Club" : template.league || "");
+    const kind = template.league === "National teams" ? L("pa.kindCountry", "Country") : (template.sport === "soccer" ? L("pa.kindClub", "Club") : template.league || "");
     return Array.from(new Set([sportTag, "Jersey", kind, team].filter(Boolean))).slice(0, 4);
   }
   function allowedSoccerTeamIds() {
@@ -4816,8 +4869,8 @@
     }).filter(Boolean).slice(0, 3);
     const tags = publicTagsForTemplate(template);
     const mediaLine = template.sport === "nfl" && template.defaultBackgroundUrl
-      ? `NFL · Jersey · ${template.league || "NFL"}`
-      : (template.sport === "soccer" && template.defaultBackgroundUrl ? `Soccer · Jersey · ${template.league === "National teams" ? "Country" : "Club"}` : (template.mediaMode || (template.supportsMedia ? tt("template.mediaPlaceholder", {}, "Image/video placeholder") : tt("template.noMedia", {}, "No image/video"))));
+      ? L("pa.nflJerseyLeague", "NFL \u00b7 Jersey \u00b7 {league}", {league: template.league || "NFL"})
+      : (template.sport === "soccer" && template.defaultBackgroundUrl ? L("pa.soccerJerseyKind", "Soccer · Jersey · {kind}", {kind: template.league === "National teams" ? L("pa.kindCountry", "Country") : L("pa.kindClub", "Club")}) : (template.mediaMode || (template.supportsMedia ? tt("template.mediaPlaceholder", {}, "Image/video placeholder") : tt("template.noMedia", {}, "No image/video"))));
     const desc = String(window.FLOQRTemplateCopy?.description?.(template) || template.description || mediaLine || "").trim();
     const how = String(window.FLOQRTemplateCopy?.howitWorks?.(template, formatId) || "").trim();
     const descLabel = tt("template.descriptionLabel", {}, "Description");
@@ -5010,12 +5063,12 @@
     const variant = selectedTemplateVariant;
     const venueFormats = getLocation()?.displayScreenFormatIds || window.FLOQR_DEFAULT_DISPLAY_FORMAT_IDS || [];
     const supportedFormats = window.FLOQRTextLayout?.supportedFormatIds?.(t, venueFormats) || venueFormats;
-    const textCompatibility = `${supportedFormats.length} of ${venueFormats.length} venue display sizes supported; the exact text limit updates after you choose the display.`;
-    const backgroundLabel = variant?.variantScope === "club" ? "Club-approved background" : t.backgroundEditable === false ? "Background locked" : clubAllowsPatronBackgroundEditing() ? "Background editable" : "Original background only";
+    const textCompatibility = L("pa.ofVenueDisplaySizesSupportedThe", "{supported} of {total} venue display sizes supported; the exact text limit updates after you choose the display.", {supported: supportedFormats.length, total: venueFormats.length});
+    const backgroundLabel = variant?.variantScope === "club" ? L("pa.clubApprovedBackground", "Club-approved background") : t.backgroundEditable === false ? L("pa.backgroundLocked", "Background locked") : clubAllowsPatronBackgroundEditing() ? L("pa.backgroundEditable", "Background editable") : L("pa.originalBackgroundOnly", "Original background only");
     const formatId = primaryTemplateFormat(t);
     const desc = variant
-      ? `Locked official layout: ${variant.baseTemplateName || t.name}. Background customized by ${variant.ownerDisplayName || "you"}.`
-      : (window.FLOQRTemplateCopy?.description?.(t) || t.description || "Template selected.");
+      ? L("pa.lockedOfficialLayout", "Locked official layout: {layout}. Background customized by {owner}.", {layout: variant.baseTemplateName || t.name, owner: variant.ownerDisplayName || L("pa.you", "you")})
+      : (window.FLOQRTemplateCopy?.description?.(t) || t.description || L("pa.templateSelected", "Template selected."));
     const how = window.FLOQRTemplateCopy?.howitWorks?.(t, formatId) || "";
     const tags = publicTagsForTemplate(t);
     const descLabel = tt("template.descriptionLabel", {}, "Description");
@@ -5028,7 +5081,7 @@
         <div class="template-select-tags-line"><span class="template-copy-label">${esc(tagLabel)}:</span><div class="tag-row template-select-tag-chips">${tags.length ? tags.map(tag => `<span>${esc(tag)}</span>`).join("") : `<span class="template-tag-empty">${esc(tt("template.noTags", {}, "None"))}</span>`}</div></div>
       </div>
       <p class="sub small">${esc(textCompatibility)}</p>
-      <div class="badge-row"><span>${esc(t.category || "Shared")}</span><span>${esc(t.mediaMode || (t.supportsMedia ? "Image/video placeholder" : "No image/video"))}</span>${t.priceCents ? `<span>${esc(t.priceLabel || `$${(Number(t.priceCents) / 100).toFixed(2)}`)}</span>` : ""}<span>${esc(backgroundLabel)}</span>${variant ? `<span>${esc(variant.visibility || "private")}</span>` : ""}</div>`;
+      <div class="badge-row"><span>${esc(t.category || L("pa.shared", "Shared"))}</span><span>${esc(t.mediaMode || (t.supportsMedia ? tt("template.mediaPlaceholder", {}, "Image/video placeholder") : tt("template.noMedia", {}, "No image/video")))}</span>${t.priceCents ? `<span>${esc(t.priceLabel || `$${(Number(t.priceCents) / 100).toFixed(2)}`)}</span>` : ""}<span>${esc(backgroundLabel)}</span>${variant ? `<span>${esc(variant.visibility || L("pa.private", "private"))}</span>` : ""}</div>`;
     updateMediaEditorForTemplate();
   }
   function displayUrl(payload, id=locationId()) {
@@ -5239,7 +5292,7 @@
 
   function goToMinglFromConfirmation() {
     clearConfirmationTimers();
-    setText("confirmationRedirectStatus", "Opening Mingl...");
+    setText("confirmationRedirectStatus", L("pa.openingMingl", "Opening Mingl..."));
     showMinglLanding();
   }
 
@@ -5284,11 +5337,11 @@
       }
     }
     const redirectMs = Math.max(0, Number(options.redirectMs ?? 15000));
-    const redirectLabel = options.redirectLabel || "Returning to Search";
+    const redirectLabel = options.redirectLabel || L("pa.returningToSearch", "Returning to Search");
     const onRedirect = typeof options.onRedirect === "function" ? options.onRedirect : returnToMainFromConfirmation;
     let secondsRemaining = Math.max(1, Math.round(redirectMs / 1000));
     setText("confirmationCountdown", String(secondsRemaining));
-    setText("confirmationRedirectStatus", `${redirectLabel} in ${secondsRemaining} seconds...`);
+    setText("confirmationRedirectStatus", L("pa.inSeconds", "{action} in {seconds} seconds...", {action: redirectLabel, seconds: secondsRemaining}));
     showPage("confirmationPage");
     clearConfirmationTimers();
     if (redirectMs <= 0) {
@@ -5298,7 +5351,7 @@
     confirmationCountdownTimer = setInterval(() => {
       secondsRemaining -= 1;
       setText("confirmationCountdown", String(Math.max(secondsRemaining, 0)));
-      setText("confirmationRedirectStatus", `${redirectLabel} in ${Math.max(secondsRemaining, 0)} seconds...`);
+      setText("confirmationRedirectStatus", L("pa.inSeconds", "{action} in {seconds} seconds...", {action: redirectLabel, seconds: Math.max(secondsRemaining, 0)}));
       if (secondsRemaining <= 0) onRedirect();
     }, 1000);
     confirmationReturnTimer = setTimeout(onRedirect, redirectMs);
@@ -5308,16 +5361,16 @@
     if (!currentTemplateSupportsMedia()) return {};
     const file = byId("shoutoutPhoto")?.files?.[0];
     if (!file) return {};
-    if (!storage) throw new Error("Firebase Storage is not initialized. Add firebase-storage-compat.js and enable Storage.");
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Only JPG, PNG, and WEBP images are allowed.");
-    if (file.size > 8 * 1024 * 1024) throw new Error("Image must be 8MB or smaller.");
-    setText("uploadStatus", "Uploading photo...");
+    if (!storage) throw new Error(L("pa.firebaseStorageIsNotInitializedAdd", "Firebase Storage is not initialized. Add firebase-storage-compat.js and enable Storage."));
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(L("pa.onlyJpgPngAndWebpImages", "Only JPG, PNG, and WEBP images are allowed."));
+    if (file.size > 8 * 1024 * 1024) throw new Error(L("pa.imageMustBe8mbOrSmaller", "Image must be 8MB or smaller."));
+    setText("uploadStatus", L("pa.uploadingPhoto", "Uploading photo..."));
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = `shoutouts/${currentUser.uid}/${referenceNumber || Date.now()}/original/${Date.now()}-${safeName}`;
     const ref = storage.ref().child(path);
     const snap = await ref.put(file, { contentType: file.type, customMetadata: { uploadedBy: currentUser.uid, referenceNumber } });
     const url = await snap.ref.getDownloadURL();
-    setText("uploadStatus", "Photo uploaded.");
+    setText("uploadStatus", L("pa.photoUploaded", "Photo uploaded."));
     return {
       mediaUrl: url,
       mediaType: "image",
@@ -5330,7 +5383,7 @@
   async function uploadShoutoutMedia(referenceNumber) {
     if (!currentTemplateSupportsMedia()) return {};
     if (window.jadzUploadSelectedShoutoutMedia && byId("shoutoutMediaUpload")?.files?.[0]) {
-      setText("uploadStatus", "Uploading media...");
+      setText("uploadStatus", L("pa.uploadingMedia", "Uploading media..."));
       const media = await window.jadzUploadSelectedShoutoutMedia(referenceNumber);
       if (media?.mediaUrl) {
         setText("uploadStatus", `${media.mediaType === "video" ? "Video" : "Image"} uploaded.`);
@@ -5517,12 +5570,12 @@
     const format = window.FLOQR_DISPLAY_FORMATS?.[caps.formatId] || {};
     const visibleCount = Array.from(String(byId("mainText")?.value || "").replace(/\r?\n/g, "")).length;
     if (caps.supported === false) {
-      hint.textContent = `${format.label || caps.formatId}: not recommended for ${t.name || "this template"}. ${caps.advice || "Choose another display size."}`;
+      hint.textContent = L("pa.displayNotRecommended", "{display}: not recommended for {template}. {advice}", {display: format.label || caps.formatId, template: t.name || L("pa.thisTemplate", "this template"), advice: caps.advice || L("pa.chooseAnotherDisplaySize", "Choose another display size.")});
       hint.classList.add("text-limit-warning");
       return;
     }
     hint.classList.remove("text-limit-warning");
-    hint.textContent = `${format.label || caps.formatId}: ${visibleCount}/${caps.main} visible main-message characters. Use up to ${caps.lineCount} line${caps.lineCount === 1 ? "" : "s"}, about ${caps.perLine} characters per line; attribution/subtext allows ${caps.sub}. Words wrap automatically and recommendations use the same limits. Minimum planned letter height: ${caps.minimumFontPixels || "reviewed"} px.`;
+    hint.textContent = L("pa.displayCharacterHint", "{display}: {count}/{max} visible main-message characters. Lines: up to {lines}, about {perLine} characters per line; attribution/subtext allows {sub}. Words wrap automatically and recommendations use the same limits. Minimum planned letter height: {height} px.", {display: format.label || caps.formatId, count: visibleCount, max: caps.main, lines: caps.lineCount, perLine: caps.perLine, sub: caps.sub, height: caps.minimumFontPixels || L("pa.reviewed", "reviewed")});
   }
 
   function suggestionEventContext() {
@@ -5612,7 +5665,7 @@
     const box = byId("shoutoutSuggestionBox");
     if (box) {
       box.classList.remove("hidden");
-      box.innerHTML = `<strong>Improve My ShoutOut</strong><p>${esc(item.mainText || item.main || "")} - ${esc(item.subText || item.sub || "")}</p><small>${esc(item.providerMode || item.provider || "contextual")}</small>`;
+      box.innerHTML = `<strong>${esc(L("pa.improveMyShoutout", "Improve My ShoutOut"))}</strong><p>${esc(item.mainText || item.main || "")} - ${esc(item.subText || item.sub || "")}</p><small>${esc(providerModeLabel(item.providerMode || item.provider || "contextual"))}</small>`;
     }
     updatePreview();
   }
@@ -5621,7 +5674,7 @@
     const list = byId(targetId);
     if (!list) return;
     const caps = templateDisplayCaps();
-    list.innerHTML = suggestions.length ? suggestions.map((item, index) => `<button type="button" class="ghost ai-suggestion personalized-ai-suggestion" data-suggestion-target="${esc(targetId)}" data-suggestion-index="${index}"><strong>${esc(item.mainText || item.main || "")}</strong><span>${esc(item.subText || item.sub || "")}</span><small>${esc(item.providerMode || item.provider || "contextual")} - fits ${caps.lineCount} x ${caps.perLine}, ${caps.main} max</small></button>`).join("") : `<p class='sub small' data-keep-visible='true'>${esc(emptyText)}</p>`;
+    list.innerHTML = suggestions.length ? suggestions.map((item, index) => `<button type="button" class="ghost ai-suggestion personalized-ai-suggestion" data-suggestion-target="${esc(targetId)}" data-suggestion-index="${index}"><strong>${esc(item.mainText || item.main || "")}</strong><span>${esc(item.subText || item.sub || "")}</span><small>${esc(providerModeLabel(item.providerMode || item.provider || "contextual"))} - ${esc(L("pa.fitsLinesMax", "fits {lines} x {perLine}, {max} max", {lines: caps.lineCount, perLine: caps.perLine, max: caps.main}))}</small></button>`).join("") : `<p class='sub small' data-keep-visible='true'>${esc(emptyText)}</p>`;
     list.querySelectorAll("[data-suggestion-index]").forEach(button => {
       button.addEventListener("click", () => applySuggestionItem(suggestions[Number(button.dataset.suggestionIndex)]));
     });
@@ -5694,19 +5747,19 @@
     if (!list) return;
     const caps = templateDisplayCaps();
     if (caps.supported === false) {
-      renderSuggestionButtons("aiSuggestionList", [], "Choose a supported display size to receive recommendations.");
-      renderSuggestionButtons("trendingSuggestionList", [], "This template and display combination is not recommended.");
-      renderSuggestionButtons("genericSuggestionList", [], "Select another display size.");
+      renderSuggestionButtons("aiSuggestionList", [], L("pa.chooseASupportedDisplaySizeTo", "Choose a supported display size to receive recommendations."));
+      renderSuggestionButtons("trendingSuggestionList", [], L("pa.thisTemplateAndDisplayCombinationIs", "This template and display combination is not recommended."));
+      renderSuggestionButtons("genericSuggestionList", [], L("pa.selectAnotherDisplaySize", "Select another display size."));
       return;
     }
-    list.innerHTML = "<p class='sub small' data-keep-visible='true'>Building personalized ShoutOut ideas...</p>";
+    list.innerHTML = `<p class='sub small' data-keep-visible='true'>${esc(L("pa.buildingPersonalizedIdeas", "Building personalized ShoutOut ideas..."))}</p>`;
     const [suggestions] = await Promise.all([
       buildPersonalizedShoutOutSuggestions(options.toneOverride || ""),
       loadApprovedRecommendationLibrary()
     ]);
-    renderSuggestionButtons("aiSuggestionList", suggestions.map(item => ({...item, providerMode:`${item.providerMode || item.provider || "contextual"} - ${suggestionEventContext()}`})), "Type a message or choose recommendation context to generate suggestions.");
-    renderSuggestionButtons("trendingSuggestionList", [...buildApprovedShoutOutSuggestions(), ...buildTrendingShoutOutSuggestions()].slice(0, 8), "Master Admin-approved and trending ShoutOuts will appear here.");
-    renderSuggestionButtons("genericSuggestionList", buildGenericShoutOutSuggestions(), "Generic occasion ideas will appear here.");
+    renderSuggestionButtons("aiSuggestionList", suggestions.map(item => ({...item, providerMode:`${item.providerMode || item.provider || "contextual"} - ${suggestionEventContext()}`})), L("pa.typeAMessageOrChooseRecommendation", "Type a message or choose recommendation context to generate suggestions."));
+    renderSuggestionButtons("trendingSuggestionList", [...buildApprovedShoutOutSuggestions(), ...buildTrendingShoutOutSuggestions()].slice(0, 8), L("pa.masterAdminApprovedAndTrendingShoutouts", "Master Admin-approved and trending ShoutOuts will appear here."));
+    renderSuggestionButtons("genericSuggestionList", buildGenericShoutOutSuggestions(), L("pa.genericOccasionIdeasWillAppearHere", "Generic occasion ideas will appear here."));
     if (options.applyFirst && suggestions[0]) applySuggestionItem(suggestions[0]);
   }
 
@@ -5754,11 +5807,11 @@
     const box = byId("shoutoutSuggestionBox");
     if (box) {
       box.classList.remove("hidden");
-      box.innerHTML = `<strong>Improve My ShoutOut</strong><p>${esc(item.mainText || item.main)} - ${esc(item.subText || item.sub || "")}</p><small>${esc(item.providerMode || item.provider || "curated-fallback")}</small>`;
+      box.innerHTML = `<strong>${esc(L("pa.improveMyShoutout", "Improve My ShoutOut"))}</strong><p>${esc(item.mainText || item.main)} - ${esc(item.subText || item.sub || "")}</p><small>${esc(providerModeLabel(item.providerMode || item.provider || "curated-fallback"))}</small>`;
       updatePreview();
       return;
     }
-    if (box) { box.classList.remove("hidden"); box.innerHTML = `<strong>AI Suggestion</strong><p>${esc(item.main)} — ${esc(item.sub)}</p>`; }
+    if (box) { box.classList.remove("hidden"); box.innerHTML = `<strong>${esc(L("pa.aiSuggestion", "AI Suggestion"))}</strong><p>${esc(item.main)} — ${esc(item.sub)}</p>`; }
     updatePreview();
   }
 
@@ -5766,7 +5819,7 @@
     const box = byId("shoutoutSuggestionBox");
     if (!box || !currentUser) return;
     box.classList.remove("hidden");
-    box.innerHTML = "Loading past ShoutOuts...";
+    box.innerHTML = esc(L("pa.loadingPastShoutouts", "Loading past ShoutOuts..."));
     try {
       const email = String(currentUser.email || "").trim().toLowerCase();
       const phone = String(currentUser.phoneNumber || "").trim();
@@ -5784,7 +5837,7 @@
       const rows = Array.from(byIdMap.values())
         .sort((a, b) => Number(b.submittedAt?.seconds || 0) - Number(a.submittedAt?.seconds || 0))
         .slice(0, 10);
-      if (!rows.length) { box.innerHTML = "<p>No previous ShoutOuts found yet.</p>"; return; }
+      if (!rows.length) { box.innerHTML = `<p>${esc(L("pa.noPreviousShoutoutsYet", "No previous ShoutOuts found yet."))}</p>`; return; }
       box.innerHTML = rows.map((s,i)=>`<button type="button" class="reuse-shoutout" data-i="${i}">${esc(s.mainText||"ShoutOut")} — ${esc(s.subText||s.attribution||"")}</button>`).join("");
       box.querySelectorAll(".reuse-shoutout").forEach(btn => btn.addEventListener("click", () => {
         const s = rows[Number(btn.dataset.i)];
@@ -5878,25 +5931,25 @@
     const correlationId = trail.correlationId;
     let stayLocked = false;
     try {
-      if(!currentUser){ status.textContent="Sign in first."; return; }
-      if(!selectedLocationId){ status.textContent="Select a location first."; return; }
+      if(!currentUser){ status.textContent=L("pa.signInFirst", "Sign in first."); return; }
+      if(!selectedLocationId){ status.textContent=L("pa.selectALocationFirst", "Select a location first."); return; }
       const g = window.FLOQRFeatureGates;
       if (g && !g.patronMayUse("shoutOut", currentUser, cachedUserProfile)) {
-        status.textContent = "ShoutOut is currently disabled for patrons.";
+        status.textContent = L("pa.shoutoutIsCurrentlyDisabledForPatrons", "ShoutOut is currently disabled for patrons.");
         return;
       }
       if (g) {
         const clubRow = await g.loadVenueRecord(db, locationId());
         if (!g.venueMayUse("shoutOut", clubRow)) {
-          status.textContent = "ShoutOut is disabled for this venue.";
+          status.textContent = L("pa.shoutoutIsDisabledForThisVenue", "ShoutOut is disabled for this venue.");
           return;
         }
       }
       const l=getLocation(), t=getTemplate();
       const caps = templateDisplayCaps(t);
-      if (caps.supported === false) throw new Error(caps.advice || "Choose a supported display size for this template.");
+      if (caps.supported === false) throw new Error(caps.advice || L("pa.chooseASupportedDisplaySizeFor", "Choose a supported display size for this template."));
       const footballIntro = isFootballTeamIntro();
-      if (footballIntro && !footballIntroAllowedHere()) throw new Error("This advanced football template is available only at Zebbies Garden DC, Heist Washington DC, and Aurelia.");
+      if (footballIntro && !footballIntroAllowedHere()) throw new Error(L("pa.thisAdvancedFootballTemplateIsAvailable", "This advanced football template is available only at Zebbies Garden DC, Heist Washington DC, and Aurelia."));
       if (window.FLOQRLog) {
         window.FLOQRLog.write({
           level: "info",
@@ -5928,7 +5981,7 @@
           || "";
         const hasFile = !!(byId("shoutoutMediaUpload")?.files?.[0]);
         if (!existingFace && !hasFile) {
-          status.textContent = "Baller's Alert needs a clear face photo for the medallion.";
+          status.textContent = L("pa.ballerSAlertNeedsAClear", "Baller's Alert needs a clear face photo for the medallion.");
           byId("shoutoutMediaUpload")?.focus?.();
           return;
         }
@@ -5936,25 +5989,25 @@
       if (isBallerCardTemplate() && !saveOnly) {
         const nameCheck = ballerNameFromSource();
         if (!nameCheck) {
-          status.textContent = "Enter a name or @handle for the metal card.";
+          status.textContent = L("pa.enterANameOrHandleFor", "Enter a name or @handle for the metal card.");
           (byId("ballerManualName") || byId("ballerNameSource"))?.focus?.();
           return;
         }
         // Company may be blank — finished card leaves that row empty (no placeholder).
         const nameLimit = Math.max(1, Number(templateDisplayCaps().main || 28));
         if (nameCheck.length > nameLimit) {
-          status.textContent = `Name / @handle is too long for this LED (max ${nameLimit} characters). Shorten it so it stays readable.`;
+          status.textContent = L("pa.nameHandleIsTooLongFor", "Name / @handle is too long for this LED (max {max} characters). Shorten it so it stays readable.", {max: nameLimit});
           (byId("ballerManualName") || byId("ballerNameSource"))?.focus?.();
           return;
         }
         const companyCheck = ballerCompanyFromFields();
         if (companyCheck.length > BALLER_COMPANY_MAX) {
-          status.textContent = `Company name is too long (max ${BALLER_COMPANY_MAX} characters).`;
+          status.textContent = L("pa.companyNameIsTooLongMax", "Company name is too long (max {max} characters).", {max: BALLER_COMPANY_MAX});
           (byId("ballerCustomCompany") || byId("ballerCompanyPreset"))?.focus?.();
           return;
         }
         if (getTemplate()?.masterAdminOnly === true && !isMasterAdminViewer()) {
-          status.textContent = "This private Baller's Express preview template is Master Admin only.";
+          status.textContent = L("pa.thisPrivateBallerSExpressPreview", "This private Baller's Express preview template is Master Admin only.");
           return;
         }
       }
@@ -5968,7 +6021,7 @@
         }
       }
       if (isBallerAlertTemplate() && uploadedMedia?.mediaStoragePath && !uploadedMedia.aiEnhancementApplied) {
-        status.textContent = "Preparing face medallion…";
+        status.textContent = L("pa.preparingFaceMedallion", "Preparing face medallion…");
         uploadedMedia = await maybeEnhanceBallerFace(uploadedMedia, referenceNumber);
       }
       const existingMediaUrl = window.FLOQRSafeRender?.safeUrl(byId("shoutoutMediaUrl")?.value || byId("mediaUrl")?.value) || "";
@@ -6053,25 +6106,25 @@
       }
       const jerseyFields = soccerJerseyPayloadFields();
       if (isConsolidatedSoccerTemplate() && !jerseyFields.jerseyTeamId) {
-        status.textContent = "Select a soccer team or club before submitting.";
+        status.textContent = L("pa.selectASoccerTeamOrClub", "Select a soccer team or club before submitting.");
         byId("soccerTeamId")?.focus?.();
         return;
       }
       if (isNflDualJerseyTemplate()) {
         const shoutCopy = String(byId("mainText")?.value || "").trim();
         if (!shoutCopy) {
-          status.textContent = "Enter your ShoutOut text for frame 2 / the side panel (jersey name is separate above).";
+          status.textContent = L("pa.enterYourShoutoutTextForFrame", "Enter your ShoutOut text for frame 2 / the side panel (jersey name is separate above).");
           byId("mainText")?.focus?.();
           return;
         }
         if (byId("includeAttribution")?.checked && !currentAttributionValue()) {
-          status.textContent = "FloqR card is checked, but the chosen handle is empty. Add Instagram in My Profile or pick Display name.";
+          status.textContent = L("pa.floqrCardIsCheckedButThe", "FloqR card is checked, but the chosen handle is empty. Add Instagram in My Profile or pick Display name.");
           byId("attributionChoice")?.focus?.();
           return;
         }
       }
       if (isNbaJerseyPairTemplate() && byId("includeAttribution")?.checked && !currentAttributionValue()) {
-        status.textContent = "FloqR card is checked, but the chosen handle is empty. Add Instagram in My Profile or pick Display name.";
+        status.textContent = L("pa.floqrCardIsCheckedButThe", "FloqR card is checked, but the chosen handle is empty. Add Instagram in My Profile or pick Display name.");
         byId("attributionChoice")?.focus?.();
         return;
       }
@@ -6122,8 +6175,8 @@
       if (priceCents > 0) {
         const checkoutPayload = {...payload, priceCents, submittedAt:null, mediaUploadedAt:null};
         status.textContent = footballIntro
-          ? `Zebbies four-player football intro: $${(priceCents / 100).toFixed(0)} FloqR checkout required.`
-          : `Paid ShoutOut: $${(priceCents / 100).toFixed(2)} FloqR checkout required.`;
+          ? L("pa.zebbiesFourPlayerFootballIntroFloqr", "Zebbies four-player football intro: ${price} FloqR checkout required.", {price: (priceCents / 100).toFixed(0)})
+          : L("pa.paidShoutoutFloqrCheckoutRequired", "Paid ShoutOut: ${price} FloqR checkout required.", {price: (priceCents / 100).toFixed(2)});
         const checkout = await window.FLOQRPayments.startCheckout({
           orderType:"shoutout",
           payload:{clubLocationId:locationId(), shoutout:checkoutPayload, priceCents},
@@ -6134,7 +6187,7 @@
         // Temp receipt matches unpaid confirmation (Reference / Location / Template / Pending Location Approval).
         showShoutoutConfirmation(payload, l, {name: payload.templateName || canonicalTemplate.name || t.name}, {
           redirectMs: 2500,
-          redirectLabel: "Opening secure Stripe checkout",
+          redirectLabel: L("pa.openingSecureStripeCheckout", "Opening secure Stripe checkout"),
           onRedirect: () => {
             clearConfirmationTimers();
             const url = pendingCheckoutUrl || checkout.checkoutUrl;
@@ -6203,7 +6256,7 @@
       if (isEmojiClassicBoardTemplate(t)) mainInput.removeAttribute("maxlength");
       else mainInput.maxLength = caps.main + Math.max(0, caps.lineCount - 1);
       mainInput.rows = Math.max(2, caps.lineCount || 2);
-      mainInput.placeholder = caps.supported === false ? "Choose a supported display size" : `Enter ShoutOut Here - maximum ${caps.main} visible characters`;
+      mainInput.placeholder = caps.supported === false ? L("pa.chooseASupportedDisplaySize", "Choose a supported display size") : L("pa.enterShoutoutHereMaximumVisibleCharacters", "Enter ShoutOut Here - maximum {max} visible characters", {max: caps.main});
       if (footballIntro && !mainInput.value.trim()) mainInput.value = footballIntroDefaultMain();
       mainInput.value = fitTemplateText(mainInput.value, "main");
     }
@@ -6223,7 +6276,7 @@
       stadiumInput.maxLength = Math.max(1, Number(caps.maxStadiumCharacters || 54));
       if (stadiumInput.value.length > stadiumInput.maxLength) stadiumInput.value = stadiumInput.value.slice(0, stadiumInput.maxLength);
     }
-    if (byId("footballTextCapHint") && footballIntro) byId("footballTextCapHint").textContent = `For this display: ${caps.stadiumLineCount || 3} stadium-message lines, about ${caps.stadiumCharactersPerLine || 18} characters per line, ${caps.maxStadiumCharacters || 54} total; player names up to ${caps.maxPlayerNameCharacters || 14} characters.`;
+    if (byId("footballTextCapHint") && footballIntro) byId("footballTextCapHint").textContent = L("pa.footballDisplayHint", "For this display: {lines} stadium-message lines, about {perLine} characters per line, {total} total; player names up to {names} characters.", {lines: caps.stadiumLineCount || 3, perLine: caps.stadiumCharactersPerLine || 18, total: caps.maxStadiumCharacters || 54, names: caps.maxPlayerNameCharacters || 14});
     updateTemplateCharacterCapHint();
     document.body.dataset.selectedTemplate = t.id || selectedTemplate;
     document.body.classList.toggle("template-media-unavailable", !allowsMedia);
@@ -6231,13 +6284,13 @@
     if (byId("submitShoutoutBtn") && byId("submitShoutoutBtn").dataset.criticalBusy !== "1") {
       const priced = Math.max(0, Math.round(Number(t.priceCents || 0))) > 0;
       byId("submitShoutoutBtn").textContent = footballIntro
-        ? "Continue to $30 FloqR Checkout"
+        ? L("pa.continueTo30FloqrCheckout", "Continue to $30 FloqR Checkout")
         : priced
-          ? `Continue to $${(Number(t.priceCents) / 100).toFixed(2)} FloqR Checkout`
-          : "Submit for Approval";
+          ? L("pa.continueToFloqrCheckout", "Continue to ${price} FloqR Checkout", {price: (Number(t.priceCents) / 100).toFixed(2)})
+          : L("pa.submitForApproval", "Submit for Approval");
       byId("submitShoutoutBtn").disabled = caps.supported === false;
     }
-    if (byId("previewDurationHint")) byId("previewDurationHint").textContent = footballIntro ? "Preview plays the complete 20-second stadium introduction." : "Preview opens in a popout and closes automatically after 5 seconds.";
+    if (byId("previewDurationHint")) byId("previewDurationHint").textContent = footballIntro ? L("pa.previewPlaysTheComplete20Second", "Preview plays the complete 20-second stadium introduction.") : L("pa.previewOpensInAPopoutAnd", "Preview opens in a popout and closes automatically after 5 seconds.");
     const photoWrap = byId("shoutoutPhotoWrap");
     const photoInput = byId("shoutoutPhoto");
     if (photoWrap) photoWrap.classList.toggle("hidden", !allowsMedia);
@@ -6281,7 +6334,7 @@
       const format = window.FLOQR_DISPLAY_FORMATS?.[id] || {label:id,pixelWidth:"?",pixelHeight:"?"};
       const caps = window.FLOQRTextLayout?.resolve?.(template, id);
       const disabled = caps?.supported === false;
-      const suffix = disabled ? " - not suitable for this template" : ` - ${caps?.lineCount || 1} lines / ${caps?.main || template.maxMainCharacters || 60} characters`;
+      const suffix = disabled ? " - " + L("pa.notSuitableForThisTemplate", "not suitable for this template") : " - " + L("pa.linesCharacters", "{lines} lines / {max} characters", {lines: caps?.lineCount || 1, max: caps?.main || template.maxMainCharacters || 60});
       return `<option value="${esc(id)}"${disabled ? " disabled" : ""}>${esc(format.label)} - ${esc(format.pixelWidth)} x ${esc(format.pixelHeight)} px${esc(suffix)}</option>`;
     }).join("");
     selectedScreenFormatId = supported.includes(selectedScreenFormatId) ? selectedScreenFormatId : supported.includes(location.primaryDisplayScreenFormatId) ? location.primaryDisplayScreenFormatId : supported[0] || available[0];
@@ -6504,7 +6557,7 @@
         sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY);
       } catch (_) {}
       if (result?.user) {
-        setStatus(`Signed in as ${result.user.email || result.user.displayName || result.user.uid}`);
+        setStatus(L("pa.signedInAs", "Signed in as {account}", {account: result.user.email || result.user.displayName || result.user.uid}));
         return;
       }
       // Redirect may hydrate via onAuthStateChanged a tick later — wait briefly before failing.
@@ -6522,12 +6575,12 @@
           setTimeout(() => finish(auth.currentUser || null), 2500);
         });
         if (waited) {
-          setStatus(`Signed in as ${waited.email || waited.displayName || waited.uid}`);
+          setStatus(L("pa.signedInAs", "Signed in as {account}", {account: waited.email || waited.displayName || waited.uid}));
           return;
         }
         /* Redirect restored no session (common on iOS ITP + GitHub Pages). Prefer popup next. */
         try { sessionStorage.setItem(AUTH_PREFER_POPUP_KEY, "1"); } catch (_) {}
-        setStatus(`${pending} full-page sign-in could not finish on this browser. Tap Continue with ${pending} again and allow the popup, or use Email / SMS OTP.`);
+        setStatus(L("pa.fullPageSignInCouldNot", "{provider} full-page sign-in could not finish on this browser. Tap Continue with {provider} again and allow the popup, or use Email / SMS OTP.", {provider: pending}));
       }
     }).catch(e => {
       try { sessionStorage.removeItem(AUTH_REDIRECT_PENDING_KEY); } catch (_) {}
@@ -6585,7 +6638,7 @@
     bind("dropdownSignInBtn", () => {
       byId("userDropdown")?.classList.add("hidden");
       showPage("landingPage");
-      setStatus("Please Sign-In or Sign-Up:");
+      setStatus(L("pa.pleaseSignInOrSignUp", "Please Sign-In or Sign-Up:"));
     });
     ["logoutBtn1","logoutBtn2","logoutBtn3","logoutBtn4","logoutBtn5","logoutBtn6","logoutBtnClubActions"].forEach(id => bind(id, logout));
     bind("eventsBtn", () => openCategory("events")); bind("clubsBtn", () => openCategory("clubs")); bind("loungesBtn", () => openCategory("lounges")); bind("loungeClubBtn", () => openCategory("lounge-club")); bind("beachClubsBtn", () => openCategory("beach-clubs")); bind("shoutoutBtn", () => openCategory("shoutout"));
@@ -6936,8 +6989,9 @@
 (function(){
 function qs(n){return new URL(location.href).searchParams.get(n)||"";}
 function currentLoc(){return window.selectedLocationId||window.locationId?.()||qs("location")||qs("club")||"zebbies-garden-washington-dc";}
+const L = FLOQR_PATRON_L;
 window.getEnabledServicesForLocation=function(id){return (window.SHOUTOUT_LOCATION_SERVICES||{})[id]||window.SHOUTOUT_DEFAULT_LOCATION_SERVICES||["shoutout","guestList"];};
-window.openServiceForLocation=function(service,id){id=id||currentLoc();if(service==="guestList"){let u=new URL("./guest-list.html",location.href);u.searchParams.set("location",id);let pr=qs("promoter");if(pr)u.searchParams.set("promoter",pr);location.href=u.toString();return;} if(service!=="shoutout"){alert(((window.SHOUTOUT_SERVICE_LABELS||{})[service]||service)+" is not yet enabled in this demo workflow.");}};
+window.openServiceForLocation=function(service,id){id=id||currentLoc();if(service==="guestList"){let u=new URL("./guest-list.html",location.href);u.searchParams.set("location",id);let pr=qs("promoter");if(pr)u.searchParams.set("promoter",pr);location.href=u.toString();return;} if(service!=="shoutout"){alert(L("pa.serviceNotYetEnabled", "{service} is not yet enabled in this demo workflow.", {service: (window.SHOUTOUT_SERVICE_LABELS||{})[service]||service}));}};
 async function note(payload){try{let u=firebase.auth().currentUser;if(!u)return;await firebase.firestore().collection("inboxNotifications").add({recipientUid:u.uid,recipientEmail:u.email||"",read:false,createdAt:firebase.firestore.FieldValue.serverTimestamp(),...payload});}catch(e){}}
 window.createShoutOutSubmissionNotification=async function(s){const link=s.modifyLink||`./patron-portal.html?tab=shoutouts&ref=${encodeURIComponent(s.referenceNumber||"")}`;await note({type:"shoutoutSubmitted",title:"ShoutOut Submitted",body:`Your ShoutOut was submitted for ${s.locationName||s.clubName||s.clubLocationId||"the selected venue"}.\n\nModify ShoutOut: ${link}`,referenceNumber:s.referenceNumber||"",shoutoutId:s.shoutoutId||"",clubLocationId:s.clubLocationId||s.location||currentLoc(),status:s.status||"pending",link});};
 document.addEventListener("click",function(e){let b=e.target.closest("[data-service]");if(b){e.preventDefault();e.stopPropagation();window.openServiceForLocation(b.dataset.service,currentLoc());return;}let el=e.target.closest("button,a,[role='button']");if(!el)return;let t=String(el.textContent||el.getAttribute("aria-label")||"").toLowerCase();if(t.includes("guest list")||t.includes("join guest"))window.__jadzActionMode="guest-list";if(window.__jadzActionMode==="guest-list"&&t.trim()==="continue"){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.openServiceForLocation("guestList",currentLoc());}},true);
@@ -6946,22 +7000,23 @@ document.addEventListener("click",function(e){let b=e.target.closest("[data-serv
 /* v28.5 media upload templates override */
 (function(){
 "use strict";
+const L = FLOQR_PATRON_L;
 function byId(id){return document.getElementById(id);}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
 function templateAllowsMedia(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};return !!(t.supportsMedia||t.supportsImage||t.supportsVideo);}
 function templateAcceptsMedia(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};if(t.supportsVideo||t.supportsMedia)return "image/*,video/mp4,video/quicktime,video/webm";if(t.supportsImage)return "image/*";return "";}
-function templateUploadLabel(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};return (t.supportsVideo||t.supportsMedia)?"Upload Image or Video":"Upload Image";}
+function templateUploadLabel(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};return (t.supportsVideo||t.supportsMedia)?L("pa.uploadImageOrVideo", "Upload Image or Video"):L("pa.uploadImage", "Upload Image");}
 function editorHost(){return byId("editorPage")||byId("screenEditor")||document.querySelector("#editor,.editor-page,[data-screen='editor']");}
 function templateHost(){return byId("templateList")||byId("templatesList")||document.querySelector(".template-list");}
 function ensureMediaEditor(){
  const host=editorHost(); if(!host||byId("shoutoutMediaUpload")||!templateAllowsMedia())return;
- const box=document.createElement("div"); box.className="card media-upload-card"; box.innerHTML=`<h2>Media Upload</h2><p class="sub small">Add media only when this template supports it.</p><label>${templateUploadLabel()}<input id="shoutoutMediaUpload" type="file" accept="${templateAcceptsMedia()}"></label><div id="shoutoutMediaPreview" class="media-preview-box hidden"></div><input id="shoutoutMediaUrl" type="hidden"><input id="shoutoutMediaType" type="hidden">`; host.appendChild(box);
+ const box=document.createElement("div"); box.className="card media-upload-card"; box.innerHTML=`<h2>${esc(L("pa.mediaUpload", "Media Upload"))}</h2><p class="sub small">${esc(L("pa.addMediaOnlyWhenSupported", "Add media only when this template supports it."))}</p><label>${esc(templateUploadLabel())}<input id="shoutoutMediaUpload" type="file" accept="${templateAcceptsMedia()}"></label><div id="shoutoutMediaPreview" class="media-preview-box hidden"></div><input id="shoutoutMediaUrl" type="hidden"><input id="shoutoutMediaType" type="hidden">`; host.appendChild(box);
  byId("shoutoutMediaUpload").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0],prev=byId("shoutoutMediaPreview"); if(!f||!prev)return; const url=URL.createObjectURL(f); const isV=f.type.startsWith("video/"); prev.classList.remove("hidden"); prev.innerHTML=isV?`<video src="${url}" controls playsinline muted loop></video><p>${esc(f.name)}</p>`:`<img src="${url}" alt=""><p>${esc(f.name)}</p>`;});
 }
 async function uploadSelectedMedia(referenceNumber){
  const input=byId("shoutoutMediaUpload"), file=input&&input.files&&input.files[0]; if(!file)return {mediaUrl:"",mediaType:""};
- if(!firebase.storage){alert("Firebase Storage SDK is not loaded.");return {mediaUrl:"",mediaType:""};}
- const user=firebase.auth().currentUser; if(!user)throw new Error("Sign in first.");
+ if(!firebase.storage){alert(L("pa.firebaseStorageSdkNotLoaded", "Firebase Storage SDK is not loaded."));return {mediaUrl:"",mediaType:""};}
+ const user=firebase.auth().currentUser; if(!user)throw new Error(L("pa.signInFirst", "Sign in first."));
  const safeName=((referenceNumber||Date.now())+"-"+file.name).replace(/[^a-zA-Z0-9._-]/g,"_");
  const storagePath=`shoutouts/${user.uid}/${referenceNumber||Date.now()}/original/${safeName}`;
  const ref=firebase.storage().ref().child(storagePath);
@@ -6972,13 +7027,13 @@ function ensureTemplates(){
  const host=templateHost(); if(!host||host.dataset.v285==="1")return; host.dataset.v285="1";
  const lib=window.SHOUTOUT_MEDIA_TEMPLATE_LIBRARY||{};
  const wrap=document.createElement("div"); wrap.className="media-template-grid";
- wrap.innerHTML=Object.values(lib).map(t=>`<button class="media-template-card" data-template-id="${esc(t.id)}" type="button"><div class="template-preview-board tpl-${esc(t.previewStyle)}">${t.supportsVideo?'<div class="video-placeholder">VIDEO</div>':''}${t.supportsImage?'<div class="photo-placeholder">PHOTO</div>':''}<div><strong>${esc(t.mainText||t.name)}</strong><span>${esc(t.subText||t.category)}</span></div></div><h3>${esc(t.name)}</h3><p class="sub small">${esc(t.description||"")}</p></button>`).join("");
+ wrap.innerHTML=Object.values(lib).map(t=>`<button class="media-template-card" data-template-id="${esc(t.id)}" type="button"><div class="template-preview-board tpl-${esc(t.previewStyle)}">${t.supportsVideo?`<div class="video-placeholder">${esc(L("pa.videoCaps", "VIDEO"))}</div>`:''}${t.supportsImage?`<div class="photo-placeholder">${esc(L("pa.photoCaps", "PHOTO"))}</div>`:''}<div><strong>${esc(t.mainText||t.name)}</strong><span>${esc(t.subText||t.category)}</span></div></div><h3>${esc(t.name)}</h3><p class="sub small">${esc(t.description||"")}</p></button>`).join("");
  host.prepend(wrap);
  wrap.addEventListener("click",e=>{const c=e.target.closest("[data-template-id]"); if(!c)return; wrap.querySelectorAll(".selected").forEach(x=>x.classList.remove("selected")); c.classList.add("selected"); window.selectedTemplate=c.dataset.templateId;});
 }
 function ensureSuggestions(){
  const host=editorHost(); if(!host||byId("aiSuggestionsBox")||byId("aiSuggestionList"))return;
- const box=document.createElement("div"); box.id="aiSuggestionsBox"; box.className="card"; box.innerHTML=`<h2 data-floqr-help-id="help-shoutout-recommendations" data-floqr-help-title="ShoutOut Recommendations" data-floqr-help-body="Pick a style and an event type, then tap Improve My ShoutOut for ideas that fit your template and display size. Tap any idea to put it in your message, then edit it if you like. Use Past ShoutOut brings back one of your earlier messages.">ShoutOut Recommendations</h2><div id="aiSuggestionList" class="dynamic-recommendation-list"><p class="sub small" data-keep-visible="true">Type a message or choose a tone to generate personalized ideas.</p></div>`; host.appendChild(box);
+ const box=document.createElement("div"); box.id="aiSuggestionsBox"; box.className="card"; box.innerHTML=`<h2 data-floqr-help-id="help-shoutout-recommendations" data-floqr-help-title="${esc(L("pa.shoutoutRecommendations", "ShoutOut Recommendations"))}" data-floqr-help-body="Pick a style and an event type, then tap Improve My ShoutOut for ideas that fit your template and display size. Tap any idea to put it in your message, then edit it if you like. Use Past ShoutOut brings back one of your earlier messages.">${esc(L("pa.shoutoutRecommendations", "ShoutOut Recommendations"))}</h2><div id="aiSuggestionList" class="dynamic-recommendation-list"><p class="sub small" data-keep-visible="true">${esc(L("pa.typeMessageOrChooseTone", "Type a message or choose a tone to generate personalized ideas."))}</p></div>`; host.appendChild(box);
  if(typeof window.refreshPersonalizedShoutOutRecommendations==="function") window.refreshPersonalizedShoutOutRecommendations();
 }
 window.jadzUploadSelectedShoutoutMedia=uploadSelectedMedia;
@@ -6989,11 +7044,12 @@ document.addEventListener("DOMContentLoaded",()=>{setTimeout(()=>{ensureTemplate
 /* v28.6 single media input and live preview fix */
 (function(){
   "use strict";
+  const L = FLOQR_PATRON_L;
 function byId(id){return document.getElementById(id);}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
   function templateAllowsMedia(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};return !!(t.supportsMedia||t.supportsImage||t.supportsVideo);}
   function templateAcceptsMedia(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};if(t.supportsVideo||t.supportsMedia)return "image/*,video/mp4,video/quicktime,video/webm";if(t.supportsImage)return "image/*";return "";}
-  function templateUploadLabel(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};return (t.supportsVideo||t.supportsMedia)?"Upload Image or Video":"Upload Image";}
+  function templateUploadLabel(){const id=document.body?.dataset.selectedTemplate||"blackwhite";const t=(window.SHOUTOUT_TEMPLATES||{})[id]||{};return (t.supportsVideo||t.supportsMedia)?L("pa.uploadImageOrVideo", "Upload Image or Video"):L("pa.uploadImage", "Upload Image");}
   function findTextInput(){return byId("mainText")||byId("shoutoutText")||byId("messageText")||document.querySelector("textarea[name='mainText']")||document.querySelector("textarea")||document.querySelector("input[name='mainText']");}
   function findSubTextInput(){return byId("subText")||byId("shoutoutSubText")||document.querySelector("input[name='subText']")||document.querySelector("textarea[name='subText']");}
   function findEditor(){return byId("editorPage")||byId("screenEditor")||document.querySelector("#editor,.editor-page,[data-screen='editor']");}
@@ -7004,7 +7060,7 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
   function setVideoNotice(text,label){
     const notice=byId("videoTrimNotice");
     if(!notice)return;
-    notice.innerHTML=text?infoPopout(label||"Video trim warning",text,"warning-popout"):"";
+    notice.innerHTML=text?infoPopout(label||L("pa.videoTrimWarning", "Video trim warning"),text,"warning-popout"):"";
   }
   function placeMediaCard(card){
     const host=controlsCard(); if(!host||!card)return;
@@ -7021,7 +7077,7 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     if("ballerFaceRequestSeq" in window) window.ballerFaceRequestSeq = Number(window.ballerFaceRequestSeq || 0) + 1;
     if(typeof window.setBallerFaceStatus==="function") window.setBallerFaceStatus("");
     setVideoNotice("");
-    const status=byId("uploadStatus"); if(status)status.textContent="Media removed.";
+    const status=byId("uploadStatus"); if(status)status.textContent=L("pa.mediaRemoved", "Media removed.");
     if(window.FLOQRAIMedia?.resetSelection) window.FLOQRAIMedia.resetSelection();
     if(typeof window.updatePreview==="function") window.updatePreview();
   }
@@ -7053,14 +7109,14 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     if(!input){
       card=document.createElement("div");
       card.className="media-upload-card";
-      card.innerHTML=`<h2>Media Upload</h2><p class="single-media-upload-note">Add media only when this template supports it.</p><label>${templateUploadLabel()}<input id="shoutoutMediaUpload" type="file" accept="${templateAcceptsMedia()}"></label><div class="button-row"><button id="removeShoutoutMediaBtn" type="button">Remove file</button></div><div id="shoutoutMediaPreview" class="media-preview-box hidden"></div><input id="shoutoutMediaUrl" type="hidden"><input id="shoutoutMediaType" type="hidden">`;
+      card.innerHTML=`<h2>${esc(L("pa.mediaUpload", "Media Upload"))}</h2><p class="single-media-upload-note">${esc(L("pa.addMediaOnlyWhenSupported", "Add media only when this template supports it."))}</p><label>${esc(templateUploadLabel())}<input id="shoutoutMediaUpload" type="file" accept="${templateAcceptsMedia()}"></label><div class="button-row"><button id="removeShoutoutMediaBtn" type="button">${esc(L("pa.removeFile", "Remove file"))}</button></div><div id="shoutoutMediaPreview" class="media-preview-box hidden"></div><input id="shoutoutMediaUrl" type="hidden"><input id="shoutoutMediaType" type="hidden">`;
       placeMediaCard(card);
       input=byId("shoutoutMediaUpload");
     }
     if(card) card.classList.remove("hidden");
     if(!(typeof window.isBallerAlertTemplate==="function" && window.isBallerAlertTemplate())){
       const note=card?.querySelector(".single-media-upload-note");
-      if(note) note.textContent="Add an image or video for this media-capable template. Long videos warn and use only the first 7 seconds.";
+      if(note) note.textContent=L("pa.addImageOrVideoHint", "Add an image or video for this media-capable template. Long videos warn and use only the first 7 seconds.");
       const label=card?.querySelector(".file-upload-label")||input?.closest("label");
       if(label){
         label.classList.remove("hidden");
@@ -7073,7 +7129,7 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     if(card&&!byId("removeShoutoutMediaBtn")){
       const row=document.createElement("div");
       row.className="button-row";
-      row.innerHTML=`<button id="removeShoutoutMediaBtn" type="button">Remove file</button>`;
+      row.innerHTML=`<button id="removeShoutoutMediaBtn" type="button">${esc(L("pa.removeFile", "Remove file"))}</button>`;
       const preview=byId("shoutoutMediaPreview");
       card.insertBefore(row, preview||null);
     }
@@ -7121,7 +7177,7 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     const mediaTypeField=byId("shoutoutMediaType");
     if(mediaTypeField)mediaTypeField.value=isVideo?"video":"image";
     preview.classList.remove("hidden");
-    preview.innerHTML=`<div class="media-preview-stage">${isVideo?`<video src="${url}" autoplay muted loop playsinline controls></video>`:`<img src="${url}" alt="">`}<div class="media-preview-overlay"><strong>${esc(text.mainText||"YOUR SHOUTOUT")}</strong><span>${esc(text.subText||"LIVE ON THE DISPLAY")}</span></div></div>${infoPopout("Media details",`${file.name} - ${isVideo?"Video":"Image"} preview`,"media-details-popout")}`;
+    preview.innerHTML=`<div class="media-preview-stage">${isVideo?`<video src="${url}" autoplay muted loop playsinline controls></video>`:`<img src="${url}" alt="">`}<div class="media-preview-overlay"><strong>${esc(text.mainText||L("pa.yourShoutoutCaps", "YOUR SHOUTOUT"))}</strong><span>${esc(text.subText||L("pa.liveOnTheDisplayCaps", "LIVE ON THE DISPLAY"))}</span></div></div>${infoPopout(L("pa.mediaDetails", "Media details"),`${file.name} - ${isVideo?L("pa.videoPreview", "Video preview"):L("pa.imagePreview", "Image preview")}`,"media-details-popout")}`;
     if(typeof window.updatePreview==="function") window.updatePreview();
     if(isVideo){
       const video=preview.querySelector("video");
@@ -7137,12 +7193,12 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
           if(version)version.value="trimmed";
           if(type)type.value="trim";
           if(prompt)prompt.value="Trim Video to 7 Seconds";
-          setVideoNotice(`Warning: this video is ${duration.toFixed(1)} seconds. FLOQR will cut and use only the first 7 seconds.`);
+          setVideoNotice(L("pa.videoTooLongWarning", "Warning: this video is {seconds} seconds. FLOQR will cut and use only the first 7 seconds.", {seconds: duration.toFixed(1)}));
           video.addEventListener("timeupdate",()=>{if(video.currentTime>=7){try{video.currentTime=0;}catch(e){} video.play?.().catch(()=>{});}});
         }else{
           if(trimmed)trimmed.value=duration?String(duration):"";
           if(version)version.value="original";
-          setVideoNotice(duration?`Video duration ${duration.toFixed(1)} seconds. Ready.`:"Video ready.","Video details");
+          setVideoNotice(duration?L("pa.videoDurationReady", "Video duration {seconds} seconds. Ready.", {seconds: duration.toFixed(1)}):L("pa.videoReady", "Video ready."),L("pa.videoDetails", "Video details"));
         }
         if(typeof window.updatePreview==="function") window.updatePreview();
       });
@@ -7154,8 +7210,8 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     const text=getCurrentText();
     const strong=preview.querySelector(".media-preview-overlay strong");
     const span=preview.querySelector(".media-preview-overlay span");
-    if(strong)strong.textContent=text.mainText||"YOUR SHOUTOUT";
-    if(span)span.textContent=text.subText||"LIVE ON THE DISPLAY";
+    if(strong)strong.textContent=text.mainText||L("pa.yourShoutoutCaps", "YOUR SHOUTOUT");
+    if(span)span.textContent=text.subText||L("pa.liveOnTheDisplayCaps", "LIVE ON THE DISPLAY");
   }
   function patchAISuggestionButtons(){
     document.addEventListener("click",function(e){
@@ -7181,9 +7237,9 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
     const input=byId("shoutoutMediaUpload");
     const file=input&&input.files&&input.files[0];
     if(!file)return {mediaUrl:"",mediaType:""};
-    if(!firebase.storage){alert("Firebase Storage SDK is not loaded.");return {mediaUrl:"",mediaType:""};}
+    if(!firebase.storage){alert(L("pa.firebaseStorageSdkNotLoaded", "Firebase Storage SDK is not loaded."));return {mediaUrl:"",mediaType:""};}
     const user=firebase.auth().currentUser;
-    if(!user)throw new Error("Please sign in before uploading media.");
+    if(!user)throw new Error(L("pa.signInBeforeUploadingMedia", "Please sign in before uploading media."));
     const safeName=((referenceNumber||Date.now())+"-"+file.name).replace(/[^a-zA-Z0-9._-]/g,"_");
     const storagePath=`shoutouts/${user.uid}/${referenceNumber||Date.now()}/original/${safeName}`;
     const ref=firebase.storage().ref().child(storagePath);

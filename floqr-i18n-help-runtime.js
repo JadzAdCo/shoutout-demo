@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.022";
+  const VERSION = "s3.4.023";
   const packs = {};
 
   function mergePacks(extra) {
@@ -60,6 +60,7 @@
       const id = String(
         node.dataset?.helpId
         || node.getAttribute?.("data-help-id")
+        || node.getAttribute?.("data-floqr-help-id")
         || node.dataset?.botdeeHelpId || node.dataset?.floqaiHelpId
         || node.getAttribute?.("data-botdee-help-id")
         || node.getAttribute?.("data-floqai-help-id")
