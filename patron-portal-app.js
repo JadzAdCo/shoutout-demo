@@ -209,6 +209,22 @@
     }
   };
 
+  // Role and template copy is stored in English; translate at display time (s3.4.013).
+  const ROLE_LABEL_KEYS = {patron:"pp.role.patron", promoter:"pp.role.promoter", dj:"pp.role.dj", hospitality:"pp.role.hospitality", clubAdmin:"pp.role.clubAdmin", masterAdmin:"pp.role.masterAdmin", busboyOrSecurity:"pp.role.busboySecurity", venueManager:"pp.role.venueManager"};
+  function roleLabel(type) {
+    const key = ROLE_LABEL_KEYS[type];
+    return key ? tt(key, null, ROLE_LABELS[type]) : (ROLE_LABELS[type] || type || tt("pp.role.patron", null, "Patron"));
+  }
+  function profileTemplateText(type, field) {
+    const template = PROFILE_TEMPLATES[type] || PROFILE_TEMPLATES.patron;
+    const id = PROFILE_TEMPLATES[type] ? type : "patron";
+    return tt(`pp.tpl.${id}.${field}`, null, template[field]);
+  }
+  function templateHeadline(template) {
+    const id = Object.keys(PROFILE_TEMPLATES).find(k => PROFILE_TEMPLATES[k] === template) || "patron";
+    return profileTemplateText(id, "headline");
+  }
+
   const LANGUAGE_LABELS = {
     en: "English",
     fr: "French",
@@ -278,7 +294,9 @@
   ];
 
   function memberTypeLabel(profile = {}) {
-    return String(profile.memberType || profile.memberLevel || "Patron").trim() || "Patron";
+    const raw = String(profile.memberType || profile.memberLevel || "Patron").trim() || "Patron";
+    const type = Object.keys(ROLE_LABELS).find(k => ROLE_LABELS[k].toLowerCase() === raw.toLowerCase() || k.toLowerCase() === raw.toLowerCase());
+    return type ? roleLabel(type) : raw;
   }
 
   function notifyFlagOn(value, defaultOn = true) {
@@ -640,7 +658,7 @@
       try { book.href = window.FLOQRNav.intentSearchHome ? "./vip.html?from=portal" : "./vip.html?from=portal"; } catch (_) { /* ignore */ }
     }
     if (!list) return;
-    if (status) status.textContent = "Loading reservations…";
+    if (status) status.textContent = tt("pp.msg.loadingReservations", null, "Loading reservations…");
     try {
       const call = firebase.app().functions("us-central1").httpsCallable("getMyVipReservations");
       const res = await call({});
@@ -656,8 +674,8 @@
         const canPass = r.status === "confirmed" || r.status === "checkedIn";
         return `<div class="report-row" data-vip-res="${esc(r.reservationId)}">` +
           `<strong>${esc(r.venueName || r.clubLocationId)}</strong> · ${esc(r.sectionLabel || r.sectionId)} · ${esc(r.night)} · ${esc(r.status)} · ${money}` +
-          (canPass ? ` <button type="button" class="buttonlike" data-vip-pass="${esc(r.reservationId)}">Show pass</button>` : "") +
-          `<div class="hidden vip-pass-panel" id="vipPass-${esc(r.reservationId)}"><p data-vip-chip></p><div class="floqr-qr" data-vip-qr></div><p class="sub small" data-vip-token></p><p class="sub small"><a data-vip-pass-link href="#" target="_blank" rel="noopener">Open full pass</a></p>` +
+          (canPass ? ` <button type="button" class="buttonlike" data-vip-pass="${esc(r.reservationId)}">${esc(tt("pp.vip.showPass", null, "Show pass"))}</button>` : "") +
+          `<div class="hidden vip-pass-panel" id="vipPass-${esc(r.reservationId)}"><p data-vip-chip></p><div class="floqr-qr" data-vip-qr></div><p class="sub small" data-vip-token></p><p class="sub small"><a data-vip-pass-link href="#" target="_blank" rel="noopener">${esc(tt("pp.vip.openFullPass", null, "Open full pass"))}</a></p>` +
           vipGuestPassFormHtml(r) +
           `</div></div>`;
       }).join("");
@@ -810,13 +828,13 @@
     try { provider.setCustomParameters({prompt: "select_account"}); } catch (_) {}
     /* Prefer popup on every device — GitHub Pages ↔ firebaseapp.com redirect often loses session. */
     try {
-      setText("portalStatus", "Opening Google sign-in...");
+      setText("portalStatus", tt("pp.msg.openingGoogle", null, "Opening Google sign-in..."));
       await auth.signInWithPopup(provider);
     } catch (e) {
       const code = e?.code || "";
       if (code === "auth/popup-blocked") {
         try {
-          setText("portalStatus", "Google popup was blocked. Trying full-page sign-in…");
+          setText("portalStatus", tt("pp.msg.googleBlocked", null, "Google popup was blocked. Trying full-page sign-in…"));
           await auth.signInWithRedirect(provider);
           return;
         } catch (redirectErr) {
@@ -825,7 +843,7 @@
         }
       }
       if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        setText("portalStatus", "Google was cancelled. Tap Continue with Google again.");
+        setText("portalStatus", tt("pp.msg.googleCancelled", null, "Google was cancelled. Tap Continue with Google again."));
         return;
       }
       setText("portalStatus", `${code || "error"}: ${e?.message || e}`);
@@ -912,7 +930,7 @@
     const uid = String(user?.uid || "").trim();
     const email = scopedQueryValue(user, "email");
     if (!uid) {
-      if (list) list.innerHTML = "<p class='sub'>Sign in to view FloqR Inbox.</p>";
+      if (list) list.innerHTML = `<p class="sub">${esc(tt("pp.msg.inboxSignIn", null, "Sign in to view FloqR Inbox."))}</p>`;
       return [];
     }
     try {
@@ -962,7 +980,7 @@
       if (list) {
         list.innerHTML = `<p class="sub">Could not load FloqR Inbox. Pull to refresh or reopen this tab.</p>`;
       }
-      setText("portalStatus", "FloqR Inbox failed to load.");
+      setText("portalStatus", tt("pp.msg.inboxFailed", null, "FloqR Inbox failed to load."));
       return [];
     }
   }
@@ -1306,7 +1324,7 @@
       <small>${esc(fmtDate(x.savedAt || x.submittedAt || x.paidAt || x.archivedAt))}${x.referenceNumber ? ` - Ref: ${esc(x.referenceNumber)}` : ""}${x.screenFormatId ? ` · ${esc(x.screenFormatLabel || x.screenFormatId)}` : ""}</small>
       <p class="queue-actions">
         ${canContinueSaved ? `<button class="buttonlike continue-saved-shoutout-btn" type="button" data-shoutout-id="${esc(x.id || "")}">${esc(tt("portal.continueSavedShoutout", {}, "Continue editing"))}</button>` : ""}
-        ${canModify ? `<button class="buttonlike modify-shoutout-btn" type="button" data-shoutout-index="${index}">${esc(tt("portal.modifyShoutout", {}, "Modify ShoutOut"))}</button>` : ""}
+        ${canModify ? `<button class="buttonlike modify-shoutout-btn" type="button" data-shoutout-index="${index}">${esc(tt("portal.modifyShoutout", {}, tt("pp.so.modify", null, "Modify ShoutOut")))}</button>` : ""}
         ${canPreview ? `<button class="buttonlike preview-shoutout-btn" type="button" data-shoutout-id="${esc(x.id || "")}">${esc(tt("portal.previewShoutout", {}, "Preview"))}</button>` : ""}
         ${canReuse ? `<button class="buttonlike reuse-shoutout-btn" type="button" data-shoutout-id="${esc(x.id || "")}">${esc(tt("portal.reuseShoutout", {}, "Re-Use ShoutOut"))}</button>` : ""}
         ${canSavePending ? `<button class="buttonlike save-pending-shoutout-btn" type="button" data-shoutout-id="${esc(x.id || "")}">${esc(tt("portal.saveShoutout", {}, "Save"))}</button>` : ""}
@@ -1628,24 +1646,34 @@
     return `<div class="report-table">${rows.map(([k,v]) => `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join("")}</div>`;
   }
 
+  function genderLabel(value) {
+    const map = {female:"pp.gender.female", male:"pp.gender.male", nonbinary:"ads.c.genderNonbinary", "self-described":"pp.gender.selfDescribed"};
+    return map[value] ? tt(map[value], null, value) : (value || "");
+  }
+
+  function visibilityLabel(value) {
+    const map = {followers:"pp.followersOnly", public:"pp.public", private:"pp.private"};
+    return map[value] ? tt(map[value], null, value) : (value || "");
+  }
+
   function languageLabel(code) {
     if (code === "auto") return tt("lang.autoDetect", {}, "Auto-detect");
     const native = window.FLOQRI18n?.meta?.(code)?.native;
     if (native) return native;
-    return LANGUAGE_LABELS[code] || code || tt("lang.notSelected", {}, "Not selected");
+    return (LANGUAGE_LABELS[code] ? tt(`pp.lang.${code}`, null, LANGUAGE_LABELS[code]) : "") || code || tt("lang.notSelected", {}, "Not selected");
   }
 
   function publicProfileBio(profile = {}, template = PROFILE_TEMPLATES.patron) {
     const mode = profile.publicProfileLanguageMode || "preferred";
     if (mode === "english") {
-      return profile.publicProfileBioEnglish || profile.bioEnglish || profile.publicProfileBioOriginal || profile.bio || template.headline;
+      return profile.publicProfileBioEnglish || profile.bioEnglish || profile.publicProfileBioOriginal || profile.bio || templateHeadline(template);
     }
-    return profile.publicProfileBioOriginal || profile.bio || template.headline;
+    return profile.publicProfileBioOriginal || profile.bio || templateHeadline(template);
   }
 
   function publicProfileLanguageLabel(profile = {}) {
     return (profile.publicProfileLanguageMode || "preferred") === "english"
-      ? "English"
+      ? tt("pp.lang.en", null, "English")
       : languageLabel(profile.preferredLanguage);
   }
 
@@ -1850,7 +1878,7 @@
       currentLanguageSettings = {...languageSettings};
       renderLanguageSettingsReport(currentLanguageSettings);
       updateChatGrammarControls();
-      setText("portalStatus", "Language settings saved.");
+      setText("portalStatus", tt("pp.msg.langSaved", null, "Language settings saved."));
     });
   }
 
@@ -2263,10 +2291,29 @@
   }
 
   function connectStatusMessage(result = {}) {
-    if (result.transfersReady) return `Stripe payouts are ready (${result.livemode ? "live mode" : "test mode"}).`;
-    if (!result.connected || result.capabilityStatus === "not-started") return "Stripe payout onboarding has not started.";
+    if (result.transfersReady) {
+      const mode = result.livemode ? tt("pp.stripe.live", null, "live mode") : tt("pp.stripe.test", null, "test mode");
+      return tt("pp.stripe.ready", {mode}, `Stripe payouts are ready (${mode}).`);
+    }
+    if (!result.connected || result.capabilityStatus === "not-started") return tt("pp.stripe.notStarted", null, "Stripe payout onboarding has not started.");
     const due = Number(result.requirementsDue || 0);
-    return `Stripe transfer capability: ${result.capabilityStatus || "pending"}.${due ? ` ${due} requirement${due === 1 ? "" : "s"} need attention.` : ""}`;
+    const capability = tt("pp.stripe.capability", {status:result.capabilityStatus || tt("pp.stripe.pending", null, "pending")}, `Stripe transfer capability: ${result.capabilityStatus || "pending"}.`);
+    if (!due) return capability;
+    return `${capability} ${due === 1 ? tt("pp.stripe.reqOne", null, "1 requirement needs attention.") : tt("pp.stripe.reqMany", {n:due}, `${due} requirements need attention.`)}`;
+  }
+
+  let lastMemberConnectResult = null;
+
+  function paintMemberConnectStatus(result) {
+    const statusEl = byId("memberStripeConnectStatus");
+    const button = byId("memberStripeConnectBtn");
+    if (!result) {
+      if (statusEl && !statusEl.dataset.dynamic) statusEl.textContent = tt("pp.stripe.checking", null, "Checking payout onboarding status…");
+      if (button) button.textContent = tt("pp.stripe.start", null, "Start Stripe payout onboarding");
+      return;
+    }
+    if (statusEl) { statusEl.dataset.dynamic = "1"; statusEl.textContent = connectStatusMessage(result); }
+    if (button) button.textContent = result.connected ? tt("pp.stripe.continue", null, "Continue / manage Stripe onboarding") : tt("pp.stripe.start", null, "Start Stripe payout onboarding");
   }
 
   async function refreshMemberConnectStatus() {
@@ -2279,8 +2326,8 @@
         entityId:auth.currentUser?.uid || "",
         status:value => { if (statusEl) statusEl.textContent = value; }
       });
-      if (statusEl) statusEl.textContent = connectStatusMessage(result);
-      if (button) button.textContent = result.connected ? "Continue / manage Stripe onboarding" : "Start Stripe payout onboarding";
+      lastMemberConnectResult = result;
+      paintMemberConnectStatus(result);
       return result;
     } catch (error) {
       if (statusEl) statusEl.textContent = error?.message || String(error);
@@ -2322,7 +2369,7 @@
     const selected = new Set(publicMinglDatapoints(profile));
     wrap.innerHTML = PUBLIC_MINGL_DATAPOINTS.map(point => `<label>
       <input class="privacy-datapoint" type="checkbox" value="${esc(point.key)}" ${selected.has(point.key) ? "checked" : ""}/>
-      <span>${esc(point.label)}</span>
+      <span>${esc(tt(`pp.dp.${point.key}`, null, point.label))}</span>
     </label>`).join("");
   }
 
@@ -2361,7 +2408,7 @@
         <label><input type="checkbox" data-friend-setting="onlyDisappearingMessages" ${row.settings.onlyDisappearingMessages ? "checked" : ""}/> Only send disappearing messages</label>
         <p class="queue-actions"><button type="button" class="ghost unmingl-friend-btn" data-friend-uid="${esc(row.uid)}">UnMingl (block)</button></p>
       </div>`;
-    }).join("") : "<p class='sub'>No mutual Mingl friends matched this search yet.</p>";
+    }).join("") : `<p class="sub">${esc(tt("pp.mingl.noFriends", null, "No mutual Mingl friends matched this search yet."))}</p>`;
     document.querySelectorAll(".unmingl-friend-btn").forEach(btn => {
       btn.addEventListener("click", event => {
         event.preventDefault();
@@ -2387,7 +2434,7 @@
         <small>Blocked from public profile, services, Mingl Chat, and Mingl Gist</small>
         <p class="queue-actions"><button type="button" class="buttonlike unblock-mingl-btn" data-friend-uid="${esc(uid)}">Unblock</button></p>
       </div>`;
-    }).join("") : "<p class='sub'>No UnMingl blocks yet.</p>";
+    }).join("") : `<p class="sub">${esc(tt("pp.mingl.noBlocks", null, "No UnMingl blocks yet."))}</p>`;
     document.querySelectorAll(".unblock-mingl-btn").forEach(btn => {
       btn.addEventListener("click", () => unblockMinglFriend(btn.dataset.friendUid || ""));
     });
@@ -2429,7 +2476,7 @@
       });
       renderMinglFriendSettings(currentPortalUsers);
       renderPortalMinglRequests(currentMinglConnections, user);
-      setText("portalStatus", "UnMingl applied. Public profile, services, Mingl Chat, and Mingl Gist are blocked for that patron.");
+      setText("portalStatus", tt("pp.msg.unminglApplied", null, "UnMingl applied. Public profile, services, Mingl Chat, and Mingl Gist are blocked for that patron."));
     });
   }
 
@@ -2446,7 +2493,7 @@
       await window.FLOQRBlocks.unblockUser(db, {blockerUid: user.uid, blockedUid: friendUid});
       await refreshBlocks(user);
       renderMinglFriendSettings(currentPortalUsers);
-      setText("portalStatus", "Unblock saved. They still need a new Let's Mingl before Mingl Chat reopens.");
+      setText("portalStatus", tt("pp.msg.unblockSaved", null, "Unblock saved. They still need a new Let's Mingl before Mingl Chat reopens."));
     });
   }
 
@@ -2477,7 +2524,7 @@
       minglFriendSettingsUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
     }, {merge:true});
     currentProfile.minglFriendSettings = next;
-    setText("portalStatus", "Mingl friend settings saved.");
+    setText("portalStatus", tt("pp.msg.friendsSaved", null, "Mingl friend settings saved."));
     });
   }
 
@@ -2497,7 +2544,7 @@
     const translationState = buildProfileTranslationState(originalBio, englishBio, preferredLanguage);
     const floqrHandle = window.FLOQRIdentity?.normalizeFloqrHandle?.(byId("editFloqrHandle").value) || "";
     if (floqrHandle && !window.FLOQRIdentity?.isValidFloqrHandle?.(floqrHandle)) {
-      setText("portalStatus", "Please enter a valid FloqR / Mingl handle.");
+      setText("portalStatus", tt("pp.msg.invalidHandle", null, "Please enter a valid FloqR / Mingl handle."));
       return;
     }
     const username = window.FLOQRIdentity?.normalizeFloqrHandle?.(byId("editFloqrHandle").value, {requireAt:false}) || "";
@@ -2597,11 +2644,11 @@
       updates.taxiPickupAddress = pickupCheck.composed;
     }
     if (byId("editCommerceEnabled")?.checked && !isUsMarketplaceEligible(updates)) {
-      setText("portalStatus", "BartR seller store is limited to U.S.-based patrons and service members.");
+      setText("portalStatus", tt("pp.msg.storeUsOnly", null, "BartR seller store is limited to U.S.-based patrons and service members."));
       return;
     }
     if (updates.accountType === "business" && !updates.businessName) {
-      setText("portalStatus", "Add a business name when electing a business account.");
+      setText("portalStatus", tt("pp.msg.businessNameNeeded", null, "Add a business name when electing a business account."));
       return;
     }
     const claimed = await window.FLOQRAccountUnifier?.claimRequiredPhone?.(updates.phone, byId("portalStatus"));
@@ -2612,12 +2659,12 @@
       return;
     }
     await db.collection("users").doc(user.uid).set(updates, {merge:true});
-    setText("portalStatus", "Profile updated.");
+    setText("portalStatus", tt("pp.msg.profileUpdated", null, "Profile updated."));
     try {
       await loadPortal(user);
     } catch (reloadError) {
       console.warn("Profile saved; portal reload failed", reloadError);
-      setText("portalStatus", "Profile updated.");
+      setText("portalStatus", tt("pp.msg.profileUpdated", null, "Profile updated."));
     }
     });
   }
@@ -2626,19 +2673,19 @@
     const originalBio = byId("editBio")?.value.trim() || "";
     const language = byId("editLanguage")?.value || "en";
     if (!originalBio) {
-      setText("portalStatus", "Add a profile bio before preparing an English translation.");
+      setText("portalStatus", tt("pp.msg.bioNeeded", null, "Add a profile bio before preparing an English translation."));
       return;
     }
     if (language === "en" || !language) {
       byId("editBioEnglish").value = originalBio;
-      setText("portalStatus", "English bio prepared from your profile bio.");
+      setText("portalStatus", tt("pp.msg.bioPrepared", null, "English bio prepared from your profile bio."));
       return;
     }
     if (window.FLOQR_AI_ENABLED) {
-      setText("portalStatus", "AI translation is ready for a safe Firebase AI or Cloud Functions provider. No frontend AI key is used.");
+      setText("portalStatus", tt("pp.msg.aiTranslationReady", null, "AI translation is ready for a safe Firebase AI or Cloud Functions provider. No frontend AI key is used."));
       return;
     }
-    setText("portalStatus", "English translation field is ready. Add the English version manually until live AI translation is configured.");
+    setText("portalStatus", tt("pp.msg.translationManual", null, "English translation field is ready. Add the English version manually until live AI translation is configured."));
   }
 
   async function savePrivacy() {
@@ -2677,7 +2724,7 @@
     try {
       window.FLOQRConsentMode?.updateFromPrefs?.(merged);
     } catch (_) { /* ignore */ }
-    setText("portalStatus", "Privacy preferences saved.");
+    setText("portalStatus", tt("pp.msg.privacySaved", null, "Privacy preferences saved."));
     await loadPortal(user);
     });
   }
@@ -2708,7 +2755,7 @@
       a.download = "floqr-patron-data.json";
       a.click();
       URL.revokeObjectURL(url);
-      setText("portalStatus", "Data export downloaded.");
+      setText("portalStatus", tt("pp.msg.exportDone", null, "Data export downloaded."));
     });
   }
 
@@ -2718,7 +2765,7 @@
     if (!confirm("This anonymizes your profile and deletes your sign-in. Type OK only if you mean it.\n\nContinue?")) return;
     const typed = prompt('Type DELETE to confirm permanent account erasure.');
     if (String(typed || "").trim().toUpperCase() !== "DELETE") {
-      setText("portalStatus", "Delete canceled — type DELETE to confirm.");
+      setText("portalStatus", tt("pp.msg.deleteCanceled", null, "Delete canceled — type DELETE to confirm."));
       return;
     }
     return actionFeedback({
@@ -2741,10 +2788,10 @@
           status: "pending",
           clientError: String(err?.message || err).slice(0, 200)
         });
-        setText("portalStatus", "Delete ticket submitted for Master Admin fulfillment.");
+        setText("portalStatus", tt("pp.msg.deleteTicket", null, "Delete ticket submitted for Master Admin fulfillment."));
         return;
       }
-      setText("portalStatus", "Account data anonymized. Signing out…");
+      setText("portalStatus", tt("pp.msg.anonymized", null, "Account data anonymized. Signing out…"));
       try { await auth.signOut(); } catch (_) { /* ignore */ }
     });
   }
@@ -2873,7 +2920,7 @@
     const slots = mediaSlotDefaults(profile);
     wrap.innerHTML = slots.map(slot => {
       const accept = slot.type === "video" ? "video/mp4,video/webm,video/quicktime" : "image/jpeg,image/png,image/webp";
-      const label = slot.type === "video" ? `Short Video ${slot.slot - 8}` : `Photo ${slot.slot}`;
+      const label = slot.type === "video" ? tt("pp.media.shortVideo", {n:slot.slot - 8}, `Short Video ${slot.slot - 8}`) : tt("pp.media.photo", {n:slot.slot}, `Photo ${slot.slot}`);
       const preview = slot.url ? (slot.type === "video" ? `<video src="${esc(slot.url)}" muted loop playsinline></video>` : `<img src="${esc(slot.url)}" alt="${esc(label)}"/>`) : `<span>${esc(label)}</span>`;
       const metadata = slot.metadata || null;
       return `<div class="profile-media-slot" data-slot="${slot.slot}">
@@ -2882,8 +2929,8 @@
         <input class="profile-media-url" type="hidden" value="${esc(slot.url || "")}"/>
         <input class="profile-media-path" type="hidden" value="${esc(slot.storagePath || "")}"/>
         <input class="profile-media-metadata" type="hidden" value="${esc(encodeMetadata(metadata))}"/>
-        <div class="media-metadata-prompt ${metadata ? "" : "hidden"}">${metadata ? `<label><input class="profile-media-add-travel" type="checkbox" ${slot.travelDatapointAdded ? "checked" : ""}/> Add ${esc(metadata.label)} to my travel datapoints.</label>` : ""}</div>
-        <button class="primary save-one-media-slot" type="button">Save This Slot</button>
+        <div class="media-metadata-prompt ${metadata ? "" : "hidden"}">${metadata ? `<label><input class="profile-media-add-travel" type="checkbox" ${slot.travelDatapointAdded ? "checked" : ""}/> ${esc(tt("pp.media.addTravel", {place:metadata.label}, `Add ${metadata.label} to my travel datapoints.`))}</label>` : ""}</div>
+        <button class="primary save-one-media-slot" type="button">${esc(tt("pp.media.saveSlot", null, "Save This Slot"))}</button>
       </div>`;
     }).join("");
     wrap.querySelectorAll(".profile-media-file").forEach(input => input.addEventListener("change", previewSelectedMedia));
@@ -2904,7 +2951,7 @@
       const slotEls = Array.from(document.querySelectorAll(".profile-media-slot"));
       const slots = [];
       const travelMetadata = [];
-      setText("portalStatus", "Saving profile media...");
+      setText("portalStatus", tt("pp.msg.savingMedia", null, "Saving profile media..."));
       for (const slotEl of slotEls) {
         const slot = Number(slotEl.dataset.slot);
         const type = slot <= 8 ? "image" : "video";
@@ -2942,7 +2989,7 @@
         byId("editTravelInterests").value = joinCSV(update.travelInterests);
       }
       await db.collection("users").doc(user.uid).set(update, {merge:true});
-      setText("portalStatus", "Profile media saved.");
+      setText("portalStatus", tt("pp.msg.mediaSaved", null, "Profile media saved."));
       await loadPortal(user);
     } catch(e) {
       setText("portalStatus", mediaUploadErrorMessage(e, user));
@@ -2968,7 +3015,7 @@
         metadataInput.value = encodeMetadata(metadata);
         metadataWrap.classList.remove("hidden");
         metadataWrap.innerHTML = `<label><input class="profile-media-add-travel" type="checkbox"/> Add ${esc(metadata.label)} to my travel datapoints.</label>`;
-        setText("portalStatus", "Preview ready. Photo location metadata found. Choose whether to add it to Travel before saving.");
+        setText("portalStatus", tt("pp.msg.previewGeo", null, "Preview ready. Photo location metadata found. Choose whether to add it to Travel before saving."));
         return;
       }
     }
@@ -2977,7 +3024,7 @@
       metadataWrap.classList.add("hidden");
       metadataWrap.innerHTML = "";
     }
-    setText("portalStatus", "Preview ready. Save this slot to upload it.");
+    setText("portalStatus", tt("pp.msg.previewReady", null, "Preview ready. Save this slot to upload it."));
   }
 
   async function saveSingleMediaSlot(slotEl) {
@@ -2994,7 +3041,7 @@
     let url = slotEl.querySelector(".profile-media-url")?.value || "";
     let storagePath = slotEl.querySelector(".profile-media-path")?.value || "";
     if (!file && !url) {
-      setText("portalStatus", "Choose an image or video first, then save this slot.");
+      setText("portalStatus", tt("pp.msg.chooseMedia", null, "Choose an image or video first, then save this slot."));
       return;
     }
     return actionFeedback({
@@ -3005,7 +3052,7 @@
       returnTo:"Public Media and Data Sharing"
     }, async () => {
     try {
-      setText("portalStatus", `Saving slot ${slotNumber}...`);
+      setText("portalStatus", tt("pp.msg.savingSlot", {n:slotNumber}, `Saving slot ${slotNumber}...`));
       if (file) {
         const folder = type === "video" ? "videos" : "images";
         const safeName = file.name.replace(/[^a-z0-9._-]/gi, "-").slice(-80);
@@ -3025,7 +3072,7 @@
         byId("editTravelInterests").value = joinCSV(update.travelInterests);
       }
       await db.collection("users").doc(user.uid).set(update, {merge:true});
-      setText("portalStatus", `Profile media slot ${slotNumber} saved.`);
+      setText("portalStatus", tt("pp.msg.slotSaved", {n:slotNumber}, `Profile media slot ${slotNumber} saved.`));
       await loadPortal(user);
     } catch(e) {
       setText("portalStatus", mediaUploadErrorMessage(e, user));
@@ -3043,15 +3090,15 @@
         : `<img src="${esc(item.previewUrl || item.url || "")}" alt="Profile media ${index + 1}"/>`;
       return `<div class="profile-media-slot profile-media-order-card" data-media-index="${index}">
         <div class="profile-media-preview">${preview}</div>
-        <strong>${index === 0 ? "Hero media" : `Position ${index + 1}`}</strong>
+        <strong>${esc(index === 0 ? tt("pp.media.hero", null, "Hero media") : tt("pp.media.position", {n:index + 1}, `Position ${index + 1}`))}</strong>
         <span class="sub small">${esc(item.file?.name || item.fileName || item.type)}</span>
         <div class="button-row">
-          <button type="button" data-media-move="up" ${index === 0 ? "disabled" : ""}>Move up</button>
-          <button type="button" data-media-move="down" ${index === profileMediaDraft.length - 1 ? "disabled" : ""}>Move down</button>
-          <button type="button" data-media-remove>Remove</button>
+          <button type="button" data-media-move="up" ${index === 0 ? "disabled" : ""}>${esc(tt("pp.media.moveUp", null, "Move up"))}</button>
+          <button type="button" data-media-move="down" ${index === profileMediaDraft.length - 1 ? "disabled" : ""}>${esc(tt("pp.media.moveDown", null, "Move down"))}</button>
+          <button type="button" data-media-remove>${esc(tt("pp.media.remove", null, "Remove"))}</button>
         </div>
       </div>`;
-    }).join("") : `<p class="sub small">No profile media selected yet.</p>`;
+    }).join("") : `<p class="sub small">${esc(tt("pp.media.none", null, "No profile media selected yet."))}</p>`;
     wrap.querySelectorAll("[data-media-move]").forEach(button => button.addEventListener("click", () => {
       const index = Number(button.closest("[data-media-index]").dataset.mediaIndex);
       const next = button.dataset.mediaMove === "up" ? index - 1 : index + 1;
@@ -3083,7 +3130,7 @@
         const videos = proposed.filter(item => item.type === "video").length;
         if (images > 8 || videos > 2 || proposed.length > 10) {
           files.forEach(file => { const match = proposed.find(item => item.file === file); if (match?.previewUrl) URL.revokeObjectURL(match.previewUrl); });
-          setText("portalStatus", "Profile media supports a maximum of 8 images and 2 short videos (10 total).");
+          setText("portalStatus", tt("pp.msg.mediaMax", null, "Profile media supports a maximum of 8 images and 2 short videos (10 total)."));
           event.currentTarget.value = "";
           return;
         }
@@ -3123,7 +3170,7 @@
           saved.push({slot:index + 1, order:index + 1, type:item.type, url, storagePath, fileName:item.fileName || "", metadata, travelDatapointAdded:!!item.travelDatapointAdded, updatedAt:new Date().toISOString()});
         }
         await db.collection("users").doc(user.uid).set({profileMediaSlots:saved, profileMediaUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
-        setText("portalStatus", "Profile media and display order saved.");
+        setText("portalStatus", tt("pp.msg.mediaOrderSaved", null, "Profile media and display order saved."));
         await loadPortal(user);
       } catch (error) {
         setText("portalStatus", mediaUploadErrorMessage(error, user));
@@ -3134,7 +3181,7 @@
 
   function chips(items) {
     const values = Array.isArray(items) ? items : splitCSV(items);
-    return values.length ? `<div class="profile-chip-row">${values.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : `<p class="sub small">Not added yet.</p>`;
+    return values.length ? `<div class="profile-chip-row">${values.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : `<p class="sub small">${esc(tt("pp.preview.notAdded", null, "Not added yet."))}</p>`;
   }
 
   function renderProfilePreview(profile, user) {
@@ -3142,30 +3189,31 @@
     const template = PROFILE_TEMPLATES[profileType] || PROFILE_TEMPLATES.patron;
     const media = mediaSlotDefaults(profile).filter(x => x.url).slice(0, 10);
     const heroMedia = media[0];
-    const hero = heroMedia ? (heroMedia.type === "video" ? `<video src="${esc(heroMedia.url)}" muted loop playsinline autoplay></video>` : `<img src="${esc(heroMedia.url)}" alt="Profile media"/>`) : `<span>${esc(template.title)}</span>`;
+    const hero = heroMedia ? (heroMedia.type === "video" ? `<video src="${esc(heroMedia.url)}" muted loop playsinline autoplay></video>` : `<img src="${esc(heroMedia.url)}" alt="Profile media"/>`) : `<span>${esc(profileTemplateText(profileType, "title"))}</span>`;
     const displayLanguage = publicProfileLanguageLabel(profile);
     const displayBio = publicProfileBio(profile, template);
+    const notAdded = tt("pp.preview.notAdded", null, "Not added yet.");
     const gallery = media.length ? `<div class="public-profile-gallery">${media.map((item, index) => {
       const mediaEl = item.type === "video" ? `<video src="${esc(item.url)}" muted loop playsinline controls></video>` : `<img src="${esc(item.url)}" alt="Profile gallery ${index + 1}"/>`;
       return `<figure>${mediaEl}</figure>`;
-    }).join("")}</div>` : `<p class="sub small">No public gallery media yet.</p>`;
+    }).join("")}</div>` : `<p class="sub small">${esc(tt("pp.preview.noGallery", null, "No public gallery media yet."))}</p>`;
     byId("profileTemplatePreview").innerHTML = `<article class="public-profile-card profile-${esc(profileType)}">
       <div class="public-profile-hero">${hero}</div>
       <div class="public-profile-body">
-        <p class="eyebrow">${esc(ROLE_LABELS[profileType] || "Patron")} Profile - ${esc(displayLanguage)}</p>
-        <h3>${esc(profile.displayName || user.displayName || user.email || "FLOQR Member")}</h3>
+        <p class="eyebrow">${esc(tt("pp.preview.eyebrow", {role:roleLabel(profileType), lang:displayLanguage}, `${ROLE_LABELS[profileType] || "Patron"} Profile - ${displayLanguage}`))}</p>
+        <h3>${esc(profile.displayName || user.displayName || user.email || tt("pp.preview.member", null, "FLOQR Member"))}</h3>
         <p>${esc(displayBio)}</p>
-        <div class="profile-section"><strong>Height</strong><p>${esc(heightDisplay(profile) || "Not added yet.")}</p></div>
-        <div class="profile-section"><strong>Music</strong>${chips(profile.musicInterests || profile.favoriteGenres)}</div>
-        <div class="profile-section"><strong>Prior Travels</strong>${chips(priorTravelsOf(profile))}</div>
-        <div class="profile-section"><strong>Future Travel</strong>${chips(futureTravelsOf(profile))}</div>
-        <div class="profile-section"><strong>Hobbies</strong>${chips(profile.hobbies || profile.generalHobbies)}</div>
-        <div class="profile-section"><strong>Food Choices</strong>${chips(profile.foodChoices)}</div>
-        <div class="profile-section"><strong>Favorite Beverages</strong>${chips(profile.favoriteBeverages)}</div>
-        <div class="profile-section"><strong>Nightlife Style</strong><p>${esc(profile.nightlifeStyle || "Not added yet.")}</p></div>
-        <div class="profile-section"><strong>Looking To Meet</strong><p>${esc(profile.lookingToMeet || "Not added yet.")}</p></div>
+        <div class="profile-section"><strong>${esc(tt("portal.field.height", null, "Height"))}</strong><p>${esc(heightDisplay(profile) || notAdded)}</p></div>
+        <div class="profile-section"><strong>${esc(tt("pp.preview.music", null, "Music"))}</strong>${chips(profile.musicInterests || profile.favoriteGenres)}</div>
+        <div class="profile-section"><strong>${esc(tt("pp.preview.priorTravels", null, "Prior Travels"))}</strong>${chips(priorTravelsOf(profile))}</div>
+        <div class="profile-section"><strong>${esc(tt("pp.preview.futureTravel", null, "Future Travel"))}</strong>${chips(futureTravelsOf(profile))}</div>
+        <div class="profile-section"><strong>${esc(tt("pp.preview.hobbies", null, "Hobbies"))}</strong>${chips(profile.hobbies || profile.generalHobbies)}</div>
+        <div class="profile-section"><strong>${esc(tt("portal.field.foodChoices", null, "Food Choices"))}</strong>${chips(profile.foodChoices)}</div>
+        <div class="profile-section"><strong>${esc(tt("portal.field.favoriteBeverages", null, "Favorite Beverages"))}</strong>${chips(profile.favoriteBeverages)}</div>
+        <div class="profile-section"><strong>${esc(tt("pp.preview.nightlifeStyle", null, "Nightlife Style"))}</strong><p>${esc(profile.nightlifeStyle || notAdded)}</p></div>
+        <div class="profile-section"><strong>${esc(tt("pp.lookingToMeet", null, "Looking To Meet"))}</strong><p>${esc(profile.lookingToMeet || notAdded)}</p></div>
       </div>
-    </article><section class="public-profile-gallery-wrap"><h3>Image Gallery</h3>${gallery}</section>`;
+    </article><section class="public-profile-gallery-wrap"><h3>${esc(tt("pp.preview.gallery", null, "Image Gallery"))}</h3>${gallery}</section>`;
   }
 
   function renderTemplateVariantCard(variant = {}, mine = false) {
@@ -3175,9 +3223,9 @@
     return `<div class="template ${esc(base.className || "neon")}">
       <div class="template-mini-preview" style="${esc(style)}"><strong>${esc(base.defaultMain || "SHOUTOUT")}</strong><span>${esc(variant.variantName || base.category || "Variant")}</span></div>
       <div class="name">${esc(variant.variantName || "Saved Background")}</div>
-      <div class="tag">${esc(variant.baseTemplateName || base.name || "Official template")} - ${esc(variant.visibility || "private")}</div>
+      <div class="tag">${esc(variant.baseTemplateName || base.name || tt("pp.tplv.official", null, "Official template"))} - ${esc(variant.visibility || "private")}</div>
       <div class="tag-row">${(variant.tags || []).slice(0,4).map(tag => `<span>${esc(tag)}</span>`).join("")}</div>
-      <p class="sub small">${mine ? "Only the background is customized. Official layout remains locked." : `Created by ${esc(variant.ownerDisplayName || "FLOQR member")}.`}</p>
+      <p class="sub small">${mine ? esc(tt("pp.tplv.bgOnly", null, "Only the background is customized. Official layout remains locked.")) : esc(tt("pp.tplv.createdBy", {name:variant.ownerDisplayName || tt("pp.preview.member", null, "FLOQR Member")}, `Created by ${variant.ownerDisplayName || "FLOQR member"}.`))}</p>
     </div>`;
   }
 
@@ -3188,12 +3236,12 @@
     const community = (variants.community || []).filter(x => x.ownerUid !== user.uid);
     const mineWrap = byId("myTemplateVariants");
     const communityWrap = byId("communityTemplateVariants");
-    if (mineWrap) mineWrap.innerHTML = mine.length ? mine.map(x => renderTemplateVariantCard(x, true)).join("") : "<div class='empty'>No saved ShoutOut template variants yet.</div>";
-    if (communityWrap) communityWrap.innerHTML = community.length ? community.map(x => renderTemplateVariantCard(x, false)).join("") : "<div class='empty'>No community template variants yet.</div>";
+    if (mineWrap) mineWrap.innerHTML = mine.length ? mine.map(x => renderTemplateVariantCard(x, true)).join("") : `<div class="empty">${esc(tt("pp.tplv.noMine", null, "No saved ShoutOut template variants yet."))}</div>`;
+    if (communityWrap) communityWrap.innerHTML = community.length ? community.map(x => renderTemplateVariantCard(x, false)).join("") : `<div class="empty">${esc(tt("pp.tplv.noCommunity", null, "No community template variants yet."))}</div>`;
     const publicMine = mine.filter(x => x.visibility === "public" && x.isPublicProfileItem !== false);
     const preview = byId("profileTemplatePreview");
     if (preview && publicMine.length) {
-      preview.insertAdjacentHTML("beforeend", `<section class="public-profile-gallery-wrap"><h3>Public ShoutOut Templates</h3><div class="template-grid">${publicMine.map(x => renderTemplateVariantCard(x, true)).join("")}</div></section>`);
+      preview.insertAdjacentHTML("beforeend", `<section class="public-profile-gallery-wrap"><h3>${esc(tt("pp.tplv.public", null, "Public ShoutOut Templates"))}</h3><div class="template-grid">${publicMine.map(x => renderTemplateVariantCard(x, true)).join("")}</div></section>`);
     }
     if (window.FLOQRAINotifications) {
       await window.FLOQRAINotifications.renderAiNotificationPreferences(byId("aiNotificationPreferencesMount"), {db, user, profile});
@@ -3253,12 +3301,12 @@
       <p><b>Sender:</b> ${esc(x.senderName)}</p>
       <p><b>Timestamp:</b> ${esc(fmtDate(x.createdAt))}</p>
       <div class="message-body hidden">${linkify(rewriteScheduleNotifyBody(x.body))}${x.link ? `<p><a href="${esc(isScheduleInboxMessage(x) ? scheduleConfirmHref(x) : x.link)}" class="buttonlike">${esc(inboxLinkLabel(x))}</a></p>` : ""}
-        ${canAcceptMingl ? `<p class="queue-actions"><button type="button" class="primary accept-mingl-inbox-btn" data-connection-id="${esc(connection?.connectionId || connection?.id || x.connectionId)}">Accept Mingl</button><button type="button" class="deny-mingl-inbox-btn" data-connection-id="${esc(connection?.connectionId || connection?.id || x.connectionId)}">Deny</button></p>` : ""}
-        ${alreadyMutual ? `<p><a class="buttonlike" href="${esc(window.FLOQRNav?.portalLink("./mingl-chat.html", { room: `mingl_${connection.id || connection.connectionId || ""}` }) || `./mingl-chat.html?room=mingl_${connection.id || connection.connectionId || ""}&from=portal`)}">Open Mingl Chat</a></p>` : ""}
+        ${canAcceptMingl ? `<p class="queue-actions"><button type="button" class="primary accept-mingl-inbox-btn" data-connection-id="${esc(connection?.connectionId || connection?.id || x.connectionId)}">${esc(tt("pp.mingl.accept", null, "Accept Mingl"))}</button><button type="button" class="deny-mingl-inbox-btn" data-connection-id="${esc(connection?.connectionId || connection?.id || x.connectionId)}">Deny</button></p>` : ""}
+        ${alreadyMutual ? `<p><a class="buttonlike" href="${esc(window.FLOQRNav?.portalLink("./mingl-chat.html", { room: `mingl_${connection.id || connection.connectionId || ""}` }) || `./mingl-chat.html?room=mingl_${connection.id || connection.connectionId || ""}&from=portal`)}">${esc(tt("pp.mingl.openChat", null, "Open Mingl Chat"))}</a></p>` : ""}
         ${canDelete ? `<p class="queue-actions"><button type="button" class="ghost delete-inbox-btn" data-message-index="${index}">Delete</button></p>` : ""}
       </div>
     </div>`;
-    }).join("") : "<p class='sub'>No FloqR Inbox messages yet.</p>";
+    }).join("") : `<p class="sub">${esc(tt("pp.msg.noInbox", null, "No FloqR Inbox messages yet."))}</p>`;
     document.querySelectorAll(".message-envelope").forEach(el => {
       el.addEventListener("click", () => openMessage(el, user));
     });
@@ -3288,7 +3336,7 @@
     if (!msg?.id || !msg._collection || !user) return;
     const isRecipient = msg.recipientUid === user.uid || msg.recipientEmail === user.email;
     if (!isRecipient) {
-      setText("portalStatus", "You can only delete messages sent to you.");
+      setText("portalStatus", tt("pp.msg.onlyDeleteOwn", null, "You can only delete messages sent to you."));
       return;
     }
     if (!window.confirm("Delete this FloqR Inbox message? It will be removed from your inbox.")) return;
@@ -3312,7 +3360,7 @@
       setText("metricMessages", `${unread}/${received.length}`);
       setText("messageCountLabel", `(${unread}/${received.length})`);
       renderMessages(visible, user);
-      setText("portalStatus", "Message deleted from FloqR Inbox.");
+      setText("portalStatus", tt("pp.msg.messageDeleted", null, "Message deleted from FloqR Inbox."));
     });
   }
 
@@ -3530,6 +3578,11 @@
     return unresolved || recent;
   }
 
+  function minglRequestStatusLabel(label) {
+    const map = {"Mingl/Follow Back":"pp.mreq.status.followBack", Sent:"pp.mreq.status.sent", Accepted:"pp.mreq.status.accepted", Denied:"pp.mreq.status.denied"};
+    return map[label] ? tt(map[label], null, label) : label;
+  }
+
   function updateMinglRequestSummary(requests = [], user = {}) {
     const summary = byId("minglRequestsSummaryButton");
     if (!summary) return;
@@ -3538,11 +3591,12 @@
       acc[label] = (acc[label] || 0) + 1;
       return acc;
     }, {});
-    if (counts["Mingl/Follow Back"]) summary.textContent = `Mingl Requests: Mingl/Follow Back (${counts["Mingl/Follow Back"]})`;
-    else if (counts.Sent) summary.textContent = `Mingl Requests: Sent (${counts.Sent})`;
-    else if (counts.Accepted) summary.textContent = `Mingl Requests: Accepted (${counts.Accepted})`;
-    else if (counts.Denied) summary.textContent = `Mingl Requests: Denied (${counts.Denied})`;
-    else summary.textContent = "Mingl Requests: No recent requests";
+    const line = label => tt("pp.mreq.summary", {status:minglRequestStatusLabel(label), n:counts[label]}, `Mingl Requests: ${label} (${counts[label]})`);
+    if (counts["Mingl/Follow Back"]) summary.textContent = line("Mingl/Follow Back");
+    else if (counts.Sent) summary.textContent = line("Sent");
+    else if (counts.Accepted) summary.textContent = line("Accepted");
+    else if (counts.Denied) summary.textContent = line("Denied");
+    else summary.textContent = tt("pp.mreq.none", null, "Mingl Requests: No recent requests");
   }
 
   function renderPortalMinglRequests(connections = [], user) {
@@ -3552,7 +3606,7 @@
       .filter(shouldShowMinglRequest)
       .sort((a,b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
     updateMinglRequestSummary(requests, user);
-    wrap.innerHTML = requests.length ? "" : "<p class='sub'>No Mingl requests from the last 10 days and no unresolved requests.</p>";
+    wrap.innerHTML = requests.length ? "" : `<p class="sub">${esc(tt("pp.mreq.empty", null, "No Mingl requests from the last 10 days and no unresolved requests."))}</p>`;
     requests.forEach(connection => {
       const id = connection.connectionId || connection.id;
       const otherUid = requestOtherUid(connection, user);
@@ -3564,13 +3618,13 @@
       item.className = "queue-item";
       item.innerHTML = `<div class="message-envelope-head">
         <strong>${esc(other.displayName || connection.requesterName || connection.targetName || "Mingl Member")}</strong>
-        <span>${esc(statusLabel)}</span>
+        <span>${esc(minglRequestStatusLabel(statusLabel))}</span>
       </div>
       <p>${esc(personLabel)}: ${esc(other.displayName || connection.requesterName || connection.targetName || "Mingl Member")}</p>
-      <p>${esc(statusLabel === "Mingl/Follow Back" ? "Friend or Mingl Request received. Mingl back to open chat." : statusLabel === "Sent" ? "Friend or Mingl Request sent. Waiting for the other patron to Mingl back." : `Friend or Mingl Request status: ${statusLabel}.`)}</p>
-      <small>Time: ${esc(fmtDate(connection.updatedAt || connection.createdAt))}</small>
+      <p>${esc(statusLabel === "Mingl/Follow Back" ? tt("pp.mreq.received", null, "Friend or Mingl Request received. Mingl back to open chat.") : statusLabel === "Sent" ? tt("pp.mreq.sentWaiting", null, "Friend or Mingl Request sent. Waiting for the other patron to Mingl back.") : tt("pp.mreq.statusLine", {status:minglRequestStatusLabel(statusLabel)}, `Friend or Mingl Request status: ${statusLabel}.`))}</p>
+      <small>${esc(tt("pp.mreq.time", {time:fmtDate(connection.updatedAt || connection.createdAt)}, `Time: ${fmtDate(connection.updatedAt || connection.createdAt)}`))}</small>
       <div class="queue-actions">
-        ${statusLabel === "Mingl/Follow Back" ? `<button type="button" class="primary accept-mingl-request-btn" data-connection-id="${esc(id)}">Accept Mingl</button><button type="button" class="deny-mingl-request-btn" data-connection-id="${esc(id)}">Deny</button>` : `<button type="button" disabled>${esc(statusLabel)}</button>`}
+        ${statusLabel === "Mingl/Follow Back" ? `<button type="button" class="primary accept-mingl-request-btn" data-connection-id="${esc(id)}">${esc(tt("pp.mingl.accept", null, "Accept Mingl"))}</button><button type="button" class="deny-mingl-request-btn" data-connection-id="${esc(id)}">${esc(tt("pp.mingl.deny", null, "Deny"))}</button>` : `<button type="button" disabled>${esc(minglRequestStatusLabel(statusLabel))}</button>`}
       </div>`;
       wrap.appendChild(item);
     });
@@ -3621,7 +3675,7 @@
     if (hasSpelling && currentLanguageSettings.highlightSpellingErrors) input.classList.add("grammar-spelling-warning");
     if (hasGrammar && currentLanguageSettings.highlightGrammarSuggestions) input.classList.add("grammar-grammar-warning");
     const summary = issues.slice(0, 3).map(issue => `${issue.original} -> ${issue.suggestion}`).join(", ");
-    hint.textContent = `Possible correction: ${summary}`;
+    hint.textContent = tt("pp.mingl.possibleCorrection", {summary}, `Possible correction: ${summary}`);
     hint.classList.remove("hidden");
   }
 
@@ -3651,18 +3705,18 @@
       const modal = document.createElement("div");
       modal.className = "floqr-grammar-modal";
       modal.innerHTML = `<div class="floqr-grammar-dialog">
-        <h2>Suggested Correction</h2>
+        <h2>${esc(tt("pp.grammar.title", null, "Suggested Correction"))}</h2>
         <div class="grammar-compare">
-          <div><strong>Original</strong><p>${esc(original)}</p></div>
-          <div><strong>Suggested</strong><p>${esc(suggested)}</p></div>
+          <div><strong>${esc(tt("pp.grammar.original", null, "Original"))}</strong><p>${esc(original)}</p></div>
+          <div><strong>${esc(tt("pp.grammar.suggested", null, "Suggested"))}</strong><p>${esc(suggested)}</p></div>
         </div>
         <p class="sub small">${esc(explanation || "")}${provider ? ` (${esc(provider)})` : ""}</p>
         <div class="button-row">
-          <button class="primary" type="button" data-grammar-choice="use">Use Suggestion</button>
-          <button type="button" data-grammar-choice="keep">Keep Original</button>
-          ${wordCandidate ? `<button type="button" data-grammar-choice="add-word" data-word="${esc(wordCandidate)}">Add "${esc(wordCandidate)}" to My Word List</button>` : ""}
-          ${wordCandidate && correctionTo ? `<button type="button" data-grammar-choice="add-correction" data-from="${esc(wordCandidate)}" data-to="${esc(correctionTo)}">Save "${esc(wordCandidate)} -> ${esc(correctionTo)}"</button>` : ""}
-          <button type="button" data-grammar-choice="edit">Edit Manually</button>
+          <button class="primary" type="button" data-grammar-choice="use">${esc(tt("pp.grammar.use", null, "Use Suggestion"))}</button>
+          <button type="button" data-grammar-choice="keep">${esc(tt("pp.grammar.keep", null, "Keep Original"))}</button>
+          ${wordCandidate ? `<button type="button" data-grammar-choice="add-word" data-word="${esc(wordCandidate)}">${esc(tt("pp.grammar.addWord", {word:wordCandidate}, `Add "${wordCandidate}" to My Word List`))}</button>` : ""}
+          ${wordCandidate && correctionTo ? `<button type="button" data-grammar-choice="add-correction" data-from="${esc(wordCandidate)}" data-to="${esc(correctionTo)}">${esc(tt("pp.grammar.saveCorrection", {from:wordCandidate, to:correctionTo}, `Save "${wordCandidate} -> ${correctionTo}"`))}</button>` : ""}
+          <button type="button" data-grammar-choice="edit">${esc(tt("pp.grammar.edit", null, "Edit Manually"))}</button>
         </div>
       </div>`;
       document.body.appendChild(modal);
@@ -3759,19 +3813,19 @@
       return;
     }
     if (!/^image\//.test(portalMinglAttachmentFile.type)) {
-      setText("portalStatus", "Mingl chat picture sharing accepts image files only.");
+      setText("portalStatus", tt("pp.mingl.imagesOnly", null, "Mingl chat picture sharing accepts image files only."));
       clearPortalMinglAttachment();
       return;
     }
     const url = URL.createObjectURL(portalMinglAttachmentFile);
     preview.classList.remove("hidden");
-    preview.innerHTML = `<img src="${esc(url)}" alt=""><div><strong>${esc(portalMinglAttachmentFile.name)}</strong><button type="button" data-clear-portal-mingl-attachment>Remove Picture</button></div>`;
+    preview.innerHTML = `<img src="${esc(url)}" alt=""><div><strong>${esc(portalMinglAttachmentFile.name)}</strong><button type="button" data-clear-portal-mingl-attachment>${esc(tt("pp.mingl.removePicture", null, "Remove Picture"))}</button></div>`;
     preview.querySelector("[data-clear-portal-mingl-attachment]")?.addEventListener("click", clearPortalMinglAttachment);
   }
 
   async function uploadPortalMinglImage(roomId, file) {
     if (!file) return {};
-    if (!/^image\//.test(file.type)) throw new Error("Mingl chat picture sharing accepts image files only.");
+    if (!/^image\//.test(file.type)) throw new Error(tt("pp.mingl.imagesOnly", null, "Mingl chat picture sharing accepts image files only."));
     if (file.size > 8 * 1024 * 1024) throw new Error("Mingl chat pictures must be 8MB or smaller.");
     const user = auth.currentUser;
     if (!user) throw new Error("Sign in before sharing a picture.");
@@ -3830,7 +3884,7 @@
     const snap = await db.collection("chatMessages").doc(messageId).get();
     if (!snap.exists || snap.data().senderUid !== user.uid) return;
     if (portalMinglMessageReadByOther({id:snap.id, ...snap.data()})) {
-      setText("portalStatus", "This Mingl message has already been read and cannot be unsent.");
+      setText("portalStatus", tt("pp.mingl.alreadyRead", null, "This Mingl message has already been read and cannot be unsent."));
       return;
     }
     await updateOwnPortalMinglMessage(messageId, {
@@ -3851,18 +3905,18 @@
     } catch (error) {}
     const readByRecipient = message ? portalMinglMessageReadByOther(message) : false;
     const unsendDisabled = readByRecipient || message?.unsent === true;
-    const unsendTitle = message?.unsent ? "Message already unsent" : readByRecipient ? "Recipient has already read this message" : "Unsend while unread";
+    const unsendTitle = message?.unsent ? tt("pp.mingl.alreadyUnsent", null, "Message already unsent") : readByRecipient ? tt("pp.mingl.recipientRead", null, "Recipient has already read this message") : tt("pp.mingl.unsendUnread", null, "Unsend while unread");
     const popout = document.createElement("div");
     popout.className = "mingl-message-action-popout";
-    popout.innerHTML = `<div class="mingl-message-action-menu" role="menu" aria-label="Mingl message actions">
-      <button type="button" data-action="bounce">Bounce</button>
-      <button type="button" data-action="explode">Explode</button>
-      <button type="button" data-action="graffiti">Throw Graffiti</button>
-      <button type="button" data-action="edit">Edit</button>
-      <button type="button" data-action="autocorrect">Auto Correct</button>
-      <button type="button" data-action="deleteAfterRead">Delete after read</button>
-      <button type="button" data-action="unsend" ${unsendDisabled ? "disabled" : ""} title="${esc(unsendTitle)}">Unsend</button>
-      ${readByRecipient ? `<small class="mingl-action-note">Recipient has read this message, so Unsend is locked.</small>` : ""}
+    popout.innerHTML = `<div class="mingl-message-action-menu" role="menu" aria-label="${esc(tt("pp.mingl.actionsAria", null, "Mingl message actions"))}">
+      <button type="button" data-action="bounce">${esc(tt("pp.mingl.act.bounce", null, "Bounce"))}</button>
+      <button type="button" data-action="explode">${esc(tt("pp.mingl.act.explode", null, "Explode"))}</button>
+      <button type="button" data-action="graffiti">${esc(tt("pp.mingl.act.graffiti", null, "Throw Graffiti"))}</button>
+      <button type="button" data-action="edit">${esc(tt("pp.mingl.act.edit", null, "Edit"))}</button>
+      <button type="button" data-action="autocorrect">${esc(tt("pp.mingl.act.autocorrect", null, "Auto Correct"))}</button>
+      <button type="button" data-action="deleteAfterRead">${esc(tt("pp.mingl.act.deleteAfterRead", null, "Delete after read"))}</button>
+      <button type="button" data-action="unsend" ${unsendDisabled ? "disabled" : ""} title="${esc(unsendTitle)}">${esc(tt("pp.mingl.act.unsend", null, "Unsend"))}</button>
+      ${readByRecipient ? `<small class="mingl-action-note">${esc(tt("pp.mingl.unsendLocked", null, "Recipient has read this message, so Unsend is locked."))}</small>` : ""}
     </div>`;
     document.body.appendChild(popout);
     const rect = anchor?.getBoundingClientRect?.() || {left:24, bottom:160};
@@ -3937,7 +3991,7 @@
         });
       }
       applyPortalMinglBackground(url);
-      setText("portalStatus", otherUid ? "Your chat background was updated. The other patron was asked to consent before it becomes shared." : "Mingl chat background updated.");
+      setText("portalStatus", otherUid ? tt("pp.mingl.bgUpdatedAsk", null, "Your chat background was updated. The other patron was asked to consent before it becomes shared.") : tt("pp.mingl.bgUpdated", null, "Mingl chat background updated."));
     } catch (error) {
       setText("portalStatus", error?.message || "Could not update Mingl chat background.");
     }
@@ -3982,7 +4036,7 @@
     const other = otherMinglUser(room);
     const displayName = other.summary.displayName || room.title || "Mingl Chat";
     setText("portalMinglChatTitle", displayName);
-    setText("portalMinglChatStatus", "Mutual Mingl chat");
+    setText("portalMinglChatStatus", tt("pp.mingl.mutualChat", null, "Mutual Mingl chat"));
     const avatar = byId("portalMinglChatAvatar");
     if (avatar) {
       const photo = other.summary.photoURL || other.summary.profilePhotoUrl || "";
@@ -4010,7 +4064,7 @@
       const mine = msg.senderUid === user.uid;
       const system = msg.senderUid === "system" || msg.messageType === "system";
       const backgroundConsentActions = msg.messageType === "backgroundConsent" && msg.backgroundTargetUid === user.uid && (msg.backgroundConsentStatus || "pending") === "pending"
-        ? `<div class="queue-actions background-consent-actions"><button class="primary" type="button" data-bg-consent="approve" data-message-id="${esc(msg.id || "")}">Approve Background</button><button type="button" data-bg-consent="decline" data-message-id="${esc(msg.id || "")}">Keep My Background</button></div>`
+        ? `<div class="queue-actions background-consent-actions"><button class="primary" type="button" data-bg-consent="approve" data-message-id="${esc(msg.id || "")}">${esc(tt("pp.mingl.approveBg", null, "Approve Background"))}</button><button type="button" data-bg-consent="decline" data-message-id="${esc(msg.id || "")}">${esc(tt("pp.mingl.keepBg", null, "Keep My Background"))}</button></div>`
         : "";
       return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${msg.unsent ? "unsent" : ""} ${portalMinglAnimationClass(msg.animationType)}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'tabindex="0" data-own-message="1"' : ""}>
         <p>${esc(msg.body || "")}</p>
@@ -4018,7 +4072,7 @@
         ${backgroundConsentActions}
         <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? " - edited" : ""}${msg.unsent ? " - unsent" : ""}${msg.deleteAfterRead ? " - delete after read" : ""}${portalMinglReadReceiptHtml(msg, mine)}${mine && !system && !msg.unsent ? " - tap for actions" : ""}</small>
       </div>`;
-    }).join("") : "<p class='sub mingl-empty-state'>Start the conversation.</p>";
+    }).join("") : `<p class="sub mingl-empty-state">${esc(tt("pp.mingl.startConversation", null, "Start the conversation."))}</p>`;
     wrap.querySelectorAll("[data-own-message]").forEach(node => {
       node.addEventListener("click", () => showPortalMinglMessageActions(node.dataset.messageId, node));
       node.addEventListener("keydown", event => {
@@ -4168,10 +4222,10 @@
     const draft = input?.value.trim();
     if (!input || !draft) return;
     if (!window.FLOQRGrammar?.suggestGrammarCorrection) {
-      setText("portalStatus", "AI grammar correction is not available yet.");
+      setText("portalStatus", tt("pp.mingl.grammarUnavailable", null, "AI grammar correction is not available yet."));
       return;
     }
-    setText("portalStatus", "Checking draft grammar...");
+    setText("portalStatus", tt("pp.mingl.checkingGrammar", null, "Checking draft grammar..."));
     const result = await window.FLOQRGrammar.suggestGrammarCorrection(draft, {
       uid:auth.currentUser?.uid || "",
       product:"mingl",
@@ -4185,14 +4239,14 @@
     const suggestion = result.correctedText || draft;
     if (suggestion === draft) {
       setText("portalStatus", result.provider === "gemini-unavailable" || result.provider === "personal-fallback"
-        ? "Gemini grammar correction is unavailable. FLOQR only used your saved personal corrections and Word List."
-        : "No grammar change suggested.");
+        ? tt("pp.mingl.geminiUnavailable", null, "Gemini grammar correction is unavailable. FLOQR only used your saved personal corrections and Word List.")
+        : tt("pp.mingl.noGrammarChange", null, "No grammar change suggested."));
       highlightMinglDraft();
       return;
     }
     if (currentLanguageSettings.correctionMode === "autoFixMinor" && Number(result.confidence || 0) >= 0.7) {
       window.FLOQRGrammar.applyCorrectionToInput(input, suggestion);
-      setText("portalStatus", "Minor typo fix applied. Tap Send when ready.");
+      setText("portalStatus", tt("pp.mingl.minorFix", null, "Minor typo fix applied. Tap Send when ready."));
       highlightMinglDraft();
       return;
     }
@@ -4205,21 +4259,21 @@
     const choice = typeof decision === "string" ? decision : decision?.choice;
     if (choice === "use") {
       window.FLOQRGrammar.applyCorrectionToInput(input, suggestion);
-      setText("portalStatus", "Suggestion applied. Tap Send when ready.");
+      setText("portalStatus", tt("pp.mingl.suggestionApplied", null, "Suggestion applied. Tap Send when ready."));
     } else if (choice === "add-word") {
       const added = await addPersonalDictionaryWord(decision?.word || firstChangedToken(draft, suggestion));
-      setText("portalStatus", added ? "Word added to My Word List. Original draft kept." : "Could not add word to My Word List.");
+      setText("portalStatus", added ? tt("pp.mingl.wordAdded", null, "Word added to My Word List. Original draft kept.") : tt("pp.mingl.wordAddFailed", null, "Could not add word to My Word List."));
       input.focus();
     } else if (choice === "add-correction") {
       const pair = decision?.from && decision?.to ? decision : firstChangedPair(draft, suggestion);
       const added = await addPersonalCorrection(pair.from, pair.to);
-      setText("portalStatus", added ? "Personal correction saved. It will be used when this typo appears again." : "Could not save personal correction.");
+      setText("portalStatus", added ? tt("pp.mingl.correctionSaved", null, "Personal correction saved. It will be used when this typo appears again.") : tt("pp.mingl.correctionFailed", null, "Could not save personal correction."));
       input.focus();
     } else if (choice === "edit") {
       input.focus();
-      setText("portalStatus", "Edit your draft, then tap Send when ready.");
+      setText("portalStatus", tt("pp.mingl.editDraft", null, "Edit your draft, then tap Send when ready."));
     } else {
-      setText("portalStatus", "Original draft kept.");
+      setText("portalStatus", tt("pp.mingl.originalKept", null, "Original draft kept."));
     }
     highlightMinglDraft();
   }
@@ -4313,17 +4367,17 @@
     const user = auth.currentUser;
     if (!user || !activeShoutoutEditId) return;
     const item = currentShoutouts.find(x => x.id === activeShoutoutEditId);
-    if (!item) { setText("shoutoutEditStatus", "Could not find that pending ShoutOut."); return; }
+    if (!item) { setText("shoutoutEditStatus", tt("pp.so.notFound", null, "Could not find that pending ShoutOut.")); return; }
     const ownsItem = item.submittedByUid === user.uid
       || String(item.submittedBy || "").trim().toLowerCase() === String(user.email || "").trim().toLowerCase()
       || (!!user.phoneNumber && String(item.submittedBy || "").trim() === String(user.phoneNumber || "").trim());
     const pending = String(item.status || "pending").toLowerCase() === "pending" && item.editable !== false;
-    if (!ownsItem || !pending) { setText("shoutoutEditStatus", "This ShoutOut can no longer be modified."); return; }
+    if (!ownsItem || !pending) { setText("shoutoutEditStatus", tt("pp.so.locked", null, "This ShoutOut can no longer be modified.")); return; }
     const caps = portalShoutoutTextCaps(item);
     if (caps.supported === false) { setText("shoutoutEditStatus", caps.advice || "This template is not supported on the saved display."); return; }
     const mainText = fitPortalShoutoutText(byId("editShoutoutMain").value, caps, "main");
     const subText = fitPortalShoutoutText(byId("editShoutoutSub").value, caps, "sub");
-    if (!mainText) { setText("shoutoutEditStatus", "Main message is required."); return; }
+    if (!mainText) { setText("shoutoutEditStatus", tt("pp.so.mainRequired", null, "Main message is required.")); return; }
     const update = {
       mainText,
       subText,
@@ -4365,8 +4419,8 @@
     const user = auth.currentUser;
     if (!user) return;
     const needle = byId("diagnosticShoutoutRef").value.trim();
-    if (!needle) { setText("shoutoutDiagnosticReport", "Enter a reference number or document id."); return; }
-    setText("shoutoutDiagnosticReport", "Searching ShoutOut records...");
+    if (!needle) { setText("shoutoutDiagnosticReport", tt("pp.so.enterRef", null, "Enter a reference number or document id.")); return; }
+    setText("shoutoutDiagnosticReport", tt("pp.so.searching", null, "Searching ShoutOut records..."));
     const matches = x => x.id === needle || x.referenceNumber === needle || x.shoutoutId === needle;
     const auditReadable = db.collection("shoutoutAudit").where("shoutoutId", "==", needle).limit(50).get()
       .then(snap => snap.docs.map(d => ({id:d.id, ...d.data()})))
@@ -4407,7 +4461,7 @@
       msg.read = true;
       el.classList.remove("unread");
       el.classList.add("read");
-      el.querySelector(".message-envelope-head span").textContent = "Read";
+      el.querySelector(".message-envelope-head span").textContent = tt("pp.inbox.read", null, "Read");
     } catch(e) {
       console.warn("Could not mark message read:", e.message);
     }
@@ -4430,9 +4484,9 @@
     const eligibility = byId("bartrEligibilityStatus");
     const summary = byId("bartrStoreSummary");
     if (eligibility) {
-      if (!eligible) eligibility.textContent = "BartR marketplace selling is limited to U.S.-based patrons and service members. Set Country to United States in My Profile to qualify.";
-      else if (!enabled) eligibility.textContent = "Enable BartR seller store under My Profile, then publish products here. Shoppers browse the shared BartR frontend.";
-      else eligibility.textContent = "Your listings can appear on the shared BartR frontend. FloqR collects payment; you fulfill (ship merch or deliver digital/Mixcloud access).";
+      if (!eligible) eligibility.textContent = tt("pp.bartr.notEligible", null, "BartR marketplace selling is limited to U.S.-based patrons and service members. Set Country to United States in My Profile to qualify.");
+      else if (!enabled) eligibility.textContent = tt("pp.bartr.notEnabled", null, "Enable BartR seller store under My Profile, then publish products here. Shoppers browse the shared BartR frontend.");
+      else eligibility.textContent = tt("pp.bartr.ready", null, "Your listings can appear on the shared BartR frontend. FloqR collects payment; you fulfill (ship merch or deliver digital/Mixcloud access).");
     }
     if (byId("djCommercePolicyNote") && window.FLOQRDjCommerce?.POLICY_SUMMARY) {
       byId("djCommercePolicyNote").textContent = window.FLOQRDjCommerce.POLICY_SUMMARY;
@@ -4471,29 +4525,29 @@
     if (byId("commerceOrdersReport")) {
       byId("commerceOrdersReport").innerHTML = paid.length
         ? paid.map(order => `<article class="queue-item"><div class="message-envelope-head"><strong>${esc(order.itemName || order.productSnapshot?.name || "BartR sale")}</strong><span>${esc(order.shippingStatus || order.fulfillmentStatus || order.paymentStatus || "paid")}</span></div><p>${esc(order.invoiceNumber || order.id)} - ${moneyCents(order.amountCents)}</p><small>FloqR collected payment · Vendor ships · ${esc(order.customerEmail || order.ownerEmail || "Customer")}</small></article>`).join("")
-        : "<p class='sub'>No paid BartR sales yet.</p>";
+        : `<p class="sub">${esc(tt("pp.bartr.noSales", null, "No paid BartR sales yet."))}</p>`;
     }
   }
 
   async function deactivateBartrProduct(productId, user) {
     if (!productId) return;
     await db.collection("commerceProducts").doc(productId).set({active:false, updatedAt:firebase.firestore.FieldValue.serverTimestamp()}, {merge:true});
-    setText("portalStatus", "Product deactivated on BartR.");
+    setText("portalStatus", tt("pp.bartr.deactivated", null, "Product deactivated on BartR."));
     await renderBartrSellerBackend(user, currentProfile || {});
   }
 
   async function publishBartrProduct() {
     const user = auth.currentUser;
-    if (!user) return setText("portalStatus", "Please sign in.");
+    if (!user) return setText("portalStatus", tt("pp.msg.signIn", null, "Please sign in."));
     const profile = currentProfile || {};
-    if (!isUsMarketplaceEligible(profile)) return setText("portalStatus", "BartR selling is limited to U.S.-based patrons and service members.");
-    if (!profile.commerceEnabled) return setText("portalStatus", "Enable BartR seller store in My Profile first.");
+    if (!isUsMarketplaceEligible(profile)) return setText("portalStatus", tt("pp.bartr.usOnly", null, "BartR selling is limited to U.S.-based patrons and service members."));
+    if (!profile.commerceEnabled) return setText("portalStatus", tt("pp.bartr.enableFirst", null, "Enable BartR seller store in My Profile first."));
     const name = byId("commerceProductName")?.value.trim() || "";
     const priceCents = Math.round(Number(byId("commerceProductPrice")?.value || 0) * 100);
     const productType = byId("commerceProductType")?.value || "physical";
-    if (!name || priceCents < 50) return setText("portalStatus", "Add a product name and a price of at least $0.50.");
+    if (!name || priceCents < 50) return setText("portalStatus", tt("pp.bartr.namePrice", null, "Add a product name and a price of at least $0.50."));
     if (!byId("commerceNoPlacementGuarantee")?.checked) {
-      return setText("portalStatus", "Confirm you will not sell guaranteed playlist placement before publishing.");
+      return setText("portalStatus", tt("pp.bartr.confirmNoPlacement", null, "Confirm you will not sell guaranteed playlist placement before publishing."));
     }
     const mixcloudUrl = byId("commerceMixcloudUrl")?.value.trim() || "";
     const externalPlaylistUrl = byId("commercePlaylistUrl")?.value.trim() || "";
@@ -4506,7 +4560,7 @@
       return setText("portalStatus", validation.errors.join(" "));
     }
     if (["playlistCuration", "mixcloudShow"].includes(productType) && !byId("commerceNoAudioDelivery")?.checked) {
-      return setText("portalStatus", "Confirm you will not deliver uncleared audio files for playlist/Mixcloud products.");
+      return setText("portalStatus", tt("pp.bartr.confirmNoAudio", null, "Confirm you will not deliver uncleared audio files for playlist/Mixcloud products."));
     }
     const digitalTypes = ["playlistCuration", "mixcloudShow", "djConsultation", "photoLicense", "videoLicense", "clearedMixDownload"];
     const requiresShipping = productType === "physical" && byId("commerceProductShipping")?.checked !== false;
@@ -4575,11 +4629,11 @@
     </ul>`;
     if (byId("chatPolicySummary")) {
       byId("chatPolicySummary").innerHTML = `<ul>
-        <li>Mingl Chat is separate from Inbox.</li>
-        <li>Master Admin is excluded from member Mingl Chat.</li>
-        <li>Patron-to-patron Mingl Chat requires both patrons to Mingl back.</li>
-        <li>Role members cannot initiate Mingl Chat with patrons unless the thread is tied to a patron-originated action such as a payment, guest list request, ShoutOut purchase, reservation, or support question.</li>
-        <li>Role-specific Mingl permissions must be enforced by Firestore rules or a server function before production launch.</li>
+        <li>${esc(tt("pp.chatPolicy.1", null, "Mingl Chat is separate from Inbox."))}</li>
+        <li>${esc(tt("pp.chatPolicy.2", null, "Master Admin is excluded from member Mingl Chat."))}</li>
+        <li>${esc(tt("pp.chatPolicy.3", null, "Patron-to-patron Mingl Chat requires both patrons to Mingl back."))}</li>
+        <li>${esc(tt("pp.chatPolicy.4", null, "Role members cannot initiate Mingl Chat with patrons unless the thread is tied to a patron-originated action such as a payment, guest list request, ShoutOut purchase, reservation, or support question."))}</li>
+        <li>${esc(tt("pp.chatPolicy.5", null, "Role-specific Mingl permissions must be enforced by Firestore rules or a server function before production launch."))}</li>
       </ul>`;
     }
     if (byId("composePolicyNote")) {
@@ -4663,7 +4717,7 @@
   async function electBecomeServiceMember() {
     const user = auth.currentUser;
     if (!user) {
-      setText("portalStatus", "Please sign in first.");
+      setText("portalStatus", tt("pp.msg.signInFirst", null, "Please sign in first."));
       return;
     }
     const consent = takeStaffConsent("elect", "portalStatus", "portal-elect");
@@ -4685,7 +4739,7 @@
       marketingMediaConsent: consent
     };
     renderStaffConsentManager();
-    setText("portalStatus", "You are now a service member. The Services & Service Members tab is available.");
+    setText("portalStatus", tt("pp.msg.nowServiceMember", null, "You are now a service member. The Services & Service Members tab is available."));
     await renderStaffCalendarLinks(user, currentPortalDesignations);
     showPortalPanel("portalServiceMembers", "portalServiceMembers");
   }
@@ -4693,7 +4747,7 @@
   async function submitServiceMemberRequest() {
     const user = auth.currentUser;
     if (!user) {
-      showSmStatus("smRoleStatus", "statusSignIn", {}, "Please sign in first.");
+      showSmStatus("smRoleStatus", "statusSignIn", {}, tt("pp.msg.signInFirst", null, "Please sign in first."));
       return;
     }
     const serviceSubtype = (byId("smServiceSpecialty")?.value || "").trim();
@@ -4783,7 +4837,7 @@
     const wrap = byId("smPendingRequests");
     if (!wrap) return;
     if (!clubLocationId) {
-      wrap.innerHTML = "<p class='sub'>No Club Admin club is linked to this account yet.</p>";
+      wrap.innerHTML = `<p class="sub">${esc(tt("pp.staff.noClub", null, "No Club Admin club is linked to this account yet."))}</p>`;
       return;
     }
     const requests = await queryCollectionSafe("workerAssociationRequests", "clubLocationId", clubLocationId, 200);
@@ -4793,7 +4847,7 @@
       <p>${esc(smWorkerRoleLabel(request))}</p>
       <small>${esc(request.email || "")}</small>
       <div class="queue-actions"><button type="button" data-sm-request="${esc(request.id)}" data-sm-status="approved">Approve</button><button type="button" data-sm-request="${esc(request.id)}" data-sm-status="rejected">Reject</button></div>
-    </div>`).join("") : "<p class='sub'>No pending worker requests for this club yet.</p>";
+    </div>`).join("") : `<p class="sub">${esc(tt("pp.staff.noPending", null, "No pending worker requests for this club yet."))}</p>`;
     wrap.querySelectorAll("[data-sm-request]").forEach(button => {
       button.addEventListener("click", () => setServiceMemberRequest(button.dataset.smRequest, button.dataset.smStatus, clubLocationId));
     });
@@ -4862,7 +4916,7 @@
     const wrap = byId("smElectMatches");
     if (!wrap) return;
     if (query.length < 2) {
-      wrap.innerHTML = "<p class='sub'>Type at least two characters to search patrons.</p>";
+      wrap.innerHTML = `<p class="sub">${esc(tt("pp.staff.typeTwo", null, "Type at least two characters to search patrons."))}</p>`;
       return;
     }
     const matches = currentPortalUsers.filter(profile => {
@@ -4874,7 +4928,7 @@
       return `<div class="queue-item">
         <strong>${esc(profile.displayName || profile.fullName || profile.username || profile.email || "Patron")}</strong>
         <p>${esc(profile.username ? `@${profile.username}` : profile.email || "")}</p>
-        <button type="button" data-sm-elect-uid="${esc(uid)}">Elect this patron</button>
+        <button type="button" data-sm-elect-uid="${esc(uid)}">${esc(tt("pp.staff.elect", null, "Elect this patron"))}</button>
       </div>`;
     }).join("") : "<p class='sub'>No patron matched that search. They must have a FloqR profile first.</p>";
     wrap.querySelectorAll("[data-sm-elect-uid]").forEach(button => {
@@ -4885,7 +4939,7 @@
   async function electServiceMember(forcedUid) {
     const clubLocationId = byId("smAdminClubSelect")?.value || "";
     if (!clubLocationId) {
-      setText("smAdminStatus", "Select a club first.");
+      setText("smAdminStatus", tt("pp.msg.selectClub", null, "Select a club first."));
       return;
     }
     const query = byId("smElectSearch")?.value || "";
@@ -4897,7 +4951,7 @@
         return hay.includes(String(query).toLowerCase());
       });
     if (!match || !(match.uid || match.id)) {
-      setText("smAdminStatus", "No patron matched the role election search. The person must be a patron first.");
+      setText("smAdminStatus", tt("pp.msg.noPatronMatch", null, "No patron matched the role election search. The person must be a patron first."));
       return;
     }
     const uid = match.uid || match.id;
@@ -5068,6 +5122,7 @@
       } catch (_) {}
     } catch (_) {}
     fillProfileForm(profile, user);
+    paintMemberConnectStatus(lastMemberConnectResult);
     renderStaffConsentManager();
     try {
       const policyHref = window.FLOQRCanonical?.privacyPolicyUrl?.() || "./privacy.html";
@@ -5111,17 +5166,17 @@
       [tt("portal.field.email", {}, "Email"), user.email || "-"],
       [tt("portal.field.city", {}, "City"), profile.city || "-"],
       [tt("portal.field.country", {}, "Country"), profile.country || "-"],
-      [tt("portal.field.gender", {}, "Gender"), profile.gender || "-"],
+      [tt("portal.field.gender", {}, "Gender"), genderLabel(profile.gender) || "-"],
       [tt("portal.field.height", {}, "Height"), heightDisplay(profile) || "-"],
       [tt("portal.field.foodChoices", {}, "Food Choices"), joinCSV(profile.foodChoices) || "-"],
       [tt("portal.field.favoriteBeverages", {}, "Favorite Beverages"), joinCSV(profile.favoriteBeverages) || "-"],
-      [tt("portal.field.preferredLanguage", {}, "Preferred Language"), profile.preferredLanguage || "-"],
+      [tt("portal.field.preferredLanguage", {}, "Preferred Language"), profile.preferredLanguage ? languageLabel(profile.preferredLanguage) : "-"],
       [tt("portal.field.publicProfileLanguage", {}, "Public Profile Language"), publicProfileLanguageLabel(profile)],
       [tt("portal.field.englishTranslation", {}, "English Translation"), profile.publicProfileTranslationStatus || "not prepared"],
       [tt("portal.field.memberType", {}, "Member Type"), memberTypeLabel(profile)],
-      [tt("portal.field.accountType", {}, "Account type"), String(profile.accountType || "").toLowerCase() === "business" || profile.IsBusinessAccount === 1 ? `Business${profile.businessName ? ` · ${profile.businessName}` : ""}` : "Personal"],
-      [tt("portal.field.publicProfile", {}, "Public Profile"), ROLE_LABELS[profile.publicProfileType || "patron"]],
-      [tt("portal.field.visibility", {}, "Visibility"), profile.publicProfileVisibility || "followers"]
+      [tt("portal.field.accountType", {}, "Account type"), String(profile.accountType || "").toLowerCase() === "business" || profile.IsBusinessAccount === 1 ? `${tt("portal.accountType.business", null, "Business")}${profile.businessName ? ` · ${profile.businessName}` : ""}` : tt("portal.accountType.personal", null, "Personal")],
+      [tt("portal.field.publicProfile", {}, "Public Profile"), roleLabel(profile.publicProfileType || "patron")],
+      [tt("portal.field.visibility", {}, "Visibility"), visibilityLabel(profile.publicProfileVisibility || "followers")]
     ]);
     const businessOk = window.FLOQRPatronAdCampaigns?.showPanel?.(currentProfile);
     if (businessOk && !window.__floqrPatronAdsBound) {
@@ -5149,7 +5204,7 @@
             ` · Fulfillment: ${esc(order.fulfillmentStatus || order.shippingStatus || "pending")}` +
             `${order.trackingNumber ? ` · Tracking: ${esc(order.trackingNumber)}` : ""}</small></div>`;
         }).join("")
-        : "<p class='sub'>No paid services or BartR orders yet.</p>";
+        : `<p class="sub">${esc(tt("pp.msg.noPaidServices", null, "No paid services or BartR orders yet."))}</p>`;
     }
 
     currentShoutouts = applyShoutoutHistoryRetention(shoutouts);
@@ -5249,7 +5304,7 @@
       showShoutoutDiagnostic(requestedRef || requestedId);
       runShoutoutDiagnostic();
     }
-    byId("myGuestLists").innerHTML = guestLists.length ? guestLists.map(x => `<div class="queue-item"><strong>${esc(x.locationName || x.clubLocationId || "Guest List")}</strong><p>${esc(x.eventOrDay || "")} - Party of ${esc(x.partySize || 1)} - ${esc(x.status || "pending")}</p><small>Promoter: ${esc(x.promoterName || x.promoterId || "")}</small></div>`).join("") : "<p class='sub'>No guest list requests yet.</p>";
+    byId("myGuestLists").innerHTML = guestLists.length ? guestLists.map(x => `<div class="queue-item"><strong>${esc(x.locationName || x.clubLocationId || tt("pp.gl.guestList", null, "Guest List"))}</strong><p>${esc(tt("pp.gl.line", {event:x.eventOrDay || "", n:x.partySize || 1, status:x.status || "pending"}, `${x.eventOrDay || ""} - Party of ${x.partySize || 1} - ${x.status || "pending"}`))}</p><small>${esc(tt("pp.gl.promoter", {name:x.promoterName || x.promoterId || ""}, `Promoter: ${x.promoterName || x.promoterId || ""}`))}</small></div>`).join("") : `<p class="sub">${esc(tt("pp.gl.empty", null, "No guest list requests yet."))}</p>`;
     renderPortalMinglRequests(currentMinglConnections, user);
     renderPortalMinglChats(chats, user);
     setText("portalStatus", "");
@@ -5266,12 +5321,12 @@
         renderPortalMinglChats(legacyChats, user);
       }
       setText("portalStatus", "");
-    }).catch(() => setText("portalStatus", "Some directory tools may still be loading."));
+    }).catch(() => setText("portalStatus", tt("pp.msg.directoryLoading", null, "Some directory tools may still be loading.")));
     const requestedRoom = params.get("room");
     if (requestedRoom && !activePortalMinglRoomId) {
       const room = chats.find(x => x.id === requestedRoom);
       if (room) openPortalMinglChat(room);
-      else setText("portalStatus", "Requested Mingl Chat was not found or is not available for this account.");
+      else setText("portalStatus", tt("pp.msg.chatNotFound", null, "Requested Mingl Chat was not found or is not available for this account."));
     }
     byId("privacyReport").innerHTML = simpleRows([
       ["Marketing Consent", profile.marketingConsent ? "Yes" : "No"],
@@ -5292,7 +5347,7 @@
     const selectedRecipient = messageRecipients.find(x => (recipientUid && x.uid === recipientUid) || (recipientEmail && x.email === recipientEmail));
     const subject = byId("composeSubject")?.value.trim() || "Message";
     const body = byId("composeBody")?.value.trim();
-    if ((!recipientUid && !recipientEmail) || !selectedRecipient || !body) { setText("portalStatus", "Select an internal recipient from search and enter a message."); return; }
+    if ((!recipientUid && !recipientEmail) || !selectedRecipient || !body) { setText("portalStatus", tt("pp.msg.selectRecipient", null, "Select an internal recipient from search and enter a message.")); return; }
     return actionFeedback({
       starting:"Sending message...",
       wait:"We are sending your message. Please wait a few seconds.",
@@ -5319,7 +5374,7 @@
       firstOpenedAt:null,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    setText("portalStatus", "Message sent.");
+    setText("portalStatus", tt("pp.msg.messageSent", null, "Message sent."));
     closeInboxCompose({clear: true});
     await loadPortal(user);
     });
@@ -5348,6 +5403,16 @@
       renderLanguageSettingsReport(currentLanguageSettings);
       if (currentProfile) renderPolicies(currentProfile);
       window.FLOQRI18n?.applyDom?.();
+      // Re-render runtime-built profile cards so they follow the new language too (s3.4.017).
+      try {
+        if (currentProfile && auth.currentUser) {
+          renderProfilePreview(currentProfile, auth.currentUser);
+          renderPrivacyDatapoints(currentProfile);
+          setText("metricMemberLevel", memberTypeLabel(currentProfile));
+          renderPortalMinglRequests(currentMinglConnections, auth.currentUser);
+        }
+        paintMemberConnectStatus(lastMemberConnectResult);
+      } catch (_) { /* best effort */ }
       renderStaffConsentManager();
       renderUiLanguagePreview();
     });

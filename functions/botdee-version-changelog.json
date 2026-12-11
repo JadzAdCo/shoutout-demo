@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.020",
+    "text": "s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)"
+  },
+  {
     "id": "s3.4.019",
     "text": "s3.4.019: Master Admin Find patron (Beta & Testing) now finds patrons by name, part of a name, FLOQR handle or email, and lists every match to pick from",
     "audiences": [
