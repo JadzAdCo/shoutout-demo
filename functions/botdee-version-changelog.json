@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.032",
+    "text": "s3.4.032: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.032: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision"
+  },
+  {
     "id": "s3.4.031",
     "text": "s3.4.031: Translate beta review fixes: late joiners no longer see earlier room conversation, no missed translations from phone clock drift, ending a room can no longer cancel another room's join code, room create/join is rate-limited, and invites say plainly that audio is never recorded and room text is deleted after 24 hours",
     "audiences": [

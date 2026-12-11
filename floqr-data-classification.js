@@ -153,7 +153,7 @@
     ["friendships", "ownMaster", 0, "Friend connections"],
     ["guestListCampaigns", "public", 0, "Published guest list offers"],
     ["guestListRequests", "ownClubStaff", 1, "Guest list sign-ups"],
-    ["inboxNotifications", "ownMaster", 1, "Patron Inbox messages"],
+    ["inboxNotifications", "ownMaster", 1, "Patron Inbox messages (recipientUid). Translate invites (type translateInvite) carry expireAt and are deleted with their room by Firestore TTL (s3.4.032)"],
     ["liveContent", "public", 0, "Content playing on display boards"],
     ["messages", "ownMaster", 1, "Mingl messages (participants only)"],
     ["minglAudit", "master", 0, "Mingl moderation audit"],
