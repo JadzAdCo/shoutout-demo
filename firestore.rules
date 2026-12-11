@@ -1005,6 +1005,16 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // My AI portrait beta (s3.4.030): one portrait per uid (URL, background, consent version + time) and a daily throttle.
+ // Functions-only; the page reads its own row through getBotDeePortrait. The uploaded photo is never stored.
+ match /botDeePortraits/{uid} {
+ allow read, write: if false;
+ }
+
+ match /botDeePortraitThrottle/{uid} {
+ allow read, write: if false;
+ }
+
  match /botDeeExecutions/{executionId} {
  allow read: if signedIn() && resource.data.uid == request.auth.uid;
  allow write: if false;
