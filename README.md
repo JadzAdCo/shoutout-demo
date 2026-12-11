@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.018 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.019 (stable)
 
+- s3.4.019: Master Admin Find patron (Beta & Testing) now finds patrons by name, part of a name, FLOQR handle or email, and lists every match to pick from
 - s3.4.018: WhatsApp sign-in codes no longer say sent before WhatsApp delivers them: the screen waits for delivery, shows Code delivered when it lands, names the reason when WhatsApp or Twilio refuses it, and suggests Email sign-in when delivery is not confirmed
 - s3.4.016: BOT DEE VIP reserV card stays with you while it is live: after a reload or a paused chat it comes back as the one-line Tap to open link until the 30-minute hold runs out (or, for a pass, the morning after the night; for an unfinished card, 30 minutes after your last change). When a hold runs out the card cancels it even if the card is closed
 - s3.4.015: Door passes show their state with a colored label: Unused (green), Used (sky blue), Revoked (red) or Expired (purple), and expire the morning after their night; Club Admins and table owners can revoke a pass; table owners can send each guest their own pass by SMS, WhatsApp, email or link, carrying the owner name, night, table and QR

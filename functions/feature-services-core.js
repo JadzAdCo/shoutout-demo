@@ -383,7 +383,68 @@ function verifyChain(rowsAscending = []) {
   return {ok: true, checked: rowsAscending.length, brokenAt: "", issue: ""};
 }
 
+/* Master Admin Find patron (s3.4.013): match a typed query against a patron's identity fields only —
+   display / full / first / last name, FLOQR + Mingl handles and email. Accent- and case-insensitive,
+   so "aniko" finds "Anikó Kovács". Returns 0 (no match) up to 100 (exact). Bios, likes, etc. never score. */
+const PATRON_SEARCH_FIELDS = Object.freeze([
+  "displayName", "fullName", "publicName", "firstName", "lastName",
+  "floqrHandle", "minglHandle", "username", "email"
+]);
+
+function foldPatronSearch(value) {
+  return String(value == null ? "" : value)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function patronSearchValues(data = {}) {
+  const values = PATRON_SEARCH_FIELDS.map(key => data[key]);
+  const first = String(data.firstName || "").trim();
+  const last = String(data.lastName || "").trim();
+  if (first && last) values.push(`${first} ${last}`);
+  return [...new Set(values.map(foldPatronSearch).filter(Boolean))];
+}
+
+function patronSearchScore(data = {}, query = "") {
+  const q = foldPatronSearch(query);
+  if (q.length < 2) return 0;
+  const tokens = q.split(" ").filter(Boolean);
+  const values = patronSearchValues(data);
+  if (!values.length) return 0;
+  let best = 0;
+  for (const value of values) {
+    const local = value.includes("@") ? value.slice(0, value.indexOf("@")) : "";
+    if (value === q || local === q) best = Math.max(best, 100);
+    else if (value.startsWith(q)) best = Math.max(best, 80);
+    else if (value.split(/[\s._-]+/).some(word => word.startsWith(q))) best = Math.max(best, 70);
+    else if (value.includes(q)) best = Math.max(best, 50);
+  }
+  if (best === 0 && tokens.length > 1) {
+    const hay = values.join(" ");
+    if (tokens.every(token => hay.includes(token))) best = 40;
+  }
+  return best;
+}
+
+/** Rank `[{uid, data}]` rows for a Find patron query; best matches first, then by name. */
+function rankPatronMatches(rows = [], query = "", limit = 20) {
+  return rows
+    .map(row => ({...row, score: patronSearchScore(row.data || {}, query)}))
+    .filter(row => row.score > 0)
+    .sort((a, b) => b.score - a.score || foldPatronSearch(a.data?.displayName || a.data?.fullName || a.data?.email)
+      .localeCompare(foldPatronSearch(b.data?.displayName || b.data?.fullName || b.data?.email)))
+    .slice(0, limit);
+}
+
 module.exports = {
+  PATRON_SEARCH_FIELDS,
+  foldPatronSearch,
+  patronSearchScore,
+  rankPatronMatches,
   FEATURE_CATALOG,
   FEATURE_KEYS,
   FEATURE_KEY_ALIASES,

@@ -587,9 +587,41 @@ exports.revokeBetaInvite = onCall(CALL_OPTS, async request => {
   return {ok: true};
 });
 
-/** Master Admin Find patron: Auth email (case-insensitive) then users email / handle equality. Never scans 120 fat users docs. */
+/** Master Admin Find patron: exact Auth email / users email / handle first, then a name search.
+    The name search reads only identity fields (Firestore select projection), never the fat users docs,
+    so "Aniko", "kovacs", "anik" or part of an email all find the patron. */
 /* s3.3.049 CI deploy marker — retrigger Features subset on main after the first tagged job was cancelled */
-exports.findBetaPatron = onCall(CALL_OPTS, async request => {
+const PATRON_SCAN_PAGE = 1000;
+const PATRON_SCAN_MAX = 25000;
+const PATRON_RESULT_LIMIT = 20;
+
+async function scanPatronsByName(query, skip) {
+  const rows = [];
+  let last = null;
+  let read = 0;
+  while (read < PATRON_SCAN_MAX) {
+    let ref = db.collection("users")
+      .select(...core.PATRON_SEARCH_FIELDS, "accountStatus", "mergedInto")
+      .orderBy(admin.firestore.FieldPath.documentId())
+      .limit(PATRON_SCAN_PAGE);
+    if (last) ref = ref.startAfter(last);
+    const snap = await ref.get();
+    if (snap.empty) break;
+    read += snap.size;
+    snap.docs.forEach(doc => {
+      if (skip.has(doc.id)) return;
+      const data = doc.data() || {};
+      if (data.mergedInto || data.accountStatus === "merged") return;
+      if (core.patronSearchScore(data, query) > 0) rows.push({uid: doc.id, data});
+    });
+    if (snap.size < PATRON_SCAN_PAGE) break;
+    last = snap.docs[snap.docs.length - 1];
+  }
+  if (read >= PATRON_SCAN_MAX) console.warn("findBetaPatron name scan hit the cap", PATRON_SCAN_MAX);
+  return core.rankPatronMatches(rows, query, PATRON_RESULT_LIMIT);
+}
+
+exports.findBetaPatron = onCall({...CALL_OPTS, timeoutSeconds: 60}, async request => {
   await assertAdmin(request, "beta.find");
   const query = text(request.data?.query, 200);
   if (query.length < 2) throw new HttpsError("invalid-argument", "Type at least 2 characters.");
@@ -598,21 +630,23 @@ exports.findBetaPatron = onCall(CALL_OPTS, async request => {
   const push = (uid, data = {}, authEmail = "") => {
     if (!uid || seen.has(uid)) return;
     seen.add(uid);
+    const first = String(data.firstName || "").trim();
+    const last = String(data.lastName || "").trim();
     people.push({
       uid,
       email: text(data.email || authEmail, 200),
-      displayName: text(data.displayName || data.fullName || "", 120),
+      displayName: text(data.displayName || data.fullName || data.publicName || [first, last].filter(Boolean).join(" ") || "", 120),
       floqrHandle: text(data.floqrHandle || "", 80)
     });
   };
-  if (query.includes("@")) {
+  if (query.includes("@") && !query.startsWith("@")) {
     const email = query.toLowerCase();
     try {
       const record = await admin.auth().getUserByEmail(email);
       const snap = await db.collection("users").doc(record.uid).get();
       push(record.uid, snap.exists ? snap.data() : {}, record.email || email);
     } catch (error) {
-      if (error?.code !== "auth/user-not-found") {
+      if (error?.code !== "auth/user-not-found" && error?.code !== "auth/invalid-email") {
         console.error("findBetaPatron getUserByEmail failed", error?.message || error);
       }
     }
@@ -629,7 +663,11 @@ exports.findBetaPatron = onCall(CALL_OPTS, async request => {
       }
     }
   }
-  const withBeta = await Promise.all(people.slice(0, 20).map(async person => {
+  if (people.length < PATRON_RESULT_LIMIT) {
+    const matches = await scanPatronsByName(query, seen);
+    matches.forEach(row => push(row.uid, row.data));
+  }
+  const withBeta = await Promise.all(people.slice(0, PATRON_RESULT_LIMIT).map(async person => {
     const beta = await db.collection(C.betaTesters).doc(person.uid).get();
     const row = beta.exists ? beta.data() : null;
     return {
