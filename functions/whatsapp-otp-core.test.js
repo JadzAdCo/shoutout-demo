@@ -130,3 +130,27 @@ test("Welcome ? explains OTP in every supported language", () => {
     assert.match(entry, /SMS/);
   });
 });
+
+// s3.4.018: Donald saw "Code sent" with no WhatsApp message. Twilio "queued"/"sent" is not delivery.
+test("only delivered or read counts as delivered", () => {
+  ["delivered", "read", "DELIVERED"].forEach(s => assert.equal(core.isDeliveredStatus(s), true, s));
+  ["queued", "accepted", "sending", "sent", "failed", "undelivered", ""].forEach(s => assert.equal(core.isDeliveredStatus(s), false, s));
+});
+
+test("sign-in screen waits for delivery and never claims sent on a queued code", () => {
+  const fns = read("functions/whatsapp-otp-functions.js");
+  assert.match(fns, /exports\.getWhatsAppOtpStatus = onCall/);
+  assert.match(fns, /messageSid: sent\.sid/);
+  assert.match(fns, /delivered: core\.isDeliveredStatus\(delivery\.status\)/);
+  assert.match(fns, /challengeId !== core\.challengeIdFor\(phone\)/);
+  const app = read("patron-app.js");
+  assert.match(app, /httpsCallable\("getWhatsAppOtpStatus"\)/);
+  assert.match(app, /whatsappOtpDelivery = data\.delivered \? "delivered" : "pending"/);
+  assert.doesNotMatch(app, /otpText\("otp\.sent"/);
+  const ci = read(".github/workflows/functions-ci.yml");
+  assert.match(ci, /getWhatsAppOtpStatus/);
+});
+
+test("63032 has a plain-language reason", () => {
+  assert.match(core.explainWhatsAppError("63032"), /Email or SMS/);
+});

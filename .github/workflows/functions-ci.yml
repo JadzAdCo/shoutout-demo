@@ -489,6 +489,7 @@ jobs:
               revokePass \
               distributePass \
               getVipReservationPass \
+              getWhatsAppOtpStatus \
               startBotDeeRoomSharedPayment \
               cancelBotDeeRoomSharedPayment \
               startBotDeeVoice \
