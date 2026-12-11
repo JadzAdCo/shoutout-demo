@@ -564,7 +564,7 @@
       `<div class="vip-guest-pass-list" data-vip-guest-list></div>` +
       `<label>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
       `<label>${esc(pt("portal.passes.sendBy", "Send by"))}<select data-vip-guest-channel>` +
-      `<option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">Email</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
+      `<option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
       `<label>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>` +
       `<p><button type="button" class="buttonlike" data-vip-guest-send>${esc(pt("portal.passes.guestSend", "Send guest pass"))}</button></p>` +
       `<p class="sub small" data-vip-guest-status role="status"></p></div>`;
@@ -580,7 +580,7 @@
       const ps = window.FLOQRPassStatus;
       host.innerHTML = kids.map(p => {
         const state = ps ? ps.stateOf(p) : "unused";
-        return `<div class="report-row" data-guest-pass="${esc(p.passId)}"><strong>${esc(p.guestName || "Guest")}</strong> ${ps ? ps.chip(p) : esc(p.status)}` +
+        return `<div class="report-row" data-guest-pass="${esc(p.passId)}"><strong>${esc(p.guestName || pt("portal.passes.guest", "Guest"))}</strong> ${ps ? ps.chip(p) : esc(p.status)}` +
           (state === "unused" ? ` <button type="button" class="buttonlike" data-guest-revoke="${esc(p.passId)}">${esc(pt("portal.passes.revoke", "Revoke"))}</button>` : "") +
           `</div>`;
       }).join("");

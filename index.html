@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./mingl-gist.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./botdee-search.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.020"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./mingl-gist.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./botdee-search.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.021"/>
   <script>try{if(localStorage.getItem("floqr.signedInHint")==="1")document.documentElement.classList.add("floqr-auth-resolving");}catch(_){}</script>
   <script>
     /* Paint Site chrome before CSS so the closed profile card is not stuck on Nightlife. */
@@ -44,7 +44,7 @@
 <body>
 
 <div id="userMenu" class="user-menu hidden" hidden aria-hidden="true">
-  <button id="userMenuBtn" class="user-menu-btn" type="button" aria-label="User menu">
+  <button id="userMenuBtn" class="user-menu-btn" type="button" aria-label="User menu" data-i18n-aria="pg.index.userMenu">
     <img id="userPhoto" class="user-photo hidden" alt="User profile"/>
     <span id="userInitials" class="user-initials">?</span>
     <span class="user-dots" aria-hidden="true">&#8226;&#8226;&#8226;</span>
@@ -66,8 +66,8 @@
   <section id="landingPage" class="page active">
     <div class="login-wrap">
       <div class="login-card">
-        <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-          <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="hero-logo floqr-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>          <div class="hero-logo-fallback hidden">FloqR</div>
+        <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+          <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="hero-logo floqr-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>          <div class="hero-logo-fallback hidden">FloqR</div>
         </a>
         <h2
           class="login-welcome-line help-label"
@@ -100,14 +100,14 @@
 
           <button id="showEmailOtpBtn" class="signin email" type="button" data-i18n="app.emailContinue" aria-controls="emailOtpPanel" aria-expanded="false" aria-pressed="false"><span class="icon mail-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="7" width="24" height="18" rx="3" fill="#fff"/><path d="M5.5 9.5 16 17.5l10.5-8" fill="none" stroke="#3a63ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="i18n-text">Email</span></button>
           <div id="emailOtpPanel" class="sms-otp-panel hidden" aria-hidden="true">
-            <label>Email address
+            <label data-i18n="pg.index.emailAddress">Email address
               <input id="emailOtpAddress" type="email" autocomplete="email" placeholder="you@example.com"/>
             </label>
-            <div class="button-row"><button id="requestEmailOtpBtn" type="button">Send 6-minute code</button><button id="emailOtpHaveCodeBtn" type="button" data-i18n="app.emailHaveCode">I already have a code</button></div>
-            <label>Enter 8-character code
-              <input id="emailOtpCode" maxlength="8" autocomplete="one-time-code" placeholder="Enter code from email"/>
+            <div class="button-row"><button id="requestEmailOtpBtn" type="button" data-i18n="pg.index.send6MinuteCode">Send 6-minute code</button><button id="emailOtpHaveCodeBtn" type="button" data-i18n="app.emailHaveCode">I already have a code</button></div>
+            <label data-i18n="pg.index.enter8CharacterCode">Enter 8-character code
+              <input id="emailOtpCode" maxlength="8" autocomplete="one-time-code" placeholder="Enter code from email" data-i18n-placeholder="pg.index.enterCodeFromEmail"/>
             </label>
-            <button id="verifyEmailOtpBtn" class="primary full" type="button">Verify and Continue</button>
+            <button data-i18n="otp.verify" id="verifyEmailOtpBtn" class="primary full" type="button">Verify and Continue</button>
             <p id="emailOtpStatus" class="status" aria-live="polite">Codes expire 6 minutes after delivery.</p>
           </div>
 
@@ -117,7 +117,7 @@
           <div class="phone-row sms-number-row">
             <label data-i18n="otp.countryCode">Country code
               <select id="phoneCountryCode" autocomplete="tel-country-code">
-                <option value="+1">United States / Canada (+1)</option>
+                <option value="+1" data-i18n="pg.index.unitedStatesCanada1">United States / Canada (+1)</option>
               </select>
             </label>
             <label data-i18n="otp.phoneNumber">Phone number
@@ -139,50 +139,50 @@
             <div class="phone-row sms-number-row">
               <label data-i18n="otp.countryCode">Country code
                 <select id="whatsappCountryCode" autocomplete="tel-country-code">
-                  <option value="+1">United States / Canada (+1)</option>
-                  <option value="+44">United Kingdom (+44)</option>
-                  <option value="+234">Nigeria (+234)</option>
-                  <option value="+34">Spain (+34)</option>
-                  <option value="+33">France (+33)</option>
-                  <option value="+49">Germany (+49)</option>
-                  <option value="+39">Italy (+39)</option>
-                  <option value="+971">United Arab Emirates (+971)</option>
-                  <option value="+52">Mexico (+52)</option>
-                  <option value="+55">Brazil (+55)</option>
-                  <option value="+91">India (+91)</option>
-                  <option value="+81">Japan (+81)</option>
-                  <option value="+61">Australia (+61)</option>
-                  <option value="+27">South Africa (+27)</option>
-                  <option value="+233">Ghana (+233)</option>
-                  <option value="+254">Kenya (+254)</option>
-                  <option value="+86">China (+86)</option>
-                  <option value="+82">South Korea (+82)</option>
-                  <option value="+65">Singapore (+65)</option>
-                  <option value="+60">Malaysia (+60)</option>
-                  <option value="+63">Philippines (+63)</option>
-                  <option value="+62">Indonesia (+62)</option>
-                  <option value="+66">Thailand (+66)</option>
-                  <option value="+31">Netherlands (+31)</option>
-                  <option value="+32">Belgium (+32)</option>
-                  <option value="+41">Switzerland (+41)</option>
-                  <option value="+46">Sweden (+46)</option>
-                  <option value="+47">Norway (+47)</option>
-                  <option value="+45">Denmark (+45)</option>
-                  <option value="+353">Ireland (+353)</option>
-                  <option value="+351">Portugal (+351)</option>
-                  <option value="+30">Greece (+30)</option>
-                  <option value="+48">Poland (+48)</option>
-                  <option value="+7">Russia (+7)</option>
-                  <option value="+377">Monaco (+377)</option>
-                  <option value="+90">Turkey (+90)</option>
-                  <option value="+972">Israel (+972)</option>
-                  <option value="+20">Egypt (+20)</option>
-                  <option value="+212">Morocco (+212)</option>
-                  <option value="+966">Saudi Arabia (+966)</option>
-                  <option value="+54">Argentina (+54)</option>
-                  <option value="+56">Chile (+56)</option>
-                  <option value="+57">Colombia (+57)</option>
-                  <option value="+51">Peru (+51)</option>
+                  <option value="+1" data-i18n="pg.index.unitedStatesCanada1">United States / Canada (+1)</option>
+                  <option value="+44" data-i18n="pg.index.unitedKingdom44">United Kingdom (+44)</option>
+                  <option value="+234" data-i18n="pg.index.nigeria234">Nigeria (+234)</option>
+                  <option value="+34" data-i18n="pg.index.spain34">Spain (+34)</option>
+                  <option value="+33" data-i18n="pg.index.france33">France (+33)</option>
+                  <option value="+49" data-i18n="pg.index.germany49">Germany (+49)</option>
+                  <option value="+39" data-i18n="pg.index.italy39">Italy (+39)</option>
+                  <option value="+971" data-i18n="pg.index.unitedArabEmirates971">United Arab Emirates (+971)</option>
+                  <option value="+52" data-i18n="pg.index.mexico52">Mexico (+52)</option>
+                  <option value="+55" data-i18n="pg.index.brazil55">Brazil (+55)</option>
+                  <option value="+91" data-i18n="pg.index.india91">India (+91)</option>
+                  <option value="+81" data-i18n="pg.index.japan81">Japan (+81)</option>
+                  <option value="+61" data-i18n="pg.index.australia61">Australia (+61)</option>
+                  <option value="+27" data-i18n="pg.index.southAfrica27">South Africa (+27)</option>
+                  <option value="+233" data-i18n="pg.index.ghana233">Ghana (+233)</option>
+                  <option value="+254" data-i18n="pg.index.kenya254">Kenya (+254)</option>
+                  <option value="+86" data-i18n="pg.index.china86">China (+86)</option>
+                  <option value="+82" data-i18n="pg.index.southKorea82">South Korea (+82)</option>
+                  <option value="+65" data-i18n="pg.index.singapore65">Singapore (+65)</option>
+                  <option value="+60" data-i18n="pg.index.malaysia60">Malaysia (+60)</option>
+                  <option value="+63" data-i18n="pg.index.philippines63">Philippines (+63)</option>
+                  <option value="+62" data-i18n="pg.index.indonesia62">Indonesia (+62)</option>
+                  <option value="+66" data-i18n="pg.index.thailand66">Thailand (+66)</option>
+                  <option value="+31" data-i18n="pg.index.netherlands31">Netherlands (+31)</option>
+                  <option value="+32" data-i18n="pg.index.belgium32">Belgium (+32)</option>
+                  <option value="+41" data-i18n="pg.index.switzerland41">Switzerland (+41)</option>
+                  <option value="+46" data-i18n="pg.index.sweden46">Sweden (+46)</option>
+                  <option value="+47" data-i18n="pg.index.norway47">Norway (+47)</option>
+                  <option value="+45" data-i18n="pg.index.denmark45">Denmark (+45)</option>
+                  <option value="+353" data-i18n="pg.index.ireland353">Ireland (+353)</option>
+                  <option value="+351" data-i18n="pg.index.portugal351">Portugal (+351)</option>
+                  <option value="+30" data-i18n="pg.index.greece30">Greece (+30)</option>
+                  <option value="+48" data-i18n="pg.index.poland48">Poland (+48)</option>
+                  <option value="+7" data-i18n="pg.index.russia7">Russia (+7)</option>
+                  <option value="+377" data-i18n="pg.index.monaco377">Monaco (+377)</option>
+                  <option value="+90" data-i18n="pg.index.turkey90">Turkey (+90)</option>
+                  <option value="+972" data-i18n="pg.index.israel972">Israel (+972)</option>
+                  <option value="+20" data-i18n="pg.index.egypt20">Egypt (+20)</option>
+                  <option value="+212" data-i18n="pg.index.morocco212">Morocco (+212)</option>
+                  <option value="+966" data-i18n="pg.index.saudiArabia966">Saudi Arabia (+966)</option>
+                  <option value="+54" data-i18n="pg.index.argentina54">Argentina (+54)</option>
+                  <option value="+56" data-i18n="pg.index.chile56">Chile (+56)</option>
+                  <option value="+57" data-i18n="pg.index.colombia57">Colombia (+57)</option>
+                  <option value="+51" data-i18n="pg.index.peru51">Peru (+51)</option>
                 </select>
               </label>
               <label data-i18n="otp.phoneNumber">Phone number
@@ -211,11 +211,11 @@
       <div>
         <button id="backToWelcomeFromProfileBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
-        <h1>Create your profile</h1>
-        <p class="sub">Help personalize nightlife discovery, ShoutOuts, events, and future recommendations. Optional fields can be skipped.</p>
+        <h1 data-i18n="pg.index.createYourProfile">Create your profile</h1>
+        <p class="sub" data-i18n="pg.index.helpPersonalizeNightlifeDiscovery">Help personalize nightlife discovery, ShoutOuts, events, and future recommendations. Optional fields can be skipped.</p>
       </div>
     </header>
 
@@ -225,24 +225,24 @@
           <span class="label-inline-row">
             <span data-i18n="portal.field.floqrHandle">FloqR / Mingl handle</span>
             <span aria-hidden="true"> *</span>
-            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-floqr-handle" data-floqr-help-title="FloqR / Mingl handle" data-floqr-help-body="FloqR / Mingl handle: letters, numbers, underscores (_), and dashes (-) only. No spaces, emoji, or other symbols. Shown as @your_handle on public profiles." data-floqr-help-search="floqr handle|mingl handle|username|@handle|your_handle" aria-label="Help">?</button>
+            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-floqr-handle" data-floqr-help-title="FloqR / Mingl handle" data-floqr-help-body="FloqR / Mingl handle: letters, numbers, underscores (_), and dashes (-) only. No spaces, emoji, or other symbols. Shown as @your_handle on public profiles." data-floqr-help-search="floqr handle|mingl handle|username|@handle|your_handle" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <input id="profileUsername" maxlength="28" placeholder="@your_handle" autocomplete="username"/>
         </label>
-        <label>Display name
-          <input id="profileDisplayName" maxlength="60" placeholder="Your display name"/>
+        <label data-i18n="pg.index.displayName">Display name
+          <input id="profileDisplayName" maxlength="60" placeholder="Your display name" data-i18n-placeholder="nameShoutout.kind.ownName"/>
         </label>
         <label>
           <span class="label-inline-row">
             <span data-i18n="portal.field.country">Country</span>
-            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-country" aria-label="Help">?</button>
+            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-country" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <select id="profileCountry" autocomplete="country"></select>
         </label>
         <label>
           <span class="label-inline-row">
             <span data-i18n="portal.field.mobile">Mobile</span>
-            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-mobile" aria-label="Help">?</button>
+            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-mobile" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <div class="phone-input-row">
             <span id="profilePhoneDial" class="phone-dial" aria-hidden="true">(+)</span>
@@ -254,7 +254,7 @@
         <label class="profile-grid-wide">
           <span class="label-inline-row">
             <span data-i18n="portal.field.taxiPickup">Taxi pickup address</span>
-            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-taxi-pickup-address" aria-label="Help">?</button>
+            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-taxi-pickup-address" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <div class="pickup-address-grid">
             <label><span data-i18n="portal.field.streetNumber">Street #</span>
@@ -278,9 +278,9 @@
           <input id="profileTaxiPickupAddress" class="hidden" autocomplete="street-address"/>
           <p id="profileTaxiHint" class="field-hint" role="status" hidden></p>
         </label>
-        <label>Age range
+        <label data-i18n="pg.index.ageRange">Age range
           <select id="profileAgeRange">
-            <option value="">Prefer not to say</option>
+            <option value="" data-i18n="pp.gender.preferNot">Prefer not to say</option>
             <option value="18-20">18-20</option>
             <option value="21-24">21-24</option>
             <option value="25-34">25-34</option>
@@ -288,19 +288,19 @@
             <option value="45+">45+</option>
           </select>
         </label>
-        <label>Gender
+        <label data-i18n="ads.c.genders">Gender
           <select id="profileGender">
-            <option value="">Prefer not to say</option>
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-            <option value="nonbinary">Non-binary</option>
-            <option value="self-described">Self-described</option>
+            <option value="" data-i18n="pp.gender.preferNot">Prefer not to say</option>
+            <option value="female" data-i18n="pp.gender.female">Female</option>
+            <option value="male" data-i18n="pp.gender.male">Male</option>
+            <option value="nonbinary" data-i18n="ads.c.genderNonbinary">Non-binary</option>
+            <option value="self-described" data-i18n="pp.gender.selfDescribed">Self-described</option>
           </select>
         </label>
         <label>
           <span class="label-inline-row">
             <span data-i18n="portal.field.height">Height</span>
-            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-height" aria-label="Help">?</button>
+            <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-height" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <div class="height-input-row">
             <select id="profileHeightUnit" aria-label="Height unit" data-i18n-aria="portal.field.heightUnit">
@@ -312,37 +312,37 @@
           </div>
           <p id="profileHeightHint" class="field-hint" role="status" hidden></p>
         </label>
-        <label>Favorite music genres
+        <label data-i18n="pg.index.favoriteMusicGenres">Favorite music genres
           <input id="profileGenres" placeholder="Hip Hop, Afro House, EDM"/>
         </label>
-        <label>Nightlife interests
-          <input id="profileInterests" placeholder="Clubs, Lounges, Beach Clubs, Events"/>
+        <label data-i18n="pg.index.nightlifeInterests">Nightlife interests
+          <input id="profileInterests" placeholder="Clubs, Lounges, Beach Clubs, Events" data-i18n-placeholder="pg.index.clubsLoungesBeachClubs"/>
         </label>
-        <label>Food choices
-          <input id="profileFoodChoices" placeholder="Sushi, tapas, steakhouse"/>
+        <label data-i18n="pp.dp.food">Food choices
+          <input id="profileFoodChoices" placeholder="Sushi, tapas, steakhouse" data-i18n-placeholder="pg.index.sushiTapasSteakhouse"/>
         </label>
-        <label>Favorite beverage choices
-          <input id="profileBeverageChoices" placeholder="Champagne, tequila, mocktails"/>
+        <label data-i18n="pp.dp.beverage">Favorite beverage choices
+          <input id="profileBeverageChoices" placeholder="Champagne, tequila, mocktails" data-i18n-placeholder="pg.index.champagneTequilaMocktails"/>
         </label>
-        <label>Instagram handle (optional)
+        <label data-i18n="pg.index.instagramHandleOptional">Instagram handle (optional)
           <input id="profileInstagram" placeholder="@yourhandle"/>
         </label>
-        <label>X handle (optional)
+        <label data-i18n="pg.index.xHandleOptional">X handle (optional)
           <input id="profileX" placeholder="@yourhandle"/>
         </label>
       </div>
 
-      <label class="consent-line">
+      <label class="consent-line" data-i18n="pg.index.iAgreeThatFloqr">
         <input id="profileAnalyticsConsent" type="checkbox"/>
         I agree that FLOQR may use my activity in aggregate analytics to improve recommendations, venue insights, and advertising performance.
       </label>
 
-      <label class="consent-line">
+      <label class="consent-line" data-i18n="pg.index.iWantToReceive">
         <input id="profileMarketingConsent" type="checkbox"/>
         I want to receive nightlife offers, event promotions, and venue recommendations.
       </label>
 
-      <button id="saveProfileBtn" class="primary" type="button">Continue</button>
+      <button data-i18n="app.continue" id="saveProfileBtn" class="primary" type="button">Continue</button>
       <p id="profileStatus" class="status"></p>
     </div>
   </section>
@@ -356,15 +356,15 @@
     </header>
 
     <div class="category-brand-stack">
-      <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-        <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>      </a>
+      <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+        <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>      </a>
     </div>
 
     <div id="categoryBotDeeSearch" class="category-botdee-search">
       <form id="categoryBotDeeForm" class="category-botdee-form" role="search" autocomplete="off">
         <div class="category-botdee-field">
-          <input id="categoryBotDeeInput" type="search" enterkeyhint="search" data-i18n-placeholder="cat.botdeePlaceholder" placeholder="Search for Clubs, Lounge, Events, etc." data-i18n="cat.botdeeLabel" data-i18n-attr="aria-label" aria-label="Search events and venues with BOT DEE"/>
-          <button id="categoryBotDeeGo" class="category-botdee-lens" type="submit" data-i18n="cat.botdeeGo" data-i18n-attr="aria-label" aria-label="Search">
+          <input id="categoryBotDeeInput" type="search" enterkeyhint="search" data-i18n-placeholder="cat.botdeePlaceholder" placeholder="Search for Clubs, Lounge, Events, etc." data-i18n="cat.botdeeLabel" data-i18n-attr="aria-label" aria-label="Search events and venues with BOT DEE" data-i18n-aria="cat.botdeeLabel"/>
+          <button id="categoryBotDeeGo" class="category-botdee-lens" type="submit" data-i18n="cat.botdeeGo" data-i18n-attr="aria-label" aria-label="Search" data-i18n-aria="app.search">
             <svg class="category-botdee-lens-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
               <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.85"/>
               <path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
@@ -424,34 +424,34 @@
     <div class="intent-search-shell botdee-top-stack">
       <div class="botdee-search-main intent-search-main">
         <div class="botdee-brand-row">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="intent-floqr-logo botdee-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>            <div class="hero-logo-fallback hidden">FloqR</div>
+          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="intent-floqr-logo botdee-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>            <div class="hero-logo-fallback hidden">FloqR</div>
           </a>
-          <button id="botDeeHelpBtn" class="botdee-help-btn" type="button" aria-expanded="false" aria-controls="botDeeHelpPopout" title="BOT DEE help">?</button>
+          <button id="botDeeHelpBtn" class="botdee-help-btn" type="button" aria-expanded="false" aria-controls="botDeeHelpPopout" title="BOT DEE help" data-i18n-tooltip="pg.index.botDeeHelp">?</button>
         </div>
-        <div id="botDeeHelpPopout" class="botdee-help-popout hidden" role="dialog" aria-label="BOT DEE help" aria-hidden="true">
-          <button id="botDeeHelpClose" class="botdee-help-close" type="button" aria-label="Close help">&times;</button>
+        <div id="botDeeHelpPopout" class="botdee-help-popout hidden" role="dialog" aria-label="BOT DEE help" aria-hidden="true" data-i18n-aria="pg.index.botDeeHelp">
+          <button id="botDeeHelpClose" class="botdee-help-close" type="button" aria-label="Close help" data-i18n-aria="pg.index.closeHelp">&times;</button>
           <p class="eyebrow">BOT DEE</p>
-          <p><strong>Ask FloqR</strong> with BOT DEE — tap the animated mark or wait for the prompt, then type what you want in plain words.</p>
-          <p class="sub small">Products: Mingl, RydR, BartR, ShoutOut, FloqCAST (superstar), clubs. Goals: say <em>“I want to be able to…”</em> (e.g. become a Club Admin) for steps and links. Type any help-link phrase below — including <em>Onboarding</em>, <em>make me a superstar</em>, User Guide phrases like <em>create a schedule</em> / <em>publish schedule</em>, or <em>website ingest</em> / <em>staff calendar</em>.</p>
+          <p data-i18n="pg.index.withBotDeeTap"><strong data-i18n="pg.index.askFloqr">Ask FloqR</strong> with BOT DEE — tap the animated mark or wait for the prompt, then type what you want in plain words.</p>
+          <p class="sub small"><span data-i18n="pg.index.productsMinglRydrBartr">Products: Mingl, RydR, BartR, ShoutOut, FloqCAST (superstar), clubs. Goals: say</span> <em>“I want to be able to…”</em> <span data-i18n="pg.index.eGBecomeA">(e.g. become a Club Admin) for steps and links. Type any help-link phrase below — including</span> <em>Onboarding</em>, <em>make me a superstar</em><span data-i18n="pg.index.userGuidePhrasesLike">, User Guide phrases like</span> <em>create a schedule</em> / <em>publish schedule</em><span data-i18n="pg.index.or">, or</span> <em>website ingest</em> / <em>staff calendar</em>.</p>
           <div class="botdee-help-links" data-botdee-search-catalog="1">
-            <a href="./floqcast-search.html?from=botdee" data-search="floqcast|floq cast|floqCast|make me a floqcast|make me a superstar|make me a suprstr|make me a suprstar|superstar|super star|super-star|suprstr|suprstar|go live|live stream to display|buy suprstr" data-blurb="Pick a venue, privately preview your camera, pay $20, get Club Admin approval, then go live on the FloqCAST board.">Make me a FloqCAST / superstar</a>
-            <a href="./role-request.html?from=botdee&type=clubAdmin" data-search="become a club admin|club admin|be an admin|I want to be a club admin" data-blurb="Request Club Admin access, then get venue approval.">Become a Club Admin</a>
-            <a href="./role-request.html?from=botdee&type=dj" data-search="become a dj|dj access|I want to be a dj|disc jockey" data-blurb="Elect DJ as your service role and associate with clubs.">Become a DJ</a>
-            <a href="./role-request.html?from=botdee&type=promoter" data-search="become a promoter|promoter access|promotion company" data-blurb="Request Promoter access for guest lists and campaigns.">Become a Promoter</a>
-            <a href="./role-profiles.html?from=botdee" data-search="role profiles|role profiles overview|how roles work|service roles" data-blurb="See how Club Admin, DJ, Promoter, and hospitality roles work.">Role profiles overview</a>
-            <a href="./patron-portal.html?from=botdee" data-search="my profile|profile and settings|settings|account" data-blurb="Open My Profile &amp; Settings for roles, seller tools, and account options.">My Profile &amp; Settings</a>
-            <a href="./role-request.html?from=botdee" data-search="onboarding|link to onboarding|patron onboarding|role onboarding|service member onboarding|request access" data-blurb="Patron / service-member onboarding — request Club Admin, DJ, Promoter, or hospitality access.">Onboarding (role / service access)</a>
-            <a href="./onboard-dc-venues.html?from=botdee" data-search="venue onboarding|onboard clubs|onboard venues|dc venues|link to onboarding venues|master admin onboarding" data-blurb="Master Admin venue onboarding — push crawled club profiles into Firestore.">Venue onboarding (Master Admin)</a>
+            <a href="./floqcast-search.html?from=botdee" data-search="floqcast|floq cast|floqCast|make me a floqcast|make me a superstar|make me a suprstr|make me a suprstar|superstar|super star|super-star|suprstr|suprstar|go live|live stream to display|buy suprstr" data-blurb="Pick a venue, privately preview your camera, pay $20, get Club Admin approval, then go live on the FloqCAST board." data-i18n="pg.index.makeMeAFloqcast">Make me a FloqCAST / superstar</a>
+            <a href="./role-request.html?from=botdee&type=clubAdmin" data-search="become a club admin|club admin|be an admin|I want to be a club admin" data-blurb="Request Club Admin access, then get venue approval." data-i18n="pg.index.becomeAClubAdmin">Become a Club Admin</a>
+            <a href="./role-request.html?from=botdee&type=dj" data-search="become a dj|dj access|I want to be a dj|disc jockey" data-blurb="Elect DJ as your service role and associate with clubs." data-i18n="pg.index.becomeADj">Become a DJ</a>
+            <a href="./role-request.html?from=botdee&type=promoter" data-search="become a promoter|promoter access|promotion company" data-blurb="Request Promoter access for guest lists and campaigns." data-i18n="pg.index.becomeAPromoter">Become a Promoter</a>
+            <a href="./role-profiles.html?from=botdee" data-search="role profiles|role profiles overview|how roles work|service roles" data-blurb="See how Club Admin, DJ, Promoter, and hospitality roles work." data-i18n="pg.index.roleProfilesOverview">Role profiles overview</a>
+            <a href="./patron-portal.html?from=botdee" data-search="my profile|profile and settings|settings|account" data-blurb="Open My Profile &amp; Settings for roles, seller tools, and account options." data-i18n="pg.index.myProfileSettings">My Profile &amp; Settings</a>
+            <a href="./role-request.html?from=botdee" data-search="onboarding|link to onboarding|patron onboarding|role onboarding|service member onboarding|request access" data-blurb="Patron / service-member onboarding — request Club Admin, DJ, Promoter, or hospitality access." data-i18n="pg.index.onboardingRoleServiceAccess">Onboarding (role / service access)</a>
+            <a href="./onboard-dc-venues.html?from=botdee" data-search="venue onboarding|onboard clubs|onboard venues|dc venues|link to onboarding venues|master admin onboarding" data-blurb="Master Admin venue onboarding — push crawled club profiles into Firestore." data-i18n="pg.index.venueOnboardingMasterAdmin">Venue onboarding (Master Admin)</a>
           </div>
-          <p class="eyebrow botdee-catalog-heading">User Guide</p>
+          <p class="eyebrow botdee-catalog-heading" data-i18n="pg.index.userGuide">User Guide</p>
           <div class="botdee-help-links" data-botdee-search-catalog="1">
-            <a href="./admin.html?from=botdee&tab=scheduling" data-search="user guide|create a schedule|publish schedule|how to schedule staff|staff scheduling user guide|make a schedule|scheduler" data-blurb="Open the ? beside Scheduler: add drafts on the week grid, Publish schedule, workers confirm pending until confirmed.">Create and publish a staff schedule</a>
-            <a href="./admin.html?from=botdee&tab=scheduling" data-search="multi delete|delete multiple shifts|delete wednesday drafts|delete confirmed shift|select shifts|bulk delete shifts" data-blurb="Tap Select shifts, filter Drafts and tap Wednesday’s header, tap a Thursday confirmed chip, then Delete selected.">Delete multiple shifts</a>
-            <a href="./staff-worksheet.html?from=botdee" data-search="staff calendar|work sheet|weekly staff calendar|colleague schedule|who is working|confirm shift|approve selected" data-blurb="Elected staff: review pending assignments (tick / Select all / Approve selected) plus a people × days grid of published colleague shifts.">Work Sheet - Weekly Staff Calendar</a>
-            <a href="./patron-portal.html?from=botdee&tab=work-calendar" data-search="confirm shift|approve selected|select all shifts|pending assignment|review and confirm shift" data-blurb="Inbox confirmation links open Work Calendar. Tick shifts or Select all, then Approve selected. The link itself does not confirm.">Confirm assigned shifts</a>
-            <a href="./admin.html?from=botdee&tab=notifications&notify=templates" data-search="message template|system message|schedule invite|open related shoutout|edit system message" data-blurb="Club Admin Notifications → Message templates: edit System Messages for shift invite, update, confirmed, and declined. Not ShoutOuts.">Schedule message templates</a>
-            <a href="./admin.html?from=botdee&tab=scheduling#schedWebsiteIngest" data-search="website ingest|rss feed|iframe schedule|schedule api|club website|ingest secret|embed staff schedule" data-blurb="Generate a secret, then pull published shifts onto the official club website with JSON, RSS, or iframe. Drafts never appear.">Club website ingest (API / RSS / iframe)</a>
+            <a href="./admin.html?from=botdee&tab=scheduling" data-search="user guide|create a schedule|publish schedule|how to schedule staff|staff scheduling user guide|make a schedule|scheduler" data-blurb="Open the ? beside Scheduler: add drafts on the week grid, Publish schedule, workers confirm pending until confirmed." data-i18n="pg.index.createAndPublishA">Create and publish a staff schedule</a>
+            <a href="./admin.html?from=botdee&tab=scheduling" data-search="multi delete|delete multiple shifts|delete wednesday drafts|delete confirmed shift|select shifts|bulk delete shifts" data-blurb="Tap Select shifts, filter Drafts and tap Wednesday’s header, tap a Thursday confirmed chip, then Delete selected." data-i18n="pg.index.deleteMultipleShifts">Delete multiple shifts</a>
+            <a href="./staff-worksheet.html?from=botdee" data-search="staff calendar|work sheet|weekly staff calendar|colleague schedule|who is working|confirm shift|approve selected" data-blurb="Elected staff: review pending assignments (tick / Select all / Approve selected) plus a people × days grid of published colleague shifts." data-i18n="page.worksheet.title">Work Sheet - Weekly Staff Calendar</a>
+            <a href="./patron-portal.html?from=botdee&tab=work-calendar" data-search="confirm shift|approve selected|select all shifts|pending assignment|review and confirm shift" data-blurb="Inbox confirmation links open Work Calendar. Tick shifts or Select all, then Approve selected. The link itself does not confirm." data-i18n="pg.index.confirmAssignedShifts">Confirm assigned shifts</a>
+            <a href="./admin.html?from=botdee&tab=notifications&notify=templates" data-search="message template|system message|schedule invite|open related shoutout|edit system message" data-blurb="Club Admin Notifications → Message templates: edit System Messages for shift invite, update, confirmed, and declined. Not ShoutOuts." data-i18n="pg.index.scheduleMessageTemplates">Schedule message templates</a>
+            <a href="./admin.html?from=botdee&tab=scheduling#schedWebsiteIngest" data-search="website ingest|rss feed|iframe schedule|schedule api|club website|ingest secret|embed staff schedule" data-blurb="Generate a secret, then pull published shifts onto the official club website with JSON, RSS, or iframe. Drafts never appear." data-i18n="pg.index.clubWebsiteIngestApi">Club website ingest (API / RSS / iframe)</a>
           </div>
         </div>
 
@@ -460,7 +460,7 @@
             <span id="botDeeHelpText" class="intent-help">Tell me what you want to do</span>
             <input id="intentSearchInput" type="search" autocomplete="off" placeholder="Create a schedule · website ingest · Staff Calendar · Mingl / RydR / ShoutOut" aria-describedby="intentSearchHint"/>
           </label>
-          <p id="intentSearchHint" class="sub small intent-hint">Try: create a schedule · website ingest · staff calendar · make me a superstar · Onboarding · I want to be a Club Admin</p>
+          <p id="intentSearchHint" class="sub small intent-hint" data-i18n="pg.index.tryCreateASchedule">Try: create a schedule · website ingest · staff calendar · make me a superstar · Onboarding · I want to be a Club Admin</p>
           <div id="intentSearchResults" class="intent-search-results" aria-live="polite"></div>
         </div>
       </div>
@@ -472,10 +472,10 @@
       <div>
         <button id="backToCategoriesFromMinglBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="product-brand-stack">
-          <img src="./images/floqr-color.png?v=s3.4.020" alt="FLOQR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          <img id="minglLandingLogo" src="./images/mingl-chrome-logo.png" alt="Mingl" class="product-logo mingl-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>
+          <img src="./images/floqr-color.png?v=s3.4.021" alt="FLOQR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          <img id="minglLandingLogo" src="./images/mingl-chrome-logo.png" alt="Mingl" class="product-logo mingl-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>
           <div class="hero-logo-fallback product-fallback hidden">Mingl</div>
         </div>
-        <div class="mingl-quick-actions" data-i18n-attr="aria-label" data-i18n="page.minglLanding.shortcutsAria" aria-label="Mingl shortcuts">
+        <div class="mingl-quick-actions" data-i18n-attr="aria-label" data-i18n="page.minglLanding.shortcutsAria" aria-label="Mingl shortcuts" data-i18n-aria="page.minglLanding.shortcutsAria">
           <button id="minglQuickChatBtn" class="icon-action-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 17 0Z"/><path d="M8 10h8M8 14h5"/></svg>
             <span data-i18n="page.minglLanding.chat">Chat</span>
@@ -511,7 +511,7 @@
                 data-floqr-help-search="mingl requests|friend request|mingl chat"
                 data-floqr-help-body="Sent and received Friend or Mingl Requests appear here. Requests stay on the main Mingl page; accepted conversations open in Mingl Chat." data-i18n="page.minglLanding.requestsTitle">Mingl Requests</h2>
           </div>
-          <button id="minglRequestStatusBtn" class="mingl-request-status-btn" type="button" aria-label="Mingl request status">(0/0)</button>
+          <button id="minglRequestStatusBtn" data-i18n-aria="pg.index.minglRequestStatus" class="mingl-request-status-btn" type="button" aria-label="Mingl request status">(0/0)</button>
         </div>
         <div id="minglRequestStatusPopout" class="mingl-request-status-popout hidden" aria-live="polite"></div>
         <div id="minglRequestsList" class="mingl-chat-list"></div>
@@ -524,8 +524,8 @@
       <div>
         <button id="backToCategoriesFromActionsBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 data-i18n="page.clubActions.title">What would you like to do?</h1>
         <p class="sub" data-i18n="page.clubActions.sub">Choose a club action, then select the exact location.</p>
@@ -553,7 +553,7 @@
             <div id="splashClubLogoFallback" class="hero-logo-fallback splash-fallback-logo">CLUB</div>
           </div>
           <div id="splashFloqrLogoWrap" class="splash-logo-wrap">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FLOQR logo" class="splash-logo" onerror="this.classList.add('hidden');document.getElementById('splashFloqrLogoFallback')?.classList.remove('hidden')"/>            <div id="splashFloqrLogoFallback" class="hero-logo-fallback splash-fallback-logo hidden">FLOQR</div>
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FLOQR logo" class="splash-logo" onerror="this.classList.add('hidden');document.getElementById('splashFloqrLogoFallback')?.classList.remove('hidden')"/>            <div id="splashFloqrLogoFallback" class="hero-logo-fallback splash-fallback-logo hidden">FLOQR</div>
           </div>
         </div>
         <h1 id="adTitle" data-i18n="ad.splash.getReady">Get Ready</h1>
@@ -562,13 +562,13 @@
           <h1 class="splash-house-title" data-i18n="ad.house.poweredBy">Ad Powered by FloqMedia</h1>
           <p class="splash-house-contact" data-i18n="ad.house.contactUs">Contact Us</p>
           <ul class="splash-house-list">
-            <li>Facebook &amp; Instagram: <a href="https://www.instagram.com/floqmedia" target="_blank" rel="noopener">@FloqMedia</a></li>
+            <li data-i18n="pg.index.facebookInstagram">Facebook &amp; Instagram: <a href="https://www.instagram.com/floqmedia" target="_blank" rel="noopener">@FloqMedia</a></li>
             <li><span data-i18n="ad.house.web">Web</span>: <a href="https://www.floqmedia.com" target="_blank" rel="noopener">www.floqmedia.com</a></li>
             <li><span data-i18n="ad.house.email">Email</span>: <a href="mailto:sales@floqmedia.com">sales@floqmedia.com</a></li>
             <li><span data-i18n="ad.house.tel">Tel</span>: <a href="tel:+18889335677">+1 (888) WE-FLOQQ</a></li>
           </ul>
         </div>
-        <figure id="adCreative" class="splash-ad hidden" aria-label="Sponsored">
+        <figure id="adCreative" class="splash-ad hidden" aria-label="Sponsored" data-i18n-aria="ad.splash.sponsored">
           <span class="ad-badge splash-ad-badge" data-i18n="ad.splash.sponsored">Sponsored</span>
           <div id="adCreativeMedia" class="splash-ad-media"></div>
           <figcaption class="splash-ad-caption">
@@ -578,8 +578,8 @@
           <a id="adCreativeCta" class="button-link splash-ad-cta hidden" target="_blank" rel="sponsored noopener" data-i18n="ad.splash.learnMore">Learn more</a>
         </figure>
         <div class="splash-statement-stack">
-          <p id="splashStatementPrimary" class="splash-statement">Powered by Papi</p>
-          <p id="splashStatementSecondary" class="splash-statement">and Social OS</p>
+          <p id="splashStatementPrimary" class="splash-statement" data-i18n="pg.index.poweredByPapi">Powered by Papi</p>
+          <p id="splashStatementSecondary" class="splash-statement" data-i18n="pg.index.andSocialOs">and Social OS</p>
         </div>
         <p id="adLoadingSearch" class="splash-countdown" role="status" aria-live="polite" data-i18n="ad.splash.loadingSearch">…loading your search</p>
       </div>
@@ -592,8 +592,8 @@
       <div>
         <button id="backToCategoriesBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 id="listingTitle" data-i18n="listing.searchClubs">Search Clubs</h1>
         <p id="listingIntro" class="sub" data-i18n="listing.intro">Search naturally by city, country, venue, genre, artist, event day, or activity date.</p>
@@ -619,8 +619,8 @@
       <div>
         <button id="backToListingBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 id="selectedClubTitle">Location</h1>
         <p id="selectedClubMeta" class="sub"></p>
@@ -632,8 +632,8 @@
         <div id="templateSearchPanel" class="template-select-search-panel category-botdee-search">
           <form id="templateSearchForm" class="category-botdee-form" role="search" autocomplete="off">
             <div class="category-botdee-field">
-              <input id="templateSearch" type="search" enterkeyhint="search" class="search" autocomplete="off" data-i18n-placeholder="template.searchPlaceholder" placeholder="Search templates, tags, sports, VIP…" data-i18n="template.searchAria" data-i18n-attr="aria-label" aria-label="Search templates"/>
-              <button id="templateSearchGo" class="category-botdee-lens" type="submit" data-i18n="template.searchGo" data-i18n-attr="aria-label" aria-label="Search">
+              <input id="templateSearch" type="search" enterkeyhint="search" class="search" autocomplete="off" data-i18n-placeholder="template.searchPlaceholder" placeholder="Search templates, tags, sports, VIP…" data-i18n="template.searchAria" data-i18n-attr="aria-label" aria-label="Search templates" data-i18n-aria="templateTags.search"/>
+              <button id="templateSearchGo" class="category-botdee-lens" type="submit" data-i18n="template.searchGo" data-i18n-attr="aria-label" aria-label="Search" data-i18n-aria="app.search">
                 <svg class="category-botdee-lens-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
                   <circle cx="10.5" cy="10.5" r="6.25" fill="none" stroke="currentColor" stroke-width="1.85"/>
                   <path d="M15.2 15.2 20 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
@@ -653,8 +653,8 @@
       <div>
         <button id="backToTemplatesBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
-          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+          <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
+            <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 id="editorClubTitle" data-i18n="editor.createMessage">Create your message</h1>
         <p id="editorTemplateMeta" class="sub"></p>
@@ -664,75 +664,75 @@
     <div class="composer">
       <div class="card">
         <h2 data-i18n="editor.messageHeading">Message</h2>
-        <label>Main message<textarea id="mainText" rows="3" maxlength="160" data-i18n-placeholder="editor.mainPlaceholder" placeholder="Enter ShoutOut Here (emoji OK)"></textarea></label>
+        <label data-i18n="pp.so.main">Main message<textarea id="mainText" rows="3" maxlength="160" data-i18n-placeholder="editor.mainPlaceholder" placeholder="Enter ShoutOut Here (emoji OK)"></textarea></label>
         <div id="soccerJerseyFields" class="soccer-jersey-fields hidden">
-          <label>Team / club
+          <label data-i18n="pg.index.teamClub">Team / club
             <select id="soccerTeamId" aria-describedby="soccerTeamHint">
-              <option value="">Select a team…</option>
+              <option value="" data-i18n="pg.index.selectATeam">Select a team…</option>
             </select>
           </label>
           <label id="jerseyColorwayWrap" class="hidden"><span data-i18n="editor.jerseyColor">Jersey color</span>
             <select id="jerseyColorway" aria-describedby="jerseyColorwayHint">
-              <option value="white">White (Association)</option>
-              <option value="blue">Blue (Icon)</option>
+              <option value="white" data-i18n="editor.jerseyColorWhite">White (Association)</option>
+              <option value="blue" data-i18n="editor.jerseyColorBlue">Blue (Icon)</option>
             </select>
           </label>
           <p id="jerseyColorwayHint" class="sub small hidden" data-keep-visible="true" data-i18n="editor.jerseyColorHint">Philadelphia 76ers PHILA — pick White (Association) or Blue (Icon). Name and number go on the kit.</p>
           <label id="jerseyStateWrap" class="hidden"><span data-i18n="editor.jerseyState">State</span>
             <input id="jerseyState" type="text" maxlength="16" autocomplete="off" spellcheck="false" value="MARYLAND" placeholder="MARYLAND"/>
           </label>
-          <p id="soccerTeamHint" class="sub small" data-keep-visible="true">Same $30 Soccer Jersey — pick the national team or club crest, then enter name and mark.</p>
-          <label>Display name
+          <p id="soccerTeamHint" class="sub small" data-keep-visible="true" data-i18n="pg.index.same30SoccerJersey">Same $30 Soccer Jersey — pick the national team or club crest, then enter name and mark.</p>
+          <label data-i18n="pg.index.displayName">Display name
             <select id="soccerNameSource">
-              <option value="displayName">Use my display name</option>
-              <option value="floqrHandle">Use my FloqR / Mingl handle</option>
-              <option value="instagram">Use my Instagram handle</option>
-              <option value="manual">Enter name manually</option>
+              <option value="displayName" data-i18n="pg.index.useMyDisplayName">Use my display name</option>
+              <option value="floqrHandle" data-i18n="pg.index.useMyFloqrMingl">Use my FloqR / Mingl handle</option>
+              <option value="instagram" data-i18n="pg.index.useMyInstagramHandle">Use my Instagram handle</option>
+              <option value="manual" data-i18n="pg.index.enterNameManually">Enter name manually</option>
             </select>
           </label>
-          <label id="soccerManualNameWrap" class="hidden">Jersey name
+          <label id="soccerManualNameWrap" class="hidden" data-i18n="pg.index.jerseyName">Jersey name
             <input id="soccerManualName" type="text" maxlength="8" autocomplete="off" placeholder="Name on jersey (max 8)"/>
           </label>
-          <label>Jersey mark (any 2 characters — emoji &amp; symbols OK)
+          <label data-i18n="pg.index.jerseyMarkAny2">Jersey mark (any 2 characters — emoji &amp; symbols OK)
             <input id="soccerJerseyNumber" type="text" autocomplete="off" placeholder="e.g. 7, AB, *1, 🔥" aria-describedby="soccerJerseyNumberHint"/>
           </label>
-          <p id="soccerJerseyNumberHint" class="sub small">Up to 2 characters of any kind (letters, numbers, symbols, or emoji). The mark stays fully visible above the animated holder.</p>
+          <p id="soccerJerseyNumberHint" class="sub small" data-i18n="pg.index.upTo2Characters">Up to 2 characters of any kind (letters, numbers, symbols, or emoji). The mark stays fully visible above the animated holder.</p>
         </div>
         <div id="ballerCardFields" class="baller-card-fields hidden">
-          <label>Name or social @handle
+          <label data-i18n="pg.index.nameOrSocialHandle">Name or social @handle
             <select id="ballerNameSource" aria-describedby="ballerNameHint">
-              <option value="displayName">Use my FloqR display name</option>
-              <option value="floqrHandle">Use my FloqR / Mingl @handle</option>
-              <option value="instagram">Use my Instagram @handle</option>
-              <option value="manual">Enter a name or @handle</option>
+              <option value="displayName" data-i18n="pg.index.useMyFloqrDisplay">Use my FloqR display name</option>
+              <option value="floqrHandle" data-i18n="pg.index.useMyFloqrMingl2">Use my FloqR / Mingl @handle</option>
+              <option value="instagram" data-i18n="pg.index.useMyInstagramHandle2">Use my Instagram @handle</option>
+              <option value="manual" data-i18n="pg.index.enterANameOr">Enter a name or @handle</option>
             </select>
           </label>
-          <label id="ballerManualNameWrap" class="hidden">Name or @handle
-            <input id="ballerManualName" type="text" maxlength="28" autocomplete="off" placeholder="Name or @handle on the metal card"/>
+          <label data-i18n="nameShoutout.label" id="ballerManualNameWrap" class="hidden">Name or @handle
+            <input id="ballerManualName" type="text" maxlength="28" autocomplete="off" placeholder="Name or @handle on the metal card" data-i18n-placeholder="pg.index.nameOrHandleOn"/>
           </label>
-          <p id="ballerNameHint" class="sub small" data-keep-visible="true">Embossed in the lower-left blank row. Casing and a leading @ are kept as entered.</p>
-          <label>Company (optional)
+          <p id="ballerNameHint" class="sub small" data-keep-visible="true" data-i18n="pg.index.embossedInTheLower">Embossed in the lower-left blank row. Casing and a leading @ are kept as entered.</p>
+          <label data-i18n="pg.index.companyOptional">Company (optional)
             <select id="ballerCompanyPreset" aria-describedby="ballerCompanyHint">
-              <option value="none">Leave blank</option>
+              <option value="none" data-i18n="pg.index.leaveBlank">Leave blank</option>
               <option value="were-outside">WE'RE OUTSIDE LLC</option>
               <option value="bad-boy">BAD BOY INC.</option>
               <option value="baddbches">BADDB$CHES CORP</option>
-              <option value="custom">Custom company name</option>
+              <option value="custom" data-i18n="pg.index.customCompanyName">Custom company name</option>
             </select>
           </label>
-          <label id="ballerCustomCompanyWrap" class="hidden">Custom company
-            <input id="ballerCustomCompany" type="text" maxlength="18" autocomplete="off" placeholder="Company on the card (max 18, UPPERCASE)" style="text-transform:uppercase"/>
+          <label id="ballerCustomCompanyWrap" class="hidden" data-i18n="pg.index.customCompany">Custom company
+            <input id="ballerCustomCompany" type="text" maxlength="18" autocomplete="off" placeholder="Company on the card (max 18, UPPERCASE)" style="text-transform:uppercase" data-i18n-placeholder="pg.index.companyOnTheCard"/>
           </label>
-          <p id="ballerCompanyHint" class="sub small" data-keep-visible="true">Optional second row under the name (max 18 characters, always UPPERCASE on the card). Blank leaves that line empty on the finished card.</p>
-          <p id="ballerFaceHint" class="sub small hidden" data-keep-visible="true">Baller's Alert needs a clear face photo. Use <strong>Upload photo</strong> (library/files) or <strong>Take photo</strong> (camera). Gemini isolates the person; then adjust zoom/position so only the face sits under the warrior helmet — helmet, rim, and chip stay.</p>
+          <p id="ballerCompanyHint" class="sub small" data-keep-visible="true" data-i18n="pg.index.optionalSecondRowUnder">Optional second row under the name (max 18 characters, always UPPERCASE on the card). Blank leaves that line empty on the finished card.</p>
+          <p id="ballerFaceHint" class="sub small hidden" data-keep-visible="true"><span data-i18n="pg.index.ballerSAlertNeeds">Baller's Alert needs a clear face photo. Use</span> <strong data-i18n="pg.index.uploadPhoto">Upload photo</strong> <span data-i18n="pg.index.libraryFilesOr">(library/files) or</span> <strong data-i18n="pg.index.takePhoto">Take photo</strong> <span data-i18n="pg.index.cameraGeminiIsolatesThe">(camera). Gemini isolates the person; then adjust zoom/position so only the face sits under the warrior helmet — helmet, rim, and chip stay.</span></p>
           <div id="ballerFacePlacement" class="baller-face-placement hidden">
-            <label>Face zoom
+            <label data-i18n="pg.index.faceZoom">Face zoom
               <input id="ballerFaceScale" type="range" min="100" max="220" value="100" step="1" aria-describedby="ballerFacePlacementHint"/>
             </label>
-            <label>Face vertical position
+            <label data-i18n="pg.index.faceVerticalPosition">Face vertical position
               <input id="ballerFacePosY" type="range" min="0" max="70" value="28" step="1"/>
             </label>
-            <p id="ballerFacePlacementHint" class="sub small" data-keep-visible="true">Placement only — does not re-run background removal.</p>
+            <p id="ballerFacePlacementHint" class="sub small" data-keep-visible="true" data-i18n="pg.index.placementOnlyDoesNot">Placement only — does not re-run background removal.</p>
           </div>
         </div>
         <div id="nameShoutoutFields" class="name-shoutout-fields hidden">
@@ -744,32 +744,32 @@
           <p id="nameShoutoutHint" class="sub small" data-i18n="nameShoutout.hint">Type a name or start an @handle — pick from the suggestions. The board adds the rest of the line.</p>
         </div>
         <p id="templateCharacterCapHint" class="sub small" aria-live="polite">Choose a template and display to see its safe line and character limits.</p>
-        <label>Club display screen
+        <label data-i18n="pg.index.clubDisplayScreen">Club display screen
           <select id="shoutoutScreenFormat"></select>
         </label>
         <div class="attribution-controls">
-          <label class="consent-line"><input id="includeAttribution" type="checkbox"/> <span>Show my name or social handle on the FloqR card</span></label>
-          <label id="attributionChoiceWrap" class="hidden">Show as
+          <label class="consent-line"><input id="includeAttribution" type="checkbox"/> <span data-i18n="pg.index.showMyNameOr">Show my name or social handle on the FloqR card</span></label>
+          <label id="attributionChoiceWrap" class="hidden" data-i18n="pg.index.showAs">Show as
             <select id="attributionChoice">
-              <option value="displayName">Display name</option>
-              <option value="floqrHandle">FloqR / Mingl handle</option>
-              <option value="instagram">Instagram handle</option>
+              <option value="displayName" data-i18n="pg.index.displayName">Display name</option>
+              <option data-i18n="portal.field.floqrHandle" value="floqrHandle">FloqR / Mingl handle</option>
+              <option value="instagram" data-i18n="pg.index.instagramHandle">Instagram handle</option>
             </select>
           </label>
           <input id="subText" type="hidden" value=""/>
-          <small class="sub small">Optional. The FloqR card always shows PRESENTED BY FloqMedia; when checked it alternates with FROM @handle (or your display name) every 6 seconds. Jersey name (if any) stays separate.</small>
+          <small class="sub small" data-i18n="pg.index.optionalTheFloqrCard">Optional. The FloqR card always shows PRESENTED BY FloqMedia; when checked it alternates with FROM @handle (or your display name) every 6 seconds. Jersey name (if any) stays separate.</small>
         </div>
         <div id="shoutoutMediaCard" class="media-upload-card hidden">
-          <h2>Media Upload</h2>
-          <p class="single-media-upload-note">Add media only when this template supports image or video.</p>
-          <label class="file-upload-label">Upload Image or Video
+          <h2 data-i18n="pg.index.mediaUpload">Media Upload</h2>
+          <p class="single-media-upload-note" data-i18n="pg.index.addMediaOnlyWhen">Add media only when this template supports image or video.</p>
+          <label class="file-upload-label" data-i18n="pg.index.uploadImageOrVideo">Upload Image or Video
             <input id="shoutoutMediaUpload" type="file" accept="image/*,video/mp4,video/quicktime,video/webm"/>
           </label>
-          <label>Picture framing
-            <select id="shoutoutMediaFit"><option value="contain">Show the complete picture (no crop)</option><option value="cover">Fill the frame (may crop edges)</option></select>
+          <label data-i18n="pg.index.pictureFraming">Picture framing
+            <select id="shoutoutMediaFit"><option value="contain" data-i18n="pg.index.showTheCompletePicture">Show the complete picture (no crop)</option><option value="cover" data-i18n="pg.index.fillTheFrameMay">Fill the frame (may crop edges)</option></select>
           </label>
           <div class="button-row">
-            <button id="removeShoutoutMediaBtn" type="button">Remove file</button>
+            <button id="removeShoutoutMediaBtn" type="button" data-i18n="pg.index.removeFile">Remove file</button>
           </div>
           <div id="shoutoutMediaPreview" class="media-preview-box hidden"></div>
           <div id="videoTrimNotice" class="status"></div>
@@ -779,69 +779,69 @@
         <div id="footballTeamIntroCard" class="football-team-editor hidden">
           <div class="section-heading-row">
             <div>
-              <p class="eyebrow">Advanced template</p>
-              <h2>Football Intro — four-player lineup</h2>
+              <p class="eyebrow" data-i18n="pg.index.advancedTemplate">Advanced template</p>
+              <h2 data-i18n="pg.index.footballIntroFourPlayer">Football Intro — four-player lineup</h2>
             </div>
             <strong class="football-template-price">$30</strong>
           </div>
-          <p class="sub small">Upload exactly four authorized photos. FLOQR produces a reusable 20-second Football Intro sized to the panel selected above. Choose per-player identity, color theme, and optional portrait motion.</p>
+          <p class="sub small" data-i18n="pg.index.uploadExactlyFourAuthorized">Upload exactly four authorized photos. FLOQR produces a reusable 20-second Football Intro sized to the panel selected above. Choose per-player identity, color theme, and optional portrait motion.</p>
           <div class="football-player-upload-grid">
             <article class="football-player-upload" data-football-slot="1">
               <div id="footballTeamPreview1" class="football-player-photo-preview"><span>1</span></div>
-              <label>Player 1 photo<input id="footballTeamPhoto1" data-football-team-photo data-slot="1" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label>Player 1 identity<select id="footballTeamIdentity1" data-football-team-identity data-slot="1"><option value="displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
-              <label>Identity on screen<input id="footballTeamIdentityValue1" data-football-team-identity-value data-slot="1" maxlength="14" placeholder="Resolved from your profile"/></label>
-              <label>Position<select id="footballTeamPosition1" data-football-team-position data-slot="1"><option>Quarterback</option><option>Running Back</option><option>Wide Receiver</option><option>Linebacker</option></select></label>
+              <label data-i18n="pg.index.player1Photo">Player 1 photo<input id="footballTeamPhoto1" data-football-team-photo data-slot="1" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+              <label data-i18n="pg.index.player1Identity">Player 1 identity<select id="footballTeamIdentity1" data-football-team-identity data-slot="1"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue1" data-football-team-identity-value data-slot="1" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition1" data-football-team-position data-slot="1"><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.wideReceiver">Wide Receiver</option><option data-i18n="pg.index.linebacker">Linebacker</option></select></label>
             </article>
             <article class="football-player-upload" data-football-slot="2">
               <div id="footballTeamPreview2" class="football-player-photo-preview"><span>2</span></div>
-              <label>Player 2 photo<input id="footballTeamPhoto2" data-football-team-photo data-slot="2" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label>Player 2 identity<select id="footballTeamIdentity2" data-football-team-identity data-slot="2"><option value="displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
-              <label>Identity on screen<input id="footballTeamIdentityValue2" data-football-team-identity-value data-slot="2" maxlength="14" placeholder="Resolved from your profile"/></label>
-              <label>Position<select id="footballTeamPosition2" data-football-team-position data-slot="2"><option>Running Back</option><option>Quarterback</option><option>Wide Receiver</option><option>Linebacker</option></select></label>
+              <label data-i18n="pg.index.player2Photo">Player 2 photo<input id="footballTeamPhoto2" data-football-team-photo data-slot="2" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+              <label data-i18n="pg.index.player2Identity">Player 2 identity<select id="footballTeamIdentity2" data-football-team-identity data-slot="2"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue2" data-football-team-identity-value data-slot="2" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition2" data-football-team-position data-slot="2"><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.wideReceiver">Wide Receiver</option><option data-i18n="pg.index.linebacker">Linebacker</option></select></label>
             </article>
             <article class="football-player-upload" data-football-slot="3">
               <div id="footballTeamPreview3" class="football-player-photo-preview"><span>3</span></div>
-              <label>Player 3 photo<input id="footballTeamPhoto3" data-football-team-photo data-slot="3" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label>Player 3 identity<select id="footballTeamIdentity3" data-football-team-identity data-slot="3"><option value="displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
-              <label>Identity on screen<input id="footballTeamIdentityValue3" data-football-team-identity-value data-slot="3" maxlength="14" placeholder="Resolved from your profile"/></label>
-              <label>Position<select id="footballTeamPosition3" data-football-team-position data-slot="3"><option>Wide Receiver</option><option>Quarterback</option><option>Running Back</option><option>Linebacker</option></select></label>
+              <label data-i18n="pg.index.player3Photo">Player 3 photo<input id="footballTeamPhoto3" data-football-team-photo data-slot="3" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+              <label data-i18n="pg.index.player3Identity">Player 3 identity<select id="footballTeamIdentity3" data-football-team-identity data-slot="3"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue3" data-football-team-identity-value data-slot="3" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition3" data-football-team-position data-slot="3"><option data-i18n="pg.index.wideReceiver">Wide Receiver</option><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.linebacker">Linebacker</option></select></label>
             </article>
             <article class="football-player-upload" data-football-slot="4">
               <div id="footballTeamPreview4" class="football-player-photo-preview"><span>4</span></div>
-              <label>Player 4 photo<input id="footballTeamPhoto4" data-football-team-photo data-slot="4" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label>Player 4 identity<select id="footballTeamIdentity4" data-football-team-identity data-slot="4"><option value="displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
-              <label>Identity on screen<input id="footballTeamIdentityValue4" data-football-team-identity-value data-slot="4" maxlength="14" placeholder="Resolved from your profile"/></label>
-              <label>Position<select id="footballTeamPosition4" data-football-team-position data-slot="4"><option>Linebacker</option><option>Quarterback</option><option>Running Back</option><option>Wide Receiver</option></select></label>
+              <label data-i18n="pg.index.player4Photo">Player 4 photo<input id="footballTeamPhoto4" data-football-team-photo data-slot="4" type="file" accept="image/jpeg,image/png,image/webp"/></label>
+              <label data-i18n="pg.index.player4Identity">Player 4 identity<select id="footballTeamIdentity4" data-football-team-identity data-slot="4"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue4" data-football-team-identity-value data-slot="4" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition4" data-football-team-position data-slot="4"><option data-i18n="pg.index.linebacker">Linebacker</option><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.wideReceiver">Wide Receiver</option></select></label>
             </article>
           </div>
-          <label>Color theme
+          <label data-i18n="pg.index.colorTheme">Color theme
             <select id="footballColorTheme"></select>
           </label>
-          <label>Background color (optional)
+          <label data-i18n="pg.index.backgroundColorOptional">Background color (optional)
             <input id="footballBackgroundColor" type="color" value="#071713"/>
           </label>
           <div class="url-media-field">
-            <label>Background image (optional)
+            <label data-i18n="pg.index.backgroundImageOptional">Background image (optional)
               <input id="footballBackgroundFile" type="file" accept="image/*"/>
             </label>
             <div id="footballBackgroundPreview" class="url-media-preview hidden"></div>
-            <label>or paste URL
+            <label data-i18n="pg.index.orPasteUrl">or paste URL
               <input id="footballBackgroundUrl" type="url" placeholder="https://..."/>
             </label>
           </div>
-          <label class="football-stadium-message-label">Large stadium message
+          <label class="football-stadium-message-label" data-i18n="pg.index.largeStadiumMessage">Large stadium message
             <textarea id="footballTeamMessage" rows="3" maxlength="54">TONIGHT, WE TAKE THE FIELD TOGETHER</textarea>
           </label>
           <p id="footballTextCapHint" class="sub small" aria-live="polite">Choose a supported display to see stadium-message and player-name limits.</p>
-          <label class="consent-line football-ai-option"><input id="footballAiTreatment" type="checkbox"/> <span>Animate loaded portraits for the display (not filters); completes within 5 seconds or originals are used.</span></label>
-          <label class="consent-line football-photo-consent"><input id="footballPhotoConsent" type="checkbox"/> <span>I confirm that I have permission from all four people to upload and display these photos.</span></label>
+          <label class="consent-line football-ai-option"><input id="footballAiTreatment" type="checkbox"/> <span data-i18n="pg.index.animateLoadedPortraitsFor">Animate loaded portraits for the display (not filters); completes within 5 seconds or originals are used.</span></label>
+          <label class="consent-line football-photo-consent"><input id="footballPhotoConsent" type="checkbox"/> <span data-i18n="pg.index.iConfirmThatI">I confirm that I have permission from all four people to upload and display these photos.</span></label>
           <p id="footballTeamStatus" class="status"></p>
         </div>
         <input id="mediaUrl" type="hidden"/>
         <p id="uploadStatus" class="status"></p>
         <div class="button-row">
-          <button id="previewShoutoutBtn" type="button">Preview ShoutOut</button>
+          <button id="previewShoutoutBtn" type="button" data-i18n="pg.index.previewShoutout">Preview ShoutOut</button>
         </div>
         <p id="previewDurationHint" class="status small">Preview opens in a popout and closes automatically after 5 seconds.</p>
         <div class="button-row">
@@ -852,47 +852,47 @@
       </div>
       <div class="card shoutout-recommendations-card">
         <div class="section-heading-row">
-          <h2 data-floqr-help-id="help-shoutout-recommendations" data-floqr-help-title="ShoutOut Recommendations" data-floqr-help-body="Pick a style and an event type, then tap Improve My ShoutOut for ideas that fit your template and display size. Tap any idea to put it in your message, then edit it if you like. Use Past ShoutOut brings back one of your earlier messages." data-floqr-help-search="shoutout recommendations|shoutout ideas|improve my shoutout|use past shoutout">ShoutOut Recommendations</h2>
+          <h2 data-floqr-help-id="help-shoutout-recommendations" data-floqr-help-title="ShoutOut Recommendations" data-floqr-help-body="Pick a style and an event type, then tap Improve My ShoutOut for ideas that fit your template and display size. Tap any idea to put it in your message, then edit it if you like. Use Past ShoutOut brings back one of your earlier messages." data-floqr-help-search="shoutout recommendations|shoutout ideas|improve my shoutout|use past shoutout" data-i18n="pg.index.shoutoutRecommendations">ShoutOut Recommendations</h2>
         </div>
-        <label>Recommendation style
+        <label data-i18n="pg.index.recommendationStyle">Recommendation style
           <select id="shoutoutTone">
-            <option value="party">Party</option>
+            <option value="party" data-i18n="botdee.vip.party">Party</option>
             <option value="vip">VIP</option>
-            <option value="funny">Funny</option>
-            <option value="romantic">Romantic</option>
-            <option value="birthday">Birthday</option>
-            <option value="classy">Classy</option>
-            <option value="corporate">Corporate</option>
-            <option value="graduation">Graduation</option>
+            <option value="funny" data-i18n="pg.index.funny">Funny</option>
+            <option value="romantic" data-i18n="pg.index.romantic">Romantic</option>
+            <option value="birthday" data-i18n="pg.index.birthday">Birthday</option>
+            <option value="classy" data-i18n="pg.index.classy">Classy</option>
+            <option value="corporate" data-i18n="pg.index.corporate">Corporate</option>
+            <option value="graduation" data-i18n="pg.index.graduation">Graduation</option>
           </select>
         </label>
-        <label>Event / audience context
+        <label data-i18n="pg.index.eventAudienceContext">Event / audience context
           <select id="shoutoutEventType">
-            <option value="">Auto-detect from venue and draft</option>
-            <option value="birthday">Birthday</option>
-            <option value="vip-table">VIP / Table</option>
-            <option value="rnb">R&amp;B night</option>
-            <option value="afrobeats">Afrobeats night</option>
-            <option value="latin-reggaeton">Latin / Reggaeton night</option>
-            <option value="romantic">Romantic / couples</option>
-            <option value="graduation">Graduation</option>
-            <option value="general-party">General party</option>
+            <option value="" data-i18n="pg.index.autoDetectFromVenue">Auto-detect from venue and draft</option>
+            <option value="birthday" data-i18n="pg.index.birthday">Birthday</option>
+            <option value="vip-table" data-i18n="pg.index.vipTable">VIP / Table</option>
+            <option value="rnb" data-i18n="pg.index.rBNight">R&amp;B night</option>
+            <option value="afrobeats" data-i18n="pg.index.afrobeatsNight">Afrobeats night</option>
+            <option value="latin-reggaeton" data-i18n="pg.index.latinReggaetonNight">Latin / Reggaeton night</option>
+            <option value="romantic" data-i18n="pg.index.romanticCouples">Romantic / couples</option>
+            <option value="graduation" data-i18n="pg.index.graduation">Graduation</option>
+            <option value="general-party" data-i18n="pg.index.generalParty">General party</option>
           </select>
         </label>
         <div class="button-row">
-          <button id="aiSuggestBtn" type="button">Improve My ShoutOut</button>
-          <button id="pastShoutoutsBtn" type="button">Use Past ShoutOut</button>
+          <button id="aiSuggestBtn" type="button" data-i18n="pg.index.improveMyShoutout">Improve My ShoutOut</button>
+          <button id="pastShoutoutsBtn" type="button" data-i18n="pg.index.usePastShoutout">Use Past ShoutOut</button>
         </div>
         <div class="recommendation-group">
-          <h3 data-floqr-help-id="help-ai-recommendations" data-floqr-help-title="AI Recommendations" data-floqr-help-body="Ideas written for you from the venue, the event type, your draft and your profile. Every idea already fits the lines and characters your chosen display allows. Tap one to use it." data-floqr-help-search="ai recommendations|ai shoutout|ai ideas">AI Recommendations</h3>
-          <div id="aiSuggestionList" class="dynamic-recommendation-list"><p class="sub small" data-keep-visible="true">Type a message or choose recommendation context to generate personalized ideas.</p></div>
+          <h3 data-floqr-help-id="help-ai-recommendations" data-floqr-help-title="AI Recommendations" data-floqr-help-body="Ideas written for you from the venue, the event type, your draft and your profile. Every idea already fits the lines and characters your chosen display allows. Tap one to use it." data-floqr-help-search="ai recommendations|ai shoutout|ai ideas" data-i18n="pg.index.aiRecommendations">AI Recommendations</h3>
+          <div id="aiSuggestionList" class="dynamic-recommendation-list"><p class="sub small" data-keep-visible="true" data-i18n="pg.index.typeAMessageOr">Type a message or choose recommendation context to generate personalized ideas.</p></div>
         </div>
         <div class="recommendation-group">
-          <h3 data-floqr-help-id="help-trending-shoutouts" data-floqr-help-title="Trending ShoutOuts" data-floqr-help-body="Popular ShoutOuts approved by FLOQR, with picks that suit this venue's music first. Tap one to use it." data-floqr-help-search="trending shoutouts|popular shoutouts">Trending ShoutOuts</h3>
+          <h3 data-floqr-help-id="help-trending-shoutouts" data-floqr-help-title="Trending ShoutOuts" data-floqr-help-body="Popular ShoutOuts approved by FLOQR, with picks that suit this venue's music first. Tap one to use it." data-floqr-help-search="trending shoutouts|popular shoutouts" data-i18n="pg.index.trendingShoutouts">Trending ShoutOuts</h3>
           <div id="trendingSuggestionList" class="dynamic-recommendation-list"></div>
         </div>
         <div class="recommendation-group">
-          <h3 data-floqr-help-id="help-generic-shoutouts" data-floqr-help-title="Generic ShoutOuts" data-floqr-help-body="Ready-made ideas for common moments such as birthdays and celebrations. Tap one to use it, then make it your own." data-floqr-help-search="generic shoutouts|birthday shoutout ideas">Generic ShoutOuts</h3>
+          <h3 data-floqr-help-id="help-generic-shoutouts" data-floqr-help-title="Generic ShoutOuts" data-floqr-help-body="Ready-made ideas for common moments such as birthdays and celebrations. Tap one to use it, then make it your own." data-floqr-help-search="generic shoutouts|birthday shoutout ideas" data-i18n="pg.index.genericShoutouts">Generic ShoutOuts</h3>
           <div id="genericSuggestionList" class="dynamic-recommendation-list"></div>
         </div>
         <div id="shoutoutSuggestionBox" class="selected-summary hidden"></div>
@@ -901,44 +901,44 @@
     <div id="shoutoutPreviewModal" class="shoutout-preview-modal hidden" role="dialog" aria-modal="true" aria-labelledby="shoutoutPreviewTitle">
       <div class="shoutout-preview-dialog">
         <div class="section-heading-row">
-          <h2 id="shoutoutPreviewTitle">Preview ShoutOut</h2>
-          <button id="closeShoutoutPreviewBtn" type="button" aria-label="Close preview">Close</button>
+          <h2 id="shoutoutPreviewTitle" data-i18n="pg.index.previewShoutout">Preview ShoutOut</h2>
+          <button id="closeShoutoutPreviewBtn" type="button" aria-label="Close preview" data-i18n="inbox.closeCompose" data-i18n-aria="pg.index.closePreview">Close</button>
         </div>
-        <iframe id="previewFrame" title="ShoutOut preview"></iframe>
+        <iframe id="previewFrame" title="ShoutOut preview" data-i18n-tooltip="botdee.so.preview"></iframe>
       </div>
     </div>
 
     <div id="emailOtpSentModal" class="email-otp-sent-modal hidden" role="dialog" aria-modal="true" aria-labelledby="emailOtpSentTitle" aria-describedby="emailOtpSentBody">
       <div class="email-otp-sent-dialog" role="document">
-        <button id="emailOtpSentCloseX" class="email-otp-sent-x" type="button" aria-label="Close">×</button>
-        <h2 id="emailOtpSentTitle">Code sent</h2>
-        <p id="emailOtpSentBody" class="sub">A secure sign-in code was emailed. It expires in 6 minutes. Check your inbox (and spam) then enter the code below.</p>
+        <button id="emailOtpSentCloseX" class="email-otp-sent-x" type="button" aria-label="Close" data-i18n-aria="inbox.closeCompose">×</button>
+        <h2 id="emailOtpSentTitle" data-i18n="pg.index.codeSent">Code sent</h2>
+        <p id="emailOtpSentBody" class="sub" data-i18n="pg.index.aSecureSignIn">A secure sign-in code was emailed. It expires in 6 minutes. Check your inbox (and spam) then enter the code below.</p>
         <p id="emailOtpSentEmail" class="status"></p>
-        <div class="button-row"><button id="emailOtpSentCloseBtn" class="primary" type="button">Close</button></div>
+        <div class="button-row"><button id="emailOtpSentCloseBtn" class="primary" type="button" data-i18n="inbox.closeCompose">Close</button></div>
       </div>
     </div>
   </section>
 
   <section id="confirmationPage" class="page">
     <div class="confirmation card">
-      <img src="./images/floqr-color.png?v=s3.4.020" alt="FloqR" class="product-parent-logo" data-floqr-brand-logo width="160" style="display:block;margin:0 auto 12px"/>      <h1>ShoutOut submitted</h1><p class="sub">Your message has been sent to the location approval queue.</p>
+      <img src="./images/floqr-color.png?v=s3.4.021" alt="FloqR" class="product-parent-logo" data-floqr-brand-logo width="160" style="display:block;margin:0 auto 12px"/>      <h1 data-i18n="pg.index.shoutoutSubmitted">ShoutOut submitted</h1><p class="sub" data-i18n="pg.index.yourMessageHasBeen">Your message has been sent to the location approval queue.</p>
       <div class="receipt">
-        <p><strong>Reference:</strong> <span id="confirmRef">—</span></p>
-        <p><strong>Location:</strong> <span id="confirmClub">—</span></p>
-        <p><strong>Template:</strong> <span id="confirmTemplate">—</span></p>
-        <p><strong>Status:</strong> Pending Location Approval</p>
+        <p><strong data-i18n="pg.index.reference">Reference:</strong> <span id="confirmRef">—</span></p>
+        <p><strong data-i18n="pg.index.location">Location:</strong> <span id="confirmClub">—</span></p>
+        <p><strong data-i18n="pg.index.template">Template:</strong> <span id="confirmTemplate">—</span></p>
+        <p data-i18n="pg.index.pendingLocationApproval"><strong data-i18n="pg.index.status">Status:</strong> Pending Location Approval</p>
         <div id="confirmPaidBlock" class="hidden">
-          <p><strong>Paid at:</strong> <span id="confirmPaidAt">—</span></p>
-          <p><strong>Invoice:</strong> <span id="confirmInvoice">—</span></p>
-          <p><strong>Total:</strong> <span id="confirmPaidTotal">—</span></p>
+          <p><strong data-i18n="pg.index.paidAt">Paid at:</strong> <span id="confirmPaidAt">—</span></p>
+          <p><strong data-i18n="pg.index.invoice">Invoice:</strong> <span id="confirmInvoice">—</span></p>
+          <p><strong data-i18n="pg.index.total">Total:</strong> <span id="confirmPaidTotal">—</span></p>
         </div>
       </div>
       <p id="confirmationRedirectStatus" class="status">Returning to Search in <span id="confirmationCountdown">15</span> seconds...</p>
-      <div class="button-row confirmation-actions"><button id="skipConfirmationBtn" class="ghost" type="button">Skip</button></div>
+      <div class="button-row confirmation-actions"><button id="skipConfirmationBtn" class="ghost" type="button" data-i18n="pg.index.skip">Skip</button></div>
     </div>
   </section>
 
-  <button id="botDeeAgent" class="botdee-agent hidden" type="button" aria-label="BOT DEE — open contextual search" title="BOT DEE">
+  <button id="botDeeAgent" class="botdee-agent hidden" type="button" aria-label="BOT DEE — open contextual search" title="BOT DEE" data-i18n-aria="pg.index.botDeeOpenContextual">
     <span id="botDeeMark" class="botdee-mark" aria-hidden="true">
       <img class="botdee-mark-img" src="./images/floqr-tiles-transparent.png" alt="" width="96" height="96"/>
     </span>
@@ -954,65 +954,65 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.020"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.020"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.020"></script>
-<script src="./floqr-people-directory.js?v=s3.4.020"></script>
-<script src="./floqr-app-check.js?v=s3.4.020"></script>
-<script src="./floqr-nav.js?v=s3.4.020"></script>
-<script src="./floqr-save-busy.js?v=s3.4.020"></script>
-<script src="./floqr-i18n.js?v=s3.4.020"></script>
-<script src="./floqr-place-i18n.js?v=s3.4.020"></script>
-<script src="./floqr-help-loader.js?v=s3.4.020" data-floqr-help-audience="patron"></script>
-<script src="./floqr-venue-query.js?v=s3.4.020"></script>
-<script src="./floqr-venue-actions.js?v=s3.4.020"></script>
-<script src="./intent-search.js?v=s3.4.020"></script>
-<script src="./botdee-search.js?v=s3.4.020"></script>
-<script src="./global-profile-status.js?v=s3.4.020"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.020"></script>
-<script src="./shared-data.js?v=s3.4.020"></script>
-<script src="./national-teams-data.js?v=s3.4.020"></script>
-<script src="./jersey-catalog.js?v=s3.4.020"></script>
-<script src="./feature-gates.js?v=s3.4.020"></script>
-<script src="./floqr-feature-services.js?v=s3.4.020"></script>
-<script src="./url-media-field.js?v=s3.4.020"></script>
-<script src="./ai-service.js?v=s3.4.020"></script>
-<script src="./ai-index-service.js?v=s3.4.020"></script>
-<script src="./ai-search-service.js?v=s3.4.020"></script>
-<script src="./floqr-geo-search.js?v=s3.4.020"></script>
-<script src="./floqr-geo-catalog.js?v=s3.4.020"></script>
-<script src="./floqr-profile-locale.js?v=s3.4.020"></script>
-<script src="./floqr-feature-landing.js?v=s3.4.020"></script>
-<script src="./ai-location-service.js?v=s3.4.020"></script>
-<script src="./ai-notification-service.js?v=s3.4.020"></script>
-<script src="./ai-template-studio.js?v=s3.4.020"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.020"></script>
-<script src="./ai-grammar-service.js?v=s3.4.020"></script>
-<script src="./help-attach.js?v=s3.4.020"></script>
-<script src="./helper-popouts.js?v=s3.4.020"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.4.020"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.020"></script>
-<script src="./floqr-consent-mode.js?v=s3.4.020"></script>
-<script src="./floqr-canonical.js?v=s3.4.020"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.020"></script>
-<script src="./ad-campaigns.js?v=s3.4.020"></script>
-<script src="./floqr-ad-tracking.js?v=s3.4.020"></script>
-<script src="./floqr-identity.js?v=s3.4.020"></script>
-<script src="./floqr-blocks.js?v=s3.4.020"></script>
-<script src="./floqr-logger.js?v=s3.4.020"></script>
-<script src="./floqr-client-ip.js?v=s3.4.020"></script>
-<script src="./payment-service.js?v=s3.4.020"></script>
-<script src="./welcome-button-gradient.js?v=s3.4.020"></script>
-<script src="./floqr-name-shoutout.js?v=s3.4.020"></script>
-<script src="./floqr-board-frame.js?v=s3.4.020"></script>
-<script src="./floqr-safe-render.js?v=s3.4.020"></script>
-<script src="./floqr-template-preview.js?v=s3.4.020"></script>
-<script src="./floqr-template-tags.js?v=s3.4.020"></script>
-<script src="./floqr-access-notice.js?v=s3.4.020"></script>
-<script src="./smartvisuals-resolver.js?v=s3.4.020"></script>
-<script src="./smartvisuals-view.js?v=s3.4.020"></script>
-<script src="./floqr-account-unifier.js?v=s3.4.020"></script>
-<script src="./patron-app.js?v=s3.4.020"></script>
-<script src="./ai-assistant-ui.js?v=s3.4.020"></script>
-<script src="./ai-media-service.js?v=s3.4.020"></script>
-<script src="./notification-center.js?v=s3.4.020"></script></body></html>
+<script src="./firebase-config.js?v=s3.4.021"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.021"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.021"></script>
+<script src="./floqr-people-directory.js?v=s3.4.021"></script>
+<script src="./floqr-app-check.js?v=s3.4.021"></script>
+<script src="./floqr-nav.js?v=s3.4.021"></script>
+<script src="./floqr-save-busy.js?v=s3.4.021"></script>
+<script src="./floqr-i18n.js?v=s3.4.021"></script>
+<script src="./floqr-place-i18n.js?v=s3.4.021"></script>
+<script src="./floqr-help-loader.js?v=s3.4.021" data-floqr-help-audience="patron"></script>
+<script src="./floqr-venue-query.js?v=s3.4.021"></script>
+<script src="./floqr-venue-actions.js?v=s3.4.021"></script>
+<script src="./intent-search.js?v=s3.4.021"></script>
+<script src="./botdee-search.js?v=s3.4.021"></script>
+<script src="./global-profile-status.js?v=s3.4.021"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.021"></script>
+<script src="./shared-data.js?v=s3.4.021"></script>
+<script src="./national-teams-data.js?v=s3.4.021"></script>
+<script src="./jersey-catalog.js?v=s3.4.021"></script>
+<script src="./feature-gates.js?v=s3.4.021"></script>
+<script src="./floqr-feature-services.js?v=s3.4.021"></script>
+<script src="./url-media-field.js?v=s3.4.021"></script>
+<script src="./ai-service.js?v=s3.4.021"></script>
+<script src="./ai-index-service.js?v=s3.4.021"></script>
+<script src="./ai-search-service.js?v=s3.4.021"></script>
+<script src="./floqr-geo-search.js?v=s3.4.021"></script>
+<script src="./floqr-geo-catalog.js?v=s3.4.021"></script>
+<script src="./floqr-profile-locale.js?v=s3.4.021"></script>
+<script src="./floqr-feature-landing.js?v=s3.4.021"></script>
+<script src="./ai-location-service.js?v=s3.4.021"></script>
+<script src="./ai-notification-service.js?v=s3.4.021"></script>
+<script src="./ai-template-studio.js?v=s3.4.021"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.021"></script>
+<script src="./ai-grammar-service.js?v=s3.4.021"></script>
+<script src="./help-attach.js?v=s3.4.021"></script>
+<script src="./helper-popouts.js?v=s3.4.021"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.4.021"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.021"></script>
+<script src="./floqr-consent-mode.js?v=s3.4.021"></script>
+<script src="./floqr-canonical.js?v=s3.4.021"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.021"></script>
+<script src="./ad-campaigns.js?v=s3.4.021"></script>
+<script src="./floqr-ad-tracking.js?v=s3.4.021"></script>
+<script src="./floqr-identity.js?v=s3.4.021"></script>
+<script src="./floqr-blocks.js?v=s3.4.021"></script>
+<script src="./floqr-logger.js?v=s3.4.021"></script>
+<script src="./floqr-client-ip.js?v=s3.4.021"></script>
+<script src="./payment-service.js?v=s3.4.021"></script>
+<script src="./welcome-button-gradient.js?v=s3.4.021"></script>
+<script src="./floqr-name-shoutout.js?v=s3.4.021"></script>
+<script src="./floqr-board-frame.js?v=s3.4.021"></script>
+<script src="./floqr-safe-render.js?v=s3.4.021"></script>
+<script src="./floqr-template-preview.js?v=s3.4.021"></script>
+<script src="./floqr-template-tags.js?v=s3.4.021"></script>
+<script src="./floqr-access-notice.js?v=s3.4.021"></script>
+<script src="./smartvisuals-resolver.js?v=s3.4.021"></script>
+<script src="./smartvisuals-view.js?v=s3.4.021"></script>
+<script src="./floqr-account-unifier.js?v=s3.4.021"></script>
+<script src="./patron-app.js?v=s3.4.021"></script>
+<script src="./ai-assistant-ui.js?v=s3.4.021"></script>
+<script src="./ai-media-service.js?v=s3.4.021"></script>
+<script src="./notification-center.js?v=s3.4.021"></script></body></html>

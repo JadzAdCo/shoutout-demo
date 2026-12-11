@@ -117,6 +117,22 @@ function packSource(audience, entries, packs) {
     + `})(typeof window !== "undefined" ? window : globalThis);\n`;
 }
 
+/* Help ids that pages declare inline (data-floqr-help-id / data-help-id) but that have no
+   repository entry. Their locale rows still ship in the audience pack the page loads, or the
+   pop-up stays English after ? opens. */
+function pageHelpIds() {
+  const byAudience = {};
+  fs.readdirSync(ROOT).filter(name => name.endsWith(".html")).forEach(name => {
+    const html = read(name);
+    const loader = html.match(/floqr-help-loader\.js[^"]*"(?:\s+data-floqr-help-audience="([^"]+)")?/);
+    if (!loader) return;
+    const audience = loader[1] || "patron";
+    const ids = byAudience[audience] || (byAudience[audience] = new Set());
+    for (const m of html.matchAll(/data-(?:floqr-)?help-id="([^"]+)"/g)) ids.add(m[1]);
+  });
+  return byAudience;
+}
+
 function build() {
   const entries = loadEntries();
   const masterOnly = entries.filter(entry => {
@@ -127,13 +143,14 @@ function build() {
     throw new Error(`public help script has ${masterOnly.length} master-only entries`);
   }
   const allPacks = findObjectLiteral(read("floqr-i18n-help.js"), "const packs = ");
+  const pageIds = pageHelpIds();
   const files = {
     "floqr-help-runtime.js": helpRuntime(read("botdee-help-repository.js")),
     "floqr-i18n-help-runtime.js": i18nRuntime(read("floqr-i18n-help.js"))
   };
   AUDIENCES.forEach(([audience, file]) => {
     const mine = entries.filter(entry => (entry.audiences || []).includes(audience));
-    const ids = new Set(mine.map(entry => entry.id));
+    const ids = new Set([...mine.map(entry => entry.id), ...(pageIds[audience] || [])]);
     const sliced = {};
     Object.keys(allPacks).forEach(lang => {
       sliced[lang] = {};

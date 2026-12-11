@@ -176,12 +176,27 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     return host;
   }
 
+  /** "Help: {title}" in the UI language (falls back to English before floqr-i18n.js loads). */
+  function helpAriaLabel(title) {
+    const t = global.FLOQRI18n?.t;
+    if (!title) {
+      const label = typeof t === "function" ? t("nav.help") : "";
+      return label && label !== "nav.help" ? label : "Help";
+    }
+    if (typeof t === "function") {
+      const label = t("help.ariaLabel", { title });
+      if (label && label !== "help.ariaLabel") return label;
+    }
+    return `Help: ${title}`;
+  }
+
   function buildDetails({ title, bodyHtml, bodyText }) {
     const details = document.createElement("details");
     details.className = "help-popout inline-help-popout";
     details.dataset.floqrHelpAttached = "1";
     const summary = document.createElement("summary");
-    summary.setAttribute("aria-label", title ? `Help: ${title}` : "Help");
+    summary.setAttribute("aria-label", helpAriaLabel(title));
+    if (title) details.dataset.helpTitle = title;
     summary.textContent = "?";
     const body = document.createElement("div");
     body.className = "help-popout-body";
@@ -438,6 +453,7 @@ h1.help-label,h2.help-label,h3.help-label,label.help-label,span.help-label{
     glueOrphanPopouts,
     mountAll,
     ensureLabelShell,
-    ensureCss
+    ensureCss,
+    helpAriaLabel
   };
 })(window);

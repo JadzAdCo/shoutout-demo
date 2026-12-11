@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>FLOQR Privacy Policy</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.020"/>  <style>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.021"/>  <style>
     .privacy-shell{max-width:720px;margin:0 auto;padding:28px 18px 64px}
     .privacy-shell h1{margin:12px 0 8px}
     .privacy-shell h2{margin:28px 0 8px;font-size:1.15rem}
@@ -15,70 +15,71 @@
 <body>
   <main class="privacy-shell card">
     <p class="eyebrow">FLOQR · FloqR</p>
-    <h1>Privacy Policy</h1>
-    <p class="sub small">Version s3.0.107 · Effective for the demo at GitHub Pages and for production at <strong>https://www.floqr.com</strong> after cutover. This page is product notice, not legal advice. Controller entity name and contact will be finalized at cutover.</p>
-    <p><a id="privacyBackLink" href="./patron-portal.html?tab=privacy">← Back to My Privacy</a></p>
+    <h1 data-i18n="app.privacyPolicy">Privacy Policy</h1>
+    <p class="sub small"><span data-i18n="pg.privacy.versionS30107">Version s3.0.107 · Effective for the demo at GitHub Pages and for production at</span> <strong>https://www.floqr.com</strong> <span data-i18n="pg.privacy.afterCutoverThisPage">after cutover. This page is product notice, not legal advice. Controller entity name and contact will be finalized at cutover.</span></p>
+    <p><a id="privacyBackLink" href="./patron-portal.html?tab=privacy" data-i18n="pg.privacy.backToMyPrivacy">← Back to My Privacy</a></p>
 
-    <h2>Who we are</h2>
-    <p>FLOQR (also styled FloqR) operates nightlife discovery, ShoutOut LED messaging, Mingl, scheduling, and related venue tools. Production brand host: <code>https://www.floqr.com</code>. Until cutover, this demo may run on GitHub Pages.</p>
+    <h2 data-i18n="pg.privacy.whoWeAre">Who we are</h2>
+    <p><span data-i18n="pg.privacy.floqrAlsoStyledFloqr">FLOQR (also styled FloqR) operates nightlife discovery, ShoutOut LED messaging, Mingl, scheduling, and related venue tools. Production brand host:</span> <code>https://www.floqr.com</code><span data-i18n="pg.privacy.untilCutoverThisDemo">. Until cutover, this demo may run on GitHub Pages.</span></p>
 
-    <h2>What we collect</h2>
+    <h2 data-i18n="pg.privacy.whatWeCollect">What we collect</h2>
     <ul>
-      <li>Account data: email, phone, display name, auth providers</li>
-      <li>Profile datapoints you choose to share (city, music, nightlife interests, media)</li>
-      <li>Transactional data: ShoutOuts, schedules, payments (Stripe), Inbox</li>
-      <li>Security signals: App Check / reCAPTCHA, optional client IP for display security and compliance logs</li>
-      <li>Device / browser signals needed to run the web app (and later hybrid native apps)</li>
-      <li>Approximate location for search: your device location (GPS) only when you allow it; otherwise a city-level estimate from your IP address. It is used to list the closest events and venues first, kept in your browser session only, and not saved to your profile.</li>
-      <li>One Time Password (OTP) sign-in: when you ask for a code by WhatsApp or SMS, we send one sign-in message to that number through Twilio (WhatsApp is operated by Meta). We keep a masked number, a one-way hash, the delivery status, and the sign-in result in security logs; the code itself is stored only as a hash and deleted once used.</li>
+      <li data-i18n="pg.privacy.accountDataEmailPhone">Account data: email, phone, display name, auth providers</li>
+      <li data-i18n="pg.privacy.profileDatapointsYouChoose">Profile datapoints you choose to share (city, music, nightlife interests, media)</li>
+      <li data-i18n="pg.privacy.transactionalDataShoutoutsSchedules">Transactional data: ShoutOuts, schedules, payments (Stripe), Inbox</li>
+      <li data-i18n="pg.privacy.securitySignalsAppCheck">Security signals: App Check / reCAPTCHA, optional client IP for display security and compliance logs</li>
+      <li data-i18n="pg.privacy.deviceBrowserSignalsNeeded">Device / browser signals needed to run the web app (and later hybrid native apps)</li>
+      <li data-i18n="pg.privacy.approximateLocationForSearch">Approximate location for search: your device location (GPS) only when you allow it; otherwise a city-level estimate from your IP address. It is used to list the closest events and venues first, kept in your browser session only, and not saved to your profile.</li>
+      <li data-i18n="pg.privacy.oneTimePasswordOtp">One Time Password (OTP) sign-in: when you ask for a code by WhatsApp or SMS, we send one sign-in message to that number through Twilio (WhatsApp is operated by Meta). We keep a masked number, a one-way hash, the delivery status, and the sign-in result in security logs; the code itself is stored only as a hash and deleted once used.</li>
     </ul>
 
-    <h2>Why we process data</h2>
+    <h2 data-i18n="pg.privacy.whyWeProcessData">Why we process data</h2>
     <ul>
-      <li>Provide the service you request (ShoutOut, Mingl, Work Calendar, Club Admin)</li>
-      <li>Security and abuse prevention (OTP, SOS2FA, App Check)</li>
-      <li>Optional marketing and analytics only when you consent in My Privacy</li>
-      <li>Legal retention for ShoutOut compliance logs (media ~90 days; metadata longer — see in-product retention help)</li>
+      <li data-i18n="pg.privacy.provideTheServiceYou">Provide the service you request (ShoutOut, Mingl, Work Calendar, Club Admin)</li>
+      <li data-i18n="pg.privacy.securityAndAbusePrevention">Security and abuse prevention (OTP, SOS2FA, App Check)</li>
+      <li data-i18n="pg.privacy.optionalMarketingAndAnalytics">Optional marketing and analytics only when you consent in My Privacy</li>
+      <li data-i18n="pg.privacy.legalRetentionForShoutout">Legal retention for ShoutOut compliance logs (media ~90 days; metadata longer — see in-product retention help)</li>
     </ul>
 
-    <h2>Processors we use</h2>
+    <h2 data-i18n="pg.privacy.processorsWeUse">Processors we use</h2>
     <ul>
-      <li>Google Firebase (Auth, Firestore, Storage, App Check / reCAPTCHA Enterprise)</li>
-      <li>Twilio (SMS / WhatsApp)</li>
-      <li>SendGrid (system email)</li>
-      <li>Stripe (payments)</li>
-      <li>Google Places / Gemini where venue discovery or AI features are enabled; Google Places / Geocoding to map venue addresses (venue data only)</li>
-      <li>GeoJS (city-level IP location estimate for search when device location is off; FLOQR does not keep your IP address from this lookup)</li>
+      <li data-i18n="pg.privacy.googleFirebaseAuthFirestore">Google Firebase (Auth, Firestore, Storage, App Check / reCAPTCHA Enterprise)</li>
+      <li data-i18n="pg.privacy.twilioSmsWhatsapp">Twilio (SMS / WhatsApp)</li>
+      <li data-i18n="pg.privacy.sendgridSystemEmail">SendGrid (system email)</li>
+      <li data-i18n="pg.privacy.stripePayments">Stripe (payments)</li>
+      <li data-i18n="pg.privacy.googlePlacesGeminiWhere">Google Places / Gemini where venue discovery or AI features are enabled; Google Places / Geocoding to map venue addresses (venue data only)</li>
+      <li data-i18n="pg.privacy.geojsCityLevelIp">GeoJS (city-level IP location estimate for search when device location is off; FLOQR does not keep your IP address from this lookup)</li>
     </ul>
 
-    <h2 id="do-not-sell">Do Not Sell or Share (CCPA / CPRA)</h2>
-    <p>We do not sell personal information for money. We may use profile tags for in-app ad relevance. You can opt out of sale/share-style personalization:</p>
+    <h2 id="do-not-sell" data-i18n="pp.privacy.doNotSell">Do Not Sell or Share (CCPA / CPRA)</h2>
+    <p data-i18n="pg.privacy.weDoNotSell">We do not sell personal information for money. We may use profile tags for in-app ad relevance. You can opt out of sale/share-style personalization:</p>
     <ul>
-      <li>My Profile → <strong>My Privacy</strong> → turn off third-party sharing and/or enable <strong>Do Not Sell or Share</strong></li>
-      <li>If your browser sends <strong>Global Privacy Control (GPC)</strong>, we treat that as an opt-out signal and set Do Not Sell or Share</li>
+      <li><span data-i18n="pg.privacy.myProfile">My Profile →</span> <strong data-i18n="nav.myPrivacy">My Privacy</strong> <span data-i18n="pg.privacy.turnOffThirdParty">→ turn off third-party sharing and/or enable</span> <strong data-i18n="app.doNotSell">Do Not Sell or Share</strong></li>
+      <li><span data-i18n="pg.privacy.ifYourBrowserSends">If your browser sends</span> <strong data-i18n="pg.privacy.globalPrivacyControlGpc">Global Privacy Control (GPC)</strong><span data-i18n="pg.privacy.weTreatThatAs">, we treat that as an opt-out signal and set Do Not Sell or Share</span></li>
     </ul>
-    <p>Opt-out stops personalized profile-tag ad scoring. House / non-targeted creatives may still appear.</p>
+    <p data-i18n="pg.privacy.optOutStopsPersonalized">Opt-out stops personalized profile-tag ad scoring. House / non-targeted creatives may still appear.</p>
 
-    <h2>Your rights</h2>
+    <h2 data-i18n="pg.privacy.yourRights">Your rights</h2>
     <ul>
-      <li><strong>Access / portability:</strong> My Privacy → Download My Data (server export when signed in)</li>
-      <li><strong>Delete:</strong> My Privacy → Request Data Delete (fulfilled by FLOQR; not ticket-only after this release)</li>
-      <li><strong>Correct:</strong> edit My Profile and My Privacy</li>
-      <li>EU/UK and other regions: contact the controller listed at cutover for additional rights requests</li>
+      <li data-i18n="pg.privacy.myPrivacyDownloadMy"><strong data-i18n="pg.privacy.accessPortability">Access / portability:</strong> My Privacy → Download My Data (server export when signed in)</li>
+      <li data-i18n="pg.privacy.myPrivacyRequestData"><strong data-i18n="pg.privacy.delete">Delete:</strong> My Privacy → Request Data Delete (fulfilled by FLOQR; not ticket-only after this release)</li>
+      <li data-i18n="pg.privacy.editMyProfileAnd"><strong data-i18n="pg.privacy.correct">Correct:</strong> edit My Profile and My Privacy</li>
+      <li data-i18n="pg.privacy.euUkAndOther">EU/UK and other regions: contact the controller listed at cutover for additional rights requests</li>
     </ul>
 
-    <h2>Cookies and Consent Mode</h2>
-    <p>Strictly necessary security (reCAPTCHA / App Check) may run so you can sign in. Marketing and analytics cookies/SDKs are not enabled until Consent Mode v2 defaults and a consent UI are live. A dormant Google Analytics measurement ID in config must not be activated without those controls.</p>
+    <h2 data-i18n="pg.privacy.cookiesAndConsentMode">Cookies and Consent Mode</h2>
+    <p data-i18n="pg.privacy.strictlyNecessarySecurityRecaptcha">Strictly necessary security (reCAPTCHA / App Check) may run so you can sign in. Marketing and analytics cookies/SDKs are not enabled until Consent Mode v2 defaults and a consent UI are live. A dormant Google Analytics measurement ID in config must not be activated without those controls.</p>
 
-    <h2>Hybrid apps and other countries</h2>
-    <p>The same preference fields and DSAR callables apply when FLOQR ships as a hybrid native app. Regional notices (GDPR, CCPA, LGPD, etc.) will use the same privacy core with localized copy.</p>
+    <h2 data-i18n="pg.privacy.hybridAppsAndOther">Hybrid apps and other countries</h2>
+    <p data-i18n="pg.privacy.theSamePreferenceFields">The same preference fields and DSAR callables apply when FLOQR ships as a hybrid native app. Regional notices (GDPR, CCPA, LGPD, etc.) will use the same privacy core with localized copy.</p>
 
-    <h2>Contact</h2>
-    <p>Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://www.floqr.com/privacy.html</code>.</p>
+    <h2 data-i18n="pg.privacy.contact">Contact</h2>
+    <p data-i18n="pg.privacy.untilCutoverCompletesDemo">Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://www.floqr.com/privacy.html</code>.</p>
   </main>
-  <script src="./floqr-nav.js?v=s3.4.020"></script>
-<script src="./floqr-save-busy.js?v=s3.4.020"></script>
-  <script src="./floqr-canonical.js?v=s3.4.020"></script>  <script>
+  <script src="./floqr-i18n.js?v=s3.4.021"></script>
+  <script src="./floqr-nav.js?v=s3.4.021"></script>
+<script src="./floqr-save-busy.js?v=s3.4.021"></script>
+  <script src="./floqr-canonical.js?v=s3.4.021"></script>  <script>
     (function () {
       const back = document.getElementById("privacyBackLink");
       const v = window.FLOQRNav?.appVersion || "s3.0.103";

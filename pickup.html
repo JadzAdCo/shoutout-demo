@@ -7,15 +7,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.020"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.020"/></head>
+<link rel="stylesheet" href="./styles.css?v=s3.4.021"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.021"/></head>
 <body data-floqr-feature="rydr">
   <main class="app admin-shell pickup-shell">
-    <a class="global-back-btn buttonlike" id="floqrGlobalBack" data-from="search" href="./?start=search">&lt; Back</a>
+    <a class="global-back-btn buttonlike" id="floqrGlobalBack" data-from="search" href="./?start=search" data-i18n="nav.backShort">&lt; Back</a>
     <section class="page active">
       <header class="topbar">
         <div>
-          <p class="eyebrow">RydR &middot; Robotaxi</p>
+          <p class="eyebrow" data-i18n="pg.pickup.rydrRobotaxi">RydR &middot; Robotaxi</p>
           <h1 data-i18n="page.pickup.title">Hail a Ride to the Club</h1>
           <p class="sub" data-i18n="page.pickup.sub">Your destination is filled from the club's verified address.</p>
           <p id="pickupStatus" class="status" aria-live="polite">Loading Pickup...</p>
@@ -23,78 +23,78 @@
       </header>
 
       <div class="simulation-banner" role="note">
-        <strong>Hybrid demo</strong>
-        <span>Vehicle matching and dispatch are simulated. Trip fare payment is real Stripe Checkout through onboarded FloqR.</span>
+        <strong data-i18n="pg.pickup.hybridDemo">Hybrid demo</strong>
+        <span data-i18n="pg.pickup.vehicleMatchingAndDispatch">Vehicle matching and dispatch are simulated. Trip fare payment is real Stripe Checkout through onboarded FloqR.</span>
       </div>
 
       <div id="pickupLogin" class="card" data-floqr-auth-chrome><button id="pickupGoogleLoginBtn" type="button" data-floqr-login-btn data-i18n="app.google">Continue with Google</button></div>
       <div id="pickupPanel" class="hidden pickup-layout">
-        <section class="card pickup-map-card" aria-label="Simulated ride map">
-          <div class="section-title-row"><div><p class="eyebrow">Fictitious live map</p><h2>Nearby vehicle</h2></div><span class="live-pill">SIMULATED LIVE</span></div>
-          <div id="pickupMap" class="pickup-map" aria-label="Fictional map showing vehicle, pickup, and destination">
+        <section class="card pickup-map-card" aria-label="Simulated ride map" data-i18n-aria="pg.pickup.simulatedRideMap">
+          <div class="section-title-row"><div><p class="eyebrow" data-i18n="pg.pickup.fictitiousLiveMap">Fictitious live map</p><h2 data-i18n="pg.pickup.nearbyVehicle">Nearby vehicle</h2></div><span class="live-pill" data-i18n="pg.pickup.simulatedLive">SIMULATED LIVE</span></div>
+          <div id="pickupMap" class="pickup-map" aria-label="Fictional map showing vehicle, pickup, and destination" data-i18n-aria="pg.pickup.fictionalMapShowingVehicle">
             <div class="map-street street-one"></div><div class="map-street street-two"></div><div class="map-street street-three"></div>
             <div class="map-route"></div>
-            <div id="vehiclePin" class="map-pin vehicle-pin" title="Simulated Robotaxi"><span>RX</span></div>
-            <div class="map-pin origin-pin" title="Pickup"><span>A</span></div>
-            <div class="map-pin destination-pin" title="Destination"><span>B</span></div>
-            <span class="map-label vehicle-label">Robotaxi</span><span class="map-label origin-label">You</span><span class="map-label destination-label">Club</span>
+            <div id="vehiclePin" class="map-pin vehicle-pin" title="Simulated Robotaxi" data-i18n-tooltip="pg.pickup.simulatedRobotaxi"><span>RX</span></div>
+            <div class="map-pin origin-pin" title="Pickup" data-i18n-tooltip="pg.pickup.pickup"><span>A</span></div>
+            <div class="map-pin destination-pin" title="Destination" data-i18n-tooltip="pg.pickup.destination"><span>B</span></div>
+            <span class="map-label vehicle-label" data-i18n="pg.pickup.robotaxi">Robotaxi</span><span class="map-label origin-label" data-i18n="sched.youCap">You</span><span class="map-label destination-label" data-i18n="pg.pickup.club">Club</span>
           </div>
-          <a id="pickupGoogleMapLink" class="text-link" target="_blank" rel="noopener" href="https://www.google.com/maps">View the real address route in Google Maps</a>
+          <a id="pickupGoogleMapLink" class="text-link" target="_blank" rel="noopener" href="https://www.google.com/maps" data-i18n="pg.pickup.viewTheRealAddress">View the real address route in Google Maps</a>
         </section>
 
         <section class="card">
-          <div class="section-title-row"><div><p class="eyebrow">Assigned vehicle</p><h2 id="pickupVehicleName">Tesla Model Y Robotaxi</h2></div><strong id="pickupEta" class="eta-badge">6 min</strong></div>
+          <div class="section-title-row"><div><p class="eyebrow" data-i18n="pg.pickup.assignedVehicle">Assigned vehicle</p><h2 id="pickupVehicleName">Tesla Model Y Robotaxi</h2></div><strong id="pickupEta" class="eta-badge">6 min</strong></div>
           <div class="pickup-fact-grid">
-            <div><span>Vehicle tag</span><strong id="pickupVehicleTag">FLOQR-RX27</strong></div>
-            <div><span>Color</span><strong id="pickupVehicleColor">Deep Blue Metallic</strong></div>
-            <div><span>Charge</span><strong id="pickupVehicleCharge">84%</strong></div>
-            <div><span>Distance to you</span><strong id="pickupVehicleDistance">1.8 mi</strong></div>
-            <div><span>Current location</span><strong id="pickupVehicleLocation">17th St &amp; K St NW</strong></div>
-            <div><span>Trip time</span><strong id="pickupTripEta">14 min</strong></div>
-            <div><span>Driving mode</span><strong id="pickupDriver">Autonomous driving system</strong></div>
-            <div><span>Remote safety contact</span><strong id="pickupSafetySpecialist">Aurora M. (simulated)</strong></div>
-            <div><span>Seats</span><strong id="pickupSeats">4</strong></div>
-            <div><span>Estimated range</span><strong id="pickupRange">239 mi</strong></div>
+            <div><span data-i18n="pg.pickup.vehicleTag">Vehicle tag</span><strong id="pickupVehicleTag">FLOQR-RX27</strong></div>
+            <div><span data-i18n="pg.pickup.color">Color</span><strong id="pickupVehicleColor" data-i18n="pg.pickup.deepBlueMetallic">Deep Blue Metallic</strong></div>
+            <div><span data-i18n="pg.pickup.charge">Charge</span><strong id="pickupVehicleCharge">84%</strong></div>
+            <div><span data-i18n="pg.pickup.distanceToYou">Distance to you</span><strong id="pickupVehicleDistance">1.8 mi</strong></div>
+            <div><span data-i18n="pg.pickup.currentLocation">Current location</span><strong id="pickupVehicleLocation">17th St &amp; K St NW</strong></div>
+            <div><span data-i18n="pg.pickup.tripTime">Trip time</span><strong id="pickupTripEta">14 min</strong></div>
+            <div><span data-i18n="pg.pickup.drivingMode">Driving mode</span><strong id="pickupDriver" data-i18n="pg.pickup.autonomousDrivingSystem">Autonomous driving system</strong></div>
+            <div><span data-i18n="pg.pickup.remoteSafetyContact">Remote safety contact</span><strong id="pickupSafetySpecialist" data-i18n="pg.pickup.auroraMSimulated">Aurora M. (simulated)</strong></div>
+            <div><span data-i18n="pg.pickup.seats">Seats</span><strong id="pickupSeats">4</strong></div>
+            <div><span data-i18n="pg.pickup.estimatedRange">Estimated range</span><strong id="pickupRange">239 mi</strong></div>
           </div>
         </section>
 
         <section class="card pickup-request-card">
-          <div class="pickup-wizard-steps" aria-label="Ride request steps">
-            <span data-step-indicator="a" class="active">A Address</span>
-            <span data-step-indicator="b">B Ad</span>
-            <span data-step-indicator="c">C Pay</span>
-            <span data-step-indicator="d">D Match</span>
+          <div class="pickup-wizard-steps" aria-label="Ride request steps" data-i18n-aria="pg.pickup.rideRequestSteps">
+            <span data-step-indicator="a" class="active" data-i18n="pg.pickup.aAddress">A Address</span>
+            <span data-step-indicator="b" data-i18n="pg.pickup.bAd">B Ad</span>
+            <span data-step-indicator="c" data-i18n="pg.pickup.cPay">C Pay</span>
+            <span data-step-indicator="d" data-i18n="pg.pickup.dMatch">D Match</span>
           </div>
 
           <div id="pickupStepA" class="pickup-wizard-panel" data-wizard-step="a">
-            <h2>Confirm your route</h2>
+            <h2 data-i18n="pg.pickup.confirmYourRoute">Confirm your route</h2>
             <fieldset class="pickup-mode-picker">
-              <legend>Hail service</legend>
-              <label><input type="radio" name="pickupMode" value="onDemand" checked/><span><strong>On-demand</strong><small>Request the nearest simulated vehicle now.</small></span></label>
-              <label><input type="radio" name="pickupMode" value="scheduled"/><span><strong>Scheduled</strong><small>Reserve a simulated pickup date and time.</small></span></label>
-              <label><input type="radio" name="pickupMode" value="forAnother"/><span><strong>For a FloqR</strong><small>Book a ride for another FloqR patron.</small></span></label>
-              <label><input type="radio" name="pickupMode" value="shared"/><span><strong>Shared</strong><small>Add up to three FloqR patrons with optional separate drop-offs.</small></span></label>
+              <legend data-i18n="pg.pickup.hailService">Hail service</legend>
+              <label><input type="radio" name="pickupMode" value="onDemand" checked/><span><strong data-i18n="pg.pickup.onDemand">On-demand</strong><small data-i18n="pg.pickup.requestTheNearestSimulated">Request the nearest simulated vehicle now.</small></span></label>
+              <label><input type="radio" name="pickupMode" value="scheduled"/><span><strong data-i18n="botdee.rs.statusScheduled">Scheduled</strong><small data-i18n="pg.pickup.reserveASimulatedPickup">Reserve a simulated pickup date and time.</small></span></label>
+              <label><input type="radio" name="pickupMode" value="forAnother"/><span><strong data-i18n="pg.pickup.forAFloqr">For a FloqR</strong><small data-i18n="pg.pickup.bookARideFor">Book a ride for another FloqR patron.</small></span></label>
+              <label><input type="radio" name="pickupMode" value="shared"/><span><strong data-i18n="pg.pickup.shared">Shared</strong><small data-i18n="pg.pickup.addUpToThree">Add up to three FloqR patrons with optional separate drop-offs.</small></span></label>
             </fieldset>
             <div id="pickupScheduledFields" class="profile-grid hidden">
-              <label>Pickup date<input id="pickupScheduledDate" type="date"/></label>
-              <label>Pickup time<input id="pickupScheduledTime" type="time"/></label>
+              <label data-i18n="pg.pickup.pickupDate">Pickup date<input id="pickupScheduledDate" type="date"/></label>
+              <label data-i18n="pg.pickup.pickupTime">Pickup time<input id="pickupScheduledTime" type="time"/></label>
             </div>
             <div id="pickupFloqFields" class="hidden floq-ride-panel">
               <div id="pickupForAnotherFields" class="profile-grid">
-                <label>FloqR patron username or email<input id="pickupRecipient" placeholder="Search or enter a FloqR"/></label>
-                <label>Who pays?
-                  <select id="pickupForAnotherPayment"><option value="organizer">I pay</option><option value="recipient">Recipient pays</option><option value="requestApproval">Ask recipient to approve and pay</option></select>
+                <label data-i18n="pg.pickup.floqrPatronUsernameOr">FloqR patron username or email<input id="pickupRecipient" placeholder="Search or enter a FloqR" data-i18n-placeholder="pg.pickup.searchOrEnterA"/></label>
+                <label data-i18n="pg.pickup.whoPays">Who pays?
+                  <select id="pickupForAnotherPayment"><option value="organizer" data-i18n="pg.pickup.iPay">I pay</option><option value="recipient" data-i18n="pg.pickup.recipientPays">Recipient pays</option><option value="requestApproval" data-i18n="pg.pickup.askRecipientToApprove">Ask recipient to approve and pay</option></select>
                 </label>
               </div>
               <div id="pickupSharedFields" class="hidden">
-                <p class="sub small">Add up to three FloqR patrons. Each companion may have a different drop-off.</p>
+                <p class="sub small" data-i18n="pg.pickup.addUpToThree2">Add up to three FloqR patrons. Each companion may have a different drop-off.</p>
                 <div class="companion-grid">
-                  <label>FloqR patron 1<input data-companion="name" placeholder="Username or email"/></label><label>Drop-off 1<input data-companion="dropoff" placeholder="Same as club or another address"/></label>
-                  <label>FloqR patron 2<input data-companion="name" placeholder="Username or email"/></label><label>Drop-off 2<input data-companion="dropoff" placeholder="Same as club or another address"/></label>
-                  <label>FloqR patron 3<input data-companion="name" placeholder="Username or email"/></label><label>Drop-off 3<input data-companion="dropoff" placeholder="Same as club or another address"/></label>
+                  <label data-i18n="pg.pickup.floqrPatron1">FloqR patron 1<input data-companion="name" placeholder="Username or email" data-i18n-placeholder="pg.pickup.usernameOrEmail"/></label><label data-i18n="pg.pickup.dropOff1">Drop-off 1<input data-companion="dropoff" placeholder="Same as club or another address" data-i18n-placeholder="pg.pickup.sameAsClubOr"/></label>
+                  <label data-i18n="pg.pickup.floqrPatron2">FloqR patron 2<input data-companion="name" placeholder="Username or email" data-i18n-placeholder="pg.pickup.usernameOrEmail"/></label><label data-i18n="pg.pickup.dropOff2">Drop-off 2<input data-companion="dropoff" placeholder="Same as club or another address" data-i18n-placeholder="pg.pickup.sameAsClubOr"/></label>
+                  <label data-i18n="pg.pickup.floqrPatron3">FloqR patron 3<input data-companion="name" placeholder="Username or email" data-i18n-placeholder="pg.pickup.usernameOrEmail"/></label><label data-i18n="pg.pickup.dropOff3">Drop-off 3<input data-companion="dropoff" placeholder="Same as club or another address" data-i18n-placeholder="pg.pickup.sameAsClubOr"/></label>
                 </div>
-                <label>Payment arrangement
-                  <select id="pickupSharedPayment"><option value="organizer">Organizer pays the full fare</option><option value="splitEvenly">Split the fare evenly</option><option value="individualLegs">Each rider pays their route leg</option></select>
+                <label data-i18n="pg.pickup.paymentArrangement">Payment arrangement
+                  <select id="pickupSharedPayment"><option value="organizer" data-i18n="pg.pickup.organizerPaysTheFull">Organizer pays the full fare</option><option value="splitEvenly" data-i18n="pg.pickup.splitTheFareEvenly">Split the fare evenly</option><option value="individualLegs" data-i18n="pg.pickup.eachRiderPaysTheir">Each rider pays their route leg</option></select>
                 </label>
               </div>
             </div>
@@ -102,7 +102,7 @@
               <label class="profile-grid-wide">
                 <span class="label-inline-row">
                   <span data-i18n="portal.field.taxiPickup">Taxi pickup address</span>
-                  <button type="button" class="floqr-help-popout" data-floqr-help-id="help-taxi-pickup-address" aria-label="Help">?</button>
+                  <button type="button" class="floqr-help-popout" data-floqr-help-id="help-taxi-pickup-address" aria-label="Help" data-i18n-aria="nav.help">?</button>
                 </span>
                 <div class="pickup-address-grid">
                   <label><span data-i18n="portal.field.streetNumber">Street #</span>
@@ -127,23 +127,23 @@
                 <input id="pickupAddress" class="hidden" autocomplete="street-address"/>
                 <p id="pickupAddressHint" class="field-hint" role="status" hidden></p>
               </label>
-              <label>Destination<input id="pickupDestination" readonly/></label>
+              <label data-i18n="pg.pickup.destination">Destination<input id="pickupDestination" readonly/></label>
             </div>
             <div class="saved-pickup-block">
-              <p class="eyebrow">Saved pickup locations</p>
+              <p class="eyebrow" data-i18n="pg.pickup.savedPickupLocations">Saved pickup locations</p>
               <div id="pickupSavedChips" class="saved-pickup-chips" aria-live="polite"></div>
               <div class="save-pickup-row">
-                <div class="label-chip-row" role="group" aria-label="Save label">
-                  <button type="button" class="label-chip" data-save-label="Home">Home</button>
-                  <button type="button" class="label-chip" data-save-label="Preferred Home Pickup">Preferred Home Pickup</button>
-                  <button type="button" class="label-chip" data-save-label="Work">Work</button>
-                  <button type="button" class="label-chip" data-save-label="Other">Other</button>
+                <div class="label-chip-row" role="group" aria-label="Save label" data-i18n-aria="pg.pickup.saveLabel">
+                  <button type="button" class="label-chip" data-save-label="Home" data-i18n="pg.pickup.home">Home</button>
+                  <button type="button" class="label-chip" data-save-label="Preferred Home Pickup" data-i18n="pg.pickup.preferredHomePickup">Preferred Home Pickup</button>
+                  <button type="button" class="label-chip" data-save-label="Work" data-i18n="pg.pickup.work">Work</button>
+                  <button type="button" class="label-chip" data-save-label="Other" data-i18n="pp.bartr.cat.other">Other</button>
                 </div>
-                <input id="pickupOtherLabel" class="hidden" placeholder="Custom label for Other"/>
-                <button id="pickupSaveAddressBtn" type="button">Save current pickup</button>
+                <input id="pickupOtherLabel" class="hidden" placeholder="Custom label for Other" data-i18n-placeholder="pg.pickup.customLabelForOther"/>
+                <button id="pickupSaveAddressBtn" type="button" data-i18n="pg.pickup.saveCurrentPickup">Save current pickup</button>
               </div>
             </div>
-            <button id="pickupContinueAddressBtn" class="primary" type="button">Continue</button>
+            <button id="pickupContinueAddressBtn" class="primary" type="button" data-i18n="app.continue">Continue</button>
           </div>
 
           <div id="pickupStepB" class="pickup-wizard-panel hidden" data-wizard-step="b">
@@ -152,26 +152,26 @@
               <h2 id="pickupAdTitle">Spot advertisement</h2>
               <p id="pickupAdBody" class="sub">A FloqR sponsor message appears before matching.</p>
               <div id="pickupAdImage" class="pickup-ad-image" aria-hidden="true"></div>
-              <p class="ad-countdown-line">Continue in <strong id="pickupAdCountdown">8</strong>s</p>
+              <p class="ad-countdown-line" data-i18n="pg.pickup.continueIn">Continue in <strong id="pickupAdCountdown">8</strong>s</p>
               <div class="action-row">
-                <button id="pickupAdContinueBtn" class="primary" type="button">Continue</button>
-                <button id="pickupAdSkipBtn" type="button">Skip</button>
+                <button id="pickupAdContinueBtn" class="primary" type="button" data-i18n="app.continue">Continue</button>
+                <button id="pickupAdSkipBtn" type="button" data-i18n="pg.pickup.skip">Skip</button>
               </div>
             </div>
           </div>
 
           <div id="pickupStepC" class="pickup-wizard-panel hidden" data-wizard-step="c">
-            <h2>Trip fare</h2>
-            <p class="sub small">Pay the trip fare with Stripe, then FloqR starts the simulated hail.</p>
-            <div class="mock-fare-row"><span>Trip fare estimate<br/><small id="pickupPaymentPlan">Organizer pays</small></span><strong id="pickupMockFare">$18.40</strong></div>
-            <button id="pickupRequestBtn" class="primary" type="button">Pay trip fare &amp; hail</button>
-            <p class="sub small">Stripe Checkout is real. Vehicle dispatch after payment remains simulated.</p>
+            <h2 data-i18n="pg.pickup.tripFare">Trip fare</h2>
+            <p class="sub small" data-i18n="pg.pickup.payTheTripFare">Pay the trip fare with Stripe, then FloqR starts the simulated hail.</p>
+            <div class="mock-fare-row"><span data-i18n="pg.pickup.tripFareEstimate">Trip fare estimate<br/><small id="pickupPaymentPlan">Organizer pays</small></span><strong id="pickupMockFare">$18.40</strong></div>
+            <button id="pickupRequestBtn" class="primary" type="button" data-i18n="pg.pickup.payTripFareHail">Pay trip fare &amp; hail</button>
+            <p class="sub small" data-i18n="pg.pickup.stripeCheckoutIsReal">Stripe Checkout is real. Vehicle dispatch after payment remains simulated.</p>
             <div id="pickupResult" class="report-block" aria-live="polite"></div>
           </div>
 
           <div id="pickupStepD" class="pickup-wizard-panel hidden" data-wizard-step="d">
             <div class="pickup-matching-panel">
-              <h2>Searching for a driver</h2>
+              <h2 data-i18n="pg.pickup.searchingForADriver">Searching for a driver</h2>
               <p id="pickupMatchingStatus" class="sub">Matching you with a nearby simulated robotaxiâ€¦</p>
               <div class="matching-pulse" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>
@@ -179,8 +179,8 @@
         </section>
 
         <section class="card pickup-history-card">
-          <div class="section-title-row"><div><p class="eyebrow">Your rides</p><h2>Ride history</h2></div></div>
-          <div id="pickupRideHistory" class="pickup-history-list" aria-live="polite"><p class="sub">Sign in to see recent RydR requests.</p></div>
+          <div class="section-title-row"><div><p class="eyebrow" data-i18n="pg.pickup.yourRides">Your rides</p><h2 data-i18n="pg.pickup.rideHistory">Ride history</h2></div></div>
+          <div id="pickupRideHistory" class="pickup-history-list" aria-live="polite"><p class="sub" data-i18n="pg.pickup.signInToSee">Sign in to see recent RydR requests.</p></div>
         </section>
       </div>
     </section>
@@ -188,16 +188,16 @@
 
   <div id="pickupRideModal" class="modal-shell hidden" role="dialog" aria-modal="true" aria-labelledby="pickupRideTitle">
     <div class="modal-card ride-status-popout">
-      <div class="section-title-row"><div><p class="eyebrow">SIMULATED RIDE STATUS</p><h2 id="pickupRideTitle">Payment confirmed</h2></div><button id="pickupRideClose" class="icon-button" type="button" aria-label="Close ride status">&times;</button></div>
+      <div class="section-title-row"><div><p class="eyebrow" data-i18n="pg.pickup.simulatedRideStatus">SIMULATED RIDE STATUS</p><h2 id="pickupRideTitle">Payment confirmed</h2></div><button id="pickupRideClose" class="icon-button" type="button" aria-label="Close ride status" data-i18n-aria="pg.pickup.closeRideStatus">&times;</button></div>
       <p id="pickupRideStage" class="ride-stage">Assigning your vehicle...</p>
       <div class="ride-progress" aria-hidden="true"><span id="pickupRideProgress"></span></div>
       <div id="pickupRideDetails" class="pickup-fact-grid compact"></div>
-      <p class="simulation-footnote">Dispatch is simulated. Trip fare was processed through FloqR Stripe Checkout when paid.</p>
+      <p class="simulation-footnote" data-i18n="pg.pickup.dispatchIsSimulatedTrip">Dispatch is simulated. Trip fare was processed through FloqR Stripe Checkout when paid.</p>
       <div class="action-row">
-        <button id="pickupConfirmSpotBtn" class="primary hidden" type="button">Confirm pickup spot &amp; vehicle tag</button>
-        <button id="pickupConfirmDropoffBtn" class="primary hidden" type="button">Confirm drop-off complete</button>
-        <button id="pickupRideCancel" type="button">Cancel Simulation</button>
-        <a id="pickupTeslaOfficialLink" class="buttonlike" target="_blank" rel="noopener" href="https://www.tesla.com/robotaxi">Tesla Robotaxi information</a>
+        <button id="pickupConfirmSpotBtn" class="primary hidden" type="button" data-i18n="pg.pickup.confirmPickupSpotVehicle">Confirm pickup spot &amp; vehicle tag</button>
+        <button id="pickupConfirmDropoffBtn" class="primary hidden" type="button" data-i18n="pg.pickup.confirmDropOffComplete">Confirm drop-off complete</button>
+        <button id="pickupRideCancel" type="button" data-i18n="pg.pickup.cancelSimulation">Cancel Simulation</button>
+        <a id="pickupTeslaOfficialLink" class="buttonlike" target="_blank" rel="noopener" href="https://www.tesla.com/robotaxi" data-i18n="pg.pickup.teslaRobotaxiInformation">Tesla Robotaxi information</a>
       </div>
     </div>
   </div>
@@ -206,27 +206,27 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-  <script src="./firebase-config.js?v=s3.4.020"></script>
-  <script src="./floqr-nav.js?v=s3.4.020"></script>
-<script src="./floqr-save-busy.js?v=s3.4.020"></script>
-  <script src="./floqr-i18n.js?v=s3.4.020"></script>
-  <script src="./floqr-help-loader.js?v=s3.4.020" data-floqr-help-audience="patron"></script>
-  <script src="./floqr-geo-search.js?v=s3.4.020"></script>
-  <script src="./floqr-geo-catalog.js?v=s3.4.020"></script>
-  <script src="./floqr-profile-locale.js?v=s3.4.020"></script>
-  <script src="./floqr-session-shell.js?v=s3.4.020"></script>
-  <script src="./global-profile-status.js?v=s3.4.020"></script>
-  <script src="./shared-data.js?v=s3.4.020"></script>
-  <script src="./feature-gates.js?v=s3.4.020"></script>
-  <script src="./floqr-feature-services.js?v=s3.4.020"></script>
-  <script src="./floqr-action-feedback.js?v=s3.4.020"></script>
-  <script src="./helper-popouts.js?v=s3.4.020"></script>
-  <script src="./dc-spot-ad-campaigns.js?v=s3.4.020"></script>
-  <script src="./ad-campaigns.js?v=s3.4.020"></script>
-  <script src="./floqr-ad-tracking.js?v=s3.4.020"></script>
-  <script src="./payment-service.js?v=s3.4.020"></script>
-  <script src="./pickup-app.js?v=s3.4.020"></script>
-  <script src="./profile-access-guard.js?v=s3.4.020"></script>  <script>
+  <script src="./firebase-config.js?v=s3.4.021"></script>
+  <script src="./floqr-nav.js?v=s3.4.021"></script>
+<script src="./floqr-save-busy.js?v=s3.4.021"></script>
+  <script src="./floqr-i18n.js?v=s3.4.021"></script>
+  <script src="./floqr-help-loader.js?v=s3.4.021" data-floqr-help-audience="patron"></script>
+  <script src="./floqr-geo-search.js?v=s3.4.021"></script>
+  <script src="./floqr-geo-catalog.js?v=s3.4.021"></script>
+  <script src="./floqr-profile-locale.js?v=s3.4.021"></script>
+  <script src="./floqr-session-shell.js?v=s3.4.021"></script>
+  <script src="./global-profile-status.js?v=s3.4.021"></script>
+  <script src="./shared-data.js?v=s3.4.021"></script>
+  <script src="./feature-gates.js?v=s3.4.021"></script>
+  <script src="./floqr-feature-services.js?v=s3.4.021"></script>
+  <script src="./floqr-action-feedback.js?v=s3.4.021"></script>
+  <script src="./helper-popouts.js?v=s3.4.021"></script>
+  <script src="./dc-spot-ad-campaigns.js?v=s3.4.021"></script>
+  <script src="./ad-campaigns.js?v=s3.4.021"></script>
+  <script src="./floqr-ad-tracking.js?v=s3.4.021"></script>
+  <script src="./payment-service.js?v=s3.4.021"></script>
+  <script src="./pickup-app.js?v=s3.4.021"></script>
+  <script src="./profile-access-guard.js?v=s3.4.021"></script>  <script>
     document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
   </script>
 </body>

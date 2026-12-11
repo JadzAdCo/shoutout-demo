@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.020";
+  const VERSION = "s3.4.021";
   const packs = {
     "ru": {
       "help-smartvisuals-create": {
@@ -378,7 +378,7 @@
         body: "Выбранные service members открывают Work Calendar в Settings. Ссылки подтверждения Inbox / Email / SMS ведут сюда. Просмотрите ожидающие назначения, отметьте каждую смену (или Select all), затем Approve selected — открытие сообщения не подтверждает. Недельная сетка показывает опубликованные смены коллег. Черновики остаются в Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Сервисы и сотрудники сервиса",
         body: "Все начинают как patron FLOQR. В My Profile & Settings нажмите Elect to become a service member, выберите роль и клубы, отправьте внизу страницы.\n\nГид по шаблонам профиля — социальные профили patron остаются в Публичных медиа.\n\nУтверждение Club Admin — Club Admin → Employee/Workers → Pending Worker Requests или Проверить и выбрать на этой вкладке."
       },
       "help-venue-website-ingest": {
@@ -948,7 +948,7 @@
         body: "Gekozen service members openen Work Calendar in Settings. Inbox- / Email- / SMS-bevestigingslinks landen hier. Bekijk pending toewijzingen, vink elke dienst aan (of Select all), daarna Approve selected — het bericht openen bevestigt niet. Het weekraster toont gepubliceerde diensten van collega’s. Concepten blijven in Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Diensten & serviceleden",
         body: "Iedereen start als FLOQR-patron. Tik Elect to become a service member, kies servicerol en clubs, en dien onderaan in.\n\nProfielsjabloon-gids — patron-sociale profielen blijven onder Openbare media.\n\nClub Admin-goedkeuring — Club Admin → Employee/Workers → Pending Worker Requests, of Beoordelen en kiezen op dit tabblad."
       },
       "help-venue-website-ingest": {
@@ -1518,7 +1518,7 @@
         body: "Les militaires élus ouvrent Work Calendar dans Paramètres. Les liens de confirmation Inbox / Email / SMS atterrissent ici. Vérifiez les missions en attente, cochez chaque équipe (ou Select all), puis Approve selected — l'ouverture du message ne confirme pas. La grille hebdomadaire montre les quarts de travail publiés des collègues. Les brouillons restent en Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Services et membres de service",
         body: "Tout le monde commence comme patron FLOQR. Dans My Profile & Settings, appuyez sur Elect to become a service member pour ouvrir cet onglet. Choisissez votre rôle (Waitress, DJ, Promoter, etc.), sélectionnez un ou plusieurs clubs, puis soumettez en bas de page.\n\nGuide des modèles de profil — les profils sociaux patron restent dans Médias publics. Chaque rôle de service a son modèle sur Mon profil (Patron, Promoter, DJ, Waitress, Bus Boys or Security, Venue Manager).\n\nApprobation Club Admin — chaque Club Admin approuve après votre envoi : Club Admin → Employee/Workers → Pending Worker Requests, ou Réviser et élire sur cet onglet."
       },
       "help-venue-website-ingest": {
@@ -2088,7 +2088,7 @@
         body: "Ausgewählte Servicemitglieder öffnen Work Calendar in den Einstellungen. Inbox / E-Mail / SMS Bestätigungslinks landen hier. Überprüfen Sie ausstehende Aufgaben, kreuzen Sie jede Schicht an (oder Select all) und dann Approve selected – das Öffnen der Nachricht führt nicht zu einer Bestätigung. Das Wochenraster zeigt veröffentlichte Kollegenschichten. Entwürfe bleiben in Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Services & Servicemitglieder",
         body: "Alle beginnen als FLOQR-Patron. In My Profile & Settings tippen Sie Elect to become a service member. Wählen Sie Ihre Service-Rolle, Clubs, und senden Sie unten auf der Seite.\n\nProfilvorlagen-Leitfaden — Patron-Sozialprofile bleiben unter Öffentliche Medien. Service-Rollen nutzen eigene Vorlagen auf Mein Profil.\n\nClub-Admin-Genehmigung — Club Admin → Employee/Workers → Pending Worker Requests, oder Prüfen und wählen auf diesem Tab."
       },
       "help-venue-website-ingest": {
@@ -2658,7 +2658,7 @@
         body: "Los miembros del servicio electos abren Work Calendar en Configuración. Inbox / Correo electrónico / SMS enlaces de confirmación llegan aquí. Revise las tareas pendientes, marque cada turno (o Select all), luego Approve selected; abrir el mensaje no confirma. La cuadrícula semanal muestra los turnos de colegas publicados. Los borradores se quedan en Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Servicios y miembros de servicio",
         body: "Todos empiezan como patron FLOQR. En My Profile & Settings pulse Elect to become a service member, elija rol, clubs y envíe al final de la página.\n\nGuía de plantillas de perfil — los perfiles sociales patron siguen en Medios públicos. Cada rol de servicio usa su plantilla en Mi perfil.\n\nAprobación Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, o Revisar y elegir en esta pestaña."
       },
       "help-venue-website-ingest": {
@@ -3228,7 +3228,7 @@
         body: "I membri del servizio eletti aprono Work Calendar in Impostazioni. I link di conferma Inbox / E-mail / SMS arrivano qui. Rivedi i compiti in sospeso, seleziona ogni turno (o Select all), quindi Approve selected: l'apertura del messaggio non conferma. La griglia settimanale mostra i turni dei colleghi pubblicati. Le bozze restano in Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Servizi e membri di servizio",
         body: "Tutti iniziano come patron FLOQR. In My Profile & Settings tocca Elect to become a service member, scegli ruolo e club, invia in fondo alla pagina.\n\nGuida modelli profilo — i profili social patron restano in Media pubblici.\n\nApprovazione Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, o Rivedi ed eleggi su questa scheda."
       },
       "help-venue-website-ingest": {
@@ -3798,7 +3798,7 @@
         body: "Os militares eleitos abrem Work Calendar em Configurações. Inbox / Email / SMS links de confirmação chegam aqui. Revise as tarefas pendentes, marque cada turno (ou Select all) e depois Approve selected — abrir a mensagem não confirma. A grade semanal mostra os turnos publicados dos colegas. Os rascunhos ficam em Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Serviços e membros de serviço",
         body: "Todos começam como patron FLOQR. Em My Profile & Settings toque Elect to become a service member, escolha papel e clubes, envie no final da página.\n\nGuia de modelos de perfil — perfis sociais patron ficam em Mídia pública.\n\nAprovação Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, ou Revisar e eleger neste separador."
       },
       "help-venue-website-ingest": {
@@ -4368,7 +4368,7 @@
         body: "Τα εκλεγμένα μέλη υπηρεσίας ανοίγουν το Work Calendar στις Ρυθμίσεις. Οι σύνδεσμοι Inbox / Email / SMS επιβεβαιώνουν εδώ. Ελέγξτε τις εκκρεμείς εργασίες, επιλέξτε κάθε βάρδια (ή Select all) και μετά Approve selected — το άνοιγμα του μηνύματος δεν επιβεβαιώνεται. Το πλέγμα εβδομάδας δείχνει δημοσιευμένες βάρδιες συναδέλφων. Τα πρόχειρα παραμένουν στο Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Υπηρεσίες & μέλη υπηρεσίας",
         body: "Όλοι ξεκινούν ως patron FLOQR. Στο My Profile & Settings πατήστε Elect to become a service member, επιλέξτε ρόλο και clubs, υποβάλετε στο κάτω μέρος.\n\nΟδηγός προτύπων προφίλ — τα κοινωνικά προφίλ patron παραμένουν στα Δημόσια μέσα.\n\nΈγκριση Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, ή Αναθεώρηση και επιλογή σε αυτή την καρτέλα."
       },
       "help-venue-website-ingest": {
@@ -4938,7 +4938,7 @@
         body: "Wybrani członkowie służby otwierają Work Calendar w Ustawieniach. Inbox / Email / SMS linki potwierdzające trafiają tutaj. Przejrzyj oczekujące zadania, zaznacz każdą zmianę (lub Select all), potem Approve selected — otwarcie wiadomości nie oznacza potwierdzenia. Siatka tygodnia pokazuje opublikowane zmiany współpracowników. Robocze pozostają w Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "Usługi i członkowie obsługi",
         body: "Wszyscy zaczynają jako patron FLOQR. W My Profile & Settings naciśnij Elect to become a service member, wybierz rolę i kluby, wyślij na dole strony.\n\nPrzewodnik po szablonach profilu — profile społeczne patron pozostają w Mediach publicznych.\n\nZatwierdzenie Club Admin — Club Admin → Employee/Workers → Pending Worker Requests lub Przegląd i wybór na tej karcie."
       },
       "help-venue-website-ingest": {
@@ -5508,7 +5508,7 @@
         body: "الأعضاء المنتخبون يفتحون Work Calendar في الإعدادات. روابط التأكيد Inbox / البريد الإلكتروني / SMS تصل هنا. راجع المهام المعلقة، ضع علامة على كل نوبة (أو Select all)، ثم Approve selected — فتح الرسالة لا يؤكد. تظهر شبكة الأسبوع نوبات الزملاء المنشورة. تبقى المسودات في Club Admin."
       },
       "help-service-members": {
-        title: "Services & Service Members",
+        title: "الخدمات وأعضاء الخدمة",
         body: "يبدأ الجميع كـ patron FLOQR. في My Profile & Settings اضغط Elect to become a service member واختر الدور والأندية وأرسل في أسفل الصفحة.\n\nدليل قوالب الملف — تبقى الملفات الاجتماعية للـ patron في الوسائط العامة.\n\nموافقة Club Admin — Club Admin → Employee/Workers → Pending Worker Requests، أو مراجعة واختيار على هذا التبويب."
       },
       "help-venue-website-ingest": {
@@ -5736,6 +5736,13 @@
     }
   }
 
+  function helpAriaLabel(title) {
+    if (global.FLOQRHelpAttach && typeof global.FLOQRHelpAttach.helpAriaLabel === "function") {
+      return global.FLOQRHelpAttach.helpAriaLabel(title);
+    }
+    return title ? `Help: ${title}` : "Help";
+  }
+
   function applyHelpDom(root) {
     const doc = root && typeof root.querySelectorAll === "function" ? root : global.document;
     if (!doc || typeof doc.querySelectorAll !== "function") return;
@@ -5766,7 +5773,7 @@
         const bodyEl = node.querySelector?.(".help-popout-body, .botdee-help-body, div:not(summary)");
         entry = {
           id,
-          title: String(summary?.getAttribute("aria-label") || "").replace(/^Help:\s*/i, "") || id,
+          title: String(node.dataset?.helpTitle || summary?.getAttribute("aria-label") || "").replace(/^Help:\s*/i, "") || id,
           body: String(bodyEl?.textContent || "")
         };
       }
@@ -5776,7 +5783,7 @@
       const title = localized.title || entry.title;
       const body = localized.body || entry.body;
       const summary = node.querySelector?.("summary");
-      if (summary) summary.setAttribute("aria-label", title ? `Help: ${title}` : "Help");
+      if (summary) summary.setAttribute("aria-label", helpAriaLabel(title));
       const bodyEl = node.querySelector?.(".help-popout-body, .botdee-help-body");
       if (bodyEl && body != null && body !== "") {
         if (!bodyEl.querySelector?.("a,button,ul,ol")) bodyEl.textContent = body;

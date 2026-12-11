@@ -776,11 +776,11 @@
           "blurb": "Ausgewählte Servicemitglieder öffnen Work Calendar in den Einstellungen. Inbox / E-Mail / SMS Bestätigungslinks landen hier. Überprüfen Sie ausstehende Aufgaben, kreuzen Sie jede Schicht an (oder Select all) und dann Approve selected – das Öffnen der Nachricht führt nicht zu eine"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Services & Servicemitglieder",
           "blurb": "Alle beginnen als FLOQR-Patron. In My Profile & Settings tippen Sie Elect to become a service member. Wählen Sie Ihre Service-Rolle, Clubs, und senden Sie unten auf der Seite. Profilvorlagen-Leitfaden — Patron-Sozialprofile bleiben unter Öffentliche Medien. Service-Rollen nutzen "
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Services & Servicemitglieder",
           "blurb": "Alle beginnen als FLOQR-Patron. In My Profile & Settings tippen Sie Elect to become a service member. Wählen Sie Ihre Service-Rolle, Clubs, und senden Sie unten auf der Seite. Profilvorlagen-Leitfaden — Patron-Sozialprofile bleiben unter Öffentliche Medien. Service-Rollen nutzen "
         },
         "help:help-venue-website-ingest": {
@@ -1983,11 +1983,11 @@
           "blurb": "Les militaires élus ouvrent Work Calendar dans Paramètres. Les liens de confirmation Inbox / Email / SMS atterrissent ici. Vérifiez les missions en attente, cochez chaque équipe (ou Select all), puis Approve selected — l'ouverture du message ne confirme pas. La grille hebdomadair"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Services et membres de service",
           "blurb": "Tout le monde commence comme patron FLOQR. Dans My Profile & Settings, appuyez sur Elect to become a service member pour ouvrir cet onglet. Choisissez votre rôle (Waitress, DJ, Promoter, etc.), sélectionnez un ou plusieurs clubs, puis soumettez en bas de page. Guide des modèles d"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Services et membres de service",
           "blurb": "Tout le monde commence comme patron FLOQR. Dans My Profile & Settings, appuyez sur Elect to become a service member pour ouvrir cet onglet. Choisissez votre rôle (Waitress, DJ, Promoter, etc.), sélectionnez un ou plusieurs clubs, puis soumettez en bas de page. Guide des modèles d"
         },
         "help:help-venue-website-ingest": {
@@ -3190,11 +3190,11 @@
           "blurb": "Los miembros del servicio electos abren Work Calendar en Configuración. Inbox / Correo electrónico / SMS enlaces de confirmación llegan aquí. Revise las tareas pendientes, marque cada turno (o Select all), luego Approve selected; abrir el mensaje no confirma. La cuadrícula semana"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Servicios y miembros de servicio",
           "blurb": "Todos empiezan como patron FLOQR. En My Profile & Settings pulse Elect to become a service member, elija rol, clubs y envíe al final de la página. Guía de plantillas de perfil — los perfiles sociales patron siguen en Medios públicos. Cada rol de servicio usa su plantilla en Mi pe"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Servicios y miembros de servicio",
           "blurb": "Todos empiezan como patron FLOQR. En My Profile & Settings pulse Elect to become a service member, elija rol, clubs y envíe al final de la página. Guía de plantillas de perfil — los perfiles sociales patron siguen en Medios públicos. Cada rol de servicio usa su plantilla en Mi pe"
         },
         "help:help-venue-website-ingest": {
@@ -4397,11 +4397,11 @@
           "blurb": "I membri del servizio eletti aprono Work Calendar in Impostazioni. I link di conferma Inbox / E-mail / SMS arrivano qui. Rivedi i compiti in sospeso, seleziona ogni turno (o Select all), quindi Approve selected: l'apertura del messaggio non conferma. La griglia settimanale mostra"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Servizi e membri di servizio",
           "blurb": "Tutti iniziano come patron FLOQR. In My Profile & Settings tocca Elect to become a service member, scegli ruolo e club, invia in fondo alla pagina. Guida modelli profilo — i profili social patron restano in Media pubblici. Approvazione Club Admin — Club Admin → Employee/Workers →"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Servizi e membri di servizio",
           "blurb": "Tutti iniziano come patron FLOQR. In My Profile & Settings tocca Elect to become a service member, scegli ruolo e club, invia in fondo alla pagina. Guida modelli profilo — i profili social patron restano in Media pubblici. Approvazione Club Admin — Club Admin → Employee/Workers →"
         },
         "help:help-venue-website-ingest": {
@@ -5604,11 +5604,11 @@
           "blurb": "Os militares eleitos abrem Work Calendar em Configurações. Inbox / Email / SMS links de confirmação chegam aqui. Revise as tarefas pendentes, marque cada turno (ou Select all) e depois Approve selected — abrir a mensagem não confirma. A grade semanal mostra os turnos publicados d"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Serviços e membros de serviço",
           "blurb": "Todos começam como patron FLOQR. Em My Profile & Settings toque Elect to become a service member, escolha papel e clubes, envie no final da página. Guia de modelos de perfil — perfis sociais patron ficam em Mídia pública. Aprovação Club Admin — Club Admin → Employee/Workers → Pen"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Serviços e membros de serviço",
           "blurb": "Todos começam como patron FLOQR. Em My Profile & Settings toque Elect to become a service member, escolha papel e clubes, envie no final da página. Guia de modelos de perfil — perfis sociais patron ficam em Mídia pública. Aprovação Club Admin — Club Admin → Employee/Workers → Pen"
         },
         "help:help-venue-website-ingest": {
@@ -6811,11 +6811,11 @@
           "blurb": "Выбранные service members открывают Work Calendar в Settings. Ссылки подтверждения Inbox / Email / SMS ведут сюда. Просмотрите ожидающие назначения, отметьте каждую смену (или Select all), затем Approve selected — открытие сообщения не подтверждает. Недельная сетка показывает опу"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Сервисы и сотрудники сервиса",
           "blurb": "Все начинают как patron FLOQR. В My Profile & Settings нажмите Elect to become a service member, выберите роль и клубы, отправьте внизу страницы. Гид по шаблонам профиля — социальные профили patron остаются в Публичных медиа. Утверждение Club Admin — Club Admin → Employee/Workers"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Сервисы и сотрудники сервиса",
           "blurb": "Все начинают как patron FLOQR. В My Profile & Settings нажмите Elect to become a service member, выберите роль и клубы, отправьте внизу страницы. Гид по шаблонам профиля — социальные профили patron остаются в Публичных медиа. Утверждение Club Admin — Club Admin → Employee/Workers"
         },
         "help:help-venue-website-ingest": {
@@ -8018,11 +8018,11 @@
           "blurb": "Τα εκλεγμένα μέλη υπηρεσίας ανοίγουν το Work Calendar στις Ρυθμίσεις. Οι σύνδεσμοι Inbox / Email / SMS επιβεβαιώνουν εδώ. Ελέγξτε τις εκκρεμείς εργασίες, επιλέξτε κάθε βάρδια (ή Select all) και μετά Approve selected — το άνοιγμα του μηνύματος δεν επιβεβαιώνεται. Το πλέγμα εβδομάδ"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Υπηρεσίες & μέλη υπηρεσίας",
           "blurb": "Όλοι ξεκινούν ως patron FLOQR. Στο My Profile & Settings πατήστε Elect to become a service member, επιλέξτε ρόλο και clubs, υποβάλετε στο κάτω μέρος. Οδηγός προτύπων προφίλ — τα κοινωνικά προφίλ patron παραμένουν στα Δημόσια μέσα. Έγκριση Club Admin — Club Admin → Employee/Worker"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Υπηρεσίες & μέλη υπηρεσίας",
           "blurb": "Όλοι ξεκινούν ως patron FLOQR. Στο My Profile & Settings πατήστε Elect to become a service member, επιλέξτε ρόλο και clubs, υποβάλετε στο κάτω μέρος. Οδηγός προτύπων προφίλ — τα κοινωνικά προφίλ patron παραμένουν στα Δημόσια μέσα. Έγκριση Club Admin — Club Admin → Employee/Worker"
         },
         "help:help-venue-website-ingest": {
@@ -9225,11 +9225,11 @@
           "blurb": "Wybrani członkowie służby otwierają Work Calendar w Ustawieniach. Inbox / Email / SMS linki potwierdzające trafiają tutaj. Przejrzyj oczekujące zadania, zaznacz każdą zmianę (lub Select all), potem Approve selected — otwarcie wiadomości nie oznacza potwierdzenia. Siatka tygodnia "
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Usługi i członkowie obsługi",
           "blurb": "Wszyscy zaczynają jako patron FLOQR. W My Profile & Settings naciśnij Elect to become a service member, wybierz rolę i kluby, wyślij na dole strony. Przewodnik po szablonach profilu — profile społeczne patron pozostają w Mediach publicznych. Zatwierdzenie Club Admin — Club Admin "
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Usługi i członkowie obsługi",
           "blurb": "Wszyscy zaczynają jako patron FLOQR. W My Profile & Settings naciśnij Elect to become a service member, wybierz rolę i kluby, wyślij na dole strony. Przewodnik po szablonach profilu — profile społeczne patron pozostają w Mediach publicznych. Zatwierdzenie Club Admin — Club Admin "
         },
         "help:help-venue-website-ingest": {
@@ -10432,11 +10432,11 @@
           "blurb": "Gekozen service members openen Work Calendar in Settings. Inbox- / Email- / SMS-bevestigingslinks landen hier. Bekijk pending toewijzingen, vink elke dienst aan (of Select all), daarna Approve selected — het bericht openen bevestigt niet. Het weekraster toont gepubliceerde dienst"
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Diensten & serviceleden",
           "blurb": "Iedereen start als FLOQR-patron. Tik Elect to become a service member, kies servicerol en clubs, en dien onderaan in. Profielsjabloon-gids — patron-sociale profielen blijven onder Openbare media. Club Admin-goedkeuring — Club Admin → Employee/Workers → Pending Worker Requests, of"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "Diensten & serviceleden",
           "blurb": "Iedereen start als FLOQR-patron. Tik Elect to become a service member, kies servicerol en clubs, en dien onderaan in. Profielsjabloon-gids — patron-sociale profielen blijven onder Openbare media. Club Admin-goedkeuring — Club Admin → Employee/Workers → Pending Worker Requests, of"
         },
         "help:help-venue-website-ingest": {
@@ -11639,11 +11639,11 @@
           "blurb": "الأعضاء المنتخبون يفتحون Work Calendar في الإعدادات. روابط التأكيد Inbox / البريد الإلكتروني / SMS تصل هنا. راجع المهام المعلقة، ضع علامة على كل نوبة (أو Select all)، ثم Approve selected — فتح الرسالة لا يؤكد. تظهر شبكة الأسبوع نوبات الزملاء المنشورة. تبقى المسودات في Club Admin."
         },
         "help:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "الخدمات وأعضاء الخدمة",
           "blurb": "يبدأ الجميع كـ patron FLOQR. في My Profile & Settings اضغط Elect to become a service member واختر الدور والأندية وأرسل في أسفل الصفحة. دليل قوالب الملف — تبقى الملفات الاجتماعية للـ patron في الوسائط العامة. موافقة Club Admin — Club Admin → Employee/Workers → Pending Worker Reque"
         },
         "intent:help-service-members": {
-          "label": "Services & Service Members",
+          "label": "الخدمات وأعضاء الخدمة",
           "blurb": "يبدأ الجميع كـ patron FLOQR. في My Profile & Settings اضغط Elect to become a service member واختر الدور والأندية وأرسل في أسفل الصفحة. دليل قوالب الملف — تبقى الملفات الاجتماعية للـ patron في الوسائط العامة. موافقة Club Admin — Club Admin → Employee/Workers → Pending Worker Reque"
         },
         "help:help-venue-website-ingest": {
