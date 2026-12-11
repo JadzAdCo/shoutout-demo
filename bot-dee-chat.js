@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.031";
+    return "s3.4.032";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1676,7 +1676,12 @@
           webAnswerId: webAnswer ? webAnswer.answerId : "",
           webAnswer
         });
-        result = {reply, cards: views.length + (Array.isArray(data.results) ? data.results.length : 0)};
+        result = {
+          reply,
+          cards: views.length + (Array.isArray(data.results) ? data.results.length : 0),
+          // s3.4.032: a voice goodbye asks the voice layer to end the call after a few seconds of silence.
+          voiceAction: voiceTurn && data.voiceAction && data.voiceAction.type === "close" ? data.voiceAction : null
+        };
       }
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
       pushHistory("model", reply, !!quietVip);

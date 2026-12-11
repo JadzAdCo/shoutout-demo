@@ -114,7 +114,7 @@
       "shortDescription": "Signed-in patrons can chat with BOT DEE on botdee.html for help, search, and SMARTviews.",
       "accomplishment": "Gives a single in-app place to ask how FLOQR products work.",
       "patronBenefit": "You do not have to hunt through admin docs for basic how-tos.",
-      "previousBehavior": "Help lived in page ? popouts and the Search FloqAi / BOT DEE tile. There was no dedicated botdee.html chat satellite.",
+      "previousBehavior": "Help lived in page ? popouts and the Search BOT DEE tile. There was no dedicated botdee.html chat satellite.",
       "currentBehavior": "Satellite botdee.html chats via executeBotSession. Packaged featureServices/botDee is IsFeatureEnabled 1 IsTestFeature 1 (Testing). Live Firestore flags were not read this run.",
       "lifecycle": "beta",
       "statusVerified": false,
