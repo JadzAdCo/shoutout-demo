@@ -3065,6 +3065,7 @@
     ].filter(row => row[1]);
     body.innerHTML = `<section class="botdee-vip-pass-card" data-vip-pass-card>
         <h2 class="botdee-so-title">${esc(t("botdee.vip.passTitle", "Your VIP reserV pass"))}</h2>
+        <p class="botdee-vip-pass-chip" data-vip-pass-chip></p>
         <dl class="botdee-vip-pass-facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
         <div class="botdee-vip-pass-qr floqr-qr" data-vip-pass-qr aria-label="${esc(t("botdee.vip.passQr", "Door QR code"))}"></div>
         <p class="botdee-vip-pass-note" data-vip-pass-note>${esc(t("botdee.vip.passLoading", "Loading your door QR…"))}</p>
@@ -3079,6 +3080,13 @@
       if (!reservationId || !fn) throw new Error("no-reservation");
       const pass = (await fn({reservationId}))?.data || {};
       if (!body.isConnected) return;
+      // s3.4.015: Unused (Green) / Used (SkyBlue) / Revoked (Red) / Expired (Purple).
+      const chipHost = body.querySelector("[data-vip-pass-chip]");
+      if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip(pass);
+      if (pass.ownerName) {
+        const facts = body.querySelector(".botdee-vip-pass-facts");
+        if (facts) facts.insertAdjacentHTML("afterbegin", `<div><dt>${esc(t("botdee.vip.passOwner", "Table owner"))}</dt><dd>${esc(pass.ownerName)}</dd></div>`);
+      }
       const token = String(pass.passToken || "");
       if (!token) throw new Error("no-token");
       global.FLOQRQr?.render?.(qr, token, {size: 200});
@@ -3090,6 +3098,16 @@
     } catch (error) {
       if (!body.isConnected) return;
       if (qr) qr.hidden = true;
+      const dead = /revoked|expired/i.exec(String(error?.message || ""));
+      if (dead) {
+        const chipHost = body.querySelector("[data-vip-pass-chip]");
+        const state = dead[0].toLowerCase();
+        if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip({lifecycle: {state}});
+        if (note) note.textContent = state === "revoked"
+          ? t("botdee.vip.passRevoked", "This pass was revoked.")
+          : t("botdee.vip.passExpired", "This pass has expired.");
+        return;
+      }
       if (note) {
         note.textContent = t("botdee.vip.passPending",
           "Your QR appears here once the deposit confirms. You can also open it in My Profile → Guest List & reserV.");
@@ -3374,7 +3392,86 @@
     return mode !== "cancelled";
   }
 
+  /* s3.4.016: the VIP reserV card survives a reload or a paused chat while it is still live:
+     a hold lives until its 30-minute hold clock runs out, a pass until the morning after its night,
+     a draft for 30 minutes after the last change. Stored per signed-in patron on this device. */
+  const VIP_CARD_STORE = "floqr.botdee.vipCard.v1";
+  const VIP_DRAFT_TTL_MS = 30 * 60 * 1000;
+  let vipCardOwnerUid = "";
+
+  function vipCardExpiresAtMs(view, nowMs) {
+    const now = Number(nowMs) || Date.now();
+    const v = view && typeof view === "object" ? view : {};
+    const mode = String(v.mode || "draft");
+    if ((mode === "hold" || mode === "checkout") && Number(v.holdExpiresAtMs) > 0) return Number(v.holdExpiresAtMs);
+    if (mode === "pass") {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v.night || ""));
+      if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) + 34 * 3600 * 1000;
+    }
+    return now + VIP_DRAFT_TTL_MS;
+  }
+
+  function vipStore() {
+    try { return global.localStorage || null; } catch (_) { return null; }
+  }
+
+  function currentUid() {
+    try { return String(global.firebase?.auth?.().currentUser?.uid || vipCardOwnerUid || ""); } catch (_) { return vipCardOwnerUid; }
+  }
+
+  function saveVipCard(view, nowMs) {
+    const store = vipStore();
+    const uid = currentUid();
+    if (!store || !uid || !isLiveVipPreview(view)) return false;
+    const now = Number(nowMs) || Date.now();
+    const slim = Object.assign({}, view);
+    delete slim.map; // floor maps are re-hydrated from vip-plans
+    delete slim.mapFull;
+    try {
+      store.setItem(VIP_CARD_STORE, JSON.stringify({
+        uid, savedAtMs: now, expiresAtMs: vipCardExpiresAtMs(view, now), view: slim,
+        room: lastRsvView && isReservationRoomPayload(lastRsvView) ? lastRsvView : null
+      }));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function forgetVipCard() {
+    try { vipStore()?.removeItem(VIP_CARD_STORE); } catch (_) {}
+  }
+
+  /** Read the stored card for this patron; drops it once expired or when another patron signs in. */
+  function storedVipCard(uid, nowMs) {
+    const store = vipStore();
+    if (!store) return null;
+    let row = null;
+    try { row = JSON.parse(store.getItem(VIP_CARD_STORE) || "null"); } catch (_) { row = null; }
+    if (!row || typeof row !== "object") return null;
+    const now = Number(nowMs) || Date.now();
+    if (!uid || row.uid !== uid || !(Number(row.expiresAtMs) > now) || !isLiveVipPreview(row.view)) {
+      forgetVipCard();
+      return null;
+    }
+    return row;
+  }
+
+  /** Called once BOT DEE knows who is signed in: bring back a live card as the one-line dock link. */
+  function restoreVipCard(uid, nowMs) {
+    vipCardOwnerUid = String(uid || "");
+    const host = vipPreviewHost();
+    if (host && !host.hidden) return false;
+    const row = storedVipCard(vipCardOwnerUid, nowMs);
+    if (!row) return false;
+    if (row.room) rememberRsvView(row.room);
+    return dockVipPreview(row.view);
+  }
+
   function clearVipPreviewDock() {
+    forgetVipCard();
+    if (vipDockExpiryTimer) clearTimeout(vipDockExpiryTimer);
+    vipDockExpiryTimer = 0;
     stopHoldClock();
     stopVipRoomWatch();
     const el = vipPreviewHost();
@@ -3386,8 +3483,34 @@
     if (cardPopShowing("vipDock")) closeAllCardPops();
   }
 
+  /* The dock link knows when its card dies, even when the card itself is not open:
+     a hold whose clock ran out is cancelled (same as the card clock), a stale draft or pass is cleared. */
+  let vipDockExpiryTimer = 0;
+
+  function armVipDockExpiry(view) {
+    if (vipDockExpiryTimer) clearTimeout(vipDockExpiryTimer);
+    vipDockExpiryTimer = 0;
+    const left = vipCardExpiresAtMs(view) - Date.now();
+    if (!(left > 0) || left > 0x7fffffff) return;
+    vipDockExpiryTimer = setTimeout(() => {
+      vipDockExpiryTimer = 0;
+      if (lastVipView !== view) return;
+      const mode = String(view.mode || "draft");
+      if (mode === "hold" || mode === "checkout") {
+        if (vipHoldClock) return; // the open card's own clock is already handling it
+        if (view.guestMode !== true && global.FLOQRBotDeeChat?.sendMessage) {
+          global.FLOQRBotDeeChat.sendMessage("cancel");
+          return;
+        }
+      }
+      clearVipPreviewDock();
+    }, left + 500);
+  }
+
   function paintVipDock(el, view) {
     lastVipView = view;
+    saveVipCard(view);
+    armVipDockExpiry(view);
     // Card links: the dock is one line; the live card opens in the × layer (and repaints there while open).
     if (!isCardPopHost(el) && el.closest && !el.closest("[data-session-popout-canvas]")) {
       const status = view.mode === "pass" ? t("botdee.cardLink.vipPass", "Pass ready")
@@ -4999,6 +5122,8 @@
     __reservation: {withoutRoomRefreshes, isRoomRefreshPayload, latestRoomView: () => lastRsvView, vipMapHref, pickVipReservation},
     vipSelectionReady,
     vipSelectionSummary,
+    restoreVipCard,
+    __vipCardStore: {saveVipCard, storedVipCard, forgetVipCard, vipCardExpiresAtMs, VIP_CARD_STORE},
     vipViewFromViews: views => {
       const list = Array.isArray(views) ? views : [];
       const vip = list.find(isVipPayload);

@@ -64,8 +64,9 @@ test("screenshot mixed bullets: BOT DEE/Gemini stay, Master Admin / Save / Featu
     assert.equal(catalog.classifyItem(row).keep, false, id);
   });
   const shown = new Set(whatsNew.map(row => row.id));
-  // Sliding window of WHATS_NEW_LIMIT kept rows: s3.4.014 (card image) pushed s3.3.099 out.
-  ["s3.3.100"].forEach(id => {
+  // Sliding window of WHATS_NEW_LIMIT kept rows: by s3.4.016 every s3.3 row has slid out;
+  // the newest BOT DEE releases are what the window shows.
+  ["s3.4.016", "s3.4.014"].forEach(id => {
     assert.equal(shown.has(id), true, `shown ${id}`);
   });
   Object.keys(drop).forEach(id => assert.equal(shown.has(id), false, `hidden ${id}`));

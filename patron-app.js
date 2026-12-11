@@ -79,6 +79,8 @@
   let whatsappOtpPhone = "";
   let whatsappOtpExpiresAt = 0;
   let whatsappOtpTimer = null;
+  let whatsappOtpDelivery = "";
+  let whatsappOtpPollTimer = null;
 
   function isMergedLocation(loc = {}) {
     const status = String(loc.status || "").toLowerCase();
@@ -2751,25 +2753,62 @@
     if (!whatsappOtpExpiresAt) return;
     const seconds = Math.max(0, Math.ceil((whatsappOtpExpiresAt - Date.now()) / 1000));
     const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-    setText("whatsappOtpStatus", seconds
-      ? otpText("otp.sent", "Code sent to WhatsApp. Expires in {time}.", {time})
-      : otpText("otp.expired", "This code expired. Request a new one."));
-    if (!seconds) { clearInterval(whatsappOtpTimer); whatsappOtpTimer = null; whatsappOtpChallengeId = ""; }
+    if (whatsappOtpDelivery === "failed") return;
+    setText("whatsappOtpStatus", !seconds
+      ? otpText("otp.expired", "This code expired. Request a new one.")
+      : whatsappOtpDelivery === "delivered"
+        ? otpText("otp.delivered", "Code delivered to WhatsApp. Expires in {time}.", {time})
+        : whatsappOtpDelivery === "slow"
+          ? otpText("otp.notConfirmed", "WhatsApp has not confirmed delivery yet. If no code arrives, use Email sign-in. Expires in {time}.", {time})
+          : otpText("otp.delivering", "Waiting for WhatsApp to deliver your code… Expires in {time}.", {time}));
+    if (!seconds) { clearInterval(whatsappOtpTimer); whatsappOtpTimer = null; whatsappOtpChallengeId = ""; stopWhatsAppOtpPoll(); }
+  }
+  function stopWhatsAppOtpPoll() {
+    clearTimeout(whatsappOtpPollTimer);
+    whatsappOtpPollTimer = null;
+  }
+  // Twilio accepting a message is not delivery. Ask until WhatsApp says delivered or failed.
+  function pollWhatsAppOtpDelivery(challengeId, phone, startedAt = Date.now()) {
+    stopWhatsAppOtpPoll();
+    whatsappOtpPollTimer = setTimeout(async () => {
+      if (challengeId !== whatsappOtpChallengeId) return;
+      let data = {};
+      try {
+        data = (await functions.httpsCallable("getWhatsAppOtpStatus")({phone, challengeId})).data || {};
+      } catch (_) { /* keep asking until the window closes */ }
+      if (challengeId !== whatsappOtpChallengeId) return;
+      if (data.failed) {
+        whatsappOtpDelivery = "failed";
+        whatsappOtpChallengeId = "";
+        whatsappOtpExpiresAt = 0;
+        clearInterval(whatsappOtpTimer);
+        whatsappOtpTimer = null;
+        setText("whatsappOtpStatus", data.message || otpText("otp.notDelivered", "WhatsApp could not deliver the code. Try again or use another sign-in option."));
+        return;
+      }
+      if (data.delivered) { whatsappOtpDelivery = "delivered"; updateWhatsAppOtpCountdown(); return; }
+      if (Date.now() - startedAt > 45000) { whatsappOtpDelivery = "slow"; updateWhatsAppOtpCountdown(); }
+      if (Date.now() - startedAt < 180000) pollWhatsAppOtpDelivery(challengeId, phone, startedAt);
+    }, 3000);
   }
   async function requestWhatsAppOtp() {
     const phone = buildWhatsAppPhone();
     if (!phone) { setText("whatsappOtpStatus", otpText("otp.enterPhone", "Enter your phone number first.")); byId("whatsappNationalNumber")?.focus(); return; }
     if (!functions) { setText("whatsappOtpStatus", "Firebase Functions is unavailable on this page."); return; }
     try {
+      stopWhatsAppOtpPoll();
+      whatsappOtpDelivery = "";
       setText("whatsappOtpStatus", otpText("otp.sending", "Sending your code…"));
       const response = await functions.httpsCallable("requestWhatsAppOtp")({phone});
       const data = response.data || {};
       whatsappOtpChallengeId = data.challengeId || "";
       whatsappOtpPhone = phone;
       whatsappOtpExpiresAt = Date.now() + Number(data.expiresInSeconds || 300) * 1000;
+      whatsappOtpDelivery = data.delivered ? "delivered" : "pending";
       clearInterval(whatsappOtpTimer);
       whatsappOtpTimer = setInterval(updateWhatsAppOtpCountdown, 1000);
       updateWhatsAppOtpCountdown();
+      if (!data.delivered && whatsappOtpChallengeId) pollWhatsAppOtpDelivery(whatsappOtpChallengeId, phone);
       byId("whatsappOtpCode")?.focus();
     } catch (error) {
       setText("whatsappOtpStatus", error?.message || "WhatsApp could not send the code.");
@@ -2786,6 +2825,7 @@
       clearInterval(whatsappOtpTimer);
       whatsappOtpTimer = null;
       whatsappOtpChallengeId = "";
+      stopWhatsAppOtpPoll();
       setText("whatsappOtpStatus", otpText("otp.verified", "Verified. You are signed in."));
     } catch (error) {
       const message = error?.message || "The code could not be verified.";

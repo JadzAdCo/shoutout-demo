@@ -91,6 +91,11 @@ function isTerminalStatus(status = "") {
   return TERMINAL_STATUSES.includes(String(status || "").toLowerCase());
 }
 
+// Twilio "sent" only means WhatsApp accepted it; "delivered" or "read" means the phone has it.
+function isDeliveredStatus(status = "") {
+  return ["delivered", "read"].includes(String(status || "").toLowerCase());
+}
+
 function isFailedStatus(status = "") {
   return FAILED_STATUSES.includes(String(status || "").toLowerCase());
 }
@@ -101,6 +106,7 @@ const WHATSAPP_ERROR_HINTS = {
   "63015": "WhatsApp test mode: send the sandbox join word to FLOQR's WhatsApp number first, then request a new code.",
   "63016": "WhatsApp needs an approved sign-in template before FLOQR can send codes. Use Email or SMS sign-in for now.",
   "63024": "WhatsApp rejected this number. Check the country code and number.",
+  "63032": "WhatsApp will not deliver to this number yet. Use Email or SMS sign-in for now.",
   "63049": "WhatsApp did not deliver this code. Request a new code in a minute.",
   "21211": "That phone number is not valid. Check the country code and number.",
   "21408": "WhatsApp codes are not enabled for this country yet.",
@@ -132,5 +138,6 @@ module.exports = {
   buildTwilioParams,
   isTerminalStatus,
   isFailedStatus,
+  isDeliveredStatus,
   explainWhatsAppError
 };

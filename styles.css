@@ -2843,3 +2843,27 @@ html[data-floqr-chrome="whiteBlack"] .mingl-compose-menu summary{
 html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
   color:#fff;
 }
+
+/* s3.4.015: door pass status chip — Unused Green, Used SkyBlue, Revoked Red, Expired Purple. */
+.floqr-pass-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.18em 0.7em;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: #1fbf5b;
+  vertical-align: middle;
+}
+.floqr-pass-chip.is-unused { background: #1fbf5b; color: #04230f; }
+.floqr-pass-chip.is-used { background: #4fc3f7; color: #03202c; }
+.floqr-pass-chip.is-revoked { background: #e53935; color: #fff; }
+.floqr-pass-chip.is-expired { background: #8e44ad; color: #fff; }
+.floqr-pass-dead .floqr-qr,
+.floqr-qr.is-dead {
+  opacity: 0.25;
+  filter: grayscale(1);
+}

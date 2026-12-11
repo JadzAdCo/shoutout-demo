@@ -162,7 +162,9 @@ exports.requestWhatsAppOtp = onCall({region: "us-central1", secrets: SECRETS}, a
     throw new HttpsError("unavailable", message);
   }
 
+  await ref.set({messageSid: sent.sid, deliveryStatus: "queued"}, {merge: true});
   const delivery = await awaitDeliveryStatus(creds, sent.sid);
+  await ref.set({deliveryStatus: delivery.status || "queued"}, {merge: true});
   await logAuthEvent({
     phone,
     status: delivery.status || "queued",
@@ -172,15 +174,50 @@ exports.requestWhatsAppOtp = onCall({region: "us-central1", secrets: SECRETS}, a
     errorCode: delivery.errorCode
   });
   if (core.isFailedStatus(delivery.status)) {
-    await ref.set({voided: true, codeHash: admin.firestore.FieldValue.delete()}, {merge: true});
+    await ref.set({voided: true, deliveryErrorCode: delivery.errorCode || "", codeHash: admin.firestore.FieldValue.delete()}, {merge: true});
     throw new HttpsError("unavailable", core.explainWhatsAppError(delivery.errorCode));
   }
   return {
     challengeId,
     expiresInSeconds: core.CODE_TTL_MS / 1000,
     deliveryStatus: delivery.status || "queued",
+    delivered: core.isDeliveredStatus(delivery.status),
     toMasked: maskPhone(phone)
   };
+});
+
+// The sign-in screen asks this until WhatsApp confirms delivery, so it never says
+// "delivered" for a code that Twilio accepted but WhatsApp has not handed over.
+exports.getWhatsAppOtpStatus = onCall({region: "us-central1", secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN]}, async request => {
+  const phone = core.normalizeWhatsAppPhone(request.data?.phone);
+  const challengeId = String(request.data?.challengeId || "");
+  if (!phone || challengeId !== core.challengeIdFor(phone)) {
+    throw new HttpsError("invalid-argument", "Request a new code.");
+  }
+  const ref = db.collection(CHALLENGES).doc(challengeId);
+  const snap = await ref.get();
+  const data = snap.exists ? snap.data() || {} : {};
+  if (!snap.exists || data.used || !data.messageSid) return {deliveryStatus: "unknown", delivered: false, failed: false};
+  if (data.voided) {
+    return {deliveryStatus: data.deliveryStatus || "failed", delivered: false, failed: true, message: core.explainWhatsAppError(data.deliveryErrorCode)};
+  }
+  const known = String(data.deliveryStatus || "");
+  if (core.isDeliveredStatus(known)) return {deliveryStatus: known, delivered: true, failed: false};
+  const creds = {
+    accountSid: secretValue(TWILIO_ACCOUNT_SID, "TWILIO_ACCOUNT_SID"),
+    authToken: secretValue(TWILIO_AUTH_TOKEN, "TWILIO_AUTH_TOKEN")
+  };
+  const result = await fetchTwilioMessage({...creds, messageSid: data.messageSid});
+  const status = result.status || known || "queued";
+  if (status !== known) {
+    await logAuthEvent({phone, status, purpose: "auth-otp-status", providerSid: data.messageSid, error: result.error, errorCode: result.errorCode});
+  }
+  if (core.isFailedStatus(status)) {
+    await ref.set({voided: true, deliveryStatus: status, deliveryErrorCode: result.errorCode || "", codeHash: admin.firestore.FieldValue.delete()}, {merge: true});
+    return {deliveryStatus: status, delivered: false, failed: true, errorCode: result.errorCode || "", message: core.explainWhatsAppError(result.errorCode)};
+  }
+  if (status !== known) await ref.set({deliveryStatus: status}, {merge: true});
+  return {deliveryStatus: status, delivered: core.isDeliveredStatus(status), failed: false};
 });
 
 exports.verifyWhatsAppOtp = onCall({region: "us-central1", secrets: [OTP_PEPPER]}, async request => {

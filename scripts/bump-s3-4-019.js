@@ -3,9 +3,9 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.4.017";
-const NEXT_NUM = "3.4.017";
-const NOTE = "My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)";
+const NEXT = "s3.4.019";
+const NEXT_NUM = "3.4.019";
+const NOTE = "Master Admin Find patron (Beta & Testing) now finds patrons by name, part of a name, FLOQR handle or email, and lists every match to pick from";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
@@ -43,7 +43,7 @@ function run(root) {
   edit("functions/i18n-coverage.test.js", src => src
     .replace(/floqr-i18n and help VERSION are s3\.\d+\.\d+/g, `floqr-i18n and help VERSION are ${NEXT}`)
     .replace(/const VERSION\\s\*=\\s\*"s3\.\d+\.\d+"/g, `const VERSION\\s*=\\s*"${NEXT}"`)
-    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} My Profile translated in all 11 languages`)
+    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} Find patron by name`)
     .replace(/assert\.equal\(help\.canonical, \d+\)[^\n]*/, () => {
       const n = analyze().help.canonical;
       return `assert.equal(help.canonical, ${n}); // ${NEXT} help ids`;
@@ -55,8 +55,7 @@ function run(root) {
     rows.unshift({
       id: NEXT,
       text: `${NEXT}: ${NOTE}`,
-      audiences: ["botDee"],
-      whatsNewText: `${NEXT}: ${NOTE}`
+      audiences: ["masterAdmin"]
     });
     return `${JSON.stringify(rows, null, 2)}\n`;
   });
