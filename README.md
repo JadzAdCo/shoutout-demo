@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.024 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.025 (stable)
 
+- s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send
 - s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice
 - s3.4.023: The home page's live status lines, the door pass page, the Search help cards and the help pop-ups now show in all 11 FloqR languages instead of English, and a test fails if a new English line skips translation
 - s3.4.022: BOT DEE now speaks in the owner's cloned voice whenever voice is on, with or without his face, and can see what your phone camera points at: ask him what you are holding and he takes one snapshot when you finish speaking (nothing is saved, and he never identifies people). If his voice cannot start, My BOT DEE lets you keep answers in the chat or use a backup voice. Voice now turns off after 1 minute of silence, with a warning at 30 seconds
