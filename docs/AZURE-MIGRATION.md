@@ -17,6 +17,8 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
 
 ## Steps
 
+0. **Decision records first.** Every architecture and software decision (ADR) is a Markdown file under `docs/adr/` in a **private** GitHub repo, changed only by pull request. Do not put ADRs in this repo while it is public. During the Azure move, create the Jadz Azure DevOps project, mirror that repo into Azure Repos, and publish `docs/adr/` as the project's code wiki (Project → Wiki → Publish code as wiki). Azure DevOps only publishes a code wiki from Azure Repos, so the mirror comes first. See ADR-12 in the Jadz Holdings Azure design record.
+
 1. **Create the Static Web App** (Standard plan). Portal: Create resource → Static Web App → plan Standard, region East US 2, deployment source **Other**. Or:
    `az group create -n rg-floqr-web -l eastus2` then
    `az deployment group create -g rg-floqr-web -f infra/azure/static-web-app.bicep -p name=floqr-web`
