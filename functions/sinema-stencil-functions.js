@@ -131,10 +131,12 @@ const ACTIONS = {
     return [200, { profile: out.profile, usable: core.castUsable(out.profile), needs: core.castNeeds(out.profile) }];
   },
   async "cast.list"(uid) {
-    const rows = await listOwned(C.cast, uid, 20);
-    return [200, { profiles: rows.map((p) => ({ ...p, usable: core.castUsable(p), needs: core.castNeeds(p) })) }];
+    let rows = await listOwned(C.cast, uid, 20);
+    // Owed storage sweeps (replaced photos or runs, withdrawals) run here too, a few per call.
+    if (await castFns.sweepDue(uid, rows)) rows = await listOwned(C.cast, uid, 20);
+    return [200, { profiles: rows.map((p) => castFns.withNeeds(p)) }];
   },
-  // cast.withdrawConsent lives in sinema-cast-functions.js (it also deletes the reference set).
+  // cast.withdrawConsent and cast.cleanup live in sinema-cast-functions.js.
   async "shot.save"(uid, data) {
     const [stencils, cast] = await Promise.all([listOwned(C.stencils, uid), listOwned(C.cast, uid, 20)]);
     const built = core.buildShotRecord(data, {

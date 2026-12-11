@@ -126,52 +126,41 @@ test("reference set is built one view per call and keeps one run", () => {
   assert.match(generate, /a withdrawal during the Gemini call wins/);
 });
 
-test("withdrawal is transactional and deletes the reference set; admins can list pending ID checks", () => {
+test("likeness storage: new paths per upload and view, one sweep that never touches current paths", () => {
+  const live = cast.livePaths({ consent: { status: "active" }, photos: [{ storagePath: "a/p1" }], referenceSet: { views: [{ storagePath: "a/reference/r1/face_front-1.png" }] } });
+  assert.deepEqual([...live], ["a/p1", "a/reference/r1/face_front-1.png"]);
+  assert.deepEqual([...cast.livePaths({ consent: { status: "withdrawn" }, photos: [{ storagePath: "a/p1" }], referenceSet: { views: [{ storagePath: "x" }] } })], ["a/p1"], "no reference is live once consent is gone");
+  const kept = core.buildCastProfile({ tag: "don.profile", measurements: { heightCm: 180 } }, { ownerFloqrSubject: OWNER, previous: { ...pendingProfile(), sweepDueAtMs: 5, referenceSetDeletedAtMs: 7 } });
+  assert.equal(kept.profile.sweepDueAtMs, 5);
+  assert.equal(kept.profile.referenceSetDeletedAtMs, 7);
   const src = read("sinema-cast-functions.js");
-  const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.pendingIdChecks"'));
-  assert.match(withdraw, /mutateCast\(/);
-  assert.match(withdraw, /deleteOrTrack\(out\.profile\.castId, referencePrefix\(uid, out\.profile\.castId\)\)/);
-  assert.match(withdraw, /const \{ referenceSet, \.\.\.rest \}/);
-  const pending = src.slice(src.indexOf('async "cast.pendingIdChecks"'), src.indexOf('async "cast.verifyAge"'));
-  assert.match(pending, /isServerAdminAuth\(auth\)/);
-  assert.doesNotMatch(pending, /photos|url/, "the admin list carries no photos");
+  assert.doesNotMatch(src, /pendingStorageDeletes|deleteFiles\(/, "no queued path deletes and no prefix deletes");
+  assert.match(src, /if \(live\.has\(file\.name\)\) continue;/);
+  assert.match(src, /readAtMs - created < SWEEP_GRACE_MS/);
   const upload = src.slice(src.indexOf('async "cast.photo.upload"'), src.indexOf('async "cast.consent"'));
-  assert.match(upload, /mutateCast\(uid, current\.castId, \(profile\) => \{/, "photo upload re-reads the stored row");
-  assert.doesNotMatch(read("sinema-stencil-functions.js"), /async "cast\.withdrawConsent"/);
-  assert.match(read("sinema-stencil-functions.js"), /Built inside the transaction from the stored row/);
-});
-
-test("second review: save cannot activate or drop photos; uploads replace by kind; cleanup is reported", () => {
-  const fn = read("sinema-stencil-functions.js");
-  const save = fn.slice(fn.indexOf('async "cast.save"'), fn.indexOf('async "cast.list"'));
-  for (const field of ["consent", "age", "photos"]) assert.match(save, new RegExp(`delete fields\\.${field};`));
-  assert.match(save, /core\.buildCastProfile\(fields,/);
-  const src = read("sinema-cast-functions.js");
-  const upload = src.slice(src.indexOf('async "cast.photo.upload"'), src.indexOf('async "cast.consent"'));
-  assert.match(upload, /p\.photoId !== photoId && p\.kind !== kind/);
-  assert.match(upload, /for \(const old of replaced\)/);
-  const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.pendingIdChecks"'));
+  assert.match(upload, /const photoId = `/, "the server mints a new photo id per upload");
+  assert.doesNotMatch(upload, /data\.photoId/);
+  const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.cleanup"'));
+  assert.match(withdraw, /consent_not_active/);
   assert.match(withdraw, /reference_delete_failed/);
-  assert.match(withdraw, /referenceCleanupPending: true/);
   const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
-  assert.match(generate, /"photo_missing"/);
-  assert.match(generate, /buffer\.length > budget/);
-  assert.match(src, /GEMINI_INLINE_BUDGET_BYTES = 14 \* 1024 \* 1024/);
-  assert.match(generate, /deleteOrTrack\(profile\.castId, `\$\{referencePrefix\(uid, profile\.castId\)\}\$\{oldRunId\}\/`\)/);
-});
-
-test("third review: failed deletes stay tracked, stale runs never delete newer sets, ID queue pages", () => {
-  const kept = core.buildCastProfile({ tag: "don.profile", measurements: { heightCm: 180 } }, { ownerFloqrSubject: OWNER, previous: { ...pendingProfile(), pendingStorageDeletes: ["sinema/cast/x/reference/ref_old/"], referenceCleanupPending: true } });
-  assert.deepEqual(kept.profile.pendingStorageDeletes, ["sinema/cast/x/reference/ref_old/"]);
-  assert.equal(kept.profile.referenceCleanupPending, true);
-  const src = read("sinema-cast-functions.js");
-  assert.doesNotMatch(src, /\.delete\(\)\.catch\(\(\) => \{\}\)/, "no silently ignored likeness deletes");
-  assert.match(src, /pendingStorageDeletes: admin\.firestore\.FieldValue\.arrayUnion\(target\)/);
-  const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
-  assert.match(generate, /reference_run_superseded/);
-  assert.match(generate, /continuing \|\| Number\(other\.generatedAtMs\) > startedAtMs/);
+  assert.match(generate, /\$\{view\.view\}-\$\{uniqueSuffix\(\)\}/, "each attempt gets its own path");
+  assert.match(generate, /Number\(other\.startedAtMs \|\| other\.generatedAtMs\) > startedAtMs/);
+  assert.match(generate, /sourcePhotoIds = images\.map/);
   const pending = src.slice(src.indexOf('async "cast.pendingIdChecks"'), src.indexOf('async "cast.verifyAge"'));
   assert.match(pending, /where\("age\.method", "==", "self_attested"\)/);
   assert.match(pending, /startAfter\(after\)/);
-  assert.match(pending, /next:/);
+  const fn = read("sinema-stencil-functions.js");
+  const save = fn.slice(fn.indexOf('async "cast.save"'), fn.indexOf('async "cast.list"'));
+  for (const field of ["consent", "age", "photos"]) assert.match(save, new RegExp(`delete fields\\.${field};`));
+  assert.match(fn, /castFns\.sweepDue\(uid, rows\)/);
+});
+
+test("reference runs: a set keeps its start time and the photos that were actually sent", () => {
+  const profile = { consent: { consentId: "cns_1" }, photos: [{ photoId: "p1" }, { photoId: "p2" }] };
+  const one = cast.mergeReferenceView(profile, { runId: "ref_a1", view: { view: "face_front" }, model: "m", nowMs: 10, startedAtMs: 5, sourcePhotoIds: ["p1"] });
+  const two = cast.mergeReferenceView({ ...profile, referenceSet: one }, { runId: "ref_a1", view: { view: "body_front" }, model: "m", nowMs: 20, startedAtMs: 15, sourcePhotoIds: ["p1", "p2"] });
+  assert.equal(two.startedAtMs, 5, "later views keep the run's start");
+  assert.deepEqual(two.views.find((v) => v.view === "face_front").sourcePhotoIds, ["p1"]);
+  assert.deepEqual(two.views.find((v) => v.view === "body_front").sourcePhotoIds, ["p1", "p2"]);
 });

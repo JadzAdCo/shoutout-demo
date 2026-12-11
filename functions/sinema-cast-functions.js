@@ -9,8 +9,12 @@
      cast.reference.generate builds ONE reference view per call (face front, ¾ left, ¾ right,
                              full body) with Gemini image from the owner's photos, so each call
                              stays inside the function time limit; needs castUsable()
+     cast.cleanup            owner: finish deleting likeness files that are no longer used
    Every profile write re-reads the stored row inside a transaction, so a racing upload or
-   save can never undo a withdrawal. Refusals name what is missing (cast_needs: consent |
+   save can never undo a withdrawal. Storage files are never overwritten: every photo and
+   every reference view gets its own new path. Cleanup is one idempotent sweep
+   (sweepCastStorage) that lists the profile's folder and deletes only files the stored
+   profile does not use; it never touches a current path. Refusals name what is missing (cast_needs: consent |
    adult | id_check) so Studio can ask for it in place. See docs/SINEMA-STENCILS.md. */
 "use strict";
 
@@ -35,6 +39,10 @@ const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interaction
 const GEMINI_CALL_MS = 80000;
 const RUN_ID = /^ref_[a-z0-9]{4,20}$/;
 const PENDING_PAGE = 100;
+// An upload or a view is stored before its transaction commits; files younger than this
+// are left for a later sweep unless they can no longer become current.
+const SWEEP_GRACE_MS = 5 * 60 * 1000;
+const SWEEP_PER_LIST = 3;
 
 /** The reference set: one image per view, all from the same photos. */
 const REFERENCE_VIEWS = Object.freeze([
@@ -104,7 +112,15 @@ async function mutateCast(uid, castId, fn) {
     const profile = owned(await tx.get(ref), uid);
     if (!profile) return { status: 404, error: "missing" };
     const out = fn(profile);
-    if (out.profile) tx.set(ref, out.profile);
+    if (out.profile) {
+      // Housekeeping survives every rewrite of the profile.
+      out.profile = {
+        ...out.profile,
+        sweepDueAtMs: Math.max(Number(profile.sweepDueAtMs) || 0, Number(out.profile.sweepDueAtMs) || 0),
+        referenceSetDeletedAtMs: Math.max(Number(profile.referenceSetDeletedAtMs) || 0, Number(out.profile.referenceSetDeletedAtMs) || 0)
+      };
+      tx.set(ref, out.profile);
+    }
     return out;
   });
 }
@@ -120,44 +136,78 @@ async function saveWithToken(path, buffer, contentType) {
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media&token=${encodeURIComponent(token)}`;
 }
 
+function castPrefix(uid, castId) {
+  return `sinema/cast/${uid}/${castId}/`;
+}
+
 function referencePrefix(uid, castId) {
-  return `sinema/cast/${uid}/${castId}/reference/`;
+  return `${castPrefix(uid, castId)}reference/`;
+}
+
+function uniqueSuffix() {
+  return crypto.randomBytes(4).toString("hex");
+}
+
+/** Paths the stored profile uses right now; the sweep never deletes these. */
+function livePaths(profile) {
+  const live = new Set((profile.photos || []).map((p) => p.storagePath));
+  if (profile.consent?.status === "active") for (const v of profile.referenceSet?.views || []) live.add(v.storagePath);
+  return live;
 }
 
 /**
- * Deletes a likeness file (path) or folder (prefix ending in "/"). A failed delete is
- * recorded on the profile in pendingStorageDeletes, so nothing is left untracked; every
- * later cast action on that profile retries them (sweepPendingDeletes).
+ * Idempotent cleanup: lists the profile's folder and deletes files the stored profile does
+ * not use. Reference images made before the current consent (or any, once consent is gone)
+ * are deleted at once; anything else is deleted once it is older than SWEEP_GRACE_MS, since
+ * an in-flight upload or view may still be about to commit it. sweepDueAtMs on the profile
+ * says a sweep is owed; it is cleared only if no newer request for a sweep came in meanwhile.
+ * Returns { ok, left } where ok=false means a delete failed.
  */
-async function deleteOrTrack(castId, target) {
+async function sweepCastStorage(uid, castId) {
+  const ref = castRef(castId);
+  const snap = ref ? await ref.get() : null;
+  const profile = owned(snap, uid);
+  if (!profile) return { ok: true, left: 0 };
+  const readAtMs = Date.now();
+  const live = livePaths(profile);
+  const consentFrom = profile.consent?.status === "active" ? Number(profile.consent.acceptedAtMs) || 0 : readAtMs;
+  const refPrefix = referencePrefix(uid, castId);
   const bucket = admin.storage().bucket();
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  let failed = false;
+  let nextDue = 0;
+  let files = [];
+  try {
+    [files] = await bucket.getFiles({ prefix: castPrefix(uid, castId) });
+  } catch (_) {
+    return { ok: false, left: 1 };
+  }
+  for (const file of files) {
+    if (live.has(file.name)) continue;
+    const created = Date.parse(file.metadata?.timeCreated || "") || 0;
+    const isRef = file.name.startsWith(refPrefix);
+    const set = profile.consent?.status === "active" ? profile.referenceSet : null;
+    // Dead at once: references from before the current consent, and references outside the
+    // current run made before it started (no older run can replace a newer one).
+    const deadNow = isRef && (created < consentFrom
+      || (set && !file.name.startsWith(`${refPrefix}${set.runId}/`) && created < (Number(set.startedAtMs) || 0)));
+    if (!deadNow && readAtMs - created < SWEEP_GRACE_MS) {
+      nextDue = Math.max(nextDue, created + SWEEP_GRACE_MS);
+      continue;
+    }
     try {
-      if (target.endsWith("/")) await bucket.deleteFiles({ prefix: target });
-      else await bucket.file(target).delete({ ignoreNotFound: true });
-      return true;
-    } catch (_) { /* retry once */ }
+      await file.delete({ ignoreNotFound: true });
+    } catch (_) {
+      failed = true;
+    }
   }
-  await castRef(castId).set({ pendingStorageDeletes: admin.firestore.FieldValue.arrayUnion(target), referenceCleanupPending: true }, { merge: true });
-  return false;
-}
-
-async function sweepPendingDeletes(profile) {
-  const targets = Array.isArray(profile?.pendingStorageDeletes) ? profile.pendingStorageDeletes : [];
-  if (!targets.length) {
-    if (profile?.referenceCleanupPending) await castRef(profile.castId).set({ referenceCleanupPending: false }, { merge: true });
-    return true;
-  }
-  const done = [];
-  for (const target of targets) {
-    if (await deleteOrTrack(profile.castId, target)) done.push(target);
-  }
-  if (done.length) {
-    await castRef(profile.castId).set({ pendingStorageDeletes: admin.firestore.FieldValue.arrayRemove(...done) }, { merge: true });
-  }
-  const left = targets.length - done.length;
-  if (!left) await castRef(profile.castId).set({ referenceCleanupPending: false }, { merge: true });
-  return left === 0;
+  const seen = Number(profile.sweepDueAtMs) || 0;
+  await db.runTransaction(async (tx) => {
+    const now = (await tx.get(ref)).data() || {};
+    const stored = Number(now.sweepDueAtMs) || 0;
+    if (failed || nextDue) tx.set(ref, { sweepDueAtMs: Math.max(stored, failed ? readAtMs : nextDue) }, { merge: true });
+    else if (stored && stored <= Math.max(seen, readAtMs)) tx.set(ref, { sweepDueAtMs: 0 }, { merge: true });
+  });
+  return { ok: !failed, left: failed ? 1 : 0 };
 }
 
 async function audit(row) {
@@ -206,7 +256,7 @@ function parseImageReply(body = {}) {
 }
 
 /** Adds one view to the profile's reference set; a new runId starts a fresh set. */
-function mergeReferenceView(profile, { runId, view, model, nowMs }) {
+function mergeReferenceView(profile, { runId, view, model, nowMs, startedAtMs, sourcePhotoIds }) {
   const current = profile.referenceSet && profile.referenceSet.runId === runId ? profile.referenceSet : null;
   const views = [...(current?.views || []).filter((v) => v.view !== view.view), view]
     .sort((a, b) => REFERENCE_VIEWS.findIndex((r) => r.view === a.view) - REFERENCE_VIEWS.findIndex((r) => r.view === b.view));
@@ -214,15 +264,27 @@ function mergeReferenceView(profile, { runId, view, model, nowMs }) {
     runId,
     model,
     consentId: profile.consent.consentId,
-    sourcePhotoIds: (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS).map((p) => p.photoId),
-    views,
+    startedAtMs: Number(current?.startedAtMs) || Number(startedAtMs) || nowMs,
+    sourcePhotoIds: sourcePhotoIds || current?.sourcePhotoIds || [],
+    views: views.map((v) => (v.view === view.view ? { ...v, sourcePhotoIds: sourcePhotoIds || [] } : v)),
     complete: views.length === REFERENCE_VIEWS.length,
     generatedAtMs: nowMs
   };
 }
 
 function withNeeds(profile) {
-  return { ...profile, usable: core.castUsable(profile), needs: core.castNeeds(profile) };
+  return { ...profile, usable: core.castUsable(profile), needs: core.castNeeds(profile), cleanupPending: Number(profile?.sweepDueAtMs) > 0 };
+}
+
+async function markSweepDue(castId) {
+  await castRef(castId).set({ sweepDueAtMs: Date.now() }, { merge: true }).catch(() => {});
+}
+
+/** For cast.list: run the sweeps that are due, a few per call. */
+async function sweepDue(uid, profiles, nowMs = Date.now()) {
+  const due = profiles.filter((p) => Number(p.sweepDueAtMs) > 0 && Number(p.sweepDueAtMs) <= nowMs).slice(0, SWEEP_PER_LIST);
+  for (const p of due) await sweepCastStorage(uid, p.castId);
+  return due.length;
 }
 
 const CAST_ACTIONS = {
@@ -234,37 +296,35 @@ const CAST_ACTIONS = {
     if (!buffer.length || buffer.length > PHOTO_MAX_BYTES) return [413, { error: "photo_too_large" }];
     const mediaType = sniffImage(buffer);
     if (!mediaType) return [400, { error: "photo_type_invalid" }];
-    const photoId = clean(data.photoId);
+    // The server mints the photo id, so every upload has its own path and none is overwritten.
     const kind = clean(data.kind, 30);
-    // A new photo of the same kind replaces the old one (and its file).
+    const photoId = `${kind.replace(/[^a-z_]/g, "") || "photo"}_${Date.now().toString(36)}${uniqueSuffix()}`;
+    // A new photo of the same kind replaces the old one; the old file is swept.
     const plan = (profile) => {
-      const others = (profile.photos || []).filter((p) => p.photoId !== photoId && p.kind !== kind);
+      const others = (profile.photos || []).filter((p) => p.kind !== kind);
       const built = core.buildCastProfile({
         tag: profile.tag,
         displayName: profile.displayName,
         measurements: profile.measurements,
         photos: [...others, { photoId, kind, attire: "fitted_clothing" }]
       }, { ownerFloqrSubject: uid, previous: profile });
-      return built.ok ? built : { status: 400, error: built.reason };
+      if (!built.ok) return { status: 400, error: built.reason };
+      const replaced = (profile.photos || []).some((p) => p.kind === kind);
+      return { profile: { ...built.profile, sweepDueAtMs: replaced ? Date.now() : 0 } };
     };
-    // Validate first, store the file, then add it to the profile from the stored row.
     const current = await loadOwnedCast(uid, data.castId);
     if (!current) return [404, { error: "missing" }];
     const check = plan(current);
     if (check.error) return [check.status, { error: check.error }];
     const photo = check.profile.photos.find((p) => p.photoId === photoId);
     await saveWithToken(photo.storagePath, buffer, mediaType);
-    let replaced = [];
-    const out = await mutateCast(uid, current.castId, (profile) => {
-      replaced = (profile.photos || []).filter((p) => p.photoId !== photoId && p.kind === kind);
-      return plan(profile);
-    });
+    const out = await mutateCast(uid, current.castId, plan);
     if (out.error) {
-      await deleteOrTrack(current.castId, photo.storagePath);
+      // This path is new and unused, so deleting it can never hit a current photo.
+      await admin.storage().bucket().file(photo.storagePath).delete({ ignoreNotFound: true }).catch(() => markSweepDue(current.castId));
       return [out.status, { error: out.error }];
     }
-    for (const old of replaced) await deleteOrTrack(current.castId, old.storagePath);
-    await sweepPendingDeletes(current);
+    if (out.profile.sweepDueAtMs) await sweepCastStorage(uid, current.castId);
     return [200, { castId: current.castId, photo, photos: out.profile.photos.length }];
   },
 
@@ -279,24 +339,31 @@ const CAST_ACTIONS = {
     return [200, { profile: withNeeds(out.profile), needs: core.castNeeds(out.profile) }];
   },
 
-  /** data: { castId } — withdraws consent and deletes the generated reference set. */
+  /** data: { castId } — withdraws active consent; the reference set is removed and its files swept. */
   async "cast.withdrawConsent"(uid, data) {
     const out = await mutateCast(uid, data.castId, (profile) => {
-      // Calling again after a failed file delete retries the delete.
-      if (profile.status === "withdrawn" && !profile.referenceSet) return { profile: { ...profile, referenceCleanupPending: true } };
+      if (profile.consent?.status !== "active") return { status: 400, error: "consent_not_active" };
       const next = core.withdrawCastConsent(profile, { ownerFloqrSubject: uid });
       if (!next.ok) return { status: 400, error: next.reason };
       const { referenceSet, ...rest } = next.profile;
-      return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0 } };
+      return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0, sweepDueAtMs: Date.now() } };
     });
     if (out.error) return [out.status, { error: out.error }];
-    const deleted = (await deleteOrTrack(out.profile.castId, referencePrefix(uid, out.profile.castId)))
-      && (await sweepPendingDeletes(out.profile));
-    await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid, referenceFilesDeleted: deleted });
-    if (!deleted) {
-      return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(out.profile) }];
-    }
-    return [200, { profile: withNeeds(out.profile) }];
+    const swept = await sweepCastStorage(uid, out.profile.castId);
+    await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid, referenceFilesDeleted: swept.ok });
+    const profile = await loadOwnedCast(uid, out.profile.castId);
+    if (!swept.ok) return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(profile) }];
+    return [200, { profile: withNeeds(profile) }];
+  },
+
+  /** data: { castId } — finishes deleting likeness files the profile no longer uses (safe to repeat). */
+  async "cast.cleanup"(uid, data) {
+    const profile = await loadOwnedCast(uid, data.castId);
+    if (!profile) return [404, { error: "missing" }];
+    const swept = await sweepCastStorage(uid, profile.castId);
+    const after = await loadOwnedCast(uid, profile.castId);
+    if (!swept.ok) return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(after) }];
+    return [200, { profile: withNeeds(after) }];
   },
 
   /** Master Admin: consented profiles waiting for an ID check (name and tag only, no photos). */
@@ -343,7 +410,7 @@ const CAST_ACTIONS = {
     const view = REFERENCE_VIEWS.find((v) => v.view === clean(data.view, 40)) || REFERENCE_VIEWS[0];
     const startedAtMs = Date.now();
     const continuing = RUN_ID.test(clean(data.runId, 30));
-    const runId = continuing ? clean(data.runId, 30) : `ref_${startedAtMs.toString(36)}`;
+    const runId = continuing ? clean(data.runId, 30) : `ref_${startedAtMs.toString(36)}${uniqueSuffix().slice(0, 4)}`;
     const sources = (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS);
     if (!sources.length) return [400, { error: "photos_required" }];
     const key = geminiKey();
@@ -363,38 +430,46 @@ const CAST_ACTIONS = {
       const mediaType = sniffImage(buffer);
       if (!mediaType || buffer.length > budget) continue;
       budget -= buffer.length;
-      images.push({ buffer, mediaType });
+      images.push({ buffer, mediaType, photoId: photo.photoId });
     }
     if (!images.length) return [400, { error: missing.length ? "photo_missing" : "photos_required", missing }];
     const made = await callGeminiImage(key, referencePrompt(view, profile.displayName), images);
     if (!made.ok) return [502, { error: "reference_failed", view: view.view, reason: made.reason }];
     const ext = made.mediaType === "image/png" ? "png" : "jpg";
-    const storagePath = `${referencePrefix(uid, profile.castId)}${runId}/${view.view}.${ext}`;
+    // Each attempt has its own path, so a retry never replaces a stored image or its token.
+    const storagePath = `${referencePrefix(uid, profile.castId)}${runId}/${view.view}-${uniqueSuffix()}.${ext}`;
+    const sourcePhotoIds = images.map((img) => img.photoId);
     const url = await saveWithToken(storagePath, made.buffer, made.mediaType);
     const entry = { view: view.view, storagePath, url, mediaType: made.mediaType, bytes: made.buffer.length };
     // Re-check consent in the transaction: a withdrawal during the Gemini call wins.
-    let oldRunId = "";
     const out = await mutateCast(uid, profile.castId, (current) => {
       if (!core.castUsable(current).ok) return { reply: needsReply(current) };
       const other = current.referenceSet && current.referenceSet.runId !== runId ? current.referenceSet : null;
-      // A slow older run never replaces a newer one: continuing a run that is no longer the
-      // current set, or a new run that started before the current set was last written, stops here.
-      if (other && (continuing || Number(other.generatedAtMs) > startedAtMs)) {
+      // Runs are ordered by when they started: a call continuing a run that is no longer the
+      // current set, or a run that started before the current one, never replaces it.
+      if (other && (continuing || Number(other.startedAtMs || other.generatedAtMs) > startedAtMs)) {
         return { reply: [409, { error: "reference_run_superseded", runId: other.runId }] };
       }
-      oldRunId = other ? other.runId : "";
-      return { profile: { ...current, referenceSet: mergeReferenceView(current, { runId, view: entry, model: IMAGE_MODEL, nowMs: Date.now() }), updatedAtMs: Date.now() } };
+      const replacedView = !other && (current.referenceSet?.views || []).some((v) => v.view === view.view);
+      return {
+        profile: {
+          ...current,
+          referenceSet: mergeReferenceView(current, { runId, view: entry, model: IMAGE_MODEL, nowMs: Date.now(), startedAtMs, sourcePhotoIds }),
+          sweepDueAtMs: other || replacedView ? Date.now() : 0,
+          updatedAtMs: Date.now()
+        }
+      };
     });
     if (out.reply || out.error) {
-      await deleteOrTrack(profile.castId, storagePath);
+      // This path is new and unused, so deleting it can never hit a current image.
+      await admin.storage().bucket().file(storagePath).delete({ ignoreNotFound: true }).catch(() => markSweepDue(profile.castId));
       return out.reply || [out.status, { error: out.error }];
     }
-    // A new set replaces the old one: its images are deleted so they are not left online.
-    if (oldRunId) await deleteOrTrack(profile.castId, `${referencePrefix(uid, profile.castId)}${oldRunId}/`);
-    await sweepPendingDeletes(out.profile);
+    // A replaced run or view is swept now; the sweep never touches the paths just committed.
+    if (out.profile.sweepDueAtMs) await sweepCastStorage(uid, profile.castId);
     await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, view: view.view, consentId: profile.consent.consentId });
     return [200, { castId: profile.castId, runId, view: entry, referenceSet: out.profile.referenceSet, nextView: REFERENCE_VIEWS.find((v) => !out.profile.referenceSet.views.some((d) => d.view === v.view))?.view || "" }];
   }
 };
 
-module.exports = { CAST_ACTIONS, CAST_SECRETS: [GEMINI_API_KEY], REFERENCE_VIEWS, referencePrompt, sniffImage, parseImageReply, mergeReferenceView };
+module.exports = { CAST_ACTIONS, CAST_SECRETS: [GEMINI_API_KEY], REFERENCE_VIEWS, referencePrompt, sniffImage, parseImageReply, mergeReferenceView, livePaths, sweepDue, withNeeds };

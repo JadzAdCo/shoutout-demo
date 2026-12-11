@@ -76,7 +76,8 @@ never undo a withdrawal.
 | --- | --- | --- |
 | `cast.photo.upload` | owner | Adds a clothed reference photo (JPEG/PNG by magic bytes, 8 MB max) at `sinema/cast/{uid}/{castId}/{photoId}`. |
 | `cast.consent` | owner | Accepts consent `sinema-cast-2026-12` (scope `likeness_in_own_films`) and confirms 18+. Age becomes `self_attested`. Audited. |
-| `cast.withdrawConsent` | owner | Withdraws consent, removes `referenceSet` and deletes `.../reference/` files. Audited. |
+| `cast.withdrawConsent` | owner | Withdraws active consent, removes `referenceSet` and sweeps its files. Audited. |
+| `cast.cleanup` | owner | Runs the storage sweep for one profile (safe to repeat). |
 | `cast.pendingIdChecks` | Master Admin | Lists consented profiles still waiting for an ID check (name, tag, owner uid; no photos). |
 | `cast.verifyAge` | Master Admin | Records that they checked the person's ID (`id_verified`, verifier email, reason of 8+ characters), for any owner via `ownerFloqrSubject`. A Master Admin may verify their own profile; the audit row marks `selfVerified`. |
 | `cast.reference.generate` | owner | Needs `castUsable()`. Builds one view per call (`view`: face_front, face_three_quarter_left, face_three_quarter_right, body_front; same `runId` for one set) with Gemini image (`SINEMA_CAST_IMAGE_MODEL`, default `gemini-3.1-flash-image`, 80 s per call) from up to 4 photos. Clothed, plain background. Stored under `.../reference/{runId}/`; a withdrawal during the call wins. Audited. |
@@ -86,11 +87,19 @@ When something is missing, `cast.reference.generate` returns `409 { error: "cast
 `consent`, `adult` and `id_check`. Studio asks for that step in place. Events go to `sinemaCastAudit`.
 
 `cast.save` ignores `consent`, `age` and `photos`: those change only through the audited actions above.
-A new photo of the same kind replaces the old one and deletes its file. Generation sends at most 14 MB of
-photos to Gemini (its inline limit is 20 MB) and returns `photo_missing` if stored photos are gone. A new
-`runId` replaces the previous set and deletes its images. If deleting reference images fails on withdrawal,
-the call returns `503 reference_delete_failed` and sets `referenceCleanupPending`; calling withdraw again retries.
-Any likeness file or folder whose delete fails (withdrawal, replaced photo, old run, cancelled view) is kept in
-`pendingStorageDeletes` and retried by every later cast action on that profile. A run that is no longer the
-current set (or started before it was last written) gets `409 reference_run_superseded` and deletes nothing.
-`cast.pendingIdChecks` pages through `status == active` and `age.method == self_attested` 100 at a time (`after`/`next`).
+
+**Likeness files.** Nothing is ever overwritten. Each upload gets a server-minted photo id and its own path;
+each reference view attempt is stored at `reference/{runId}/{view}-{random}.{ext}`. A new photo of the same
+kind replaces the old one in the profile. Runs are ordered by start time: a call that continues a run that is no
+longer current, or a run that started before the current one, gets `409 reference_run_superseded`.
+Generation sends at most 14 MB of photos to Gemini (its inline limit is 20 MB), records the photo ids actually sent,
+and returns `photo_missing` if stored photos are gone.
+
+Cleanup is one idempotent sweep (`sweepCastStorage`). It lists `sinema/cast/{uid}/{castId}/` and deletes only files
+the stored profile does not use. Reference images made before the current consent, all of them once consent is
+withdrawn, and those from older runs made before the current run started are deleted at once. Other unused files are
+deleted once they are 5 minutes old, because an in-flight upload or view may still commit them. Actions that replace
+something set `sweepDueAtMs`; the sweep clears it only when nothing is left and no newer sweep was requested. It runs
+after those actions, in `cast.list` (up to 3 due profiles per call) and in `cast.cleanup`. `cast.withdrawConsent`
+needs active consent; if a delete fails it returns `503 reference_delete_failed`, the profile shows
+`cleanupPending`, and `cast.cleanup` retries.

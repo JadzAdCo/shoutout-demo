@@ -353,9 +353,9 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
       dataClass: "sensitive-likeness",
       dlpLabels: ["likeness", "body_measurements", `consent:${consent.consent.consentId || "pending"}`],
       ...(previous?.referenceSet ? { referenceSet: previous.referenceSet } : {}),
-      // Likeness files whose delete failed stay tracked until a later action removes them.
-      ...(previous?.pendingStorageDeletes?.length ? { pendingStorageDeletes: previous.pendingStorageDeletes } : {}),
-      ...(previous?.referenceCleanupPending ? { referenceCleanupPending: true } : {}),
+      // Housekeeping (a storage sweep still owed, when a reference set was removed) survives saves.
+      ...(Number(previous?.sweepDueAtMs) > 0 ? { sweepDueAtMs: Number(previous.sweepDueAtMs) } : {}),
+      ...(Number(previous?.referenceSetDeletedAtMs) > 0 ? { referenceSetDeletedAtMs: Number(previous.referenceSetDeletedAtMs) } : {}),
       status: consent.consent.status === "active" ? "active" : consent.consent.status === "withdrawn" ? "withdrawn" : "pending",
       createdAtMs: previous?.createdAtMs || now,
       updatedAtMs: now
