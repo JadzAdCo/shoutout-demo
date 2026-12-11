@@ -325,9 +325,13 @@
     await enterRoom(out.roomId, out.mode, out.code);
   }
 
+  // #242: a friend invite link carries the room id (the server checks the invite), never the code.
+  let inviteRoomId = "";
+
   async function joinRoom(code) {
     status(t("translate.room.joining", "Joining…"));
-    const out = await call("joinTranslateRoom", {code, hearLanguage: hearLang});
+    const byInvite = !String(code || "").trim() && inviteRoomId;
+    const out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
     await enterRoom(out.roomId, out.mode, "");
   }
 
@@ -668,7 +672,11 @@
     const params = new URLSearchParams(location.search);
     const join = params.get("join");
     const roomId = params.get("room");
-    if (join) {
+    const invite = params.get("invite");
+    if (invite && !join) {
+      inviteRoomId = invite;
+      status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
+    } else if (join) {
       $("trJoinCode").value = join;
       status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
     } else if (roomId) {
@@ -680,7 +688,7 @@
           if (snap.data().hostUid === u.uid) {
             code = snap.data().code || "";
             if (!code) {
-              const secret = await snap.ref.collection("private").doc("host").get().catch(() => null);
+              const secret = await snap.ref.collection("translateRoomPrivate").doc("host").get().catch(() => null);
               code = secret && secret.exists ? String(secret.data().code || "") : "";
             }
           }

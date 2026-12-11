@@ -397,10 +397,9 @@ exports.checkInPass = onCall(CALL_OPTS, async request => {
   let tableReservationId = text(row.sourceReservationId, 120);
   if (parentId) {
     const parent = await db.collection("passes").doc(parentId).get();
-    if (parent.exists) {
-      assertPassLive(parent.data() || {});
-      tableReservationId = tableReservationId || text(parent.data()?.sourceReservationId, 120);
-    }
+    if (!parent.exists) throw new HttpsError("failed-precondition", "This pass was revoked.");
+    assertPassLive(parent.data() || {});
+    tableReservationId = tableReservationId || text(parent.data()?.sourceReservationId, 120);
   }
   // Backstop if the void on cancel did not land: a cancelled, refunded or no-show table admits no one.
   if (tableReservationId) {

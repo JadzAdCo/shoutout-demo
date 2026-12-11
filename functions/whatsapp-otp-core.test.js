@@ -173,3 +173,11 @@ test("delivery status needs the secret token issued with the code (#234)", () =>
   assert.match(app, /\{phone, challengeId, statusToken\}/);
   assert.match(app, /whatsappOtpStatusToken = data\.statusToken/);
 });
+
+test("#234 review: late Twilio answers never touch a newer code; the screen never hangs on pending", () => {
+  const fns = read("functions/whatsapp-otp-functions.js");
+  assert.match(fns, /row\.messageSid !== data\.messageSid \|\| row\.statusTokenHash !== data\.statusTokenHash\) return false;/);
+  const app = read("patron-app.js");
+  assert.match(app, /if \(!statusToken\) \{ giveUp\(\); return; \}/);
+  assert.match(app, /if \(statusToken === whatsappOtpStatusToken\) giveUp\(\);/);
+});

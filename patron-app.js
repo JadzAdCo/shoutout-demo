@@ -2827,7 +2827,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   // a resend issues a new one, which stops the old poll.
   function pollWhatsAppOtpDelivery(challengeId, phone, statusToken, startedAt = Date.now()) {
     stopWhatsAppOtpPoll();
-    if (!statusToken) return;
+    // Without a way to ask, say delivery is unconfirmed (offers Email) rather than wait forever.
+    const giveUp = () => { whatsappOtpDelivery = "slow"; updateWhatsAppOtpCountdown(); };
+    if (!statusToken) { giveUp(); return; }
     whatsappOtpPollTimer = setTimeout(async () => {
       if (statusToken !== whatsappOtpStatusToken) return;
       let data = {};
@@ -2835,7 +2837,10 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         data = (await functions.httpsCallable("getWhatsAppOtpStatus")({phone, challengeId, statusToken})).data || {};
       } catch (error) {
         const code = String(error?.code || "").replace(/^functions\//, "");
-        if (code === "permission-denied" || code === "invalid-argument" || code === "not-found") return;
+        if (code === "permission-denied" || code === "invalid-argument" || code === "not-found") {
+          if (statusToken === whatsappOtpStatusToken) giveUp();
+          return;
+        }
         /* otherwise keep asking until the window closes */
       }
       if (statusToken !== whatsappOtpStatusToken) return;

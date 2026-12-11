@@ -234,11 +234,24 @@ exports.getWhatsAppOtpStatus = onCall({region: "us-central1", secrets: [TWILIO_A
   if (status !== known) {
     await logAuthEvent({phone, status, purpose: "auth-otp-status", providerSid: data.messageSid, error: result.error, errorCode: result.errorCode});
   }
-  if (core.isFailedStatus(status)) {
-    await ref.set({voided: true, deliveryStatus: status, deliveryErrorCode: result.errorCode || "", codeHash: admin.firestore.FieldValue.delete()}, {merge: true});
+  // Write only if this is still the message we asked Twilio about: a resend while Twilio answered
+  // opens a new code, and this (older) answer must not void it or mark it delivered.
+  const failed = core.isFailedStatus(status);
+  const current = await db.runTransaction(async tx => {
+    const latest = await tx.get(ref);
+    const row = latest.exists ? latest.data() || {} : {};
+    if (row.messageSid !== data.messageSid || row.statusTokenHash !== data.statusTokenHash) return false;
+    if (failed) {
+      tx.set(ref, {voided: true, deliveryStatus: status, deliveryErrorCode: result.errorCode || "", codeHash: admin.firestore.FieldValue.delete()}, {merge: true});
+    } else if (status !== known) {
+      tx.set(ref, {deliveryStatus: status}, {merge: true});
+    }
+    return true;
+  });
+  if (!current) throw new HttpsError("permission-denied", "Request a new code.");
+  if (failed) {
     return {deliveryStatus: status, delivered: false, failed: true, errorCode: result.errorCode || "", message: core.explainWhatsAppError(result.errorCode)};
   }
-  if (status !== known) await ref.set({deliveryStatus: status}, {merge: true});
   return {deliveryStatus: status, delivered: core.isDeliveredStatus(status), failed: false};
 });
 

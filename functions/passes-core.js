@@ -109,7 +109,7 @@ function publicPass(id, row, extras = {}) {
     partySize: Math.max(0, Math.floor(Number(row.partySize) || 0)),
     parentPassId: text(row.parentPassId, 120),
     revokedAtMs: Number(row.revokedAtMs || 0) || 0,
-    voidReason: text(row.status, 40) === "void" ? voidReasonOf(row) : "",
+    voidReason: ["void", "revoked"].includes(text(row.status, 40)) ? voidReasonOf(row) : "",
     lifecycle: passLifecycle(row, extras.nowMs),
     beta: true
   };

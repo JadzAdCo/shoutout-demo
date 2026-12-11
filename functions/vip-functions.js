@@ -703,6 +703,11 @@ exports.markVipNoShow = onCall(CALL_OPTS, async request => {
   if (text(row.status, 40) === "checkedIn" || row.IsCheckedIn === 1) {
     throw new HttpsError("failed-precondition", "Already checked in — cannot mark no-show.");
   }
+  if (text(row.status, 40) === "noShow") {
+    // Marking again retries the pass void.
+    const passesVoided = await voidReservationPasses(reservationId, {reason: "revoked", byUid: uid, note: "No-show"});
+    return {ok: true, reservation: publicReservation(reservationId, row), alreadyNoShow: 1, passesVoided};
+  }
   const now = Date.now();
   await ref.set({
     status: "noShow",
@@ -1209,7 +1214,14 @@ exports.cancelVipReservation = onCall(CALL_OPTS_STRIPE, async request => {
     throw new HttpsError("failed-precondition", "Already checked in — cannot cancel.");
   }
   if (text(row.status, 40) === "cancelled") {
-    return {ok: true, reservationId, status: "cancelled", alreadyCancelled: 1};
+    // Cancelling again retries the pass void (a missed void, or a table cancelled before #230).
+    const wasRefunded = row.IsRefunded === 1 || text(row.paymentStatus, 40) === "refunded";
+    const passesVoided = await voidReservationPasses(reservationId, {
+      reason: wasRefunded ? "cancelledRefunded" : "revoked",
+      byUid: uid,
+      note: wasRefunded ? "Table cancelled and refunded" : "Table cancelled"
+    });
+    return {ok: true, reservationId, status: "cancelled", alreadyCancelled: 1, passesVoided};
   }
 
   const vipSettings = await loadVipSettings(clubLocationId);

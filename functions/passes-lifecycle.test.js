@@ -177,3 +177,12 @@ test("#230: guest pass voiding works against a fake Firestore", async () => {
   assert.equal(docs.get("g2").status, "checkedIn", "a pass used at the door keeps its record");
   assert.equal(docs.get("other").status, "active");
 });
+
+test("#230 review: cancelling or marking no-show again retries the void; a missing table pass refuses the guest", () => {
+  const vip = read("functions/vip-functions.js");
+  assert.match(vip, /alreadyCancelled: 1, passesVoided/);
+  assert.match(vip, /alreadyNoShow: 1, passesVoided/);
+  const fns = read("functions/passes-functions.js");
+  assert.match(fns, /if \(!parent\.exists\) throw new HttpsError\("failed-precondition", "This pass was revoked\."\);/);
+  assert.equal(core.publicPass("p", {status: "revoked", voidReason: "cancelledRefunded"}).voidReason, "cancelledRefunded");
+});

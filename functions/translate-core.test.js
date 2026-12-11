@@ -186,8 +186,14 @@ test("#242: the join code is host-only, never on the member-readable room doc", 
   assert.match(fns, /batch\.set\(hostSecretRef\(ref\), \{code: joinCode, hostUid: uid, expireAt\}\)/);
   assert.doesNotMatch(fns, /doc\(room\.code\)/);
   assert.doesNotMatch(fns, /encodeURIComponent\(room\.code\)/);
+  // friend invites carry the room id; only the invited uid can join with it
+  assert.match(fns, /link: `\.\/translate\.html\?invite=\$\{encodeURIComponent\(ref\.id\)\}`/);
+  assert.match(fns, /invitedUids: admin\.firestore\.FieldValue\.arrayUnion\(targetUid\)/);
+  assert.match(fns, /!\(room\.invitedUids \|\| \[\]\)\.includes\(uid\)\) \{\s*throw new HttpsError\("permission-denied", "not_invited"\)/);
+  // rooms opened before the fix get the code moved off the room doc
+  assert.match(fns, /batch\.update\(roomRef, \{code: admin\.firestore\.FieldValue\.delete\(\)\}\)/);
   const rules = read("firestore.rules");
-  assert.match(rules, /match \/private\/\{docId\} \{\s*allow read: if signedIn\(\)\s*&& request\.auth\.uid == resource\.data\.hostUid;\s*allow write: if false;/);
+  assert.match(rules, /match \/translateRoomPrivate\/\{docId\} \{\s*allow read: if signedIn\(\)\s*&& request\.auth\.uid == resource\.data\.hostUid;\s*allow write: if false;/);
   const app = read("translate-app.js");
-  assert.match(app, /collection\("private"\)\.doc\("host"\)/);
+  assert.match(app, /collection\("translateRoomPrivate"\)\.doc\("host"\)/);
 });
