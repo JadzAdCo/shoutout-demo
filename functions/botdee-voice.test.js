@@ -162,7 +162,8 @@ test("wiring: callables exported, Functions-only rules + classification, page mi
   assert.match(html, /<button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden/);
   assert.match(html, /<script src="\.\/botdee-voice\.js\?v=/);
   const chat = read("bot-dee-chat.js");
-  assert.match(chat, /askFromVoice: text => sendMessage\(text, \{source: "voice"\}\)/);
+  // s3.4.022: voice turns may carry one camera snapshot (BOT DEE Vision); still the same sendMessage pipeline.
+  assert.match(chat, /askFromVoice: \(text, extra\) => sendMessage\(text, \{\s*source: "voice",/);
   assert.match(chat, /inputChannel: voiceTurn \? "voice" : undefined/);
   const exec = read("functions/bot-dee-functions.js");
   assert.match(exec, /channel: request\.data\?\.inputChannel === "voice" \? "voice" : ""/);

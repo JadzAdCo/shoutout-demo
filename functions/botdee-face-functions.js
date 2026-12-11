@@ -6,6 +6,9 @@
    so the browser stays voice-only (face) or uses Google's voice (Cartesia).
    Deploy only with the owner's OK: commit tag [firebase-deploy-face]. Secrets BOTDEE_ANAM_API_KEY and
    BOTDEE_CARTESIA_API_KEY must exist first (value "none" is fine for Cartesia until a voice is cloned).
+   s3.4.022 callable startBotDeeCloneVoice (owner-approved Dec 10 2026): BOT DEE Voice on the owner's cloned Anam
+   voice. Gates: Auth + botDee + botDeeVoice (botDeeFace only decides whether the face is shown). Opens or resumes
+   the same botDeeVoiceSessions row as Gemini Live, then returns a short-lived Anam token in custom-LLM mode.
    Wiring: docs/FEATURE-WIRING.md → "BOT DEE Face (beta)". */
 "use strict";
 
@@ -117,6 +120,55 @@ exports.startBotDeeFace = onCall(FACE_OPTS, async request => {
   }, {merge: true});
 
   return face.clientPayload({settings, anamSessionToken, voice: chosenVoice, cartesiaToken});
+});
+
+async function callerMaySeeFace(request) {
+  try {
+    await audit.assertFeatureAccess(request.auth, face.FEATURE_KEY, request);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+exports.startBotDeeCloneVoice = onCall(FACE_OPTS, async request => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to talk to BOT DEE.");
+  await audit.assertFeatureAccess(request.auth, "botDee", request);
+  await audit.assertFeatureAccess(request.auth, voice.FEATURE_KEY, request);
+  const uid = request.auth.uid;
+  const nowMs = Date.now();
+
+  const settings = await loadSettings();
+  const anamKey = secretValue(ANAM_API_KEY, "BOTDEE_ANAM_API_KEY");
+  // Not configured → the browser keeps today's Gemini Live voice. Not an error the patron sees.
+  if (!face.cloneVoiceReady(settings, anamKey)) throw new HttpsError("failed-precondition", "clone_voice_not_configured");
+  await consumeThrottle(uid, nowMs);
+
+  const mode = voice.normalizeMode(request.data?.mode);
+  const {openOrResume} = require("./botdee-voice-functions").__botDeeVoiceHelpers;
+  const session = await openOrResume(uid, request.data?.voiceSessionId, mode, nowMs);
+
+  let anamSessionToken;
+  try {
+    anamSessionToken = await postForToken(face.anamCloneTokenRequest({apiKey: anamKey, settings}), "sessionToken");
+  } catch (err) {
+    console.error("BOT DEE clone voice Anam token failed", err?.message || err);
+    throw new HttpsError("unavailable", "clone_voice_unavailable");
+  }
+
+  const showFace = await callerMaySeeFace(request);
+  await db().collection(face.SESSIONS).doc(session.id).set({
+    uid,
+    mode,
+    lastTokenAtMs: nowMs,
+    tokenCount: admin.firestore.FieldValue.increment(1),
+    voice: "anam",
+    showFace,
+    expiresAtMs: nowMs + face.SESSION_TTL_MS,
+    expiresAt: admin.firestore.Timestamp.fromMillis(nowMs + face.SESSION_TTL_MS)
+  }, {merge: true});
+
+  return face.cloneClientPayload({settings, anamSessionToken, voiceSessionId: session.id, mode, showFace});
 });
 
 exports.__botDeeFaceHelpers = {assertFaceAccess, loadSettings};

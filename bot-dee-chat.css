@@ -1754,3 +1754,57 @@ html.botdee-web-pop-open body {
   margin: 0;
   text-align: center;
 }
+
+/* BOT DEE Vision beta (s3.4.022): camera toggle reuses .botdee-voice-btn; live preview dock above the transcript. */
+.botdee-camera-btn .botdee-voice-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.botdee-camera-dock {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.botdee-camera-dock[hidden] {
+  display: none;
+}
+
+.botdee-camera-preview {
+  width: 120px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #000;
+}
+
+.botdee-camera-preview.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.botdee-camera-flip {
+  position: absolute;
+  left: 84px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.botdee-camera-note {
+  margin: 0;
+  max-width: 220px;
+  opacity: 0.8;
+}

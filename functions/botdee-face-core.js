@@ -4,6 +4,10 @@
    video from the audio the browser forwards ("audio passthrough"); it gets no LLM, no tools and no mic.
    Optional cloned voice: Cartesia speaks Gemini's output transcript in the owner's consented voice; the admin
    switch `voice` = "google" | "donald" in botDeeFaceSettings/default picks it, and any failure falls back to Google.
+   s3.4.022 (owner-approved, Dec 10 2026): voice "anam" (the default) = the owner's cloned voice hosted on Anam.
+   BOT DEE Voice then runs through Anam's custom-LLM mode (llmId CUSTOMER_CLIENT_V1): Anam hears the patron and
+   speaks in the clone, BOT DEE's own brain (executeBotSession) answers, and the patron's camera can ride along.
+   Google's voice is only heard when Anam is not configured, or when a patron picks "backup voice" in My BOT DEE.
    Design: "BOT DEE Face: Talking Avatar Beta Design" (Claude Doc). Wiring: docs/FEATURE-WIRING.md → "BOT DEE Face". */
 "use strict";
 
@@ -12,7 +16,11 @@ const SETTINGS_COLLECTION = "botDeeFaceSettings";
 const SETTINGS_DOC = "default";
 const SESSIONS = "botDeeFaceSessions";
 const THROTTLE = "botDeeFaceThrottle";
-const VOICES = Object.freeze(["google", "donald"]);
+const VOICES = Object.freeze(["anam", "google", "donald"]);
+// Owner's cloned voice on Anam (voice ID from Anam Lab, given by the owner Dec 10 2026). Override: anamVoiceId.
+const OWNER_ANAM_VOICE_ID = "7c242650-5ade-4545-9e41-9f7e127d6a92";
+const CLONE_LLM_ID = "CUSTOMER_CLIENT_V1"; // Anam hears + speaks; BOT DEE's brain answers
+const DEFAULT_AVATAR_MODEL = "cara-4.1-express";
 
 const ANAM_TOKEN_URL = "https://api.anam.ai/v1/auth/session-token";
 const CARTESIA_TOKEN_URL = "https://api.cartesia.ai/access-token";
@@ -31,6 +39,12 @@ const PROVIDER_TIMEOUT_MS = 6000;
 
 const ID_RE = /^[A-Za-z0-9_-]{6,80}$/;
 const MODEL_RE = /^[a-z0-9][a-z0-9.-]{1,40}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function cleanUuid(raw) {
+  const value = String(raw || "").trim().toLowerCase();
+  return UUID_RE.test(value) ? value : "";
+}
 
 function cleanId(raw) {
   const value = String(raw || "").trim();
@@ -61,13 +75,17 @@ function cleanName(raw) {
  */
 function normalizeFaceSettings(raw) {
   const row = raw && typeof raw === "object" ? raw : {};
-  const voice = VOICES.includes(String(row.voice || "").trim()) ? String(row.voice).trim() : "google";
+  // Owner rule (Dec 10 2026): BOT DEE speaks in the owner's cloned voice at all times → "anam" by default.
+  const voice = VOICES.includes(String(row.voice || "").trim()) ? String(row.voice).trim() : "anam";
   const avatarModel = String(row.avatarModel || "").trim();
   const cartesiaModel = String(row.cartesiaModel || "").trim();
   return {
     avatarId: cleanId(row.avatarId),
     avatarModel: MODEL_RE.test(avatarModel) ? avatarModel : "",
     voice,
+    anamVoiceId: cleanUuid(row.anamVoiceId) || OWNER_ANAM_VOICE_ID,
+    // Patron camera (BOT DEE Vision) on the cloned-voice path. On unless the owner sets vision: false.
+    vision: row.vision !== false,
     cartesiaVoiceId: cleanId(row.cartesiaVoiceId),
     cartesiaModel: CARTESIA_MODELS.includes(cartesiaModel) ? cartesiaModel : "sonic-3",
     portraitUrl: cleanPortraitUrl(row.portraitUrl),
@@ -91,6 +109,12 @@ function effectiveVoice(settings, cartesiaKey) {
   return s.voice === "donald" && s.cartesiaVoiceId && usableKey(cartesiaKey) ? "donald" : "google";
 }
 
+/** The cloned-voice path (Anam custom LLM) can run: switch on, Anam key and avatar set. */
+function cloneVoiceReady(settings, anamKey) {
+  const s = settings || {};
+  return s.voice === "anam" && !!usableKey(anamKey) && !!s.avatarId && !!s.anamVoiceId;
+}
+
 /** Why the face cannot start (empty = it can). Mode comes from the caller's active voice session. */
 function blockedReason(settings, anamKey, mode) {
   const s = settings || {};
@@ -112,6 +136,49 @@ function anamTokenRequest({apiKey, settings} = {}) {
       headers: {"Content-Type": "application/json", Authorization: `Bearer ${apiKey}`},
       body: JSON.stringify({personaConfig})
     }
+  };
+}
+
+/**
+ * Anam session token for the cloned-voice path. llmId CUSTOMER_CLIENT_V1 turns Anam's own brain off: Anam does
+ * speech-to-text, the owner's voice and lip-sync; the browser sends BOT DEE's replies with a talk stream.
+ */
+function anamCloneTokenRequest({apiKey, settings} = {}) {
+  const s = settings || {};
+  const personaConfig = {
+    name: "BOT DEE",
+    avatarId: s.avatarId,
+    avatarModel: s.avatarModel || DEFAULT_AVATAR_MODEL,
+    voiceId: s.anamVoiceId || OWNER_ANAM_VOICE_ID,
+    llmId: CLONE_LLM_ID
+  };
+  if (s.maxSessionSeconds) personaConfig.maxSessionLengthSeconds = s.maxSessionSeconds;
+  return {
+    url: ANAM_TOKEN_URL,
+    init: {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Authorization: `Bearer ${apiKey}`},
+      body: JSON.stringify({personaConfig})
+    }
+  };
+}
+
+/** Browser payload for the cloned-voice path. showFace = the caller may see the face (botDeeFace access). */
+function cloneClientPayload({settings, anamSessionToken, voiceSessionId, mode, showFace} = {}) {
+  const s = settings || {};
+  const room = mode === "room";
+  return {
+    ok: true,
+    engine: "anam",
+    anamSessionToken,
+    voiceSessionId,
+    mode: room ? "room" : "private",
+    showFace: !!showFace && (!room || s.faceInRooms === true),
+    // Camera: private chats only (a Room shares turns with friends).
+    vision: !!s.vision && !room,
+    portraitUrl: s.portraitUrl || "",
+    likenessName: s.likenessName || "",
+    maxSessionSeconds: s.maxSessionSeconds || DEFAULT_MAX_SESSION_SECONDS
   };
 }
 
@@ -181,6 +248,9 @@ module.exports = {
   SESSIONS,
   THROTTLE,
   VOICES,
+  OWNER_ANAM_VOICE_ID,
+  CLONE_LLM_ID,
+  DEFAULT_AVATAR_MODEL,
   ANAM_TOKEN_URL,
   CARTESIA_TOKEN_URL,
   CARTESIA_VERSION,
@@ -192,8 +262,12 @@ module.exports = {
   normalizeFaceSettings,
   usableKey,
   effectiveVoice,
+  cloneVoiceReady,
   blockedReason,
   anamTokenRequest,
+  anamCloneTokenRequest,
+  cloneClientPayload,
+  cleanUuid,
   cartesiaTokenRequest,
   pickToken,
   nextThrottle,

@@ -296,8 +296,8 @@ jobs:
           # BOTDEE_ANAM_API_KEY and BOTDEE_CARTESIA_API_KEY ("none" until a voice is cloned) first.
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
             SUBSET=1
-            add_fns startBotDeeFace
-            echo "BOT DEE Face (Anam avatar) callable only"
+            add_fns startBotDeeFace startBotDeeCloneVoice
+            echo "BOT DEE Face (Anam avatar) + cloned-voice callables only"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1

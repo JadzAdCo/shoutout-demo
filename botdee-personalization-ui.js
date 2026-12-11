@@ -15,6 +15,7 @@
       preferredAddressName: "",
       demeanor: "balanced",
       remindWhereLeftOff: 1,
+      voiceFallback: "captions",
       botDeePersonalizationVersion: 0,
       profileFirstName: "",
       [LAST_USED_FIELD]: 0
@@ -33,6 +34,11 @@
 
   function clipName(raw) {
     return String(raw || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+
+  /** s3.4.022: if BOT DEE's cloned voice fails — "captions" (default, stay in the chat) or "google" (backup voice). */
+  function normalizeVoiceFallback(raw) {
+    return String(raw || "").trim() === "google" ? "google" : "captions";
   }
 
   function normalizeDemeanor(raw) {
@@ -126,6 +132,7 @@
         preferredAddressName: clipName(row.preferredAddressName),
         demeanor: normalizeDemeanor(row.demeanor),
         remindWhereLeftOff: row.remindWhereLeftOff === 0 ? 0 : 1,
+        voiceFallback: normalizeVoiceFallback(row.voiceFallback),
         botDeePersonalizationVersion: CURRENT_VERSION
       }));
     } catch (_) {}
@@ -137,6 +144,7 @@
       preferredAddressName: clipName(src.preferredAddressName),
       demeanor: normalizeDemeanor(src.demeanor),
       remindWhereLeftOff: src.remindWhereLeftOff === 0 ? 0 : 1,
+      voiceFallback: normalizeVoiceFallback(src.voiceFallback),
       botDeePersonalizationVersion: Math.max(0, Math.floor(Number(src.botDeePersonalizationVersion) || 0)),
       profileFirstName: clipName(src.profileFirstName),
       [LAST_USED_FIELD]: Number(src[LAST_USED_FIELD]) || 0
@@ -156,7 +164,8 @@
     const payload = {
       preferredAddressName: clipName(row.preferredAddressName),
       demeanor: normalizeDemeanor(row.demeanor),
-      remindWhereLeftOff: row.remindWhereLeftOff === 0 ? 0 : 1
+      remindWhereLeftOff: row.remindWhereLeftOff === 0 ? 0 : 1,
+      voiceFallback: normalizeVoiceFallback(row.voiceFallback ?? state.personalization.voiceFallback)
     };
     mergePersonalization({...state.personalization, ...payload, botDeePersonalizationVersion: CURRENT_VERSION});
     if (!state.signedIn) {
@@ -205,6 +214,9 @@
       input.checked = input.value === state.personalization.demeanor;
     });
     if (recap) recap.checked = state.personalization.remindWhereLeftOff !== 0;
+    document.querySelectorAll("input[name='botDeePrefVoiceFallback']").forEach(input => {
+      input.checked = input.value === normalizeVoiceFallback(state.personalization.voiceFallback);
+    });
   }
 
   function openDialog() {
@@ -234,9 +246,12 @@
       document.querySelector("input[name='botDeePrefDemeanor']:checked")?.value
     );
     const recap = byId("botDeePrefRecap")?.checked === false ? 0 : 1;
+    const voiceFallback = normalizeVoiceFallback(
+      document.querySelector("input[name='botDeePrefVoiceFallback']:checked")?.value || state.personalization.voiceFallback
+    );
     const status = byId("botDeePrefStatus");
     try {
-      await persist({preferredAddressName: name, demeanor, remindWhereLeftOff: recap});
+      await persist({preferredAddressName: name, demeanor, remindWhereLeftOff: recap, voiceFallback});
       if (status) status.textContent = t("botdee.prefsSaved", "Saved.");
       if (byId("botDeePersonalizationDialog")) closeDialog();
       state.setupStep = "done";

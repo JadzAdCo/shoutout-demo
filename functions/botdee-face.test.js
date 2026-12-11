@@ -32,9 +32,12 @@ test("botDeeFace is a beta-eligible test feature, off until a Master Admin enabl
   assert.match(read("floqr-feature-services.js"), /key: "botDeeFace", label: "BOT DEE Face", patronGate: "", buttonIds: \[\]/);
 });
 
-test("settings: safe defaults, Google voice unless switched, bad values dropped", () => {
+test("settings: safe defaults, owner's cloned voice unless switched, bad values dropped", () => {
   const empty = face.normalizeFaceSettings(null);
-  assert.equal(empty.voice, "google");
+  // Owner rule (Dec 10 2026): BOT DEE speaks in the owner's cloned Anam voice at all times.
+  assert.equal(empty.voice, "anam");
+  assert.equal(empty.anamVoiceId, face.OWNER_ANAM_VOICE_ID);
+  assert.equal(empty.vision, true);
   assert.equal(empty.avatarId, "");
   assert.equal(empty.faceInRooms, false, "rooms: face off unless the owner turns it on");
   assert.equal(face.normalizeFaceSettings({faceInRooms: true}).faceInRooms, true);
@@ -53,7 +56,8 @@ test("settings: safe defaults, Google voice unless switched, bad values dropped"
   assert.equal(s.faceInRooms, false);
   assert.equal(s.idleSeconds, 10);
   assert.equal(s.maxSessionSeconds, 7200);
-  assert.equal(face.normalizeFaceSettings({voice: "elvis"}).voice, "google");
+  assert.equal(face.normalizeFaceSettings({voice: "elvis"}).voice, "anam");
+  assert.equal(face.normalizeFaceSettings({voice: "google"}).voice, "google");
   assert.equal(face.normalizeFaceSettings({portraitUrl: "./images/botdee/face.jpg"}).portraitUrl, "./images/botdee/face.jpg");
   assert.equal(face.normalizeFaceSettings({portraitUrl: "https://example.com/p.png"}).portraitUrl, "https://example.com/p.png");
   assert.equal(face.normalizeFaceSettings({avatarId: "../../etc"}).avatarId, "");

@@ -8,6 +8,8 @@
    No first Cartesia audio within 2 s, or a socket error → Google's voice for the rest of the voice session.
    Room mode: the face sleeps (still portrait) until someone says "BOT DEE"; it also sleeps after idleSeconds without
    BOT DEE speaking, so no avatar minutes are billed while idle. The AI badge and caption are always visible.
+   s3.4.022: when voice runs on the owner's cloned Anam voice (botdee-clone-voice.js), that module owns this panel
+   and this audio-passthrough face stays off. loadSdk is shared so the pinned SDK + SRI live in one place.
    Wiring: docs/FEATURE-WIRING.md → "BOT DEE Face (beta)". */
 (function (global) {
   "use strict";
@@ -100,9 +102,17 @@
   }
 
   /* UI */
+  function cloneOwnsPanel() {
+    try {
+      return !!global.FLOQRBotDeeCloneVoice?.isLive?.();
+    } catch (_) {
+      return false;
+    }
+  }
+
   function render() {
     const panel = byId("botDeeFace");
-    if (!panel) return;
+    if (!panel || cloneOwnsPanel()) return;
     const visible = state.allowed && ["sleeping", "connecting", "live"].includes(state.phase);
     panel.hidden = !visible;
     panel.dataset.facePhase = state.phase;
@@ -489,7 +499,7 @@
     render();
     // Voice may already be live when the gate resolves.
     const v = global.FLOQRBotDeeVoice;
-    if (state.allowed && v?.status?.() === "live" && v.voiceSessionId?.()) {
+    if (state.allowed && v?.status?.() === "live" && v.voiceSessionId?.() && v.engine?.() !== "clone") {
       onVoiceStart({voiceSessionId: v.voiceSessionId(), mode: v.mode()});
     }
     return state.allowed;
@@ -515,6 +525,7 @@
     onTurnComplete,
     onInterrupted,
     takeAudio,
+    loadSdk,
     phase: () => state.phase,
     voice: () => state.voice,
     isWakeWord,

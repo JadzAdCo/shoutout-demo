@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.021";
+    return "s3.4.022";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1616,6 +1616,8 @@
         cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION,
         geo: chatGeoForTurn(),
         inputChannel: voiceTurn ? "voice" : undefined,
+        // s3.4.021 BOT DEE Vision: one camera snapshot (raw base64 JPEG) on a cloned-voice turn. Never stored.
+        visionFrame: voiceTurn && typeof opts?.visionFrame === "string" && opts.visionFrame ? opts.visionFrame : undefined,
         quiet: quietTurn || undefined
       };
       const rawData = (await fn(payload))?.data || {};
@@ -2557,7 +2559,10 @@
     bind,
     sendMessage,
     /** BOT DEE Voice beta (Gemini Live ask_botdee) → same pipeline as typing; resolves {reply}. */
-    askFromVoice: text => sendMessage(text, {source: "voice"}),
+    askFromVoice: (text, extra) => sendMessage(text, {
+      source: "voice",
+      visionFrame: extra && typeof extra.visionFrame === "string" ? extra.visionFrame : undefined
+    }),
     /** Joined Room SMARTview / Room SMARTreservation id, or "" in private chat. */
     getGroupRoomId: () => String(groupRoomId || global.__floqrActiveBotDeeRoomId || ""),
     attachRoomSession,
