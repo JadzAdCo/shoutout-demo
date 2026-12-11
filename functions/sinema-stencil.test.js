@@ -133,7 +133,7 @@ test("shot record: rejects unknown camera, unusable cast, bad action", () => {
   const c = ctx();
   assert.equal(core.buildShotRecord({ cameraTag: "apt_bedroom.cam_closet", durationSec: 5 }, c).reason, "camera_missing");
   assert.equal(core.buildShotRecord({ cameraTag: "gym.cam_front", durationSec: 5 }, c).reason, "stencil_missing");
-  assert.match(core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", castTags: ["patron9.profile"], durationSec: 5 }, c).reason, /^cast_inactive/);
+  assert.match(core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", castTags: ["patron9.profile"], durationSec: 5 }, c).reason, /^cast_missing/);
   assert.equal(core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", action: "fly", durationSec: 5 }, c).reason, "action_invalid");
   assert.equal(core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 60 }, c).reason, "duration_invalid");
 });
@@ -193,7 +193,9 @@ test("shot record: re-save keeps attempts and sold slot state", () => {
 test("API: writes go through an owner check, client ids are not trusted", () => {
   const fn = read("sinema-stencil-functions.js");
   assert.match(fn, /async function setOwned/);
-  assert.equal((fn.match(/await setOwned\(/g) || []).length, 2);
+  assert.equal((fn.match(/await setOwned\(/g) || []).length, 1);
+  // cast.save builds from the stored row in a transaction and refuses another owner.
+  assert.match(fn, /if \(current && current\.ownerFloqrSubject !== uid\) return \{ status: 403, error: "not_owner" \};/);
   // shot.save merges in its own transaction and refuses another owner's document.
   assert.match(fn, /if \(current && current\.ownerFloqrSubject !== uid\) return null;/);
   assert.match(fn, /core\.mergeShotRecord\(current,/);

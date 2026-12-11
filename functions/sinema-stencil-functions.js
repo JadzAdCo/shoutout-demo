@@ -11,6 +11,7 @@ const oidc = require("./floqr-oidc-core");
 const access = require("./floqr-studio-access");
 const core = require("./sinema-stencil-core");
 const renderFns = require("./sinema-render-functions");
+const castFns = require("./sinema-cast-functions");
 const { __featureServiceHelpers: featureAccess } = require("./feature-services-functions");
 
 if (!admin.apps.length) admin.initializeApp();
@@ -23,6 +24,7 @@ const C = Object.freeze({
   grants: "spatialGrantRefs",
   stencils: "sinemaStencils",
   cast: "sinemaCastProfiles",
+  castTags: "sinemaCastTags",
   shots: "sinemaShots"
 });
 
@@ -106,23 +108,51 @@ const ACTIONS = {
       if (!previous) return [404, { error: "missing" }];
     } else {
       previous = await ownedByTag(C.cast, uid, oidc.text(data.tag, 60));
+      // "New profile" never lands on an existing one that has the same tag.
+      if (previous && data.create === true) return [409, { error: "cast_tag_taken", castId: previous.castId }];
     }
-    const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous });
-    if (!built.ok) return [400, { error: built.reason }];
-    if (!(await setOwned(C.cast, built.profile.castId, uid, built.profile))) return [403, { error: "not_owner" }];
-    return [200, { profile: built.profile, usable: core.castUsable(built.profile) }];
+    // Built inside the transaction from the stored row, so a racing consent withdrawal
+    // or photo upload is never overwritten by a stale copy.
+    const id = previous?.castId || "";
+    const ref = id ? db.collection(C.cast).doc(id) : null;
+    const tag = oidc.text(data.tag, 60);
+    // One lock document per (owner, tag), read and written in the transaction, so two
+    // concurrent "New profile" saves can never both create a profile with the same tag.
+    const lockId = require("crypto").createHash("sha256").update(`${uid}\u0000${tag}`).digest("hex");
+    const lockRef = db.collection(C.castTags).doc(lockId);
+    const out = await db.runTransaction(async (tx) => {
+      const lock = id ? null : await tx.get(lockRef);
+      const lockedId = lock?.exists ? String(lock.data().castId || "") : "";
+      if (lockedId && data.create === true) return { status: 409, error: "cast_tag_taken", castId: lockedId };
+      const docRef = ref || (lockedId ? db.collection(C.cast).doc(lockedId) : null);
+      const snap = docRef ? await tx.get(docRef) : null;
+      const current = snap?.exists ? snap.data() : null;
+      if (current && current.ownerFloqrSubject !== uid) return { status: 403, error: "not_owner" };
+      // Consent, age and photos change only through cast.consent / cast.photo.upload
+      // (audited, transactional), so a save can neither activate a profile nor drop a photo.
+      const fields = { ...data };
+      delete fields.consent;
+      delete fields.age;
+      delete fields.photos;
+      delete fields.create;
+      // An existing profile keeps its tag; only its name and height change here.
+      if (current) fields.tag = current.tag;
+      const built = core.buildCastProfile(fields, { ownerFloqrSubject: uid, previous: current });
+      if (!built.ok) return { status: 400, error: built.reason };
+      tx.set(db.collection(C.cast).doc(built.profile.castId), built.profile);
+      if (!current) tx.set(lockRef, { castId: built.profile.castId, ownerFloqrSubject: uid, tag: built.profile.tag, createdAtMs: Date.now() });
+      return { profile: built.profile };
+    });
+    if (out.error) return [out.status, { error: out.error, ...(out.castId ? { castId: out.castId } : {}) }];
+    return [200, { profile: out.profile, usable: core.castUsable(out.profile), needs: core.castNeeds(out.profile) }];
   },
   async "cast.list"(uid) {
-    const rows = await listOwned(C.cast, uid, 20);
-    return [200, { profiles: rows.map((p) => ({ ...p, usable: core.castUsable(p) })) }];
+    let rows = await listOwned(C.cast, uid, 20);
+    // Owed storage sweeps (replaced photos or runs, withdrawals) run here too, a few per call.
+    if (await castFns.sweepDue(uid, rows)) rows = await listOwned(C.cast, uid, 20);
+    return [200, { profiles: rows.map((p) => castFns.withNeeds(p)) }];
   },
-  async "cast.withdrawConsent"(uid, data) {
-    const row = await loadOwned(C.cast, "castId", uid, data.castId);
-    const out = core.withdrawCastConsent(row, { ownerFloqrSubject: uid });
-    if (!out.ok) return [out.reason === "missing" ? 404 : 400, { error: out.reason }];
-    await db.collection(C.cast).doc(out.profile.castId).set(out.profile);
-    return [200, { profile: out.profile }];
-  },
+  // cast.withdrawConsent and cast.cleanup live in sinema-cast-functions.js.
   async "shot.save"(uid, data) {
     const [stencils, cast] = await Promise.all([listOwned(C.stencils, uid), listOwned(C.cast, uid, 20)]);
     const built = core.buildShotRecord(data, {
@@ -152,7 +182,8 @@ const ACTIONS = {
     if (!row) return [403, { error: "not_owner" }];
     return [200, { shot: row }];
   },
-  ...renderFns.RENDER_ACTIONS
+  ...renderFns.RENDER_ACTIONS,
+  ...castFns.CAST_ACTIONS
 };
 
 exports.sinemaStudioApi = onRequest(HTTP_OPTS, async (req, res) => {
@@ -180,7 +211,7 @@ exports.sinemaStudioApi = onRequest(HTTP_OPTS, async (req, res) => {
     return;
   }
   try {
-    const [status, payload] = await handler(caller.uid, body.data && typeof body.data === "object" ? body.data : {});
+    const [status, payload] = await handler(caller.uid, body.data && typeof body.data === "object" ? body.data : {}, caller.auth);
     res.status(status).json(payload);
   } catch (err) {
     console.error("sinemaStudioApi failed", { action: oidc.text(body.action, 40), message: String(err?.message || err).slice(0, 200) });
