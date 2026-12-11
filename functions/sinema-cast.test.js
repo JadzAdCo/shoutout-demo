@@ -136,7 +136,27 @@ test("withdrawal is transactional and deletes the reference set; admins can list
   assert.match(pending, /isServerAdminAuth\(auth\)/);
   assert.doesNotMatch(pending, /photos|url/, "the admin list carries no photos");
   const upload = src.slice(src.indexOf('async "cast.photo.upload"'), src.indexOf('async "cast.consent"'));
-  assert.match(upload, /mutateCast\(uid, current\.castId, plan\)/, "photo upload re-reads the stored row");
+  assert.match(upload, /mutateCast\(uid, current\.castId, \(profile\) => \{/, "photo upload re-reads the stored row");
   assert.doesNotMatch(read("sinema-stencil-functions.js"), /async "cast\.withdrawConsent"/);
   assert.match(read("sinema-stencil-functions.js"), /Built inside the transaction from the stored row/);
+});
+
+test("second review: save cannot activate or drop photos; uploads replace by kind; cleanup is reported", () => {
+  const fn = read("sinema-stencil-functions.js");
+  const save = fn.slice(fn.indexOf('async "cast.save"'), fn.indexOf('async "cast.list"'));
+  for (const field of ["consent", "age", "photos"]) assert.match(save, new RegExp(`delete fields\\.${field};`));
+  assert.match(save, /core\.buildCastProfile\(fields,/);
+  const src = read("sinema-cast-functions.js");
+  const upload = src.slice(src.indexOf('async "cast.photo.upload"'), src.indexOf('async "cast.consent"'));
+  assert.match(upload, /p\.photoId !== photoId && p\.kind !== kind/);
+  assert.match(upload, /for \(const old of replaced\)/);
+  const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.pendingIdChecks"'));
+  assert.match(withdraw, /reference_delete_failed/);
+  assert.match(withdraw, /referenceCleanupPending: true/);
+  assert.doesNotMatch(src.slice(src.indexOf("async function deleteReferenceFiles"), src.indexOf("async function audit")), /\.catch\(\(\) => \{\}\)/);
+  const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
+  assert.match(generate, /"photo_missing"/);
+  assert.match(generate, /buffer\.length > budget/);
+  assert.match(src, /GEMINI_INLINE_BUDGET_BYTES = 14 \* 1024 \* 1024/);
+  assert.match(generate, /deleteReferenceFiles\(uid, profile\.castId, oldRunId\)/);
 });

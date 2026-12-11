@@ -116,7 +116,13 @@ const ACTIONS = {
       const snap = ref ? await tx.get(ref) : null;
       const current = snap?.exists ? snap.data() : null;
       if (current && current.ownerFloqrSubject !== uid) return { status: 403, error: "not_owner" };
-      const built = core.buildCastProfile(data, { ownerFloqrSubject: uid, previous: current });
+      // Consent, age and photos change only through cast.consent / cast.photo.upload
+      // (audited, transactional), so a save can neither activate a profile nor drop a photo.
+      const fields = { ...data };
+      delete fields.consent;
+      delete fields.age;
+      delete fields.photos;
+      const built = core.buildCastProfile(fields, { ownerFloqrSubject: uid, previous: current });
       if (!built.ok) return { status: 400, error: built.reason };
       tx.set(db.collection(C.cast).doc(built.profile.castId), built.profile);
       return { profile: built.profile };

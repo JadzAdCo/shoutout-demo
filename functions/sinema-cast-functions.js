@@ -27,6 +27,8 @@ const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const C = Object.freeze({ cast: "sinemaCastProfiles", audit: "sinemaCastAudit" });
 const PHOTO_MAX_BYTES = 8 * 1024 * 1024;
 const MAX_REFERENCE_INPUTS = 4;
+// Gemini caps one inline request at 20 MB; base64 adds a third, so raw photos stay under 14 MB.
+const GEMINI_INLINE_BUDGET_BYTES = 14 * 1024 * 1024;
 const IMAGE_MODEL = process.env.SINEMA_CAST_IMAGE_MODEL || "gemini-3.1-flash-image";
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 // sinemaStudioApi has a 120 s limit; one view is one Gemini call with room to store it.
@@ -121,8 +123,16 @@ function referencePrefix(uid, castId) {
   return `sinema/cast/${uid}/${castId}/reference/`;
 }
 
-async function deleteReferenceFiles(uid, castId) {
-  await admin.storage().bucket().deleteFiles({ prefix: referencePrefix(uid, castId) }).catch(() => {});
+/** Deletes reference images; retries once and reports failure instead of hiding it. */
+async function deleteReferenceFiles(uid, castId, runId = "") {
+  const prefix = `${referencePrefix(uid, castId)}${runId ? `${runId}/` : ""}`;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await admin.storage().bucket().deleteFiles({ prefix });
+      return true;
+    } catch (_) { /* retry once */ }
+  }
+  return false;
 }
 
 async function audit(row) {
@@ -200,13 +210,15 @@ const CAST_ACTIONS = {
     const mediaType = sniffImage(buffer);
     if (!mediaType) return [400, { error: "photo_type_invalid" }];
     const photoId = clean(data.photoId);
+    const kind = clean(data.kind, 30);
+    // A new photo of the same kind replaces the old one (and its file).
     const plan = (profile) => {
-      const others = (profile.photos || []).filter((p) => p.photoId !== photoId);
+      const others = (profile.photos || []).filter((p) => p.photoId !== photoId && p.kind !== kind);
       const built = core.buildCastProfile({
         tag: profile.tag,
         displayName: profile.displayName,
         measurements: profile.measurements,
-        photos: [...others, { photoId, kind: clean(data.kind, 30), attire: "fitted_clothing" }]
+        photos: [...others, { photoId, kind, attire: "fitted_clothing" }]
       }, { ownerFloqrSubject: uid, previous: profile });
       return built.ok ? built : { status: 400, error: built.reason };
     };
@@ -217,8 +229,16 @@ const CAST_ACTIONS = {
     if (check.error) return [check.status, { error: check.error }];
     const photo = check.profile.photos.find((p) => p.photoId === photoId);
     await saveWithToken(photo.storagePath, buffer, mediaType);
-    const out = await mutateCast(uid, current.castId, plan);
-    if (out.error) return [out.status, { error: out.error }];
+    let replaced = [];
+    const out = await mutateCast(uid, current.castId, (profile) => {
+      replaced = (profile.photos || []).filter((p) => p.photoId !== photoId && p.kind === kind);
+      return plan(profile);
+    });
+    if (out.error) {
+      await admin.storage().bucket().file(photo.storagePath).delete().catch(() => {});
+      return [out.status, { error: out.error }];
+    }
+    for (const old of replaced) await admin.storage().bucket().file(old.storagePath).delete().catch(() => {});
     return [200, { castId: current.castId, photo, photos: out.profile.photos.length }];
   },
 
@@ -236,14 +256,21 @@ const CAST_ACTIONS = {
   /** data: { castId } — withdraws consent and deletes the generated reference set. */
   async "cast.withdrawConsent"(uid, data) {
     const out = await mutateCast(uid, data.castId, (profile) => {
+      // Calling again after a failed file delete retries the delete.
+      if (profile.status === "withdrawn" && !profile.referenceSet) return { profile };
       const next = core.withdrawCastConsent(profile, { ownerFloqrSubject: uid });
       if (!next.ok) return { status: 400, error: next.reason };
       const { referenceSet, ...rest } = next.profile;
       return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0 } };
     });
     if (out.error) return [out.status, { error: out.error }];
-    await deleteReferenceFiles(uid, out.profile.castId);
-    await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid });
+    const deleted = await deleteReferenceFiles(uid, out.profile.castId);
+    await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid, referenceFilesDeleted: deleted });
+    if (!deleted) {
+      await castRef(out.profile.castId).set({ referenceCleanupPending: true }, { merge: true });
+      return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(out.profile) }];
+    }
+    if (out.profile.referenceCleanupPending) await castRef(out.profile.castId).set({ referenceCleanupPending: false }, { merge: true });
     return [200, { profile: withNeeds(out.profile) }];
   },
 
@@ -288,12 +315,22 @@ const CAST_ACTIONS = {
     if (!key) return [503, { error: "provider_not_configured" }];
     const bucket = admin.storage().bucket();
     const images = [];
+    const missing = [];
+    let budget = GEMINI_INLINE_BUDGET_BYTES;
     for (const photo of sources) {
-      const [buffer] = await bucket.file(photo.storagePath).download();
+      let buffer;
+      try {
+        [buffer] = await bucket.file(photo.storagePath).download();
+      } catch (_) {
+        missing.push(photo.photoId);
+        continue;
+      }
       const mediaType = sniffImage(buffer);
-      if (mediaType) images.push({ buffer, mediaType });
+      if (!mediaType || buffer.length > budget) continue;
+      budget -= buffer.length;
+      images.push({ buffer, mediaType });
     }
-    if (!images.length) return [400, { error: "photos_required" }];
+    if (!images.length) return [400, { error: missing.length ? "photo_missing" : "photos_required", missing }];
     const made = await callGeminiImage(key, referencePrompt(view, profile.displayName), images);
     if (!made.ok) return [502, { error: "reference_failed", view: view.view, reason: made.reason }];
     const ext = made.mediaType === "image/png" ? "png" : "jpg";
@@ -301,13 +338,19 @@ const CAST_ACTIONS = {
     const url = await saveWithToken(storagePath, made.buffer, made.mediaType);
     const entry = { view: view.view, storagePath, url, mediaType: made.mediaType, bytes: made.buffer.length };
     // Re-check consent in the transaction: a withdrawal during the Gemini call wins.
+    let oldRunId = "";
     const out = await mutateCast(uid, profile.castId, (current) => {
       if (!core.castUsable(current).ok) return { reply: needsReply(current) };
+      oldRunId = current.referenceSet && current.referenceSet.runId !== runId ? current.referenceSet.runId : "";
       return { profile: { ...current, referenceSet: mergeReferenceView(current, { runId, view: entry, model: IMAGE_MODEL, nowMs: Date.now() }), updatedAtMs: Date.now() } };
     });
     if (out.reply || out.error) {
       await bucket.file(storagePath).delete().catch(() => {});
       return out.reply || [out.status, { error: out.error }];
+    }
+    // A new set replaces the old one: its images are deleted so they are not left online.
+    if (oldRunId && !(await deleteReferenceFiles(uid, profile.castId, oldRunId))) {
+      await castRef(profile.castId).set({ referenceCleanupPending: true, staleRunIds: admin.firestore.FieldValue.arrayUnion(oldRunId) }, { merge: true });
     }
     await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, view: view.view, consentId: profile.consent.consentId });
     return [200, { castId: profile.castId, runId, view: entry, referenceSet: out.profile.referenceSet, nextView: REFERENCE_VIEWS.find((v) => !out.profile.referenceSet.views.some((d) => d.view === v.view))?.view || "" }];

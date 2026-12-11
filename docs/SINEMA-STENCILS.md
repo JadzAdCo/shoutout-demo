@@ -84,3 +84,9 @@ never undo a withdrawal.
 When something is missing, `cast.reference.generate` returns `409 { error: "cast_needs", needs: [...] }` and
 `render.start` returns `409 { error, castNeeds: [{ castTag, castId, needs }] }`, with needs from
 `consent`, `adult` and `id_check`. Studio asks for that step in place. Events go to `sinemaCastAudit`.
+
+`cast.save` ignores `consent`, `age` and `photos`: those change only through the audited actions above.
+A new photo of the same kind replaces the old one and deletes its file. Generation sends at most 14 MB of
+photos to Gemini (its inline limit is 20 MB) and returns `photo_missing` if stored photos are gone. A new
+`runId` replaces the previous set and deletes its images. If deleting reference images fails on withdrawal,
+the call returns `503 reference_delete_failed` and sets `referenceCleanupPending`; calling withdraw again retries.
