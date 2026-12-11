@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title data-i18n="translate.pageTitle">Translate | FLOQR</title>
+  <script>
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.026"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.026"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.026"/>
+  <link rel="stylesheet" href="./translate.css?v=s3.4.026"/></head>
+<body class="translate-page" data-floqr-feature="translate">
+<main class="app admin-shell">
+  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./">&lt; Back</a>
+  <section class="page active product-page feature-landing-page" data-feature-landing="1">
+    <header class="topbar">
+      <div class="product-brand-stack">
+        <img data-floqr-chrome-icon="translate" src="./images/chrome/translate-nightlife.png" alt="Translate" class="product-logo feature-landing-hero-logo tr-hero-logo"/>
+      </div>
+      <div class="floqr-page-title-row feature-landing-title-row">
+        <h1 class="floqr-page-title"><span data-i18n="translate.title">Translate</span> <span class="tr-beta" data-i18n="cat.betaPill">Beta</span></h1>
+      </div>
+    </header>
+
+    <p id="trStatus" class="tr-status" role="status" aria-live="polite"></p>
+
+    <!-- 0 · Choose a mode -->
+    <section id="trModes" class="tr-view">
+      <p class="tr-lead" data-i18n="translate.modes.ask">How are you talking today?</p>
+      <button type="button" class="tr-mode-card" data-mode="pair">
+        <span class="tr-mode-icon tr-mode-icon-pair" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.pair">Share earbuds</strong><span data-i18n="translate.modes.pairSub">2 people, 1 phone, 1 pair. Left ear and right ear each hear their own language.</span><em data-i18n="translate.modes.pairNote">iPhone first · Android in testing</em></span>
+      </button>
+      <button type="button" class="tr-mode-card" data-mode="p2p">
+        <span class="tr-mode-icon tr-mode-icon-p2p" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.p2p">Phone to phone</strong><span data-i18n="translate.modes.p2pSub">Each of you on your own phone and earbuds, any brand. Connect with a code or a link.</span></span>
+      </button>
+      <button type="button" class="tr-mode-card" data-mode="meeting">
+        <span class="tr-mode-icon tr-mode-icon-meeting" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.meeting">Meeting room</strong><span data-i18n="translate.modes.meetingSub">Up to 8 people. Everyone picks the language they hear and gets every speaker translated.</span></span>
+      </button>
+      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
+        <select id="trHearLang" class="tr-select"></select>
+      </label>
+      <form id="trJoinForm" class="tr-join-row">
+        <label for="trJoinCode" data-i18n="translate.join.label">Got a code?</label>
+        <input id="trJoinCode" class="tr-input" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="ABC234"/>
+        <button type="submit" class="buttonlike" data-i18n="translate.join.btn">Join</button>
+      </form>
+      <p class="tr-fineprint" data-i18n="translate.privacy">Nothing you say is recorded. Translations are kept as text for 24 hours, only for the people in your room.</p>
+    </section>
+
+    <!-- Mode 1 · Share earbuds -->
+    <section id="trPair" class="tr-view hidden">
+      <div id="trPairStart" class="tr-step">
+        <h2 data-i18n="translate.modes.pair">Share earbuds</h2>
+        <ol class="tr-checklist">
+          <li data-i18n="translate.pair.check1">One earbud each: Left for one person, Right for the other.</li>
+          <li data-i18n="translate.pair.check2">Lay this phone between you, screen up. Its mic does the listening.</li>
+          <li data-i18n="translate.pair.check3">Mono Audio must be off: Settings › Accessibility › Audio &amp; Visual.</li>
+          <li data-i18n="translate.pair.check4">Just the two of you, speaking two different languages.</li>
+        </ol>
+        <button type="button" id="trPairBegin" class="buttonlike tr-primary" data-i18n="translate.pair.start">Start</button>
+      </div>
+
+      <div id="trPairEars" class="tr-step hidden">
+        <h2 data-i18n="translate.ears.title">Ear check</h2>
+        <p id="trEarsPrompt" class="tr-lead"></p>
+        <div class="tr-ear-grid">
+          <button type="button" class="tr-ear tr-ear-left" data-ear="left"><span data-i18n="translate.left">Left</span><strong id="trEarLeftState">—</strong></button>
+          <button type="button" class="tr-ear tr-ear-right" data-ear="right"><span data-i18n="translate.right">Right</span><strong id="trEarRightState">—</strong></button>
+        </div>
+        <button type="button" id="trEarsBoth" class="buttonlike" data-i18n="translate.ears.both">We both heard it</button>
+        <p id="trMonoWarn" class="tr-warn hidden" data-i18n="translate.ears.mono">Both of you heard the same sound, so the phone is playing mono. Turn Mono Audio off, then try again.</p>
+        <div class="tr-row">
+          <button type="button" id="trEarsAgain" class="buttonlike" data-i18n="translate.ears.again">Play again</button>
+          <button type="button" id="trEarsNext" class="buttonlike tr-primary" disabled data-i18n="translate.next">Continue</button>
+        </div>
+      </div>
+
+      <div id="trPairNames" class="tr-step hidden">
+        <h2 data-i18n="translate.names.title">Introductions</h2>
+        <p id="trNamesPrompt" class="tr-lead"></p>
+        <div class="tr-name-card tr-side-left" id="trNameLeft">
+          <span class="tr-side-label" data-i18n="translate.leftEar">LEFT EAR</span>
+          <strong class="tr-name">—</strong><span class="tr-lang"></span>
+          <button type="button" class="tr-link" data-fix="left" data-i18n="translate.fix">Fix</button>
+        </div>
+        <div class="tr-name-card tr-side-right" id="trNameRight">
+          <span class="tr-side-label" data-i18n="translate.rightEar">RIGHT EAR</span>
+          <strong class="tr-name">—</strong><span class="tr-lang"></span>
+          <button type="button" class="tr-link" data-fix="right" data-i18n="translate.fix">Fix</button>
+        </div>
+        <div class="tr-row">
+          <button type="button" id="trNamesRedo" class="buttonlike" data-i18n="translate.names.redo">Ask again</button>
+          <button type="button" id="trNamesNext" class="buttonlike tr-primary" disabled data-i18n="translate.names.go">Start talking</button>
+        </div>
+      </div>
+
+      <div id="trPairLive" class="tr-step hidden">
+        <div class="tr-pair-chips">
+          <span class="tr-chip tr-side-left" id="trChipLeft"></span>
+          <span class="tr-chip tr-side-right" id="trChipRight"></span>
+        </div>
+        <ol id="trPairLog" class="tr-log" aria-live="polite"></ol>
+        <p id="trPairState" class="tr-state"></p>
+        <div class="tr-row">
+          <button type="button" id="trPairPause" class="buttonlike" data-i18n="translate.pause">Pause</button>
+          <button type="button" id="trPairRepeat" class="buttonlike" data-i18n="translate.repeat">Repeat last</button>
+          <button type="button" id="trPairEnd" class="buttonlike tr-danger" data-i18n="translate.end">End</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Who spoke? (Mode 1) -->
+    <div id="trWhoSheet" class="tr-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="trWhoTitle">
+      <div class="tr-sheet-body">
+        <h2 id="trWhoTitle" data-i18n="translate.who.title">Who said that?</h2>
+        <p id="trWhoText" class="tr-lead"></p>
+        <div class="tr-ear-grid">
+          <button type="button" class="tr-ear tr-ear-left" data-who="left"></button>
+          <button type="button" class="tr-ear tr-ear-right" data-who="right"></button>
+        </div>
+        <button type="button" class="buttonlike" data-who="skip" data-i18n="translate.who.skip">Skip this one</button>
+      </div>
+    </div>
+
+    <!-- Modes 2 + 3 · rooms -->
+    <section id="trRoom" class="tr-view hidden">
+      <div id="trRoomInvite" class="tr-card hidden">
+        <strong data-i18n="translate.room.inviteTitle">Invite with this code</strong>
+        <div class="tr-code" id="trRoomCode">——————</div>
+        <div id="trRoomQr" class="tr-qr"></div>
+        <div class="tr-row">
+          <button type="button" id="trRoomShare" class="buttonlike" data-i18n="translate.room.share">Share link</button>
+          <button type="button" id="trRoomCopy" class="buttonlike" data-i18n="translate.room.copy">Copy code</button>
+        </div>
+      </div>
+      <div class="tr-room-head">
+        <strong id="trRoomTitle"></strong>
+        <span id="trRoomHear" class="tr-chip"></span>
+      </div>
+      <ul id="trMembers" class="tr-members"></ul>
+      <div id="trSpeaking" class="tr-speaking hidden"></div>
+      <ol id="trRoomLog" class="tr-log" aria-live="polite"></ol>
+      <p id="trRoomState" class="tr-state"></p>
+      <div class="tr-mic-modes" role="radiogroup" aria-label="Microphone">
+        <label><input type="radio" name="trMicMode" value="hands" checked/> <span data-i18n="translate.room.handsFree">Hands-free</span></label>
+        <label><input type="radio" name="trMicMode" value="hold"/> <span data-i18n="translate.room.hold">Hold to talk</span></label>
+      </div>
+      <div class="tr-row tr-controls">
+        <button type="button" id="trMicBtn" class="tr-mic" aria-pressed="false"><span data-i18n="translate.room.mic">Mic</span></button>
+        <button type="button" id="trHandBtn" class="buttonlike hidden" data-i18n="translate.room.raiseHand">Raise hand</button>
+        <button type="button" id="trHostBtn" class="buttonlike hidden" data-i18n="translate.host.title">Host controls</button>
+        <button type="button" id="trLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
+      </div>
+      <div id="trHostPanel" class="tr-card hidden">
+        <label class="tr-toggle"><input type="checkbox" id="trOneSpeaker" checked/> <span data-i18n="translate.host.oneSpeaker">One speaker at a time</span></label>
+        <strong data-i18n="translate.host.hands">Hands raised</strong>
+        <ul id="trHands" class="tr-members"></ul>
+        <div class="tr-row">
+          <button type="button" id="trMuteAll" class="buttonlike" data-i18n="translate.host.muteAll">Mute everyone</button>
+          <button type="button" id="trEndRoom" class="buttonlike tr-danger" data-i18n="translate.host.end">End for everyone</button>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js?v=s3.4.026"></script>
+<script src="./floqr-i18n.js?v=s3.4.026"></script>
+<script src="./floqr-session-shell.js?v=s3.4.026"></script>
+<script src="./floqr-feature-services.js?v=s3.4.026"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.026"></script>
+<script src="./floqr-nav.js?v=s3.4.026"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.026"></script>
+<script src="./translate-audio.js?v=s3.4.026"></script>
+<script src="./translate-app.js?v=s3.4.026"></script></body>
+</html>

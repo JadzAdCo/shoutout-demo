@@ -29,7 +29,10 @@ const FEATURE_CATALOG = Object.freeze([
   // Room FloorPlan + SharedPayment SMARTviews beta (s3.4.002). Payments are mock until a provider is wired. No Search tile.
   {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1},
   // BOT DEE web answers beta (s3.4.011): FloqR first, Gemini Google Search fallback behind topic gates. No Search tile.
-  {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Translate beta (s3.4.026): Share earbuds / Phone to phone / Meeting room. Search tile spot 4.
+  // Ships Off like every new feature; Master Admin sets On + Test so only Master Admins and granted beta testers see it.
+  {key: "translate", label: "Translate", patronGate: "", route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));

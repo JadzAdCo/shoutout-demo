@@ -29,6 +29,7 @@ rules_version = '2';
 // PREVIOUS PACKAGE MARKER RETAINED FOR DIAGNOSTICS: FLOQR FIRESTORE RULES VERSION: v28.59-diagnostic-cleanup-rules
 // PREVIOUS PACKAGE MARKER RETAINED FOR DIAGNOSTICS: FLOQR FIRESTORE RULES VERSION: v28.57-mingl-diagnostic-rules
 // Last required Firestore rules update added/confirmed:
+// - s3.4.026: Translate beta rooms (translateRooms + turns member-read; codes/throttle Functions-only; text only, no audio, no IP)
 // - s3.3.069: BOT DEE scheduled rooms (status scheduled|open|ended|expired|cancelled); Search notifications callable-only; no client writes; no IP
 // - s3.3.052: phoneIndex Functions-only; users mergedInto/accountStatus/phoneE164 backend-only; no IP
 // - s3.3.047: BOT DEE Mingl session invites (botDeeRoomMembers/Invites/Tabs/Audit); member-read; invites Functions-only; no IP
@@ -907,6 +908,26 @@ service cloud.firestore {
  );
  allow write: if false;
  }
+ }
+
+ match /translateRooms/{roomId} {
+ allow read: if signedIn()
+ && request.auth.uid in resource.data.memberUids;
+ allow write: if false;
+ match /turns/{turnId} {
+ allow read: if signedIn()
+ && exists(/databases/$(database)/documents/translateRooms/$(roomId))
+ && request.auth.uid in get(/databases/$(database)/documents/translateRooms/$(roomId)).data.memberUids;
+ allow write: if false;
+ }
+ }
+
+ match /translateRoomCodes/{code} {
+ allow read, write: if false;
+ }
+
+ match /translateThrottle/{uid} {
+ allow read, write: if false;
  }
 
  match /botDeeRoomMembers/{memberId} {
