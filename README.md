@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.026 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.027 (stable)
 
+- s3.4.027: Every patron, venue and admin page now wears the shared site chrome (your Site chrome colors, language and Back button), the SMS consent page, translation policy and BOT DEE / FloqCAST pop-outs are translated into all 11 languages, older help pop-ups name buttons in your language, and the VIP reserV page no longer mixes languages
 - s3.4.026: Translate (beta) is here for testers: a new Search tile opens three ways to talk across languages: Share earbuds (one phone, Left and Right earbud each hear their own language), Phone to phone (each on your own phone, join with a code or link) and Meeting room (up to 8 people, everyone picks the language they hear). Nothing you say is recorded. Also: a one-time age check (18+; only the age band is kept), invite Mingl friends into a Translate room, and the website is ready to move to Azure (docs/AZURE-MIGRATION.md)
 - s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send
 - s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice
