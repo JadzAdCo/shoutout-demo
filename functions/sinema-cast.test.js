@@ -123,7 +123,7 @@ test("reference set is built one view per call and keeps one run", () => {
   assert.match(src, /const GEMINI_CALL_MS = 80000;/);
   const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
   assert.equal((generate.match(/callGeminiImage\(/g) || []).length, 1, "one Gemini call per request");
-  assert.match(generate, /a withdrawal during the Gemini call wins/);
+  assert.match(generate, /current\.consent\?\.consentId !== consentId/, "a view is saved only under the consent it was made under");
 });
 
 test("likeness storage: new paths per upload and view, one sweep that never touches current paths", () => {
@@ -142,7 +142,7 @@ test("likeness storage: new paths per upload and view, one sweep that never touc
   assert.doesNotMatch(upload, /data\.photoId/);
   const withdraw = src.slice(src.indexOf('async "cast.withdrawConsent"'), src.indexOf('async "cast.cleanup"'));
   assert.match(withdraw, /consent_not_active/);
-  assert.match(withdraw, /reference_delete_failed/);
+  assert.doesNotMatch(withdraw, /\[503/, "a failed sweep never fails the withdrawal");
   const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
   assert.match(generate, /\$\{view\.view\}-\$\{uniqueSuffix\(\)\}/, "each attempt gets its own path");
   assert.match(generate, /Number\(other\.startedAtMs \|\| other\.generatedAtMs\) > startedAtMs/);
@@ -170,4 +170,25 @@ test("cast.save: New profile never overwrites a same-tag profile, and updates ke
   const save = fn.slice(fn.indexOf('async "cast.save"'), fn.indexOf('async "cast.list"'));
   assert.match(save, /if \(previous && data\.create === true\) return \[409, \{ error: "cast_tag_taken"/);
   assert.match(save, /if \(current\) fields\.tag = current\.tag;/);
+});
+
+test("round 5: consent-bound views, orphan-safe stores, one-photo-set runs, exact sweep clearing, tag locks", () => {
+  const src = read("sinema-cast-functions.js");
+  assert.match(src, /async function reserveSweep/);
+  assert.match(src, /await reserveSweep\(castId\);\n\s+const url = await saveWithToken/, "a sweep is owed before any file is stored");
+  assert.match(src, /stored && stored === seen && stored <= readAtMs/);
+  const generate = src.slice(src.indexOf('async "cast.reference.generate"'));
+  assert.match(generate, /reference_sources_changed/);
+  assert.match(generate, /storeThenRecord\(/);
+  for (const name of ['async "cast.photo.upload"', 'async "cast.withdrawConsent"', 'async "cast.reference.generate"']) {
+    const body = src.slice(src.indexOf(name), src.indexOf("\n  },", src.indexOf(name)));
+    assert.doesNotMatch(body, /await sweepCastStorage\(/, name + " sweeps best-effort only");
+  }
+  const one = cast.mergeReferenceView({ consent: { consentId: "c" } }, { runId: "ref_a1", view: { view: "face_front" }, model: "m", nowMs: 1, startedAtMs: 1, sourcePhotoIds: ["p1"] });
+  const two = cast.mergeReferenceView({ consent: { consentId: "c" }, referenceSet: one }, { runId: "ref_a1", view: { view: "body_front" }, model: "m", nowMs: 2, startedAtMs: 2, sourcePhotoIds: ["p9"] });
+  assert.deepEqual(two.sourcePhotoIds, ["p1"], "the set keeps the photos its first view used");
+  const fn = read("sinema-stencil-functions.js");
+  assert.match(fn, /const lock = id \? null : await tx\.get\(lockRef\);/);
+  assert.match(fn, /if \(!current\) tx\.set\(lockRef,/);
+  assert.match(read("data-classification-core.js"), /"sinemaCastTags", "ownMaster"/);
 });

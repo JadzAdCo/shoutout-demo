@@ -96,10 +96,13 @@ Generation sends at most 14 MB of photos to Gemini (its inline limit is 20 MB), 
 and returns `photo_missing` if stored photos are gone.
 
 Cleanup is one idempotent sweep (`sweepCastStorage`). It lists `sinema/cast/{uid}/{castId}/` and deletes only files
-the stored profile does not use. Reference images made before the current consent, all of them once consent is
-withdrawn, and those from older runs made before the current run started are deleted at once. Other unused files are
-deleted once they are 5 minutes old, because an in-flight upload or view may still commit them. Actions that replace
-something set `sweepDueAtMs`; the sweep clears it only when nothing is left and no newer sweep was requested. It runs
-after those actions, in `cast.list` (up to 3 due profiles per call) and in `cast.cleanup`. `cast.withdrawConsent`
-needs active consent; if a delete fails it returns `503 reference_delete_failed`, the profile shows
-`cleanupPending`, and `cast.cleanup` retries.
+the stored profile does not use, so it never touches a current path. Once consent is not active, reference images are
+deleted at once (no reference can be saved then: every view is saved only under the same `consentId` it was made
+under, else `409 consent_changed`). Every other unused file is deleted once it is 5 minutes old.
+Before any file is stored, `sweepDueAtMs` is reserved for when its grace period ends, so a crash between storing and
+recording still leaves the orphan swept; a refused or failed record deletes the new file. Actions that free a file set
+`sweepDueAtMs` in their own transaction; a sweep clears it only if it still holds the exact value the sweep read and
+is not a future reservation. Sweeps run best-effort after those actions (a failed sweep never fails the action), in
+`cast.list` (up to 3 due profiles per call) and in `cast.cleanup`; Studio shows `cleanupPending` and offers a retry.
+All views of one run use the photos its first view used (`reference_sources_changed` if one was replaced).
+New tags are locked in `sinemaCastTags` inside the save transaction, so two "New profile" saves can't share a tag.

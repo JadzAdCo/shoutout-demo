@@ -24,6 +24,7 @@ const C = Object.freeze({
   grants: "spatialGrantRefs",
   stencils: "sinemaStencils",
   cast: "sinemaCastProfiles",
+  castTags: "sinemaCastTags",
   shots: "sinemaShots"
 });
 
@@ -114,8 +115,17 @@ const ACTIONS = {
     // or photo upload is never overwritten by a stale copy.
     const id = previous?.castId || "";
     const ref = id ? db.collection(C.cast).doc(id) : null;
+    const tag = oidc.text(data.tag, 60);
+    // One lock document per (owner, tag), read and written in the transaction, so two
+    // concurrent "New profile" saves can never both create a profile with the same tag.
+    const lockId = require("crypto").createHash("sha256").update(`${uid}\u0000${tag}`).digest("hex");
+    const lockRef = db.collection(C.castTags).doc(lockId);
     const out = await db.runTransaction(async (tx) => {
-      const snap = ref ? await tx.get(ref) : null;
+      const lock = id ? null : await tx.get(lockRef);
+      const lockedId = lock?.exists ? String(lock.data().castId || "") : "";
+      if (lockedId && data.create === true) return { status: 409, error: "cast_tag_taken", castId: lockedId };
+      const docRef = ref || (lockedId ? db.collection(C.cast).doc(lockedId) : null);
+      const snap = docRef ? await tx.get(docRef) : null;
       const current = snap?.exists ? snap.data() : null;
       if (current && current.ownerFloqrSubject !== uid) return { status: 403, error: "not_owner" };
       // Consent, age and photos change only through cast.consent / cast.photo.upload
@@ -130,9 +140,10 @@ const ACTIONS = {
       const built = core.buildCastProfile(fields, { ownerFloqrSubject: uid, previous: current });
       if (!built.ok) return { status: 400, error: built.reason };
       tx.set(db.collection(C.cast).doc(built.profile.castId), built.profile);
+      if (!current) tx.set(lockRef, { castId: built.profile.castId, ownerFloqrSubject: uid, tag: built.profile.tag, createdAtMs: Date.now() });
       return { profile: built.profile };
     });
-    if (out.error) return [out.status, { error: out.error }];
+    if (out.error) return [out.status, { error: out.error, ...(out.castId ? { castId: out.castId } : {}) }];
     return [200, { profile: out.profile, usable: core.castUsable(out.profile), needs: core.castNeeds(out.profile) }];
   },
   async "cast.list"(uid) {

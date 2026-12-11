@@ -170,7 +170,6 @@ async function sweepCastStorage(uid, castId) {
   if (!profile) return { ok: true, left: 0 };
   const readAtMs = Date.now();
   const live = livePaths(profile);
-  const consentFrom = profile.consent?.status === "active" ? Number(profile.consent.acceptedAtMs) || 0 : readAtMs;
   const refPrefix = referencePrefix(uid, castId);
   const bucket = admin.storage().bucket();
   let failed = false;
@@ -184,12 +183,9 @@ async function sweepCastStorage(uid, castId) {
   for (const file of files) {
     if (live.has(file.name)) continue;
     const created = Date.parse(file.metadata?.timeCreated || "") || 0;
-    const isRef = file.name.startsWith(refPrefix);
-    const set = profile.consent?.status === "active" ? profile.referenceSet : null;
-    // Dead at once: references from before the current consent, and references outside the
-    // current run made before it started (no older run can replace a newer one).
-    const deadNow = isRef && (created < consentFrom
-      || (set && !file.name.startsWith(`${refPrefix}${set.runId}/`) && created < (Number(set.startedAtMs) || 0)));
+    // Once consent is no longer active no reference can be committed (every save checks the
+    // same active consentId), so those go at once; anything else waits out the grace period.
+    const deadNow = file.name.startsWith(refPrefix) && profile.consent?.status !== "active" && created < readAtMs;
     if (!deadNow && readAtMs - created < SWEEP_GRACE_MS) {
       nextDue = Math.max(nextDue, created + SWEEP_GRACE_MS);
       continue;
@@ -205,7 +201,9 @@ async function sweepCastStorage(uid, castId) {
     const now = (await tx.get(ref)).data() || {};
     const stored = Number(now.sweepDueAtMs) || 0;
     if (failed || nextDue) tx.set(ref, { sweepDueAtMs: Math.max(stored, failed ? readAtMs : nextDue) }, { merge: true });
-    else if (stored && stored <= Math.max(seen, readAtMs)) tx.set(ref, { sweepDueAtMs: 0 }, { merge: true });
+    // Clear only the request this sweep saw; a newer one (a different value) stays owed.
+    // A future value is a reservation for a file still being stored, so it is left alone.
+    else if (stored && stored === seen && stored <= readAtMs) tx.set(ref, { sweepDueAtMs: 0 }, { merge: true });
   });
   return { ok: !failed, left: failed ? 1 : 0 };
 }
@@ -265,7 +263,7 @@ function mergeReferenceView(profile, { runId, view, model, nowMs, startedAtMs, s
     model,
     consentId: profile.consent.consentId,
     startedAtMs: Number(current?.startedAtMs) || Number(startedAtMs) || nowMs,
-    sourcePhotoIds: sourcePhotoIds || current?.sourcePhotoIds || [],
+    sourcePhotoIds: current?.sourcePhotoIds || sourcePhotoIds || [],
     views: views.map((v) => (v.view === view.view ? { ...v, sourcePhotoIds: sourcePhotoIds || [] } : v)),
     complete: views.length === REFERENCE_VIEWS.length,
     generatedAtMs: nowMs
@@ -273,17 +271,49 @@ function mergeReferenceView(profile, { runId, view, model, nowMs, startedAtMs, s
 }
 
 function withNeeds(profile) {
-  return { ...profile, usable: core.castUsable(profile), needs: core.castNeeds(profile), cleanupPending: Number(profile?.sweepDueAtMs) > 0 };
+  return { ...profile, usable: core.castUsable(profile), needs: core.castNeeds(profile), cleanupPending: Number(profile?.sweepDueAtMs) > 0 && Number(profile.sweepDueAtMs) <= Date.now() };
 }
 
-async function markSweepDue(castId) {
-  await castRef(castId).set({ sweepDueAtMs: Date.now() }, { merge: true }).catch(() => {});
+/** Best effort: a sweep failure never turns a successful action into an error. */
+async function trySweep(uid, castId) {
+  try {
+    return await sweepCastStorage(uid, castId);
+  } catch (_) {
+    return { ok: false, left: 1 };
+  }
+}
+
+/**
+ * Before a file is stored, owe a sweep for when its grace period ends. If the function dies
+ * between storing and recording the file, the sweep still finds and deletes the orphan.
+ */
+async function reserveSweep(castId, atMs = Date.now() + SWEEP_GRACE_MS) {
+  const ref = castRef(castId);
+  await db.runTransaction(async (tx) => {
+    const stored = Number(((await tx.get(ref)).data() || {}).sweepDueAtMs) || 0;
+    if (!stored || stored > atMs) tx.set(ref, { sweepDueAtMs: stored ? Math.min(stored, atMs) : atMs }, { merge: true });
+  });
+}
+
+/** Stores a new file, then records it; a refused or failed record deletes the unused file. */
+async function storeThenRecord(castId, path, buffer, mediaType, record) {
+  await reserveSweep(castId);
+  const url = await saveWithToken(path, buffer, mediaType);
+  let out;
+  try {
+    out = await record(url);
+  } catch (err) {
+    await admin.storage().bucket().file(path).delete({ ignoreNotFound: true }).catch(() => {});
+    throw err;
+  }
+  if (out.reply || out.error) await admin.storage().bucket().file(path).delete({ ignoreNotFound: true }).catch(() => {});
+  return out;
 }
 
 /** For cast.list: run the sweeps that are due, a few per call. */
 async function sweepDue(uid, profiles, nowMs = Date.now()) {
   const due = profiles.filter((p) => Number(p.sweepDueAtMs) > 0 && Number(p.sweepDueAtMs) <= nowMs).slice(0, SWEEP_PER_LIST);
-  for (const p of due) await sweepCastStorage(uid, p.castId);
+  for (const p of due) await trySweep(uid, p.castId);
   return due.length;
 }
 
@@ -317,14 +347,10 @@ const CAST_ACTIONS = {
     const check = plan(current);
     if (check.error) return [check.status, { error: check.error }];
     const photo = check.profile.photos.find((p) => p.photoId === photoId);
-    await saveWithToken(photo.storagePath, buffer, mediaType);
-    const out = await mutateCast(uid, current.castId, plan);
-    if (out.error) {
-      // This path is new and unused, so deleting it can never hit a current photo.
-      await admin.storage().bucket().file(photo.storagePath).delete({ ignoreNotFound: true }).catch(() => markSweepDue(current.castId));
-      return [out.status, { error: out.error }];
-    }
-    if (out.profile.sweepDueAtMs) await sweepCastStorage(uid, current.castId);
+    // The path is new and unused until recorded, so a refused record deletes only it.
+    const out = await storeThenRecord(current.castId, photo.storagePath, buffer, mediaType, () => mutateCast(uid, current.castId, plan));
+    if (out.error) return [out.status, { error: out.error }];
+    await trySweep(uid, current.castId);
     return [200, { castId: current.castId, photo, photos: out.profile.photos.length }];
   },
 
@@ -349,19 +375,19 @@ const CAST_ACTIONS = {
       return { profile: { ...rest, referenceSetDeletedAtMs: referenceSet ? Date.now() : 0, sweepDueAtMs: Date.now() } };
     });
     if (out.error) return [out.status, { error: out.error }];
-    const swept = await sweepCastStorage(uid, out.profile.castId);
+    const swept = await trySweep(uid, out.profile.castId);
     await audit({ event: "cast.withdrawConsent", castId: out.profile.castId, ownerFloqrSubject: uid, referenceFilesDeleted: swept.ok });
-    const profile = await loadOwnedCast(uid, out.profile.castId);
-    if (!swept.ok) return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(profile) }];
-    return [200, { profile: withNeeds(profile) }];
+    // The withdrawal succeeded either way; cleanupPending tells Studio if files are still owed.
+    const profile = (await loadOwnedCast(uid, out.profile.castId).catch(() => null)) || out.profile;
+    return [200, { profile: withNeeds(profile), cleanupPending: !swept.ok || withNeeds(profile).cleanupPending }];
   },
 
   /** data: { castId } — finishes deleting likeness files the profile no longer uses (safe to repeat). */
   async "cast.cleanup"(uid, data) {
     const profile = await loadOwnedCast(uid, data.castId);
     if (!profile) return [404, { error: "missing" }];
-    const swept = await sweepCastStorage(uid, profile.castId);
-    const after = await loadOwnedCast(uid, profile.castId);
+    const swept = await trySweep(uid, profile.castId);
+    const after = (await loadOwnedCast(uid, profile.castId)) || profile;
     if (!swept.ok) return [503, { error: "reference_delete_failed", retry: true, profile: withNeeds(after) }];
     return [200, { profile: withNeeds(after) }];
   },
@@ -411,8 +437,16 @@ const CAST_ACTIONS = {
     const startedAtMs = Date.now();
     const continuing = RUN_ID.test(clean(data.runId, 30));
     const runId = continuing ? clean(data.runId, 30) : `ref_${startedAtMs.toString(36)}${uniqueSuffix().slice(0, 4)}`;
-    const sources = (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS);
+    // Every view of one run is made from the same photos: a continued run uses the photos
+    // its first view used, or stops if one of them was replaced.
+    const sameRun = continuing && profile.referenceSet?.runId === runId ? profile.referenceSet : null;
+    const runPhotoIds = Array.isArray(sameRun?.sourcePhotoIds) ? sameRun.sourcePhotoIds : null;
+    const sources = runPhotoIds
+      ? (profile.photos || []).filter((p) => runPhotoIds.includes(p.photoId))
+      : (profile.photos || []).slice(0, MAX_REFERENCE_INPUTS);
+    if (runPhotoIds && sources.length !== runPhotoIds.length) return [409, { error: "reference_sources_changed", runId }];
     if (!sources.length) return [400, { error: "photos_required" }];
+    const consentId = profile.consent.consentId;
     const key = geminiKey();
     if (!key) return [503, { error: "provider_not_configured" }];
     const bucket = admin.storage().bucket();
@@ -433,17 +467,20 @@ const CAST_ACTIONS = {
       images.push({ buffer, mediaType, photoId: photo.photoId });
     }
     if (!images.length) return [400, { error: missing.length ? "photo_missing" : "photos_required", missing }];
+    if (runPhotoIds && images.length !== runPhotoIds.length) return [409, { error: "reference_sources_changed", runId }];
     const made = await callGeminiImage(key, referencePrompt(view, profile.displayName), images);
     if (!made.ok) return [502, { error: "reference_failed", view: view.view, reason: made.reason }];
     const ext = made.mediaType === "image/png" ? "png" : "jpg";
     // Each attempt has its own path, so a retry never replaces a stored image or its token.
     const storagePath = `${referencePrefix(uid, profile.castId)}${runId}/${view.view}-${uniqueSuffix()}.${ext}`;
     const sourcePhotoIds = images.map((img) => img.photoId);
-    const url = await saveWithToken(storagePath, made.buffer, made.mediaType);
-    const entry = { view: view.view, storagePath, url, mediaType: made.mediaType, bytes: made.buffer.length };
-    // Re-check consent in the transaction: a withdrawal during the Gemini call wins.
-    const out = await mutateCast(uid, profile.castId, (current) => {
+    let entry = null;
+    // Re-check consent in the transaction: the view is saved only under the same consent it
+    // was made under, so a withdrawal (even one followed by a new consent) during the call wins.
+    const out = await storeThenRecord(profile.castId, storagePath, made.buffer, made.mediaType, (url) => mutateCast(uid, profile.castId, (current) => {
+      entry = { view: view.view, storagePath, url, mediaType: made.mediaType, bytes: made.buffer.length, consentId, sourcePhotoIds };
       if (!core.castUsable(current).ok) return { reply: needsReply(current) };
+      if (current.consent?.consentId !== consentId) return { reply: [409, { error: "consent_changed" }] };
       const other = current.referenceSet && current.referenceSet.runId !== runId ? current.referenceSet : null;
       // Runs are ordered by when they started: a call continuing a run that is no longer the
       // current set, or a run that started before the current one, never replaces it.
@@ -459,15 +496,11 @@ const CAST_ACTIONS = {
           updatedAtMs: Date.now()
         }
       };
-    });
-    if (out.reply || out.error) {
-      // This path is new and unused, so deleting it can never hit a current image.
-      await admin.storage().bucket().file(storagePath).delete({ ignoreNotFound: true }).catch(() => markSweepDue(profile.castId));
-      return out.reply || [out.status, { error: out.error }];
-    }
-    // A replaced run or view is swept now; the sweep never touches the paths just committed.
-    if (out.profile.sweepDueAtMs) await sweepCastStorage(uid, profile.castId);
-    await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, view: view.view, consentId: profile.consent.consentId });
+    }));
+    if (out.reply || out.error) return out.reply || [out.status, { error: out.error }];
+    // Best effort: a replaced run or view is swept now; current paths are never touched.
+    if (out.profile.sweepDueAtMs) await trySweep(uid, profile.castId);
+    await audit({ event: "cast.reference.generate", castId: profile.castId, ownerFloqrSubject: uid, runId, view: view.view, consentId });
     return [200, { castId: profile.castId, runId, view: entry, referenceSet: out.profile.referenceSet, nextView: REFERENCE_VIEWS.find((v) => !out.profile.referenceSet.views.some((d) => d.view === v.view))?.view || "" }];
   }
 };
