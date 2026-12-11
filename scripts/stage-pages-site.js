@@ -19,6 +19,10 @@ function toPosix(rel) {
 
 function stagePagesSite(root, dest, omitted = OMITTED_FILES) {
   const skip = new Set(omitted);
+  // Never copy the stage into itself: a dest inside root (the Azure workflow stages to
+  // $GITHUB_WORKSPACE/_azure_site) would otherwise be walked and nest functions/ and .github/
+  // under dest/_azure_site/, where the top-level private-dir cleanup cannot see them.
+  const destAbs = path.resolve(dest);
   fs.rmSync(dest, {recursive: true, force: true});
   fs.mkdirSync(dest, {recursive: true});
 
@@ -27,6 +31,7 @@ function stagePagesSite(root, dest, omitted = OMITTED_FILES) {
       if (ent.isSymbolicLink()) continue;
       if (ent.isDirectory() && SKIP_DIRS.has(ent.name)) continue;
       const abs = path.join(dir, ent.name);
+      if (ent.isDirectory() && path.resolve(abs) === destAbs) continue;
       const rel = toPosix(path.relative(root, abs));
       if (skip.has(rel)) continue;
       if (ent.isDirectory()) {

@@ -2533,7 +2533,10 @@
     const q = opts.q || new URL(location.href).searchParams.get("q");
     if (q) {
       const input = byId("botDeeChatInput");
-      if (input) input.value = String(q).slice(0, 200);
+      if (input) {
+        input.value = String(q).slice(0, 200);
+        global.FLOQRBotDeeComposer?.resize?.(input);
+      }
     }
     loadFeaturesCatalog();
     restoreOrWelcome();
