@@ -85,6 +85,7 @@
     reconnects: 0,
     notConfigured: false,
     hooks: {},
+    goodbyeTimer: 0,
     camera: {stream: null, facing: "environment", canvas: null}
   };
 
@@ -249,14 +250,31 @@
 
   /* ---------- turns ---------- */
 
+  /** {reply, voiceAction} from BOT DEE's brain (waits while a typed turn is still in flight). */
   async function askBotDee(text, visionFrame) {
     const chat = global.FLOQRBotDeeChat;
     for (let i = 0; i < BUSY_RETRIES; i += 1) {
       const result = await chat?.askFromVoice?.(text, visionFrame ? {visionFrame} : undefined);
-      if (!result?.busy) return result?.reply || "";
+      if (!result?.busy) return {reply: result?.reply || "", voiceAction: result?.voiceAction || null};
       await new Promise(resolve => global.setTimeout(resolve, 500));
     }
-    return "";
+    return {reply: "", voiceAction: null};
+  }
+
+  /* Goodbye (s3.4.032): after "…bye now, unless you change your mind", close once BOT DEE has finished speaking and
+     the patron stays silent for afterMs. A new utterance cancels it. */
+  function cancelGoodbyeClose() {
+    if (state.goodbyeTimer) global.clearTimeout(state.goodbyeTimer);
+    state.goodbyeTimer = 0;
+  }
+
+  function armGoodbyeClose(spoken, voiceAction) {
+    cancelGoodbyeClose();
+    const afterMs = Math.min(15000, Math.max(1000, Number(voiceAction?.afterMs) || 4000));
+    state.goodbyeTimer = global.setTimeout(() => {
+      state.goodbyeTimer = 0;
+      if (state.phase === "live") hook("onCloseRequested");
+    }, speakingMs(spoken) + afterMs);
   }
 
   async function speak(text, seq) {
@@ -277,13 +295,15 @@
     let text = String(raw || "").trim();
     if (state.mode === "room") text = roomUtterance(text);
     if (text.length < 2) return;
+    cancelGoodbyeClose(); // they spoke again: they changed their mind
     hook("onActivity");
     const seq = ++state.turnSeq;
     const visionFrame = captureFrame(); // right as the patron stops talking
     hook("onStatus", `“${text.slice(-160)}”`);
     let reply = "";
+    let voiceAction = null;
     try {
-      reply = await askBotDee(text, visionFrame);
+      ({reply, voiceAction} = await askBotDee(text, visionFrame));
     } catch (error) {
       console.warn("BOT DEE clone voice turn failed", error?.message || error);
     }
@@ -294,6 +314,7 @@
     await speak(spoken, seq);
     // The talk stream returns once Anam has the text; BOT DEE keeps speaking for roughly this long.
     hook("onActivity", speakingMs(spoken));
+    if (voiceAction && voiceAction.type === "close" && seq === state.turnSeq) armGoodbyeClose(spoken, voiceAction);
     hook("onListening");
   }
 
@@ -426,6 +447,7 @@
   }
 
   async function stop() {
+    cancelGoodbyeClose();
     state.phase = "off";
     state.turnSeq += 1; // drop any answer still on its way
     closeCamera();

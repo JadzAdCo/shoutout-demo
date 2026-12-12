@@ -224,7 +224,15 @@ const RENDER_ACTIONS = {
       castUsable: stencilCore.castUsable,
       castByTag: new Map(castSnap.docs.map((d) => [d.data().tag, d.data()]))
     });
-    if (!ok.ok) return [409, { error: ok.reason }];
+    if (!ok.ok) {
+      // Consent and the ID check are asked here, at the time of use: say which cast member needs what.
+      const profiles = castSnap.docs.map((d) => d.data());
+      const castNeeds = (shot.castTags || []).map((tag) => {
+        const profile = profiles.find((p) => p.tag === tag) || null;
+        return { castTag: tag, castId: profile?.castId || "", needs: stencilCore.castNeeds(profile) };
+      }).filter((row) => row.needs.length);
+      return [409, { error: ok.reason, ...(castNeeds.length ? { castNeeds } : {}) }];
+    }
     const guide = shot.guide || {};
     const provider = render.chooseProvider(shot, guide, data.provider);
     const resolution = data.resolution === undefined || data.resolution === "" ? "720p" : String(data.resolution);

@@ -227,6 +227,7 @@
       siteChrome: "Chrome",
       botDeeVoice: "Voice",
       botDeeFace: "Face",
+      botDeePortrait: "Portrait",
       roomTravel: "Travel",
       smartViewMinis: "Minis",
       roomFloorPay: "Room pay",
@@ -864,6 +865,8 @@
     byId("botDeeCitySave")?.addEventListener("click", () => saveBotDeeCityToken());
     byId("botDeeCityReload")?.addEventListener("click", () => loadBotDeeCityTokens());
     byId("botDeeFounderSave")?.addEventListener("click", () => saveBotDeeFounderBio());
+    byId("botDeePronunciationSave")?.addEventListener("click", () => saveBotDeePronunciation());
+    byId("botDeePronunciationReload")?.addEventListener("click", () => loadBotDeePronunciation());
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
@@ -983,6 +986,7 @@
     if (key === "cities") loadBotDeeCityTokens();
     if (key === "personalization") loadBotDeeFounderBio();
     if (key === "gemini") loadBotDeeGeminiSettings();
+    if (key === "pronunciation") loadBotDeePronunciation();
   }
 
   /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
@@ -1419,6 +1423,73 @@
       setStatus("botDeeFounderStatus", "Saved. BOT DEE uses the new bio within 5 minutes.");
     } catch (error) {
       setStatus("botDeeFounderStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE pronunciation (botDeeKnowledge/BOT-DEE_pronunciation, s3.4.032) — Functions only, SOS2FA + reason. */
+  let pronunciationLoaded = null;
+
+  function renderPronunciationMeta(data) {
+    const meta = byId("botDeePronunciationMeta");
+    if (!meta) return;
+    meta.textContent = data && !data.isDefault && data.updatedAtIso
+      ? `Revision ${data.revision || 0} · ${Array.isArray(data.entries) ? data.entries.length : 0} lines · saved ${data.updatedAtIso}${data.updatedByEmail ? ` by ${data.updatedByEmail}` : ""}`
+      : "Built-in list (not edited yet).";
+  }
+
+  async function loadBotDeePronunciation() {
+    if (!isUnlocked()) {
+      setStatus("botDeePronunciationStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeePronunciationStatus", "Loading pronunciation list…");
+    try {
+      const data = await call("getBotDeePronunciationAdmin", {});
+      pronunciationLoaded = String(data.text || "");
+      const box = byId("botDeePronunciationText");
+      if (box) box.value = pronunciationLoaded;
+      renderPronunciationMeta(data);
+      setStatus("botDeePronunciationStatus", "");
+    } catch (error) {
+      setStatus("botDeePronunciationStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeePronunciation() {
+    if (!isUnlocked()) {
+      setStatus("botDeePronunciationStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const text = String(byId("botDeePronunciationText")?.value || "").trim();
+    if (pronunciationLoaded !== null && pronunciationLoaded.trim() === text) {
+      setStatus("botDeePronunciationStatus", "Nothing changed.");
+      return;
+    }
+    if (!text) {
+      setStatus("botDeePronunciationStatus", "Add at least one line, like: FloqR = Flocker");
+      return;
+    }
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeePronunciationStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const lines = text.split(/\n+/).filter(line => line.trim()).length;
+    const reason = await promptApi.ask({summary: `BOT DEE pronunciation list: ${lines} lines`, minLength: REASON_MIN});
+    if (reason === null) {
+      setStatus("botDeePronunciationStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeePronunciationStatus", "Saving…");
+    try {
+      const data = await call("setBotDeePronunciationAdmin", {text, reason});
+      pronunciationLoaded = String(data.text || text);
+      const box = byId("botDeePronunciationText");
+      if (box) box.value = pronunciationLoaded;
+      renderPronunciationMeta(data);
+      setStatus("botDeePronunciationStatus", "Saved. BOT DEE uses it on the next call (within 10 minutes for calls already open).");
+    } catch (error) {
+      setStatus("botDeePronunciationStatus", errorText(error));
     }
   }
 

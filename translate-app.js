@@ -335,10 +335,18 @@
     await enterRoom(out.roomId, out.mode, "");
   }
 
+  /** Server time this member joined (s3.4.031). Rules allow reading turns only from here on, and it avoids phone clock skew. */
+  function serverJoinedAt(data) {
+    return Number(data?.members?.[user.uid]?.joinedAtMs || 0);
+  }
+
   async function enterRoom(roomId, mode, code) {
+    room.unsubRoom?.();
+    room.unsubTurns?.();
+    room.unsubRoom = null;
+    room.unsubTurns = null;
     room.id = roomId;
     room.mode = mode;
-    room.joinedAtMs = Date.now() - 2000;
     room.seen = new Set();
     showView("trRoom");
     await A().unlock();
@@ -347,6 +355,9 @@
     $("trRoomTitle").textContent = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
     const db = firebase.firestore();
     const ref = db.collection("translateRooms").doc(roomId);
+    const first = await ref.get();
+    room.joinedAtMs = serverJoinedAt(first.data());
+    if (!room.joinedAtMs) throw new Error("not_a_member");
     room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
       .onSnapshot(snap => {

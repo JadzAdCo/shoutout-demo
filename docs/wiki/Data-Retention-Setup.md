@@ -1,0 +1,108 @@
+# Data retention setup (receipts, Translate, TTL)
+
+How to set FLOQR's data-retention periods, switch on automatic deletion, and check that it works. Written for the owner or a Master Admin; no code changes needed.
+
+- Decisions behind this: [ADR 0001 Translate](../adr/0001-translate.md) · [ADR 0002 Receipt retention and tokenization](../adr/0002-receipt-retention-tokenization.md)
+- Record of processing: [RECORD-OF-PROCESSING.md](../RECORD-OF-PROCESSING.md)
+- Firebase project: `shoutoutdemo-5b402`
+
+> This is an engineering guide, not legal advice. Your accountant or counsel sets the retention period.
+
+---
+
+## 1. Set the receipt retention period (2 minutes, no deploy)
+
+When a patron deletes their account, FLOQR keeps their receipts for tax and accounting with their identity replaced by a token, and deletes them after the retention period. Until you set a period, FLOQR uses a **7-year placeholder**.
+
+1. Open the [Firebase console](https://console.firebase.google.com/) → project **shoutoutdemo-5b402** → **Firestore Database** → **Data**.
+2. **Start collection** (or open it if it exists): `privacySettings`.
+3. Document ID: `retention`.
+4. Add these fields:
+
+| Field | Type | Example | Meaning |
+|---|---|---|---|
+| `receiptRetentionYears` | number | `7` | Years to keep a receipt after its paid date. Must be 1–15; anything else is ignored and the fallback is used. |
+| `confirmedBy` | string | `Jane Smith, CPA` | Who approved the period. |
+| `confirmedAt` | string | `2026-12-15` | When it was approved. |
+| `note` | string | `US federal + state; revisit if we file in the EU` | Optional reasoning. |
+
+5. **Save.** The next account deletion uses the new value; there's nothing to deploy.
+
+The policy shows as **confirmed** only when both `confirmedBy` and `confirmedAt` are filled in.
+
+**Changing it later:** the new period applies to deletions from then on. Receipts already tokenized keep the retention date they were given.
+
+### Fallback order
+1. `privacySettings/retention.receiptRetentionYears` (this page)
+2. Functions environment variable `FLOQR_RECEIPT_RETENTION_YEARS` (set in `functions/.env.shoutoutdemo-5b402`, then deploy)
+3. 7 years (built-in default from the [retention schedule](../RETENTION-SCHEDULE.md))
+
+Browsers can't read or change `privacySettings`; only the Firebase console and FLOQR's server can.
+
+---
+
+## 2. Switch on automatic deletion (TTL), once (2 minutes)
+
+Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI can't do this safely, so it's a one-time step.
+
+1. Open [Google Cloud Shell](https://console.cloud.google.com/?cloudshell=true) (sign in with the Google account that owns the Firebase project).
+2. Paste:
+
+```bash
+gcloud config set project shoutoutdemo-5b402
+for g in translateRooms turns translateRoomCodes translateThrottle inboxNotifications privacyTokens; do
+  gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
+done
+gcloud firestore fields ttls list
+```
+
+3. Wait until `ttls list` shows each one as **ACTIVE** (minutes to a few hours). Deletions then happen in the background, usually within 24 hours of a document's `expireAt`.
+
+| Collection | What gets deleted | When |
+|---|---|---|
+| `translateRooms`, `turns`, `translateRoomCodes` | Translate rooms, what was said, join codes | 24 h after the room opens |
+| `translateThrottle` | Translate rate-limit counters | 2 h |
+| `inboxNotifications` | Translate invites; tokenized receipts and ShoutOut status rows of deleted accounts | With the room; after the receipt retention period |
+| `privacyTokens` | Token → account links for deleted accounts | With the account's last receipt |
+
+Only documents that have an `expireAt` field are affected. Other Inbox messages and BOT DEE room turns have no `expireAt` and are never touched.
+
+**Console alternative:** Firestore → **Time-to-live** → **Create policy** → collection group (one of the six above) → timestamp field `expireAt`.
+
+---
+
+## 3. Check it works (5 minutes, test account)
+
+1. Sign in with a **test** patron that has at least one paid receipt in its Inbox (or use a test-mode Stripe purchase).
+2. **My Privacy → Download My Data**: the export includes `inboxNotifications:recipientUid` and, if the account used Translate, a `translate` section.
+3. **My Privacy → Request Data Delete** (type `delete`).
+4. In the Firebase console:
+   - `privacyConsents`: the newest `deleteRequest` row shows `status: completed` and an `erased` map, e.g. `retention.receiptsTokenized: 1`, `retention.tokenIssued: true`, `retention.retentionYears: 7`, `retention.policySource: "firestore"`. The token itself is not on the ticket. If it shows `status: pending`, read `pendingReason` and re-run **Fulfill delete** from Master Admin.
+   - `inboxNotifications`: the receipt now has `recipientUid: ptk_…`, `pseudonymized: true`, an empty `recipientEmail`, no card / IP lines in `body`, a generic `title`, no `shoutoutId` / `orderId` / `reservationId`, and an `expireAt` date.
+   - `privacyTokens/ptk_…`: one row with the test uid and the same `expireAt` as the last receipt.
+
+---
+
+## 4. Re-identifying a tokenized receipt (audit, dispute, chargeback only)
+
+1. Have a written reason (auditor request, Stripe dispute id, chargeback).
+2. Firebase console → `privacyTokens` → open the document named by the receipt's `recipientUid`. The `uid` field is the deleted account.
+3. Record who looked and why in the audit log or ticket. Don't copy the uid anywhere else.
+
+After the token row expires, the receipt can't be linked to anyone; that's intended.
+
+---
+
+## 5. When something looks wrong
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `retention.policySource` is `default` although you set a value | Value outside 1–15, or stored as a string | Make `receiptRetentionYears` a **number** between 1 and 15 |
+| Receipts past their date still exist | TTL policy not ACTIVE, or deletion not run yet | Check `gcloud firestore fields ttls list`; allow up to 24 h |
+| `erased.retention.error` on a ticket | Firestore error during deletion | Master Admin re-runs `fulfillPatronDelete` for the ticket; it's safe to run twice |
+| `erased.retention.more: true` | Patron had more than 500 Inbox rows | Re-run `fulfillPatronDelete` until `more` is false |
+
+---
+
+## Not covered yet (ADR 0002 phase 2)
+Receipts of **active** accounts don't have a retention date yet, and payment-side records (`serviceOrders`, VIP reservations, floqCast) aren't tokenized on deletion yet.

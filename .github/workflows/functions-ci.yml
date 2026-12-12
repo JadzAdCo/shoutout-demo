@@ -252,6 +252,11 @@ jobs:
             add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures
             echo "Features & Services catalog deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
+            SUBSET=1
+            add_fns exportPatronData requestPatronDelete fulfillPatronDelete
+            echo "Privacy DSAR (export / delete) deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
             SUBSET=1
             add_fns claimPatronPhone checkSignInConflict lookupPatronAccounts previewPatronAccountMerge mergePatronAccounts
@@ -319,6 +324,12 @@ jobs:
             add_fns startBotDeeFace startBotDeeCloneVoice
             echo "BOT DEE Face (Anam avatar) + cloned-voice callables only"
           fi
+          # [firebase-deploy-portrait] deploys only the My AI portrait beta callables. Uses the existing GEMINI_API_KEY secret.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-portrait\]'; then
+            SUBSET=1
+            add_fns makeBotDeePortrait getBotDeePortrait deleteBotDeePortrait useBotDeePortraitForFace
+            echo "My AI portrait beta callables only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1
             add_fns executeBotSession
@@ -334,6 +345,9 @@ jobs:
               setBotDeeSettings \
               getBotDeeFounderBio \
               setBotDeeFounderBio \
+              getBotDeePronunciation \
+              getBotDeePronunciationAdmin \
+              setBotDeePronunciationAdmin \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \
