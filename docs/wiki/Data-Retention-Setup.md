@@ -62,7 +62,7 @@ gcloud firestore fields ttls list
 |---|---|---|
 | `translateRooms`, `turns`, `translateRoomCodes` | Translate rooms, what was said, join codes | 24 h after the room opens |
 | `translateThrottle` | Translate rate-limit counters | 2 h |
-| `inboxNotifications` | Translate invites; tokenized receipts of deleted accounts | With the room; after the receipt retention period |
+| `inboxNotifications` | Translate invites; tokenized receipts and ShoutOut status rows of deleted accounts | With the room; after the receipt retention period |
 | `privacyTokens` | Token → account links for deleted accounts | With the account's last receipt |
 
 Only documents that have an `expireAt` field are affected. Other Inbox messages and BOT DEE room turns have no `expireAt` and are never touched.
@@ -77,8 +77,8 @@ Only documents that have an `expireAt` field are affected. Other Inbox messages 
 2. **My Privacy → Download My Data**: the export includes `inboxNotifications:recipientUid` and, if the account used Translate, a `translate` section.
 3. **My Privacy → Request Data Delete** (type `delete`).
 4. In the Firebase console:
-   - `privacyConsents`: the newest `deleteRequest` row shows `status: completed` and an `erased` map, e.g. `retention.receiptsTokenized: 1`, `retention.retentionYears: 7`, `retention.policySource: "firestore"`.
-   - `inboxNotifications`: the receipt now has `recipientUid: ptk_…`, `pseudonymized: true`, an empty `recipientEmail`, no card / IP lines in `body`, and an `expireAt` date.
+   - `privacyConsents`: the newest `deleteRequest` row shows `status: completed` and an `erased` map, e.g. `retention.receiptsTokenized: 1`, `retention.tokenIssued: true`, `retention.retentionYears: 7`, `retention.policySource: "firestore"`. The token itself is not on the ticket. If it shows `status: pending`, read `pendingReason` and re-run **Fulfill delete** from Master Admin.
+   - `inboxNotifications`: the receipt now has `recipientUid: ptk_…`, `pseudonymized: true`, an empty `recipientEmail`, no card / IP lines in `body`, a generic `title`, no `shoutoutId` / `orderId` / `reservationId`, and an `expireAt` date.
    - `privacyTokens/ptk_…`: one row with the test uid and the same `expireAt` as the last receipt.
 
 ---

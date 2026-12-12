@@ -19,11 +19,14 @@ The EDPB is clear that tokenized (pseudonymised) data is still personal data whi
 
 ### D1. Receipts are tokenized, everything else in the Inbox is deleted
 On account deletion (`requestPatronDelete` and Master Admin `fulfillPatronDelete`), `functions/privacy-retention.js`:
-- **Receipts** (`paidShoutoutReceipt`, `paidVipReservReceipt`): `recipientUid` becomes a random token (`ptk_` + 128 random bits). Email and link are cleared. The body keeps only Service, Reference, Venue, Address, Date, Time, Template, Table/section, Screen size, Status, Paid at, Invoice, Total and Stripe payment. Card digits, checkout IP, approximate location and greetings are removed. `expireAt` = paid date + retention years.
+- **Receipts** (`paidShoutoutReceipt`, `paidVipReservReceipt`): `recipientUid` becomes a random token (`ptk_` + 128 random bits). Email and link are cleared. The body keeps only Service, Reference, Venue, Address, Date, Time, Template, Table/section, Screen size, Status, Paid at, Invoice, Total and Stripe payment. Card digits, checkout IP, approximate location and greetings are removed. The title becomes a generic one (it can hold the ShoutOut text), and `shoutoutId`, `orderId`, `reservationId` and `createdByUid` are deleted, because the documents they point to still name the patron. `expireAt` = paid date + retention years.
+- **ShoutOut status rows** (`shoutoutStatus`) are tokenized the same way and kept for the same period as an anonymous status history (venue, status, reference), instead of being deleted.
 - **All other Inbox rows** for the patron are deleted.
+- The step pages through the Inbox until no row names the patron (up to 10,000 rows per run). If rows remain, or any step fails, the `privacyConsents` ticket stays `pending` with a `pendingReason`, and Master Admin re-runs `fulfillPatronDelete`.
+- The token is never written to the ticket or returned to the browser: the result carries counts and `tokenIssued` only.
 
 ### D2. One protected token map
-`privacyTokens/{token}` = `{uid, purpose, receiptCount, retentionYears, expireAt}`. Server-only (rules deny every browser). It exists so FLOQR can answer an audit, a dispute or a chargeback. It expires with the patron's last receipt; after that the receipts can't be linked to anyone.
+`privacyTokens/{token}` = `{uid, purpose, receiptCount, retentionYears, expireAt}`. Server-only (rules deny every browser). It exists so FLOQR can answer an audit, a dispute or a chargeback. It is written **before** the first receipt is rewritten (with `expireAt` = now + retention years, the latest any receipt could expire), so a run that stops part-way never leaves a receipt that can't be traced; a re-run reuses the same token, and the end of the run sets the final `receiptCount` and `expireAt`. It expires with the patron's last receipt; after that the receipts can't be linked to anyone.
 
 ### D3. Retention period is configurable
 Order of precedence (first valid value wins, 1–15 years):

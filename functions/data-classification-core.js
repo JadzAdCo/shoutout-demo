@@ -153,7 +153,7 @@
     ["friendships", "ownMaster", 0, "Friend connections"],
     ["guestListCampaigns", "public", 0, "Published guest list offers"],
     ["guestListRequests", "ownClubStaff", 1, "Guest list sign-ups"],
-    ["inboxNotifications", "ownMaster", 1, "Patron Inbox messages (recipientUid). Translate invites (type translateInvite) carry expireAt and are deleted with their room; on account deletion receipts are tokenized (recipientUid → privacyTokens token; no email, card digits, IP or location) and get expireAt = paid date + configured retention years; other rows are deleted; Firestore TTL (s3.4.033; live-account receipts and the order ledger: ADR 0002 phase 2)"],
+    ["inboxNotifications", "ownMaster", 1, "Patron Inbox messages (recipientUid). Translate invites (type translateInvite) carry expireAt and are deleted with their room; on account deletion receipts and shoutoutStatus rows are tokenized (recipientUid → privacyTokens token; no email, card digits, IP, location, title or shoutoutId/orderId/reservationId links) and get expireAt = paid date + configured retention years; other rows are deleted; Firestore TTL (s3.4.033; live-account receipts and the order ledger: ADR 0002 phase 2)"],
     ["liveContent", "public", 0, "Content playing on display boards"],
     ["messages", "ownMaster", 1, "Mingl messages (participants only)"],
     ["minglAudit", "master", 0, "Mingl moderation audit"],

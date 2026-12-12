@@ -27,12 +27,23 @@ async function eraseFeatureData(uid) {
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
   try {
-    out.retention = await privacyRetention.tokenizeAccountRecords(db, admin.firestore.Timestamp, uid);
+    // The result carries counts and a tokenIssued flag only. The token stays in privacyTokens (Functions-only),
+    // never on the privacyConsents ticket or in the admin's browser.
+    out.retention = await privacyRetention.tokenizeAccountRecords(db, admin.firestore.Timestamp, admin.firestore.FieldValue, uid);
   } catch (err) {
     console.warn("tokenizeAccountRecords", err?.message || err);
     out.retention = {error: text(err?.message, 200)};
   }
   return out;
+}
+
+/** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
+function ticketStatus(erased = {}) {
+  const r = erased.retention || {};
+  if (r.more || r.error || erased.translate?.error) {
+    return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
+  }
+  return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
 }
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
   .split(",")
@@ -198,8 +209,8 @@ exports.requestPatronDelete = onCall({
   }
 
   await ticketRef.set({
-    status: "completed",
-    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+    ...ticketStatus(erased),
+    lastRunAt: admin.firestore.FieldValue.serverTimestamp(),
     fulfilledBy: "requestPatronDelete",
     erased
   }, {merge: true});
@@ -207,6 +218,7 @@ exports.requestPatronDelete = onCall({
   return {
     ok: true,
     ticketId: ticketRef.id,
+    status: ticketStatus(erased).status,
     message: "Account data anonymized and Auth user disabled/deleted where permitted."
   };
 });
@@ -262,8 +274,8 @@ exports.fulfillPatronDelete = onCall({
 
   if (ticketRef) {
     await ticketRef.set({
-      status: "completed",
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      ...ticketStatus(erased),
+      lastRunAt: admin.firestore.FieldValue.serverTimestamp(),
       fulfilledBy: text(request.auth.uid, 160),
       erased
     }, {merge: true});

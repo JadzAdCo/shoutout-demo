@@ -11,6 +11,15 @@
 const crypto = require("crypto");
 
 const RECEIPT_TYPES = Object.freeze(["paidShoutoutReceipt", "paidVipReservReceipt"]);
+/** Kept (tokenized) on account deletion: receipts plus ShoutOut status rows, which compliance reporting reads. */
+const RETAINED_TYPES = Object.freeze([...RECEIPT_TYPES, "shoutoutStatus"]);
+/** IDs that point at docs which still name the patron (shoutouts, orders, reservations); removed on tokenization. */
+const LINK_FIELDS = Object.freeze(["shoutoutId", "orderId", "reservationId", "createdByUid"]);
+const GENERIC_TITLES = Object.freeze({
+  paidShoutoutReceipt: "Paid ShoutOut receipt",
+  paidVipReservReceipt: "VIP reserV receipt",
+  shoutoutStatus: "ShoutOut status"
+});
 const DEFAULT_RECEIPT_RETENTION_YEARS = 7;
 const MIN_YEARS = 1;
 const MAX_YEARS = 15;
@@ -27,6 +36,11 @@ const KEEP_LINE_PREFIXES = Object.freeze([
 
 function isReceipt(row) {
   return !!row && RECEIPT_TYPES.includes(String(row.type || ""));
+}
+
+/** Rows that are tokenized and kept instead of deleted. */
+function isRetained(row) {
+  return !!row && RETAINED_TYPES.includes(String(row.type || ""));
 }
 
 function validYears(value) {
@@ -76,11 +90,16 @@ function newToken(randomBytes = crypto.randomBytes) {
   return `ptk_${randomBytes(16).toString("hex")}`;
 }
 
-/** Field patch that turns a patron's receipt into a tokenized retention copy. */
+/**
+ * Field patch that turns a patron's receipt (or ShoutOut status row) into a tokenized retention copy.
+ * The I/O layer must also delete every LINK_FIELDS entry (FieldValue.delete()).
+ */
 function tokenizedReceiptPatch(row, token, years, nowMs) {
   return {
     recipientUid: token,
     recipientEmail: "",
+    // Titles can carry the ShoutOut text (names, greetings); keep a generic one.
+    title: GENERIC_TITLES[String(row.type || "")] || "Receipt",
     body: scrubReceiptBody(row.body),
     link: "",
     read: true,
@@ -93,6 +112,9 @@ function tokenizedReceiptPatch(row, token, years, nowMs) {
 
 module.exports = {
   RECEIPT_TYPES,
+  RETAINED_TYPES,
+  LINK_FIELDS,
+  YEAR_MS,
   DEFAULT_RECEIPT_RETENTION_YEARS,
   MIN_YEARS,
   MAX_YEARS,
@@ -101,6 +123,7 @@ module.exports = {
   TOKENS,
   KEEP_LINE_PREFIXES,
   isReceipt,
+  isRetained,
   resolvePolicy,
   receiptExpireMs,
   scrubReceiptBody,
