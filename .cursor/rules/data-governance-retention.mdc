@@ -24,6 +24,10 @@ Same standing as `gdpr-data-residency.mdc` and `feature-data-classification-secu
 
 Don't keep them under the patron's identity. Tokenize on account deletion (pattern: `functions/privacy-retention.js`, ADR 0002): replace the uid with a `privacyTokens` token, strip everything not needed for the legal purpose, and set `expireAt` from a **configurable** retention period (`privacySettings/retention`, documented in `docs/wiki/Data-Retention-Setup.md`). Tokenized data is still personal data until the token map expires, so it needs an end date too. "Never deleted" is not a retention period.
 
+## Exception: staff-only legal and accountability records (owner decision, 12 Dec 2026)
+
+Don approved: published legal-document versions (`legalDocuments/{slug}/versions`) and the retention-settings change log (`privacySettings/retention/history`) are kept **7 years after a version is replaced / the change is made**, with **no `expireAt` or TTL**. They hold no patron data, only staff uids for accountability. Any new record that wants this exception must hold no patron data and needs the owner's approval recorded in its ADR. Everything holding patron data still needs `expireAt` + TTL.
+
 ## Records to update in the same PR
 
 - [ ] `functions/data-classification-core.js` (then `node scripts/sync-data-classification-client.js`)
