@@ -23,9 +23,22 @@ async function ownTurns(roomRef, uid) {
   return snap.docs;
 }
 
+const MAX_PAGES = 20;
+
+/** Every Translate invite the patron received or sent. Filtered by type in the query (equality filters only,
+ *  so no composite index is needed) and paged, so other Inbox rows can't push invites past the limit. */
 async function invites(db, field, uid) {
-  const snap = await db.collection("inboxNotifications").where(field, "==", uid).limit(MAX_ROWS).get();
-  return snap.docs.filter(d => d.data().type === "translateInvite");
+  const out = [];
+  let last = null;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    let q = db.collection("inboxNotifications").where(field, "==", uid).where("type", "==", "translateInvite");
+    if (last) q = q.startAfter(last);
+    const snap = await q.limit(MAX_ROWS).get();
+    out.push(...snap.docs);
+    if (snap.docs.length < MAX_ROWS) break;
+    last = snap.docs[snap.docs.length - 1];
+  }
+  return out;
 }
 
 function plainTime(value) {
