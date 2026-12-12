@@ -1,0 +1,96 @@
+/* Master Admin → Legal & Retention → Data Retention — pure logic. I/O: ./retention-settings-functions.js.
+ * Owner decision (12 Dec 2026): retention values are set and deployed from Master Admin, not the Firebase console.
+ * Decisions that need counsel are recorded as "review later" settings and never block a save or a TTL switch-on.
+ * The receipt period itself is read by receipt-retention-core.resolvePolicy (privacySettings/retention). */
+"use strict";
+
+const {MIN_YEARS, MAX_YEARS, DEFAULT_RECEIPT_RETENTION_YEARS} = require("./receipt-retention-core");
+
+/** Collection groups whose documents carry expireAt and are deleted by a Firestore TTL policy. */
+const TTL_GROUPS = Object.freeze([
+  {group: "translateRooms", what: "Translate rooms", period: "24 hours after the room opens"},
+  {group: "turns", what: "Translate transcripts (BOT DEE turns have no expireAt and are untouched)", period: "24 hours"},
+  {group: "translateRoomCodes", what: "Translate join codes", period: "24 hours"},
+  {group: "translateThrottle", what: "Translate rate-limit counters", period: "2 hours"},
+  {group: "inboxNotifications", what: "Translate invites; tokenized receipts of deleted accounts", period: "With the room; receipt retention period"},
+  {group: "privacyTokens", what: "Token map for deleted accounts", period: "With the account's last receipt"}
+]);
+
+const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
+const REASON_MIN = 8;
+const REASON_MAX = 500;
+const TEXT_MAX = 160;
+const NOTE_MAX = 1000;
+
+function text(value, max) {
+  return String(value == null ? "" : value).trim().slice(0, max);
+}
+
+function isIsoDate(value) {
+  const v = String(value || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+/**
+ * Validates a save from Master Admin and returns {doc, errors}.
+ * confirmedBy / confirmedAt default to the signed-in admin and today, so the owner can confirm without counsel.
+ * counselReview "later" is a flag for a future review; it does not stop the save.
+ */
+function validateSave(input = {}, actor = {}, now = new Date()) {
+  const errors = [];
+  const years = Number(input.receiptRetentionYears);
+  if (!Number.isFinite(years) || years < MIN_YEARS || years > MAX_YEARS) {
+    errors.push(`Receipt retention must be ${MIN_YEARS}–${MAX_YEARS} years.`);
+  }
+  const reason = text(input.reason, REASON_MAX);
+  if (reason.length < REASON_MIN) errors.push(`Reason must be at least ${REASON_MIN} characters.`);
+  const confirmedAt = String(input.confirmedAt == null ? "" : input.confirmedAt).trim() || now.toISOString().slice(0, 10);
+  if (!isIsoDate(confirmedAt)) errors.push("Confirmed date must be YYYY-MM-DD.");
+  const confirmedBy = text(input.confirmedBy, TEXT_MAX) || text(actor.name || actor.email, TEXT_MAX);
+  if (!confirmedBy) errors.push("Confirmed by is required.");
+  const counselReview = COUNSEL_REVIEW.includes(input.counselReview) ? input.counselReview : "later";
+  const doc = {
+    receiptRetentionYears: Math.round(years * 100) / 100,
+    confirmedBy,
+    confirmedAt,
+    counselReview,
+    note: text(input.note, NOTE_MAX),
+    basis: "ISO/IEC 27001:2022 A.5.33 / SOC 2 CC6.5, C1.2 — documented, approved, enforced schedule",
+    updatedByUid: text(actor.uid, 128)
+  };
+  return {doc, reason, errors};
+}
+
+/** Firestore Admin API path for a collection group's expireAt field. */
+function ttlFieldName(projectId, group) {
+  return `projects/${projectId}/databases/(default)/collectionGroups/${group}/fields/expireAt`;
+}
+
+/** Maps a Firestore Admin API Field resource (or null) to "ACTIVE" | "CREATING" | "NEEDS_REPAIR" | "OFF". */
+function ttlState(field) {
+  const state = field && field.ttlConfig && field.ttlConfig.state;
+  return state ? String(state) : "OFF";
+}
+
+/** Summary shown on the panel. */
+function summarize(policyDoc, resolved, ttl) {
+  const states = ttl || [];
+  const on = states.filter(row => row.state === "ACTIVE").length;
+  return {
+    receiptRetentionYears: resolved.receiptRetentionYears,
+    source: resolved.source,
+    confirmed: resolved.confirmed,
+    counselReview: policyDoc?.counselReview || "later",
+    defaultYears: DEFAULT_RECEIPT_RETENTION_YEARS,
+    ttlActive: on,
+    ttlTotal: TTL_GROUPS.length,
+    warnings: resolved.warnings || []
+  };
+}
+
+module.exports = {
+  TTL_GROUPS, COUNSEL_REVIEW, REASON_MIN, REASON_MAX, MIN_YEARS, MAX_YEARS,
+  validateSave, ttlFieldName, ttlState, summarize, isIsoDate
+};

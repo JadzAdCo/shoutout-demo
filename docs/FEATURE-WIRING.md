@@ -1420,3 +1420,16 @@ Owner-approved Dec 11 2026 (Claude thread "Make Don's avatar with BOT DEE"). Bui
 | Data | `botDeePortraits/{uid}` (one row: URL, Storage path, background, model, consent, `usedForBotDeeFace`) and `botDeePortraitThrottle/{uid}`; both Functions-only. Storage `botDeePortraits/{uid}/portrait-<ms>.<ext>` (download-token URL); the row is swapped in a transaction and the previous file deleted after it commits (a file Storage refuses to delete is kept in `stalePaths` and retried). If the old portrait was the live BOT DEE Face still, Face moves to the new URL. Delete removes files first and keeps the row if Storage refuses (`portrait_delete_failed`). Failed makes give the day's use back. Files are served with `Content-Disposition: attachment`. The uploaded photo is never stored. |
 | Not Si-nema | A portrait is **not** a Si-nema cast profile and does not pass `castUsable()` (consent + ID-verified 18+ stay required there). |
 | Anam avatar | The talking avatar is still made in Anam Lab: download the portrait and create a custom avatar there, then set `avatarId` (see `docs/BOTDEE-FACE-BETA-TESTING.md`). |
+
+## Legal & Retention (Master Admin) — legal documents and data retention settings (s3.4.035)
+
+Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
+
+| Part | Where |
+| --- | --- |
+| Tabs | `master-admin.html` group `legalRetention`: panels `#legalDocuments`, `#dataRetention`; mounts in `master-admin-app.js`. i18n `master.legalRetention`, `master.legalDocuments`, `master.dataRetention` (11 langs). |
+| Legal documents | `master-legal-documents.js` (list, editor with preview, Save draft, Publish and Archive with `FLOQRReasonPrompt`, version history); core `floqr-legal-docs.js` (slug, validation, safe Markdown subset, templates, seed). Firestore `legalDocuments` (+ `versions`, immutable) and public `legalPublished`. |
+| Public page | `legal.html` + `legal-app.js`: `legal.html?doc=<slug>` or the list. Reads `legalPublished` only. |
+| Data retention | `master-data-retention.js` → callables `getRetentionSettings`, `saveRetentionSettings`, `enableRetentionTtl` in `functions/retention-settings-functions.js` (pure logic `functions/retention-settings-core.js`). Deploy tag `[firebase-deploy-privacy]`. |
+| Tests | `functions/legal-documents.test.js`. |
+

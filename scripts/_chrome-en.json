@@ -386,6 +386,9 @@
   "template.variantScopeClub": " - Club approved",
   "template.variantScopeMine": " - Mine",
   "master.translationOverrides": "Translation Overrides",
+  "master.legalDocuments": "Legal Documents",
+  "master.legalRetention": "Legal & Retention",
+  "master.dataRetention": "Data Retention",
   "master.translationOverridesTitle": "Translation Overrides",
   "master.translationOverridesHint": "Native speakers can fix AI-sounding copy here. Overrides apply at runtime until promoted into locale packs."
 }
