@@ -1000,8 +1000,13 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // BOT DEE knowledge (BOT-DEE_whoamI founder bio). Functions-only; owner edits in the console.
+ // BOT DEE knowledge (founder bio, pronunciation, About, features). Functions-only; owner edits in Master Admin.
  match /botDeeKnowledge/{docId} {
+ allow read, write: if false;
+ }
+
+ // BOT DEE What's New log per patron (s3.4.034, ADR 0003). Functions-only; TTL on expireAt; DSAR export + erase.
+ match /botDeeWhatsNewSeen/{uid} {
  allow read, write: if false;
  }
 

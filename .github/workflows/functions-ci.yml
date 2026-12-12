@@ -348,6 +348,10 @@ jobs:
               getBotDeePronunciation \
               getBotDeePronunciationAdmin \
               setBotDeePronunciationAdmin \
+              getBotDeeKnowledgeAdmin \
+              processBotDeeKnowledge \
+              saveBotDeeKnowledgeTranslation \
+              approveBotDeeKnowledge \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \

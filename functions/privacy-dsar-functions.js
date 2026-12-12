@@ -13,6 +13,7 @@ const auth = admin.auth();
 
 const {isServerAdminAuth} = require("./admin-trust");
 const translatePrivacy = require("./translate-privacy");
+const botDeePrivacy = require("./botdee-privacy");
 const privacyRetention = require("./privacy-retention");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
@@ -23,6 +24,13 @@ async function eraseFeatureData(uid) {
   } catch (err) {
     console.warn("eraseTranslate", err?.message || err);
     out.translate = {error: text(err?.message, 200)};
+  }
+  // s3.4.034: BOT DEE "what's new" log (ADR docs/adr/0003-botdee-knowledge.md).
+  try {
+    out.botDee = await botDeePrivacy.eraseBotDee(db, uid);
+  } catch (err) {
+    console.warn("eraseBotDee", err?.message || err);
+    out.botDee = {error: text(err?.message, 200)};
   }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
@@ -96,6 +104,12 @@ exports.exportPatronData = onCall({
     bundles.translate = await translatePrivacy.exportTranslate(db, uid);
   } catch (err) {
     bundles.translate = {_queryError: text(err?.message, 200)};
+  }
+  // s3.4.034: when the patron last asked BOT DEE "what's new" (ADR docs/adr/0003-botdee-knowledge.md).
+  try {
+    bundles.botDee = await botDeePrivacy.exportBotDee(db, uid);
+  } catch (err) {
+    bundles.botDee = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({

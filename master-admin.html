@@ -1602,6 +1602,7 @@
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="personalization" data-i18n="master.botDeeSubPersonalization">Personalization</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="gemini" data-i18n="master.botDeeSubGemini">Gemini</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="pronunciation" data-i18n="master.botDeeSubPronunciation">Pronunciation</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="knowledge" data-i18n="master.botDeeSubKnowledge">Knowledge</button>
           </div>
         </div>
         <div class="card botdee-mgmt-page" data-botdee-page="pause">
@@ -1807,6 +1808,44 @@
             <button type="button" id="botDeePronunciationReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
           </p>
           <p class="sub small" id="botDeePronunciationMeta"></p>
+        </div>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="knowledge" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-knowledge"
+            data-floqr-help-title="BOT DEE knowledge"
+            data-floqr-help-search="knowledge|about bot dee|features|what's new|whats new|translate|approve|aboutBOTDEE|Features_en"
+            data-floqr-help-body="What BOT DEE says about himself and FloqR: About BOT DEE, BOT DEE's features and FloqR's features. Write the English original, then Correct and translate: Gemini fixes grammar and spelling and translates into the other 10 languages. Check each language, edit any of them by hand, then Approve. Patrons only ever see the approved version; until then BOT DEE uses the built-in English. What's New shows each patron only the features added since they last asked. Features marked Testing are never shown to patrons."
+            data-i18n="master.botDeeKnowledgeTitle"
+          >Knowledge</h3>
+          <p class="sub small" data-i18n="master.botDeeKnowledgeNote">What BOT DEE says about himself and FloqR. Write the English original, let Gemini correct and translate it, check each language, then approve. Patrons only see approved text.</p>
+          <label data-i18n="master.botDeeKnowledgeDoc">Document
+            <select id="botDeeKnowledgeDoc">
+              <option value="about">About BOT DEE</option>
+              <option value="botdeeFeatures">BOT DEE features</option>
+              <option value="floqrFeatures">FloqR features</option>
+            </select>
+          </label>
+          <p id="botDeeKnowledgeStatus" class="status" aria-live="polite"></p>
+          <p class="sub small" id="botDeeKnowledgeMeta"></p>
+          <label data-i18n="master.botDeeKnowledgeSource">English original
+            <textarea id="botDeeKnowledgeSource" rows="10" spellcheck="true"></textarea>
+          </label>
+          <p class="sub small" id="botDeeKnowledgeFormat" data-i18n="master.botDeeKnowledgeFormat">Features: one per line — Name | How it helps patrons | YYYY-MM-DD | Testing, Beta or Live</p>
+          <p class="button-row">
+            <button type="button" id="botDeeKnowledgeProcess" class="primary" data-i18n="master.botDeeKnowledgeProcess">Correct and translate</button>
+            <button type="button" id="botDeeKnowledgeReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <label data-i18n="master.botDeeKnowledgeLang">Language
+            <select id="botDeeKnowledgeLang"></select>
+          </label>
+          <label data-i18n="master.botDeeKnowledgeResult">Corrected text in this language
+            <textarea id="botDeeKnowledgeResult" rows="10" spellcheck="true"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeKnowledgeSaveLang" class="buttonlike" data-i18n="master.botDeeKnowledgeSaveLang">Save this language</button>
+            <button type="button" id="botDeeKnowledgeApprove" class="primary" data-i18n="master.botDeeKnowledgeApprove">Approve for patrons</button>
+          </p>
         </div>
         <div class="card botdee-mgmt-page hidden" data-botdee-page="cities" hidden>
           <h3

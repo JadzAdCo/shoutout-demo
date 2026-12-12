@@ -867,6 +867,12 @@
     byId("botDeeFounderSave")?.addEventListener("click", () => saveBotDeeFounderBio());
     byId("botDeePronunciationSave")?.addEventListener("click", () => saveBotDeePronunciation());
     byId("botDeePronunciationReload")?.addEventListener("click", () => loadBotDeePronunciation());
+    byId("botDeeKnowledgeDoc")?.addEventListener("change", () => renderKnowledge());
+    byId("botDeeKnowledgeLang")?.addEventListener("change", () => renderKnowledgeLang());
+    byId("botDeeKnowledgeReload")?.addEventListener("click", () => loadBotDeeKnowledge());
+    byId("botDeeKnowledgeProcess")?.addEventListener("click", () => processBotDeeKnowledge());
+    byId("botDeeKnowledgeSaveLang")?.addEventListener("click", () => saveBotDeeKnowledgeLang());
+    byId("botDeeKnowledgeApprove")?.addEventListener("click", () => approveBotDeeKnowledge());
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
@@ -987,6 +993,7 @@
     if (key === "personalization") loadBotDeeFounderBio();
     if (key === "gemini") loadBotDeeGeminiSettings();
     if (key === "pronunciation") loadBotDeePronunciation();
+    if (key === "knowledge") loadBotDeeKnowledge();
   }
 
   /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
@@ -1490,6 +1497,157 @@
       setStatus("botDeePronunciationStatus", "Saved. BOT DEE uses it on the next call (within 10 minutes for calls already open).");
     } catch (error) {
       setStatus("botDeePronunciationStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE knowledge (botDeeKnowledge About / features, s3.4.034) — owner writes English, Gemini corrects and
+     translates, owner approves. Functions only, SOS2FA + reason for every change. */
+  const KNOWLEDGE_LANG_NAMES = {en: "English", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", pt: "Português", ru: "Русский", el: "Ελληνικά", pl: "Polski", nl: "Nederlands", ar: "العربية"};
+  const KNOWLEDGE_STATUS = {
+    "built-in": "Built-in English — not edited yet. BOT DEE uses it until you approve your own.",
+    "not-processed": "Saved but not corrected and translated yet.",
+    "awaiting-approval": "Corrected and translated — waiting for your approval. Patrons still see the last approved version.",
+    approved: "Approved — this is what patrons see."
+  };
+  let knowledgeDocs = null;
+
+  function knowledgeKey() {
+    return String(byId("botDeeKnowledgeDoc")?.value || "about");
+  }
+
+  function renderKnowledgeLang() {
+    const doc = knowledgeDocs?.[knowledgeKey()];
+    const lang = String(byId("botDeeKnowledgeLang")?.value || "en");
+    const box = byId("botDeeKnowledgeResult");
+    if (box) box.value = doc ? String(doc.languages?.[lang] || "") : "";
+    const dir = lang === "ar" ? "rtl" : "ltr";
+    if (box) box.setAttribute("dir", dir);
+  }
+
+  function renderKnowledge() {
+    const doc = knowledgeDocs?.[knowledgeKey()];
+    if (!doc) return;
+    const source = byId("botDeeKnowledgeSource");
+    if (source) source.value = doc.sourceText || "";
+    const fmt = byId("botDeeKnowledgeFormat");
+    if (fmt) fmt.hidden = doc.kind !== "features";
+    const langSel = byId("botDeeKnowledgeLang");
+    if (langSel && !langSel.options.length) {
+      Object.keys(KNOWLEDGE_LANG_NAMES).forEach(code => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = `${KNOWLEDGE_LANG_NAMES[code]} (${code})`;
+        langSel.appendChild(opt);
+      });
+    }
+    const meta = byId("botDeeKnowledgeMeta");
+    if (meta) {
+      const bits = [KNOWLEDGE_STATUS[doc.status] || ""];
+      if (doc.missing?.length) bits.push(`Not translated yet: ${doc.missing.join(", ")} — run it again or write them by hand.`);
+      if (doc.processedAtIso) bits.push(`Revision ${doc.revision} · processed ${doc.processedAtIso}${doc.updatedByEmail ? ` by ${doc.updatedByEmail}` : ""}`);
+      if (doc.approvedAtIso) bits.push(`Last approved ${doc.approvedAtIso}${doc.approvedByEmail ? ` by ${doc.approvedByEmail}` : ""}`);
+      meta.textContent = bits.filter(Boolean).join(" · ");
+    }
+    const approve = byId("botDeeKnowledgeApprove");
+    if (approve) approve.disabled = doc.status !== "awaiting-approval";
+    renderKnowledgeLang();
+  }
+
+  async function loadBotDeeKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeKnowledgeStatus", "Loading…");
+    try {
+      const data = await call("getBotDeeKnowledgeAdmin", {});
+      knowledgeDocs = data.docs || {};
+      renderKnowledge();
+      setStatus("botDeeKnowledgeStatus", "");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function knowledgeReason(summary) {
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeKnowledgeStatus", "Reason prompt is unavailable — nothing was saved.");
+      return null;
+    }
+    const reason = await promptApi.ask({summary, minLength: REASON_MIN});
+    if (reason === null) setStatus("botDeeKnowledgeStatus", "Cancelled — nothing was saved.");
+    return reason;
+  }
+
+  function storeKnowledgeDoc(doc) {
+    if (!doc) return;
+    knowledgeDocs = {...(knowledgeDocs || {}), [doc.docKey]: doc};
+    renderKnowledge();
+  }
+
+  async function processBotDeeKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const docKey = knowledgeKey();
+    const sourceText = String(byId("botDeeKnowledgeSource")?.value || "").trim();
+    if (!sourceText) {
+      setStatus("botDeeKnowledgeStatus", "Write the English original first.");
+      return;
+    }
+    const reason = await knowledgeReason(`BOT DEE knowledge: correct and translate ${knowledgeDocs?.[docKey]?.label || docKey}`);
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Gemini is correcting and translating into 11 languages… (up to a minute)");
+    try {
+      const data = await call("processBotDeeKnowledge", {docKey, sourceText, reason});
+      storeKnowledgeDoc(data.doc);
+      setStatus("botDeeKnowledgeStatus", "Done. Check each language, edit any by hand, then Approve for patrons.");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeKnowledgeLang() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const docKey = knowledgeKey();
+    const lang = String(byId("botDeeKnowledgeLang")?.value || "en");
+    const text = String(byId("botDeeKnowledgeResult")?.value || "").trim();
+    if (!text) {
+      setStatus("botDeeKnowledgeStatus", "This language is empty.");
+      return;
+    }
+    const reason = await knowledgeReason(`BOT DEE knowledge: edit ${lang} of ${knowledgeDocs?.[docKey]?.label || docKey}`);
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Saving…");
+    try {
+      const data = await call("saveBotDeeKnowledgeTranslation", {docKey, lang, text, reason});
+      storeKnowledgeDoc(data.doc);
+      setStatus("botDeeKnowledgeStatus", "Saved. Approve for patrons when every language looks right.");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function approveBotDeeKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const docKey = knowledgeKey();
+    const reason = await knowledgeReason(`BOT DEE knowledge: approve ${knowledgeDocs?.[docKey]?.label || docKey} for patrons`);
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Approving…");
+    try {
+      const data = await call("approveBotDeeKnowledge", {docKey, reason});
+      storeKnowledgeDoc(data.doc);
+      setStatus("botDeeKnowledgeStatus", "Approved. BOT DEE uses it within 5 minutes.");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
     }
   }
 
