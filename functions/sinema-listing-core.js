@@ -418,6 +418,36 @@ function rejectReason(raw) {
   return reason.length >= 5 ? { ok: true, reason } : { ok: false, reason: "A reason of at least 5 characters is required." };
 }
 
+
+/* ---------- payment safety (one open checkout per listing; stray payments refunded) ---------- */
+
+/** What a checkout request does, given the listing and the Stripe session of its current order (if any). */
+function checkoutPlan(listing, session = null) {
+  const verdict = canCheckout(listing);
+  if (!verdict.ok) return { action: "refuse", reason: verdict.reason };
+  if (listing.status === "awaiting_payment" && listing.serviceOrderId && session) {
+    if (session.status === "open" && session.url) return { action: "reuse", url: session.url };
+    if (session.status === "complete") return { action: "refuse", reason: "payment_processing" };
+  }
+  return { action: "create" };
+}
+
+/** Whether an unpaid listing may be cancelled, given the Stripe session of its current order (if any). */
+function cancelPlan(listing, session = null) {
+  if (listing.status === "draft") return { ok: true, expireSession: false };
+  if (listing.status !== "awaiting_payment") return { ok: false, reason: "not_cancellable" };
+  if (session?.status === "complete") return { ok: false, reason: "payment_processing" };
+  return { ok: true, expireSession: session?.status === "open" };
+}
+
+/** A paid order counts only for the listing's current order while it is awaiting payment; anything else is refunded. */
+function fulfillmentDecision(listing, orderId) {
+  if (!listing) return "stray";
+  if (listing.serviceOrderId === orderId && ["paid", "refunded"].includes(listing.paymentStatus)) return "already";
+  if (listing.status === "awaiting_payment" && listing.serviceOrderId === orderId && listing.paymentStatus !== "paid") return "fulfill";
+  return "stray";
+}
+
 /* ---------- retention ---------- */
 
 /** expireAt (ms) for a listing and its private record, from its status and last change. */
@@ -495,6 +525,9 @@ module.exports = {
   allowedPriceKeys,
   quote,
   canCheckout,
+  checkoutPlan,
+  cancelPlan,
+  fulfillmentDecision,
   reviewChecklist,
   canApproveListing,
   rejectReason,

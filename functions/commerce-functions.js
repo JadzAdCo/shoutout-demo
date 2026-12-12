@@ -2649,8 +2649,11 @@ async function finalizePaidOrder(orderId, session) {
   }
 
   if (order.orderType === "sinemaListing") {
-    await require("./sinema-listing-functions").__sinemaListingHelpers.fulfillSinemaListingOrder(orderId, order, session);
-    await ref.set({fulfillmentStatus:"sinema-listing-pending-review", fulfilledRecordId:text(order.listingId, 80)}, {merge:true});
+    const sinemaResult = await require("./sinema-listing-functions").__sinemaListingHelpers.fulfillSinemaListingOrder(orderId, order, session);
+    await ref.set({
+      fulfillmentStatus: sinemaResult?.strayPayment ? `sinema-listing-stray-refund-${text(sinemaResult.refund?.status, 40) || "manual-review"}` : "sinema-listing-pending-review",
+      fulfilledRecordId: text(order.listingId, 80)
+    }, {merge:true});
   }
 
   if (order.orderType === "vipReservation") {

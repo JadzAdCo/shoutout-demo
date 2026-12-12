@@ -165,6 +165,42 @@ async function stepContext(auth, listing, step, input) {
   return ctx;
 }
 
+
+/** The Stripe Checkout session of the listing's current order, or null when there is none to check. */
+async function currentSession(listing) {
+  if (!listing.serviceOrderId) return null;
+  const order = (await db.collection(C.orders).doc(listing.serviceOrderId).get()).data() || {};
+  if (!order.stripeCheckoutSessionId) return null;
+  const session = await stripeClient().checkout.sessions.retrieve(order.stripeCheckoutSessionId);
+  return { id: session.id, status: text(session.status, 20), url: session.url || "" };
+}
+
+/** Refund a payment that arrived for a listing that is not waiting for it (cancelled, already paid under another order...). */
+async function refundStrayPayment(listingId, orderId, session = {}) {
+  const stripe = stripeClient();
+  const out = { status: "manual-review" };
+  try {
+    const subscriptionId = text(session?.subscription, 200);
+    if (subscriptionId) {
+      await stripe.subscriptions.cancel(subscriptionId);
+      const invoices = await stripe.invoices.list({ subscription: subscriptionId, limit: 1 });
+      const paymentIntent = invoices.data?.[0]?.payment_intent || "";
+      if (paymentIntent) {
+        const r = await stripe.refunds.create(
+          { payment_intent: paymentIntent, metadata: { listingId, orderId, reason: "sinema-listing-stray-payment" } },
+          { idempotencyKey: `floqr-sinema-listing-stray-refund-${orderId}` }
+        );
+        out.status = r.status;
+        out.refundId = r.id;
+      }
+    }
+  } catch (error) {
+    out.status = "failed";
+    out.error = text(error?.message, 200);
+  }
+  return out;
+}
+
 /* ---------- patron (business / advertiser) callables ---------- */
 
 exports.sinemaListingCatalog = onCall(CALL, async (request) => {
@@ -204,7 +240,17 @@ exports.sinemaListingSave = onCall(CALL, async (request) => {
   const next = result.listing;
   const posterLabel = ctx.posterLabels?.[next.data.identity?.posterKey] || "";
   const expireAt = expireAtFor(next, nowMs);
-  await ref.set({ ...next, posterLabel, expireAt, ...(created ? { createdAt: FieldValue.serverTimestamp() } : {}) });
+  // Write only what a step changes, and only while the listing is still a draft (a webhook may have moved it).
+  const stepFields = { data: next.data, completedSteps: next.completedSteps, workflowStep: next.workflowStep, readyForCheckout: next.readyForCheckout, quote: next.quote, updatedAtMs: next.updatedAtMs, posterLabel, expireAt };
+  if (created) {
+    await ref.set({ ...next, posterLabel, expireAt, createdAt: FieldValue.serverTimestamp() });
+  } else {
+    await db.runTransaction(async (tx) => {
+      const fresh = (await tx.get(ref)).data() || {};
+      if (fresh.status !== "draft") throw new HttpsError("failed-precondition", "This listing was submitted and can no longer be edited.");
+      tx.update(ref, stepFields);
+    });
+  }
   await db.collection(C.priv).doc(id).set({
     listingId: id,
     ownerUid: auth.uid,
@@ -218,6 +264,7 @@ exports.sinemaListingSave = onCall(CALL, async (request) => {
 
 exports.sinemaListingMine = onCall(CALL, async (request) => {
   const auth = requireAuth(request);
+  await assertSinema(auth, request);
   const snap = await db.collection(C.listings).where("ownerUid", "==", auth.uid).limit(100).get();
   const rows = snap.docs.map((d) => core.publicView(d.id, d.data()));
   rows.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
@@ -228,11 +275,26 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
   const auth = requireAuth(request);
   await assertSinema(auth, request);
   const { id, ref, listing } = await loadOwned(request.data?.listingId, auth.uid);
-  const verdict = core.canCheckout(listing);
-  if (!verdict.ok) throw invalid(verdict);
+  // One open checkout per listing: an open session is reused, a completed one is waiting for the webhook.
+  const plan = core.checkoutPlan(listing, await currentSession(listing));
+  if (plan.action === "refuse") {
+    if (plan.reason === "payment_processing") throw new HttpsError("failed-precondition", "Your payment was received and is being confirmed. Refresh in a minute.");
+    throw invalid({ reason: plan.reason });
+  }
+  if (plan.action === "reuse") return { orderId: listing.serviceOrderId, checkoutUrl: plan.url, reused: true };
   const base = adHelpers().safeReturnBase(request);
   const quote = listing.quote;
   const orderRef = db.collection(C.orders).doc();
+  const nowClaimMs = Date.now();
+  // Claim the listing for this order first, so two clicks cannot both open a checkout.
+  await db.runTransaction(async (tx) => {
+    const fresh = (await tx.get(ref)).data() || {};
+    if ((fresh.serviceOrderId || "") !== (listing.serviceOrderId || "") || fresh.status !== listing.status) {
+      throw new HttpsError("aborted", "Checkout is already being opened. Try again in a moment.");
+    }
+    const claimed = { ...fresh, status: "awaiting_payment", updatedAtMs: nowClaimMs };
+    tx.set(ref, { status: "awaiting_payment", serviceOrderId: orderRef.id, paymentStatus: "unpaid", updatedAtMs: nowClaimMs, expireAt: expireAtFor(claimed, nowClaimMs) }, { merge: true });
+  });
   const now = FieldValue.serverTimestamp();
   const name = listing.data.identity?.businessName || "Si-nema listing";
   await orderRef.set({
@@ -284,7 +346,6 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
   const nowMs = Date.now();
   const next = { ...listing, status: "awaiting_payment", serviceOrderId: orderRef.id, updatedAtMs: nowMs };
   await orderRef.set({ stripeCheckoutSessionId: session.id, checkoutUrl: session.url, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  await ref.set({ status: next.status, serviceOrderId: orderRef.id, paymentStatus: "unpaid", updatedAtMs: nowMs, expireAt: expireAtFor(next, nowMs) }, { merge: true });
   await db.collection(C.priv).doc(id).set({ expireAt: expireAtFor(next, nowMs), updatedAtMs: nowMs }, { merge: true });
   await audit("sinemaListing.checkout", { request, listingId: id, detail: { orderId: orderRef.id, amountCents: quote.firstChargeCents } });
   return { orderId: orderRef.id, checkoutUrl: session.url };
@@ -292,9 +353,15 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
 
 exports.sinemaListingCancel = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }, async (request) => {
   const auth = requireAuth(request);
+  await assertSinema(auth, request);
   const { id, ref, listing } = await loadOwned(request.data?.listingId, auth.uid);
   const nowMs = Date.now();
   if (listing.status === "draft" || listing.status === "awaiting_payment") {
+    // An open Checkout session is expired first, so a cancelled listing cannot be paid later.
+    const session = listing.status === "awaiting_payment" ? await currentSession(listing) : null;
+    const plan = core.cancelPlan(listing, session);
+    if (!plan.ok) throw new HttpsError("failed-precondition", "Your payment was received and is being confirmed. FloqMedia will refund it if the listing is not approved.");
+    if (plan.expireSession) await stripeClient().checkout.sessions.expire(session.id);
     const next = { ...listing, status: "cancelled", updatedAtMs: nowMs };
     await ref.set({ status: "cancelled", updatedAtMs: nowMs, expireAt: expireAtFor(next, nowMs) }, { merge: true });
     await db.collection(C.priv).doc(id).set({ expireAt: expireAtFor(next, nowMs), updatedAtMs: nowMs }, { merge: true });
@@ -325,8 +392,10 @@ async function fulfillSinemaListingOrder(orderId, order = {}, session = {}) {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new Error(`Si-nema listing ${listingId} not found for fulfillment.`);
     const listing = snap.data() || {};
-    if (listing.paymentStatus === "paid" && listing.serviceOrderId === orderId) return { already: true, listing };
-    const status = listing.status === "awaiting_payment" ? "pending_approval" : listing.status;
+    const decision = core.fulfillmentDecision(listing, orderId);
+    if (decision === "already") return { already: true, listing };
+    if (decision === "stray") return { stray: true, listing };
+    const status = "pending_approval";
     const next = { ...listing, status, paymentStatus: "paid", updatedAtMs: nowMs };
     tx.set(ref, { status, paymentStatus: "paid", serviceOrderId: orderId, paidAtMs: nowMs, updatedAtMs: nowMs, expireAt: expireAtFor(next, nowMs) }, { merge: true });
     tx.set(privRef, {
@@ -339,6 +408,21 @@ async function fulfillSinemaListingOrder(orderId, order = {}, session = {}) {
     return { already: false, listing: next };
   });
   if (result.already) return { listingId, alreadyFulfilled: true };
+  if (result.stray) {
+    // Paid after a cancel, or a second checkout: never attach it to the listing; cancel and refund it.
+    const refund = await refundStrayPayment(listingId, orderId, session);
+    await audit("sinemaListing.strayPaymentRefunded", { listingId, actorUid: text(order.ownerUid, 128), detail: { orderId, listingStatus: result.listing.status, refund } });
+    if (refund.status !== "succeeded" && refund.status !== "pending") {
+      await notifyAdmins({
+        type: "sinemaListingRefundNeeded",
+        title: "Si-nema payment needs a manual refund",
+        body: `Order ${orderId} was paid for listing ${listingId}, which was not waiting for it (status ${result.listing.status}). The automatic refund did not complete (${refund.status}). Refund it in Stripe.`,
+        listingId,
+        link: "./master-admin.html#sinemaListingQueue"
+      });
+    }
+    return { listingId, strayPayment: true, refund };
+  }
   await notifyAdmins({
     type: "sinemaListingPending",
     title: "Si-nema listing awaiting review",

@@ -282,3 +282,57 @@ test("screens: patron stepper and Master Admin review queue are wired and transl
   }
   assert.match(privacyHtml, /data-i18n="pg\.privacy\.sinemaAdListings"/);
 });
+
+/* ---------- payment safety (code review of #262) ---------- */
+
+function readyListing(extra = {}) {
+  let l = fresh("business");
+  l = core.saveStep(l, "identity", IDENTITY, CTX, NOW).listing;
+  l = core.saveStep(l, "stencil", { source: "capture", stencilTag: "golds_gym_dc", placementTypes: ["location"] }, CTX, NOW).listing;
+  l = core.saveStep(l, "rules", RULES, CTX, NOW).listing;
+  l = core.saveStep(l, "licences", LICENCES, CTX, NOW).listing;
+  l = core.saveStep(l, "pricing", { feeModel: "appearance_pack", packs: [{ key: "location", count: 5 }] }, CTX, NOW).listing;
+  return { ...l, ...extra };
+}
+
+test("checkout: an open session is reused, a completed one is refused, an expired one is replaced", () => {
+  assert.equal(readyListing().readyForCheckout, true);
+  assert.equal(core.checkoutPlan(readyListing(), null).action, "create");
+  const waiting = readyListing({ status: "awaiting_payment", serviceOrderId: "order_1" });
+  assert.deepEqual(core.checkoutPlan(waiting, { status: "open", url: "https://checkout.stripe.com/x" }), { action: "reuse", url: "https://checkout.stripe.com/x" });
+  assert.deepEqual(core.checkoutPlan(waiting, { status: "complete" }), { action: "refuse", reason: "payment_processing" });
+  assert.equal(core.checkoutPlan(waiting, { status: "expired" }).action, "create");
+  assert.equal(core.checkoutPlan(readyListing({ status: "cancelled" }), null).action, "refuse");
+});
+
+test("cancel: an open session is expired first; a completed payment cannot be cancelled away", () => {
+  assert.deepEqual(core.cancelPlan(readyListing(), null), { ok: true, expireSession: false });
+  const waiting = readyListing({ status: "awaiting_payment", serviceOrderId: "order_1" });
+  assert.deepEqual(core.cancelPlan(waiting, { status: "open" }), { ok: true, expireSession: true });
+  assert.equal(core.cancelPlan(waiting, { status: "complete" }).ok, false);
+  assert.equal(core.cancelPlan(readyListing({ status: "pending_approval" }), null).ok, false);
+});
+
+test("fulfillment: only the current order of an awaiting listing counts; anything else is a stray payment", () => {
+  const waiting = readyListing({ status: "awaiting_payment", serviceOrderId: "order_2", paymentStatus: "unpaid" });
+  assert.equal(core.fulfillmentDecision(waiting, "order_2"), "fulfill");
+  assert.equal(core.fulfillmentDecision(waiting, "order_1"), "stray", "an older order paid after a retry");
+  assert.equal(core.fulfillmentDecision({ ...waiting, status: "cancelled" }, "order_2"), "stray", "paid after cancel");
+  assert.equal(core.fulfillmentDecision({ ...waiting, status: "pending_approval", paymentStatus: "paid" }, "order_2"), "already");
+  assert.equal(core.fulfillmentDecision({ ...waiting, status: "pending_approval", paymentStatus: "paid" }, "order_3"), "stray", "a second paid order never overwrites the first");
+});
+
+test("functions: checkout claims the listing, cancel expires the session, stray payments are refunded, patron callables gated", () => {
+  const fns = read("sinema-listing-functions.js");
+  assert.match(fns, /core\.checkoutPlan\(listing, await currentSession\(listing\)\)/);
+  assert.match(fns, /Checkout is already being opened/);
+  assert.match(fns, /checkout\.sessions\.expire\(session\.id\)/);
+  assert.match(fns, /core\.fulfillmentDecision\(listing, orderId\)/);
+  assert.match(fns, /refundStrayPayment\(listingId, orderId, session\)/);
+  assert.match(fns, /tx\.update\(ref, stepFields\)/);
+  for (const name of ["sinemaListingCatalog", "sinemaListingSave", "sinemaListingMine", "sinemaListingCheckout", "sinemaListingCancel"]) {
+    const body = fns.split(`exports.${name} = `)[1].split("exports.")[0];
+    assert.match(body, /await assertSinema\(auth, request\)/, name);
+  }
+  assert.match(read("commerce-functions.js"), /sinemaResult\?\.strayPayment/);
+});
