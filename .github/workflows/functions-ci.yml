@@ -252,6 +252,19 @@ jobs:
             add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures
             echo "Features & Services catalog deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-dooh-sim\]'; then
+            SUBSET=1
+            # Simulated DOOH exchange, test only (ADR 0005).
+            add_fns \
+              doohSimCatalog \
+              doohSimScreens \
+              doohSimScreenSave \
+              doohSimRetireScreen \
+              doohSimRequestAd \
+              doohSimProofOfPlay \
+              doohSimPlayLog
+            echo "DOOH test feed deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
             SUBSET=1
             add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl

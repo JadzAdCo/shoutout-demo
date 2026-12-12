@@ -29,6 +29,7 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "doohSimFeed",
     "smartvisualStudio",
     "smartviewStudioV2"
   ];

@@ -103,6 +103,8 @@
     ["displayBoardSecrets", "secret", 0, "Display board keys"],
     ["displayDevices", "public", 0, "Registered display devices (display boards read them without sign-in)"],
     ["djProfiles", "public", 0, "Published DJ profiles"],
+    ["doohSimPlays", "master", 0, "DOOH test feed ad requests and proof-of-play log (Functions-only, 90-day TTL)"],
+    ["doohSimScreens", "master", 0, "DOOH test feed screen setups (Functions-only, 1-year TTL)"],
     ["emailOtpChallenges", "secret", 1, "Email sign-in codes (hashed)"],
     ["entityFollows", "ownMaster", 0, "Venues and people a patron follows"],
     ["events", "public", 0, "Published events"],

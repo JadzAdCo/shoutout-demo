@@ -63,6 +63,22 @@ Resume: `@spatial-studio$` / `$sinema$`. Rule: `.cursor/rules/spatial-studio-arc
 
 ---
 
+## DOOH test feed (simulated programmatic exchange, test only)
+
+**Purpose:** test FLOQR screens (ShoutOut displays, WindowAds, LED posters…) against a programmatic digital-out-of-home exchange before we connect a real one. Owner approved 12 Dec 2026; Vistar Media is the first real exchange (sandbox keys requested by the owner).
+
+| Layer | Wiring |
+|---|---|
+| Core | `functions/dooh-sim-core.js` (pure): strict screen setup (screen → venue type → display → audience; no skipped steps, every field required except where marked), OpenRTB 2.6 bid request (`dooh` object with OpenOOH 1.1 `venuetype` / `venuetypetax: 5`, `imp.qty` multiplier, `imp.dt`, `test: 1`, no `site` / `app` / `user` / `device`), request validator, simulated auction over house test campaigns (FLOQR's own brands only), cost per play, proof of play (from display time to +15 min, once). |
+| Functions | `doohSimCatalog`, `doohSimScreens`, `doohSimPlayLog` (Master Admin); `doohSimScreenSave`, `doohSimRetireScreen`, `doohSimRequestAd`, `doohSimProofOfPlay` (Master Admin + SOS2FA). Deploy `[firebase-deploy-dooh-sim]`. |
+| Data | `doohSimScreens` (1 year after last change), `doohSimPlays` (90 days); Functions-only rules, `expireAt` + TTL, no patron data. Audit rows in `adAuditLogs`. |
+| UI | Master Admin → Ad Management → DOOH test feed (`#doohSimFeed`, `master-ad-management.js`): set up a test screen, request an ad (shows the bid request and exchange response), confirm the play, play log with totals. |
+| Next | Replace `simulateExchange` with a Vistar sandbox client behind the same screen setup (same request, real endpoint). |
+
+ADR `docs/adr/0005-dooh-simulated-feed.md`. Guide `docs/DOOH-TEST-FEED.md`.
+
+---
+
 ## GDPR data residency (security compliance — not migrated yet)
 
 Owner requirement: **EU / EEA / UK patron PII must live on European Firebase/Firestore hosting** (GDPR). Live today is **`us-central1` only** — that is not the compliance end state. **Middle East location is undecided** (do not invent `me-central1` / `me-west1` / Europe). Do not run the split until the owner schedules it. Do not persist client IP. New PII stores must stay movable in-region.

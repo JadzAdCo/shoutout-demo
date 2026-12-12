@@ -14,7 +14,10 @@ const TTL_GROUPS = Object.freeze([
   {group: "translateRoomPrivate", what: "Translate host-only join code (#242)", period: "24 hours"},
   {group: "translateThrottle", what: "Translate rate-limit counters", period: "2 hours"},
   {group: "inboxNotifications", what: "Translate invites; tokenized receipts of deleted accounts", period: "With the room; receipt retention period"},
-  {group: "privacyTokens", what: "Token map for deleted accounts", period: "With the account's last receipt"}
+  {group: "privacyTokens", what: "Token map for deleted accounts", period: "With the account's last receipt"},
+  // s3.4.040: simulated DOOH exchange test records (ADR docs/adr/0005-dooh-simulated-feed.md).
+  {group: "doohSimPlays", what: "DOOH test feed: ad requests and proof-of-play log", period: "90 days"},
+  {group: "doohSimScreens", what: "DOOH test feed: test screen setups", period: "1 year after the last change"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
