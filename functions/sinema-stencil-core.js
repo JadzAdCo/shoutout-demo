@@ -86,6 +86,14 @@ const SLOT_STATUSES = Object.freeze(["open", "offered", "sold", "rendered", "app
 const BREAK_CHANNELS = Object.freeze(["sitube", "youtube"]);
 const SLOT_KINDS = Object.freeze(["billboard", "storefront", "prop", "vehicle_wrap", "screen", "wardrobe"]);
 const MODEL_ROUTES = Object.freeze(["auto", "set_locked", "face_closeup"]);
+/* Brand categories a patron allows on a slot. A patron must pick at least one: the
+   Director never picks for them, and a slot with none cannot be saved or rendered. */
+const AD_CATEGORIES = Object.freeze([
+  "auto", "beauty", "beverage", "fashion", "finance", "fitness", "food",
+  "local_services", "parking_mobility", "retail", "tech", "travel"
+]);
+const SLOT_TAG = /^[a-z0-9][a-z0-9_]{1,29}$/;
+const MAX_SLOT_TAGS = 10;
 
 function newId(prefix) {
   return `${prefix}_${crypto.randomBytes(10).toString("hex")}`;
@@ -445,6 +453,34 @@ function castUsable(profile) {
 
 /* ---------- Shot records (hooks for the Director) ---------- */
 
+/**
+ * Steps a patron cannot skip on a placement slot: at least one allowed brand
+ * category, and an explicit yes or no on selling the slot.
+ */
+function slotRequiredFields(raw) {
+  if (!Array.isArray(raw?.categoryAllow) || raw.categoryAllow.length === 0) return fail("placement_category_required");
+  const categoryAllow = [...new Set(raw.categoryAllow.map((c) => text(c, 30)))];
+  if (categoryAllow.some((c) => !AD_CATEGORIES.includes(c))) return fail("placement_category_invalid");
+  if (typeof raw?.patronOptIn !== "boolean") return fail("placement_optin_required");
+  return { ok: true, categoryAllow, patronOptIn: raw.patronOptIn };
+}
+
+/**
+ * Description and tags are required on every slot. When the patron leaves them
+ * out, the Director fills them from the stencil and surface and marks them "auto".
+ */
+function slotLabels(raw, autoTags, autoDescription) {
+  const description = text(raw?.description, 300);
+  const given = (Array.isArray(raw?.tags) ? raw.tags : []).map((t) => text(t, 30).toLowerCase()).filter((t) => SLOT_TAG.test(t));
+  const tags = [...new Set(given.length ? given : autoTags.map((t) => String(t).toLowerCase()).filter((t) => SLOT_TAG.test(t)))].slice(0, MAX_SLOT_TAGS);
+  return {
+    description: description || autoDescription,
+    descriptionSource: description ? "patron" : "auto",
+    tags,
+    tagsSource: given.length ? "patron" : "auto"
+  };
+}
+
 function normalizeSlots(stencil, list, shotDurationSec) {
   const stencilTag = stencil.tag;
   if (list == null) return { ok: true, slots: [] };
@@ -457,6 +493,8 @@ function normalizeSlots(stencil, list, shotDurationSec) {
     const slotId = ID.test(text(raw?.slotId, 80)) ? text(raw.slotId, 80) : newId("slt");
     if (seen.has(slotId)) return fail("placement_slot_duplicate");
     seen.add(slotId);
+    const required = slotRequiredFields(raw);
+    if (!required.ok) return required;
     if (kind === "screen") {
       const screenTag = text(raw?.screenTag, 80);
       const screen = (stencil.screens || []).find((s) => s.tag === screenTag);
@@ -480,8 +518,10 @@ function normalizeSlots(stencil, list, shotDurationSec) {
         heightM: screen.heightM,
         aspect: screen.aspect,
         compositing: "post_composite",
+        ...slotLabels(raw, [screen.kind, appearance, stencilTag], `${spec.mirrors} (${appearance.replace(/_/g, " ")}) in ${stencilTag.replace(/_/g, " ")}`),
+        categoryAllow: required.categoryAllow,
         status: "open",
-        patronOptIn: null,
+        patronOptIn: required.patronOptIn,
         campaignId: null,
         brand: null,
         // Bound by the Director at render time (bindScreenCreative).
@@ -501,9 +541,11 @@ function normalizeSlots(stencil, list, shotDurationSec) {
       anchor: { x, y, z, yaw: num(anchor.yaw) || 0 },
       widthM,
       heightM,
+      ...slotLabels(raw, [kind, stencilTag], `${kind.replace(/_/g, " ")} placement in ${stencilTag.replace(/_/g, " ")}`),
+      categoryAllow: required.categoryAllow,
       // Filled by placementOffer / placementApprove. Unsold or refused slots render a fictional brand.
       status: "open",
-      patronOptIn: null,
+      patronOptIn: required.patronOptIn,
       campaignId: null,
       brand: null
     });
@@ -566,7 +608,8 @@ function buildShotRecord(input = {}, ctx = {}) {
 /**
  * Re-saving a shot keeps what other stages wrote: the attempts cost meter, the render guide
  * (same camera and revision only) and,
- * for a slot that is still on the shot, its sale state (status, opt-in, campaign, brand).
+ * for a slot that is still on the shot, its sale state (status, campaign, brand). The patron's
+ * opt-in answer is taken from the re-save while the slot is open, and locked once it is offered or sold.
  */
 function mergeShotRecord(previous, next) {
   if (!previous) return next;
@@ -580,7 +623,7 @@ function mergeShotRecord(previous, next) {
     placementSlots: next.placementSlots.map((slot) => {
       const old = prior.get(slot.slotId);
       return old
-        ? { ...slot, status: old.status, patronOptIn: old.patronOptIn, campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
+        ? { ...slot, status: old.status, ...(old.status !== "open" ? { patronOptIn: old.patronOptIn } : {}), campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
         : slot;
     })
   };
@@ -692,6 +735,7 @@ module.exports = {
   PHOTO_KINDS,
   ALLOWED_ATTIRE,
   ACTIONS,
+  AD_CATEGORIES,
   SLOT_KINDS,
   SLOT_STATUSES,
   SCREEN_KINDS,

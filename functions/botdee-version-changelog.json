@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.038",
+    "text": "s3.4.038: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.038: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in."
+  },
+  {
     "id": "s3.4.037",
     "text": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.",
     "audiences": [

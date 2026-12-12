@@ -112,6 +112,9 @@ function ctx() {
   return { stencilsByTag: { apt_bedroom: stencil }, castByTag: { "patron2.profile": cast } };
 }
 
+// Steps a patron cannot skip on any placement slot.
+const REQ = Object.freeze({ categoryAllow: ["beverage"], patronOptIn: true });
+
 test("shot record: resolves tags, carries placement and cost hooks", () => {
   const out = core.buildShotRecord({
     cameraTag: "apt_bedroom.cam_bedside",
@@ -119,12 +122,12 @@ test("shot record: resolves tags, carries placement and cost hooks", () => {
     action: "wake_up",
     durationSec: 6,
     sceneEnd: true,
-    placementSlots: [{ kind: "billboard", anchor: { x: 1, y: 2, z: 3 }, widthM: 4, heightM: 2 }]
+    placementSlots: [{ kind: "billboard", anchor: { x: 1, y: 2, z: 3 }, widthM: 4, heightM: 2, ...REQ }]
   }, ctx());
   assert.equal(out.ok, true, out.reason);
   assert.equal(out.shot.pinRevisionId, "7");
   assert.equal(out.shot.placementSlots[0].status, "open");
-  assert.equal(out.shot.placementSlots[0].patronOptIn, null);
+  assert.equal(out.shot.placementSlots[0].patronOptIn, true);
   assert.deepEqual(out.shot.attempts, []);
   assert.equal(out.shot.sceneEnd, true);
 });
@@ -180,9 +183,9 @@ test("cast profile: ids are never taken from the client; repeated consent keeps 
 
 test("shot record: re-save keeps attempts and sold slot state", () => {
   const c = ctx();
-  const first = core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 5, placementSlots: [{ slotId: "slot_a", kind: "billboard", anchor: { x: 0, y: 0, z: 0 }, widthM: 2, heightM: 1 }] }, c).shot;
+  const first = core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 5, placementSlots: [{ slotId: "slot_a", kind: "billboard", anchor: { x: 0, y: 0, z: 0 }, widthM: 2, heightM: 1, ...REQ }] }, c).shot;
   const stored = { ...first, attempts: [{ model: "luma", seconds: 5, costUsd: 1.2 }], placementSlots: first.placementSlots.map((s) => ({ ...s, status: "sold", patronOptIn: true, campaignId: "cmp_1", brand: "Acme" })) };
-  const edit = core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 7, placementSlots: [{ slotId: "slot_a", kind: "billboard", anchor: { x: 1, y: 0, z: 0 }, widthM: 2, heightM: 1 }] }, c).shot;
+  const edit = core.buildShotRecord({ cameraTag: "apt_bedroom.cam_door", durationSec: 7, placementSlots: [{ slotId: "slot_a", kind: "billboard", anchor: { x: 1, y: 0, z: 0 }, widthM: 2, heightM: 1, ...REQ }] }, c).shot;
   const merged = core.mergeShotRecord(stored, edit);
   assert.equal(merged.shotId, stored.shotId);
   assert.equal(merged.durationSec, 7);
@@ -245,19 +248,19 @@ test("screens: catalog surfaces on a stencil, ids not geometry", () => {
 
 test("screens: shot slots enforce minimum screen time per surface and appearance", () => {
   const { ctx } = screenCtx();
-  const slot = (extra) => ({ kind: "screen", screenTag: "main_st.scr_truck_side", ...extra });
+  const slot = (extra) => ({ kind: "screen", screenTag: "main_st.scr_truck_side", ...REQ, ...extra });
   const pull = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [slot({ appearance: "hero_pullup", onScreenSec: 4.5 })] }, ctx);
   assert.equal(pull.ok, true, pull.reason);
   const s = pull.shot.placementSlots[0];
   assert.deepEqual([s.compositing, s.surfaceKind, s.appearance, s.creative], ["post_composite", "led_truck", "hero_pullup", null]);
   assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [slot({ appearance: "hero_pullup", onScreenSec: 3 })] }, ctx).reason, "screen_time_below_minimum:4");
   assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 3, placementSlots: [slot({ appearance: "pass_by", onScreenSec: 5 })] }, ctx).reason, "screen_time_exceeds_shot");
-  assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ kind: "screen", screenTag: "main_st.scr_nope" }] }, ctx).reason, "screen_missing");
+  assert.equal(core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ kind: "screen", screenTag: "main_st.scr_nope", ...REQ }] }, ctx).reason, "screen_missing");
 });
 
 test("screens: creative binds only to a sold, opted-in slot and survives re-save", () => {
   const { ctx } = screenCtx();
-  const shot = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ slotId: "slot_bb", kind: "screen", screenTag: "main_st.scr_billboard" }] }, ctx).shot;
+  const shot = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ slotId: "slot_bb", kind: "screen", screenTag: "main_st.scr_billboard", ...REQ }] }, ctx).shot;
   const open = shot.placementSlots[0];
   assert.equal(core.bindScreenCreative(open, { creativeId: "cr_1", mediaType: "video", aspect: 2.9, durationSec: 15 }).reason, "screen_not_sold_or_opted_in");
   const sold = { ...open, status: "sold", patronOptIn: true, campaignId: "cmp_1" };
@@ -267,8 +270,36 @@ test("screens: creative binds only to a sold, opted-in slot and survives re-save
   const exact = core.bindScreenCreative(sold, { creativeId: "cr_2", mediaType: "image", aspect: 1400 / 480 }).slot;
   assert.equal(exact.creative.fit, "cover");
   const stored = { ...shot, placementSlots: [bound] };
-  const edit = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [{ slotId: "slot_bb", kind: "screen", screenTag: "main_st.scr_billboard" }] }, ctx).shot;
+  const edit = core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [{ slotId: "slot_bb", kind: "screen", screenTag: "main_st.scr_billboard", ...REQ }] }, ctx).shot;
   assert.equal(core.mergeShotRecord(stored, edit).placementSlots[0].creative.creativeId, "cr_1");
+});
+
+test("slots: category and opt-in cannot be skipped; description and tags auto-fill", () => {
+  const { ctx } = screenCtx();
+  const save = (extra) => core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 6, placementSlots: [{ kind: "screen", screenTag: "main_st.scr_truck_side", appearance: "hero_pullup", onScreenSec: 4, ...extra }] }, ctx);
+  assert.equal(save({ patronOptIn: true }).reason, "placement_category_required");
+  assert.equal(save({ patronOptIn: true, categoryAllow: [] }).reason, "placement_category_required");
+  assert.equal(save({ patronOptIn: true, categoryAllow: ["weapons"] }).reason, "placement_category_invalid");
+  assert.equal(save({ categoryAllow: ["beverage"] }).reason, "placement_optin_required");
+  assert.equal(save({ categoryAllow: ["beverage"], patronOptIn: "yes" }).reason, "placement_optin_required");
+  const auto = save(REQ).shot.placementSlots[0];
+  assert.deepEqual([auto.descriptionSource, auto.tagsSource], ["auto", "auto"]);
+  assert.match(auto.description, /LED ad truck \(hero pullup\) in main st/);
+  assert.deepEqual(auto.tags, ["led_truck", "hero_pullup", "main_st"]);
+  assert.deepEqual(auto.categoryAllow, ["beverage"]);
+  const own = save({ ...REQ, description: "Truck pulls up at the light", tags: ["DC", "morning", "bad tag!"] }).shot.placementSlots[0];
+  assert.deepEqual([own.description, own.descriptionSource, own.tags, own.tagsSource], ["Truck pulls up at the light", "patron", ["dc", "morning"], "patron"]);
+  const off = save({ categoryAllow: ["food"], patronOptIn: false }).shot.placementSlots[0];
+  assert.equal(off.patronOptIn, false);
+});
+
+test("slots: a re-save takes the patron's new opt-in answer until the slot is offered or sold", () => {
+  const { ctx } = screenCtx();
+  const save = (patronOptIn) => core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ slotId: "slot_t", kind: "screen", screenTag: "main_st.scr_truck_side", categoryAllow: ["tech"], patronOptIn }] }, ctx).shot;
+  const stored = save(true);
+  assert.equal(core.mergeShotRecord(stored, save(false)).placementSlots[0].patronOptIn, false);
+  const sold = { ...stored, placementSlots: stored.placementSlots.map((slot) => ({ ...slot, status: "sold", campaignId: "cmp_1" })) };
+  assert.equal(core.mergeShotRecord(sold, save(false)).placementSlots[0].patronOptIn, true, "a sold slot keeps its opt-in");
 });
 
 test("screens: billboard rotates up to 3 brands per scene, others 1", () => {
