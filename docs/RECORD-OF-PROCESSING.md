@@ -61,7 +61,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** publish FLOQR policies and contracts and keep a record of each published version.
 - **People:** FLOQR staff with Master Admin access (no patrons).
 - **Data:** document text; staff uid of the last editor and of each publisher; publish reason; SHA-256 of the text.
-- **Retention:** while in force plus 7 years after a version is replaced. No TTL: no patron data.
+- **Retention:** while in force plus 7 years after a version is replaced. No TTL: no patron data. Owner-approved 12 Dec 2026.
 - **Access:** drafts and versions Master Admin only; versions immutable; live text public at `legal.html`.
 - **ADR:** `docs/adr/0003-legal-documents.md`.
 
@@ -69,7 +69,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** record who set each retention period, when, and why (accountability, ISO 27001 A.5.33 / SOC 2 CC6.5).
 - **Data:** period values, `confirmedBy` (name), `confirmedAt`, `counselReview` (`later` | `done`), reason, staff uid. Stored in `privacySettings/retention` and `privacySettings/retention/history` (server-only).
 - **Counsel review:** a "review later" flag; it does not block the settings from taking effect.
-- **Retention:** kept with the policy it documents.
+- **Retention:** 7 years after the change. No TTL: no patron data. Owner-approved 12 Dec 2026.
 
 ## TTL policies (owner switches these on)
 
