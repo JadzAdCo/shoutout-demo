@@ -12,7 +12,8 @@
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite"; /* old uiChrome blackDarkGreen meant purple (s3.4.038) */
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -90,12 +91,12 @@
         <textarea id="botDeeChatInput" rows="1" maxlength="2000" data-i18n-placeholder="botdee.chatPlaceholder" placeholder="Ask BOT DEE…" aria-describedby="botDeeChatStatus botDeeComposerHint"></textarea>
       </label>
       <!-- BOT DEE Voice beta (botDeeVoice): small mic Enable toggle; hidden unless Master Admin or a granted beta tester. -->
-      <button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden aria-pressed="false" aria-label="Enable microphone" data-i18n-aria="botdee.voice.enable">
+      <button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden aria-pressed="false" aria-label="Enable microphone">
         <svg class="botdee-voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" fill="currentColor"/><path d="M18 11a6 6 0 0 1-12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="botdee-voice-beta" aria-hidden="true">β</span>
       </button>
       <!-- BOT DEE Vision beta: camera toggle, shown only while voice runs on the cloned voice in a private chat. -->
-      <button id="botDeeCameraBtn" class="botdee-voice-btn botdee-camera-btn" type="button" hidden aria-pressed="false" aria-label="Turn camera on" data-i18n-aria="botdee.camera.on">
+      <button id="botDeeCameraBtn" class="botdee-voice-btn botdee-camera-btn" type="button" hidden aria-pressed="false" aria-label="Turn camera on">
         <svg class="botdee-voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7.5h3l1.6-2h6.8l1.6 2h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
       </button>
       <button id="botDeeChatSend" class="buttonlike botdee-chat-send" type="submit" data-i18n="botdee.chatSend">Send</button>

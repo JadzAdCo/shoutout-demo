@@ -16,7 +16,9 @@
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -64,18 +66,18 @@
           <label><span data-i18n="pg.commerce.category">Category</span>
             <select id="commerceCategory">
               <option value="" data-i18n="pg.commerce.allCategories">All categories</option>
-              <option data-i18n="pp.bartr.cat.apparel">Apparel</option>
-              <option data-i18n="pp.bartr.cat.djMerch">DJ Merch</option>
-              <option data-i18n="pp.bartr.cat.djPlaylist">DJ Playlist</option>
-              <option data-i18n="pp.bartr.cat.djMix">DJ Mix (Mixcloud)</option>
-              <option data-i18n="pp.bartr.cat.djConsult">DJ Consultation</option>
-              <option data-i18n="pp.bartr.cat.photo">Photography</option>
-              <option data-i18n="pg.commerce.video">Video</option>
-              <option data-i18n="pp.bartr.cat.artwork">Artwork</option>
-              <option data-i18n="sv.tagFashion">Fashion</option>
-              <option data-i18n="pp.bartr.cat.jewelry">Jewelry</option>
-              <option data-i18n="pp.bartr.cat.accessories">Accessories</option>
-              <option data-i18n="pp.bartr.cat.other">Other</option>
+              <option value="Apparel" data-i18n="pp.bartr.cat.apparel">Apparel</option>
+              <option value="DJ Merch" data-i18n="pp.bartr.cat.djMerch">DJ Merch</option>
+              <option value="DJ Playlist" data-i18n="pp.bartr.cat.djPlaylist">DJ Playlist</option>
+              <option value="DJ Mix (Mixcloud)" data-i18n="pp.bartr.cat.djMix">DJ Mix (Mixcloud)</option>
+              <option value="DJ Consultation" data-i18n="pp.bartr.cat.djConsult">DJ Consultation</option>
+              <option value="Photography" data-i18n="pp.bartr.cat.photo">Photography</option>
+              <option value="Video" data-i18n="pg.commerce.video">Video</option>
+              <option value="Artwork" data-i18n="pp.bartr.cat.artwork">Artwork</option>
+              <option value="Fashion" data-i18n="sv.tagFashion">Fashion</option>
+              <option value="Jewelry" data-i18n="pp.bartr.cat.jewelry">Jewelry</option>
+              <option value="Accessories" data-i18n="pp.bartr.cat.accessories">Accessories</option>
+              <option value="Other" data-i18n="pp.bartr.cat.other">Other</option>
             </select>
           </label>
         </div>

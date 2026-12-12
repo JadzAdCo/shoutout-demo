@@ -17,7 +17,9 @@
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -1105,15 +1107,15 @@
           <div class="profile-grid">
             <label><span data-i18n="employees.electLabel">Elect Patron for Role</span><input id="roleElectionSearch" autocomplete="off" data-i18n-placeholder="employees.electPlaceholder" placeholder="Type a patron's name, username, or email"/></label>
             <label><span data-i18n="employees.role">Role</span><select id="roleElectionRole">
-              <option data-i18n="pp.role.clubAdmin">Club Admin</option>
+              <option value="Club Admin" data-i18n="pp.role.clubAdmin">Club Admin</option>
               <option>DJ</option>
-              <option data-i18n="pg.admin.promoter">Promoter</option>
-              <option data-i18n="pp.role.hospitality">Waiter / Waitress / Bottle Girl</option>
-              <option data-i18n="pp.role.busBoy">Bus Boy</option>
-              <option data-i18n="master.security">Security</option>
-              <option data-i18n="pp.role.venueManager">Venue Manager</option>
-              <option data-i18n="pg.admin.bartender">Bartender / Barman</option>
-              <option data-i18n="pp.role.videographer">Videographer / Camera Operator</option>
+              <option value="Promoter" data-i18n="pg.admin.promoter">Promoter</option>
+              <option value="Waiter / Waitress / Bottle Girl" data-i18n="pp.role.hospitality">Waiter / Waitress / Bottle Girl</option>
+              <option value="Bus Boy" data-i18n="pp.role.busBoy">Bus Boy</option>
+              <option value="Security" data-i18n="master.security">Security</option>
+              <option value="Venue Manager" data-i18n="pp.role.venueManager">Venue Manager</option>
+              <option value="Bartender / Barman" data-i18n="pg.admin.bartender">Bartender / Barman</option>
+              <option value="Videographer / Camera Operator" data-i18n="pp.role.videographer">Videographer / Camera Operator</option>
             </select></label>
             <label><span data-i18n="employees.company">Promotion Company</span><input id="roleElectionCompany" data-i18n-placeholder="employees.companyPlaceholder" placeholder="Required only for promoter company affiliation"/></label>
             <label><input id="roleElectionIndependentPromoter" type="checkbox"/> <span data-i18n="employees.independent">Independent promoter</span></label>

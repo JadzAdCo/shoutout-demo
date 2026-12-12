@@ -6,14 +6,16 @@
   <title data-i18n="pg.smsConsent.title">SMS Consent Grant | FLOQR / Social OS</title>
   <link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
   <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>  <script>
-    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.026 site chrome). */
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
     try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);

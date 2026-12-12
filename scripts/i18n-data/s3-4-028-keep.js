@@ -39,7 +39,14 @@ exports.SKIP_INSIDE = {"beta-invite.html": ["betaAgreementBody"]};
 
 /* Elements whose text the page script writes in the chosen language (patron-portal-app.js labels the
    App language Save button with the picked language's word). */
-exports.RUNTIME_IDS = {"patron-portal.html": ["saveUiAppLanguageBtn"]};
+exports.RUNTIME_IDS = {
+  "patron-portal.html": ["saveUiAppLanguageBtn"],
+  // s3.4.038: the pop-out scripts name their Close buttons (BOT DEE's own label wins over the pack).
+  "botdee-photo-popout.html": ["botDeePhotoClose", "botDeePhotoX"],
+  "botdee-vip-popout.html": ["botDeeVipClose", "botDeeVipX"],
+  // s3.4.038: botdee-voice.js / botdee-clone-voice.js label the mic and camera by their on/off state.
+  "botdee.html": ["botDeeVoiceBtn", "botDeeCameraBtn"]
+};
 
 /* Translations spelled the same as English in that language (cognates and loanwords in normal use). */
 exports.SAME_AS_ENGLISH = {

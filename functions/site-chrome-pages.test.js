@@ -61,3 +61,19 @@ test("the apply script has nothing left to add", () => {
     for (const [p, src] of Object.entries(before)) fs.writeFileSync(path.join(ROOT, p), src);
   }
 });
+
+test("s3.4.038: early paint shows old uiChrome blackDarkGreen as purple, like floqr-chrome-scheme.js", () => {
+  // Old profiles stored uiChrome "blackDarkGreen" for the purple theme; painting it dark green made the
+  // page flash from green to purple once floqr-chrome-scheme.js migrated it.
+  const vm = require("vm");
+  const {EARLY_PAINT} = require(path.join(ROOT, "scripts", "site-chrome-pages.js"));
+  const code = EARLY_PAINT.replace(/^\s*<script>|<\/script>\s*$/g, "");
+  const attrs = {};
+  const store = {"floqr.uiChrome": "blackDarkGreen"};
+  vm.runInNewContext(code, {
+    localStorage: {getItem: k => (k in store ? store[k] : null)},
+    document: {documentElement: {setAttribute: (k, v) => { attrs[k] = v; }}}
+  });
+  assert.equal(attrs["data-floqr-chrome"], "purpleWhite");
+  for (const p of [...FULL, ...POPOUT]) assert.doesNotMatch(read(p), /__legacy==="blackDarkGreen"\|\|/, `${p} still paints legacy blackDarkGreen green`);
+});

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
   <meta name="robots" content="noindex,nofollow"/>
   <meta name="referrer" content="no-referrer"/>
-  <title data-i18n="botdee.photoDialog">Enlarged photo</title>
+  <title>Enlarged photo</title>
   <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.038"/>  <script>
     /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
     try{
@@ -14,7 +14,9 @@
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -26,8 +28,8 @@
 <body class="botdee-photo-popout-page" data-floqr-public>
 <main class="botdee-photo-popout">
   <div class="botdee-photo-popout-bar">
-    <button type="button" id="botDeePhotoX" class="botdee-photo-popout-x" aria-label="Close" data-i18n-aria="botdee.photoClose">×</button>
-    <button type="button" id="botDeePhotoClose" class="botdee-photo-popout-close" data-i18n="botdee.photoClose">Close</button>
+    <button type="button" id="botDeePhotoX" class="botdee-photo-popout-x" aria-label="Close">×</button>
+    <button type="button" id="botDeePhotoClose" class="botdee-photo-popout-close">Close</button>
   </div>
   <div class="botdee-photo-popout-stage">
     <button type="button" id="botDeePhotoPrev" class="botdee-photo-popout-prev" hidden>‹</button>

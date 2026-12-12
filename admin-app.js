@@ -476,7 +476,14 @@
         status:value => { if (statusEl) statusEl.textContent = value; }
       });
       if (statusEl) statusEl.textContent = connectStatusMessage(result);
-    if (button) button.textContent = result.connected ? "Continue / manage club Stripe" : "Start club Stripe onboarding";
+    if (button) {
+      // s3.4.038: keep the label in the page language (and its key, so a language switch redraws it).
+      const key = result.connected ? "pg.admin.stripeManage" : "pg.admin.stripeStart";
+      const english = result.connected ? "Continue / manage club Stripe" : "Start club Stripe onboarding";
+      const label = window.FLOQRI18n?.t?.(key);
+      button.setAttribute("data-i18n", key);
+      button.textContent = label && label !== key ? label : english;
+    }
       return result;
     } catch (error) {
       if (statusEl) statusEl.textContent = error?.message || String(error);

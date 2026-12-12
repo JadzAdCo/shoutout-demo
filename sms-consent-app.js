@@ -20,6 +20,12 @@
     return text;
   }
 
+  // s3.4.038: keep the error code (e.g. auth/popup-blocked) on screen after the translated line, for support.
+  function detail(error) {
+    const code = String(error?.code || "").trim();
+    return code ? ` (${code})` : "";
+  }
+
   // The status line is kept as a function so it can be redrawn when the language changes.
   let lastStatus = null;
   function setStatus(render) {
@@ -57,7 +63,8 @@
       if (on) setStatus(() => L("pg.smsConsent.statusOn", "SMS consent is ON for {email}. Manage it anytime under My Privacy.", {email: email || L("pg.smsConsent.thisAccount", "this account")}));
       else setStatus(() => L("pg.smsConsent.signedInAs", "Signed in as {email}. Check the box and save to opt in for SMS notifications.", {email: email || L("pg.smsConsent.thisAccount", "this account")}));
     } catch (error) {
-      setStatus(() => L("pg.smsConsent.loadFailed", "Could not load consent status."));
+      console.warn("sms consent: loadFailed", error?.code || "", error?.message || error);
+      setStatus(() => L("pg.smsConsent.loadFailed", "Could not load consent status.") + detail(error));
     }
   }
 
@@ -96,7 +103,8 @@
       if (enabled) setStatus(() => L("pg.smsConsent.saved", "SMS consent saved. You can change this anytime on My Privacy."));
       else setStatus(() => L("pg.smsConsent.withdrawn", "SMS consent withdrawn. You will no longer be targeted for optional SMS notifications."));
     } catch (error) {
-      setStatus(() => L("pg.smsConsent.saveFailed", "Could not save SMS consent."));
+      console.warn("sms consent: saveFailed", error?.code || "", error?.message || error);
+      setStatus(() => L("pg.smsConsent.saveFailed", "Could not save SMS consent.") + detail(error));
     }
   }
 
@@ -106,7 +114,8 @@
         setStatus(() => L("pg.smsConsent.openingGoogle", "Opening Google sign-in…"));
         await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
       } catch (error) {
-        setStatus(() => L("pg.smsConsent.signInFailed", "Sign-in failed."));
+        console.warn("sms consent: signInFailed", error?.code || "", error?.message || error);
+      setStatus(() => L("pg.smsConsent.signInFailed", "Sign-in failed.") + detail(error));
       }
     });
     byId("smsConsentSaveBtn")?.addEventListener("click", () => saveConsent(true));

@@ -52,7 +52,9 @@
       el,
       text: el.textContent,
       value: el.value,
-      html: el.innerHTML,
+      // s3.4.038: the label's own nodes (e.g. <span data-i18n>), put back as they were so their
+      // translation key and any references a page script holds on them survive the busy state.
+      nodes: Array.from(el.childNodes || []),
       disabled: !!el.disabled,
       busy: el.getAttribute("aria-busy")
     };
@@ -81,7 +83,7 @@
     delete el.dataset.floqrSaveLock;
     if ("value" in el && el.tagName === "INPUT") el.value = item.value;
     // A label held in <span data-i18n> keeps its key, so a later language switch still relabels it.
-    else if (item.html != null && /\bdata-i18n=/.test(item.html)) el.innerHTML = item.html;
+    else if (item.nodes && item.nodes.some(n => n.nodeType === 1) && typeof el.replaceChildren === "function") el.replaceChildren(...item.nodes);
     else if (item.text != null) el.textContent = item.text;
   }
 

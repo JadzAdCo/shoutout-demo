@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
   <meta name="robots" content="noindex,nofollow"/>
   <meta name="referrer" content="no-referrer"/>
-  <title data-i18n="page.vip.title">VIP reserV</title>
+  <title>VIP reserV</title>
   <link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
   <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.038"/>
   <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.038"/>
@@ -24,7 +24,9 @@
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -36,8 +38,8 @@
 <body class="botdee-vip-popout-page" data-floqr-public>
 <main class="botdee-vip-popout">
   <div class="botdee-photo-popout-bar">
-    <button type="button" id="botDeeVipX" class="botdee-photo-popout-x" aria-label="Close" data-i18n-aria="botdee.pop.close">×</button>
-    <button type="button" id="botDeeVipClose" class="botdee-photo-popout-close" data-i18n="botdee.pop.close">Close</button>
+    <button type="button" id="botDeeVipX" class="botdee-photo-popout-x" aria-label="Close">×</button>
+    <button type="button" id="botDeeVipClose" class="botdee-photo-popout-close">Close</button>
   </div>
   <div id="botDeeVipBody" class="botdee-vip-popout-body"></div>
   <section id="botDeeVipMapSection" class="vip-map-section botdee-vip-map-section" hidden>
@@ -79,7 +81,10 @@
 <script>window.FLOQR_VIP_SKIP_BOOT = true;</script>
 <script src="./vip-floor-viewer.js?v=s3.4.038"></script>
 <script>
-(function () {
+/* s3.4.038: draw the window once floqr-i18n.js knows the language (its first floqr:ui-language event),
+   so the dynamic lines (guests, order, door QR note, errors) are not stuck in English. The title and
+   Close button carry no data-i18n: the script names them (the caller's labels win). */
+function floqrVipPopoutStart() {
   "use strict";
 
   /* s3.4.027: text in the page language (floqr-i18n.js); English until the packs load. */
@@ -316,6 +321,12 @@
   }).catch(function () {
     statusEl.textContent = L("botdee.vipPop.planFailed", "Could not load {file}.", {file: planFile});
   });
+}
+(function () {
+  var started = false;
+  function go() { if (started) return; started = true; floqrVipPopoutStart(); }
+  window.addEventListener("floqr:ui-language", go, {once: true});
+  setTimeout(go, 2500); // the packs did not load: draw in English rather than not at all
 })();
 </script>
 </body>

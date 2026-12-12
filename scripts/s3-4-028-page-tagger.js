@@ -9,7 +9,7 @@
    - Any other text is wrapped in <span data-i18n="…">…</span>. A script that later replaces the
      element's text also drops the span, so a language switch never writes over a live status line.
    - placeholder / aria-label / title attributes get data-i18n-placeholder / -aria / -tooltip.
-   - Elements whose id is in runtimeIds have their text written by the page script; it is skipped.
+   - Elements whose id is in runtimeIds have their text and labels written by the page script; they are skipped.
    - Elements whose id is in skipInside keep their own attributes checked, but nothing inside them is
      (the beta agreement, which the page says is in English). */
 "use strict";
@@ -67,7 +67,7 @@ function scan(source, {skipInside = new Set(), runtimeIds = new Set()} = {}) {
       const top = stack[stack.length - 1];
       if (top) top.children += 1;
       const skip = Boolean(top?.skip);
-      if (!skip) for (const [attr, keyAttr] of Object.entries(ATTR_KEYS)) {
+      if (!skip && !runtimeIds.has(attrs.id)) for (const [attr, keyAttr] of Object.entries(ATTR_KEYS)) {
         const value = clean(attrs[attr] || "");
         if (/[A-Za-z]{2}/.test(value) && !(keyAttr in attrs)) items.push({kind: attr, english: value, tokenIndex: index, keyAttr});
       }
@@ -98,6 +98,10 @@ function scan(source, {skipInside = new Set(), runtimeIds = new Set()} = {}) {
       if (item.kind !== "text") {
         out[item.tokenIndex] = addAttr(out[item.tokenIndex], item.keyAttr, key);
       } else if (item.host != null) {
+        // s3.4.038: an <option> without a value would submit its translated label; pin the English.
+        if (/^<option\b/i.test(out[item.host]) && !/\bvalue\s*=/.test(out[item.host])) {
+          out[item.host] = addAttr(out[item.host], "value", item.english.replace(/"/g, "&quot;"));
+        }
         out[item.host] = addAttr(out[item.host], "data-i18n", key);
       } else {
         const raw = out[item.tokenIndex];

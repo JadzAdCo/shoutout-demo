@@ -326,8 +326,9 @@ const inlineJs = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map
 const PAGES_027 = {
   "sms-consent.html": ["FLOQR · Social OS"],
   "translation-policy.html": ["Envoyer un ShoutOut", "Einen ShoutOut senden", "Invia un ShoutOut", "Enviar un ShoutOut", "Een ShoutOut sturen"],
-  "botdee-vip-popout.html": [],
-  "botdee-photo-popout.html": [],
+  // s3.4.038: the pop-out script names Close (BOT DEE's own label, else the pack's) after i18n runs.
+  "botdee-vip-popout.html": ["Close"],
+  "botdee-photo-popout.html": ["Close"],
   "suprstar-live-popout.html": []
 };
 
@@ -522,4 +523,41 @@ test("s3.4.038: the Legal page title falls back to the document title, not the p
   const app = read("legal-app.js");
   assert.match(app, /removeAttribute\("data-i18n"\)/);
   assert.match(read("legal.html"), /id="legalTitle"[^>]*>(?:<span data-i18n="pg\.legal\.title">|[^<]*)/);
+});
+
+test("s3.4.038: a translated <option> keeps a fixed English value (saved roles and categories stay English)", () => {
+  // Without value="", option.value is the visible label, so admin roles (workerRoles, roleElectionType)
+  // and BartR categories were saved and compared in the user's language.
+  const bad = [];
+  for (const page of fs.readdirSync(ROOT).filter(f => f.endsWith(".html"))) {
+    for (const m of read(page).matchAll(/<option\b[^>]*\bdata-i18n=[^>]*>/g)) {
+      if (!/\bvalue\s*=/.test(m[0])) bad.push(`${page}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.match(read("admin.html"), /<option value="Club Admin" data-i18n="pp\.role\.clubAdmin">/);
+  assert.match(read("commerce.html"), /<option value="Apparel" data-i18n="pp\.bartr\.cat\.apparel">/);
+});
+
+test("s3.4.038: pop-out titles, Close buttons and live lines follow the language without losing the caller's text", () => {
+  for (const page of ["botdee-photo-popout.html", "botdee-vip-popout.html"]) {
+    const html = read(page);
+    assert.doesNotMatch(html, /<title data-i18n/, `${page}: applyDom would overwrite the caller's title`);
+    assert.doesNotMatch(html, /id="botDee(?:Photo|Vip)(?:Close|X)"[^>]*data-i18n/, `${page}: Close is named by the script`);
+  }
+  // The VIP pop-out draws after floqr-i18n.js reports the language (with an English fallback).
+  const vip = read("botdee-vip-popout.html");
+  assert.match(vip, /addEventListener\("floqr:ui-language", go, \{once: true\}\)/);
+  // FloqCAST live status and badge keep their key, so the i18n pass redraws them.
+  const live = read("suprstar-live-popout.html");
+  assert.doesNotMatch(live, /removeAttribute\("data-i18n"\)/);
+  assert.match(live, /el\.setAttribute\("data-i18n", key\)/);
+});
+
+test("s3.4.038: SMS keywords STOP and HELP stay literal in every language", () => {
+  for (const lang of ORDER) {
+    const v = PACKS[lang]["pg.smsConsent.stopHelp"];
+    assert.ok(v && v.includes("STOP") && v.includes("HELP"), `${lang} pg.smsConsent.stopHelp`);
+    assert.ok(PACKS[lang]["pg.smsConsent.agree"].includes("STOP"), `${lang} pg.smsConsent.agree`);
+  }
 });
