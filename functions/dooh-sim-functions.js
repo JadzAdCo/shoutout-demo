@@ -91,8 +91,10 @@ exports.doohSimCatalog = onCall(CALL, async (request) => {
 
 exports.doohSimScreens = onCall(CALL, async (request) => {
   requireAdmin(request);
-  const snap = await db.collection(C.screens).orderBy("updatedAtMs", "desc").limit(50).get();
-  return { screens: snap.docs.map((d) => screenView(d.id, d.data())) };
+  // Retired screens are filtered before the limit, so they can never push an active screen out of the list.
+  const snap = await db.collection(C.screens).orderBy("updatedAtMs", "desc").limit(300).get();
+  const active = snap.docs.filter((d) => d.data()?.status !== "retired").slice(0, 50);
+  return { screens: active.map((d) => screenView(d.id, d.data())) };
 });
 
 exports.doohSimScreenSave = onCall(CALL, async (request) => {
@@ -129,7 +131,13 @@ exports.doohSimRetireScreen = onCall(CALL, async (request) => {
   const id = text(request.data?.screenId, 80);
   if (!core.ID.test(id)) throw new HttpsError("invalid-argument", "screenId is not valid.");
   const nowMs = Date.now();
-  await db.collection(C.screens).doc(id).set({ status: "retired", updatedAtMs: nowMs, updatedByUid: request.auth.uid }, { merge: true });
+  const ref = db.collection(C.screens).doc(id);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError("not-found", "Screen not found.");
+    // Retiring is a change, so the 1-year retention restarts from now.
+    tx.update(ref, { status: "retired", updatedAtMs: nowMs, updatedByUid: request.auth.uid, expireAt: Timestamp.fromMillis(core.retentionExpiresAtMs("screen", nowMs)) });
+  });
   await audit("doohSim.screenRetired", request, { screenId: id });
   return { ok: true };
 });
@@ -165,6 +173,7 @@ exports.doohSimRequestAd = onCall(CALL, async (request) => {
     expireAt: Timestamp.fromMillis(core.retentionExpiresAtMs("play", nowMs))
   };
   await playRef.set(play);
+  await audit("doohSim.adRequested", request, { screenId, playId: playRef.id, won: result.won, campaignId: play.campaignId || "" });
   return { playId: playRef.id, won: result.won, request: built.request, response: result.response, play: playView(playRef.id, play) };
 });
 
@@ -183,6 +192,7 @@ exports.doohSimProofOfPlay = onCall(CALL, async (request) => {
     return { ok: true, play: { ...play, ...verdict.patch } };
   });
   if (!out.ok) throw new HttpsError("failed-precondition", out.reason);
+  await audit("doohSim.playConfirmed", request, { playId, impressions: out.play.impressions, costMicros: out.play.costMicros });
   return { play: playView(playId, out.play) };
 });
 
@@ -198,7 +208,9 @@ exports.doohSimPlayLog = onCall(CALL, async (request) => {
   const played = plays.filter((p) => p.status === "played");
   return {
     plays,
+    // Totals cover the plays returned (the newest 100), and the UI labels them that way.
     totals: {
+      window: plays.length,
       requests: plays.length,
       won: plays.filter((p) => p.status !== "no_bid").length,
       played: played.length,

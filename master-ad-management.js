@@ -618,10 +618,11 @@
         if (res.screen.status === "ready") {
           box.innerHTML = "";
           setStatus(host, "Screen is ready. Request an ad from its card.", "ok");
-          await renderDoohFeed(host, state);
         } else {
           doohOpenSetup(host, state, res.screen);
         }
+        // The list shows a draft as soon as its first step is saved, so it is never created twice.
+        await renderDoohFeed(host, state);
       } catch (error) {
         btn.disabled = false;
         const errors = error?.details?.errors || [];
@@ -652,7 +653,7 @@
       const res = await call("doohSimPlayLog");
       const t = res.totals || {};
       box.innerHTML = `<h3>Play log</h3>
-        <p class="sub small">${t.requests || 0} requests · ${t.won || 0} won · ${t.played || 0} played · ${t.missed || 0} missed · ${t.impressions || 0} impressions · ${esc(money(Math.round((t.costMicros || 0) / 10000)))} simulated spend</p>
+        <p class="sub small">Newest ${t.window || 0} requests: ${t.requests || 0} requests · ${t.won || 0} won · ${t.played || 0} played · ${t.missed || 0} missed · ${t.impressions || 0} impressions · ${esc(money(Math.round((t.costMicros || 0) / 10000)))} simulated spend</p>
         <table class="ad-mgmt-table"><thead><tr><th>Requested</th><th>Screen</th><th>Result</th><th>Campaign</th><th>CPM</th><th>Impressions</th><th>Cost</th></tr></thead><tbody>
         ${(res.plays || []).map(p => `<tr><td>${esc(formatWhen(p.requestedAtMs))}</td><td>${esc(p.screenName)}</td><td>${esc(p.status.replace(/_/g, " "))}</td><td>${esc(p.advertiser || "—")}</td><td>${p.priceCpm ? esc(money(Math.round(p.priceCpm * 100))) : "—"}</td><td>${esc(p.impressions || "—")}</td><td>${p.costMicros ? esc(money(Math.round(p.costMicros / 10000))) : "—"}</td></tr>`).join("") || '<tr><td colspan="7">No plays yet.</td></tr>'}
         </tbody></table>`;
@@ -719,8 +720,12 @@
     host.insertAdjacentHTML("beforeend", '<div data-dooh-setup></div><div data-dooh-log></div>');
     host.querySelector("[data-refresh]").addEventListener("click", () => renderDoohFeed(host, state));
     host.querySelector("[data-dooh-new]").addEventListener("click", async () => {
-      if (!state.catalog) state.catalog = (await call("doohSimCatalog")).catalog;
-      doohOpenSetup(host, state, null);
+      try {
+        if (!state.catalog) state.catalog = (await call("doohSimCatalog")).catalog;
+        doohOpenSetup(host, state, null);
+      } catch (error) {
+        setStatus(host, errorText(error), "error");
+      }
     });
     return renderDoohFeed(host, state);
   }

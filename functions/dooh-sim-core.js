@@ -173,8 +173,9 @@ function validateDisplay(input = {}) {
 
 function validateAudience(input = {}) {
   const c = collector();
-  const multiplier = Number(input.multiplier);
-  c.need(Number.isFinite(multiplier) && multiplier > 0 && multiplier <= 500, "multiplier", input.multiplier === undefined || input.multiplier === "" ? "required" : "out_of_range");
+  const multiplierBlank = input.multiplier === undefined || input.multiplier === null || input.multiplier === "" || typeof input.multiplier === "boolean";
+  const multiplier = multiplierBlank ? NaN : Number(input.multiplier);
+  c.need(Number.isFinite(multiplier) && multiplier > 0 && multiplier <= 500, "multiplier", multiplierBlank ? "required" : "out_of_range");
   const sourcetype = intIn(input.sourcetype, 1, 3);
   c.need(sourcetype !== null, "sourcetype", input.sourcetype ? "invalid_option" : "required");
   // OpenRTB 2.6 Qty: vendor is required when a measurement vendor provided the multiplier.
@@ -182,8 +183,10 @@ function validateAudience(input = {}) {
   if (sourcetype === 1) c.need(/^[a-z0-9.-]+\.[a-z]{2,}$/.test(vendor), "vendor", vendor ? "invalid" : "required");
   // An estimate must say how it was made, so nobody mistakes it for an audited number.
   const basis = textField(c, input, "basis", 20, 400);
-  const floorCpmCents = intIn(input.floorCpmCents, 0, 10000);
-  c.need(floorCpmCents !== null, "floorCpmCents", input.floorCpmCents === undefined || input.floorCpmCents === "" ? "required" : "out_of_range");
+  // A blank floor is refused, not read as 0 (Number("") is 0).
+  const floorBlank = input.floorCpmCents === undefined || input.floorCpmCents === null || input.floorCpmCents === "" || typeof input.floorCpmCents === "boolean";
+  const floorCpmCents = floorBlank ? null : intIn(input.floorCpmCents, 0, 10000);
+  c.need(floorCpmCents !== null, "floorCpmCents", floorBlank ? "required" : "out_of_range");
   return {
     ok: !c.errors.length,
     errors: c.errors,

@@ -53,6 +53,13 @@ test("display and audience: size, formats, sound choice, vendor when measured, a
   const basis = core.saveScreenStep(s, "audience", { ...AUDIENCE, basis: "guess" }, NOW);
   assert.ok(basis.errors.some((e) => e.field === "basis"));
   assert.ok(core.saveScreenStep(s, "audience", { ...AUDIENCE, sourcetype: 1, vendor: "measure.example.com" }, NOW).ok);
+  // Blank numbers are refused as required, never read as 0 (code review).
+  for (const blank of ["", null, undefined, false]) {
+    const r = core.saveScreenStep(s, "audience", { ...AUDIENCE, floorCpmCents: blank, multiplier: blank }, NOW);
+    assert.ok(r.errors.some((e) => e.field === "floorCpmCents" && e.code === "required"), `floor ${blank}`);
+    assert.ok(r.errors.some((e) => e.field === "multiplier" && e.code === "required"), `multiplier ${blank}`);
+  }
+  assert.ok(core.saveScreenStep(s, "audience", { ...AUDIENCE, floorCpmCents: 0 }, NOW).ok, "an explicit 0 floor is allowed");
 });
 
 test("bid request follows OpenRTB 2.6 DOOH: dooh object, no site or app, qty multiplier, imp.dt, test flag", () => {
@@ -158,6 +165,11 @@ test("wiring: Master Admin only, SOS2FA on writes, Functions-only rules, TTL, de
     assert.match(fns.split(`exports.${name} = `)[1].split("exports.")[0], /assertSos2faSession\(request\)/, `${name} needs SOS2FA`);
   }
   assert.match(fns, /expireAt/);
+  const retire = fns.split("exports.doohSimRetireScreen = ")[1].split("exports.")[0];
+  assert.match(retire, /not-found/, "retiring a missing screen never creates a document");
+  assert.match(retire, /expireAt/, "retiring restarts the retention clock");
+  assert.match(fns, /audit\("doohSim\.adRequested"/);
+  assert.match(fns, /audit\("doohSim\.playConfirmed"/);
   assert.doesNotMatch(fns, /email/i, "no email addresses are stored");
   const rules = read("../firestore.rules");
   assert.match(rules, /match \/doohSimScreens\/\{id\} \{\s*allow read, write: if false;/);
