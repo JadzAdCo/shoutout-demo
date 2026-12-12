@@ -33,9 +33,8 @@ exports.KEEP = [
     "Envoyer un ShoutOut", "Einen ShoutOut senden", "Invia un ShoutOut", "Enviar un ShoutOut", "Een ShoutOut sturen")
 ];
 
-/* Elements whose content stays English: the beta agreement is legal text, and the translated line
-   above it (beta.agreementSub) tells the reader the Agreement is in English. */
-exports.SKIP_INSIDE = {"beta-invite.html": ["betaAgreementBody"]};
+/* Elements whose content stays English. s3.4.039: the beta agreement is now translated (the English text governs). */
+exports.SKIP_INSIDE = {};
 
 /* Elements whose text the page script writes in the chosen language (patron-portal-app.js labels the
    App language Save button with the picked language's word). */
