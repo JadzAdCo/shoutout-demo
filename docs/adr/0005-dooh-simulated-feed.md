@@ -23,14 +23,19 @@ The exchange answers from four house test campaigns using FLOQR's own brands (Sh
 ### D4. Proof of play
 A won ad counts only when its play is confirmed once, from the display time until 15 minutes after (Vistar's window for one-to-many screens). An unconfirmed play shows as missed. Cost per play is CPM × multiplier ÷ 1000.
 
+### D4b. App feed: venue search and ShoutOut splash (owner request, 12 Dec 2026)
+The owner asked for the feed to reach the app. A Master Admin turns it on per surface (venue search, ShoutOut) with a reason; it is off by default, and every change needs SOS2FA and is audited (`doohSim.feedSet`). Each surface is a fixed `dooh` placement (`app-splash-search` venue type 804, `app-splash-shoutout` venue type 809) with `qty.multiplier` 1 and `imp.dt` now. The app prefetches one ad per surface on sign-in (`doohFeedSplashAd`, which stores nothing), shows it in the splash only in place of the packaged demo (paid and real campaigns still win), marks it "Test ad" with no click-through, and reports the play when the image loads (`doohFeedSplashPlayed`, once per ad). Only then is a play stored, in `doohFeedPlays`, so unshown prefetches never count as missed and app plays never crowd screen tests out of the play log. The server accepts a play only for the surface's current house winner and caps app plays at 60 a minute across all users (one counter document, no uid). A prefetched ad expires on the device after 10 minutes and is dropped on sign-out. Real DOOH exchanges do not buy in-app inventory: in production this surface needs a mobile SSP, so the app feed stays a test.
+
 ### D5. Data storage and compliance
 | Record | Contents | Retention | Enforced by |
 |---|---|---|---|
 | `doohSimScreens` | screen and venue name, city, venue type, keywords, size, formats, audience estimate and its basis, staff uid | 1 year after the last change | `expireAt` + Firestore TTL |
 | `doohSimPlays` | screen id and name, request and display times, campaign, price, impressions, cost, request hash, staff uid | 90 days | `expireAt` + Firestore TTL |
+| `doohFeedPlays` | app splash plays: surface, time, campaign, price, impressions, cost; no uid, device or location | 90 days | `expireAt` + Firestore TTL |
+| `doohSimSettings` | `feed`: app feed on/off, surfaces, time, staff uid. `feedRate`: current minute and play count | while the feature exists (two documents) | n/a |
 
-- **No patron data.** Requests carry no `user` or `device` object, IP address, device id or location finer than a city. Staff are identified by uid only, with no email.
-- **Access:** both collections are Functions-only (`allow read, write: if false`). Master Admin uses them through callables, and every write needs an SOS2FA session. Changes are audited in `adAuditLogs`.
+- **No patron data.** The app's request carries only the surface name; the play record has no uid, device or location. Requests carry no `user` or `device` object, IP address, device id or location finer than a city. Staff are identified by uid only, with no email.
+- **Access:** all four collections are Functions-only (`allow read, write: if false`). Master Admin uses them through callables, and every staff write needs an SOS2FA session. Signed-in patrons' apps reach only `doohFeedSplashAd` (no write) and `doohFeedSplashPlayed` (one app play with no uid, current house ad only, 60 a minute across all users). Changes are audited in `adAuditLogs`.
 - **DSAR:** not applicable. No patron data is stored, so `privacy.html` and the DSAR export / erasure are unchanged.
 - **Residency:** `us-central1`, like the rest of the platform. No AI processing.
 
@@ -39,6 +44,6 @@ A won ad counts only when its play is confirmed once, from the display time unti
 - Real demand needs a provider contract and audited audience numbers. Measurement-vendor multipliers are supported now (`sourcetype: 1` plus `vendor`).
 
 ## Open items
-1. Switch on the TTL policies for `doohSimPlays` and `doohSimScreens` (with the others in `docs/wiki/Data-Retention-Setup.md`).
+1. Switch on the TTL policies for `doohSimPlays`, `doohFeedPlays` and `doohSimScreens` (with the others in `docs/wiki/Data-Retention-Setup.md`).
 2. Vistar sandbox keys (the owner sends the request). Then add a Vistar client behind the same screen setup.
 3. Real screen players (ShoutOut display pages) call the feed only after a provider is chosen. This test feed is driven from Master Admin.

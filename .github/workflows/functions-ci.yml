@@ -262,7 +262,10 @@ jobs:
               doohSimRetireScreen \
               doohSimRequestAd \
               doohSimProofOfPlay \
-              doohSimPlayLog
+              doohSimPlayLog \
+              doohSimSetFeed \
+              doohFeedSplashAd \
+              doohFeedSplashPlayed
             echo "DOOH test feed deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then

@@ -17,8 +17,11 @@ const FieldValue = admin.firestore.FieldValue;
 const Timestamp = admin.firestore.Timestamp;
 
 const CALL = { region: "us-central1", timeoutSeconds: 30, memory: "256MiB" };
-const C = Object.freeze({ screens: "doohSimScreens", plays: "doohSimPlays", audit: "adAuditLogs" });
-const MEDIA_BASE = "https://jadzadco.github.io/shoutout-demo/";
+const C = Object.freeze({ screens: "doohSimScreens", plays: "doohSimPlays", feedPlays: "doohFeedPlays", settings: "doohSimSettings", audit: "adAuditLogs" });
+/* Creatives are files of this site, so a relative path works on every host (floqr.app, GitHub Pages, preview). */
+const MEDIA_BASE = "./";
+const FEED_DOC = "feed";
+const FEED_RATE_DOC = "feedRate";
 const text = core.text;
 
 function requireAdmin(request) {
@@ -84,9 +87,92 @@ function playView(id, p = {}) {
   };
 }
 
+async function feedSettings() {
+  const snap = await db.collection(C.settings).doc(FEED_DOC).get();
+  return core.normalizeFeedSettings(snap.exists ? snap.data() : {});
+}
+
 exports.doohSimCatalog = onCall(CALL, async (request) => {
   requireAdmin(request);
-  return { catalog: core.catalog() };
+  return { catalog: core.catalog(), feed: await feedSettings() };
+});
+
+/* Turn the test feed on or off for the app's venue search and ShoutOut splash. */
+exports.doohSimSetFeed = onCall(CALL, async (request) => {
+  requireAdmin(request);
+  await assertSos2faSession(request);
+  const check = core.validateFeedSettings(request.data || {});
+  if (!check.ok) throw invalid({ reason: "invalid_input", errors: check.errors });
+  const nowMs = Date.now();
+  await db.collection(C.settings).doc(FEED_DOC).set({ enabled: check.value.enabled, surfaces: check.value.surfaces, updatedAtMs: nowMs, updatedByUid: request.auth.uid });
+  await audit("doohSim.feedSet", request, check.value);
+  return { feed: core.normalizeFeedSettings(check.value) };
+});
+
+/* App splash (venue search, ShoutOut): any signed-in user's app asks for a test ad. Nothing is
+ * stored here: the auction runs and the ad goes back. The request carries only the surface; no uid,
+ * device or location. Paid and real campaigns still come first; the app asks the feed only to replace
+ * the packaged demo. */
+exports.doohFeedSplashAd = onCall(CALL, async (request) => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  const surface = text(request.data?.surface, 20);
+  if (!core.FEED_SURFACE_KEYS.includes(surface)) throw new HttpsError("invalid-argument", "surface must be search or shoutout.");
+  const feed = await feedSettings();
+  if (!feed.enabled || !feed.surfaces.includes(surface)) return { enabled: false };
+  const nowMs = Date.now();
+  const result = core.feedAuction(surface, { nowMs, mediaBase: MEDIA_BASE });
+  if (!result.won) return { enabled: true, ad: null };
+  return {
+    enabled: true,
+    ad: {
+      surface,
+      campaignId: result.campaign.id,
+      advertiser: result.campaign.advertiser,
+      creativeType: "image",
+      image: result.bid.ext.mediaUrl,
+      w: result.bid.w,
+      h: result.bid.h,
+      fetchedAtMs: nowMs,
+      maxAgeMs: core.FEED_AD_MAX_AGE_MS
+    }
+  };
+});
+
+/* The app reports a test ad that was shown (proof of play). Only then is a play stored, in its own
+ * collection with no uid. The campaign must be the surface's current winner, and app plays are capped
+ * per minute across all users, so a script cannot fill the database. */
+exports.doohFeedSplashPlayed = onCall(CALL, async (request) => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  const surface = text(request.data?.surface, 20);
+  const campaignId = text(request.data?.campaignId, 80);
+  if (!core.FEED_SURFACE_KEYS.includes(surface)) throw new HttpsError("invalid-argument", "surface must be search or shoutout.");
+  const feed = await feedSettings();
+  if (!feed.enabled || !feed.surfaces.includes(surface)) return { ok: false, reason: "feed_off" };
+  const nowMs = Date.now();
+  const result = core.feedAuction(surface, { nowMs, mediaBase: MEDIA_BASE });
+  if (!result.won || result.campaign.id !== campaignId) return { ok: false, reason: "not_the_current_ad" };
+  const rateRef = db.collection(C.settings).doc(FEED_RATE_DOC);
+  const playRef = db.collection(C.feedPlays).doc();
+  const out = await db.runTransaction(async (tx) => {
+    const rate = await tx.get(rateRef);
+    const next = core.feedRateNext(rate.exists ? rate.data() : null, nowMs);
+    if (!next.ok) return next;
+    tx.set(rateRef, next.value);
+    tx.set(playRef, {
+      surface,
+      screenName: core.FEED_SURFACES[surface].name,
+      status: "played",
+      playedAtMs: nowMs,
+      campaignId: result.campaign.id,
+      advertiser: result.campaign.advertiser,
+      priceCpm: result.bid.price,
+      impressions: 1,
+      costMicros: core.playCostMicros(result.bid.price, 1),
+      expireAt: Timestamp.fromMillis(core.retentionExpiresAtMs("play", nowMs))
+    });
+    return { ok: true };
+  });
+  return { ok: out.ok, reason: out.ok ? "" : out.reason };
 });
 
 exports.doohSimScreens = onCall(CALL, async (request) => {
@@ -102,25 +188,27 @@ exports.doohSimScreenSave = onCall(CALL, async (request) => {
   await assertSos2faSession(request);
   const nowMs = Date.now();
   const step = text(request.data?.step, 20);
-  let id = text(request.data?.screenId, 80);
-  let ref;
-  let screen;
-  if (id) {
-    if (!core.ID.test(id)) throw new HttpsError("invalid-argument", "screenId is not valid.");
-    ref = db.collection(C.screens).doc(id);
-    const snap = await ref.get();
-    if (!snap.exists) throw new HttpsError("not-found", "Screen not found.");
-    screen = snap.data();
-  } else {
-    const made = core.newScreen({ ownerUid: request.auth.uid, nowMs });
-    ref = db.collection(C.screens).doc();
-    id = ref.id;
-    screen = made.screen;
-  }
-  const result = core.saveScreenStep(screen, step, request.data?.input || {}, nowMs);
-  if (!result.ok) throw invalid(result);
+  const given = text(request.data?.screenId, 80);
+  if (given && !core.ID.test(given)) throw new HttpsError("invalid-argument", "screenId is not valid.");
+  const ref = given ? db.collection(C.screens).doc(given) : db.collection(C.screens).doc();
+  const id = ref.id;
   const expireAt = Timestamp.fromMillis(core.retentionExpiresAtMs("screen", nowMs));
-  await ref.set({ ...result.screen, updatedByUid: request.auth.uid, expireAt });
+  // Read, check and write in one transaction, so two saves (or a save and a retire) never overwrite each other.
+  const result = await db.runTransaction(async (tx) => {
+    let screen;
+    if (given) {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new HttpsError("not-found", "Screen not found.");
+      screen = snap.data();
+      if (screen.status === "retired") throw new HttpsError("failed-precondition", "This screen is retired.");
+    } else {
+      screen = core.newScreen({ ownerUid: request.auth.uid, nowMs }).screen;
+    }
+    const saved = core.saveScreenStep(screen, step, request.data?.input || {}, nowMs);
+    if (!saved.ok) throw invalid(saved);
+    tx.set(ref, { ...saved.screen, updatedByUid: request.auth.uid, expireAt });
+    return saved;
+  });
   await audit("doohSim.screenSaved", request, { screenId: id, step, status: result.screen.status });
   return { screen: screenView(id, result.screen) };
 });
@@ -206,8 +294,15 @@ exports.doohSimPlayLog = onCall(CALL, async (request) => {
     return view;
   });
   const played = plays.filter((p) => p.status === "played");
+  // App splash plays live in their own collection, so they never push screen tests out of this log.
+  const appSnap = await db.collection(C.feedPlays).orderBy("playedAtMs", "desc").limit(50).get();
+  const appPlays = appSnap.docs.map((d) => {
+    const p = d.data();
+    return { id: d.id, surface: p.surface, screenName: p.screenName, playedAtMs: p.playedAtMs, campaignId: p.campaignId, advertiser: p.advertiser, priceCpm: p.priceCpm, impressions: p.impressions, costMicros: p.costMicros };
+  });
   return {
     plays,
+    appPlays,
     // Totals cover the plays returned (the newest 100), and the UI labels them that way.
     totals: {
       window: plays.length,

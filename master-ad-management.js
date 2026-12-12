@@ -656,16 +656,69 @@
         <p class="sub small">Newest ${t.window || 0} requests: ${t.requests || 0} requests · ${t.won || 0} won · ${t.played || 0} played · ${t.missed || 0} missed · ${t.impressions || 0} impressions · ${esc(money(Math.round((t.costMicros || 0) / 10000)))} simulated spend</p>
         <table class="ad-mgmt-table"><thead><tr><th>Requested</th><th>Screen</th><th>Result</th><th>Campaign</th><th>CPM</th><th>Impressions</th><th>Cost</th></tr></thead><tbody>
         ${(res.plays || []).map(p => `<tr><td>${esc(formatWhen(p.requestedAtMs))}</td><td>${esc(p.screenName)}</td><td>${esc(p.status.replace(/_/g, " "))}</td><td>${esc(p.advertiser || "—")}</td><td>${p.priceCpm ? esc(money(Math.round(p.priceCpm * 100))) : "—"}</td><td>${esc(p.impressions || "—")}</td><td>${p.costMicros ? esc(money(Math.round(p.costMicros / 10000))) : "—"}</td></tr>`).join("") || '<tr><td colspan="7">No plays yet.</td></tr>'}
+        </tbody></table>
+        <h3>App plays</h3>
+        <p class="sub small">Test ads shown in the app's venue search and ShoutOut splash (newest 50). A row is stored only after the ad has shown, with no patron id.</p>
+        <table class="ad-mgmt-table"><thead><tr><th>Shown</th><th>Surface</th><th>Campaign</th><th>CPM</th><th>Cost</th></tr></thead><tbody>
+        ${(res.appPlays || []).map(p => `<tr><td>${esc(formatWhen(p.playedAtMs))}</td><td>${esc(p.screenName || p.surface)}</td><td>${esc(p.advertiser || "—")}</td><td>${p.priceCpm ? esc(money(Math.round(p.priceCpm * 100))) : "—"}</td><td>${p.costMicros ? esc(money(Math.round(p.costMicros / 10000))) : "—"}</td></tr>`).join("") || '<tr><td colspan="5">No app plays yet.</td></tr>'}
         </tbody></table>`;
     } catch (error) {
       box.innerHTML = `<p class="sub small">Could not load the play log: ${esc(errorText(error))}</p>`;
     }
   }
 
+  /* App feed: sends test ads to the FLOQR app's venue search and ShoutOut splash. Paid in-app ads still win.
+   * Strict: turning it on needs at least one surface and a reason (kept in the audit log). */
+  function renderAppFeed(host, state) {
+    const box = host.querySelector("[data-dooh-app-feed]");
+    if (!box || !state.catalog) return;
+    const feed = state.feed || {enabled: false, surfaces: []};
+    const surfaces = state.catalog.feedSurfaces || {};
+    box.innerHTML = `<article class="queue-item">
+      <div class="message-envelope-head"><strong>App feed: venue search and ShoutOut splash</strong><span>${feed.enabled ? `On: ${esc(feed.surfaces.map(k => surfaces[k]?.name || k).join(", "))}` : "Off"}</span></div>
+      <p class="sub small">When on, a splash that would show the packaged demo shows a test ad from this simulated exchange instead, marked "Test ad". Paid and real campaigns always come first. The app sends only the surface name: no profile, device or location.</p>
+      <form data-dooh-feed-form class="profile-grid" novalidate>
+        ${doohField("enabled", "Feed", `<select name="enabled"><option value="">—</option><option value="true"${feed.enabled ? " selected" : ""}>On</option><option value="false"${feed.enabled ? "" : " selected"}>Off</option></select>`)}
+        ${doohField("surfaces", "Surfaces (at least one when on)", `<div>${Object.entries(surfaces).map(([k, v]) => `<label class="check-row"><input type="checkbox" name="surfaces" value="${esc(k)}"${feed.surfaces.includes(k) ? " checked" : ""}/> ${esc(v.name)}</label>`).join("")}</div>`)}
+        ${doohField("reason", "Reason for this change (at least 8 characters)", `<input name="reason" maxlength="300"/>`)}
+      </form>
+      <div class="row"><button type="button" data-dooh-feed-save>Save feed</button></div></article>`;
+    box.querySelector("[data-dooh-feed-save]").addEventListener("click", async event => {
+      const form = box.querySelector("[data-dooh-feed-form]");
+      const enabled = form.querySelector('[name="enabled"]').value;
+      const input = {
+        enabled: enabled === "" ? null : enabled === "true",
+        surfaces: [...form.querySelectorAll('[name="surfaces"]:checked')].map(b => b.value),
+        reason: form.querySelector('[name="reason"]').value.trim()
+      };
+      event.target.disabled = true;
+      doohShowErrors(box);
+      try {
+        const res = await call("doohSimSetFeed", input);
+        state.feed = res.feed;
+        renderAppFeed(host, state);
+        setStatus(host, res.feed.enabled ? "App feed is on. The packaged demo in these splashes is replaced by the test feed." : "App feed is off.", "ok");
+      } catch (error) {
+        event.target.disabled = false;
+        const errors = error?.details?.errors || [];
+        if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to save the feed.", "error"); }
+        else setStatus(host, errorText(error), "error");
+      }
+    });
+  }
+
+  async function loadDoohCatalog(state) {
+    if (state.catalog) return;
+    const res = await call("doohSimCatalog");
+    state.catalog = res.catalog;
+    state.feed = res.feed || {enabled: false, surfaces: []};
+  }
+
   async function renderDoohFeed(host, state) {
     const list = host.querySelector("[data-ad-list]");
     try {
-      if (!state.catalog) state.catalog = (await call("doohSimCatalog")).catalog;
+      await loadDoohCatalog(state);
+      renderAppFeed(host, state);
       const screens = ((await call("doohSimScreens")).screens || []).filter(s => s.status !== "retired");
       list.innerHTML = screens.map(s => `<article class="queue-item" data-dooh-screen="${esc(s.id)}">
         <div class="message-envelope-head"><strong>${esc(s.data.identity?.name || "Unnamed screen")}</strong><span>${esc(s.status === "ready" ? "Ready" : `Setup: ${DOOH_STEP_LABELS[s.workflowStep] || s.workflowStep}`)}</span></div>
@@ -715,13 +768,13 @@
   }
 
   function mountDoohFeed(host) {
-    const state = {catalog: null, setupStep: ""};
+    const state = {catalog: null, feed: null, setupStep: ""};
     shell(host, '<button type="button" data-dooh-new>New test screen</button><button type="button" class="secondary" data-refresh>Refresh</button>');
-    host.insertAdjacentHTML("beforeend", '<div data-dooh-setup></div><div data-dooh-log></div>');
+    host.insertAdjacentHTML("beforeend", '<div data-dooh-app-feed></div><div data-dooh-setup></div><div data-dooh-log></div>');
     host.querySelector("[data-refresh]").addEventListener("click", () => renderDoohFeed(host, state));
     host.querySelector("[data-dooh-new]").addEventListener("click", async () => {
       try {
-        if (!state.catalog) state.catalog = (await call("doohSimCatalog")).catalog;
+        await loadDoohCatalog(state);
         doohOpenSetup(host, state, null);
       } catch (error) {
         setStatus(host, errorText(error), "error");

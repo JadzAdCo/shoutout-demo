@@ -43,7 +43,7 @@ function run(root) {
   edit("functions/i18n-coverage.test.js", src => src
     .replace(/floqr-i18n and help VERSION are s3\.\d+\.\d+/g, `floqr-i18n and help VERSION are ${NEXT}`)
     .replace(/const VERSION\\s\*=\\s\*"s3\.\d+\.\d+"/g, `const VERSION\\s*=\\s*"${NEXT}"`)
-    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} DOOH test feed tab`)
+    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} DOOH test feed tab and app splash labels`)
     .replace(/assert\.equal\(help\.canonical, \d+\)[^\n]*/, () => {
       const n = analyze().help.canonical;
       return `assert.equal(help.canonical, ${n}); // ${NEXT} help ids`;

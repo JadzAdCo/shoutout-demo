@@ -44,9 +44,16 @@ Master Admin → Ad Management → **DOOH test feed** (`#doohSimFeed`). Test onl
 }
 ```
 
+## App feed: venue search and ShoutOut splash
+
+1. Master Admin → Ad Management → DOOH test feed → **App feed**. Choose **On**, tick the surfaces, give a reason (at least 8 characters), and save. Leaving out the surface or reason is refused with the field marked.
+2. In the app, sign in and search for venues (or tap ShoutOut). When there is no paid ad, the splash shows the test ad marked "Test ad": BartR for venue search, ShoutOut for ShoutOut. Paid ads still come first.
+3. The play log has an **App plays** list: one row each time a test ad has actually shown. Nothing is stored for an ad that was fetched but never shown.
+4. Turn it off the same way. The app stops asking for the rest of the session.
+
 ## Deploy
 
-`[firebase-deploy-dooh-sim]` deploys `doohSimCatalog`, `doohSimScreens`, `doohSimScreenSave`, `doohSimRetireScreen`, `doohSimRequestAd`, `doohSimProofOfPlay` and `doohSimPlayLog`. `firestore.rules` adds two deny-all matches. Switch on TTL for `doohSimPlays` and `doohSimScreens`.
+`[firebase-deploy-dooh-sim]` deploys `doohSimCatalog`, `doohSimScreens`, `doohSimScreenSave`, `doohSimRetireScreen`, `doohSimRequestAd`, `doohSimProofOfPlay`, `doohSimPlayLog`, `doohSimSetFeed`, `doohFeedSplashAd` and `doohFeedSplashPlayed`. `firestore.rules` adds four deny-all matches. Switch on TTL for `doohSimPlays`, `doohFeedPlays` and `doohSimScreens`.
 
 ## Next: Vistar sandbox
 

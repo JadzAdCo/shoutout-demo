@@ -70,9 +70,9 @@ Resume: `@spatial-studio$` / `$sinema$`. Rule: `.cursor/rules/spatial-studio-arc
 | Layer | Wiring |
 |---|---|
 | Core | `functions/dooh-sim-core.js` (pure): strict screen setup (screen → venue type → display → audience; no skipped steps, every field required except where marked), OpenRTB 2.6 bid request (`dooh` object with OpenOOH 1.1 `venuetype` / `venuetypetax: 5`, `imp.qty` multiplier, `imp.dt`, `test: 1`, no `site` / `app` / `user` / `device`), request validator, simulated auction over house test campaigns (FLOQR's own brands only), cost per play, proof of play (from display time to +15 min, once). |
-| Functions | `doohSimCatalog`, `doohSimScreens`, `doohSimPlayLog` (Master Admin); `doohSimScreenSave`, `doohSimRetireScreen`, `doohSimRequestAd`, `doohSimProofOfPlay` (Master Admin + SOS2FA). Deploy `[firebase-deploy-dooh-sim]`. |
-| Data | `doohSimScreens` (1 year after last change), `doohSimPlays` (90 days); Functions-only rules, `expireAt` + TTL, no patron data. Audit rows in `adAuditLogs`. |
-| UI | Master Admin → Ad Management → DOOH test feed (`#doohSimFeed`, `master-ad-management.js`): set up a test screen, request an ad (shows the bid request and exchange response), confirm the play, play log with totals. |
+| Functions | `doohSimCatalog`, `doohSimScreens`, `doohSimPlayLog` (Master Admin); `doohSimScreenSave`, `doohSimRetireScreen`, `doohSimRequestAd`, `doohSimProofOfPlay`, `doohSimSetFeed` (Master Admin + SOS2FA); `doohFeedSplashAd`, `doohFeedSplashPlayed` (any signed-in user; no uid stored). Deploy `[firebase-deploy-dooh-sim]`. |
+| Data | `doohSimScreens` (1 year after last change), `doohSimPlays` (90 days), `doohFeedPlays` (app plays, 90 days, no uid), `doohSimSettings` (app feed switch, per-minute counter); Functions-only rules, `expireAt` + TTL, no patron data. Audit rows in `adAuditLogs`. |
+| UI | Master Admin → Ad Management → DOOH test feed (`#doohSimFeed`, `master-ad-management.js`): set up a test screen, request an ad (shows the bid request and exchange response), confirm the play, play log with totals; App feed switch. App: `floqr-dooh-feed.js` (loaded in `index.html`) feeds `renderSplashAd` in `patron-app.js` for venue search (clubs, events, lounges, lounge-club, beach-clubs) and ShoutOut splash; paid ads win, test ads replace the packaged demo, proof of play on image load. |
 | Next | Replace `simulateExchange` with a Vistar sandbox client behind the same screen setup (same request, real endpoint). |
 
 ADR `docs/adr/0005-dooh-simulated-feed.md`. Guide `docs/DOOH-TEST-FEED.md`.

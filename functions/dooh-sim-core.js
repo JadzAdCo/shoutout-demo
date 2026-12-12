@@ -175,7 +175,7 @@ function validateAudience(input = {}) {
   const c = collector();
   const multiplierBlank = input.multiplier === undefined || input.multiplier === null || input.multiplier === "" || typeof input.multiplier === "boolean";
   const multiplier = multiplierBlank ? NaN : Number(input.multiplier);
-  c.need(Number.isFinite(multiplier) && multiplier > 0 && multiplier <= 500, "multiplier", multiplierBlank ? "required" : "out_of_range");
+  c.need(Number.isFinite(multiplier) && multiplier >= 0.01 && multiplier <= 500, "multiplier", multiplierBlank ? "required" : "out_of_range");
   const sourcetype = intIn(input.sourcetype, 1, 3);
   c.need(sourcetype !== null, "sourcetype", input.sourcetype ? "invalid_option" : "required");
   // OpenRTB 2.6 Qty: vendor is required when a measurement vendor provided the multiplier.
@@ -289,7 +289,7 @@ function validateBidRequest(req) {
     need(imp.qty?.sourcetype !== 1 || !!imp.qty?.vendor, "qty_vendor_required_for_vendor_source");
     need(Number.isFinite(Number(imp.dt)) && Number(imp.dt) > 0, "imp_dt_required");
     for (const fmt of [imp.banner, imp.video].filter(Boolean)) {
-      need(Number(fmt.w) > 0 && Number(fmt.h) > 0, "format_size_required");
+      need((Number(fmt.w) > 0 && Number(fmt.h) > 0) || (Array.isArray(fmt.format) && fmt.format.some((f) => Number(f.w) > 0 && Number(f.h) > 0)), "format_size_required");
       need(Array.isArray(fmt.mimes) && fmt.mimes.length > 0, "format_mimes_required");
     }
   }
@@ -298,11 +298,17 @@ function validateBidRequest(req) {
 
 /* ---------- simulated exchange ---------- */
 
+function oneSizeFits(w, h, creative) {
+  if (w === creative.w && h === creative.h) return true;
+  // Same shape, scaled: the player letterboxes nothing.
+  return Math.abs(w / h - creative.w / creative.h) <= 0.01 * (creative.w / creative.h);
+}
+
+/** A format fits when its own size, or any size in its OpenRTB `format` list, has the creative's shape. */
 function sizeFits(fmt, creative) {
   if (!fmt) return false;
-  if (fmt.w === creative.w && fmt.h === creative.h) return true;
-  // Same shape, scaled: the player letterboxes nothing.
-  return Math.abs(fmt.w / fmt.h - creative.w / creative.h) <= 0.01 * (creative.w / creative.h);
+  const sizes = [...(fmt.w && fmt.h ? [{ w: fmt.w, h: fmt.h }] : []), ...(Array.isArray(fmt.format) ? fmt.format : [])];
+  return sizes.some((size) => Number(size.w) > 0 && Number(size.h) > 0 && oneSizeFits(Number(size.w), Number(size.h), creative));
 }
 
 function eligible(campaign, req) {
@@ -356,6 +362,105 @@ function playCostMicros(priceCpm, multiplier) {
   return Math.round((Number(priceCpm) * 1e6 * Number(multiplier)) / 1000);
 }
 
+/* ---------- feed surfaces: venue search and ShoutOut splash in the FLOQR app ---------- */
+
+/* The app's loading splash shown before venue search results and before a ShoutOut is started.
+ * Each surface is a fixed, server-defined "screen": the request carries no patron, device or
+ * location data, only the surface, its formats and the venue type its slot stands for. */
+const FEED_SURFACES = Object.freeze({
+  search: {
+    name: "FLOQR app: venue search splash",
+    slots: ["clubs", "events", "lounges", "lounge-club", "beach-clubs"],
+    venueTypeId: 804,
+    keywords: ["nightlife", "events", "drinks", "music", "dining"],
+    formats: [{ w: 1080, h: 1920 }, { w: 1080, h: 1080 }]
+  },
+  shoutout: {
+    name: "FLOQR app: ShoutOut splash",
+    slots: ["shoutout"],
+    venueTypeId: 809,
+    keywords: ["nightlife", "party", "music", "late"],
+    formats: [{ w: 1080, h: 1080 }]
+  }
+});
+const FEED_SURFACE_KEYS = Object.freeze(Object.keys(FEED_SURFACES));
+/* A fetched ad may wait in the app this long before it must be shown or dropped (inside the proof-of-play window). */
+const FEED_AD_MAX_AGE_MS = 10 * 60 * 1000;
+
+function surfaceForSlot(slot) {
+  return FEED_SURFACE_KEYS.find((key) => FEED_SURFACES[key].slots.includes(String(slot || ""))) || "";
+}
+
+/** Feed settings: off unless a Master Admin turns it on for at least one surface. */
+function normalizeFeedSettings(raw = {}) {
+  const surfaces = Array.isArray(raw.surfaces) ? uniq(raw.surfaces.filter((k) => FEED_SURFACE_KEYS.includes(k))) : [];
+  return { enabled: raw.enabled === true && surfaces.length > 0, surfaces };
+}
+
+function validateFeedSettings(input = {}) {
+  const c = collector();
+  c.need(typeof input.enabled === "boolean", "enabled");
+  const surfaces = Array.isArray(input.surfaces) ? uniq(input.surfaces.map((k) => text(k, 20))) : [];
+  if (surfaces.some((k) => !FEED_SURFACE_KEYS.includes(k))) c.need(false, "surfaces", "invalid_option");
+  if (input.enabled === true) c.need(surfaces.length >= 1, "surfaces");
+  // Turning the feed on is a decision someone must explain (kept in the audit log).
+  const reason = textField(c, input, "reason", 8, 300);
+  return { ok: !c.errors.length, errors: c.errors, value: { enabled: input.enabled === true, surfaces: surfaces.filter((k) => FEED_SURFACE_KEYS.includes(k)), reason } };
+}
+
+/** Bid request for an app splash surface. The ad shows at once, so dt is now; still `test: 1`. */
+function buildSurfaceRequest(surfaceKey, { requestId, nowMs = Date.now() } = {}) {
+  const surface = FEED_SURFACES[surfaceKey];
+  if (!surface) return { ok: false, reason: "invalid_surface" };
+  if (!ID.test(String(requestId || ""))) return { ok: false, reason: "invalid_request_id" };
+  return {
+    ok: true,
+    request: {
+      id: requestId,
+      test: 1,
+      at: 1,
+      tmax: TMAX_MS,
+      cur: ["USD"],
+      imp: [{
+        id: "1",
+        dt: nowMs,
+        exp: FEED_AD_MAX_AGE_MS / 1000,
+        bidfloor: 0,
+        bidfloorcur: "USD",
+        qty: { multiplier: 1, sourcetype: 2 },
+        banner: { format: surface.formats.map((f) => ({ w: f.w, h: f.h })), mimes: ["image/png", "image/jpeg"] }
+      }],
+      dooh: {
+        id: `app-splash-${surfaceKey}`,
+        name: surface.name,
+        venuetype: [String(surface.venueTypeId)],
+        venuetypetax: VENUE_TAXONOMY,
+        publisher: { id: PUBLISHER.id, name: PUBLISHER.name, domain: PUBLISHER.domain },
+        domain: PUBLISHER.domain,
+        keywords: surface.keywords.join(","),
+        ext: { surfacekind: "app_splash", surface: surfaceKey }
+      }
+    }
+  };
+}
+
+/** The auction for an app splash surface (house campaigns only, so the winner is the same on every call). */
+function feedAuction(surfaceKey, { nowMs = Date.now(), mediaBase = "./" } = {}) {
+  const built = buildSurfaceRequest(surfaceKey, { requestId: `req_app_${surfaceKey}`, nowMs });
+  if (!built.ok) return { won: false, reason: built.reason };
+  return simulateExchange(built.request, { bidId: `bid_app_${surfaceKey}`, mediaBase });
+}
+
+/* App plays are capped across all users per minute (one counter document, no uid), so a script cannot fill the database. */
+const FEED_PLAYS_PER_MINUTE = 60;
+
+function feedRateNext(rate, nowMs = Date.now()) {
+  const minute = Math.floor(nowMs / 60000);
+  const count = rate && Number(rate.minute) === minute ? Number(rate.count) || 0 : 0;
+  if (count >= FEED_PLAYS_PER_MINUTE) return { ok: false, reason: "rate_limited" };
+  return { ok: true, value: { minute, count: count + 1 } };
+}
+
 /* ---------- proof of play ---------- */
 
 /** Accepts a proof of play once, from the display time until the window closes. */
@@ -391,6 +496,7 @@ function catalog() {
     mimes: MIMES,
     sourceTypes: SOURCE_TYPES,
     popWindowMinutes: POP_WINDOW_MS / 60000,
+    feedSurfaces: Object.fromEntries(FEED_SURFACE_KEYS.map((k) => [k, { name: FEED_SURFACES[k].name, slots: FEED_SURFACES[k].slots }])),
     minLeadSeconds: MIN_LEAD_MS / 1000,
     maxLeadSeconds: MAX_LEAD_MS / 1000,
     campaigns: TEST_CAMPAIGNS.map((c) => ({ id: c.id, advertiser: c.advertiser, cpmCents: c.cpmCents, venueTypeIds: c.venueTypeIds, keywords: c.keywords, creative: c.creative }))
@@ -412,6 +518,16 @@ module.exports = {
   MAX_LEAD_MS,
   POP_WINDOW_MS,
   RETENTION_DAYS,
+  FEED_SURFACES,
+  FEED_SURFACE_KEYS,
+  FEED_AD_MAX_AGE_MS,
+  surfaceForSlot,
+  normalizeFeedSettings,
+  validateFeedSettings,
+  buildSurfaceRequest,
+  feedAuction,
+  feedRateNext,
+  FEED_PLAYS_PER_MINUTE,
   ID,
   text,
   newScreen,
