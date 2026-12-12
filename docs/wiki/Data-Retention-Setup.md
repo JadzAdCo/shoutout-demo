@@ -50,7 +50,7 @@ Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI 
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateThrottle inboxNotifications privacyTokens; do
+for g in translateRooms turns translateRoomCodes translateThrottle inboxNotifications privacyTokens botDeeWhatsNewSeen; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -64,10 +64,11 @@ gcloud firestore fields ttls list
 | `translateThrottle` | Translate rate-limit counters | 2 h |
 | `inboxNotifications` | Translate invites; tokenized receipts of deleted accounts | With the room; after the receipt retention period |
 | `privacyTokens` | Token → account links for deleted accounts | With the account's last receipt |
+| `botDeeWhatsNewSeen` | When a patron last asked BOT DEE "what's new" | 12 months after their last ask |
 
 Only documents that have an `expireAt` field are affected. Other Inbox messages and BOT DEE room turns have no `expireAt` and are never touched.
 
-**Console alternative:** Firestore → **Time-to-live** → **Create policy** → collection group (one of the six above) → timestamp field `expireAt`.
+**Console alternative:** Firestore → **Time-to-live** → **Create policy** → collection group (one of the seven above) → timestamp field `expireAt`.
 
 ---
 

@@ -1388,6 +1388,24 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
+## BOT DEE knowledge — About, features, What's New, founder music (s3.4.034)
+
+Owner requests Dec 11 2026 (Release 2 A). ADR `docs/adr/0003-botdee-knowledge.md`; record of processing A4.
+
+| Piece | Where |
+|---|---|
+| Pure logic: built-in copy, question matching (11 languages), Gemini prompts + workflow, approval check, What's New since last ask, replies | `functions/botdee-knowledge-core.js` |
+| Admin callables (Master Admin, SOS2FA + reason): `getBotDeeKnowledgeAdmin`, `processBotDeeKnowledge`, `saveBotDeeKnowledgeTranslation`, `approveBotDeeKnowledge`; `loadPublishedKnowledge` (5-min cache) | `functions/botdee-knowledge-functions.js` (deploy tag `[firebase-deploy-botdee]`) |
+| Chat branch `knowledgeAsk` → `knowledgeOutcome` (after vision, before ShoutOut); Features SMARTview cards stay attached; founder music via `lookupPublicProfiles` | `functions/bot-dee-functions.js` |
+| Firestore | `botDeeKnowledge/BOT-DEE_about` (`aboutBOTDEE_xx`), `BOT-DEE_features` + `FloqR_features` (`Features_xx`); `botDeeWhatsNewSeen/{uid}` (`waslastlyRequested`, `expireAt` 12 months, TTL) — all Functions-only |
+| DSAR | `functions/botdee-privacy.js` → `privacy-dsar-functions.js` export + both erase paths (deploy tag `[firebase-deploy-privacy]`) |
+| Master Admin | Features Mgmt → BOT DEE → **Knowledge** (`master-admin.html`, `master-feature-services.js`) |
+| Voice | `functions/botdee-voice-core.js` routes what's new / features / music to `ask_botdee`; spoken answers are names only |
+| Notice | `privacy.html` `pg.privacy.botDeeWhatsNew` (11 languages) |
+| Tests | `functions/botdee-knowledge.test.js`, `rules-tests/firestore-botdee-knowledge.test.js` |
+
+Owner steps: switch on the `botDeeWhatsNewSeen` TTL policy (`docs/wiki/Data-Retention-Setup.md`), then Correct and translate → check → Approve each document. Testing-phase features are never shown to patrons.
+
 ## Translate (beta, `translate`) — Share earbuds · Phone to phone · Meeting room (s3.4.026)
 
 Owner-approved Dec 11 2026 (design canvas "BOT DEE Translate (beta) proposal"). Ships **Off**; Master Admin sets **On + Test** in Features Mgmt and grants testers the `translate` key. Build order agreed: Mode 2 → Mode 3 → Mode 1.

@@ -1376,6 +1376,87 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
   };
 }
 
+const knowledgeCore = require("./botdee-knowledge-core");
+
+/** Founder music: the founder's publicly shared music, looked up by name like any public profile. */
+async function founderMusic(request) {
+  const tools = require("./bot-dee-tools");
+  for (const query of ["Don Banyong", "Donald Banyong"]) {
+    try {
+      const result = await tools.lookupPublicProfiles({query, kind: "user", limit: 3}, request);
+      const people = (result?.profiles || []).filter(p => p && p.kind === "user");
+      if (people.length > 1) return null; // more than one match → Founder's Bio (owner rule)
+      if (people.length === 1) return knowledgeCore.founderMusicFrom(result);
+    } catch (error) {
+      console.warn("BOT DEE founder music lookup failed", error?.message || error);
+      return null;
+    }
+  }
+  return null;
+}
+
+async function knowledgeOutcome({ask, request, uid, userPrompt, uiLanguage, voiceTurn, receivedAtMs, role, allowedFeatures, featureFlags}) {
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const base = {results: [], smartViews: [], provider: "local-knowledge", model: `knowledge-${ask.kind}`, toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true};
+  if (ask.kind === "music") {
+    const genres = await founderMusic(request);
+    let bioFact = "";
+    if (!genres) {
+      try {
+        const row = await loadWhoami();
+        bioFact = (row?.facts || []).find(f => /\bmusic\b/i.test(String(f))) || "";
+      } catch (_) {}
+    }
+    return {...base, reply: knowledgeCore.musicReply({genres, lang, bioFact}), model: genres ? "knowledge-music-profile" : "knowledge-music-bio"};
+  }
+  const rows = await require("./botdee-knowledge-functions").loadPublishedKnowledge(db);
+  if (ask.kind === "about") {
+    const about = knowledgeCore.published("about", rows.about, lang);
+    return {...base, reply: about.value};
+  }
+  const docKey = ask.subject === "floqr" ? "floqrFeatures" : "botdeeFeatures";
+  const features = knowledgeCore.published(docKey, rows[docKey], lang);
+  // Keep the product cards under the answer (Features SMARTview).
+  try {
+    const fsv = require("./features-smartview-core");
+    const catalog = require("./features-smartview/catalog.json");
+    const canAccessKeys = {};
+    (Array.isArray(allowedFeatures) ? allowedFeatures : []).forEach(key => { canAccessKeys[key] = true; });
+    const pack = fsv.buildSmartView(catalog, userPrompt, {role, canAccessKeys, featureFlags: featureFlags || {}});
+    if (pack && Array.isArray(pack.smartViews)) base.smartViews = pack.smartViews;
+  } catch (error) {
+    console.warn("BOT DEE knowledge cards failed", error?.message || error);
+  }
+  if (ask.kind === "features") {
+    return {...base, reply: knowledgeCore.featuresReply({items: features.value, subject: ask.subject, lang, spoken: voiceTurn})};
+  }
+  // What's New: only what was added since this patron last asked (waslastlyRequested), then log this ask.
+  const seenRef = db.collection(knowledgeCore.SEEN_COLLECTION).doc(uid);
+  let prev = null;
+  try {
+    const snap = await seenRef.get();
+    prev = snap.exists ? snap.data() : null;
+  } catch (error) {
+    console.warn("BOT DEE what's new read failed", error?.message || error);
+  }
+  const answer = knowledgeCore.whatsNewReply({
+    items: features.value,
+    subject: ask.subject,
+    lang,
+    sinceMs: knowledgeCore.lastAnsweredMs(prev, ask.subject),
+    nowMs: receivedAtMs,
+    spoken: voiceTurn
+  });
+  try {
+    const update = knowledgeCore.seenUpdate(prev, ask.subject, {askedAtMs: receivedAtMs, answeredAtMs: Date.now()});
+    // Retention: 12 months after the last ask (Firestore TTL on expireAt — ADR 0003).
+    await seenRef.set({...update, expireAt: admin.firestore.Timestamp.fromMillis(update.expireAtMs), updatedAt: FieldValue.serverTimestamp()});
+  } catch (error) {
+    console.warn("BOT DEE what's new log failed", error?.message || error);
+  }
+  return {...base, reply: answer.reply, model: `knowledge-whatsNew-${answer.count}`};
+}
+
 exports.executeBotSession = onCall(CALL_OPTS, async request => {
   try {
     if (!request.auth?.uid) {
@@ -1523,6 +1604,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     const goodbyeCore = require("./botdee-goodbye-core");
     const goodbyeKind = goodbyeCore.goodbyeKind(userPrompt);
     const voiceTurn = request.data?.inputChannel === "voice";
+    const knowledgeAsk = goodbyeKind ? null : knowledgeCore.classifyAsk(userPrompt);
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -2034,6 +2116,12 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
       outcome.vision = true;
       outcome.skipPlaceAttach = true;
+    } else if (knowledgeAsk) {
+      // s3.4.034 knowledge (owner rules Dec 11 2026): About BOT DEE, BOT DEE / FloqR features and What's New from
+      // owner-approved copy in Master Admin → Knowledge; music from the founder's own public profile.
+      outcome = await knowledgeOutcome({
+        ask: knowledgeAsk, request, uid, userPrompt, uiLanguage, voiceTurn, receivedAtMs, role, allowedFeatures, featureFlags
+      });
     } else if (shoutExecute) {
       try {
         outcome = await tryHeadlessShoutOut(
