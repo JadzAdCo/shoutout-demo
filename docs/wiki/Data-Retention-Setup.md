@@ -10,6 +10,12 @@ How to set FLOQR's data-retention periods, switch on automatic deletion, and che
 
 ---
 
+## Quickest way: Master Admin (no console)
+
+**Master Admin → Legal & Retention → Data Retention.** Set the receipt period, who approved it and when, mark counsel review as **Review later** or **Reviewed**, and press **Save and apply** (it asks for a reason). **Turn on automatic deletion** switches on the TTL policies in section 2. Every change is kept in the page's change history. Counsel review never blocks either button. The console steps below still work.
+
+---
+
 ## 1. Set the receipt retention period (2 minutes, no deploy)
 
 When a patron deletes their account, FLOQR keeps their receipts for tax and accounting with their identity replaced by a token, and deletes them after the retention period. Until you set a period, FLOQR uses a **7-year placeholder**.
@@ -37,7 +43,7 @@ The policy shows as **confirmed** only when both `confirmedBy` and `confirmedAt`
 2. Functions environment variable `FLOQR_RECEIPT_RETENTION_YEARS` (set in `functions/.env.shoutoutdemo-5b402`, then deploy)
 3. 7 years (built-in default from the [retention schedule](../RETENTION-SCHEDULE.md))
 
-Browsers can't read or change `privacySettings`; only the Firebase console and FLOQR's server can.
+Browsers can't read or change `privacySettings` directly; the Master Admin page goes through FLOQR's server, and the Firebase console still works.
 
 ---
 

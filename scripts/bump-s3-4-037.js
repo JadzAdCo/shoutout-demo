@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.4.036";
-const NEXT_NUM = "3.4.036";
+const NEXT = "s3.4.037";
+const NEXT_NUM = "3.4.037";
 const NOTE = "Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;

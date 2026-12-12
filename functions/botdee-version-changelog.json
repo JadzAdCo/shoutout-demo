@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.4.036",
-    "text": "s3.4.036: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.",
+    "id": "s3.4.037",
+    "text": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.036: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code."
+    "whatsNewText": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code."
+  },
+  {
+    "id": "s3.4.035",
+    "text": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console."
   },
   {
     "id": "s3.4.034",

@@ -1507,3 +1507,13 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 .vip-card-image-preview.is-empty {
   background-image: none;
 }
+/* Master Admin → Legal Documents (s3.4 legal docs) */
+#legalDocuments table,#dataRetention table{width:100%;border-collapse:collapse}
+#legalDocuments th,#legalDocuments td,#dataRetention th,#dataRetention td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#legalDocuments .legal-doc-field,#dataRetention .legal-doc-field{display:grid;gap:7px;margin-top:14px}
+#legalDocuments .legal-doc-field input,#dataRetention .legal-doc-field input,#legalDocuments .legal-doc-field textarea{width:100%}
+#legalDocuments textarea#legalDocBody{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.45;min-height:420px}
+#legalDocuments .legal-doc-split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#legalDocuments .legal-doc-preview{border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:rgba(0,0,0,.18);max-height:520px;overflow:auto;line-height:1.5}
+#legalDocuments .status.is-error,#dataRetention .status.is-error{color:#ff8a8a}
+@media(max-width:900px){#legalDocuments .legal-doc-split{grid-template-columns:1fr}}

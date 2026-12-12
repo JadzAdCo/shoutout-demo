@@ -57,6 +57,20 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Setup:** `docs/wiki/Data-Retention-Setup.md`. **ADR:** `docs/adr/0002-receipt-retention-tokenization.md`.
 - **Not yet covered:** receipts of active accounts and payment-side records (ADR 0002 phase 2).
 
+### A4. Legal documents register (Master Admin)
+- **Purpose:** publish FLOQR policies and contracts and keep a record of each published version.
+- **People:** FLOQR staff with Master Admin access (no patrons).
+- **Data:** document text; staff uid of the last editor and of each publisher; publish reason; SHA-256 of the text.
+- **Retention:** while in force plus 7 years after a version is replaced. No TTL: no patron data.
+- **Access:** drafts and versions Master Admin only; versions immutable; live text public at `legal.html`.
+- **ADR:** `docs/adr/0003-legal-documents.md`.
+
+### A5. Retention settings changes (Master Admin)
+- **Purpose:** record who set each retention period, when, and why (accountability, ISO 27001 A.5.33 / SOC 2 CC6.5).
+- **Data:** period values, `confirmedBy` (name), `confirmedAt`, `counselReview` (`later` | `done`), reason, staff uid. Stored in `privacySettings/retention` and `privacySettings/retention/history` (server-only).
+- **Counsel review:** a "review later" flag; it does not block the settings from taking effect.
+- **Retention:** kept with the policy it documents.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
@@ -76,4 +90,4 @@ gcloud firestore fields ttls list
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 
-Status: **not yet on** (11 Dec 2026). Translate stays Off + Test until it is.
+Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.

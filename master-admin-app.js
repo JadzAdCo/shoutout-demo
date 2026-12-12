@@ -211,7 +211,9 @@
     recommendationModeration: "Unapproved Recommendations",
     demoEmployees: "Demo Worker Mgmt",
     networkDashboard: "Network Dashboard",
-    translationOverrides: "Translation Overrides"
+    translationOverrides: "Translation Overrides",
+    legalDocuments: "Legal & Retention · Legal Documents",
+    dataRetention: "Legal & Retention · Data Retention"
   };
 
   function hashPanelId() {
@@ -402,6 +404,12 @@
       }
       if (panelId === "translationOverrides") {
         window.FLOQRMasterTranslationOverrides?.mount?.();
+      }
+      if (panelId === "legalDocuments") {
+        window.FLOQRMasterLegalDocuments?.mount?.();
+      }
+      if (panelId === "dataRetention") {
+        window.FLOQRMasterDataRetention?.mount?.();
       }
       if (FEATURES_MGMT_PANEL_IDS.includes(panelId)) {
         window.FLOQRMasterFeatureServices?.mount?.(panelId);
