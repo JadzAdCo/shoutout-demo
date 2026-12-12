@@ -190,13 +190,13 @@
   function isAckPrompt(raw) {
     const q = normalizeChat(raw);
     if (!q || q.length > 80) return false;
-    return new RegExp(`^(?:thanks|thank you|thx|ty|ok|okay|k|kk|cool|nice|great|awesome|perfect|sweet|lit|bet|fire|dope|solid|rad|alright|all right|got it|sounds good|sounds cool|that s cool|thats cool|that is cool|makes sense|copy|roger|yes|yeah|yep|yup|sure|absolutely|for sure|no problem|np|bye|goodbye|see ya|see you|later|peace)${CHITCHAT_TAIL}$`).test(q);
+    return new RegExp(`^(?:thanks|thank you|thx|ty|ok|okay|k|kk|cool|nice|great|awesome|perfect|sweet|lit|bet|fire|dope|solid|rad|alright|all right|got it|sounds good|sounds cool|that s cool|thats cool|that is cool|makes sense|copy|roger|yes|yeah|yep|yup|sure|absolutely|for sure|no problem|np|bye|goodbye|see ya|see you|peace)${CHITCHAT_TAIL}$`).test(q);
   }
 
   function isFarewellPrompt(raw) {
     const q = normalizeChat(raw);
     if (!q || q.length > 80) return false;
-    return new RegExp(`^(?:bye|goodbye|see ya|see you|later|peace)${CHITCHAT_TAIL}$`).test(q);
+    return new RegExp(`^(?:bye|goodbye|see ya|see you|peace)${CHITCHAT_TAIL}$`).test(q);
   }
 
   function isMoodPrompt(raw) {
@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.4.035";
+    return "s3.4.036";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1551,7 +1551,10 @@
     // Durable path always hits executeBotSession so refresh / another phone can resume.
     // Version always uses executeBotSession — localVersionPayload is Degraded by design
     // (Functions/Gemini not in that request) and would lie next to a live ShoutOut draft.
-    if (!durableEnabled && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
+    // A goodbye on a voice call goes to the server, which answers with the close action (s3.4.032 #250 fix).
+    // "Good night" is a goodbye there too, though the local path reads it as a greeting.
+    const voiceGoodbye = voiceTurn && (isFarewellPrompt(text) || /^(?:good ?night|night night|nighty night)\b/.test(normalizeChat(text)));
+    if (!durableEnabled && !voiceGoodbye && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
       const roomSession = !isFeaturesSmartViewPrompt(text) && !isHelpPrompt(text) && !isPrivacyPrompt(text)
         ? buildLocalRoomSession(text)
         : null;

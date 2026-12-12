@@ -122,7 +122,7 @@
     ["translateRooms", "ownMaster", 1, "Translate beta room (mode p2p|meeting, hostUid, memberUids, members {name, hearLanguage, handRaised, muted}, floorUid, code for host, expiresAt 24h); Functions-write; member-read; no audio; no IP; no email/phone"],
     ["translateRooms/turns", "ownMaster", 1, "Translate beta turns: speaker name + transcript + translations as text only (never audio), expireAt 24h; Functions-write; member-read; no IP"],
     ["translateRoomCodes", "secret", 0, "Translate beta 6-character join codes → roomId (TTL 24h); Functions-only; never client-readable"],
-    ["translateThrottle", "secret", 0, "Translate beta per-uid hourly call counter; Functions-only; no IP"],
+    ["translateThrottle", "secret", 0, "Translate beta per-uid hourly counters: {uid} for translations (240/h), {uid}_rooms for room create/join (30/h); Functions-only; no IP"],
     ["botDeeRoomTabs", "ownMaster", 0, "Shared BOT DEE tab (opt-in uids, FloqR Stripe collector, status); Functions-write; member-read; no card last4"],
     ["botDeeRoomTabs/lines", "ownMaster", 0, "Shared tab line items (item, amountCents, addedByUid, status); Functions-write; member-read; no PAN/last4"],
     ["botDeeRoomAudit", "master", 0, "Unchained BOT DEE session join/deny/end/pay/kick audit; Functions-write; Master Admin read; no IP"],
