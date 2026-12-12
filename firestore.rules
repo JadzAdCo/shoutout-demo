@@ -798,6 +798,47 @@ service cloud.firestore {
  allow write: if false;
  }
 
+ // Legal documents (ADR 0003). Drafts and the version history are Master Admin only.
+ // Published versions are immutable (create once, never update or delete) and carry the
+ // publish reason. legalPublished holds only the live text and is world-readable.
+ match /legalDocuments/{slug} {
+ allow read: if isMasterAdmin();
+ allow create, update: if isMasterAdmin()
+ && request.resource.data.slug == slug
+ && request.resource.data.title is string
+ && request.resource.data.title.size() > 0
+ && request.resource.data.title.size() <= 140
+ && request.resource.data.body is string
+ && request.resource.data.body.size() <= 200000
+ && request.resource.data.kind in ['policy', 'contract', 'terms', 'notice']
+ && request.resource.data.status in ['draft', 'published', 'archived'];
+ allow delete: if false;
+ match /versions/{versionId} {
+ allow read: if isMasterAdmin();
+ allow create: if isMasterAdmin()
+ && versionId == 'v' + string(request.resource.data.version)
+ && request.resource.data.version is int
+ && request.resource.data.version > 0
+ && request.resource.data.slug == slug
+ && request.resource.data.publishedBy == request.auth.uid
+ && request.resource.data.reason is string
+ && request.resource.data.reason.size() >= 8
+ && request.resource.data.reason.size() <= 500
+ && request.resource.data.sha256 is string
+ && request.resource.data.sha256.matches('^[0-9a-f]{64}$');
+ allow update, delete: if false;
+ }
+ }
+ match /legalPublished/{slug} {
+ allow read: if true;
+ allow create, update: if isMasterAdmin()
+ && request.resource.data.slug == slug
+ && request.resource.data.keys().hasOnly(['slug', 'title', 'kind', 'summary', 'body', 'effectiveDate', 'version', 'publishedAt'])
+ && request.resource.data.body is string
+ && request.resource.data.body.size() <= 200000;
+ allow delete: if isMasterAdmin();
+ }
+
  // Data classification register: Master Admin read; writes only via SOS2FA callables.
  match /dataClassification/{docId} {
  allow read: if isMasterAdmin();

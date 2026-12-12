@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.035",
+    "text": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console."
+  },
+  {
     "id": "s3.4.034",
     "text": "s3.4.034: Privacy fixes for account deletion: receipts and ShoutOut status updates you keep are fully anonymized (no links back to your orders), the whole Inbox is processed, and Translate invites are always found.",
     "audiences": [

@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.4.034"/>
-  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.4.034"/>  <script>    try{
+<link rel="stylesheet" href="./styles.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.4.035"/>
+  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.4.035"/>  <script>    try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
@@ -122,6 +122,13 @@
           </div>
         </div>
         <button class="admin-tab" data-panel="translationOverrides" type="button" data-i18n="master.translationOverrides">Translation Overrides</button>
+        <div class="admin-tab-group" data-tab-group="legalRetention" data-default-panel="legalDocuments">
+          <button class="admin-tab admin-tab-parent" data-group="legalRetention" type="button" aria-expanded="false" data-i18n="master.legalRetention">Legal &amp; Retention</button>
+          <div class="admin-subtabs hidden" id="legalRetentionSubtabs" role="group" aria-label="Legal and retention pages">
+            <button class="admin-subtab" data-panel="legalDocuments" type="button" data-i18n="master.legalDocuments">Legal Documents</button>
+            <button class="admin-subtab" data-panel="dataRetention" type="button" data-i18n="master.dataRetention">Data Retention</button>
+          </div>
+        </div>
         <button class="admin-tab" data-panel="promoterNetwork" type="button" data-i18n="master.promoters">Promoters</button>
         <button class="admin-tab" data-panel="networkReconciliation" type="button" data-i18n="master.reconciliation">Network Reconciliation</button>
         <button class="admin-tab" data-panel="servicesCommerce" type="button" data-i18n="master.services">Services & Commerce</button>
@@ -324,6 +331,89 @@
           </div>
           <p id="soRetentionStatus" class="status"></p>
           <div id="soRetentionPolicy" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="legalDocuments" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-legal-documents"
+            data-floqr-help-title="Legal Documents"
+            data-floqr-help-body="Create and edit FLOQR policies and contracts. Save draft keeps your edits private to Master Admins. Publish asks for a reason, stores an unchangeable copy of that version (date, reason, who published, SHA-256 fingerprint) and puts the text live at legal.html?doc=link-name. Archive takes the public page offline but keeps every past version. Text uses simple formatting: # heading, ## subheading, - bullet, 1. numbered item, **bold**. Have counsel review a document before you publish it."
+            data-floqr-help-search="legal documents|contracts|policies|privacy policy|data retention policy|terms|publish policy|legal">Legal Documents</h2>
+          <p class="sub small">Policies, contracts, terms and notices. Drafts are visible only to Master Admins. Publishing makes the text public at <code>legal.html?doc=&lt;link name&gt;</code> and keeps every published version for audit.</p>
+          <div class="queue-actions">
+            <label>Start from
+              <select id="legalDocTemplate"></select>
+            </label>
+            <button id="legalDocNewBtn" type="button">New document</button>
+            <button id="legalDocRefreshBtn" type="button">Refresh</button>
+          </div>
+          <p id="legalDocStatus" class="status"></p>
+          <div id="legalDocList" class="report-block"></div>
+        </div>
+        <div id="legalDocEditor" class="card hidden">
+          <h3>Edit document</h3>
+          <p id="legalDocMeta" class="sub small"></p>
+          <div class="profile-grid">
+            <label>Title<input id="legalDocTitle" maxlength="140" autocomplete="off"/></label>
+            <label>Link name<input id="legalDocSlug" maxlength="64" autocomplete="off" placeholder="data-retention-policy"/></label>
+            <label>Type<select id="legalDocKind"></select></label>
+            <label>Effective date<input id="legalDocEffective" type="date"/></label>
+          </div>
+          <label class="legal-doc-field">Summary (one or two sentences, shown above the text)
+            <input id="legalDocSummary" maxlength="400" autocomplete="off"/>
+          </label>
+          <div class="legal-doc-split">
+            <label class="legal-doc-field">Text
+              <textarea id="legalDocBody" rows="24" spellcheck="true"></textarea>
+            </label>
+            <div class="legal-doc-field">
+              <span>Preview</span>
+              <article id="legalDocPreview" class="legal-doc-preview"></article>
+            </div>
+          </div>
+          <div class="queue-actions">
+            <button id="legalDocSaveBtn" type="button">Save draft</button>
+            <button id="legalDocPublishBtn" class="primary" type="button">Publish</button>
+            <button id="legalDocArchiveBtn" class="danger" type="button">Archive (take offline)</button>
+          </div>
+          <h3>Published versions</h3>
+          <div id="legalDocHistory" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="dataRetention" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-data-retention"
+            data-floqr-help-title="Data Retention"
+            data-floqr-help-body="Set how long FLOQR keeps receipts after a patron deletes their account, who approved it, and switch on automatic deletion. Save applies to the next account deletion; nothing else to deploy. Counsel review can be marked Review later and does not block anything. Turn on automatic deletion switches on Firestore TTL policies so records with an expiry date are deleted within about a day of it. Every change asks for a reason and is kept in the change history."
+            data-floqr-help-search="data retention|retention period|receipt retention|7 years|ttl|automatic deletion|confirm retention|iso 27001|soc 2">Data Retention</h2>
+          <p class="sub small">Default follows the ISO/IEC 27001 (A.5.33) and SOC 2 approach: a documented, approved and enforced schedule. Receipts default to 7 years, the usual financial-record period. Changes apply to the next account deletion.</p>
+          <div id="retentionSummary" class="report-block"></div>
+          <div class="profile-grid">
+            <label>Receipt retention (years)<input id="retentionYears" type="number" min="1" max="15" step="1"/></label>
+            <label>Confirmed by<input id="retentionConfirmedBy" maxlength="160" autocomplete="off" placeholder="Your name"/></label>
+            <label>Confirmed on<input id="retentionConfirmedAt" type="date"/></label>
+            <label>Counsel review
+              <select id="retentionCounselReview">
+                <option value="later">Review later</option>
+                <option value="done">Reviewed</option>
+              </select>
+            </label>
+          </div>
+          <label class="legal-doc-field">Note (optional)<input id="retentionNote" maxlength="1000" autocomplete="off" placeholder="e.g. US federal + state; revisit if we file in the EU"/></label>
+          <div class="queue-actions">
+            <button id="retentionSaveBtn" class="primary" type="button">Save and apply</button>
+            <button id="retentionTtlBtn" type="button">Turn on automatic deletion</button>
+            <button id="retentionRefreshBtn" type="button">Refresh</button>
+          </div>
+          <p id="retentionStatus" class="status"></p>
+          <h3>Automatic deletion (TTL policies)</h3>
+          <div id="retentionTtl" class="report-block"></div>
+          <h3>Change history</h3>
+          <div id="retentionHistory" class="report-block"></div>
         </div>
       </section>
 
@@ -2631,70 +2721,73 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./floqr-i18n.js?v=s3.4.034"></script>
-<script src="./firebase-config.js?v=s3.4.034"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.034"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.034"></script>
-<script src="./floqr-app-check.js?v=s3.4.034"></script>
-<script src="./floqr-nav.js?v=s3.4.034"></script>
-<script src="./floqr-save-busy.js?v=s3.4.034"></script>
-<script src="./global-profile-status.js?v=s3.4.034"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.034"></script>
-<script src="./shared-data.js?v=s3.4.034"></script>
-<script src="./feature-gates.js?v=s3.4.034"></script>
-<script src="./sos2fa.js?v=s3.4.034"></script>
-<script src="./entity-management.js?v=s3.4.034"></script>
-<script src="./ai-service.js?v=s3.4.034"></script>
-<script src="./ai-index-service.js?v=s3.4.034"></script>
-<script src="./ai-search-service.js?v=s3.4.034"></script>
-<script src="./floqr-venue-datapoints.js?v=s3.4.034"></script>
-<script src="./floqr-discovery-gates.js?v=s3.4.034"></script>
-<script src="./ai-discovery-service.js?v=s3.4.034"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.034"></script>
-<script src="./floqr-help-loader.js?v=s3.4.034" data-floqr-help-audience="masterAdmin"></script>
-<script src="./help-attach.js?v=s3.4.034"></script>
-<script src="./helper-popouts.js?v=s3.4.034"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.034"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.4.034"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.034"></script>
-<script src="./ad-campaigns.js?v=s3.4.034"></script>
-<script src="./ai-diagnostics-service.js?v=s3.4.034"></script>
-<script src="./master-admin-rollup.js?v=s3.4.034"></script>
-<script src="./duplicate-record-service.js?v=s3.4.034"></script>
-<script src="./patron-account-merge.js?v=s3.4.034"></script>
-<script src="./floqr-logger.js?v=s3.4.034"></script>
-<script src="./payment-service.js?v=s3.4.034"></script>
-<script src="./floqr-access-notice.js?v=s3.4.034"></script>
-<script src="./master-admin-app.js?v=s3.4.034"></script>
-<script src="./master-ad-management.js?v=s3.4.034"></script>
-<script src="./master-admin-translation-overrides.js?v=s3.4.034"></script>
-<script src="./floqr-feature-services.js?v=s3.4.034"></script>
-<script src="./floqr-reason-prompt.js?v=s3.4.034"></script>
-<script src="./botdee-smartview.js?v=s3.4.034"></script>
-<script src="./features-smartview-core.js?v=s3.4.034"></script>
-<script src="./floqr-features-smartview.js?v=s3.4.034"></script>
-<script src="./smartvisuals-resolver.js?v=s3.4.034"></script>
-<script src="./smartvisuals-view.js?v=s3.4.034"></script>
-<script src="./smartvisuals-studio.js?v=s3.4.034"></script>
-<script src="./smartvisuals-place-content.js?v=s3.4.034"></script>
-<script src="./smartview-studio-v2.js?v=s3.4.034"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.4.034"></script>
-<script src="./master-feature-services.js?v=s3.4.034"></script>
-<script src="./master-demo-employees.js?v=s3.4.034"></script>
-<script src="./floqr-data-classification.js?v=s3.4.034"></script>
-<script src="./master-data-classification.js?v=s3.4.034"></script>
-<script src="./master-admin-shoutouts.js?v=s3.4.034"></script>
-<script src="./floqr-critical-log-blink.js?v=s3.4.034"></script>
-<script src="./master-display-security.js?v=s3.4.034"></script>
-<script src="./master-diagnostics-panels.js?v=s3.4.034"></script>
-<script src="./master-services-extension.js?v=s3.4.034"></script>
-<script src="./master-logging-extension.js?v=s3.4.034"></script>
-<script src="./master-floqcast-logging.js?v=s3.4.034"></script>
-<script src="./master-shoutout-logging.js?v=s3.4.034"></script>
-<script src="./master-aicrawl-logging.js?v=s3.4.034"></script>
-<script src="./master-mail-logging.js?v=s3.4.034"></script>
-<script src="./master-twilio-logging.js?v=s3.4.034"></script>
-<script src="./notification-center.js?v=s3.4.034"></script>
-<script src="./profile-access-guard.js?v=s3.4.034"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
+<script src="./floqr-i18n.js?v=s3.4.035"></script>
+<script src="./firebase-config.js?v=s3.4.035"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.035"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.035"></script>
+<script src="./floqr-app-check.js?v=s3.4.035"></script>
+<script src="./floqr-nav.js?v=s3.4.035"></script>
+<script src="./floqr-save-busy.js?v=s3.4.035"></script>
+<script src="./global-profile-status.js?v=s3.4.035"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.035"></script>
+<script src="./shared-data.js?v=s3.4.035"></script>
+<script src="./feature-gates.js?v=s3.4.035"></script>
+<script src="./sos2fa.js?v=s3.4.035"></script>
+<script src="./entity-management.js?v=s3.4.035"></script>
+<script src="./ai-service.js?v=s3.4.035"></script>
+<script src="./ai-index-service.js?v=s3.4.035"></script>
+<script src="./ai-search-service.js?v=s3.4.035"></script>
+<script src="./floqr-venue-datapoints.js?v=s3.4.035"></script>
+<script src="./floqr-discovery-gates.js?v=s3.4.035"></script>
+<script src="./ai-discovery-service.js?v=s3.4.035"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.035"></script>
+<script src="./floqr-help-loader.js?v=s3.4.035" data-floqr-help-audience="masterAdmin"></script>
+<script src="./help-attach.js?v=s3.4.035"></script>
+<script src="./helper-popouts.js?v=s3.4.035"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.035"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.4.035"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.035"></script>
+<script src="./ad-campaigns.js?v=s3.4.035"></script>
+<script src="./ai-diagnostics-service.js?v=s3.4.035"></script>
+<script src="./master-admin-rollup.js?v=s3.4.035"></script>
+<script src="./duplicate-record-service.js?v=s3.4.035"></script>
+<script src="./patron-account-merge.js?v=s3.4.035"></script>
+<script src="./floqr-logger.js?v=s3.4.035"></script>
+<script src="./payment-service.js?v=s3.4.035"></script>
+<script src="./floqr-access-notice.js?v=s3.4.035"></script>
+<script src="./master-admin-app.js?v=s3.4.035"></script>
+<script src="./master-ad-management.js?v=s3.4.035"></script>
+<script src="./master-admin-translation-overrides.js?v=s3.4.035"></script>
+<script src="./floqr-legal-docs.js?v=s3.4.035"></script>
+<script src="./master-legal-documents.js?v=s3.4.035"></script>
+<script src="./master-data-retention.js?v=s3.4.035"></script>
+<script src="./floqr-feature-services.js?v=s3.4.035"></script>
+<script src="./floqr-reason-prompt.js?v=s3.4.035"></script>
+<script src="./botdee-smartview.js?v=s3.4.035"></script>
+<script src="./features-smartview-core.js?v=s3.4.035"></script>
+<script src="./floqr-features-smartview.js?v=s3.4.035"></script>
+<script src="./smartvisuals-resolver.js?v=s3.4.035"></script>
+<script src="./smartvisuals-view.js?v=s3.4.035"></script>
+<script src="./smartvisuals-studio.js?v=s3.4.035"></script>
+<script src="./smartvisuals-place-content.js?v=s3.4.035"></script>
+<script src="./smartview-studio-v2.js?v=s3.4.035"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.4.035"></script>
+<script src="./master-feature-services.js?v=s3.4.035"></script>
+<script src="./master-demo-employees.js?v=s3.4.035"></script>
+<script src="./floqr-data-classification.js?v=s3.4.035"></script>
+<script src="./master-data-classification.js?v=s3.4.035"></script>
+<script src="./master-admin-shoutouts.js?v=s3.4.035"></script>
+<script src="./floqr-critical-log-blink.js?v=s3.4.035"></script>
+<script src="./master-display-security.js?v=s3.4.035"></script>
+<script src="./master-diagnostics-panels.js?v=s3.4.035"></script>
+<script src="./master-services-extension.js?v=s3.4.035"></script>
+<script src="./master-logging-extension.js?v=s3.4.035"></script>
+<script src="./master-floqcast-logging.js?v=s3.4.035"></script>
+<script src="./master-shoutout-logging.js?v=s3.4.035"></script>
+<script src="./master-aicrawl-logging.js?v=s3.4.035"></script>
+<script src="./master-mail-logging.js?v=s3.4.035"></script>
+<script src="./master-twilio-logging.js?v=s3.4.035"></script>
+<script src="./notification-center.js?v=s3.4.035"></script>
+<script src="./profile-access-guard.js?v=s3.4.035"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
 </body>
 </html>

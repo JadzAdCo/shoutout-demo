@@ -1,0 +1,45 @@
+# ADR 0003: Legal documents and retention settings in Master Admin
+
+- **Status:** Accepted (12 Dec 2026)
+- **Owner decision:** Don, 12 Dec 2026: "create a mgmt tab on Master Admin for creating or modifying legal contracts", "create a mgmt page to set and deploy" retention values, and "for decisions requiring attorneys, revert the decision for a later time". Iteration flow: build, create a simple document, go live.
+
+## Context
+
+Policies and contracts lived only in code (`privacy.html`, `vip-terms.html`) or nowhere. The receipt retention period (`privacySettings/retention`, ADR 0002) could only be set in the Firebase console, and the Firestore TTL policies that enforce retention could only be switched on from Cloud Shell. There is no counsel engaged yet, so counsel review must not block shipping.
+
+## Decisions
+
+### D1. Legal documents are Firestore records with an immutable version history
+
+| Collection | Who reads | Who writes | Holds |
+|---|---|---|---|
+| `legalDocuments/{slug}` | Master Admin | Master Admin (rules-validated) | Working draft, status `draft`/`published`/`archived`, last editor uid |
+| `legalDocuments/{slug}/versions/v{n}` | Master Admin | Master Admin, **create only** | Published snapshot: text, effective date, reason (≥ 8 chars), publisher uid, SHA-256 of the text |
+| `legalPublished/{slug}` | Everyone | Master Admin | The live text only (no uid, no reason) |
+
+- Publish runs in one transaction: version `n+1`, parent status, public copy. A version can never be edited or deleted (rules), so the history is a change-control record (ISO/IEC 27001 A.5.33 / A.8.32, SOC 2 CC8.1).
+- Archive deletes the public copy and keeps every version.
+- The public page is `legal.html?doc=<slug>` (list at `legal.html`). Text is a small Markdown subset rendered by `floqr-legal-docs.js`, which escapes everything; documents can't carry HTML, links or scripts.
+- The first time the tab opens on an empty register it creates a **Data Retention and Deletion Policy** draft (ISO 27001 / SOC 2 aligned). It is a draft until a Master Admin publishes it.
+
+### D2. Retention values are set and deployed from Master Admin
+
+- `privacySettings` stays server-only in rules. Master Admin → Legal & Retention → Data Retention calls `getRetentionSettings`, `saveRetentionSettings`, `enableRetentionTtl` (`functions/retention-settings-functions.js`, Master Admin trust from `admin-trust.js`).
+- Save writes `receiptRetentionYears` (1–15), `confirmedBy` (defaults to the signed-in admin), `confirmedAt` (defaults to today), `counselReview` (`later` | `done`) and a note, plus a `privacySettings/retention/history` row with the reason, before/after and admin uid.
+- **Counsel review is a flag, not a gate.** `counselReview: "later"` is shown on the page and in the record of processing; it never stops a save, a publish or a TTL switch-on.
+- "Turn on automatic deletion" PATCHes the Firestore Admin API TTL config on `expireAt` for the six collection groups in the record of processing, using the Functions service account. If the account lacks `datastore.indexes.update`, the page shows the error and the Cloud Shell steps in `docs/wiki/Data-Retention-Setup.md` still work.
+- Default: 7 years for receipts. Neither ISO 27001 nor SOC 2 fixes a number; both need a documented, approved and enforced schedule. 7 years is the common financial-record period.
+
+## Data governance
+
+- **Purpose:** publish FLOQR's legal texts and keep an audit trail of what was in force when.
+- **Personal data:** staff uids of the editor/publisher only (accountability). No patron data.
+- **Retention:** legal documents and their versions are business records kept while in force and 7 years after they are replaced; no TTL (they carry no patron data). Retention history rows likewise.
+- **Residency:** Firestore default region with the rest of the platform; no EU patron data involved.
+- **DSAR:** no patron data, so export/erasure is unchanged. Staff uids on versions are kept as accountability records (GDPR Art. 17(3)(b), Art. 5(2)); counsel to confirm later.
+- **Privacy notice:** unchanged; no new patron processing.
+
+## Consequences
+
+- Policies can be edited and republished without a deploy. `privacy.html` and `vip-terms.html` remain hard-coded for now; moving them onto this register is a follow-up.
+- The Data Retention page needs the `[firebase-deploy-privacy]` functions to be deployed.
