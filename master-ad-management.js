@@ -720,7 +720,7 @@
       return;
     }
     const s = cfg.settings || {enabled: false, surfaces: [], adUnitPath: cfg.sampleAdUnit};
-    const surfaces = cfg.surfaces || {};
+    const surfaces = cfg.surfaceCatalog || {};
     const consent = !!root.FLOQRGamTest?.consentGiven?.();
     box.innerHTML = `<article class="queue-item">
       <div class="message-envelope-head"><strong>Google Ad Manager test slot (staff only)</strong><span>${s.enabled ? `On: ${esc(s.surfaces.map(k => surfaces[k]?.name || k).join(", "))}` : "Off"}</span></div>

@@ -106,7 +106,7 @@
     ["doohSimPlays", "master", 0, "DOOH test feed ad requests and proof-of-play log (Functions-only, 90-day TTL)"],
     ["doohSimScreens", "master", 0, "DOOH test feed screen setups (Functions-only, 1-year TTL)"],
     ["doohSimSettings", "master", 0, "DOOH test feed on/off for the app's venue search and ShoutOut splash, and the per-minute app play counter (Functions-only, no uid)"],
-    ["adGamSettings", "master", 0, "Google Ad Manager test slot switch: on/off, surfaces, ad unit path, staff uid (Functions-only; no patron data)"],
+    ["adGamSettings", "master", 0, "Google Ad Manager test slot switch: on/off, surfaces, ad unit path, staff uid (Functions-only; 1-year TTL; no patron data)"],
     ["doohFeedPlays", "master", 0, "DOOH test feed plays shown in the app's venue search and ShoutOut splash: surface, campaign, time, price; no uid, device or location (Functions-only, 90-day TTL)"],
     ["emailOtpChallenges", "secret", 1, "Email sign-in codes (hashed)"],
     ["entityFollows", "ownMaster", 0, "Venues and people a patron follows"],

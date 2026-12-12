@@ -30,10 +30,7 @@ async function readSettings() {
  * Master Admin also gets the stored settings for the panel. */
 exports.adGamTestConfig = onCall(CALL, async (request) => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
-  const isStaff = isServerAdminAuth(request.auth);
-  const raw = await readSettings();
-  const config = core.configFor(raw, { isStaff });
-  return isStaff ? { ...config, settings: core.normalizeSettings(raw), sampleAdUnit: core.SAMPLE_AD_UNIT, surfaces: core.SURFACES, enabledSurfaces: config.surfaces || [] } : config;
+  return core.configResponse(await readSettings(), { isStaff: isServerAdminAuth(request.auth) });
 });
 
 exports.adGamTestSet = onCall(CALL, async (request) => {
@@ -45,7 +42,7 @@ exports.adGamTestSet = onCall(CALL, async (request) => {
     throw new HttpsError("failed-precondition", `Complete the required fields: ${fields}.`, { reason: "invalid_input", errors: check.errors });
   }
   const nowMs = Date.now();
-  await SETTINGS.set({ enabled: check.value.enabled, surfaces: check.value.surfaces, adUnitPath: check.value.adUnitPath, updatedAtMs: nowMs, updatedByUid: request.auth.uid });
+  await SETTINGS.set({ enabled: check.value.enabled, surfaces: check.value.surfaces, adUnitPath: check.value.adUnitPath, updatedAtMs: nowMs, updatedByUid: request.auth.uid, expireAt: admin.firestore.Timestamp.fromMillis(nowMs + core.RETENTION_MS) });
   try {
     await db.collection("adAuditLogs").add({
       eventType: "adGamTest.set",

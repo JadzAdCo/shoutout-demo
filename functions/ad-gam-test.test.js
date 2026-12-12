@@ -29,6 +29,10 @@ test("config: patrons always get { enabled: false }; staff get the slot only whi
   const staff = core.configFor(on, { isStaff: true });
   assert.equal(staff.enabled, true);
   assert.deepEqual(staff.surfaces, ["search"]);
+  const answer = core.configResponse(on, { isStaff: true });
+  assert.ok(Array.isArray(answer.surfaces), "the enabled surfaces stay a list next to the panel's catalog");
+  assert.ok(answer.surfaceCatalog.search && answer.settings.enabled);
+  assert.deepEqual(core.configResponse(on, { isStaff: false }), { enabled: false });
   assert.equal(staff.adUnitPath, core.SAMPLE_AD_UNIT);
   assert.equal(core.surfaceForSlot("events"), "search");
   assert.equal(core.surfaceForSlot("shoutout"), "shoutout");
@@ -46,6 +50,8 @@ test("wiring: callables, deploy tag, rules, classification, panel, privacy page 
   assert.match(set, /requireAdmin\(request\)/);
   assert.match(set, /assertSos2faSession\(request\)/);
   assert.match(set, /adGamTest\.set/);
+  assert.match(set, /expireAt/);
+  assert.ok(require("./retention-settings-core").TTL_GROUPS.some((g) => g.group === "adGamSettings"));
   assert.match(fns.split("exports.adGamTestConfig = ")[1].split("exports.")[0], /isServerAdminAuth\(request\.auth\)/);
   assert.doesNotMatch(fns, /email/i);
   assert.match(read("../.github/workflows/functions-ci.yml"), /firebase-deploy-gam-test/);
@@ -89,14 +95,15 @@ function loadModule({ config, signedIn = true } = {}) {
 
 const PACKAGED = { title: "demo", image: "./images/demo.png", packaged: true, paid: false };
 const REAL = { title: "venue", image: "https://cdn.example/v.png", packaged: false, paid: false };
-const ON = { enabled: true, surfaces: ["search", "shoutout"], adUnitPath: "/6355419/Travel", size: [300, 250], consentVersion: 1 };
+// The real callable answer for staff, so the module is tested against what the server sends.
+const ON = JSON.parse(JSON.stringify(core.configResponse({ enabled: true, surfaces: ["search", "shoutout"], adUnitPath: "/6355419/Travel" }, { isStaff: true })));
 
 test("app module: staff see the slot in place of the packaged demo; consent comes first; real ads win", async () => {
   const { gam, calls, scripts } = loadModule({ config: ON });
   assert.equal(gam.chooseSplashAd(PACKAGED, "clubs"), null, "nothing before the config is read");
   await gam.refresh();
-  assert.equal(calls.length, 1);
-  assert.equal(JSON.stringify(calls[0].data), "{}", "the app sends no user data");
+  assert.ok(calls.length >= 1, "the first splash also asks for the config");
+  assert.ok(calls.every((c) => JSON.stringify(c.data) === "{}"), "the app sends no user data");
   assert.equal(gam.chooseSplashAd(REAL, "clubs"), null, "a real campaign wins");
   const ad = gam.chooseSplashAd(PACKAGED, "shoutout");
   assert.equal(ad.gamTest, true);
@@ -113,7 +120,7 @@ test("app module: staff see the slot in place of the packaged demo; consent come
 });
 
 test("app module: patrons (server says off), signed-out users and bad ad units get nothing", async () => {
-  const patron = loadModule({ config: { enabled: false } });
+  const patron = loadModule({ config: core.configResponse({ enabled: true, surfaces: ["search"], adUnitPath: "/6355419/Travel" }, { isStaff: false }) });
   await patron.gam.refresh();
   assert.equal(patron.gam.chooseSplashAd(PACKAGED, "clubs"), null);
   const out = loadModule({ config: ON, signedIn: false });

@@ -6638,6 +6638,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       rememberSignedInHint(user);
       if (user) {
         window.FLOQRDoohFeed?.prefetchAll?.();
+        window.FLOQRGamTest?.reset?.(); // a different user never inherits the previous user's slot
         window.FLOQRGamTest?.refresh?.();
       }
       if (!user) {

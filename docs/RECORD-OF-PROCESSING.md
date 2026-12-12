@@ -84,7 +84,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **People:** FLOQR staff with Master Admin access. Patrons never get the slot.
 - **Data FLOQR stores:** the switch (`adGamSettings/test`: on or off, surfaces, ad unit path, time, staff uid). The staff member's consent choice stays in their own browser (local storage).
 - **Data Google receives:** the ad request from the staff device (IP address, user agent, page URL, cookies Google may set), only after the staff member allows it. FLOQR sends no profile, uid or location; ads are non-personalized.
-- **Retention:** the switch is one settings document kept while the feature exists.
+- **Retention:** 1 year after the last change (Firestore TTL on `expireAt`); when it expires the slot is off.
 - **Access:** Functions-only collection; Master Admin through callables; changes need SOS2FA and are audited.
 - **ADR:** `docs/adr/0006-gam-test-slot.md`.
 
@@ -94,7 +94,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list

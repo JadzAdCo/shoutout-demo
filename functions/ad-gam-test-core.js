@@ -57,6 +57,16 @@ function configFor(settings, { isStaff }) {
   return { enabled: true, surfaces: s.surfaces, adUnitPath: s.adUnitPath, size: s.size, consentVersion: CONSENT_VERSION };
 }
 
+/** The callable's answer. Staff also get the stored settings and the surface catalog for the Master Admin panel. */
+function configResponse(raw, { isStaff }) {
+  const config = configFor(raw, { isStaff });
+  if (!isStaff) return config;
+  return { ...config, settings: normalizeSettings(raw), sampleAdUnit: SAMPLE_AD_UNIT, surfaceCatalog: SURFACES };
+}
+
+/* The switch expires a year after its last change (Firestore TTL on expireAt); when it is gone the slot is off. */
+const RETENTION_MS = 365 * 24 * 60 * 60 * 1000;
+
 function surfaceForSlot(slot) {
   return SURFACE_KEYS.find((key) => SURFACES[key].slots.includes(String(slot || ""))) || "";
 }
@@ -71,5 +81,7 @@ module.exports = {
   normalizeSettings,
   validateSettings,
   configFor,
+  configResponse,
+  RETENTION_MS,
   surfaceForSlot
 };

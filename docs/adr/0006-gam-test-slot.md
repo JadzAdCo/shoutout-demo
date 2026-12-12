@@ -23,11 +23,11 @@ Paid and real campaigns always win. The GAM slot then replaces the packaged demo
 ### D4. Data and compliance
 | Record | Contents | Retention | Enforced by |
 |---|---|---|---|
-| `adGamSettings/test` | on/off, surfaces, ad unit path, time, staff uid | while the feature exists (one document) | n/a |
+| `adGamSettings/test` | on/off, surfaces, ad unit path, time, staff uid | 1 year after the last change (then the slot is off) | `expireAt` + Firestore TTL |
 
 - **No patron data.** FLOQR sends Google no profile, uid, account id or location. Ads are requested as non-personalized (`setPrivacySettings({ nonPersonalizedAds: true })`). Google itself receives the staff device's IP address and user agent and may set cookies, as stated in the consent text and on `privacy.html`.
 - **Access:** Functions-only collection (`allow read, write: if false`).
-- **DSAR:** nothing stored about patrons, so export and erasure are unchanged.
+- **DSAR:** nothing stored about patrons, so patron export and erasure are unchanged. The only personal data is the staff uid of whoever last changed the switch (and the `adAuditLogs` row). A staff DSAR path for admin records is not built yet: waits on the owner, like the other Master Admin audit records.
 - **Residency:** Google Ad Manager is a Google service outside FLOQR's control; this is why it is staff-only and needs consent. Before any patron rollout we need a consent management platform (Google-certified CMP with TCF for EU/UK) and an updated privacy notice.
 
 ## Consequences

@@ -19,7 +19,8 @@
   };
   const AD_UNIT_RE = /^\/\d{3,12}(\/[A-Za-z0-9._-]{1,100}){1,5}$/;
 
-  const state = { config: { enabled: false }, epoch: 0, gpt: null, slot: null };
+  const state = { config: { enabled: false }, epoch: 0, gpt: null, slot: null, setupQueued: false, refreshedAtMs: 0 };
+  const REFRESH_EVERY_MS = 60 * 1000;
 
   function callable(name) {
     return root.firebase?.app?.().functions?.("us-central1")?.httpsCallable?.(name);
@@ -36,26 +37,32 @@
   function consentGiven() {
     try {
       const saved = JSON.parse(storage("localStorage")?.getItem(CONSENT_KEY) || "null");
-      return !!saved && saved.choice === "allow" && Number(saved.v) === Number(state.config.consentVersion || 1);
+      return pageChoice.allow || (!!saved && saved.choice === "allow" && Number(saved.v) === Number(state.config.consentVersion || 1));
     } catch (_) {
-      return false;
+      return pageChoice.allow;
     }
   }
 
+  /* Storage can throw (private mode, quota, blocked): the choice then lasts for this page only. */
+  const pageChoice = { allow: false };
+
   function setConsent(choice) {
-    const local = storage("localStorage");
-    if (choice === "allow") {
-      local?.setItem(CONSENT_KEY, JSON.stringify({ v: Number(state.config.consentVersion || 1), choice: "allow", at: Date.now() }));
-      storage("sessionStorage")?.removeItem(DECLINE_KEY);
-    } else if (choice === "withdraw") {
-      local?.removeItem(CONSENT_KEY);
-    } else {
-      storage("sessionStorage")?.setItem(DECLINE_KEY, "1");
-    }
+    pageChoice.allow = choice === "allow";
+    try {
+      const local = storage("localStorage");
+      if (choice === "allow") {
+        local?.setItem(CONSENT_KEY, JSON.stringify({ v: Number(state.config.consentVersion || 1), choice: "allow", at: Date.now() }));
+        storage("sessionStorage")?.removeItem(DECLINE_KEY);
+      } else if (choice === "withdraw") {
+        local?.removeItem(CONSENT_KEY);
+      } else {
+        storage("sessionStorage")?.setItem(DECLINE_KEY, "1");
+      }
+    } catch (_) { /* keep the page-only choice */ }
   }
 
   function declinedThisSession() {
-    return storage("sessionStorage")?.getItem(DECLINE_KEY) === "1";
+    try { return storage("sessionStorage")?.getItem(DECLINE_KEY) === "1"; } catch (_) { return false; }
   }
 
   /** Ask the server once per sign-in. Non-staff always get { enabled: false }. */
@@ -64,12 +71,13 @@
     const fn = callable("adGamTestConfig");
     if (!fn) return state.config;
     const epoch = state.epoch;
+    state.refreshedAtMs = Date.now();
     try {
       const res = await fn({});
       if (epoch !== state.epoch) return state.config;
       const data = res?.data || {};
-      state.config = data.enabled === true && AD_UNIT_RE.test(String(data.adUnitPath || ""))
-        ? { enabled: true, surfaces: Array.isArray(data.surfaces) ? data.surfaces : [], adUnitPath: data.adUnitPath, size: data.size || [300, 250], consentVersion: data.consentVersion || 1 }
+      state.config = data.enabled === true && Array.isArray(data.surfaces) && AD_UNIT_RE.test(String(data.adUnitPath || ""))
+        ? { enabled: true, surfaces: data.surfaces, adUnitPath: data.adUnitPath, size: data.size || [300, 250], consentVersion: data.consentVersion || 1 }
         : { enabled: false };
     } catch (_) {
       state.config = { enabled: false };
@@ -80,11 +88,14 @@
   function reset() {
     state.epoch += 1;
     state.config = { enabled: false };
+    state.refreshedAtMs = 0;
     destroySlot();
   }
 
   /** The splash's choice: paid and real campaigns win; for staff with the slot on, the GAM test replaces the packaged demo. */
   function chooseSplashAd(pickedAd, slot) {
+    // A switch change in Master Admin reaches an open staff session within a minute (next splash after that).
+    if (signedIn() && Date.now() - state.refreshedAtMs > REFRESH_EVERY_MS) refresh();
     if (pickedAd && (pickedAd.paid || !pickedAd.packaged)) return null;
     const surface = SURFACE_BY_SLOT[slot];
     const cfg = state.config;
@@ -95,14 +106,10 @@
 
   function loadGpt() {
     if (state.gpt) return state.gpt;
-    state.gpt = new Promise((resolve, reject) => {
-      root.googletag = root.googletag || { cmd: [] };
-      const s = root.document.createElement("script");
-      s.async = true;
-      s.src = GPT_SRC;
-      s.onload = () => resolve(root.googletag);
-      s.onerror = () => { state.gpt = null; reject(new Error("gpt_load_failed")); };
-      root.document.head.appendChild(s);
+    root.googletag = root.googletag || { cmd: [] };
+    if (!state.setupQueued) {
+      // Queued once, however many times the script has to be retried.
+      state.setupQueued = true;
       root.googletag.cmd.push(() => {
         const pubads = root.googletag.pubads();
         pubads.setPrivacySettings({ nonPersonalizedAds: true }); // no profile-based ads; FLOQR sends no user data
@@ -113,6 +120,14 @@
         });
         root.googletag.enableServices();
       });
+    }
+    state.gpt = new Promise((resolve, reject) => {
+      const s = root.document.createElement("script");
+      s.async = true;
+      s.src = GPT_SRC;
+      s.onload = () => resolve(root.googletag);
+      s.onerror = () => { state.gpt = null; s.remove?.(); reject(new Error("gpt_load_failed")); };
+      root.document.head.appendChild(s);
     });
     return state.gpt;
   }
@@ -131,7 +146,10 @@
     loadGpt().then((gt) => {
       gt.cmd.push(() => {
         if (!root.document.getElementById(SLOT_ID)) return; // splash already closed
-        state.slot = gt.defineSlot(ad.adUnitPath, ad.size, SLOT_ID).addService(gt.pubads());
+        if (state.slot) { gt.destroySlots([state.slot]); state.slot = null; } // an earlier splash queued before the script loaded
+        const defined = gt.defineSlot(ad.adUnitPath, ad.size, SLOT_ID);
+        if (!defined) return;
+        state.slot = defined.addService(gt.pubads());
         gt.display(SLOT_ID);
       });
     }).catch(() => {
