@@ -3098,14 +3098,19 @@
     } catch (error) {
       if (!body.isConnected) return;
       if (qr) qr.hidden = true;
-      const dead = /revoked|expired/i.exec(String(error?.message || ""));
+      const dead = /revoked|expired|cancelled and refunded/i.exec(String(error?.message || ""));
       if (dead) {
         const chipHost = body.querySelector("[data-vip-pass-chip]");
-        const state = dead[0].toLowerCase();
-        if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip({lifecycle: {state}});
-        if (note) note.textContent = state === "revoked"
-          ? t("botdee.vip.passRevoked", "This pass was revoked.")
-          : t("botdee.vip.passExpired", "This pass has expired.");
+        const word = dead[0].toLowerCase();
+        const refunded = word === "cancelled and refunded";
+        const state = refunded ? "revoked" : word;
+        const lifecycle = refunded ? {state, reason: "cancelledRefunded"} : {state};
+        if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip({lifecycle});
+        if (note) note.textContent = refunded
+          ? t("botdee.vip.passCancelledRefunded", "This table was cancelled and refunded.")
+          : state === "revoked"
+            ? t("botdee.vip.passRevoked", "This pass was revoked.")
+            : t("botdee.vip.passExpired", "This pass has expired.");
         return;
       }
       if (note) {

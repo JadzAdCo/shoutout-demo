@@ -154,3 +154,30 @@ test("sign-in screen waits for delivery and never claims sent on a queued code",
 test("63032 has a plain-language reason", () => {
   assert.match(core.explainWhatsAppError("63032"), /Email or SMS/);
 });
+
+test("delivery status needs the secret token issued with the code (#234)", () => {
+  const token = core.createStatusToken();
+  assert.match(token, /^[0-9a-f]{48}$/);
+  assert.notEqual(core.createStatusToken(), token);
+  const stored = core.hashStatusToken(token);
+  assert.notEqual(stored, token);
+  assert.equal(core.statusTokenMatches(stored, token), true);
+  assert.equal(core.statusTokenMatches(stored, core.createStatusToken()), false);
+  assert.equal(core.statusTokenMatches(stored, ""), false);
+  assert.equal(core.statusTokenMatches(stored, token.toUpperCase()), false);
+  assert.equal(core.statusTokenMatches("", token), false);
+  const fns = read("functions/whatsapp-otp-functions.js");
+  assert.match(fns, /statusTokenMatches\(/);
+  assert.match(fns, /statusToken,/);
+  const app = read("patron-app.js");
+  assert.match(app, /\{phone, challengeId, statusToken\}/);
+  assert.match(app, /whatsappOtpStatusToken = data\.statusToken/);
+});
+
+test("#234 review: late Twilio answers never touch a newer code; the screen never hangs on pending", () => {
+  const fns = read("functions/whatsapp-otp-functions.js");
+  assert.match(fns, /row\.messageSid !== data\.messageSid \|\| row\.statusTokenHash !== data\.statusTokenHash\) return false;/);
+  const app = read("patron-app.js");
+  assert.match(app, /if \(!statusToken\) \{ giveUp\(\); return; \}/);
+  assert.match(app, /if \(statusToken === whatsappOtpStatusToken\) giveUp\(\);/);
+});

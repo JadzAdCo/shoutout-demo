@@ -56,7 +56,7 @@ Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI 
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateThrottle inboxNotifications privacyTokens; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -66,7 +66,7 @@ gcloud firestore fields ttls list
 
 | Collection | What gets deleted | When |
 |---|---|---|
-| `translateRooms`, `turns`, `translateRoomCodes` | Translate rooms, what was said, join codes | 24 h after the room opens |
+| `translateRooms`, `turns`, `translateRoomCodes`, `translateRoomPrivate` | Translate rooms, what was said, join codes (host-only copy included) | 24 h after the room opens |
 | `translateThrottle` | Translate rate-limit counters | 2 h |
 | `inboxNotifications` | Translate invites; tokenized receipts and ShoutOut status rows of deleted accounts | With the room; after the receipt retention period |
 | `privacyTokens` | Token → account links for deleted accounts | With the account's last receipt |

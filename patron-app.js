@@ -134,6 +134,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   let whatsappOtpTimer = null;
   let whatsappOtpDelivery = "";
   let whatsappOtpPollTimer = null;
+  let whatsappOtpStatusToken = "";
 
   function isMergedLocation(loc = {}) {
     const status = String(loc.status || "").toLowerCase();
@@ -2821,15 +2822,28 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     whatsappOtpPollTimer = null;
   }
   // Twilio accepting a message is not delivery. Ask until WhatsApp says delivered or failed.
-  function pollWhatsAppOtpDelivery(challengeId, phone, startedAt = Date.now()) {
+  // The status check needs the secret token the server returned with this code, so only the
+  // device that asked for the code can see its delivery status. Polls are keyed on the token:
+  // a resend issues a new one, which stops the old poll.
+  function pollWhatsAppOtpDelivery(challengeId, phone, statusToken, startedAt = Date.now()) {
     stopWhatsAppOtpPoll();
+    // Without a way to ask, say delivery is unconfirmed (offers Email) rather than wait forever.
+    const giveUp = () => { whatsappOtpDelivery = "slow"; updateWhatsAppOtpCountdown(); };
+    if (!statusToken) { giveUp(); return; }
     whatsappOtpPollTimer = setTimeout(async () => {
-      if (challengeId !== whatsappOtpChallengeId) return;
+      if (statusToken !== whatsappOtpStatusToken) return;
       let data = {};
       try {
-        data = (await functions.httpsCallable("getWhatsAppOtpStatus")({phone, challengeId})).data || {};
-      } catch (_) { /* keep asking until the window closes */ }
-      if (challengeId !== whatsappOtpChallengeId) return;
+        data = (await functions.httpsCallable("getWhatsAppOtpStatus")({phone, challengeId, statusToken})).data || {};
+      } catch (error) {
+        const code = String(error?.code || "").replace(/^functions\//, "");
+        if (code === "permission-denied" || code === "invalid-argument" || code === "not-found") {
+          if (statusToken === whatsappOtpStatusToken) giveUp();
+          return;
+        }
+        /* otherwise keep asking until the window closes */
+      }
+      if (statusToken !== whatsappOtpStatusToken) return;
       if (data.failed) {
         whatsappOtpDelivery = "failed";
         whatsappOtpChallengeId = "";
@@ -2841,7 +2855,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
       if (data.delivered) { whatsappOtpDelivery = "delivered"; updateWhatsAppOtpCountdown(); return; }
       if (Date.now() - startedAt > 45000) { whatsappOtpDelivery = "slow"; updateWhatsAppOtpCountdown(); }
-      if (Date.now() - startedAt < 180000) pollWhatsAppOtpDelivery(challengeId, phone, startedAt);
+      if (Date.now() - startedAt < 180000) pollWhatsAppOtpDelivery(challengeId, phone, statusToken, startedAt);
     }, 3000);
   }
   async function requestWhatsAppOtp() {
@@ -2855,13 +2869,14 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const response = await functions.httpsCallable("requestWhatsAppOtp")({phone});
       const data = response.data || {};
       whatsappOtpChallengeId = data.challengeId || "";
+      whatsappOtpStatusToken = data.statusToken || "";
       whatsappOtpPhone = phone;
       whatsappOtpExpiresAt = Date.now() + Number(data.expiresInSeconds || 300) * 1000;
       whatsappOtpDelivery = data.delivered ? "delivered" : "pending";
       clearInterval(whatsappOtpTimer);
       whatsappOtpTimer = setInterval(updateWhatsAppOtpCountdown, 1000);
       updateWhatsAppOtpCountdown();
-      if (!data.delivered && whatsappOtpChallengeId) pollWhatsAppOtpDelivery(whatsappOtpChallengeId, phone);
+      if (!data.delivered && whatsappOtpChallengeId) pollWhatsAppOtpDelivery(whatsappOtpChallengeId, phone, whatsappOtpStatusToken);
       byId("whatsappOtpCode")?.focus();
     } catch (error) {
       setText("whatsappOtpStatus", error?.message || L("pa.whatsappCouldNotSendTheCode", "WhatsApp could not send the code."));

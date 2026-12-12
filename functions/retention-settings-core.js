@@ -11,6 +11,7 @@ const TTL_GROUPS = Object.freeze([
   {group: "translateRooms", what: "Translate rooms", period: "24 hours after the room opens"},
   {group: "turns", what: "Translate transcripts (BOT DEE turns have no expireAt and are untouched)", period: "24 hours"},
   {group: "translateRoomCodes", what: "Translate join codes", period: "24 hours"},
+  {group: "translateRoomPrivate", what: "Translate host-only join code (#242)", period: "24 hours"},
   {group: "translateThrottle", what: "Translate rate-limit counters", period: "2 hours"},
   {group: "inboxNotifications", what: "Translate invites; tokenized receipts of deleted accounts", period: "With the room; receipt retention period"},
   {group: "privacyTokens", what: "Token map for deleted accounts", period: "With the account's last receipt"}

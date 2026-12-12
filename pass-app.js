@@ -24,7 +24,8 @@
   // What the page knows so far; render() turns it into text in the current language.
   const view = {token: "", phase: "loading", row: null, errorMessage: ""};
 
-  function statusLine(state) {
+  function statusLine(state, reason) {
+    if (state === "revoked" && reason === "cancelledRefunded") return L("pass.page.cancelledRefunded", "This table was cancelled and refunded, so this pass no longer works.");
     if (state === "revoked") return L("pass.page.revoked", "This pass was revoked. Ask the table owner or the venue for a new one.");
     if (state === "expired") return L("pass.page.expired", "This pass has expired.");
     if (state === "used") return L("pass.page.used", "Already checked in at the door.");
@@ -77,7 +78,7 @@
     }
     const dead = state === "revoked" || state === "expired";
     if (qrHost) qrHost.classList.toggle("is-dead", dead);
-    if (status) status.textContent = statusLine(state);
+    if (status) status.textContent = statusLine(state, passStatus ? passStatus.reasonOf(row) : "");
   }
 
   async function boot() {

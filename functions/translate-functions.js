@@ -192,6 +192,27 @@ async function loadRoom(roomId) {
   return {ref, room: snap.data()};
 }
 
+// #242: the join code lives in a host-only doc, not on the room doc every member can read.
+// The subcollection name is specific so a TTL policy on it touches nothing else.
+function hostSecretRef(roomRef) {
+  return roomRef.collection("translateRoomPrivate").doc("host");
+}
+
+/** The room's join code. Rooms opened before #242 kept it on the room doc: move it out on first use. */
+async function roomCode(roomRef, room) {
+  if (room && room.code) {
+    const code = String(room.code);
+    const expireAt = admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs || Date.now() + tr.ROOM_TTL_MS));
+    const batch = db().batch();
+    batch.set(hostSecretRef(roomRef), {code, hostUid: room.hostUid || "", expireAt});
+    batch.update(roomRef, {code: admin.firestore.FieldValue.delete()});
+    await batch.commit().catch(() => {});
+    return code;
+  }
+  const snap = await hostSecretRef(roomRef).get().catch(() => null);
+  return snap && snap.exists ? String(snap.data().code || "") : "";
+}
+
 async function profileName(uid, fallback) {
   const given = tr.cleanName(fallback);
   if (given) return given;
@@ -229,8 +250,12 @@ exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
     if (free) code = candidate;
   }
   if (!code) throw new HttpsError("unavailable", "try_again");
-  const room = tr.newRoom({mode, hostUid: uid, hostName: name, hearLanguage, code, nowMs});
-  await ref.set({...room, expireAt: admin.firestore.Timestamp.fromMillis(room.expiresAtMs)});
+  const {code: joinCode, ...room} = tr.newRoom({mode, hostUid: uid, hostName: name, hearLanguage, code, nowMs});
+  const expireAt = admin.firestore.Timestamp.fromMillis(room.expiresAtMs);
+  const batch = db().batch();
+  batch.set(ref, {...room, expireAt});
+  batch.set(hostSecretRef(ref), {code: joinCode, hostUid: uid, expireAt});
+  await batch.commit();
   return {roomId: ref.id, code, mode, expiresAtMs: room.expiresAtMs};
 });
 
@@ -239,10 +264,18 @@ exports.joinTranslateRoom = onCall(ROOM_OPTS, async request => {
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs, ROOM_BUCKET); // s3.4.031: every join attempt counts, so codes can't be guessed at speed
   const code = tr.normalizeCode(request.data?.code);
-  if (!code) throw new HttpsError("invalid-argument", "bad_code");
-  const codeSnap = await db().collection(tr.CODES).doc(code).get();
-  if (!codeSnap.exists || Number(codeSnap.data().expiresAtMs || 0) <= nowMs) throw new HttpsError("not-found", "bad_code");
-  const roomRef = db().collection(tr.ROOMS).doc(codeSnap.data().roomId);
+  const inviteRoomId = String(request.data?.roomId || "").trim();
+  let roomRef = null;
+  if (code) {
+    const codeSnap = await db().collection(tr.CODES).doc(code).get();
+    if (!codeSnap.exists || Number(codeSnap.data().expiresAtMs || 0) <= nowMs) throw new HttpsError("not-found", "bad_code");
+    roomRef = db().collection(tr.ROOMS).doc(codeSnap.data().roomId);
+  } else if (/^[A-Za-z0-9_-]{6,40}$/.test(inviteRoomId)) {
+    // #242: a Mingl friend invite carries the room id, not the join code; only the invited uid may use it.
+    roomRef = db().collection(tr.ROOMS).doc(inviteRoomId);
+  } else {
+    throw new HttpsError("invalid-argument", "bad_code");
+  }
   const name = await profileName(uid, request.data?.displayName);
   const hearLanguage = tr.normalizeLang(request.data?.hearLanguage) || "en";
   const out = await db().runTransaction(async tx => {
@@ -250,6 +283,9 @@ exports.joinTranslateRoom = onCall(ROOM_OPTS, async request => {
     const room = snap.exists ? snap.data() : null;
     const block = tr.joinBlock(room, uid, nowMs);
     if (block) throw new HttpsError("failed-precondition", block);
+    if (!code && !room.memberUids.includes(uid) && !(room.invitedUids || []).includes(uid)) {
+      throw new HttpsError("permission-denied", "not_invited");
+    }
     if (!room.memberUids.includes(uid)) {
       tx.update(roomRef, {
         memberUids: admin.firestore.FieldValue.arrayUnion(uid),
@@ -335,7 +371,7 @@ exports.hostTranslateRoom = onCall(ROOM_OPTS, async request => {
   } else if (action === "end") {
     patch.status = "ended";
     patch.endedAtMs = Date.now();
-    await releaseCode(room.code, ref.id);
+    await releaseCode(await roomCode(ref, room), ref.id);
   } else {
     throw new HttpsError("invalid-argument", "bad_action");
   }
@@ -349,7 +385,7 @@ exports.leaveTranslateRoom = onCall(ROOM_OPTS, async request => {
   if (!(room.memberUids || []).includes(uid)) return {ok: true};
   if (room.hostUid === uid) {
     await ref.update({status: "ended", endedAtMs: Date.now()});
-    await releaseCode(room.code, ref.id);
+    await releaseCode(await roomCode(ref, room), ref.id);
     return {ok: true, ended: true};
   }
   await ref.update({
@@ -379,7 +415,7 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
-  const {room} = await loadRoom(request.data?.roomId);
+  const {ref, room} = await loadRoom(request.data?.roomId);
   if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
   if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
   const targetUid = String(request.data?.targetUid || "").trim().slice(0, 80);
@@ -390,13 +426,16 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   const gate = await store.friendGate(uid, targetUid);
   if (!gate.ok) throw new HttpsError("permission-denied", "not_mingl_friends");
   const me = room.members?.[uid] || {};
+  // #242: the invite names the friend and the room, never the join code, so members can invite
+  // friends without ever holding the code.
+  await ref.update({invitedUids: admin.firestore.FieldValue.arrayUnion(targetUid)});
   await db().collection("inboxNotifications").add({
     recipientUid: targetUid,
     createdByUid: uid,
     type: "translateInvite",
     title: room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate",
     body: tr.inviteBody(me.name),
-    link: `./translate.html?join=${encodeURIComponent(room.code)}`,
+    link: `./translate.html?invite=${encodeURIComponent(ref.id)}`,
     read: false,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
     // s3.4.033 retention: the invite (names + join link) is deleted with its room by the Firestore TTL on expireAt.
