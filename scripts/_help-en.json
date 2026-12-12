@@ -598,5 +598,9 @@
   "help-floqcast-preview": {
     "title": "Private preview",
     "body": "This page is private — it is not on the club board yet. Pay $20, wait for Club Admin approval, then go live."
+  },
+  "help-sinema-ad-listings": {
+    "title": "Si-nema ad listings",
+    "body": "List your business or an ad surface (LED truck, coffee trailer, billboard, ShoutOut display, WindowAds and more) so directors can place it in Si-nema movies. The steps go in order and none can be skipped: business, stencil or creative, scene rules, licences, then pricing. Pay the monthly listing fee plus appearance packs or a CPM budget. FloqMedia reviews every paid listing and refunds it if it is not approved. Movies that show your brand carry a paid-placement disclosure."
   }
 }

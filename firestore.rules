@@ -2177,6 +2177,14 @@ service cloud.firestore {
  allow read: if isMasterAdmin();
  allow write: if false;
  }
+ // Si-nema ad network listings (s3.4.038): read and written only through Functions
+ // (sinemaListingSave / Mine / Checkout / AdminQueue / Review). expireAt + TTL.
+ match /sinemaAdListings/{id} {
+ allow read, write: if false;
+ }
+ match /sinemaAdListingPrivate/{id} {
+ allow read, write: if false;
+ }
 
  match /adEventDedupe/{id} {
  allow read, write: if false;

@@ -2648,6 +2648,14 @@ async function finalizePaidOrder(orderId, session) {
     await ref.set({fulfillmentStatus:"ad-pending-approval", fulfilledRecordId:text(order.campaignId, 160)}, {merge:true});
   }
 
+  if (order.orderType === "sinemaListing") {
+    const sinemaResult = await require("./sinema-listing-functions").__sinemaListingHelpers.fulfillSinemaListingOrder(orderId, order, session);
+    await ref.set({
+      fulfillmentStatus: sinemaResult?.strayPayment ? `sinema-listing-stray-refund-${text(sinemaResult.refund?.status, 40) || "manual-review"}` : "sinema-listing-pending-review",
+      fulfilledRecordId: text(order.listingId, 80)
+    }, {merge:true});
+  }
+
   if (order.orderType === "vipReservation") {
     const {fulfillVipReservationOrder} = require("./vip-functions").__vipHelpers;
     const paidAtIso = formatPaidAt(new Date());
@@ -2996,6 +3004,7 @@ exports.stripeFloqrWebhook = onRequest({
       await recordDisputeEvent(session, event.type);
     } else if (["customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {
       if (text(session.metadata?.orderType, 80) === "adCampaign") await require("./ad-functions").__adHelpers.syncAdSubscription(session);
+      else if (text(session.metadata?.orderType, 80) === "sinemaListing") await require("./sinema-listing-functions").__sinemaListingHelpers.syncSinemaListingSubscription(session);
       else await syncSchedulingSubscriptionFromStripe(session);
     } else if (["account.updated", "capability.updated", "account.application.deauthorized"].includes(event.type)) {
       await handleConnectAccountWebhook(event);

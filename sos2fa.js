@@ -29,6 +29,7 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "sinemaListingQueue",
     "smartvisualStudio",
     "smartviewStudioV2"
   ];

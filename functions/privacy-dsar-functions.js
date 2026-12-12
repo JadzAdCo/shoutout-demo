@@ -14,6 +14,7 @@ const auth = admin.auth();
 const {isServerAdminAuth} = require("./admin-trust");
 const translatePrivacy = require("./translate-privacy");
 const privacyRetention = require("./privacy-retention");
+const sinemaListingPrivacy = require("./sinema-listing-privacy");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 async function eraseFeatureData(uid) {
@@ -23,6 +24,13 @@ async function eraseFeatureData(uid) {
   } catch (err) {
     console.warn("eraseTranslate", err?.message || err);
     out.translate = {error: text(err?.message, 200)};
+  }
+  // s3.4.038: Si-nema ad network listings (ADR docs/adr/0004-sinema-ad-network-listings.md).
+  try {
+    out.sinemaListings = await sinemaListingPrivacy.eraseSinemaListings(db, admin.firestore.FieldValue, uid);
+  } catch (err) {
+    console.warn("eraseSinemaListings", err?.message || err);
+    out.sinemaListings = {error: text(err?.message, 200)};
   }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
@@ -40,7 +48,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.sinemaListings?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -107,6 +115,12 @@ exports.exportPatronData = onCall({
     bundles.translate = await translatePrivacy.exportTranslate(db, uid);
   } catch (err) {
     bundles.translate = {_queryError: text(err?.message, 200)};
+  }
+  // s3.4.038: Si-nema ad network listings and their private record (ADR docs/adr/0004-sinema-ad-network-listings.md).
+  try {
+    bundles.sinemaListings = await sinemaListingPrivacy.exportSinemaListings(db, uid);
+  } catch (err) {
+    bundles.sinemaListings = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({

@@ -252,6 +252,24 @@ jobs:
             add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures
             echo "Features & Services catalog deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sinema-ads\]'; then
+            SUBSET=1
+            # Si-nema ad network listings (s3.4.038). stripeFloqrWebhook and confirmFloqrCheckoutSession
+            # fulfil the listing order; exportPatronData / fulfillPatronDelete carry its DSAR export and erasure.
+            add_fns \
+              sinemaListingCatalog \
+              sinemaListingSave \
+              sinemaListingMine \
+              sinemaListingCheckout \
+              sinemaListingCancel \
+              sinemaListingAdminQueue \
+              sinemaListingReview \
+              stripeFloqrWebhook \
+              confirmFloqrCheckoutSession \
+              exportPatronData \
+              fulfillPatronDelete
+            echo "Si-nema ad network listings deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
             SUBSET=1
             add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl

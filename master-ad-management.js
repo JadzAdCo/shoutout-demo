@@ -527,12 +527,143 @@
     return renderSettings(host);
   }
 
+
+  /* ---------- Si-nema ad network listings (ADR 0004) ---------- */
+
+  const SINEMA_STATUSES = ["pending_approval", "awaiting_payment", "active", "rejected", "cancelled", "expired"];
+  const SINEMA_CHECK_LABELS = {
+    rightsVerified: "Signer may bind the business (name, role, poster identity checked)",
+    marksVerified: "Trademarks belong to the advertiser; no third-party marks (delivery platforms, leagues, venues)",
+    stencilChecked: "Stencil or brand kit matches the business and the chosen placements",
+    creativeChecked: "Creative is clean: content rules, music and people cleared, fits the chosen surfaces"
+  };
+
+  async function sinemaMediaLinks(paths) {
+    const out = [];
+    for (const p of paths.filter(Boolean).slice(0, 13)) {
+      try {
+        out.push(`<a href="${esc(await root.firebase.storage().ref(p).getDownloadURL())}" target="_blank" rel="noopener">${esc(p.split("/").pop())}</a>`);
+      } catch (_) {
+        out.push(`<span>${esc(p.split("/").pop())} (not found)</span>`);
+      }
+    }
+    return out.join(" · ") || "—";
+  }
+
+  function sinemaSummaryHtml(l) {
+    const d = l.data || {};
+    const rows = [
+      ["Business", `${d.identity?.businessName || "—"} · posting as ${l.posterLabel || "—"} · ${l.contactEmail || "no email"}`],
+      ["Description", d.identity?.description || d.creative?.description || "—"],
+      ["Website", d.identity?.website || "—"],
+      l.kind === "business"
+        ? ["Stencil", d.stencil?.source === "capture" ? `Captured stencil ${d.stencil?.stencilTag || "—"}` : "Brand kit"]
+        : ["Creative", `${d.creative?.title || "—"} · ${d.creative?.mediaKind || "—"}${d.creative?.durationSeconds ? ` · ${d.creative.durationSeconds}s` : ""}`],
+      [l.kind === "business" ? "Placements" : "Surfaces", (l.kind === "business" ? d.stencil?.placementTypes : d.creative?.surfaceKinds || []).join(", ") || "—"],
+      ["Scenes", `${(d.rules?.categories || []).join(", ")} · cities ${(d.rules?.cities || []).join(", ")}`],
+      ["Never with", (d.rules?.exclusions || []).join(", ") || "(none, confirmed)"],
+      ["Competitor category", d.rules?.competitorCategory || "—"],
+      ["Tags", (d.rules?.tags || []).join(", ") || "—"],
+      ["Portrayal rules", d.rules?.portrayalRules || "—"],
+      ["Licence", `${d.licences?.version || "—"} signed by ${d.licences?.signerName || "—"} (${d.licences?.signerRole || "—"})${d.licences?.locationLicence ? " · location" : ""}${d.licences?.creativeRights ? " · creative rights" : ""}`],
+      ["Pricing", d.pricing?.feeModel === "cpm" ? `CPM budget ${money(d.pricing.cpmBudgetCents)}` : (d.pricing?.packs || []).map(p => `${p.count} × ${p.key}`).join(", ") || "—"],
+      ["Charged", l.quote ? `${money(l.quote.firstChargeCents)} first charge, then ${money(l.quote.monthlyCents)} / month · ${l.paymentStatus}` : l.paymentStatus]
+    ];
+    return `<table class="ad-mgmt-table"><tbody>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}
+      <tr><th>Media</th><td data-sinema-media>Loading…</td></tr></tbody></table>`;
+  }
+
+  function sinemaCardHtml(l, checks) {
+    const reviewable = l.status === "pending_approval" || l.status === "awaiting_payment";
+    const keys = checks[l.kind] || [];
+    return `<article class="queue-item" data-sinema-id="${esc(l.id)}">
+      <div class="message-envelope-head"><strong>${esc(l.data?.identity?.businessName || l.id)}</strong><span>${esc(l.kind)} · ${esc(l.status)}</span></div>
+      ${sinemaSummaryHtml(l)}
+      ${l.rejectReason ? `<p class="sub small">Rejected: ${esc(l.rejectReason)}</p>` : ""}
+      ${reviewable ? `<fieldset class="ad-target-fieldset"><legend>Review checklist (all required to approve)</legend>
+        ${keys.map(k => `<label class="check-row"><input type="checkbox" data-check="${esc(k)}"/> ${esc(SINEMA_CHECK_LABELS[k] || k)}</label>`).join("")}
+        ${l.status === "awaiting_payment" ? '<label class="check-row"><input type="checkbox" data-waive/> Waive payment (reason required, kept in the audit log)</label>' : ""}
+      </fieldset>
+      <div class="row">
+        <button type="button" data-sinema-act="approve" disabled>Approve</button>
+        <button type="button" class="secondary" data-sinema-act="reject">Reject and refund</button>
+      </div>` : ""}
+    </article>`;
+  }
+
+  async function renderSinemaListings(host) {
+    const list = host.querySelector("[data-ad-list]");
+    const status = host.querySelector("[data-sinema-status]")?.value || "pending_approval";
+    list.innerHTML = '<p class="sub small">Loading…</p>';
+    try {
+      const res = await call("sinemaListingAdminQueue", {status});
+      const rows = res.listings || [];
+      const checks = res.reviewChecks || {};
+      if (!rows.length) {
+        list.innerHTML = `<p class="sub small">${status === "pending_approval" ? "Nothing waiting. Paid Si-nema listings appear here for review." : "No listings with this status."}</p>`;
+        return;
+      }
+      list.innerHTML = rows.map(l => sinemaCardHtml(l, checks)).join("");
+      rows.forEach(l => {
+        const card = list.querySelector(`[data-sinema-id="${CSS.escape(l.id)}"]`);
+        const d = l.data || {};
+        sinemaMediaLinks([d.stencil?.logoPath, ...(d.stencil?.assetPaths || []), d.creative?.mediaPath]).then(html => {
+          const cell = card.querySelector("[data-sinema-media]");
+          if (cell) cell.innerHTML = html;
+        });
+        const approve = card.querySelector('[data-sinema-act="approve"]');
+        const boxes = [...card.querySelectorAll("[data-check]")];
+        const sync = () => { if (approve) approve.disabled = !boxes.every(b => b.checked); };
+        boxes.forEach(b => b.addEventListener("change", sync));
+        approve?.addEventListener("click", async () => {
+          const waive = !!card.querySelector("[data-waive]")?.checked;
+          const reason = waive ? askReason("Why is payment waived?", 5) : "";
+          if (waive && !reason) return;
+          const checklist = Object.fromEntries(boxes.map(b => [b.dataset.check, b.checked]));
+          approve.disabled = true;
+          setStatus(host, "Approving…");
+          try {
+            await call("sinemaListingReview", {listingId: l.id, decision: "approve", checklist, waivePayment: waive, reason});
+            setStatus(host, "Approved. The owner was notified.", "ok");
+            await renderSinemaListings(host);
+          } catch (error) {
+            sync();
+            setStatus(host, errorText(error), "error");
+          }
+        });
+        card.querySelector('[data-sinema-act="reject"]')?.addEventListener("click", async () => {
+          const reason = askReason("Reason for the owner (shown to them; payment is refunded)", 5);
+          if (!reason) return;
+          setStatus(host, "Rejecting and refunding…");
+          try {
+            const out = await call("sinemaListingReview", {listingId: l.id, decision: "reject", reason});
+            setStatus(host, `Rejected.${out.refund?.status ? ` Refund ${out.refund.status}.` : ""}`, "ok");
+            await renderSinemaListings(host);
+          } catch (error) {
+            setStatus(host, errorText(error), "error");
+          }
+        });
+      });
+    } catch (error) {
+      list.innerHTML = `<p class="sub small">Could not load Si-nema listings: ${esc(errorText(error))}</p>`;
+    }
+  }
+
+  function mountSinemaListings(host) {
+    shell(host, `<label>Status <select data-sinema-status>${SINEMA_STATUSES.map(s => `<option value="${s}">${s.replace(/_/g, " ")}</option>`).join("")}</select></label>
+      <button type="button" class="secondary" data-refresh>Refresh</button>`);
+    host.querySelector("[data-refresh]").addEventListener("click", () => renderSinemaListings(host));
+    host.querySelector("[data-sinema-status]").addEventListener("change", () => renderSinemaListings(host));
+    return renderSinemaListings(host);
+  }
+
   const MOUNTERS = {
     adApprovalQueue: ["adApprovalQueueHost", mountQueue],
     adLiveCampaigns: ["adLiveCampaignsHost", mountLive],
     adStatsPanel: ["adStatsHost", mountStats],
     adIntakePanel: ["adIntakeHost", mountIntake],
-    adSettingsPanel: ["adSettingsHost", mountSettings]
+    adSettingsPanel: ["adSettingsHost", mountSettings],
+    sinemaListingQueue: ["sinemaListingQueueHost", mountSinemaListings]
   };
 
   function bindUnlock() {

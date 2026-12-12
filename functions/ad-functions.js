@@ -1529,4 +1529,4 @@ exports.expireAdCampaigns = onSchedule({region: "us-central1", schedule: "every 
   console.info("expireAdCampaigns", {expired, dedupeCleared: oldDedupe.size});
 });
 
-exports.__adHelpers = {fulfillAdOrder, syncAdSubscription, handleAdIntakeMessage, markAdOrderPaid};
+exports.__adHelpers = {fulfillAdOrder, syncAdSubscription, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};
