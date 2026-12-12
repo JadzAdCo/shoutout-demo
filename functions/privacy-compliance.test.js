@@ -34,13 +34,13 @@ function loadModule(rel, extras = {}) {
   return sandbox;
 }
 
-test("FLOQRCanonical prefers www.floqr.com production origin", () => {
+test("FLOQRCanonical prefers www.floqr.app production origin", () => {
   const sandbox = loadModule("floqr-canonical.js", {
     location: {origin: "https://jadzadco.github.io", href: "https://jadzadco.github.io/shoutout-demo/"}
   });
-  assert.equal(sandbox.FLOQRCanonical.PRODUCTION_ORIGIN, "https://www.floqr.com");
-  assert.equal(sandbox.FLOQRCanonical.privacyPolicyCanonicalUrl(), "https://www.floqr.com/privacy.html");
-  assert.equal(sandbox.FLOQRCanonical.doNotSellCanonicalUrl(), "https://www.floqr.com/privacy.html#do-not-sell");
+  assert.equal(sandbox.FLOQRCanonical.PRODUCTION_ORIGIN, "https://www.floqr.app");
+  assert.equal(sandbox.FLOQRCanonical.privacyPolicyCanonicalUrl(), "https://www.floqr.app/privacy.html");
+  assert.equal(sandbox.FLOQRCanonical.doNotSellCanonicalUrl(), "https://www.floqr.app/privacy.html#do-not-sell");
   assert.equal(sandbox.FLOQRCanonical.privacyPolicyUrl("s3.0.103"), "./privacy.html", "page links never carry ?v=");
 });
 
@@ -149,7 +149,7 @@ test("privacy DSAR module exports callables and portal wires them", () => {
   assert.match(html, /privacy\.html/);
   assert.match(rules, /s3\.0\.103-privacy-consents-owner/);
   assert.match(rules, /resource\.data\.uid == request\.auth\.uid/);
-  assert.match(policy, /www\.floqr\.com/);
+  assert.match(policy, /www\.floqr\.app/);
   assert.match(policy, /id="do-not-sell"/);
 });
 

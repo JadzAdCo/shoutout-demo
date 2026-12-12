@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  const PRODUCTION_ORIGIN = "https://www.floqr.com";
+  const PRODUCTION_ORIGIN = "https://www.floqr.app";
   const STAGING_HOST_RE = /(^|\.)github\.io$/i;
 
   function pageOrigin() {
@@ -22,7 +22,7 @@
 
   function isProductionHost(hostname) {
     const host = String(hostname || "").toLowerCase();
-    return host === "www.floqr.com" || host === "floqr.com";
+    return host === "www.floqr.app" || host === "floqr.app";
   }
 
   /** Origin for legal / Store / absolute links. Prefer live host; else production canonical. */
@@ -30,7 +30,7 @@
     const origin = pageOrigin();
     try {
       const host = origin ? new URL(origin).hostname : "";
-      if (isProductionHost(host)) return "https://www.floqr.com";
+      if (isProductionHost(host)) return "https://www.floqr.app";
       if (origin && !isStagingHost(host)) return origin;
     } catch (_) { /* ignore */ }
     return PRODUCTION_ORIGIN;

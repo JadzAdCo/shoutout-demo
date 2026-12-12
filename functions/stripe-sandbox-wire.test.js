@@ -60,6 +60,6 @@ test("sandbox refund callable is test-mode only with reverse_transfer", () => {
 test("clubLocations Connect flags are Functions-written and client-locked", () => {
   assert.match(rules, /stripeTransfersActive/);
   assert.match(rules, /stripeCapabilityTransfers/);
-  assert.match(adminHtml, /Do not paste an <code>acct_<\/code> id/);
+  assert.match(adminHtml, /Do not paste an(?:<\/span>)? <code>acct_<\/code> (?:<span data-i18n="[^"]+">)?id/);
   assert.doesNotMatch(adminHtml, /id="clubStripeConnectAccountId"/);
 });

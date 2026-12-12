@@ -9,10 +9,35 @@
     return document.getElementById(id);
   }
 
-  function setStatus(message) {
-    const el = byId("smsConsentStatus");
-    if (el) el.textContent = message || "";
+  /* s3.4.027: every status line goes through the page language (11 languages). */
+  function L(key, english, vars) {
+    let text = english;
+    try {
+      const out = window.FLOQRI18n?.t?.(key, vars);
+      if (out && out !== key) return out;
+    } catch (_) { /* packs not loaded yet */ }
+    Object.entries(vars || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
+    return text;
   }
+
+  // s3.4.038: keep the error code (e.g. auth/popup-blocked) on screen after the translated line, for support.
+  function detail(error) {
+    const code = String(error?.code || "").trim();
+    return code ? ` (${code})` : "";
+  }
+
+  // The status line is kept as a function so it can be redrawn when the language changes.
+  let lastStatus = null;
+  function setStatus(render) {
+    const el = byId("smsConsentStatus");
+    lastStatus = render;
+    if (!el) return;
+    el.removeAttribute("data-i18n");
+    el.textContent = render();
+  }
+  window.addEventListener("floqr:ui-language", () => {
+    if (lastStatus) setStatus(lastStatus);
+  });
 
   function setControlsEnabled(user) {
     const signedIn = !!user;
@@ -24,7 +49,7 @@
 
   async function loadConsent(user) {
     if (!user) {
-      setStatus("Sign in to grant or withdraw SMS notification consent.");
+      setStatus(() => L("pg.smsConsent.signInToGrant", "Sign in to grant or withdraw SMS notification consent."));
       setControlsEnabled(null);
       return;
     }
@@ -34,26 +59,28 @@
       const profile = snap.exists ? snap.data() || {} : {};
       const on = !!profile.smsNotificationConsent;
       if (byId("smsConsentGrantCheck")) byId("smsConsentGrantCheck").checked = on;
-      setStatus(on
-        ? `SMS consent is ON for ${user.email || "this account"}. Manage it anytime under My Privacy.`
-        : `Signed in as ${user.email || "user"}. Check the box and save to opt in for SMS notifications.`);
+      const email = user.email || "";
+      if (on) setStatus(() => L("pg.smsConsent.statusOn", "SMS consent is ON for {email}. Manage it anytime under My Privacy.", {email: email || L("pg.smsConsent.thisAccount", "this account")}));
+      else setStatus(() => L("pg.smsConsent.signedInAs", "Signed in as {email}. Check the box and save to opt in for SMS notifications.", {email: email || L("pg.smsConsent.thisAccount", "this account")}));
     } catch (error) {
-      setStatus(error?.message || "Could not load consent status.");
+      console.warn("sms consent: loadFailed", error?.code || "", error?.message || error);
+      setStatus(() => L("pg.smsConsent.loadFailed", "Could not load consent status.") + detail(error));
     }
   }
 
   async function saveConsent(enabled) {
     const user = auth.currentUser;
     if (!user) {
-      setStatus("Sign in required.");
+      setStatus(() => L("pg.smsConsent.signInRequired", "Sign in required."));
       return;
     }
     if (enabled && !byId("smsConsentGrantCheck")?.checked) {
-      setStatus("Check the consent box before saving.");
+      setStatus(() => L("pg.smsConsent.checkBox", "Check the consent box before saving."));
       return;
     }
     try {
-      setStatus(enabled ? "Saving SMS consent…" : "Withdrawing SMS consent…");
+      if (enabled) setStatus(() => L("pg.smsConsent.saving", "Saving SMS consent…"));
+      else setStatus(() => L("pg.smsConsent.withdrawing", "Withdrawing SMS consent…"));
       const payload = {
         smsNotificationConsent: !!enabled,
         smsNotificationConsentAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -73,21 +100,22 @@
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       if (byId("smsConsentGrantCheck")) byId("smsConsentGrantCheck").checked = !!enabled;
-      setStatus(enabled
-        ? "SMS consent saved. You can change this anytime on My Privacy."
-        : "SMS consent withdrawn. You will no longer be targeted for optional SMS notifications.");
+      if (enabled) setStatus(() => L("pg.smsConsent.saved", "SMS consent saved. You can change this anytime on My Privacy."));
+      else setStatus(() => L("pg.smsConsent.withdrawn", "SMS consent withdrawn. You will no longer be targeted for optional SMS notifications."));
     } catch (error) {
-      setStatus(error?.message || "Could not save SMS consent.");
+      console.warn("sms consent: saveFailed", error?.code || "", error?.message || error);
+      setStatus(() => L("pg.smsConsent.saveFailed", "Could not save SMS consent.") + detail(error));
     }
   }
 
   function bind() {
     byId("smsConsentSignInBtn")?.addEventListener("click", async () => {
       try {
-        setStatus("Opening Google sign-in…");
+        setStatus(() => L("pg.smsConsent.openingGoogle", "Opening Google sign-in…"));
         await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
       } catch (error) {
-        setStatus(error?.message || "Sign-in failed.");
+        console.warn("sms consent: signInFailed", error?.code || "", error?.message || error);
+      setStatus(() => L("pg.smsConsent.signInFailed", "Sign-in failed.") + detail(error));
       }
     });
     byId("smsConsentSaveBtn")?.addEventListener("click", () => saveConsent(true));

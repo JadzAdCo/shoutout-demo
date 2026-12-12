@@ -11,14 +11,14 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 test("public origin defaults to GitHub Pages until FLOQR_PUBLIC_ORIGIN is set", () => {
   assert.equal(site.publicOrigin({}), "https://jadzadco.github.io/shoutout-demo");
-  assert.equal(site.publicOrigin({FLOQR_PUBLIC_ORIGIN: "https://www.floqr.com/"}), "https://www.floqr.com");
+  assert.equal(site.publicOrigin({FLOQR_PUBLIC_ORIGIN: "https://www.floqr.app/"}), "https://www.floqr.app");
 });
 
 test("known origins keep Pages during cutover and add the Azure hosts", () => {
-  const env = {FLOQR_PUBLIC_ORIGIN: "https://www.floqr.com", FLOQR_EXTRA_ORIGINS: "https://red-sky-123.azurestaticapps.net, https://red-sky-123-test.eastus2.azurestaticapps.net, javascript:alert(1)"};
+  const env = {FLOQR_PUBLIC_ORIGIN: "https://www.floqr.app", FLOQR_EXTRA_ORIGINS: "https://red-sky-123.azurestaticapps.net, https://red-sky-123-test.eastus2.azurestaticapps.net, javascript:alert(1)"};
   const list = site.knownOrigins(env);
   assert.deepEqual(list, [
-    "https://www.floqr.com",
+    "https://www.floqr.app",
     "https://red-sky-123.azurestaticapps.net",
     "https://red-sky-123-test.eastus2.azurestaticapps.net",
     "https://jadzadco.github.io/shoutout-demo"

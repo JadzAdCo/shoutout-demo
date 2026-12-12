@@ -4,23 +4,41 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>FLOQR Privacy Policy</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.037"/>  <style>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.038"/>  <style>
     .privacy-shell{max-width:720px;margin:0 auto;padding:28px 18px 64px}
     .privacy-shell h1{margin:12px 0 8px}
     .privacy-shell h2{margin:28px 0 8px;font-size:1.15rem}
     .privacy-shell ul{padding-left:1.2rem}
     .privacy-shell li{margin:6px 0}
   </style>
+  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
 </head>
 <body>
   <main class="privacy-shell card">
     <p class="eyebrow">FLOQR · FloqR</p>
     <h1 data-i18n="app.privacyPolicy">Privacy Policy</h1>
-    <p class="sub small"><span data-i18n="pg.privacy.versionS30107">Version s3.0.107 · Effective for the demo at GitHub Pages and for production at</span> <strong>https://www.floqr.com</strong> <span data-i18n="pg.privacy.afterCutoverThisPage">after cutover. This page is product notice, not legal advice. Controller entity name and contact will be finalized at cutover.</span></p>
+    <p class="sub small"><span data-i18n="pg.privacy.versionS30107">Version s3.0.107 · Effective for the demo at GitHub Pages and for production at</span> <strong>https://www.floqr.app</strong> <span data-i18n="pg.privacy.afterCutoverThisPage">after cutover. This page is product notice, not legal advice. Controller entity name and contact will be finalized at cutover.</span></p>
     <p><a id="privacyBackLink" href="./patron-portal.html?tab=privacy" data-i18n="pg.privacy.backToMyPrivacy">← Back to My Privacy</a></p>
 
     <h2 data-i18n="pg.privacy.whoWeAre">Who we are</h2>
-    <p><span data-i18n="pg.privacy.floqrAlsoStyledFloqr">FLOQR (also styled FloqR) operates nightlife discovery, ShoutOut LED messaging, Mingl, scheduling, and related venue tools. Production brand host:</span> <code>https://www.floqr.com</code><span data-i18n="pg.privacy.untilCutoverThisDemo">. Until cutover, this demo may run on GitHub Pages.</span></p>
+    <p><span data-i18n="pg.privacy.floqrAlsoStyledFloqr">FLOQR (also styled FloqR) operates nightlife discovery, ShoutOut LED messaging, Mingl, scheduling, and related venue tools. Production brand host:</span> <code>https://www.floqr.app</code><span data-i18n="pg.privacy.untilCutoverThisDemo">. Until cutover, this demo may run on GitHub Pages.</span></p>
 
     <h2 data-i18n="pg.privacy.whatWeCollect">What we collect</h2>
     <ul>
@@ -78,12 +96,14 @@
     <p data-i18n="pg.privacy.theSamePreferenceFields">The same preference fields and DSAR callables apply when FLOQR ships as a hybrid native app. Regional notices (GDPR, CCPA, LGPD, etc.) will use the same privacy core with localized copy.</p>
 
     <h2 data-i18n="pg.privacy.contact">Contact</h2>
-    <p data-i18n="pg.privacy.untilCutoverCompletesDemo">Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://www.floqr.com/privacy.html</code>.</p>
+    <p data-i18n="pg.privacy.untilCutoverCompletesDemo">Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://www.floqr.app/privacy.html</code>.</p>
   </main>
-  <script src="./floqr-i18n.js?v=s3.4.037"></script>
-  <script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-  <script src="./floqr-canonical.js?v=s3.4.037"></script>  <script>
+  <script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+  <script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+  <script src="./floqr-canonical.js?v=s3.4.038"></script>  <script>
     (function () {
       const back = document.getElementById("privacyBackLink");
       const v = window.FLOQRNav?.appVersion || "s3.0.103";

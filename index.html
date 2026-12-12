@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./mingl-gist.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./botdee-search.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.037"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./mingl-gist.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./botdee-search.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.038"/>
   <script>try{if(localStorage.getItem("floqr.signedInHint")==="1")document.documentElement.classList.add("floqr-auth-resolving");}catch(_){}</script>
   <script>
     /* Paint Site chrome before CSS so the closed profile card is not stuck on Nightlife. */
@@ -22,7 +22,8 @@
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite"; /* old uiChrome blackDarkGreen meant purple (s3.4.038) */
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -53,8 +54,8 @@
     <div class="user-dropdown-row">
       <img id="dropdownUserPhoto" class="dropdown-user-photo hidden" alt="User profile"/>
       <div>
-        <strong id="dropdownUserName">Not signed in</strong>
-        <p id="dropdownUserEmail">Guest</p>
+        <strong id="dropdownUserName"><span data-i18n="profile.menu.notSignedIn">Not signed in</span></strong>
+        <p id="dropdownUserEmail"><span data-i18n="portal.passes.guest">Guest</span></p>
       </div>
     </div>
     <button id="dropdownSignInBtn" class="primary full" type="button" data-i18n="app.continue">Sign in</button>
@@ -67,7 +68,7 @@
     <div class="login-wrap">
       <div class="login-card">
         <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-          <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="hero-logo floqr-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>          <div class="hero-logo-fallback hidden">FloqR</div>
+          <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="hero-logo floqr-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>          <div class="hero-logo-fallback hidden">FloqR</div>
         </a>
         <h2
           class="login-welcome-line help-label"
@@ -108,7 +109,7 @@
               <input id="emailOtpCode" maxlength="8" autocomplete="one-time-code" placeholder="Enter code from email" data-i18n-placeholder="pg.index.enterCodeFromEmail"/>
             </label>
             <button data-i18n="otp.verify" id="verifyEmailOtpBtn" class="primary full" type="button">Verify and Continue</button>
-            <p id="emailOtpStatus" class="status" aria-live="polite">Codes expire 6 minutes after delivery.</p>
+            <p id="emailOtpStatus" class="status" aria-live="polite"><span data-i18n="pg.index.codesExpire">Codes expire 6 minutes after delivery.</span></p>
           </div>
 
           <button id="showSmsOtpBtn" class="signin sms has-sub" type="button" data-i18n="app.smsOtp" aria-controls="smsOtpPanel"><span class="icon sms-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6h20a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H13l-6 5v-5H6a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="#fff"/><circle cx="10.5" cy="14.5" r="1.9" fill="#3a63ff"/><circle cx="16" cy="14.5" r="1.9" fill="#3a63ff"/><circle cx="21.5" cy="14.5" r="1.9" fill="#3a63ff"/></svg></span><span class="i18n-text signin-label">SMS OTP</span><span class="signin-sub" data-i18n="app.smsOtpRegion">(US &amp; Canada)</span></button>
@@ -212,7 +213,7 @@
         <button id="backToWelcomeFromProfileBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
           <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 data-i18n="pg.index.createYourProfile">Create your profile</h1>
         <p class="sub" data-i18n="pg.index.helpPersonalizeNightlifeDiscovery">Help personalize nightlife discovery, ShoutOuts, events, and future recommendations. Optional fields can be skipped.</p>
@@ -357,7 +358,7 @@
 
     <div class="category-brand-stack">
       <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-        <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>      </a>
+        <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>      </a>
     </div>
 
     <div id="categoryBotDeeSearch" class="category-botdee-search">
@@ -431,7 +432,7 @@
       <div class="botdee-search-main intent-search-main">
         <div class="botdee-brand-row">
           <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="intent-floqr-logo botdee-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>            <div class="hero-logo-fallback hidden">FloqR</div>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="intent-floqr-logo botdee-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>            <div class="hero-logo-fallback hidden">FloqR</div>
           </a>
           <button id="botDeeHelpBtn" class="botdee-help-btn" type="button" aria-expanded="false" aria-controls="botDeeHelpPopout" title="BOT DEE help" data-i18n-tooltip="pg.index.botDeeHelp">?</button>
         </div>
@@ -463,7 +464,7 @@
 
         <div id="botDeeSearchPanel" class="botdee-search-panel" aria-hidden="true">
           <label class="intent-search-label" for="intentSearchInput">
-            <span id="botDeeHelpText" class="intent-help">Tell me what you want to do</span>
+            <span id="botDeeHelpText" class="intent-help"><span data-i18n="botdee.prompt">Tell me what you want to do</span></span>
             <input id="intentSearchInput" type="search" autocomplete="off" placeholder="Create a schedule · website ingest · Staff Calendar · Mingl / RydR / ShoutOut" aria-describedby="intentSearchHint"/>
           </label>
           <p id="intentSearchHint" class="sub small intent-hint" data-i18n="pg.index.tryCreateASchedule">Try: create a schedule · website ingest · staff calendar · make me a superstar · Onboarding · I want to be a Club Admin</p>
@@ -478,7 +479,7 @@
       <div>
         <button id="backToCategoriesFromMinglBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="product-brand-stack">
-          <img src="./images/floqr-color.png?v=s3.4.037" alt="FLOQR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          <img id="minglLandingLogo" src="./images/mingl-chrome-logo.png" alt="Mingl" class="product-logo mingl-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>
+          <img src="./images/floqr-color.png?v=s3.4.038" alt="FLOQR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          <img id="minglLandingLogo" src="./images/mingl-chrome-logo.png" alt="Mingl" class="product-logo mingl-hero-logo" onerror="this.classList.add('hidden');this.nextElementSibling.classList.remove('hidden')"/>
           <div class="hero-logo-fallback product-fallback hidden">Mingl</div>
         </div>
         <div class="mingl-quick-actions" data-i18n-attr="aria-label" data-i18n="page.minglLanding.shortcutsAria" aria-label="Mingl shortcuts" data-i18n-aria="page.minglLanding.shortcutsAria">
@@ -531,7 +532,7 @@
         <button id="backToCategoriesFromActionsBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
           <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 data-i18n="page.clubActions.title">What would you like to do?</h1>
         <p class="sub" data-i18n="page.clubActions.sub">Choose a club action, then select the exact location.</p>
@@ -556,10 +557,10 @@
         <div class="splash-logo-row">
           <div id="splashClubLogoWrap" class="splash-logo-wrap">
             <img id="splashClubLogo" alt="Club logo" class="splash-logo hidden"/>
-            <div id="splashClubLogoFallback" class="hero-logo-fallback splash-fallback-logo">CLUB</div>
+            <div id="splashClubLogoFallback" class="hero-logo-fallback splash-fallback-logo"><span data-i18n="pg.index.clubFallback">CLUB</span></div>
           </div>
           <div id="splashFloqrLogoWrap" class="splash-logo-wrap">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FLOQR logo" class="splash-logo" onerror="this.classList.add('hidden');document.getElementById('splashFloqrLogoFallback')?.classList.remove('hidden')"/>            <div id="splashFloqrLogoFallback" class="hero-logo-fallback splash-fallback-logo hidden">FLOQR</div>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FLOQR logo" class="splash-logo" onerror="this.classList.add('hidden');document.getElementById('splashFloqrLogoFallback')?.classList.remove('hidden')"/>            <div id="splashFloqrLogoFallback" class="hero-logo-fallback splash-fallback-logo hidden">FLOQR</div>
           </div>
         </div>
         <h1 id="adTitle" data-i18n="ad.splash.getReady">Get Ready</h1>
@@ -599,7 +600,7 @@
         <button id="backToCategoriesBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
           <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 id="listingTitle" data-i18n="listing.searchClubs">Search Clubs</h1>
         <p id="listingIntro" class="sub" data-i18n="listing.intro">Search naturally by city, country, venue, genre, artist, event day, or activity date.</p>
@@ -626,9 +627,9 @@
         <button id="backToListingBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
           <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
-        <h1 id="selectedClubTitle">Location</h1>
+        <h1 id="selectedClubTitle"><span data-i18n="pa.datapoint.location">Location</span></h1>
         <p id="selectedClubMeta" class="sub"></p>
       </div>
       <button id="logoutBtn4" type="button" data-i18n="app.signOut">Sign out</button>
@@ -660,7 +661,7 @@
         <button id="backToTemplatesBtn" class="floqr-back-btn" type="button" data-i18n="nav.backShort">&lt; Back</button>
         <div class="floqr-page-brand">
           <a href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home" data-i18n-aria="pp.homeAria">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 id="editorClubTitle" data-i18n="editor.createMessage">Create your message</h1>
         <p id="editorTemplateMeta" class="sub"></p>
@@ -697,7 +698,7 @@
             </select>
           </label>
           <label id="soccerManualNameWrap" class="hidden" data-i18n="pg.index.jerseyName">Jersey name
-            <input id="soccerManualName" type="text" maxlength="8" autocomplete="off" placeholder="Name on jersey (max 8)"/>
+            <input id="soccerManualName" type="text" maxlength="8" autocomplete="off" placeholder="Name on jersey (max 8)" data-i18n-placeholder="pg.index.jerseyNameMax8"/>
           </label>
           <label data-i18n="pg.index.jerseyMarkAny2">Jersey mark (any 2 characters — emoji &amp; symbols OK)
             <input id="soccerJerseyNumber" type="text" autocomplete="off" placeholder="e.g. 7, AB, *1, 🔥" aria-describedby="soccerJerseyNumberHint"/>
@@ -749,7 +750,7 @@
           </div>
           <p id="nameShoutoutHint" class="sub small" data-i18n="nameShoutout.hint">Type a name or start an @handle — pick from the suggestions. The board adds the rest of the line.</p>
         </div>
-        <p id="templateCharacterCapHint" class="sub small" aria-live="polite">Choose a template and display to see its safe line and character limits.</p>
+        <p id="templateCharacterCapHint" class="sub small" aria-live="polite"><span data-i18n="pg.index.templateCaps">Choose a template and display to see its safe line and character limits.</span></p>
         <label data-i18n="pg.index.clubDisplayScreen">Club display screen
           <select id="shoutoutScreenFormat"></select>
         </label>
@@ -795,30 +796,30 @@
             <article class="football-player-upload" data-football-slot="1">
               <div id="footballTeamPreview1" class="football-player-photo-preview"><span>1</span></div>
               <label data-i18n="pg.index.player1Photo">Player 1 photo<input id="footballTeamPhoto1" data-football-team-photo data-slot="1" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label data-i18n="pg.index.player1Identity">Player 1 identity<select id="footballTeamIdentity1" data-football-team-identity data-slot="1"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.player1Identity">Player 1 identity<select id="footballTeamIdentity1" data-football-team-identity data-slot="1"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle" data-i18n="pg.index.minglHandle">FloqR · Mingl handle</option></select></label>
               <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue1" data-football-team-identity-value data-slot="1" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
-              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition1" data-football-team-position data-slot="1"><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.wideReceiver">Wide Receiver</option><option data-i18n="pg.index.linebacker">Linebacker</option></select></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition1" data-football-team-position data-slot="1"><option value="Quarterback" data-i18n="pg.index.quarterback">Quarterback</option><option value="Running Back" data-i18n="pg.index.runningBack">Running Back</option><option value="Wide Receiver" data-i18n="pg.index.wideReceiver">Wide Receiver</option><option value="Linebacker" data-i18n="pg.index.linebacker">Linebacker</option></select></label>
             </article>
             <article class="football-player-upload" data-football-slot="2">
               <div id="footballTeamPreview2" class="football-player-photo-preview"><span>2</span></div>
               <label data-i18n="pg.index.player2Photo">Player 2 photo<input id="footballTeamPhoto2" data-football-team-photo data-slot="2" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label data-i18n="pg.index.player2Identity">Player 2 identity<select id="footballTeamIdentity2" data-football-team-identity data-slot="2"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.player2Identity">Player 2 identity<select id="footballTeamIdentity2" data-football-team-identity data-slot="2"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle" data-i18n="pg.index.minglHandle">FloqR · Mingl handle</option></select></label>
               <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue2" data-football-team-identity-value data-slot="2" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
-              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition2" data-football-team-position data-slot="2"><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.wideReceiver">Wide Receiver</option><option data-i18n="pg.index.linebacker">Linebacker</option></select></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition2" data-football-team-position data-slot="2"><option value="Running Back" data-i18n="pg.index.runningBack">Running Back</option><option value="Quarterback" data-i18n="pg.index.quarterback">Quarterback</option><option value="Wide Receiver" data-i18n="pg.index.wideReceiver">Wide Receiver</option><option value="Linebacker" data-i18n="pg.index.linebacker">Linebacker</option></select></label>
             </article>
             <article class="football-player-upload" data-football-slot="3">
               <div id="footballTeamPreview3" class="football-player-photo-preview"><span>3</span></div>
               <label data-i18n="pg.index.player3Photo">Player 3 photo<input id="footballTeamPhoto3" data-football-team-photo data-slot="3" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label data-i18n="pg.index.player3Identity">Player 3 identity<select id="footballTeamIdentity3" data-football-team-identity data-slot="3"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.player3Identity">Player 3 identity<select id="footballTeamIdentity3" data-football-team-identity data-slot="3"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle" data-i18n="pg.index.minglHandle">FloqR · Mingl handle</option></select></label>
               <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue3" data-football-team-identity-value data-slot="3" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
-              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition3" data-football-team-position data-slot="3"><option data-i18n="pg.index.wideReceiver">Wide Receiver</option><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.linebacker">Linebacker</option></select></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition3" data-football-team-position data-slot="3"><option value="Wide Receiver" data-i18n="pg.index.wideReceiver">Wide Receiver</option><option value="Quarterback" data-i18n="pg.index.quarterback">Quarterback</option><option value="Running Back" data-i18n="pg.index.runningBack">Running Back</option><option value="Linebacker" data-i18n="pg.index.linebacker">Linebacker</option></select></label>
             </article>
             <article class="football-player-upload" data-football-slot="4">
               <div id="footballTeamPreview4" class="football-player-photo-preview"><span>4</span></div>
               <label data-i18n="pg.index.player4Photo">Player 4 photo<input id="footballTeamPhoto4" data-football-team-photo data-slot="4" type="file" accept="image/jpeg,image/png,image/webp"/></label>
-              <label data-i18n="pg.index.player4Identity">Player 4 identity<select id="footballTeamIdentity4" data-football-team-identity data-slot="4"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle">FloqR · Mingl handle</option></select></label>
+              <label data-i18n="pg.index.player4Identity">Player 4 identity<select id="footballTeamIdentity4" data-football-team-identity data-slot="4"><option value="displayName" data-i18n="pg.index.displayName">Display name</option><option value="instagram">Instagram</option><option value="floqrHandle" data-i18n="pg.index.minglHandle">FloqR · Mingl handle</option></select></label>
               <label data-i18n="pg.index.identityOnScreen">Identity on screen<input id="footballTeamIdentityValue4" data-football-team-identity-value data-slot="4" maxlength="14" placeholder="Resolved from your profile" data-i18n-placeholder="pg.index.resolvedFromYourProfile"/></label>
-              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition4" data-football-team-position data-slot="4"><option data-i18n="pg.index.linebacker">Linebacker</option><option data-i18n="pg.index.quarterback">Quarterback</option><option data-i18n="pg.index.runningBack">Running Back</option><option data-i18n="pg.index.wideReceiver">Wide Receiver</option></select></label>
+              <label data-i18n="pg.index.position">Position<select id="footballTeamPosition4" data-football-team-position data-slot="4"><option value="Linebacker" data-i18n="pg.index.linebacker">Linebacker</option><option value="Quarterback" data-i18n="pg.index.quarterback">Quarterback</option><option value="Running Back" data-i18n="pg.index.runningBack">Running Back</option><option value="Wide Receiver" data-i18n="pg.index.wideReceiver">Wide Receiver</option></select></label>
             </article>
           </div>
           <label data-i18n="pg.index.colorTheme">Color theme
@@ -839,7 +840,7 @@
           <label class="football-stadium-message-label" data-i18n="pg.index.largeStadiumMessage">Large stadium message
             <textarea id="footballTeamMessage" rows="3" maxlength="54">TONIGHT, WE TAKE THE FIELD TOGETHER</textarea>
           </label>
-          <p id="footballTextCapHint" class="sub small" aria-live="polite">Choose a supported display to see stadium-message and player-name limits.</p>
+          <p id="footballTextCapHint" class="sub small" aria-live="polite"><span data-i18n="pg.index.stadiumCaps">Choose a supported display to see stadium-message and player-name limits.</span></p>
           <label class="consent-line football-ai-option"><input id="footballAiTreatment" type="checkbox"/> <span data-i18n="pg.index.animateLoadedPortraitsFor">Animate loaded portraits for the display (not filters); completes within 5 seconds or originals are used.</span></label>
           <label class="consent-line football-photo-consent"><input id="footballPhotoConsent" type="checkbox"/> <span data-i18n="pg.index.iConfirmThatI">I confirm that I have permission from all four people to upload and display these photos.</span></label>
           <p id="footballTeamStatus" class="status"></p>
@@ -849,7 +850,7 @@
         <div class="button-row">
           <button id="previewShoutoutBtn" type="button" data-i18n="pg.index.previewShoutout">Preview ShoutOut</button>
         </div>
-        <p id="previewDurationHint" class="status small">Preview opens in a popout and closes automatically after 5 seconds.</p>
+        <p id="previewDurationHint" class="status small"><span data-i18n="pa.previewOpensInAPopoutAnd">Preview opens in a popout and closes automatically after 5 seconds.</span></p>
         <div class="button-row">
           <button id="saveShoutoutDraftBtn" type="button" data-i18n="page.shoutout.saveDraft">Save ShoutOut</button>
           <button id="submitShoutoutBtn" class="primary" type="button" data-i18n="page.shoutout.submit">Submit for Approval</button>
@@ -927,7 +928,7 @@
 
   <section id="confirmationPage" class="page">
     <div class="confirmation card">
-      <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" data-floqr-brand-logo width="160" style="display:block;margin:0 auto 12px"/>      <h1 data-i18n="pg.index.shoutoutSubmitted">ShoutOut submitted</h1><p class="sub" data-i18n="pg.index.yourMessageHasBeen">Your message has been sent to the location approval queue.</p>
+      <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" data-floqr-brand-logo width="160" style="display:block;margin:0 auto 12px"/>      <h1 data-i18n="pg.index.shoutoutSubmitted">ShoutOut submitted</h1><p class="sub" data-i18n="pg.index.yourMessageHasBeen">Your message has been sent to the location approval queue.</p>
       <div class="receipt">
         <p><strong data-i18n="pg.index.reference">Reference:</strong> <span id="confirmRef">—</span></p>
         <p><strong data-i18n="pg.index.location">Location:</strong> <span id="confirmClub">—</span></p>
@@ -939,7 +940,7 @@
           <p><strong data-i18n="pg.index.total">Total:</strong> <span id="confirmPaidTotal">—</span></p>
         </div>
       </div>
-      <p id="confirmationRedirectStatus" class="status">Returning to Search in <span id="confirmationCountdown">15</span> seconds...</p>
+      <p id="confirmationRedirectStatus" class="status"><span data-i18n="pg.index.returningIn">Returning to Search in</span> <span id="confirmationCountdown">15</span> <span data-i18n="pg.index.seconds">seconds...</span></p>
       <div class="button-row confirmation-actions"><button id="skipConfirmationBtn" class="ghost" type="button" data-i18n="pg.index.skip">Skip</button></div>
     </div>
   </section>
@@ -960,65 +961,65 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.037"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.037"></script>
-<script src="./floqr-people-directory.js?v=s3.4.037"></script>
-<script src="./floqr-app-check.js?v=s3.4.037"></script>
-<script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-<script src="./floqr-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-place-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-help-loader.js?v=s3.4.037" data-floqr-help-audience="patron"></script>
-<script src="./floqr-venue-query.js?v=s3.4.037"></script>
-<script src="./floqr-venue-actions.js?v=s3.4.037"></script>
-<script src="./intent-search.js?v=s3.4.037"></script>
-<script src="./botdee-search.js?v=s3.4.037"></script>
-<script src="./global-profile-status.js?v=s3.4.037"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.037"></script>
-<script src="./shared-data.js?v=s3.4.037"></script>
-<script src="./national-teams-data.js?v=s3.4.037"></script>
-<script src="./jersey-catalog.js?v=s3.4.037"></script>
-<script src="./feature-gates.js?v=s3.4.037"></script>
-<script src="./floqr-feature-services.js?v=s3.4.037"></script>
-<script src="./url-media-field.js?v=s3.4.037"></script>
-<script src="./ai-service.js?v=s3.4.037"></script>
-<script src="./ai-index-service.js?v=s3.4.037"></script>
-<script src="./ai-search-service.js?v=s3.4.037"></script>
-<script src="./floqr-geo-search.js?v=s3.4.037"></script>
-<script src="./floqr-geo-catalog.js?v=s3.4.037"></script>
-<script src="./floqr-profile-locale.js?v=s3.4.037"></script>
-<script src="./floqr-feature-landing.js?v=s3.4.037"></script>
-<script src="./ai-location-service.js?v=s3.4.037"></script>
-<script src="./ai-notification-service.js?v=s3.4.037"></script>
-<script src="./ai-template-studio.js?v=s3.4.037"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.037"></script>
-<script src="./ai-grammar-service.js?v=s3.4.037"></script>
-<script src="./help-attach.js?v=s3.4.037"></script>
-<script src="./helper-popouts.js?v=s3.4.037"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.4.037"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.037"></script>
-<script src="./floqr-consent-mode.js?v=s3.4.037"></script>
-<script src="./floqr-canonical.js?v=s3.4.037"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.037"></script>
-<script src="./ad-campaigns.js?v=s3.4.037"></script>
-<script src="./floqr-ad-tracking.js?v=s3.4.037"></script>
-<script src="./floqr-identity.js?v=s3.4.037"></script>
-<script src="./floqr-blocks.js?v=s3.4.037"></script>
-<script src="./floqr-logger.js?v=s3.4.037"></script>
-<script src="./floqr-client-ip.js?v=s3.4.037"></script>
-<script src="./payment-service.js?v=s3.4.037"></script>
-<script src="./welcome-button-gradient.js?v=s3.4.037"></script>
-<script src="./floqr-name-shoutout.js?v=s3.4.037"></script>
-<script src="./floqr-board-frame.js?v=s3.4.037"></script>
-<script src="./floqr-safe-render.js?v=s3.4.037"></script>
-<script src="./floqr-template-preview.js?v=s3.4.037"></script>
-<script src="./floqr-template-tags.js?v=s3.4.037"></script>
-<script src="./floqr-access-notice.js?v=s3.4.037"></script>
-<script src="./smartvisuals-resolver.js?v=s3.4.037"></script>
-<script src="./smartvisuals-view.js?v=s3.4.037"></script>
-<script src="./floqr-account-unifier.js?v=s3.4.037"></script>
-<script src="./patron-app.js?v=s3.4.037"></script>
-<script src="./ai-assistant-ui.js?v=s3.4.037"></script>
-<script src="./ai-media-service.js?v=s3.4.037"></script>
-<script src="./notification-center.js?v=s3.4.037"></script></body></html>
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-people-directory.js?v=s3.4.038"></script>
+<script src="./floqr-app-check.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-place-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-help-loader.js?v=s3.4.038" data-floqr-help-audience="patron"></script>
+<script src="./floqr-venue-query.js?v=s3.4.038"></script>
+<script src="./floqr-venue-actions.js?v=s3.4.038"></script>
+<script src="./intent-search.js?v=s3.4.038"></script>
+<script src="./botdee-search.js?v=s3.4.038"></script>
+<script src="./global-profile-status.js?v=s3.4.038"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.038"></script>
+<script src="./shared-data.js?v=s3.4.038"></script>
+<script src="./national-teams-data.js?v=s3.4.038"></script>
+<script src="./jersey-catalog.js?v=s3.4.038"></script>
+<script src="./feature-gates.js?v=s3.4.038"></script>
+<script src="./floqr-feature-services.js?v=s3.4.038"></script>
+<script src="./url-media-field.js?v=s3.4.038"></script>
+<script src="./ai-service.js?v=s3.4.038"></script>
+<script src="./ai-index-service.js?v=s3.4.038"></script>
+<script src="./ai-search-service.js?v=s3.4.038"></script>
+<script src="./floqr-geo-search.js?v=s3.4.038"></script>
+<script src="./floqr-geo-catalog.js?v=s3.4.038"></script>
+<script src="./floqr-profile-locale.js?v=s3.4.038"></script>
+<script src="./floqr-feature-landing.js?v=s3.4.038"></script>
+<script src="./ai-location-service.js?v=s3.4.038"></script>
+<script src="./ai-notification-service.js?v=s3.4.038"></script>
+<script src="./ai-template-studio.js?v=s3.4.038"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.038"></script>
+<script src="./ai-grammar-service.js?v=s3.4.038"></script>
+<script src="./help-attach.js?v=s3.4.038"></script>
+<script src="./helper-popouts.js?v=s3.4.038"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.4.038"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.038"></script>
+<script src="./floqr-consent-mode.js?v=s3.4.038"></script>
+<script src="./floqr-canonical.js?v=s3.4.038"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.038"></script>
+<script src="./ad-campaigns.js?v=s3.4.038"></script>
+<script src="./floqr-ad-tracking.js?v=s3.4.038"></script>
+<script src="./floqr-identity.js?v=s3.4.038"></script>
+<script src="./floqr-blocks.js?v=s3.4.038"></script>
+<script src="./floqr-logger.js?v=s3.4.038"></script>
+<script src="./floqr-client-ip.js?v=s3.4.038"></script>
+<script src="./payment-service.js?v=s3.4.038"></script>
+<script src="./welcome-button-gradient.js?v=s3.4.038"></script>
+<script src="./floqr-name-shoutout.js?v=s3.4.038"></script>
+<script src="./floqr-board-frame.js?v=s3.4.038"></script>
+<script src="./floqr-safe-render.js?v=s3.4.038"></script>
+<script src="./floqr-template-preview.js?v=s3.4.038"></script>
+<script src="./floqr-template-tags.js?v=s3.4.038"></script>
+<script src="./floqr-access-notice.js?v=s3.4.038"></script>
+<script src="./smartvisuals-resolver.js?v=s3.4.038"></script>
+<script src="./smartvisuals-view.js?v=s3.4.038"></script>
+<script src="./floqr-account-unifier.js?v=s3.4.038"></script>
+<script src="./patron-app.js?v=s3.4.038"></script>
+<script src="./ai-assistant-ui.js?v=s3.4.038"></script>
+<script src="./ai-media-service.js?v=s3.4.038"></script>
+<script src="./notification-center.js?v=s3.4.038"></script></body></html>

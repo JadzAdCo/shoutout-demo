@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.4.037";
-  const PREVIEW_LINKS_PACKAGE = "s3.4.037";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.4.038";
+  const PREVIEW_LINKS_PACKAGE = "s3.4.038";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -3614,7 +3614,7 @@
       version: "s3.0.103-privacy-compliance",
       title: "Privacy Policy + DNS/GPC + DSAR callables",
       checks: [
-        {label:"Privacy policy page", file:"privacy.html", includes:["www.floqr.com", "id=\"do-not-sell\"", "Download My Data"]},
+        {label:"Privacy policy page", file:"privacy.html", includes:["www.floqr.app", "id=\"do-not-sell\"", "Download My Data"]},
         {label:"Canonical + prefs + consent mode", file:"patron-portal.html", includes:["floqr-canonical.js?v=s3.0.103", "floqr-privacy-prefs.js?v=s3.0.103", "floqr-consent-mode.js?v=s3.0.103"]},
         {label:"Do Not Sell control", file:"patron-portal.html", includes:["id=\"privacyDoNotSell\"", "help-do-not-sell"]},
         {label:"DSAR callables", file:"functions/privacy-dsar-functions.js", includes:["exportPatronData", "requestPatronDelete", "fulfillPatronDelete"]},
@@ -6471,8 +6471,8 @@
       id:"s3-0-103-privacy-dns-dsar",
       area:"My Privacy / compliance",
       feature:"Privacy Policy, Do Not Sell / GPC, server export and delete",
-      changed:"Added privacy.html (www.floqr.com canonical). My Privacy has Do Not Sell or Share, GPC auto-apply, Download My Data via exportPatronData, and Request Data Delete via requestPatronDelete. Targeted ads skip profile tags when DNS/GPC/sharing is off. privacyConsents is owner-create only.",
-      howToTest:"Hard-refresh https://jadzadco.github.io/shoutout-demo/privacy.html (Do Not Sell + www.floqr.com). Sign in → patron-portal.html?tab=privacy: toggle Do Not Sell, Save, refresh; Download My Data JSON (server export with bundles); BOT DEE “do not sell”. Optional GPC browser. Ads: DNS on → house/all still rotate, targeted tags stop. Delete only on disposable test account (type DELETE). Full steps: .cursor/rules/design-notes-privacy-compliance-safe-rollout.mdc Manual test process.",
+      changed:"Added privacy.html (www.floqr.app canonical). My Privacy has Do Not Sell or Share, GPC auto-apply, Download My Data via exportPatronData, and Request Data Delete via requestPatronDelete. Targeted ads skip profile tags when DNS/GPC/sharing is off. privacyConsents is owner-create only.",
+      howToTest:"Hard-refresh https://jadzadco.github.io/shoutout-demo/privacy.html (Do Not Sell + www.floqr.app). Sign in → patron-portal.html?tab=privacy: toggle Do Not Sell, Save, refresh; Download My Data JSON (server export with bundles); BOT DEE “do not sell”. Optional GPC browser. Ads: DNS on → house/all still rotate, targeted tags stop. Delete only on disposable test account (type DELETE). Full steps: .cursor/rules/design-notes-privacy-compliance-safe-rollout.mdc Manual test process.",
       expected:"Policy loads. DNS persists. Export JSON includes profile bundles. Targeted tag scoring stops while house ads can still show. Delete requires typing DELETE and anonymizes the account."
     },
     {
