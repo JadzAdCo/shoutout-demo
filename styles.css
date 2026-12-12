@@ -276,6 +276,9 @@ html.floqr-shoutout-direct #adSplashPage{display:block}
 .splash-ad{position:relative;margin:4px auto 12px;max-width:560px;display:grid;gap:8px;justify-items:center}
 .splash-ad-badge{position:absolute;top:8px;left:8px;margin:0;padding:4px 10px;font-size:12px;z-index:1}
 .splash-ad-media{width:100%;border-radius:18px;overflow:hidden;background:#050819;display:grid;place-items:center}
+.gam-test-slot{display:grid;place-items:center;gap:6px;padding:8px;min-height:250px}
+.gam-test-consent{padding:44px 16px 16px;text-align:left;display:grid;gap:8px;color:#e8ebf7}
+.gam-test-consent p{margin:0;font-size:.92rem;line-height:1.4}
 .splash-ad-media img,.splash-ad-media video{display:block;width:100%;max-height:min(42vh,320px);object-fit:contain;background:#050819}
 .splash-ad-caption{display:grid;gap:2px;color:var(--muted)}
 .splash-ad-caption strong{color:#fff}

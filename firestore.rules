@@ -2195,6 +2195,11 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Google Ad Manager test slot switch (staff only): read and written only through Functions (ADR 0006)
+ match /adGamSettings/{id} {
+ allow read, write: if false;
+ }
+
  match /adEventDedupe/{id} {
  allow read, write: if false;
  }

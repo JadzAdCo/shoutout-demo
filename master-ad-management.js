@@ -707,6 +707,61 @@
     });
   }
 
+  /* Google Ad Manager test slot (staff only): Google's sample ad unit in the app splash for FLOQR staff.
+   * Strict: on needs a surface and a valid ad unit path; every change needs a reason (audited). */
+  async function renderGamTest(host) {
+    const box = host.querySelector("[data-gam-test]");
+    if (!box) return;
+    let cfg;
+    try {
+      cfg = await call("adGamTestConfig");
+    } catch (error) {
+      box.innerHTML = `<p class="sub small">Could not load the Google Ad Manager test slot: ${esc(errorText(error))}</p>`;
+      return;
+    }
+    const s = cfg.settings || {enabled: false, surfaces: [], adUnitPath: cfg.sampleAdUnit};
+    const surfaces = cfg.surfaces || {};
+    const consent = !!root.FLOQRGamTest?.consentGiven?.();
+    box.innerHTML = `<article class="queue-item">
+      <div class="message-envelope-head"><strong>Google Ad Manager test slot (staff only)</strong><span>${s.enabled ? `On: ${esc(s.surfaces.map(k => surfaces[k]?.name || k).join(", "))}` : "Off"}</span></div>
+      <p class="sub small">When on, FLOQR staff see a Google ad in the app's venue search and ShoutOut splash in place of the packaged demo. Patrons never get the slot. Google's script loads only after a staff member allows it on their device. Ads are non-personalized and FLOQR sends Google no user data. The default ad unit is Google's own sample (${esc(cfg.sampleAdUnit || "")}).</p>
+      <form data-gam-form class="profile-grid" novalidate>
+        ${doohField("enabled", "Slot", `<select name="enabled"><option value="">—</option><option value="true"${s.enabled ? " selected" : ""}>On</option><option value="false"${s.enabled ? "" : " selected"}>Off</option></select>`)}
+        ${doohField("surfaces", "Surfaces (at least one when on)", `<div>${Object.entries(surfaces).map(([k, v]) => `<label class="check-row"><input type="checkbox" name="surfaces" value="${esc(k)}"${(s.surfaces || []).includes(k) ? " checked" : ""}/> ${esc(v.name)}</label>`).join("")}</div>`)}
+        ${doohField("adUnitPath", "Ad unit path (/network code/unit)", `<input name="adUnitPath" maxlength="200" value="${esc(s.adUnitPath || cfg.sampleAdUnit || "")}"/>`)}
+        ${doohField("reason", "Reason for this change (at least 8 characters)", `<input name="reason" maxlength="300"/>`)}
+      </form>
+      <div class="row"><button type="button" data-gam-save>Save slot</button>
+        <button type="button" class="secondary" data-gam-consent>${consent ? "Withdraw Google ads on this device" : "Allow Google ads on this device"}</button></div></article>`;
+    box.querySelector("[data-gam-consent]").addEventListener("click", () => {
+      root.FLOQRGamTest?.setConsent?.(consent ? "withdraw" : "allow");
+      setStatus(host, consent ? "Google ads withdrawn on this device." : "Google ads allowed on this device. Open the app's venue search or ShoutOut to see the test slot.", "ok");
+      renderGamTest(host);
+    });
+    box.querySelector("[data-gam-save]").addEventListener("click", async event => {
+      const form = box.querySelector("[data-gam-form]");
+      const enabled = form.querySelector('[name="enabled"]').value;
+      const input = {
+        enabled: enabled === "" ? null : enabled === "true",
+        surfaces: [...form.querySelectorAll('[name="surfaces"]:checked')].map(b => b.value),
+        adUnitPath: form.querySelector('[name="adUnitPath"]').value.trim(),
+        reason: form.querySelector('[name="reason"]').value.trim()
+      };
+      event.target.disabled = true;
+      doohShowErrors(box);
+      try {
+        const res = await call("adGamTestSet", input);
+        setStatus(host, res.settings.enabled ? "Google Ad Manager test slot is on for staff." : "Google Ad Manager test slot is off.", "ok");
+        await renderGamTest(host);
+      } catch (error) {
+        event.target.disabled = false;
+        const errors = error?.details?.errors || [];
+        if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to save the slot.", "error"); }
+        else setStatus(host, errorText(error), "error");
+      }
+    });
+  }
+
   async function loadDoohCatalog(state) {
     if (state.catalog) return;
     const res = await call("doohSimCatalog");
@@ -719,6 +774,7 @@
     try {
       await loadDoohCatalog(state);
       renderAppFeed(host, state);
+      renderGamTest(host);
       const screens = ((await call("doohSimScreens")).screens || []).filter(s => s.status !== "retired");
       list.innerHTML = screens.map(s => `<article class="queue-item" data-dooh-screen="${esc(s.id)}">
         <div class="message-envelope-head"><strong>${esc(s.data.identity?.name || "Unnamed screen")}</strong><span>${esc(s.status === "ready" ? "Ready" : `Setup: ${DOOH_STEP_LABELS[s.workflowStep] || s.workflowStep}`)}</span></div>
@@ -770,7 +826,7 @@
   function mountDoohFeed(host) {
     const state = {catalog: null, feed: null, setupStep: ""};
     shell(host, '<button type="button" data-dooh-new>New test screen</button><button type="button" class="secondary" data-refresh>Refresh</button>');
-    host.insertAdjacentHTML("beforeend", '<div data-dooh-app-feed></div><div data-dooh-setup></div><div data-dooh-log></div>');
+    host.insertAdjacentHTML("beforeend", '<div data-dooh-app-feed></div><div data-gam-test></div><div data-dooh-setup></div><div data-dooh-log></div>');
     host.querySelector("[data-refresh]").addEventListener("click", () => renderDoohFeed(host, state));
     host.querySelector("[data-dooh-new]").addEventListener("click", async () => {
       try {

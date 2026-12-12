@@ -77,6 +77,20 @@ Resume: `@spatial-studio$` / `$sinema$`. Rule: `.cursor/rules/spatial-studio-arc
 
 ADR `docs/adr/0005-dooh-simulated-feed.md`. Guide `docs/DOOH-TEST-FEED.md`.
 
+## Google Ad Manager test slot (staff only, test only)
+
+**Purpose:** staff see a Google Publisher Tag ad in the app's venue search and ShoutOut splash. Owner chose 12 Dec 2026.
+
+| Layer | Wiring |
+|---|---|
+| Core | `functions/ad-gam-test-core.js`: switch validation (on needs a surface; ad unit path `/network/unit`; reason 8+), staff-only config. |
+| Functions | `adGamTestConfig` (signed-in; non-staff always `{enabled:false}`), `adGamTestSet` (Master Admin + SOS2FA, audited). Deploy `[firebase-deploy-gam-test]`. |
+| Data | `adGamSettings/test`; Functions-only rules; no patron data. |
+| App | `floqr-gam-test.js` (index.html, master-admin.html) → `renderSplashAd` in `patron-app.js`: paid/real ads win, then the GAM slot (consent step first), then the DOOH feed, then the packaged demo. |
+| UI | Master Admin → Ad Management → DOOH test feed → Google Ad Manager test slot; "Allow / Withdraw Google ads on this device". |
+
+ADR `docs/adr/0006-gam-test-slot.md`.
+
 ---
 
 ## GDPR data residency (security compliance — not migrated yet)

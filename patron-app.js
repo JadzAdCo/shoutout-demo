@@ -1774,6 +1774,22 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     if (enabled === 0 || enabled === false || enabled === "0") return null;
     const slot = SPLASH_AD_SLOTS.includes(type) ? type : "default";
     const picked = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
+    /* Google Ad Manager test slot (staff only, off unless a Master Admin turns it on): replaces the packaged demo. */
+    const gam = window.FLOQRGamTest;
+    const gamAd = gam?.chooseSplashAd ? gam.chooseSplashAd(picked, slot) : null;
+    if (gamAd) {
+      gam.render(media, gamAd, { t: L, onDecline: () => figure.classList.add("hidden") });
+      setText("adCreativeTitle", L("ad.splash.gamTitle", "Google Ad Manager test"));
+      setText("adCreativeBody", L("ad.splash.gamBody", "Staff only. Patrons do not see this slot."));
+      const gamBadge = figure.querySelector(".splash-ad-badge");
+      if (gamBadge) {
+        gamBadge.setAttribute("data-i18n", "ad.splash.testAd");
+        gamBadge.textContent = L("ad.splash.testAd", "Test ad");
+      }
+      byId("adCreativeCta")?.classList.add("hidden");
+      figure.classList.remove("hidden");
+      return gamAd;
+    }
     /* DOOH test feed (off unless a Master Admin turns it on): paid ads still win; a test ad replaces the packaged demo. */
     const feed = window.FLOQRDoohFeed;
     const ad = feed?.chooseSplashAd ? feed.chooseSplashAd(picked, slot) : picked;
@@ -6620,10 +6636,14 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       currentUser = user;
       updateLoginUI(user);
       rememberSignedInHint(user);
-      if (user) window.FLOQRDoohFeed?.prefetchAll?.();
+      if (user) {
+        window.FLOQRDoohFeed?.prefetchAll?.();
+        window.FLOQRGamTest?.refresh?.();
+      }
       if (!user) {
         closeUserDropdown();
         window.FLOQRDoohFeed?.reset?.();
+        window.FLOQRGamTest?.reset?.();
         try { window.FLOQRChromeScheme?.syncFromStorage?.({force: true}); } catch (_) { /* ignore */ }
         // Only soft-route to login after a real sign-out — not the initial null before session restore.
         if (wasSignedIn && !byId("landingPage")?.classList.contains("active")) showPage("landingPage");

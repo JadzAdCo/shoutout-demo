@@ -8,3 +8,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0002](0002-receipt-retention-tokenization.md) | Receipt retention and tokenization on account deletion | Accepted (phase 1 built) | [Lucidchart](https://lucid.app/lucidchart/20a250e0-9f92-43b3-b576-47ef12246efe/edit) |
 | [0003](0003-legal-documents.md) | Legal documents and retention settings in Master Admin | Accepted | — |
 | [0005](0005-dooh-simulated-feed.md) | DOOH test feed: simulated OpenRTB 2.6 exchange before a real SSP | Accepted (test only) | — |
+| [0006](0006-gam-test-slot.md) | Google Ad Manager test slot in the app splash (staff only) | Accepted (test only) | — |

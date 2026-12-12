@@ -116,6 +116,8 @@ module.exports = {
   doohSimSetFeed: require("./dooh-sim-functions").doohSimSetFeed,
   doohFeedSplashAd: require("./dooh-sim-functions").doohFeedSplashAd,
   doohFeedSplashPlayed: require("./dooh-sim-functions").doohFeedSplashPlayed,
+  adGamTestConfig: require("./ad-gam-test-functions").adGamTestConfig,
+  adGamTestSet: require("./ad-gam-test-functions").adGamTestSet,
   listMyPasses: require("./passes-functions").listMyPasses,
   listClubPasses: require("./passes-functions").listClubPasses,
   issuePass: require("./passes-functions").issuePass,
