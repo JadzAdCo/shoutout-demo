@@ -9,7 +9,8 @@
    4. Older keys on these pages that still held English in some languages (Club Admin passes,
       VIP door / terms help, FloqCAST search hints …) are filled in (scripts/i18n-data/s3-4-028-repair.js).
    5. Text that stays English on purpose (brand names, sample input, file names, time zones, the
-      English-only beta agreement) is listed in scripts/i18n-data/s3-4-028-keep.js with its reason.
+      …) is listed in scripts/i18n-data/s3-4-028-keep.js with its reason.
+   s3.4.039: scripts/i18n-data/s3-4-039-*.js translate the beta agreement (English governs).
    s3.4.038: scripts/i18n-data/s3-4-038-*.js (pages added by the s3.4.029–037 builds) are read the same way.
    Idempotent: running it again changes nothing. */
 "use strict";
@@ -24,7 +25,7 @@ const ORDER = ["en", "fr", "de", "es", "nl", "ru", "it", "pt", "el", "pl", "ar"]
 const ANCHOR = "portal.minglRequests.title";
 const DATA_DIR = path.join(__dirname, "i18n-data");
 const DATA_FILES = fs.readdirSync(DATA_DIR)
-  .filter(f => /^s3-4-0(?:28|38)-.*\.js$/.test(f) && !["s3-4-028-keep.js", "s3-4-028-missing-keys.js", "s3-4-028-repair.js"].includes(f)).sort();
+  .filter(f => /^s3-4-0(?:28|38|39)-.*\.js$/.test(f) && !["s3-4-028-keep.js", "s3-4-028-missing-keys.js", "s3-4-028-repair.js"].includes(f)).sort();
 const KEYS = Object.assign({}, ...DATA_FILES.map(f => require(path.join(DATA_DIR, f))));
 // Keys a page already named in data-i18n but that never reached floqr-i18n.js (added, not used for tagging).
 const MISSING = require("./i18n-data/s3-4-028-missing-keys");

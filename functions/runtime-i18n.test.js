@@ -461,15 +461,33 @@ test("s3.4.028: new keys are translated, not copied from English", () => {
   assert.deepEqual(english, []);
 });
 
-test("s3.4.028: page text keeps its markup and the beta agreement stays English", () => {
+test("s3.4.028: page text keeps its markup and has no mojibake", () => {
   // A translated label with markup inside its key would be cut short at the first tag.
   assert.doesNotMatch(read("floqcast-preview.html"), /data-i18n="page\.floqcastPreview\.sub">[^<]*<strong>/);
-  // The Agreement is legal text; the translated line above it says the Agreement is in English.
-  const beta = read("beta-invite.html");
-  assert.match(beta, /data-i18n="beta\.agreementSub"[^>]*>[^<]*Agreement text is in English/);
-  assert.doesNotMatch(beta.slice(beta.indexOf('id="betaAgreementBody"'), beta.indexOf("</article>", beta.indexOf('id="betaAgreementBody"'))), /<(?:p|h3|strong|li)\b[^>]*data-i18n=/);
   // No mojibake (UTF-8 read as Windows-1252) left on these pages.
   for (const page of S028.PAGES) assert.doesNotMatch(read(page), /Â·|â€[™¦”“œ]/, page);
+});
+
+test("s3.4.039: the beta agreement is translated and says the English text governs", () => {
+  const beta = read("beta-invite.html");
+  const start = beta.indexOf('id="betaAgreementBody"');
+  const body = beta.slice(start, beta.indexOf("</article>", start));
+  // Every heading, label and paragraph of the Agreement is tagged (the page-wide scan above fails on untagged English).
+  const keys = [...body.matchAll(/data-i18n="(pg\.betaAg\.[^"]+)"/g)].map(m => m[1]);
+  assert.ok(keys.length >= 49, `only ${keys.length} agreement keys tagged`);
+  assert.ok(keys.includes("pg.betaAg.governs"), "the governing-language notice is inside the Agreement");
+  assert.match(beta, /data-i18n="pg\.betaAg\.sub"[^>]*>[^<]*English text governs/);
+  assert.doesNotMatch(beta, /Agreement text is in English/);
+  // Each language's notice names English as the governing text.
+  const english = {fr: /anglais/, de: /englisch/i, es: /inglés/, nl: /Engels/, ru: /английск/, it: /inglese/, pt: /inglês/, el: /αγγλικ/, pl: /angielsk/, ar: /الإنجليزي/};
+  for (const [lang, re] of Object.entries(english)) {
+    assert.match(PACKS[lang]["pg.betaAg.governs"], re, `${lang} governs`);
+    assert.match(PACKS[lang]["pg.betaAg.sub"], re, `${lang} sub`);
+  }
+  // Translated, not copied: every agreement key differs from English in every language.
+  const copied = [];
+  for (const key of new Set(keys)) for (const lang of ORDER.slice(1)) if (PACKS[lang][key] === PACKS.en[key]) copied.push(`${key}:${lang}`);
+  assert.deepEqual(copied, []);
 });
 
 test("s3.4.028: repaired older keys no longer show English in other languages", () => {
