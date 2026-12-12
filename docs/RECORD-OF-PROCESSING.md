@@ -50,7 +50,8 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** keep records of sales for tax and accounting after a patron deletes their account.
 - **Legal basis:** legal obligation (Art. 6(1)(c)); erasure exception Art. 17(3)(b). _Counsel to confirm._
 - **People:** patrons who bought a paid ShoutOut or VIP reserV and then deleted their account.
-- **Data kept:** receipt lines (service, reference, venue, date/time, status, paid at, invoice, total, Stripe payment reference) under a random token. **Removed:** name/email, card digits, checkout IP, approximate location, links.
+- **Data kept:** receipt lines (service, reference, venue, date/time, status, paid at, invoice, total, Stripe payment reference) and ShoutOut status rows (venue, status, reference) under a random token. **Removed:** name/email, card digits, checkout IP, approximate location, links, titles, and the `shoutoutId` / `orderId` / `reservationId` / `createdByUid` links to records that still name the patron.
+- **Completeness:** the deletion ticket stays `pending` until no Inbox row names the patron; the token is never stored on the ticket.
 - **Re-identification:** `privacyTokens` (token → uid), server-only, for audits, disputes and chargebacks.
 - **Retention:** configurable `privacySettings/retention.receiptRetentionYears` (1–15; placeholder 7 until confirmed) from the paid date; token map expires with the last receipt. Firestore TTL on `expireAt`.
 - **Setup:** `docs/wiki/Data-Retention-Setup.md`. **ADR:** `docs/adr/0002-receipt-retention-tokenization.md`.
@@ -72,7 +73,7 @@ gcloud firestore fields ttls list
 |---|---|
 | `translateRooms`, `translateRoomCodes`, `translateThrottle` | Translate-only collections |
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
-| `inboxNotifications` | Only Translate invites and tokenized receipts of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
+| `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 
 Status: **not yet on** (11 Dec 2026). Translate stays Off + Test until it is.
