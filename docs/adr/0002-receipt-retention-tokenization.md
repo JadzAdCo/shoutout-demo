@@ -32,7 +32,7 @@ On account deletion (`requestPatronDelete` and Master Admin `fulfillPatronDelete
 Order of precedence (first valid value wins, 1–15 years):
 1. Firestore `privacySettings/retention.receiptRetentionYears`, edited in the Firebase console (no deploy needed; read fresh on every deletion).
 2. Functions environment `FLOQR_RECEIPT_RETENTION_YEARS` (needs a deploy).
-3. Default **7 years**: a placeholder until the owner's accountant or counsel confirms.
+3. Default **7 years**, the financial-record baseline in `docs/RETENTION-SCHEDULE.md` (ISO/IEC 27001 and SOC 2 aligned). It counts as confirmed only when counsel or the accountant fills `confirmedBy` and `confirmedAt`.
 
 The policy counts as confirmed only when `confirmedBy` and `confirmedAt` are filled in. Invalid values are ignored and logged.
 

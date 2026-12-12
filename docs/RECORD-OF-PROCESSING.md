@@ -53,7 +53,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Data kept:** receipt lines (service, reference, venue, date/time, status, paid at, invoice, total, Stripe payment reference) and ShoutOut status rows (venue, status, reference) under a random token. **Removed:** name/email, card digits, checkout IP, approximate location, links, titles, and the `shoutoutId` / `orderId` / `reservationId` / `createdByUid` links to records that still name the patron.
 - **Completeness:** the deletion ticket stays `pending` until no Inbox row names the patron; the token is never stored on the ticket.
 - **Re-identification:** `privacyTokens` (token → uid), server-only, for audits, disputes and chargebacks.
-- **Retention:** configurable `privacySettings/retention.receiptRetentionYears` (1–15; placeholder 7 until confirmed) from the paid date; token map expires with the last receipt. Firestore TTL on `expireAt`.
+- **Retention:** configurable `privacySettings/retention.receiptRetentionYears` (1–15; default 7 per `docs/RETENTION-SCHEDULE.md`, confirmed once `confirmedBy`/`confirmedAt` are set) from the paid date; token map expires with the last receipt. Firestore TTL on `expireAt`.
 - **Setup:** `docs/wiki/Data-Retention-Setup.md`. **ADR:** `docs/adr/0002-receipt-retention-tokenization.md`.
 - **Not yet covered:** receipts of active accounts and payment-side records (ADR 0002 phase 2).
 
