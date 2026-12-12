@@ -115,6 +115,7 @@ module.exports = {
   revokePass: require("./passes-functions").revokePass,
   distributePass: require("./passes-functions").distributePass,
   ...require("./privacy-dsar-functions"),
+  ...require("./retention-settings-functions"),
   getAgeBand: require("./age-gate-functions").getAgeBand,
   setAgeBand: require("./age-gate-functions").setAgeBand,
   translateIntro: require("./translate-functions").translateIntro,

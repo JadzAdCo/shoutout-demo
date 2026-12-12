@@ -12,7 +12,7 @@ Owner decision (12 Dec 2026): base retention on ISO/IEC 27001 and SOC 2 practice
 | Deletion tickets (`privacyConsents`) | Keep as audit evidence; review yearly | SOC 2 evidence that requests were handled | Manual yearly review |
 | Security and audit logs | 12 months minimum | SOC 2 Type II observation window | Log retention setting |
 
-**How to change it.** Set `privacySettings/retention.receiptRetentionYears` (1–15) and fill `confirmedBy` and `confirmedAt` once counsel approves. No deploy is needed. See `docs/wiki/Data-Retention-Setup.md`.
+**How to change it.** Master Admin → Legal & Retention → Data Retention: set the years (1–15) and who approved it, then **Save and apply**. The owner can approve it; counsel review is a "Review later" flag that doesn't block anything. No deploy is needed. Console steps: `docs/wiki/Data-Retention-Setup.md`.
 
 **Review.** Re-approve this schedule once a year (ISO 27001 clause 9.3 management review) and when a new data store is added.
 

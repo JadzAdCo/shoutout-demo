@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.4.035";
 const NEXT_NUM = "3.4.035";
-const NOTE = "BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit.";
+const NOTE = "Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
@@ -43,7 +43,7 @@ function run(root) {
   edit("functions/i18n-coverage.test.js", src => src
     .replace(/floqr-i18n and help VERSION are s3\.\d+\.\d+/g, `floqr-i18n and help VERSION are ${NEXT}`)
     .replace(/const VERSION\\s\*=\\s\*"s3\.\d+\.\d+"/g, `const VERSION\\s*=\\s*"${NEXT}"`)
-    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} goodbye, pronunciation strings, translate.err.roomBusy`)
+    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} legal and retention tabs`)
     .replace(/assert\.equal\(help\.canonical, \d+\)[^\n]*/, () => {
       const n = analyze().help.canonical;
       return `assert.equal(help.canonical, ${n}); // ${NEXT} help ids`;

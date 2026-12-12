@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.4.035",
-    "text": "s3.4.035: BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit.",
+    "id": "s3.4.036",
+    "text": "s3.4.036: BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.035: BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit."
+    "whatsNewText": "s3.4.036: BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit."
+  },
+  {
+    "id": "s3.4.035",
+    "text": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console."
   },
   {
     "id": "s3.4.034",
