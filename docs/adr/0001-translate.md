@@ -1,0 +1,97 @@
+# ADR 0001 — Translate (beta): architecture, data storage and compliance
+
+- **Status:** Accepted. Beta, switched off for the public (Features & Services: Off + Test; Master Admins and named testers only).
+- **Date:** 11 Dec 2026 (s3.4.026; review fixes s3.4.031; governance s3.4.033)
+- **Owner:** Don Banyong
+- **Diagram:** Lucidchart, [FLOQR Translate — data flow and storage (ADR 0001)](https://lucid.app/lucidchart/5660013c-99d6-48b3-97e7-6e1f96a613bf/edit) (owner's Lucid account). The Mermaid source under "Data flow" is the same diagram; update both together.
+- **Related:** `docs/FEATURE-WIRING.md` → Translate (beta) · `docs/RECORD-OF-PROCESSING.md` · `.cursor/rules/data-governance-retention.mdc` · `.cursor/rules/gdpr-data-residency.mdc` · `docs/AZURE-MIGRATION.md`
+
+## Context
+
+Patrons who don't share a language want to talk in a club or a meeting. The owner chose three modes, built in this order: Phone to phone (2), Meeting room (3), Share earbuds (1). BOT DEE asks the pair their names in Mode 1. Everything runs on the FLOQR web app (GitHub Pages today, Azure Static Web Apps next) with Firebase Auth, Firestore and Cloud Functions in `us-central1`, and Gemini for speech understanding and translation.
+
+Owner rule (11 Dec 2026): every data storage conclusion must take GDPR and other data-governance and compliance rules into account.
+
+## Decisions
+
+### D1. Three modes; only rooms store anything
+- **Mode 1 Share earbuds** is stateless: audio goes to Gemini, the reply comes back, nothing is written to Firestore.
+- **Modes 2 and 3** use a room (`translateRooms/{id}`, 2 or 8 seats) with turns (`…/turns`) holding **text only**: speaker first name, transcript, translations.
+
+### D2. Audio is never stored
+Clips are processed in memory by Cloud Functions and sent to Gemini. No audio in Firestore, Storage or logs.
+
+### D3. Minimal data, short retention, enforced deletion
+| Record | Contents | Retention | Enforced by |
+|---|---|---|---|
+| `translateRooms` | mode, host uid, member uids, first names, hear language, hand/mute flags, join time | 24 h from opening | `expireAt` + Firestore TTL |
+| `translateRooms/*/turns` | speaker uid + first name, transcript, translations (text) | 24 h from room opening | `expireAt` + TTL (collection group `turns`) |
+| `translateRoomCodes` | 6-character code → room id | 24 h | `expireAt` + TTL; released on end/leave if still owned |
+| `translateThrottle` | per-uid hourly counter | 2 h | `expireAt` + TTL |
+| `inboxNotifications` (type `translateInvite`) | inviter first name, join link | with its room (24 h) | `expireAt` + TTL (only invites carry `expireAt` in that collection) |
+| `users.ageBand` | under18 / 18-20 / 21+ (never the birth date) | life of the account; removed on deletion | DSAR erase |
+
+The TTL policies are switched on by the owner (CI deliberately doesn't deploy Firestore indexes/TTL). Until they are on, the 24-hour promise is not true and Translate must stay Off + Test.
+
+### D4. Access
+- Functions write everything; browsers write nothing (rules: `allow write: if false`).
+- A member reads the room and **only turns created since their own server join time** (s3.4.031). Codes and counters are Functions-only.
+- Feature gate (`translate`), Firebase Auth, and an **18+ age gate** (Gemini API terms) on every callable.
+- Rate limit: 240 calls per patron per hour, covering room create and join so codes can't be guessed at speed.
+
+### D5. Data-subject rights (GDPR Art. 15, 17, 20)
+`functions/translate-privacy.js`, called from `privacy-dsar-functions.js`:
+- **Export:** the patron's rooms (their own member row only), what they said, invites sent and received, rate-limit counter.
+- **Erasure:** leave every room (end rooms they host and release the code), delete what they said, delete their invites and counter, clear the age band.
+- Limit: turns in a room the patron already left are not reachable by uid; TTL deletes them within ~24–48 h, well inside the one-month erasure deadline.
+
+### D6. EU residency and AI processing — **must be done before public launch**
+- **Today (beta):** Functions and Firestore are in `us-central1`; Gemini is called with an API key (`@google/genai`), so processing location isn't limited to the EU. Acceptable only while Translate is limited to Master Admins and named testers.
+- **Decision (owner, 11 Dec 2026):** before Translate opens to the public, **speech from EU patrons is processed through Vertex AI on an EU endpoint** (e.g. `europe-west1` / `europe-west4`), not the API-key endpoint. Vertex AI with service-account auth replaces the `GEMINI_API_KEY` secret for EU traffic.
+- EU rooms and turns move to the EU Firestore with the region migration (`gdpr-data-residency.mdc`; planning session 14 Dec 2026). Translate callables for EU patrons run in an EU Functions region next to that data.
+- **Launch gate (all required):** Vertex AI EU endpoint live for EU patrons · TTL policies on · EU data path agreed in the migration plan · privacy notice reviewed by counsel · DPIA (Art. 35) done — voice processing at scale plus the 18+ gate makes one advisable.
+
+### D7. Truthful notice
+Invites and `privacy.html` (11 languages) say: audio is never recorded; room text and invites are deleted after 24 hours; late joiners see only what is said after they join; Gemini is the processor and EU processing moves to Vertex AI EU before public launch.
+
+## Data flow
+
+```mermaid
+flowchart LR
+  subgraph Phone["Patron phone (FLOQR web app)"]
+    MIC[Mic clip in memory]
+    UI[Translate page]
+    TTS[On-device speech / earbud audio]
+  end
+  subgraph GCP["Google Cloud — us-central1 today; EU region for EU patrons before launch"]
+    FN["Cloud Functions: translate* callables\nAuth + feature gate + 18+ gate + rate limit"]
+    FS[("Firestore\ntranslateRooms + turns: text only, 24h TTL\ncodes, throttle, invites: TTL")]
+    DSAR["privacy-dsar-functions\nexport + erase via translate-privacy.js"]
+  end
+  subgraph AI["Gemini"]
+    GEM["Today: Gemini API (API key)\nBefore launch: Vertex AI EU endpoint for EU patrons"]
+  end
+  MIC -->|audio, never stored| FN
+  FN -->|audio + prompt| GEM
+  GEM -->|transcript + translations| FN
+  FN -->|text only| FS
+  FS -->|member reads since join| UI
+  FN -->|Mode 1 result, nothing stored| UI
+  UI --> TTS
+  DSAR --> FS
+```
+
+## Consequences
+- Small, short-lived footprint; rights requests are cheap.
+- Late joiners can't catch up on earlier conversation (intended).
+- Two paths to Gemini (API key for US/beta, Vertex AI EU for EU patrons) until everything moves to Vertex AI.
+- The launch gate in D6 is a hard stop: Translate can't be switched on for the public until every item is done.
+
+## Open items
+| Item | Who |
+|---|---|
+| Switch on Firestore TTL policies (`docs/wiki/Data-Retention-Setup.md` §2) | Owner (2 minutes in Cloud Shell) |
+| Vertex AI EU endpoint for EU patrons | Claude, when the owner schedules it with the EU migration |
+| Controller legal entity, contact/DPO for the processing record and notice | Owner |
+| Counsel review of the privacy notice; DPIA | Owner + counsel |
+| Confirm Mode 1 TTS model name against the live key | Claude, during testing |

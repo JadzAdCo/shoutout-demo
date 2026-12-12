@@ -32,6 +32,7 @@ rules_version = '2';
 // - s3.4.026: users.ageBand / ageBandSetAtMs backend-only (age gate stores the band, never the birth date)
 // - s3.4.026: Translate beta rooms (translateRooms + turns member-read; codes/throttle Functions-only; text only, no audio, no IP)
 // - s3.4.031: Translate turns readable only from the member's own joinedAtMs onward
+// - s3.4.033: privacySettings + privacyTokens server-only (receipt retention / tokenization)
 // - s3.3.069: BOT DEE scheduled rooms (status scheduled|open|ended|expired|cancelled); Search notifications callable-only; no client writes; no IP
 // - s3.3.052: phoneIndex Functions-only; users mergedInto/accountStatus/phoneE164 backend-only; no IP
 // - s3.3.047: BOT DEE Mingl session invites (botDeeRoomMembers/Invites/Tabs/Audit); member-read; invites Functions-only; no IP
@@ -929,6 +930,15 @@ service cloud.firestore {
  && resource.data.createdAtMs >= get(/databases/$(database)/documents/translateRooms/$(roomId)).data.members[request.auth.uid].get('joinedAtMs', 0);
  allow write: if false;
  }
+ }
+
+ // s3.4.033: retention policy (set in the Firebase console / by Functions) and the receipt token map.
+ // Both are server-only: no patron, venue or admin browser reads or writes them.
+ match /privacySettings/{docId} {
+ allow read, write: if false;
+ }
+ match /privacyTokens/{token} {
+ allow read, write: if false;
  }
 
  match /translateRoomCodes/{code} {

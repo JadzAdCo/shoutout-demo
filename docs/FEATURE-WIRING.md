@@ -1392,6 +1392,8 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 
 Owner-approved Dec 11 2026 (design canvas "BOT DEE Translate (beta) proposal"). Ships **Off**; Master Admin sets **On + Test** in Features Mgmt and grants testers the `translate` key. Build order agreed: Mode 2 → Mode 3 → Mode 1.
 
+**Data governance (s3.4.033):** ADR `docs/adr/0001-translate.md` (Lucidchart data-flow diagram linked there) · processing record `docs/RECORD-OF-PROCESSING.md` A1/A2 · DSAR export/erase `functions/translate-privacy.js` (called by `privacy-dsar-functions.js`; deploy tag `[firebase-deploy-privacy]`) · invites carry `expireAt` · TTL policies on `expireAt` for `translateRooms`, `turns`, `translateRoomCodes`, `translateThrottle`, `inboxNotifications` are switched on by the owner (commands in the processing record). **Launch gate:** Vertex AI EU endpoint for EU patrons, TTL on, EU data path, counsel review, DPIA.
+
 | Piece | Where |
 |---|---|
 | Search tile | `index.html` `#translateBtnCard` (spot 4, after BOT DEE), `data-feature-key="translate"`; images `images/chrome/translate-{nightlife,traditional,whiteblack,blacktiffany,blackdarkgreen,purplewhite}.png` mapped in `floqr-chrome-scheme.js` (`translate`). Reuses the Si-nema photo-face classes. |

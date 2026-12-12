@@ -17,6 +17,30 @@ Known fixes:
 - **Publish GitHub Pages: "Fetching artifact metadata failed"** is a GitHub-side hiccup. Do **not** "re-run failed jobs" (that leaves two `github-pages` artifacts and fails again). Dispatch a fresh run: `gh api -X POST repos/jadzadco/shoutout-demo/actions/workflows/428696470/dispatches -f ref=main`.
 - **Cursor Bugbot findings** arrive as PR review comments: `gh api repos/jadzadco/shoutout-demo/pulls/<n>/comments`. Fix, add a regression test, reply on the thread with the fixing commit.
 
+## Data storage: GDPR and governance first (owner rule, Dec 11 2026)
+
+Every storage decision must account for GDPR and other data-governance and compliance rules. Full checklist: `.cursor/rules/data-governance-retention.mdc`. In short:
+- Stated purpose, minimal data, and a retention period enforced by `expireAt` plus a Firestore TTL policy.
+- EU patron data stays able to live and be processed in the EU. AI calls on it use an EU endpoint (Vertex AI) before public launch.
+- In the same PR, update: the data classification, `docs/RECORD-OF-PROCESSING.md`, `privacy.html` (11 languages), DSAR export and erasure (with tests), the feature's ADR in `docs/adr/`.
+- In the release report, say what is in place and what waits on the owner. Never just "compliant".
+
+## Working alongside other sessions (owner rule, Dec 11 2026)
+
+Several Claude and Cursor sessions work in this repo at the same time and can't message each other. GitHub PRs are the only shared channel. Use them.
+
+1. **Before editing**, list open PRs and the files they touch: `gh api "repos/jadzadco/shoutout-demo/pulls?state=open&per_page=50"`, then `…/pulls/<n>/files` for each. If one touches files you're about to change, comment on it first: what you're changing, and which PR should go first.
+2. **Take the version number from `origin/main` right before you merge**, not when you start. If another PR claimed it in the meantime, rebase and renumber.
+3. **Before merging, read the whole PR conversation:**
+   - issue comments: `gh api repos/jadzadco/shoutout-demo/issues/<n>/comments`
+   - reviews: `…/pulls/<n>/reviews`
+   - inline comments: `…/pulls/<n>/comments`
+   - the same three for any PR yours replaces
+
+   Reviews from other sessions are often posted as ordinary comments, and Bugbot often can't run (usage limit). Every finding must be fixed, or the owner must decide to ship with it, before you merge. A green CI doesn't mean nobody found anything.
+4. **After merging**, comment on every open PR that now conflicts with `main` or depends on what you changed: what changed, what it must adapt, the next version number.
+5. **One owner per PR.** Don't push to another session's branch. If you take a PR over, say so in a comment first, then work on a new branch and close the old PR with a pointer.
+
 ## Release basics
 - Versioning: `.cursor/rules/package-versioning.mdc` (PATCH 001–100, then the minor rolls; next number from `origin/main`).
 - Deploy tags go in the squash-merge title: `[firebase-deploy]` plus the subset tags (`[firebase-deploy-botdee]`, `[firebase-deploy-features]`, `[firebase-deploy-smartvisuals]`, …). New callables must be added to the subset lists in `.github/workflows/functions-ci.yml`.
