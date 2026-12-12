@@ -12,6 +12,28 @@ const db = admin.firestore();
 const auth = admin.auth();
 
 const {isServerAdminAuth} = require("./admin-trust");
+const translatePrivacy = require("./translate-privacy");
+const privacyRetention = require("./privacy-retention");
+
+/** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
+async function eraseFeatureData(uid) {
+  const out = {};
+  try {
+    out.translate = await translatePrivacy.eraseTranslate(db, admin.firestore.FieldValue, uid);
+  } catch (err) {
+    console.warn("eraseTranslate", err?.message || err);
+    out.translate = {error: text(err?.message, 200)};
+  }
+  // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
+  // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
+  try {
+    out.retention = await privacyRetention.tokenizeAccountRecords(db, admin.firestore.Timestamp, uid);
+  } catch (err) {
+    console.warn("tokenizeAccountRecords", err?.message || err);
+    out.retention = {error: text(err?.message, 200)};
+  }
+  return out;
+}
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
   .split(",")
   .map((x) => x.trim().toLowerCase())
@@ -23,6 +45,8 @@ const EXPORT_COLLECTIONS = [
   {name: "spotAdCampaigns", field: "publishedByUid"},
   {name: "privacyConsents", field: "uid"},
   {name: "inboxNotifications", field: "uid"},
+  // s3.4.033: inbox rows are written with recipientUid (the "uid" query above matched none of them).
+  {name: "inboxNotifications", field: "recipientUid"},
   {name: "scheduleShifts", field: "assigneeUid"},
   {name: "minglGists", field: "authorUid"}
 ];
@@ -66,6 +90,12 @@ exports.exportPatronData = onCall({
     const key = `${row.name}:${row.field}`;
     const rows = await queryByUid(row.name, row.field, uid);
     bundles[key] = (bundles[key] || []).concat(rows);
+  }
+  // s3.4.033: Translate rooms, what the patron said, invites, rate-limit counter (ADR docs/adr/0001-translate.md).
+  try {
+    bundles.translate = await translatePrivacy.exportTranslate(db, uid);
+  } catch (err) {
+    bundles.translate = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({
@@ -125,9 +155,12 @@ exports.requestPatronDelete = onCall({
     notifyEmail: false,
     notifySms: false,
     publicMinglDatapoints: [],
-    profileCompleted: false
+    profileCompleted: false,
+    ageBand: admin.firestore.FieldValue.delete(),
+    ageBandSetAtMs: admin.firestore.FieldValue.delete()
   };
   await db.collection("users").doc(uid).set(anon, {merge: true});
+  const erased = await eraseFeatureData(uid);
 
   // Soft-clear own spot ads and pending consents list kept for audit.
   try {
@@ -167,7 +200,8 @@ exports.requestPatronDelete = onCall({
   await ticketRef.set({
     status: "completed",
     completedAt: admin.firestore.FieldValue.serverTimestamp(),
-    fulfilledBy: "requestPatronDelete"
+    fulfilledBy: "requestPatronDelete",
+    erased
   }, {merge: true});
 
   return {
@@ -210,8 +244,11 @@ exports.fulfillPatronDelete = onCall({
     analyticsConsent: false,
     dataSharingConsent: false,
     doNotSellOrShare: true,
-    publicMinglDatapoints: []
+    publicMinglDatapoints: [],
+    ageBand: admin.firestore.FieldValue.delete(),
+    ageBandSetAtMs: admin.firestore.FieldValue.delete()
   }, {merge: true});
+  const erased = await eraseFeatureData(targetUid);
 
   try {
     await auth.deleteUser(targetUid);
@@ -227,9 +264,10 @@ exports.fulfillPatronDelete = onCall({
     await ticketRef.set({
       status: "completed",
       completedAt: admin.firestore.FieldValue.serverTimestamp(),
-      fulfilledBy: text(request.auth.uid, 160)
+      fulfilledBy: text(request.auth.uid, 160),
+      erased
     }, {merge: true});
   }
 
-  return {ok: true, uid: targetUid, ticketId: ticketId || null};
+  return {ok: true, uid: targetUid, ticketId: ticketId || null, erased};
 });
