@@ -71,13 +71,21 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Counsel review:** a "review later" flag; it does not block the settings from taking effect.
 - **Retention:** 7 years after the change. No TTL: no patron data. Owner-approved 12 Dec 2026.
 
+### A7. DOOH test feed (Master Admin, test only)
+- **Purpose:** test FLOQR screens against a simulated programmatic DOOH exchange (OpenRTB 2.6) before connecting a real one.
+- **People:** FLOQR staff with Master Admin access. Signed-in patrons see test ads in the app's venue search and ShoutOut splash when staff turn the app feed on, but nothing about them is stored: the app sends only the surface name.
+- **Data:** the app-feed switch (`doohSimSettings/feed`: on or off, surfaces, time, staff uid) and a per-minute play counter (no uid); app splash plays in `doohFeedPlays`, stored only once the ad has shown (surface, time, house test campaign, price; no uid, device or location); test screen setups (screen and venue names, city, venue type, size, audience estimate and how it was made); ad requests and plays (screen id, times, house test campaign, price, impressions); staff uid of whoever made each change. No patron data, device ids, IP addresses or locations finer than a city.
+- **Retention:** plays (screen and app splash) 90 days; screen setups 1 year after the last change; the app-feed switch is one settings document kept while the feature exists. Firestore TTL on `expireAt` for `doohSimPlays`, `doohFeedPlays` and `doohSimScreens`.
+- **Access:** Functions-only collections. Master Admin works through callables, and staff writes need SOS2FA. Any signed-in patron's app can fetch a test ad and report it shown (`doohFeedSplashAd`, `doohFeedSplashPlayed`); these write only an app play with no uid, only for the surface's current house ad, capped at 60 a minute across all users.
+- **ADR:** `docs/adr/0005-dooh-simulated-feed.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -89,5 +97,6 @@ gcloud firestore fields ttls list
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
+| `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
 
 Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.

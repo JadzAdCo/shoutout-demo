@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.040",
+    "text": "s3.4.040: Master Admin gets a DOOH test feed: set up a test screen in four required steps, ask a simulated out-of-home ad exchange for an ad the standard way (OpenRTB 2.6), confirm each play, and read the play log, before we connect a real exchange.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.040: Master Admin gets a DOOH test feed: set up a test screen in four required steps, ask a simulated out-of-home ad exchange for an ad the standard way (OpenRTB 2.6), confirm each play, and read the play log, before we connect a real exchange."
+  },
+  {
     "id": "s3.4.039",
     "text": "s3.4.039: The FloqR Beta Test & Prerelease Agreement on the beta invite page is now shown in all 11 languages, with a notice in each language that the English text governs if a translation differs",
     "audiences": [
