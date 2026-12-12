@@ -66,6 +66,15 @@ test("erase: leaves rooms, ends hosted rooms, deletes own turns, invites, thrott
   assert.ok(db.docs.has("translateRooms/r3"), "rooms the patron is not in are untouched");
 });
 
+test("erase releases the code of a hosted room whose code is in the host-only doc (#242)", async () => {
+  const seed = {...SEED, "translateRooms/r2": {...SEED["translateRooms/r2"], code: undefined}, "translateRooms/r2/translateRoomPrivate/host": {code: "GHJKLM", hostUid: "ana"}};
+  delete seed["translateRooms/r2"].code;
+  const db = fakeDb(seed);
+  await eraseTranslate(db, FV, "ana", 50);
+  assert.equal(db.docs.has("translateRoomCodes/GHJKLM"), false);
+  assert.equal(db.docs.has("translateRoomCodes/ABCDEF"), true);
+});
+
 test("erase is safe to run twice", async () => {
   const db = fakeDb(SEED);
   await eraseTranslate(db, FV, "ana");

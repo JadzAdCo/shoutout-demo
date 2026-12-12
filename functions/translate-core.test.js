@@ -179,6 +179,25 @@ test("translate.html is a guarded page that loads its app", () => {
   assert.match(page, /translate-audio\.js/);
 });
 
+test("#242: the join code is host-only, never on the member-readable room doc", () => {
+  const fns = read("functions/translate-functions.js");
+  assert.match(fns, /const \{code: joinCode, \.\.\.room\} = tr\.newRoom/);
+  assert.match(fns, /batch\.set\(ref, \{\.\.\.room, expireAt\}\)/);
+  assert.match(fns, /batch\.set\(hostSecretRef\(ref\), \{code: joinCode, hostUid: uid, expireAt\}\)/);
+  assert.doesNotMatch(fns, /doc\(room\.code\)/);
+  assert.doesNotMatch(fns, /encodeURIComponent\(room\.code\)/);
+  // friend invites carry the room id; only the invited uid can join with it
+  assert.match(fns, /link: `\.\/translate\.html\?invite=\$\{encodeURIComponent\(ref\.id\)\}`/);
+  assert.match(fns, /invitedUids: admin\.firestore\.FieldValue\.arrayUnion\(targetUid\)/);
+  assert.match(fns, /!\(room\.invitedUids \|\| \[\]\)\.includes\(uid\)\) \{\s*throw new HttpsError\("permission-denied", "not_invited"\)/);
+  // rooms opened before the fix get the code moved off the room doc
+  assert.match(fns, /batch\.update\(roomRef, \{code: admin\.firestore\.FieldValue\.delete\(\)\}\)/);
+  const rules = read("firestore.rules");
+  assert.match(rules, /match \/translateRoomPrivate\/\{docId\} \{\s*allow read: if signedIn\(\)\s*&& request\.auth\.uid == resource\.data\.hostUid;\s*allow write: if false;/);
+  const app = read("translate-app.js");
+  assert.match(app, /collection\("translateRoomPrivate"\)\.doc\("host"\)/);
+});
+
 // ---------------------------------------------------------------- s3.4.031 review fixes
 
 test("a join code is released only by the room it still points at", () => {
@@ -191,7 +210,7 @@ test("a join code is released only by the room it still points at", () => {
 test("ending or leaving a room never deletes a join code blindly", () => {
   const src = read("functions/translate-functions.js");
   assert.doesNotMatch(src, /collection\(tr\.CODES\)\.doc\(room\.code\)\.delete/);
-  assert.equal((src.match(/releaseCode\(room\.code, ref\.id\)/g) || []).length, 2);
+  assert.equal((src.match(/releaseCode\(await roomCode\(ref, room\), ref\.id\)/g) || []).length, 2, "the code comes from the host-only doc (#242)");
 });
 
 test("creating and joining rooms are throttled (no fast code guessing)", () => {

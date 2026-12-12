@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex,nofollow"/>
   <meta name="referrer" content="no-referrer"/>
   <title>VIP reserV</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.036"/>
-  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.036"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.036"/>
-  <link rel="stylesheet" href="./vip-floor-viewer.css?v=s3.4.036"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
+  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.037"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.037"/>
+  <link rel="stylesheet" href="./vip-floor-viewer.css?v=s3.4.037"/>
   <style>
     /* s3.4.012: inside the BOT DEE × layer the layer's own × closes the map. */
     .botdee-vip-embedded .botdee-photo-popout-bar { display: none; }
@@ -53,12 +53,12 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.036"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.036"></script>
-<script src="./floqr-qr.js?v=s3.4.036"></script>
-<script src="./floqr-pass-status.js?v=s3.4.036"></script>
+<script src="./firebase-config.js?v=s3.4.037"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.037"></script>
+<script src="./floqr-qr.js?v=s3.4.037"></script>
+<script src="./floqr-pass-status.js?v=s3.4.037"></script>
 <script>window.FLOQR_VIP_SKIP_BOOT = true;</script>
-<script src="./vip-floor-viewer.js?v=s3.4.036"></script>
+<script src="./vip-floor-viewer.js?v=s3.4.037"></script>
 <script>
 (function () {
   "use strict";
@@ -149,10 +149,13 @@
         if (window.FLOQRPassStatus) host.insertAdjacentHTML("beforebegin", "<p>" + window.FLOQRPassStatus.chip(res.data) + "</p>");
         note.textContent = "Show this QR at the door with ID 21+.";
       }).catch(function (err) {
-        var dead = /revoked|expired/i.exec(String(err && err.message || ""));
+        var dead = /revoked|expired|cancelled and refunded/i.exec(String(err && err.message || ""));
         if (dead && window.FLOQRPassStatus) {
-          host.insertAdjacentHTML("beforebegin", "<p>" + window.FLOQRPassStatus.chip({lifecycle: {state: dead[0].toLowerCase()}}) + "</p>");
-          note.textContent = dead[0].toLowerCase() === "revoked" ? "This pass was revoked." : "This pass has expired.";
+          var word = dead[0].toLowerCase();
+          var refunded = word === "cancelled and refunded";
+          var life = refunded ? {state: "revoked", reason: "cancelledRefunded"} : {state: word};
+          host.insertAdjacentHTML("beforebegin", "<p>" + window.FLOQRPassStatus.chip({lifecycle: life}) + "</p>");
+          note.textContent = refunded ? "This table was cancelled and refunded." : (word === "revoked" ? "This pass was revoked." : "This pass has expired.");
           return;
         }
         note.textContent = "Your QR appears once the deposit confirms. You can also open it in My Profile → Guest List & reserV.";

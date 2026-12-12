@@ -42,6 +42,22 @@ function codesMatch(expectedHex = "", actualHex = "") {
   return crypto.timingSafeEqual(Buffer.from(expectedHex, "hex"), Buffer.from(actualHex, "hex"));
 }
 
+// Status checks are allowed only to the browser that requested this code: the challenge id is
+// derivable from the phone number, so it cannot be the secret. The token is returned once by
+// requestWhatsAppOtp and only its hash is stored.
+function createStatusToken(randomBytes = crypto.randomBytes) {
+  return randomBytes(24).toString("hex");
+}
+
+function hashStatusToken(token = "") {
+  return crypto.createHash("sha256").update(`floqr-wa-otp-status:${String(token || "")}`).digest("hex");
+}
+
+function statusTokenMatches(storedHash = "", token = "") {
+  if (!storedHash || !/^[0-9a-f]{48}$/.test(String(token || ""))) return false;
+  return codesMatch(storedHash, hashStatusToken(token));
+}
+
 function isValidCode(code = "") {
   return new RegExp(`^\\d{${CODE_LENGTH}}$`).test(String(code || "").trim());
 }
@@ -132,6 +148,9 @@ module.exports = {
   createNumericCode,
   hashCode,
   codesMatch,
+  createStatusToken,
+  hashStatusToken,
+  statusTokenMatches,
   isValidCode,
   evaluateRateWindow,
   buildOtpBody,

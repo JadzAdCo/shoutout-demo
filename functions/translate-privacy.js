@@ -110,7 +110,13 @@ async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
         [`members.${uid}`]: FieldValue.delete(),
         ...(room.floorUid === uid ? {floorUid: ""} : {})
       });
-      const code = tr.normalizeCode(room.code);
+      // #242: the join code lives in the host-only doc; rooms opened before that kept it on the room doc.
+      let rawCode = room.code;
+      if (!rawCode) {
+        const secret = await doc.ref.collection("translateRoomPrivate").doc("host").get();
+        rawCode = secret.exists ? (secret.data() || {}).code : "";
+      }
+      const code = tr.normalizeCode(rawCode);
       if (code) {
         const codeRef = db.collection(tr.CODES).doc(code);
         const codeSnap = await codeRef.get();
