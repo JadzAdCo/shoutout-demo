@@ -24,7 +24,7 @@ param location string = 'eastus2'
 ])
 param sku string = 'Standard'
 
-@description('Optional custom domain to attach after its DNS CNAME points at the default host (e.g. www.floqr.com). Leave empty at first.')
+@description('Optional custom domain to attach after its DNS CNAME points at the default host (e.g. www.floqr.app). Leave empty at first.')
 param customDomain string = ''
 
 resource site 'Microsoft.Web/staticSites@2023-01-01' = {

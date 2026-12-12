@@ -34,9 +34,9 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
    FLOQR_EXTRA_ORIGINS=https://<name>.azurestaticapps.net,https://<name>-test.<region>.azurestaticapps.net
    ```
    Test checkout, VIP pass links, Room invites and Translate on the Azure host. Pages keeps working the whole time.
-6. **Custom domain + cutover.** Point `www.floqr.com` (or your domain) at the Static Web App with a CNAME, add it under *Custom domains* (free certificate), then set
+6. **Custom domain + cutover.** Point `www.floqr.app` (or your domain) at the Static Web App with a CNAME, add it under *Custom domains* (free certificate), then set
    ```
-   FLOQR_PUBLIC_ORIGIN=https://www.floqr.com
+   FLOQR_PUBLIC_ORIGIN=https://www.floqr.app
    FLOQR_EXTRA_ORIGINS=https://<name>.azurestaticapps.net,https://<name>-test.<region>.azurestaticapps.net
    ```
    and deploy Functions. From now on emails, passes, invites and payment returns use the new domain. Add the domain to the Firebase authorized domains (step 4).

@@ -44,7 +44,7 @@ async function fetchHtml(sourceUrl) {
       method: "GET",
       redirect: "follow",
       headers: {
-        "user-agent": "FLOQR public discovery bot/1.0 (+https://floqr.com)",
+        "user-agent": "FLOQR public discovery bot/1.0 (+https://floqr.app)",
         accept: "text/html,application/xhtml+xml"
       },
       signal: controller.signal

@@ -6,16 +6,34 @@
   <meta name="robots" content="noindex,nofollow"/>
   <meta name="referrer" content="no-referrer"/>
   <title>VIP reserV</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./vip-floor-viewer.css?v=s3.4.037"/>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./vip-floor-viewer.css?v=s3.4.038"/>
   <style>
     /* s3.4.012: inside the BOT DEE × layer the layer's own × closes the map. */
     .botdee-vip-embedded .botdee-photo-popout-bar { display: none; }
     .botdee-vip-embedded .botdee-vip-popout { padding-top: 0; }
     .botdee-vip-pass-qr { display: inline-block; margin: 12px 0; padding: 10px; background: #fff; border-radius: 12px; }
   </style>
+  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
 </head>
 <body class="botdee-vip-popout-page" data-floqr-public>
 <main class="botdee-vip-popout">
@@ -25,24 +43,24 @@
   </div>
   <div id="botDeeVipBody" class="botdee-vip-popout-body"></div>
   <section id="botDeeVipMapSection" class="vip-map-section botdee-vip-map-section" hidden>
-    <nav class="chips" id="chips" role="tablist" aria-label="Areas"></nav>
+    <nav class="chips" id="chips" role="tablist" aria-label="Areas" data-i18n-aria="pg.vip.areas"></nav>
     <div class="layout vip-map-layout">
       <div class="map-col">
-        <div class="legend" id="legend" aria-label="Map legend"></div>
+        <div class="legend" id="legend" aria-label="Map legend" data-i18n-aria="pg.vip.mapLegend"></div>
         <div class="stage-wrap">
           <div class="stage" id="stage">
-            <svg class="map" id="map" role="group" aria-label="Floor map"></svg>
+            <svg class="map" id="map" role="group" aria-label="Floor map" data-i18n-aria="page.vip.floorMap"></svg>
           </div>
           <div class="tools">
-            <svg class="minimap" id="minimap" role="img" aria-label="Overview of the whole room — tap to move there" hidden></svg>
+            <svg class="minimap" id="minimap" role="img" aria-label="Overview of the whole room — tap to move there" data-i18n-aria="pg.vip.overviewOfTheWhole" hidden></svg>
             <div class="zoom">
-              <button type="button" id="zin" aria-label="Zoom in">+</button>
-              <button type="button" id="zout" aria-label="Zoom out">−</button>
-              <button type="button" id="zfit" aria-label="Fit area">⤢</button>
+              <button type="button" id="zin" aria-label="Zoom in" data-i18n-aria="pg.vip.zoomIn">+</button>
+              <button type="button" id="zout" aria-label="Zoom out" data-i18n-aria="pg.vip.zoomOut">−</button>
+              <button type="button" id="zfit" aria-label="Fit area" data-i18n-aria="pg.vip.fitArea">⤢</button>
             </div>
           </div>
         </div>
-        <ul class="list" id="list" aria-label="Tables"></ul>
+        <ul class="list" id="list" aria-label="Tables" data-i18n-aria="pg.vip.tables"></ul>
       </div>
       <aside class="info vip-table-popout" id="info" aria-live="polite" hidden></aside>
     </div>
@@ -53,15 +71,29 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.037"></script>
-<script src="./floqr-qr.js?v=s3.4.037"></script>
-<script src="./floqr-pass-status.js?v=s3.4.037"></script>
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.038"></script>
+<script src="./floqr-qr.js?v=s3.4.038"></script>
+<script src="./floqr-pass-status.js?v=s3.4.038"></script>
 <script>window.FLOQR_VIP_SKIP_BOOT = true;</script>
-<script src="./vip-floor-viewer.js?v=s3.4.037"></script>
+<script src="./vip-floor-viewer.js?v=s3.4.038"></script>
 <script>
-(function () {
+/* s3.4.038: draw the window once floqr-i18n.js knows the language (its first floqr:ui-language event),
+   so the dynamic lines (guests, order, door QR note, errors) are not stuck in English. The title and
+   Close button carry no data-i18n: the script names them (the caller's labels win). */
+function floqrVipPopoutStart() {
   "use strict";
+
+  /* s3.4.027: text in the page language (floqr-i18n.js); English until the packs load. */
+  function L(key, english, vars) {
+    var out = "";
+    try { out = window.FLOQRI18n && window.FLOQRI18n.t ? window.FLOQRI18n.t(key, vars) : ""; } catch (_) { out = ""; }
+    if (out && out !== key) return out;
+    return String(english).replace(/\{(\w+)\}/g, function (m, name) { return vars && name in vars ? String(vars[name]) : m; });
+  }
 
   var PLAN_BY_ID = {
     "temp-democlub-1": "aurelia.json",
@@ -111,7 +143,7 @@
       return;
     }
     try { window.close(); } catch (_) {}
-    statusEl.textContent = "You can close this window to return to BOT DEE.";
+    statusEl.textContent = L("botdee.pop.closeWindow", "You can close this window to return to BOT DEE.");
   }
 
   /** s3.4.012: the paid pass shows its door QR (getMyVipReservations → getVipReservationPass). */
@@ -121,7 +153,7 @@
     var fns = firebase.app().functions("us-central1");
     var stop = firebase.auth().onAuthStateChanged(function (user) {
       if (typeof stop === "function") stop();
-      if (!user) { note.textContent = "Sign in to BOT DEE to see your door QR."; return; }
+      if (!user) { note.textContent = L("botdee.vipPop.signInQr", "Sign in to BOT DEE to see your door QR."); return; }
       // Bugbot (PR 227): the hinted id can be a checkout order id after the Stripe return, so it only
       // counts when it is one of the patron's reservations; no fallback to an unrelated reservation.
       var findId = fns.httpsCallable("getMyVipReservations")({}).then(function (res) {
@@ -147,7 +179,7 @@
         window.FLOQRQr.render(host, token, {size: 220});
         host.hidden = false;
         if (window.FLOQRPassStatus) host.insertAdjacentHTML("beforebegin", "<p>" + window.FLOQRPassStatus.chip(res.data) + "</p>");
-        note.textContent = "Show this QR at the door with ID 21+.";
+        note.textContent = L("pass.page.showAtDoor", "Show this QR at the door with ID 21+.");
       }).catch(function (err) {
         var dead = /revoked|expired|cancelled and refunded/i.exec(String(err && err.message || ""));
         if (dead && window.FLOQRPassStatus) {
@@ -155,10 +187,10 @@
           var refunded = word === "cancelled and refunded";
           var life = refunded ? {state: "revoked", reason: "cancelledRefunded"} : {state: word};
           host.insertAdjacentHTML("beforebegin", "<p>" + window.FLOQRPassStatus.chip({lifecycle: life}) + "</p>");
-          note.textContent = refunded ? "This table was cancelled and refunded." : (word === "revoked" ? "This pass was revoked." : "This pass has expired.");
+          note.textContent = refunded ? L("botdee.vip.passCancelledRefunded", "This table was cancelled and refunded.") : (word === "revoked" ? L("botdee.vip.passRevoked", "This pass was revoked.") : L("pass.page.expired", "This pass has expired."));
           return;
         }
-        note.textContent = "Your QR appears once the deposit confirms. You can also open it in My Profile → Guest List & reserV.";
+        note.textContent = L("botdee.vipPop.qrPending", "Your QR appears once the deposit confirms. You can also open it in My Profile → Guest List & reserV.");
       });
     });
   }
@@ -200,9 +232,10 @@
   var statusEl = document.getElementById("botDeeVipStatus");
   var closeBtn = document.getElementById("botDeeVipClose");
   var xBtn = document.getElementById("botDeeVipX");
-  closeBtn.textContent = labels.close || "Close";
-  closeBtn.setAttribute("aria-label", labels.close || "Close");
-  xBtn.setAttribute("aria-label", labels.close || "Close");
+  var closeLabel = labels.close || L("botdee.pop.close", "Close");
+  closeBtn.textContent = closeLabel;
+  closeBtn.setAttribute("aria-label", closeLabel);
+  xBtn.setAttribute("aria-label", closeLabel);
   closeBtn.addEventListener("click", closePopout);
   xBtn.addEventListener("click", closePopout);
   document.addEventListener("keydown", function (event) {
@@ -210,18 +243,18 @@
   });
 
   if (kind === "paid" || kind === "pass") {
-    document.title = labels.pass || "Your VIP reserV pass";
+    document.title = labels.pass || L("botdee.vipPop.passTitle", "Your VIP reserV pass");
     var table = view.sectionLabel || view.sectionId || "";
     var venue = view.venueName || "";
     var night = view.night || "";
     var party = Number(view.partySize) || 0;
-    body.innerHTML = "<h1>" + esc(labels.pass || "Your VIP reserV pass") + "</h1>" +
+    body.innerHTML = "<h1>" + esc(labels.pass || L("botdee.vipPop.passTitle", "Your VIP reserV pass")) + "</h1>" +
       '<p class="botdee-vip-popout-pass">' + esc((table ? table + " · " : "") + venue) + "</p>" +
-      (night || party ? "<p>" + esc([night, party ? party + " guests" : ""].filter(Boolean).join(" · ")) + "</p>" : "") +
+      (night || party ? "<p>" + esc([night, party ? L("botdee.vipPop.guests", "{count} guests", {count: party}) : ""].filter(Boolean).join(" · ")) + "</p>" : "") +
       '<div class="botdee-vip-pass-qr floqr-qr" id="botDeeVipPassQr" hidden></div>' +
-      '<p id="botDeeVipPassNote">Loading your door QR…</p>' +
-      "<p>This window is still part of your BOT DEE session.</p>";
-    statusEl.textContent = q.get("order") ? ("Order " + q.get("order")) : "";
+      '<p id="botDeeVipPassNote">' + esc(L("botdee.vip.passLoading", "Loading your door QR…")) + "</p>" +
+      '<p data-i18n="botdee.vipPop.stillSession">' + esc(L("botdee.vipPop.stillSession", "This window is still part of your BOT DEE session.")) + "</p>";
+    statusEl.textContent = q.get("order") ? L("botdee.vipPop.order", "Order {id}", {id: q.get("order")}) : "";
     var passReservationId = q.get("reservationId") || view.reservationId || "";
     post("paid", {orderId: q.get("order") || "", reservationId: passReservationId});
     loadPassQr(document.getElementById("botDeeVipPassQr"), document.getElementById("botDeeVipPassNote"), view, passReservationId);
@@ -230,18 +263,20 @@
 
   if (kind === "payCancel") {
     document.title = labels.pay || "VIP reserV";
-    body.innerHTML = "<h1>Payment cancelled</h1><p>Return to BOT DEE to keep the hold or tap Cancel hold.</p>";
+    body.innerHTML = '<h1 data-i18n="botdee.vipPop.payCancelled">' + esc(L("botdee.vipPop.payCancelled", "Payment cancelled")) + "</h1>" +
+      '<p data-i18n="botdee.vipPop.payCancelledHint">' + esc(L("botdee.vipPop.payCancelledHint", "Return to BOT DEE to keep the hold or tap Cancel hold.")) + "</p>";
     post("payCancel", {orderId: q.get("order") || ""});
     return;
   }
 
   if (kind === "terms") {
-    document.title = labels.terms || view.termsTitle || "VIP reserV Terms";
-    body.innerHTML = "<h1>" + esc(view.termsTitle || labels.terms || "VIP reserV Terms") + "</h1>" +
-      '<p class="botdee-vip-popout-terms">' + esc(view.termsSummary || "I agree records VIP Terms consent and opens Stripe in a pop-out. BOT DEE never takes card numbers. Legal Terms stay in English until counsel approves other languages.") + "</p>" +
-      "<p>Legal Terms of use stay in English. Chrome on the dock is translated.</p>" +
-      '<button type="button" class="botdee-sv-action botdee-sv-action-main" data-vip-prompt="I agree">' +
-      esc("I agree") + "</button>";
+    document.title = labels.terms || view.termsTitle || L("botdee.vipPop.termsTitle", "VIP reserV Terms");
+    body.innerHTML = "<h1>" + esc(view.termsTitle || labels.terms || L("botdee.vipPop.termsTitle", "VIP reserV Terms")) + "</h1>" +
+      '<p class="botdee-vip-popout-terms">' + esc(view.termsSummary || L("botdee.vipPop.termsSummary", "I agree records VIP Terms consent and opens Stripe in a pop-out. BOT DEE never takes card numbers. Legal Terms stay in English until counsel approves other languages.")) + "</p>" +
+      '<p data-i18n="botdee.vipPop.termsEnglish">' + esc(L("botdee.vipPop.termsEnglish", "Legal Terms of use stay in English. Everything else in this window is translated.")) + "</p>" +
+      // The prompt BOT DEE receives stays "I agree"; only the button label follows the page language.
+      '<button type="button" class="botdee-sv-action botdee-sv-action-main" data-vip-prompt="I agree" data-i18n="botdee.vip.agree">' +
+      esc(L("botdee.vip.agree", "I agree")) + "</button>";
     body.querySelectorAll("[data-vip-prompt]").forEach(function (btn) {
       btn.addEventListener("click", function (event) {
         event.preventDefault();
@@ -253,21 +288,21 @@
     return;
   }
 
-  document.title = labels.map || "VIP reserV map";
+  document.title = labels.map || L("botdee.vipPop.mapTitle", "VIP reserV map");
   var locationId = String(q.get("location") || view.clubLocationId || "").trim();
   var planFile = planFileFor(locationId, q.get("plan") || view.planFile || (view.map && view.map.planFile));
   var area = String(q.get("area") || view.map && view.map.selectedAreaId || "").trim();
   var sel = String(q.get("sel") || view.sectionId || "").trim();
   var guest = view.guestMode === true || q.get("guest") === "1";
-  body.innerHTML = "<h1>" + esc(labels.map || "VIP reserV map") + "</h1>";
+  body.innerHTML = "<h1>" + esc(labels.map || L("botdee.vipPop.mapTitle", "VIP reserV map")) + "</h1>";
   if (!planFile) {
-    statusEl.textContent = "Could not load the VIP reserV floor map.";
+    statusEl.textContent = L("botdee.vipPop.mapFailed", "Could not load the VIP reserV floor map.");
     return;
   }
   mapSection.hidden = false;
   var viewer = window.FLOQRVipFloorViewer;
   if (!viewer || typeof viewer.load !== "function") {
-    statusEl.textContent = "Could not load the VIP reserV floor map.";
+    statusEl.textContent = L("botdee.vipPop.mapFailed", "Could not load the VIP reserV floor map.");
     return;
   }
   if (!guest) {
@@ -282,10 +317,16 @@
     var states = liveStates(view.mapFull || view.map);
     if (Object.keys(states).length) viewer.setStates(states);
     var loaded = viewer.getPlan && viewer.getPlan();
-    if (!loaded) statusEl.textContent = "Could not load " + planFile + ".";
+    if (!loaded) statusEl.textContent = L("botdee.vipPop.planFailed", "Could not load {file}.", {file: planFile});
   }).catch(function () {
-    statusEl.textContent = "Could not load " + planFile + ".";
+    statusEl.textContent = L("botdee.vipPop.planFailed", "Could not load {file}.", {file: planFile});
   });
+}
+(function () {
+  var started = false;
+  function go() { if (started) return; started = true; floqrVipPopoutStart(); }
+  window.addEventListener("floqr:ui-language", go, {once: true});
+  setTimeout(go, 2500); // the packs did not load: draw in English rather than not at all
 })();
 </script>
 </body>

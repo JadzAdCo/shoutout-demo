@@ -138,7 +138,7 @@ function renderPass(lang, {row, fail} = {}) {
   const listeners = {};
   const state = {lang};
   const win = {
-    location: {href: "https://www.floqr.com/pass.html?t=tok123"},
+    location: {href: "https://www.floqr.app/pass.html?t=tok123"},
     FLOQRI18n: {t: (key, v = {}) => String((PACKS[state.lang] || {})[key] || key).replace(/\{(\w+)\}/g, (m, n) => (n in v ? String(v[n]) : m))},
     addEventListener: (name, fn) => { listeners[name] = fn; },
     firebaseConfig: {},
@@ -185,7 +185,7 @@ test("the pass page loads the translator and tags its fixed text", () => {
 function loadSearch(lang) {
   const win = {
     FLOQRNav: {appVersion: "test"},
-    location: {href: "https://www.floqr.com/", pathname: "/", search: ""},
+    location: {href: "https://www.floqr.app/", pathname: "/", search: ""},
     localStorage: {getItem: key => (key === "floqr.uiLanguage" ? lang : null), setItem() {}},
     navigator: {language: lang, languages: [lang]},
     addEventListener() {},
@@ -308,4 +308,256 @@ test("help pop-ups find their translation by data-floqr-help-id and drop English
   win.FLOQRI18n.getLanguage = () => "en";
   const english = win.FLOQRHelpAttach.resolveHelpCopy({id: "help-staff-schedule-grid", title: "Scheduler", body: "x", bodyHtml: "<b>x</b>"});
   assert.equal(english.bodyHtml, "<b>x</b>");
+});
+
+/* ---- s3.4.027: pages moved onto the shared site chrome, help button names, shifted VIP block ---- */
+const S027 = require(path.join(ROOT, "scripts", "add-s3-4-027-i18n.js"));
+const {untaggedStrings: untagged027} = require("./i18n-page-scan");
+const HELP_PACKS_027 = (() => {
+  const win = {document: {addEventListener() {}}};
+  win.window = win;
+  vm.runInContext(read("floqr-i18n-help.js"), vm.createContext(win));
+  return win.FLOQRI18nHelp.packs;
+})();
+const inlineJs = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
+
+// Words that stay as written on these pages: brand eyebrow, protected brand, and the translation
+// policy's own examples (each one is already in the language it shows).
+const PAGES_027 = {
+  "sms-consent.html": ["FLOQR · Social OS"],
+  "translation-policy.html": ["Envoyer un ShoutOut", "Einen ShoutOut senden", "Invia un ShoutOut", "Enviar un ShoutOut", "Een ShoutOut sturen"],
+  // s3.4.038: the pop-out script names Close (BOT DEE's own label, else the pack's) after i18n runs.
+  "botdee-vip-popout.html": ["Close"],
+  "botdee-photo-popout.html": ["Close"],
+  "suprstar-live-popout.html": []
+};
+
+test("s3.4.027 pages show no untagged English and their scripts write none", () => {
+  const found = {};
+  for (const [page, allowed] of Object.entries(PAGES_027)) {
+    const html = read(page);
+    const left = [
+      ...untagged027(html, {allowed: new Set(allowed)}),
+      ...untranslatedJsStrings(inlineJs(html)).filter(s => !/: VIP reserV$/.test(s))
+    ];
+    if (left.length) found[page] = left;
+  }
+  const smsLeft = untranslatedJsStrings(read("sms-consent-app.js"));
+  if (smsLeft.length) found["sms-consent-app.js"] = smsLeft;
+  assert.deepEqual(found, {});
+});
+
+test("s3.4.027 keys exist in all 11 languages, translated, with their {placeholders}", () => {
+  const keys = new Set(Object.keys(S027.KEYS));
+  for (const page of Object.keys(PAGES_027)) {
+    for (const m of read(page).matchAll(/data-i18n(?:-aria)?="([^"]+)"|\bL\("([\w.]+)"/g)) keys.add(m[1] || m[2]);
+  }
+  for (const m of read("sms-consent-app.js").matchAll(/\bL\("([\w.]+)"/g)) keys.add(m[1]);
+  // Spelled the same as English in that language.
+  const same = new Set(["floqcast.livePop.live:de", "floqcast.livePop.live:nl", "page.vip.title:*", "pg.vip.tables:fr"]);
+  const problems = [];
+  for (const key of keys) {
+    for (const lang of ORDER) {
+      const value = PACKS[lang]?.[key];
+      if (!value) { problems.push(`${lang} ${key} missing`); continue; }
+      if (lang !== "en" && value === PACKS.en[key] && !same.has(`${key}:${lang}`) && !same.has(`${key}:*`) && !namesOnly(value)) {
+        problems.push(`${lang} ${key} is English`);
+      }
+      if (vars(value) !== vars(PACKS.en[key])) problems.push(`${lang} ${key} placeholders`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("SMS consent status lines follow the page language and redraw when it changes", () => {
+  const app = read("sms-consent-app.js");
+  assert.match(app, /floqr:ui-language/);
+  assert.doesNotMatch(app, /setStatus\(\s*["'`]/, "status text must go through L(key, English)");
+  // Carrier keywords stay STOP / HELP in every language.
+  for (const lang of ORDER) {
+    assert.match(PACKS[lang]["pg.smsConsent.stopHelp"], /STOP/);
+    assert.match(PACKS[lang]["pg.smsConsent.stopHelp"], /HELP/);
+  }
+});
+
+test("help pop-ups name buttons and tabs by the label the page shows in that language", () => {
+  const table = S027.labelTable();
+  const left = [];
+  for (const [lang, pack] of Object.entries(HELP_PACKS_027)) {
+    for (const [id, entry] of Object.entries(pack)) {
+      for (const field of ["title", "body"]) {
+        const {count} = S027.relabel(entry[field], lang, table);
+        if (count) left.push(`${lang} ${id} ${field}`);
+      }
+    }
+  }
+  assert.deepEqual(left, []);
+  // Spot check: the French ShoutOut tips name the French buttons.
+  assert.match(HELP_PACKS_027.fr["help-shoutout-recommendations"].body, /Améliorer mon ShoutOut/);
+  assert.doesNotMatch(HELP_PACKS_027.fr["help-shoutout-recommendations"].body, /Improve My ShoutOut/);
+});
+
+test("no chrome string sits in another language's pack (VIP reserV block shift)", () => {
+  const scripts = {ru: /[\u0400-\u04FF]/, el: /[\u0370-\u03FF]/, ar: /[\u0600-\u06FF]/};
+  const wrong = [];
+  for (const lang of ORDER) {
+    for (const [key, value] of Object.entries(PACKS[lang])) {
+      if (typeof value !== "string") continue;
+      for (const [owner, re] of Object.entries(scripts)) {
+        if (owner !== lang && re.test(value.replace(/β/g, ""))) wrong.push(`${lang} ${key}`);
+      }
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.equal(PACKS.de["page.vip.floorMap"], "Saalplan");
+  assert.equal(PACKS.fr["page.vip.floorMap"], "Plan de salle");
+  assert.equal(PACKS.it["page.vip.explore3d"], "Esplora tour 3D");
+  assert.equal(PACKS.ru["page.vip.explore3d"], "Открыть 3D-тур");
+});
+
+/* ---- s3.4.028: Club Admin and the smaller site-chrome pages ---- */
+const S028 = require(path.join(ROOT, "scripts", "add-s3-4-028-i18n.js"));
+const {scan: scan028} = require(path.join(ROOT, "scripts", "s3-4-028-page-tagger.js"));
+const {SAME_AS_ENGLISH: SAME_028} = require(path.join(ROOT, "scripts", "i18n-data", "s3-4-028-keep.js"));
+const KEEP_028 = new Set(S028.KEEP.map(k => k.text));
+
+test("s3.4.028: every site-chrome page except Master Admin shows no untagged English", () => {
+  // Master Admin is the only page left out; anything else that is added to site-chrome-pages.js is checked.
+  const chrome = require(path.join(ROOT, "scripts", "site-chrome-pages.js"));
+  assert.deepEqual([...chrome.FULL, ...chrome.POPOUT].filter(p => !S028.PAGES.includes(p)), ["master-admin.html"]);
+  const found = {};
+  for (const page of S028.PAGES) {
+    const {items} = scan028(read(page), {skipInside: new Set(S028.SKIP_INSIDE[page] || []), runtimeIds: new Set(S028.RUNTIME_IDS[page] || [])});
+    const left = [...new Set(items.map(i => `${i.kind}: ${i.english}`))].filter(s => !KEEP_028.has(s.replace(/^[^:]+: /, "")));
+    if (left.length) found[page] = left;
+  }
+  assert.deepEqual(found, {}, "tag the text (scripts/add-s3-4-028-i18n.js) or list it with a reason in scripts/i18n-data/s3-4-028-keep.js");
+});
+
+test("s3.4.028: every key those pages use exists in all 11 languages with its {placeholders}", () => {
+  const problems = [];
+  for (const page of S028.PAGES) {
+    for (const m of read(page).matchAll(/data-i18n(?:-placeholder|-aria|-tooltip)?="([^"]+)"/g)) {
+      const key = m[1];
+      for (const lang of ORDER) {
+        const value = PACKS[lang]?.[key];
+        if (!value) problems.push(`${page} ${lang} ${key} missing`);
+        else if (vars(value) !== vars(PACKS.en[key])) problems.push(`${page} ${lang} ${key} placeholders`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(problems)], []);
+});
+
+test("s3.4.028: new keys are translated, not copied from English", () => {
+  const english = [];
+  for (const [key, values] of Object.entries(S028.KEYS)) {
+    ORDER.forEach((lang, i) => {
+      if (i === 0) return;
+      assert.equal(PACKS[lang][key], values[i], `${lang} ${key} not in floqr-i18n.js`);
+      if (values[i] === values[0] && !(SAME_028[key] || []).includes(lang) && !namesOnly(values[i])) english.push(`${lang} ${key}`);
+    });
+  }
+  assert.deepEqual(english, []);
+});
+
+test("s3.4.028: page text keeps its markup and the beta agreement stays English", () => {
+  // A translated label with markup inside its key would be cut short at the first tag.
+  assert.doesNotMatch(read("floqcast-preview.html"), /data-i18n="page\.floqcastPreview\.sub">[^<]*<strong>/);
+  // The Agreement is legal text; the translated line above it says the Agreement is in English.
+  const beta = read("beta-invite.html");
+  assert.match(beta, /data-i18n="beta\.agreementSub"[^>]*>[^<]*Agreement text is in English/);
+  assert.doesNotMatch(beta.slice(beta.indexOf('id="betaAgreementBody"'), beta.indexOf("</article>", beta.indexOf('id="betaAgreementBody"'))), /<(?:p|h3|strong|li)\b[^>]*data-i18n=/);
+  // No mojibake (UTF-8 read as Windows-1252) left on these pages.
+  for (const page of S028.PAGES) assert.doesNotMatch(read(page), /Â·|â€[™¦”“œ]/, page);
+});
+
+test("s3.4.028: repaired older keys no longer show English in other languages", () => {
+  const packs = loadPacks();
+  const bad = [];
+  for (const key of Object.keys(S028.REPAIR)) {
+    for (const lang of S028.ORDER.slice(1)) {
+      const en = packs.en && packs.en[key];
+      const v = packs[lang] && packs[lang][key];
+      if (!v) bad.push(`${key}:${lang} missing`);
+      else if (v === en && S028.REPAIR[key][S028.ORDER.indexOf(lang)] !== en) bad.push(`${key}:${lang}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+/* ---- s3.4.038: pages and scripts added by the s3.4.029–037 builds ---- */
+// Patron-facing scripts those builds added. A new English UI line in any of them fails here; wrap it in
+// L()/T()/t("key", "English") and add the key to scripts/i18n-data/s3-4-038-*.js.
+const S038_SCRIPTS = ["legal-app.js", "botdee-portrait-app.js", "translate-audio.js", "floqr-age-gate.js"];
+// translate-app.js keeps its language menu in each language's own name and the product name.
+const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate"])};
+
+test("s3.4.038: new patron scripts write no English without a translation key", () => {
+  const found = {};
+  for (const file of [...S038_SCRIPTS, "translate-app.js"]) {
+    const allow = S038_ALLOWED[file] || new Set();
+    const left = untranslatedJsStrings(read(file)).map(s => s.replace(/^line \d+: /, "")).filter(s => !allow.has(s.replace(/^[a-z-]+: /, "")));
+    if (left.length) found[file] = left;
+  }
+  assert.deepEqual(found, {});
+});
+
+test("s3.4.038: every key the Legal page and new scripts ask for exists in all 11 languages", () => {
+  const missing = [];
+  for (const file of S038_SCRIPTS) {
+    for (const m of read(file).matchAll(/\b(?:L|T|t)\("([\w.]+)"/g)) {
+      for (const lang of ORDER) {
+        const v = PACKS[lang]?.[m[1]];
+        if (!v) missing.push(`${file} ${lang} ${m[1]}`);
+        else if (vars(v) !== vars(PACKS.en[m[1]])) missing.push(`${file} ${lang} ${m[1]} placeholders`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(missing)], []);
+  // The Legal and portrait pages are on the site chrome and checked by the s3.4.028 page scan above.
+  assert.ok(S028.PAGES.includes("legal.html") && S028.PAGES.includes("botdee-portrait.html") && S028.PAGES.includes("translate.html"));
+});
+
+test("s3.4.038: the Legal page title falls back to the document title, not the page label, after a language switch", () => {
+  const app = read("legal-app.js");
+  assert.match(app, /removeAttribute\("data-i18n"\)/);
+  assert.match(read("legal.html"), /id="legalTitle"[^>]*>(?:<span data-i18n="pg\.legal\.title">|[^<]*)/);
+});
+
+test("s3.4.038: a translated <option> keeps a fixed English value (saved roles and categories stay English)", () => {
+  // Without value="", option.value is the visible label, so admin roles (workerRoles, roleElectionType)
+  // and BartR categories were saved and compared in the user's language.
+  const bad = [];
+  for (const page of fs.readdirSync(ROOT).filter(f => f.endsWith(".html"))) {
+    for (const m of read(page).matchAll(/<option\b[^>]*\bdata-i18n=[^>]*>/g)) {
+      if (!/\bvalue\s*=/.test(m[0])) bad.push(`${page}: ${m[0]}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.match(read("admin.html"), /<option value="Club Admin" data-i18n="pp\.role\.clubAdmin">/);
+  assert.match(read("commerce.html"), /<option value="Apparel" data-i18n="pp\.bartr\.cat\.apparel">/);
+});
+
+test("s3.4.038: pop-out titles, Close buttons and live lines follow the language without losing the caller's text", () => {
+  for (const page of ["botdee-photo-popout.html", "botdee-vip-popout.html"]) {
+    const html = read(page);
+    assert.doesNotMatch(html, /<title data-i18n/, `${page}: applyDom would overwrite the caller's title`);
+    assert.doesNotMatch(html, /id="botDee(?:Photo|Vip)(?:Close|X)"[^>]*data-i18n/, `${page}: Close is named by the script`);
+  }
+  // The VIP pop-out draws after floqr-i18n.js reports the language (with an English fallback).
+  const vip = read("botdee-vip-popout.html");
+  assert.match(vip, /addEventListener\("floqr:ui-language", go, \{once: true\}\)/);
+  // FloqCAST live status and badge keep their key, so the i18n pass redraws them.
+  const live = read("suprstar-live-popout.html");
+  assert.doesNotMatch(live, /removeAttribute\("data-i18n"\)/);
+  assert.match(live, /el\.setAttribute\("data-i18n", key\)/);
+});
+
+test("s3.4.038: SMS keywords STOP and HELP stay literal in every language", () => {
+  for (const lang of ORDER) {
+    const v = PACKS[lang]["pg.smsConsent.stopHelp"];
+    assert.ok(v && v.includes("STOP") && v.includes("HELP"), `${lang} pg.smsConsent.stopHelp`);
+    assert.ok(PACKS[lang]["pg.smsConsent.agree"].includes("STOP"), `${lang} pg.smsConsent.agree`);
+  }
 });

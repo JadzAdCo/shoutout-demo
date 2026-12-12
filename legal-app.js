@@ -5,6 +5,20 @@
   "use strict";
   const L = root.FLOQRLegalDocs;
   const byId = id => document.getElementById(id);
+  // s3.4.038: page lines follow the site language (the document text itself is the English version that governs).
+  const T = (key, en, vars) => {
+    const dict = vars || {};
+    try {
+      const out = root.FLOQRI18n?.t?.(key, dict);
+      if (out && out !== key) return out;
+    } catch (_) {}
+    return String(en).replace(/\{(\w+)\}/g, (m, name) => (Object.prototype.hasOwnProperty.call(dict, name) ? String(dict[name]) : m));
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+  // The h1 carries data-i18n="pg.legal.title" for first paint; drop it once the script names the page,
+  // so a later language switch cannot put "Legal" back over the document title.
+  const setTitle = text => { const h = byId("legalTitle"); h.removeAttribute("data-i18n"); h.textContent = text; };
+  const lang = () => String(root.FLOQRI18n?.getLanguage?.() || document.documentElement.lang || "en").slice(0, 2).toLowerCase();
 
   function app() {
     if (!root.firebase.apps.length) root.firebase.initializeApp(root.firebaseConfig);
@@ -12,8 +26,8 @@
   }
 
   function notAvailable() {
-    byId("legalTitle").textContent = "Document not available";
-    byId("legalBody").innerHTML = `<p>This document is not published right now. <a href="./legal.html">See all published documents</a>.</p>`;
+    setTitle(T("pg.legal.notAvailable", "Document not available"));
+    byId("legalBody").innerHTML = `<p>${esc(T("pg.legal.notPublished", "This document is not published right now."))} <a href="./legal.html">${esc(T("pg.legal.seeAll", "See all published documents"))}</a>.</p>`;
   }
 
   async function showDoc(slug) {
@@ -21,8 +35,11 @@
     if (!snap.exists) { notAvailable(); return; }
     const doc = snap.data();
     document.title = `${doc.title} | FLOQR`;
-    byId("legalTitle").textContent = doc.title;
-    byId("legalMeta").textContent = `Version ${doc.version}${doc.effectiveDate ? ` · Effective ${doc.effectiveDate}` : ""}`;
+    setTitle(doc.title);
+    const meta = [T("pg.legal.version", "Version {version}", {version: doc.version})];
+    if (doc.effectiveDate) meta.push(T("pg.legal.effective", "Effective {date}", {date: doc.effectiveDate}));
+    if (lang() !== "en") meta.push(T("pg.legal.englishGoverns", "Legal documents are shown in English, the version that governs."));
+    byId("legalMeta").textContent = meta.join(" · ");
     byId("legalSummary").textContent = doc.summary || "";
     // The body's own leading "# Title" would repeat the page title; drop it.
     const body = String(doc.body || "").replace(/^\s*#\s+[^\n]*\n/, "");
@@ -31,8 +48,8 @@
 
   async function showList() {
     const snap = await app().firestore().collection("legalPublished").get();
-    byId("legalTitle").textContent = "Legal documents";
-    if (snap.empty) { byId("legalBody").innerHTML = "<p>No documents are published yet.</p>"; return; }
+    setTitle(T("pg.legal.listTitle", "Legal documents"));
+    if (snap.empty) { byId("legalBody").innerHTML = `<p>${esc(T("pg.legal.noneYet", "No documents are published yet."))}</p>`; return; }
     const rows = snap.docs.map(d => d.data()).sort((a, b) => String(a.title).localeCompare(String(b.title)));
     byId("legalBody").innerHTML = `<nav class="legal-list">${rows.map(r =>
       `<a href="./legal.html?doc=${encodeURIComponent(r.slug)}">${L.esc(r.title)}</a>`).join("")}</nav>`;

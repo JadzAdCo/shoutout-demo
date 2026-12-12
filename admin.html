@@ -8,10 +8,28 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.037"/></head>
+<link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+</head>
 <body>
-<a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./admin.html">&lt; Back</a>
+<a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./admin.html" data-i18n="nav.backShort">&lt; Back</a>
 <main id="adminPage" class="app admin-shell">
   <section class="page active">
     <header class="topbar admin-topbar">
@@ -26,21 +44,21 @@
         <p id="adminStatus" class="status hidden" aria-live="polite"></p>
       </div>
       <div class="card admin-club-card">
-        <h2 id="clubName">Loading...</h2>
+        <h2 id="clubName"><span data-i18n="pg.admin.loading">Loading...</span></h2>
         <p class="sub small" data-i18n="admin.locationHint">Only Club Admins elected by Master/Super Admin for this venue can open this portal.</p>
       </div>
     </header>
 
     <div id="adminLogin" class="card">
-      <h2>Club admin sign-in</h2>
-      <p class="sub">Sign in with the account elected as Club Admin for this location. Master / Super Admins should use <strong>master-admin.html</strong> for network-wide entity search and management.</p>
-      <p class="sub small"><strong>Sign-in note:</strong> Admin login uses the same popup configuration as the patron page. Use auth-debug.html if Microsoft still fails.</p>
+      <h2 data-i18n="pg.admin.signInH">Club admin sign-in</h2>
+      <p class="sub"><span data-i18n="pg.admin.signInLead">Sign in with the account elected as Club Admin for this location. Master / Super Admins should use</span> <strong>master-admin.html</strong> <span data-i18n="pg.admin.signInLeadTail">for network-wide entity search and management.</span></p>
+      <p class="sub small"><strong data-i18n="pg.admin.signInNote">Sign-in note:</strong> <span data-i18n="pg.admin.signInNoteBody">Admin login uses the same popup configuration as the patron page. Use auth-debug.html if Microsoft still fails.</span></p>
       <div class="auth-grid">
-        <button id="adminGoogleLoginBtn" type="button">Admin Google Login</button>
-        <button id="adminMicrosoftLoginBtn" type="button">Admin Microsoft Login</button>
-        <button id="adminFacebookLoginBtn" type="button">Admin Facebook Login</button>
+        <button id="adminGoogleLoginBtn" type="button"><span data-i18n="pg.admin.googleLogin">Admin Google Login</span></button>
+        <button id="adminMicrosoftLoginBtn" type="button"><span data-i18n="pg.admin.microsoftLogin">Admin Microsoft Login</span></button>
+        <button id="adminFacebookLoginBtn" type="button"><span data-i18n="pg.admin.facebookLogin">Admin Facebook Login</span></button>
       </div>
-      <button id="adminLogoutBtn" class="ghost" type="button">Sign out / Switch account</button>
+      <button id="adminLogoutBtn" class="ghost" type="button"><span data-i18n="app.signOutSwitch">Sign out / Switch account</span></button>
     </div>
 
     <div id="adminVenueGate" class="card hidden">
@@ -49,24 +67,24 @@
         data-floqr-help-title="Club Admin venue assignment"
         data-floqr-help-search="club admin assignment|affiliated club|request venue assignment|temp_clubadmin"
         data-floqr-help-body="Club Admins only open the Venue Command Center for a club they are assigned to. Opening admin.html without a venue no longer defaults to Zebbies. Demo accounts temp_clubadmin_N@floqr-demo.com map to temp-democlub-N. Unassigned admins request assignment from Master Admin."
-      >Venue assignment required</h2>
-      <p id="adminVenueGateCopy" class="sub small" data-keep-visible="true">This Club Admin account is not affiliated with a venue. Request assignment from Master Admin, or open the club association request form.</p>
+       data-i18n="pg.admin.venueRequired">Venue assignment required</h2>
+      <p id="adminVenueGateCopy" class="sub small" data-keep-visible="true"><span data-i18n="pg.admin.venueRequiredBody">This Club Admin account is not affiliated with a venue. Request assignment from Master Admin, or open the club association request form.</span></p>
       <div class="queue-actions">
-        <button id="requestVenueAssignmentBtn" class="primary" type="button">Request assignment from Master Admin</button>
-        <a id="adminRoleRequestLink" class="buttonlike" href="./role-request.html?type=clubAdmin&amp;from=admin">Request club association</a>
+        <button id="requestVenueAssignmentBtn" class="primary" type="button"><span data-i18n="pg.admin.requestAssignment">Request assignment from Master Admin</span></button>
+        <a id="adminRoleRequestLink" class="buttonlike" href="./role-request.html?type=clubAdmin&amp;from=admin"><span data-i18n="pg.admin.requestClub">Request club association</span></a>
       </div>
       <p id="adminVenueGateStatus" class="status"></p>
     </div>
 
     <div id="adminMfaPanel" class="card hidden">
-      <h2>Club Admin Mobile Verification</h2>
-      <p class="sub">Club Admin accounts require an enrolled mobile phone as a second factor. Enter the phone in international format, receive the SMS code, and verify it before opening the Venue Command Center.</p>
+      <h2 data-i18n="pg.admin.mfaH">Club Admin Mobile Verification</h2>
+      <p class="sub" data-i18n="pg.admin.mfaBody">Club Admin accounts require an enrolled mobile phone as a second factor. Enter the phone in international format, receive the SMS code, and verify it before opening the Venue Command Center.</p>
       <div class="profile-grid">
-        <label>Club Admin mobile number<input id="adminMfaPhone" type="tel" placeholder="+12025550123" autocomplete="tel"/></label>
-        <label>SMS verification code<input id="adminMfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"/></label>
+        <label><span data-i18n="pg.admin.mfaPhone">Club Admin mobile number</span><input id="adminMfaPhone" type="tel" placeholder="+12025550123" autocomplete="tel"/></label>
+        <label><span data-i18n="pg.admin.mfaCode">SMS verification code</span><input id="adminMfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"/></label>
       </div>
       <div id="admin-mfa-recaptcha"></div>
-      <div class="queue-actions"><button id="adminMfaSendBtn" type="button">Send Mobile Verification Code</button><button id="adminMfaVerifyBtn" class="primary" type="button">Verify and Continue</button><button id="adminMfaCancelBtn" type="button">Sign out</button></div>
+      <div class="queue-actions"><button id="adminMfaSendBtn" type="button"><span data-i18n="pg.admin.mfaSend">Send Mobile Verification Code</span></button><button id="adminMfaVerifyBtn" class="primary" type="button"><span data-i18n="otp.verify">Verify and Continue</span></button><button id="adminMfaCancelBtn" type="button"><span data-i18n="app.signOut">Sign out</span></button></div>
       <p id="adminMfaStatus" class="status"></p>
     </div>
 
@@ -76,10 +94,10 @@
         <button class="admin-tab" data-panel="panelPublicProfile" type="button" data-i18n="admin.publicProfile">Club Public Profile</button>
         <div class="admin-tab-group" data-tab-group="featureMgmt" data-default-panel="panelQueue">
           <button class="admin-tab admin-tab-parent" data-group="featureMgmt" type="button" aria-expanded="false" data-i18n="admin.featureMgmt">Feature Mgmt</button>
-          <div class="admin-subtabs hidden" id="featureMgmtSubtabs" role="group" aria-label="Feature Mgmt pages">
+          <div class="admin-subtabs hidden" id="featureMgmtSubtabs" role="group" aria-label="Feature Mgmt pages" data-i18n-aria="pg.admin.featurePages">
             <div class="admin-tab-group admin-nested-group" data-tab-group="featureShoutOut" data-default-panel="panelQueue">
               <button class="admin-subtab admin-subtab-parent" data-group="featureShoutOut" type="button" aria-expanded="false" data-i18n="admin.shoutOut">ShoutOut</button>
-              <div class="admin-subtabs admin-nested-subtabs hidden" id="featureShoutOutSubtabs" role="group" aria-label="ShoutOut pages">
+              <div class="admin-subtabs admin-nested-subtabs hidden" id="featureShoutOutSubtabs" role="group" aria-label="ShoutOut pages" data-i18n-aria="pg.admin.shoutoutPages">
                 <button class="admin-subtab" data-panel="panelQueue" type="button" data-i18n="admin.queueMgmt">Queue Mgmt</button>
                 <button class="admin-subtab" data-panel="panelDisplaySecurity" type="button" data-i18n="admin.displayMgmt">Display Mgmt</button>
                 <button class="admin-subtab" data-panel="panelTemplateBackgrounds" type="button" data-i18n="admin.templateMgmt">Template Mgmt</button>
@@ -93,7 +111,7 @@
         <button class="admin-tab" data-panel="panelAnalytics" type="button" data-i18n="admin.analytics">Analytics</button>
         <div class="admin-tab-group" data-tab-group="marketing" data-default-panel="panelMarketingAdPerformance">
           <button class="admin-tab admin-tab-parent" data-group="marketing" type="button" aria-expanded="false" data-i18n="admin.marketing">Marketing</button>
-          <div class="admin-subtabs hidden" id="marketingSubtabs" role="group" aria-label="Marketing pages">
+          <div class="admin-subtabs hidden" id="marketingSubtabs" role="group" aria-label="Marketing pages" data-i18n-aria="pg.admin.marketingPages">
             <button class="admin-subtab" data-panel="panelMarketingAdPerformance" type="button" data-i18n="admin.adPerformance">Ad Performance</button>
             <button class="admin-subtab" data-panel="panelMarketingCampaigns" type="button" data-i18n="admin.marketingCampaigns">Marketing Campaigns</button>
             <button class="admin-subtab" data-panel="panelMessagingCredit" type="button" data-i18n="admin.messagingCredit">Messaging Credit</button>
@@ -116,47 +134,47 @@
             <span data-i18n="admin.pendingShoutouts">Pending ShoutOuts</span>
             <strong id="metricPending">0</strong>
           </div>
-          <div class="metric-card"><span>Live ShoutOut</span><strong id="metricLive">0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.liveShoutout">Live ShoutOut</span><strong id="metricLive">0</strong></div>
           <div class="metric-card" id="metricFloqCastDashCard" data-queue-panel="panelFloqCast">
             <span data-i18n="admin.pendingFloqCast">Pending FloqCAST</span>
             <strong id="metricFloqCastDash">0</strong>
           </div>
-          <div class="metric-card"><span>Estimated ShoutOut Revenue</span><strong id="metricRevenue">$0</strong></div>
-          <div class="metric-card"><span>Ad Impressions</span><strong id="metricAdImpressions">0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.estRevenue">Estimated ShoutOut Revenue</span><strong id="metricRevenue">$0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.adImpressions">Ad Impressions</span><strong id="metricAdImpressions">0</strong></div>
         </div>
         <div class="admin-grid">
           <div class="card">
-            <h2>Venue Summary</h2>
+            <h2 data-i18n="pg.admin.venueSummary">Venue Summary</h2>
             <div id="venueSummary" class="report-block"></div>
           </div>
           <div class="card">
-            <h2>Currently Live</h2>
+            <h2 data-i18n="pg.admin.currentlyLive">Currently Live</h2>
             <iframe id="liveFrame" class="admin-preview"></iframe>
-            <p><a id="displayLink" target="_blank" href="#">Open Display Page</a></p>
-            <p><a id="display2Link" target="_blank" href="#">Open Display 2 (display2.html)</a></p>
-            <button id="resetDisplayDefaultBtn" type="button">Reset Display to Club Default</button>
+            <p><a id="displayLink" target="_blank" href="#"><span data-i18n="pg.admin.openDisplayPage">Open Display Page</span></a></p>
+            <p><a id="display2Link" target="_blank" href="#"><span data-i18n="pg.admin.openDisplay2Html">Open Display 2 (display2.html)</span></a></p>
+            <button id="resetDisplayDefaultBtn" type="button"><span data-i18n="pg.admin.resetDisplay">Reset Display to Club Default</span></button>
           </div>
         </div>
       </section>
 
       <section id="panelDisplaySecurity" class="admin-panel-section">
         <div class="card">
-          <h2>Display Security status</h2>
+          <h2 data-i18n="pg.admin.displaySecurityH">Display Security status</h2>
           <p class="sub small">
-            Read-only view of this venue’s board lock settings (managed in Master Admin).
-            Use this to confirm whether idle/live boards require an approved public IP and/or a <code>?k=</code> token in Xibo.
+            <span data-i18n="pg.admin.displaySecurityBody">Read-only view of this venue’s board lock settings (managed in Master Admin).
+            Use this to confirm whether idle/live boards require an approved public IP and/or a</span> <code>?k=</code> <span data-i18n="pg.admin.displaySecurityTail">token in Xibo.</span>
           </p>
           <div id="clubDisplaySecurityStatus" class="display-security-current-status">
-            <p class="eyebrow">Current Status</p>
+            <p class="eyebrow" data-i18n="pg.admin.currentStatus">Current Status</p>
             <div id="clubDisplaySecurityPreview" class="display-security-status-grid">
-              <p class="sub small">Loading display security status…</p>
+              <p class="sub small" data-i18n="pg.admin.loadingDisplaySecurity">Loading display security status…</p>
             </div>
             <p id="clubDisplaySecurityNote" class="sub small"></p>
           </div>
           <div class="queue-actions">
-            <button id="refreshClubDisplaySecurityBtn" type="button">Refresh status</button>
-            <a id="clubDisplaySecurityDisplay1Link" class="buttonlike" target="_blank" href="#">Open Display 1</a>
-            <a id="clubDisplaySecurityDisplay2Link" class="buttonlike" target="_blank" href="#">Open Display 2</a>
+            <button id="refreshClubDisplaySecurityBtn" type="button"><span data-i18n="pg.admin.refreshStatus">Refresh status</span></button>
+            <a id="clubDisplaySecurityDisplay1Link" class="buttonlike" target="_blank" href="#"><span data-i18n="pg.admin.openDisplay1">Open Display 1</span></a>
+            <a id="clubDisplaySecurityDisplay2Link" class="buttonlike" target="_blank" href="#"><span data-i18n="pg.admin.openDisplay2">Open Display 2</span></a>
           </div>
           <p id="clubDisplaySecurityActionStatus" class="status"></p>
         </div>
@@ -164,38 +182,38 @@
 
       <section id="panelPublicProfile" class="admin-panel-section">
         <div class="card">
-          <h2>Club Public Profile</h2>
-          <p class="sub small">Manage the patron-facing club page and FLOQR search profile. Only sections enabled below appear publicly.</p>
+          <h2 data-i18n="admin.publicProfile">Club Public Profile</h2>
+          <p class="sub small" data-i18n="pg.admin.publicPageLead">Manage the patron-facing club page and FLOQR search profile. Only sections enabled below appear publicly.</p>
           <div class="queue-actions">
-            <a id="clubPublicProfileLink" class="buttonlike" target="_blank" href="#">View Public Club Page</a>
-            <button id="showDisplayUrlBtn" type="button">Show Display URL</button>
+            <a id="clubPublicProfileLink" class="buttonlike" target="_blank" href="#"><span data-i18n="pg.admin.viewPublicPage">View Public Club Page</span></a>
+            <button id="showDisplayUrlBtn" type="button"><span data-i18n="pg.admin.showDisplayUrl">Show Display URL</span></button>
           </div>
-          <label id="clubDisplayUrlWrap" class="profile-grid-wide hidden">Display URL (stable — no version query)<input id="clubDisplayUrlField" type="text" readonly spellcheck="false"/></label>
+          <label id="clubDisplayUrlWrap" class="profile-grid-wide hidden"><span data-i18n="pg.admin.displayUrlStable">Display URL (stable — no version query)</span><input id="clubDisplayUrlField" type="text" readonly spellcheck="false"/></label>
           <div class="profile-grid">
             <div class="url-media-field profile-grid-wide" data-allow-video="0" data-allow-embed="0" data-media-button="Add Logo Image" data-media-label="Club logo">
-              <label>Club logo<input id="clubProfileLogoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"/></label>
+              <label><span data-i18n="pg.admin.clubLogo">Club logo</span><input id="clubProfileLogoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"/></label>
               <input id="clubProfileLogoUrl" type="hidden"/>
               <div id="clubProfileLogoPreview" class="url-media-preview hidden"></div>
-              <p class="sub small">Add a logo from this device or paste an image URL. FLOQR stores device uploads in Firebase Storage for the public club page.</p>
+              <p class="sub small" data-i18n="pg.admin.clubLogoHint">Add a logo from this device or paste an image URL. FLOQR stores device uploads in Firebase Storage for the public club page.</p>
             </div>
-            <label>Public tagline<input id="clubProfileTagline" placeholder="The garden after dark"/></label>
-            <label class="profile-grid-wide">Public description<textarea id="clubProfileDescription" rows="4" placeholder="Describe the venue experience for patrons."></textarea></label>
-            <label>Street address<input id="clubProfileStreetAddress" autocomplete="address-line1" placeholder="Street and number" required/></label>
-            <label>City<input id="clubProfileCity" autocomplete="address-level2" placeholder="City" required/></label>
-            <label>State / region<input id="clubProfileRegion" autocomplete="address-level1" placeholder="State or region" required/></label>
-            <label>Postal code<input id="clubProfilePostalCode" autocomplete="postal-code" placeholder="Postal code"/></label>
-            <label>Country<input id="clubProfileCountry" autocomplete="country-name" placeholder="Country" required/></label>
-            <label>Official website<input id="clubProfileWebsite" placeholder="https://example.com"/></label>
-            <label>Email<input id="clubProfileEmail" placeholder="info@example.com"/></label>
-            <label>Telephone<input id="clubProfileTelephone" placeholder="+1 202 555 0123"/></label>
+            <label><span data-i18n="pg.admin.publicTagline">Public tagline</span><input id="clubProfileTagline" placeholder="The garden after dark" data-i18n-placeholder="pg.admin.taglineSample"/></label>
+            <label class="profile-grid-wide"><span data-i18n="pg.admin.publicDesc">Public description</span><textarea id="clubProfileDescription" rows="4" placeholder="Describe the venue experience for patrons." data-i18n-placeholder="pg.admin.descHint"></textarea></label>
+            <label><span data-i18n="pg.admin.street">Street address</span><input id="clubProfileStreetAddress" autocomplete="address-line1" placeholder="Street and number" required data-i18n-placeholder="pg.admin.streetHint"/></label>
+            <label><span data-i18n="portal.field.city">City</span><input id="clubProfileCity" autocomplete="address-level2" placeholder="City" required data-i18n-placeholder="portal.field.city"/></label>
+            <label><span data-i18n="pg.admin.state">State / region</span><input id="clubProfileRegion" autocomplete="address-level1" placeholder="State or region" required data-i18n-placeholder="pg.admin.stateHint"/></label>
+            <label><span data-i18n="portal.field.postalCode">Postal code</span><input id="clubProfilePostalCode" autocomplete="postal-code" placeholder="Postal code" data-i18n-placeholder="portal.field.postalCode"/></label>
+            <label><span data-i18n="portal.field.country">Country</span><input id="clubProfileCountry" autocomplete="country-name" placeholder="Country" required data-i18n-placeholder="portal.field.country"/></label>
+            <label><span data-i18n="pg.admin.website">Official website</span><input id="clubProfileWebsite" placeholder="https://example.com"/></label>
+            <label><span data-i18n="pg.admin.email">Email</span><input id="clubProfileEmail" placeholder="info@example.com"/></label>
+            <label><span data-i18n="pg.admin.telephone">Telephone</span><input id="clubProfileTelephone" placeholder="+1 202 555 0123"/></label>
             <label>Instagram<input id="clubProfileInstagram" placeholder="@club"/></label>
-            <label>FloqR / Mingl handle<input id="clubProfileFloqrHandle" placeholder="@club"/></label>
+            <label><span data-i18n="portal.field.floqrHandle">FloqR / Mingl handle</span><input id="clubProfileFloqrHandle" placeholder="@club"/></label>
             <label>X<input id="clubProfileX" placeholder="@club"/></label>
             <label>TikTok<input id="clubProfileTiktok" placeholder="@club"/></label>
             <label>Facebook<input id="clubProfileFacebook" placeholder="facebook.com/club"/></label>
-            <label>Genres (public and search)<input id="clubProfileGenres" placeholder="Latin, Reggaeton, Afrobeats, Hip Hop"/></label>
-            <label>Venue hours (summary)<input id="clubProfileHours" placeholder="Auto-filled from weekly schedule below"/></label>
-            <label>Venue time zone
+            <label><span data-i18n="pg.admin.genres">Genres (public and search)</span><input id="clubProfileGenres" placeholder="Latin, Reggaeton, Afrobeats, Hip Hop"/></label>
+            <label><span data-i18n="pg.admin.hoursSummary">Venue hours (summary)</span><input id="clubProfileHours" placeholder="Auto-filled from weekly schedule below" data-i18n-placeholder="pg.admin.hoursAuto"/></label>
+            <label><span data-i18n="pg.admin.timezone">Venue time zone</span>
               <select id="clubProfileTimeZone">
                 <option value="America/New_York">America/New_York</option>
                 <option value="America/Chicago">America/Chicago</option>
@@ -212,20 +230,20 @@
                 <option value="Europe/Brussels">Europe/Brussels</option>
               </select>
             </label>
-            <label>Age policy<input id="clubProfileAgePolicy" placeholder="21+ with valid ID"/></label>
-            <label>Dress code<input id="clubProfileDressCode" placeholder="Upscale nightlife attire"/></label>
-            <label>Amenities<input id="clubProfileAmenities" placeholder="VIP tables, coat check, outdoor garden"/></label>
-            <label>FLOQR services<input id="clubProfileServices" placeholder="ShoutOut, Guest List, VIP Reservation"/></label>
-            <label><input id="clubCommerceEnabled" type="checkbox"/> Enable Commerce Site</label>
-            <label>Commerce store name<input id="clubCommerceStoreName" placeholder="Zebbies Garden Shop"/></label>
+            <label><span data-i18n="pg.admin.agePolicy">Age policy</span><input id="clubProfileAgePolicy" placeholder="21+ with valid ID" data-i18n-placeholder="pg.admin.ageSample"/></label>
+            <label><span data-i18n="pg.admin.dressCode">Dress code</span><input id="clubProfileDressCode" placeholder="Upscale nightlife attire" data-i18n-placeholder="pg.admin.dressSample"/></label>
+            <label><span data-i18n="pg.admin.amenities">Amenities</span><input id="clubProfileAmenities" placeholder="VIP tables, coat check, outdoor garden" data-i18n-placeholder="pg.admin.amenitiesSample"/></label>
+            <label><span data-i18n="pg.admin.floqrServices">FLOQR services</span><input id="clubProfileServices" placeholder="ShoutOut, Guest List, VIP Reservation" data-i18n-placeholder="pg.admin.servicesSample"/></label>
+            <label><input id="clubCommerceEnabled" type="checkbox"/> <span data-i18n="pg.admin.enableCommerce">Enable Commerce Site</span></label>
+            <label><span data-i18n="pg.admin.storeName">Commerce store name</span><input id="clubCommerceStoreName" placeholder="Zebbies Garden Shop"/></label>
             <div class="card nested-card profile-grid-wide">
-              <h3>Stripe for club-billed products</h3>
-              <p id="clubStripeConnectStatus" class="sub small">Optional — finish onboarding so VIP Club Stripe and destination charges can pay this venue.</p>
+              <h3 data-i18n="pg.admin.stripeH">Stripe for club-billed products</h3>
+              <p id="clubStripeConnectStatus" class="sub small"><span data-i18n="pg.admin.stripeLead">Optional — finish onboarding so VIP Club Stripe and destination charges can pay this venue.</span></p>
               <div class="queue-actions">
-                <button id="clubStripeConnectBtn" type="button">Start club Stripe onboarding</button>
-                <button id="clubStripeConnectRefreshBtn" type="button">Refresh club Stripe status</button>
+                <button id="clubStripeConnectBtn" type="button"><span data-i18n="pg.admin.stripeStart">Start club Stripe onboarding</span></button>
+                <button id="clubStripeConnectRefreshBtn" type="button"><span data-i18n="pg.admin.stripeRefresh">Refresh club Stripe status</span></button>
               </div>
-              <p class="sub small">Patron ShoutOuts still work without club Stripe — FloqR charges the card. When Connect is ready, sandbox Checkout destination-charges this venue (FloqR keeps 80%; the club share transfers). Use this onboarding for VIP Club Stripe, BartR seller payouts, and that destination path. Do not paste an <code>acct_</code> id.</p>
+              <p class="sub small"><span data-i18n="pg.admin.stripeNote">Patron ShoutOuts still work without club Stripe — FloqR charges the card. When Connect is ready, sandbox Checkout destination-charges this venue (FloqR keeps 80%; the club share transfers). Use this onboarding for VIP Club Stripe, BartR seller payouts, and that destination path. Do not paste an</span> <code>acct_</code> <span data-i18n="pg.admin.stripeNoteTail">id.</span></p>
             </div>
           </div>
           <div class="card nested-card" id="clubVenueHoursCard">
@@ -234,24 +252,24 @@
               data-floqr-help-title="Venue opening hours"
               data-floqr-help-search="club hours|opening times|venue schedule|hours exception"
               data-floqr-help-body="Set the default weekly open/closed hours shown on the Club Public Profile. Add period overrides for special weeks. Staff Scheduling uses open minus 2 hours through close plus 1 hour. Public holidays for the venue country highlight on calendars."
-            >Venue opening hours</h3>
-            <p class="sub small" data-keep-visible="true">Default weekly schedule first. Later, alter specific date ranges without losing the default. Public profile and Staff Scheduling both use this calendar. Staff shift defaults = open − 2h through close + 1h.</p>
+             data-i18n="pg.admin.openingHours">Venue opening hours</h3>
+            <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.openingHoursLead">Default weekly schedule first. Later, alter specific date ranges without losing the default. Public profile and Staff Scheduling both use this calendar. Staff shift defaults = open − 2h through close + 1h.</p>
             <div id="clubHoursWeeklyEditor" class="venue-hours-weekly"></div>
             <div class="queue-actions" style="margin-top:10px">
-              <button type="button" id="clubHoursSyncSummaryBtn">Refresh hours summary</button>
+              <button type="button" id="clubHoursSyncSummaryBtn"><span data-i18n="pg.admin.refreshHours">Refresh hours summary</span></button>
             </div>
-            <h4 style="margin-top:16px">Period overrides</h4>
-            <p class="sub small" data-keep-visible="true">Calendar-style ranges (holiday week, festival, temporary close). Overrides win over the weekly default for those dates.</p>
+            <h4 style="margin-top:16px" data-i18n="pg.admin.periodOverrides">Period overrides</h4>
+            <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.periodOverridesLead">Calendar-style ranges (holiday week, festival, temporary close). Overrides win over the weekly default for those dates.</p>
             <div class="profile-grid">
-              <label>Start date<input id="clubHoursExStart" type="date"/></label>
-              <label>End date<input id="clubHoursExEnd" type="date"/></label>
-              <label>Label<input id="clubHoursExLabel" placeholder="Holiday week / Soft open"/></label>
-              <label><input id="clubHoursExClosed" type="checkbox"/> Closed all day</label>
-              <label>Open<input id="clubHoursExOpen" type="time" value="22:00"/></label>
-              <label>Close<input id="clubHoursExClose" type="time" value="03:00"/></label>
+              <label><span data-i18n="ads.c.startDate">Start date</span><input id="clubHoursExStart" type="date"/></label>
+              <label><span data-i18n="pg.admin.endDate">End date</span><input id="clubHoursExEnd" type="date"/></label>
+              <label><span data-i18n="pg.admin.label">Label</span><input id="clubHoursExLabel" placeholder="Holiday week / Soft open" data-i18n-placeholder="pg.admin.overrideLabelSample"/></label>
+              <label><input id="clubHoursExClosed" type="checkbox"/> <span data-i18n="pg.admin.closedAllDay">Closed all day</span></label>
+              <label><span data-i18n="pg.admin.open">Open</span><input id="clubHoursExOpen" type="time" value="22:00"/></label>
+              <label><span data-i18n="inbox.closeCompose">Close</span><input id="clubHoursExClose" type="time" value="03:00"/></label>
             </div>
             <div class="queue-actions">
-              <button type="button" id="clubHoursExAddBtn">Add period override</button>
+              <button type="button" id="clubHoursExAddBtn"><span data-i18n="pg.admin.addOverride">Add period override</span></button>
             </div>
             <div id="clubHoursExceptionsList" class="report-block"></div>
             <div id="clubHoursHolidayPreview" class="report-block" style="margin-top:12px"></div>
@@ -262,21 +280,21 @@
               data-floqr-help-title="FLOQR display screens"
               data-floqr-help-search="display screens|64x48|96x48|64x32|primary shoutout led|birthday template screen"
               data-floqr-help-body="Firebase clubLocations stores VenueSupports96x48, VenueSupports64x48, and VenueSupports64x32 as 0 or 1. templates stores Is96x48, Is64x48, and Is64x32 the same way. A venue only lists a template when at least one pair is 1. Xibo URLs stay display.html?location=id and display2.html?location=id — screen size is not in the URL. Birthday is offered on all three sizes (3-line side-by-side on 96×48; photo then shoutout loop on 64×48 and 64×32). Primary is display.html. Secondary is display2.html."
-            >FLOQR display screens</h3>
-            <p class="sub small" data-keep-visible="true">Installed sizes only. Primary = ShoutOut board (display.html). Secondary = Display 2 (display2.html). Birthday with photo is side-by-side on 96×48 and a photo/shoutout loop on 64×48 and 64×32.</p>
+             data-i18n="pg.admin.displayScreens">FLOQR display screens</h3>
+            <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.displayScreensLead">Installed sizes only. Primary = ShoutOut board (display.html). Secondary = Display 2 (display2.html). Birthday with photo is side-by-side on 96×48 and a photo/shoutout loop on 64×48 and 64×32.</p>
             <div class="privacy-datapoint-grid">
               <label><input data-club-display-format="led-96x48" type="checkbox"/> VenueSupports96x48 — P1.56 96 × 48 cm</label>
               <label><input data-club-display-format="led-64x48" type="checkbox"/> VenueSupports64x48 — P1.56 64 × 48 cm</label>
               <label><input data-club-display-format="led-64x32" type="checkbox"/> VenueSupports64x32 — P1.56 64 × 32 cm</label>
             </div>
-            <label>Primary ShoutOut LED (display.html)<select id="clubPrimaryDisplayFormat"><option value="led-96x48">96 x 48 cm — 624 x 312</option><option value="led-64x48">64 x 48 cm — 416 x 312</option><option value="led-64x32">64 x 32 cm — 416 x 208</option></select></label>
-            <label>Secondary LED (display2.html)<select id="clubSecondaryDisplayFormat"><option value="led-96x48">96 x 48 cm — 624 x 312</option><option value="led-64x48">64 x 48 cm — 416 x 312</option><option value="led-64x32">64 x 32 cm — 416 x 208</option></select></label>
+            <label><span data-i18n="pg.admin.primaryLed">Primary ShoutOut LED (display.html)</span><select id="clubPrimaryDisplayFormat"><option value="led-96x48">96 x 48 cm — 624 x 312</option><option value="led-64x48">64 x 48 cm — 416 x 312</option><option value="led-64x32">64 x 32 cm — 416 x 208</option></select></label>
+            <label><span data-i18n="pg.admin.secondaryLed">Secondary LED (display2.html)</span><select id="clubSecondaryDisplayFormat"><option value="led-96x48">96 x 48 cm — 624 x 312</option><option value="led-64x48">64 x 48 cm — 416 x 312</option><option value="led-64x32">64 x 32 cm — 416 x 208</option></select></label>
           </div>
           <div class="card nested-card">
-            <h3>Featured people & promotion groups</h3>
-            <p class="sub small">One entry per line: <strong>Name | Role | Short bio | Photo URL | Instagram</strong>. Patron pages use compact cards and open details in a popout.</p>
-            <label>Featured DJs<textarea id="clubProfileFeaturedDjs" rows="4" placeholder="DJ Nova | Resident DJ | Afrobeats and Hip Hop | https://... | @djnovaa"></textarea></label>
-            <label>Promotion groups<textarea id="clubProfilePromotionGroups" rows="4" placeholder="District Nights | Promotion Group | Thursday event partner | https://... | @districtnights"></textarea></label>
+            <h3 data-i18n="pg.admin.featuredH">Featured people & promotion groups</h3>
+            <p class="sub small"><span data-i18n="pg.admin.featuredOnePerLine">One entry per line:</span> <strong data-i18n="pg.admin.featuredFormat">Name | Role | Short bio | Photo URL | Instagram</strong><span data-i18n="pg.admin.featuredCards">. Patron pages use compact cards and open details in a popout.</span></p>
+            <label><span data-i18n="pg.admin.featuredDjs">Featured DJs</span><textarea id="clubProfileFeaturedDjs" rows="4" placeholder="DJ Nova | Resident DJ | Afrobeats and Hip Hop | https://... | @djnovaa"></textarea></label>
+            <label><span data-i18n="pg.admin.promotionGroups">Promotion groups</span><textarea id="clubProfilePromotionGroups" rows="4" placeholder="District Nights | Promotion Group | Thursday event partner | https://... | @districtnights"></textarea></label>
           </div>
           <div class="card nested-card featured-staff-card">
             <h3 data-i18n="featuredStaff.title"
@@ -297,20 +315,20 @@
             <p id="featuredStaffStatus" class="status small" role="status" aria-live="polite"></p>
           </div>
           <div class="card nested-card">
-            <h3>Public page controls</h3>
+            <h3 data-i18n="pg.admin.publicControls">Public page controls</h3>
             <div class="privacy-datapoint-grid club-profile-section-controls">
-              <label><input id="clubProfilePublished" type="checkbox" checked/> Publish club page</label>
-              <label><input data-club-section="about" type="checkbox" checked/> About and venue facts</label>
-              <label><input data-club-section="contact" type="checkbox" checked/> Contact and social media</label>
-              <label><input data-club-section="upcomingEvents" type="checkbox" checked/> Upcoming events</label>
-              <label><input data-club-section="pastEvents" type="checkbox" checked/> Past events</label>
-              <label><input data-club-section="featuredDjs" type="checkbox" checked/> Featured DJs</label>
-              <label><input data-club-section="featuredStaff" type="checkbox" checked/> Featured service staff</label>
-              <label><input data-club-section="promotionGroups" type="checkbox" checked/> Promotion groups</label>
-              <label><input data-club-section="gallery" type="checkbox" checked/> Public gallery</label>
+              <label><input id="clubProfilePublished" type="checkbox" checked/> <span data-i18n="pg.admin.publishClubPage">Publish club page</span></label>
+              <label><input data-club-section="about" type="checkbox" checked/> <span data-i18n="pg.admin.aboutFacts">About and venue facts</span></label>
+              <label><input data-club-section="contact" type="checkbox" checked/> <span data-i18n="pg.admin.contactSocial">Contact and social media</span></label>
+              <label><input data-club-section="upcomingEvents" type="checkbox" checked/> <span data-i18n="page.clubEmbed.events">Upcoming events</span></label>
+              <label><input data-club-section="pastEvents" type="checkbox" checked/> <span data-i18n="pg.admin.pastEvents">Past events</span></label>
+              <label><input data-club-section="featuredDjs" type="checkbox" checked/> <span data-i18n="pg.admin.featuredDjs">Featured DJs</span></label>
+              <label><input data-club-section="featuredStaff" type="checkbox" checked/> <span data-i18n="featuredStaff.title">Featured service staff</span></label>
+              <label><input data-club-section="promotionGroups" type="checkbox" checked/> <span data-i18n="pg.admin.promotionGroups">Promotion groups</span></label>
+              <label><input data-club-section="gallery" type="checkbox" checked/> <span data-i18n="pg.admin.publicGallery">Public gallery</span></label>
             </div>
           </div>
-          <button id="saveClubPublicProfileBtn" class="primary" type="button">Save Public Profile</button>
+          <button id="saveClubPublicProfileBtn" class="primary" type="button"><span data-i18n="pg.admin.savePublicProfile">Save Public Profile</span></button>
           <div id="clubPublicProfileReport" class="report-block"></div>
           <div class="card nested-card website-feed-card">
             <h3 data-i18n="websiteFeed.title"
@@ -333,25 +351,25 @@
           </div>
         </div>
         <div class="card">
-          <h2>Venue Media</h2>
-          <p class="sub small">Add logo, main public-profile, or gallery media. Use <strong>Add Video / Photo</strong> to choose local upload, a direct media URL, or an embedded YouTube / TikTok link. Gallery may contain several local files at once. Direct/local marketing clips should stay 15 seconds or shorter.</p>
+          <h2 data-i18n="pg.admin.venueMedia">Venue Media</h2>
+          <p class="sub small"><span data-i18n="pg.admin.mediaLead">Add logo, main public-profile, or gallery media. Use</span> <strong data-i18n="pg.admin.addVideoPhoto">Add Video / Photo</strong> <span data-i18n="pg.admin.mediaLeadTail">to choose local upload, a direct media URL, or an embedded YouTube / TikTok link. Gallery may contain several local files at once. Direct/local marketing clips should stay 15 seconds or shorter.</span></p>
           <div class="profile-grid">
-            <label>Where should it appear?<select id="clubMediaPlacement"><option value="gallery">Public gallery</option><option value="main">Main profile media</option><option value="logo">Club logo (image only)</option></select></label>
+            <label><span data-i18n="pg.admin.whereAppear">Where should it appear?</span><select id="clubMediaPlacement"><option value="gallery" data-i18n="pg.admin.publicGallery">Public gallery</option><option value="main" data-i18n="pg.admin.mainMedia">Main profile media</option><option value="logo" data-i18n="pg.admin.logoImageOnly">Club logo (image only)</option></select></label>
             <div class="profile-grid-wide floqr-media-source-host" data-floqr-media-source="clubMedia" data-media-multiple="1" data-prefer-video="1" data-media-button="Add Video / Photo" data-media-label="Venue media">
               <input id="clubMediaUnifiedFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,video/mp4,video/webm,video/quicktime" multiple/>
             </div>
-            <label>Media Title<input id="clubMediaTitle" placeholder="Saturday Latin Night"/></label>
-            <label>Related DJs<input id="clubMediaDjs" placeholder="DJ names or usernames"/></label>
-            <label>Related Promoters / Groups<input id="clubMediaPromoters" placeholder="Promoter or promotion group"/></label>
-            <label>Media filter<select id="clubMediaFilter"><option value="none">None</option><option value="vibrant">Vibrant</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="monochrome">Monochrome</option><option value="contrast">High contrast</option></select></label>
-            <label data-club-video-trim>Video trim start (seconds)<input id="clubMediaTrimStart" type="number" min="0" step="0.1" value="0"/></label>
-            <label data-club-video-trim>Video trim end (seconds)<input id="clubMediaTrimEnd" type="number" min="0.1" step="0.1" value="15"/></label>
+            <label><span data-i18n="pg.admin.mediaTitle">Media Title</span><input id="clubMediaTitle" placeholder="Saturday Latin Night" data-i18n-placeholder="pg.admin.mediaTitleSample"/></label>
+            <label><span data-i18n="pg.admin.relatedDjs">Related DJs</span><input id="clubMediaDjs" placeholder="DJ names or usernames" data-i18n-placeholder="pg.admin.djNamesHint"/></label>
+            <label><span data-i18n="pg.admin.relatedPromoters">Related Promoters / Groups</span><input id="clubMediaPromoters" placeholder="Promoter or promotion group" data-i18n-placeholder="pg.admin.promoterHint"/></label>
+            <label><span data-i18n="pg.admin.mediaFilter">Media filter</span><select id="clubMediaFilter"><option value="none" data-i18n="page.minglLanding.none">None</option><option value="vibrant" data-i18n="pg.admin.filterVibrant">Vibrant</option><option value="warm" data-i18n="pg.admin.filterWarm">Warm</option><option value="cool" data-i18n="pg.admin.filterCool">Cool</option><option value="monochrome" data-i18n="pg.admin.filterMono">Monochrome</option><option value="contrast" data-i18n="pg.admin.filterContrast">High contrast</option></select></label>
+            <label data-club-video-trim><span data-i18n="pg.admin.trimStart">Video trim start (seconds)</span><input id="clubMediaTrimStart" type="number" min="0" step="0.1" value="0"/></label>
+            <label data-club-video-trim><span data-i18n="pg.admin.trimEnd">Video trim end (seconds)</span><input id="clubMediaTrimEnd" type="number" min="0.1" step="0.1" value="15"/></label>
           </div>
-          <p id="clubMediaEditorStatus" class="sub small">Choose a placement, then Add Video / Photo (local, URL, or YouTube/TikTok). Replacing an item uses the same flow; a new selection is optional when editing only details.</p>
+          <p id="clubMediaEditorStatus" class="sub small"><span data-i18n="pg.admin.mediaChooseHint">Choose a placement, then Add Video / Photo (local, URL, or YouTube/TikTok). Replacing an item uses the same flow; a new selection is optional when editing only details.</span></p>
           <div id="clubMediaInputPreview" class="club-media-input-preview hidden"></div>
           <div class="queue-actions">
-            <button id="saveClubMediaBtn" class="primary" type="button">Add Media</button>
-            <button id="cancelClubMediaEditBtn" class="hidden" type="button">Cancel Edit</button>
+            <button id="saveClubMediaBtn" class="primary" type="button"><span data-i18n="pg.admin.addMedia">Add Media</span></button>
+            <button id="cancelClubMediaEditBtn" class="hidden" type="button"><span data-i18n="pg.admin.cancelEdit">Cancel Edit</span></button>
           </div>
           <div id="clubMediaReport" class="report-block"></div>
         </div>
@@ -359,54 +377,54 @@
 
       <section id="panelTemplateBackgrounds" class="admin-panel-section">
         <div class="card club-template-policy-card">
-          <p class="eyebrow">Club policy</p>
-          <h2>Template Background Permissions</h2>
-          <p class="sub">Choose whether patrons can personalize editable template backgrounds at this club. Patrons can always use the original approved templates, and layouts, text positions, media slots, character limits, and screen tags remain locked.</p>
-          <label class="consent-line"><input id="patronTemplateBackgroundEditingEnabled" type="checkbox" checked/> <span><strong>Allow patrons to customize editable backgrounds</strong><br/><small>Turn this off to hide patron background-editing actions and patron/community background variants for this club.</small></span></label>
-          <button id="saveClubTemplatePolicyBtn" class="primary" type="button">Save Background Permission</button>
+          <p class="eyebrow" data-i18n="pg.admin.clubPolicy">Club policy</p>
+          <h2 data-i18n="pg.admin.bgPermH">Template Background Permissions</h2>
+          <p class="sub" data-i18n="pg.admin.bgPermLead">Choose whether patrons can personalize editable template backgrounds at this club. Patrons can always use the original approved templates, and layouts, text positions, media slots, character limits, and screen tags remain locked.</p>
+          <label class="consent-line"><input id="patronTemplateBackgroundEditingEnabled" type="checkbox" checked/> <span><strong data-i18n="pg.admin.allowBgCustom">Allow patrons to customize editable backgrounds</strong><br/><small data-i18n="pg.admin.allowBgCustomHint">Turn this off to hide patron background-editing actions and patron/community background variants for this club.</small></span></label>
+          <button id="saveClubTemplatePolicyBtn" class="primary" type="button"><span data-i18n="pg.admin.saveBgPerm">Save Background Permission</span></button>
           <p id="clubTemplatePolicyStatus" class="status"></p>
         </div>
         <div class="card">
-          <p class="eyebrow">Club-curated designs</p>
+          <p class="eyebrow" data-i18n="pg.admin.clubCurated">Club-curated designs</p>
           <h2
             data-floqr-help-id="help-club-template-repository"
             data-floqr-help-title="Your club's templates"
             data-floqr-help-search="club templates|exclusive templates|assign template|tengo muchos dolares|heist templates"
             data-floqr-help-body="Templates made only for your club are listed first and marked Exclusive. Each card shows Description, How it works (for your primary LED), and Tag chips — Description and How it works are Master Admin–owned (read-only). You edit Tag chips only on club-owned templates via Manage template tags; shared FloqR Tag chips stay read-only. Assigned templates are what patrons can pick; use Assign or Remove to change that."
-          >Customize a Template for This Club</h2>
-          <p class="sub small">Club admins may create club-only background variants from templates marked editable by Master Admin. A locked template can still be used in its original form.</p>
+           data-i18n="pg.admin.customizeTemplate">Customize a Template for This Club</h2>
+          <p class="sub small" data-i18n="pg.admin.customizeTemplateLead">Club admins may create club-only background variants from templates marked editable by Master Admin. A locked template can still be used in its original form.</p>
           <p class="sub small" data-i18n="admin.templateCopyOwnership">Club Admin edits Tag chips only on club-owned templates (replaces catalog tags). Shared FloqR templates stay read-only. Description and How it works stay Master Admin–owned.</p>
           <p><a id="clubTemplateTagsLink" class="buttonlike" href="./template-tags.html" data-i18n="templateTags.openFromAdmin">Manage template tags</a></p>
-          <label>Search templates<input id="clubTemplateBackgroundSearch" placeholder="Birthday, VIP, neon, image, sports..."/></label>
+          <label><span data-i18n="templateTags.search">Search templates</span><input id="clubTemplateBackgroundSearch" placeholder="Birthday, VIP, neon, image, sports..." data-i18n-placeholder="pg.admin.templateSearchHint"/></label>
           <div id="clubTemplateBackgroundList" class="template-grid club-template-background-grid"></div>
           <p id="clubTemplateBackgroundStatus" class="status"></p>
         </div>
         <div class="card">
-          <h2>Saved Club Backgrounds</h2>
-          <p class="sub small">These club-approved background variants appear in the patron template selector for this venue.</p>
+          <h2 data-i18n="pg.admin.savedBackgrounds">Saved Club Backgrounds</h2>
+          <p class="sub small" data-i18n="pg.admin.savedBackgroundsLead">These club-approved background variants appear in the patron template selector for this venue.</p>
           <div id="clubTemplateVariantList" class="report-block"></div>
         </div>
       </section>
 
       <section id="panelQueue" class="admin-panel-section">
         <div class="card">
-          <h2>Pending ShoutOut Queue</h2>
-          <p class="sub small">Club admins see only this location's queue.</p>
-          <div id="queueList"><p class="sub">Loading pending ShoutOuts...</p></div>
+          <h2 data-i18n="pg.admin.pendingQueue">Pending ShoutOut Queue</h2>
+          <p class="sub small" data-i18n="pg.admin.pendingQueueLead">Club admins see only this location's queue.</p>
+          <div id="queueList"><p class="sub" data-i18n="pg.admin.loadingPending">Loading pending ShoutOuts...</p></div>
         </div>
       </section>
 
       <section id="panelFloqCast" class="admin-panel-section">
         <div class="card">
-          <h2>Pending FloqCAST Queue</h2>
-          <p class="sub small">Patrons pay $20 first, then wait here for venue approval before their camera can go live on the FloqCAST board (<code>display2.html</code>). Same idea as ShoutOut approval.</p>
+          <h2 data-i18n="pg.admin.floqcastQueue">Pending FloqCAST Queue</h2>
+          <p class="sub small"><span data-i18n="pg.admin.floqcastQueueLead">Patrons pay $20 first, then wait here for venue approval before their camera can go live on the FloqCAST board (</span><code>display2.html</code><span data-i18n="pg.admin.floqcastQueueTail">). Same idea as ShoutOut approval.</span></p>
           <div class="metric-grid" style="margin-bottom:12px">
-            <div class="metric-card"><span>Awaiting approval</span><strong id="metricFloqCastPending">0</strong></div>
-            <div class="metric-card"><span>Live now</span><strong id="metricFloqCastLive">0</strong></div>
+            <div class="metric-card"><span data-i18n="pg.admin.awaitingApproval">Awaiting approval</span><strong id="metricFloqCastPending">0</strong></div>
+            <div class="metric-card"><span data-i18n="pg.admin.liveNow">Live now</span><strong id="metricFloqCastLive">0</strong></div>
           </div>
           <p id="floqcastQueueStatus" class="status"></p>
-          <p style="margin:8px 0 12px"><button id="floqcastRepairBtn" class="buttonlike" type="button">Repair paid requests</button></p>
-          <div id="floqcastQueueList"><p class="sub">Loading pending FloqCAST requests...</p></div>
+          <p style="margin:8px 0 12px"><button id="floqcastRepairBtn" class="buttonlike" type="button"><span data-i18n="pg.admin.repairPaid">Repair paid requests</span></button></p>
+          <div id="floqcastQueueList"><p class="sub" data-i18n="pg.admin.loadingFloqcast">Loading pending FloqCAST requests...</p></div>
         </div>
       </section>
 
@@ -414,67 +432,67 @@
         <div class="card">
           <h2 class="brand-mixed-case">VIP reserV</h2>
           <details class="help-popout" data-floqr-help-id="help-vip-club-admin">
-            <summary aria-label="Help">?</summary>
+            <summary aria-label="Help" data-i18n-aria="nav.help">?</summary>
             <div class="help-popout-body">
-              <strong>Manage VIP reserV</strong>
-              <p>When deposit is required, a table stays available/held until the deposit is paid — only then does it show booked (red). Use this panel to list tonight’s reservations, check in / no-show, block tables, walk-in book with payment recorded, or cancel. Door staff can also use VIP reserV Door.</p>
+              <strong data-i18n="pg.admin.manageVip">Manage VIP reserV</strong>
+              <p data-i18n="pg.admin.vipLead">When deposit is required, a table stays available/held until the deposit is paid — only then does it show booked (red). Use this panel to list tonight’s reservations, check in / no-show, block tables, walk-in book with payment recorded, or cancel. Door staff can also use VIP reserV Door.</p>
             </div>
           </details>
-          <p class="sub small">Preferred: <strong>Club POS</strong> — FLOQR books/holds/maps; Toast or SpotOn owns deposit, open tab, and spend. Tables show booked after confirm (POS) or Stripe pay (FloqR/Club Stripe). Holds stay amber.</p>
+          <p class="sub small"><span data-i18n="pg.admin.preferred">Preferred:</span> <strong data-i18n="pg.admin.clubPos">Club POS</strong> <span data-i18n="pg.admin.posNote">— FLOQR books/holds/maps; Toast or SpotOn owns deposit, open tab, and spend. Tables show booked after confirm (POS) or Stripe pay (FloqR/Club Stripe). Holds stay amber.</span></p>
           <p id="vipAdminStatus" class="status" aria-live="polite"></p>
           <div class="admin-grid" style="margin-top:12px">
-            <label>Night
+            <label><span data-i18n="botdee.vip.night">Night</span>
               <select id="vipAdminNight" class="vip-night"></select>
             </label>
             <label class="vip-check" style="display:flex;align-items:center;gap:8px;margin-top:18px">
               <input type="checkbox" id="vipAdminDepositRequired" checked/>
-              <span>Require deposit before table is marked booked (Stripe collectors)</span>
+              <span data-i18n="pg.admin.requireDeposit">Require deposit before table is marked booked (Stripe collectors)</span>
             </label>
             <label class="vip-check" style="display:flex;align-items:center;gap:8px;margin-top:10px">
               <input type="checkbox" id="vipAdminRefundOnCancel" checked/>
-              <span>On cancel: refund FloqMedia / Club Stripe deposit (per refund policy) and clear isBooked</span>
+              <span data-i18n="pg.admin.refundOnCancel">On cancel: refund FloqMedia / Club Stripe deposit (per refund policy) and clear isBooked</span>
             </label>
-            <label style="margin-top:10px">Club cancel refund mode
+            <label style="margin-top:10px"><span data-i18n="pg.admin.cancelRefundMode">Club cancel refund mode</span>
               <select id="vipAdminCancelRefundMode">
-                <option value="full">Full refund (default)</option>
-                <option value="policy">Hours policy (full / partial / none)</option>
-                <option value="none">Never auto-refund (free table only)</option>
+                <option value="full" data-i18n="pg.admin.fullRefundDefault">Full refund (default)</option>
+                <option value="policy" data-i18n="pg.admin.hoursPolicy">Hours policy (full / partial / none)</option>
+                <option value="none" data-i18n="pg.admin.neverRefund">Never auto-refund (free table only)</option>
               </select>
             </label>
             <div class="admin-grid" style="margin-top:8px">
-              <label>Full refund if ≥ hours before night
+              <label><span data-i18n="pg.admin.fullRefundHours">Full refund if ≥ hours before night</span>
                 <input id="vipAdminFullRefundHours" type="number" min="0" max="720" value="24"/>
               </label>
-              <label>Partial refund if ≥ hours before night
+              <label><span data-i18n="pg.admin.partialRefundHours">Partial refund if ≥ hours before night</span>
                 <input id="vipAdminPartialRefundHours" type="number" min="0" max="720" value="4"/>
               </label>
-              <label>Partial refund %
+              <label><span data-i18n="pg.admin.partialRefundPct">Partial refund %</span>
                 <input id="vipAdminPartialRefundPercent" type="number" min="0" max="100" value="50"/>
               </label>
             </div>
-            <p class="sub small" style="margin-top:8px">Firestore <code>isBooked</code> controls map booked status. Cancel always sets isBooked to 0. Club POS voids stay on Toast/SpotOn — FLOQR only frees the table.</p>
+            <p class="sub small" style="margin-top:8px">Firestore <code>isBooked</code> <span data-i18n="pg.admin.isBookedNote">controls map booked status. Cancel always sets isBooked to 0. Club POS voids stay on Toast/SpotOn — FLOQR only frees the table.</span></p>
             <p style="margin:8px 0 0">
-              <button type="button" id="vipAdminSaveSettings" class="buttonlike">Save deposit &amp; refund policy</button>
-              <button type="button" id="vipAdminRefresh" class="buttonlike">Refresh night</button>
-              <a id="vipAdminDoorLink" class="buttonlike" href="./vip-door.html" target="_blank" rel="noopener">Open Door</a>
+              <button type="button" id="vipAdminSaveSettings" class="buttonlike"><span data-i18n="pg.admin.saveDepositPolicy">Save deposit &amp; refund policy</span></button>
+              <button type="button" id="vipAdminRefresh" class="buttonlike"><span data-i18n="pg.admin.refreshNight">Refresh night</span></button>
+              <a id="vipAdminDoorLink" class="buttonlike" href="./vip-door.html" target="_blank" rel="noopener"><span data-i18n="pg.admin.openDoor">Open Door</span></a>
             </p>
           </div>
         </div>
         <div class="card">
           <h2 data-floqr-help-id="help-vip-floqr-stripe-aurelia" data-i18n="admin.vipPaymentCollector">Payment collector</h2>
           <p class="sub small" data-i18n="admin.vipPaymentCollectorSub">Choose how VIP deposits are collected. Aurelia (Demo Club) defaults to FloqMedia Stripe (FloqR).</p>
-          <label data-i18n-label="admin.vipPaymentCollector">Collector
+          <label data-i18n-label="admin.vipPaymentCollector"><span data-i18n="pg.admin.collector">Collector</span>
             <select id="vipAdminCollector"></select>
           </label>
           <p id="vipAdminCollectorHint" class="sub small"></p>
           <div id="vipAdminPosBlock" class="hidden">
-            <label data-i18n-label="admin.vipPosSystem">POS system
+            <label data-i18n-label="admin.vipPosSystem"><span data-i18n="admin.vipPosSystem">POS system</span>
               <select id="vipAdminPosProvider"></select>
             </label>
-            <label data-i18n-label="admin.vipPosEnvironment">Environment
+            <label data-i18n-label="admin.vipPosEnvironment"><span data-i18n="admin.vipPosEnvironment">Environment</span>
               <select id="vipAdminPosMode">
-                <option value="sandbox">Sandbox (test)</option>
-                <option value="live">Live</option>
+                <option value="sandbox" data-i18n="pg.admin.sandbox">Sandbox (test)</option>
+                <option value="live" data-i18n="pg.admin.live">Live</option>
               </select>
             </label>
             <p id="vipAdminPosSandboxNote" class="sub small"></p>
@@ -493,53 +511,53 @@
           <p style="margin-top:10px">
             <button type="button" id="vipAdminSaveCollector" class="primary" data-i18n="admin.vipSaveCollector">Save payment collector</button>
             <button type="button" id="vipAdminExportCsv" class="buttonlike" data-i18n="admin.vipExportCsv">Export night CSV</button>
-            <button type="button" id="vipAdminEnsureTables" class="buttonlike" data-floqr-help-id="help-vip-table-isbooked">Ensure table docs</button>
+            <button type="button" id="vipAdminEnsureTables" class="buttonlike" data-floqr-help-id="help-vip-table-isbooked"><span data-i18n="pg.admin.ensureTables">Ensure table docs</span></button>
           </p>
         </div>
         <div class="card">
           <h2 data-i18n="admin.vipBilling">VIP billing &amp; invoices</h2>
           <p class="sub small" data-i18n="admin.vipBillingSub">Model B fees and FloqR settlements appear here.</p>
-          <div id="vipAdminBillingList"><p class="sub">No statements yet.</p></div>
+          <div id="vipAdminBillingList"><p class="sub" data-i18n="pg.admin.noStatements">No statements yet.</p></div>
           <p><button type="button" id="vipAdminBillingRefresh" class="buttonlike" data-i18n="admin.vipRefreshBilling">Refresh billing</button></p>
         </div>
         <div class="card">
-          <h2>Tonight’s reservations</h2>
-          <div id="vipAdminList"><p class="sub">Pick a night and refresh.</p></div>
+          <h2 data-i18n="page.vipDoor.listTitle">Tonight’s reservations</h2>
+          <div id="vipAdminList"><p class="sub" data-i18n="pg.admin.pickNight">Pick a night and refresh.</p></div>
         </div>
         <div class="card">
-          <h2>Walk-in / admin book</h2>
-          <p class="sub small">If deposit is required, check <strong>Payment recorded</strong> (cash / POS / card) before booking — otherwise the table cannot be marked booked.</p>
-          <label>Section id<input id="vipAdminSectionId" placeholder="e.g. decades-c1 or aurelia-t12"/></label>
-          <label>Party size<input id="vipAdminPartySize" type="number" min="1" max="20" value="4"/></label>
-          <label>Lead guest<input id="vipAdminLeadGuest" placeholder="Name"/></label>
-          <label>Note<input id="vipAdminNote" placeholder="Optional"/></label>
-          <label class="vip-check"><input type="checkbox" id="vipAdminPaymentRecorded"/> Payment recorded</label>
-          <p><button type="button" id="vipAdminBook" class="primary">Book table</button></p>
+          <h2 data-i18n="pg.admin.walkInBook">Walk-in / admin book</h2>
+          <p class="sub small"><span data-i18n="pg.admin.ifDepositCheck">If deposit is required, check</span> <strong data-i18n="pg.admin.paymentRecorded">Payment recorded</strong> <span data-i18n="pg.admin.ifDepositTail">(cash / POS / card) before booking — otherwise the table cannot be marked booked.</span></p>
+          <label><span data-i18n="pg.admin.sectionId">Section id</span><input id="vipAdminSectionId" placeholder="e.g. decades-c1 or aurelia-t12" data-i18n-placeholder="pg.admin.sectionIdHint"/></label>
+          <label><span data-i18n="pg.admin.partySize">Party size</span><input id="vipAdminPartySize" type="number" min="1" max="20" value="4"/></label>
+          <label><span data-i18n="pg.admin.leadGuest">Lead guest</span><input id="vipAdminLeadGuest" placeholder="Name" data-i18n-placeholder="pg.admin.name"/></label>
+          <label><span data-i18n="pg.admin.note">Note</span><input id="vipAdminNote" placeholder="Optional" data-i18n-placeholder="pg.admin.optional"/></label>
+          <label class="vip-check"><input type="checkbox" id="vipAdminPaymentRecorded"/> <span data-i18n="pg.admin.paymentRecorded">Payment recorded</span></label>
+          <p><button type="button" id="vipAdminBook" class="primary"><span data-i18n="pg.admin.bookTable">Book table</span></button></p>
         </div>
         <div class="card">
-          <h2>Block / unblock table</h2>
-          <label>Section id<input id="vipAdminBlockSection" placeholder="section id"/></label>
+          <h2 data-i18n="pg.admin.blockTable">Block / unblock table</h2>
+          <label><span data-i18n="pg.admin.sectionId">Section id</span><input id="vipAdminBlockSection" placeholder="section id" data-i18n-placeholder="pg.admin.sectionIdLower"/></label>
           <p>
-            <button type="button" id="vipAdminBlock" class="buttonlike">Block night</button>
-            <button type="button" id="vipAdminUnblock" class="buttonlike">Unblock</button>
+            <button type="button" id="vipAdminBlock" class="buttonlike"><span data-i18n="pg.admin.blockNight">Block night</span></button>
+            <button type="button" id="vipAdminUnblock" class="buttonlike"><span data-i18n="pg.admin.unblock">Unblock</span></button>
           </p>
         </div>
         <div class="card" id="vipCardImageCard">
-          <h2>SMARTreservation card image</h2>
-          <p class="sub small">The background patrons see on the Room SMARTreservation card in BOT DEE. Auto uses your main public-page photo, then your logo, unless Master Admin set a default.</p>
-          <label>Image
+          <h2 data-i18n="pg.admin.cardImageH">SMARTreservation card image</h2>
+          <p class="sub small" data-i18n="pg.admin.cardImageLead">The background patrons see on the Room SMARTreservation card in BOT DEE. Auto uses your main public-page photo, then your logo, unless Master Admin set a default.</p>
+          <label><span data-i18n="pg.admin.image">Image</span>
             <select id="vipCardImageSource">
-              <option value="auto">Auto (main photo, then logo)</option>
-              <option value="main">Main public-page photo</option>
-              <option value="logo">Club logo / icon</option>
-              <option value="url">Image URL (https)</option>
-              <option value="none">No image</option>
+              <option value="auto" data-i18n="pg.admin.cardAuto">Auto (main photo, then logo)</option>
+              <option value="main" data-i18n="pg.admin.cardMainPhoto">Main public-page photo</option>
+              <option value="logo" data-i18n="pg.admin.cardLogo">Club logo / icon</option>
+              <option value="url" data-i18n="pg.admin.cardUrl">Image URL (https)</option>
+              <option value="none" data-i18n="pg.admin.noImage">No image</option>
             </select>
           </label>
-          <label id="vipCardImageUrlRow" hidden>Image URL<input id="vipCardImageUrl" type="url" placeholder="https://…"/></label>
-          <div id="vipCardImagePreview" class="vip-card-image-preview" aria-label="Card preview"><span>Room SMARTreservation</span></div>
+          <label id="vipCardImageUrlRow" hidden><span data-i18n="pg.admin.imageUrl">Image URL</span><input id="vipCardImageUrl" type="url" placeholder="https://…"/></label>
+          <div id="vipCardImagePreview" class="vip-card-image-preview" aria-label="Card preview" data-i18n-aria="pg.admin.cardPreview"><span>Room SMARTreservation</span></div>
           <p id="vipCardImageStatus" class="sub small" role="status"></p>
-          <p><button type="button" id="vipCardImageSave" class="primary">Save card image</button></p>
+          <p><button type="button" id="vipCardImageSave" class="primary"><span data-i18n="pg.admin.saveCardImage">Save card image</span></button></p>
         </div>
       </section>
 
@@ -547,7 +565,7 @@
         <div class="card">
           <h2 class="brand-mixed-case" data-i18n="admin.passes">Passes</h2>
           <details class="help-popout" data-floqr-help-id="help-vip-door-ops">
-            <summary aria-label="Help">?</summary>
+            <summary aria-label="Help" data-i18n-aria="nav.help">?</summary>
             <div class="help-popout-body">
               <strong data-i18n="admin.passes">Passes</strong>
               <p data-i18n="admin.passesHelp">Issue guest / promoter QR door passes, list tonight’s passes, reveal QR, and check in at the door. VIP table reservations still use VIP reserV Door; Show pass on My Profile also opens the same pass viewer.</p>
@@ -556,7 +574,7 @@
           <p class="sub small" data-i18n="admin.passesSub">QR door passes for guest entry and promoter clients. Public viewer: pass.html?t=…</p>
           <p id="passesAdminStatus" class="status" aria-live="polite"></p>
           <div class="admin-grid" style="margin-top:12px">
-            <label data-i18n-label="admin.passesNight">Night
+            <label data-i18n-label="admin.passesNight"><span data-i18n="botdee.vip.night">Night</span>
               <select id="passesAdminNight" class="vip-night"></select>
             </label>
             <p style="margin:8px 0 0">
@@ -567,27 +585,27 @@
         </div>
         <div class="card">
           <h2 data-i18n="admin.passesIssueTitle">Issue pass</h2>
-          <label data-i18n-label="admin.passesKind">Kind
+          <label data-i18n-label="admin.passesKind"><span data-i18n="pg.admin.kind">Kind</span>
             <select id="passesAdminKind">
-              <option value="guestEntry">Guest entry</option>
-              <option value="promoterClient">Promoter client</option>
-              <option value="vip">VIP (manual)</option>
+              <option value="guestEntry" data-i18n="pg.admin.guestEntry">Guest entry</option>
+              <option value="promoterClient" data-i18n="pg.admin.promoterClient">Promoter client</option>
+              <option value="vip" data-i18n="pg.admin.vipManual">VIP (manual)</option>
             </select>
           </label>
-          <label data-i18n-label="admin.passesIssueNight">Night
+          <label data-i18n-label="admin.passesIssueNight"><span data-i18n="botdee.vip.night">Night</span>
             <select id="passesAdminIssueNight" class="vip-night"></select>
           </label>
-          <label data-i18n-label="admin.passesGuestName">Guest name
-            <input id="passesAdminGuestName" type="text" autocomplete="name" placeholder="Name"/>
+          <label data-i18n-label="admin.passesGuestName"><span data-i18n="portal.passes.guestName">Guest name</span>
+            <input id="passesAdminGuestName" type="text" autocomplete="name" placeholder="Name" data-i18n-placeholder="pg.admin.name"/>
           </label>
-          <label data-i18n-label="admin.passesGuestPhone">Phone
+          <label data-i18n-label="admin.passesGuestPhone"><span data-i18n="pg.admin.phone">Phone</span>
             <input id="passesAdminGuestPhone" type="tel" autocomplete="tel" placeholder="+1…"/>
           </label>
-          <label data-i18n-label="admin.passesGuestEmail">Email
+          <label data-i18n-label="admin.passesGuestEmail"><span data-i18n="pg.admin.email">Email</span>
             <input id="passesAdminGuestEmail" type="email" autocomplete="email" placeholder="guest@example.com"/>
           </label>
-          <label data-i18n-label="admin.passesLabel">Label
-            <input id="passesAdminLabel" type="text" placeholder="Optional label"/>
+          <label data-i18n-label="admin.passesLabel"><span data-i18n="pg.admin.label">Label</span>
+            <input id="passesAdminLabel" type="text" placeholder="Optional label" data-i18n-placeholder="pg.admin.optionalLabel"/>
           </label>
           <p><button type="button" id="passesAdminIssue" class="primary" data-i18n="admin.passesIssue">Issue pass</button></p>
           <div id="passesAdminIssueResult"></div>
@@ -605,16 +623,16 @@
       <section id="panelAnalytics" class="admin-panel-section">
         <div class="admin-grid">
           <div class="card">
-            <h2>Audience Analytics</h2>
+            <h2 data-i18n="pg.admin.audienceAnalytics">Audience Analytics</h2>
             <div id="audienceReport" class="report-block"></div>
           </div>
           <div class="card">
-            <h2>Music & Demand Intelligence</h2>
+            <h2 data-i18n="pg.admin.musicDemand">Music & Demand Intelligence</h2>
             <div id="musicReport" class="report-block"></div>
           </div>
         </div>
         <div class="card">
-          <h2>Event / Reservation Funnel</h2>
+          <h2 data-i18n="pg.admin.funnel">Event / Reservation Funnel</h2>
           <div id="funnelReport" class="report-block"></div>
         </div>
       </section>
@@ -626,7 +644,7 @@
             <div id="adReport" class="report-block"></div>
           </div>
           <div class="card">
-            <h2>Recommended Sponsor Categories</h2>
+            <h2 data-i18n="pg.admin.sponsorCategories">Recommended Sponsor Categories</h2>
             <div id="sponsorReport" class="report-block"></div>
           </div>
         </div>
@@ -642,51 +660,51 @@
             data-floqr-help-body="Pick an industry template, load background and extra images, edit copy, then save or send. Sending debits SMS or WhatsApp credits from Messaging Credit."
           >Start a marketing campaign</h2>
           <div class="profile-grid">
-            <label>Industry
+            <label><span data-i18n="pg.admin.industry">Industry</span>
               <select id="marketingIndustry"></select>
             </label>
-            <label>Channel
+            <label><span data-i18n="pg.admin.channel">Channel</span>
               <select id="marketingChannel">
                 <option value="sms">SMS</option>
                 <option value="whatsapp">WhatsApp</option>
                 <option value="both">SMS + WhatsApp</option>
               </select>
             </label>
-            <label>Layout id<input id="marketingLayoutId" readonly value="fullBleedHero"/></label>
-            <label>Estimated recipients<input id="marketingRecipients" type="number" min="1" value="1"/></label>
-            <label>Campaign name<input id="marketingName" placeholder="Friday night blast"/></label>
-            <label>Eyebrow<input id="marketingEyebrow" placeholder="Tonight"/></label>
-            <label>Headline<input id="marketingHeadline" placeholder="Doors open"/></label>
-            <label>CTA<input id="marketingCta" placeholder="Get on the list"/></label>
+            <label><span data-i18n="pg.admin.layoutId">Layout id</span><input id="marketingLayoutId" readonly value="fullBleedHero"/></label>
+            <label><span data-i18n="pg.admin.estRecipients">Estimated recipients</span><input id="marketingRecipients" type="number" min="1" value="1"/></label>
+            <label><span data-i18n="pg.admin.campaignName">Campaign name</span><input id="marketingName" placeholder="Friday night blast" data-i18n-placeholder="pg.admin.campaignSample"/></label>
+            <label><span data-i18n="pg.admin.eyebrow">Eyebrow</span><input id="marketingEyebrow" placeholder="Tonight" data-i18n-placeholder="botdee.vip.tonight"/></label>
+            <label><span data-i18n="ads.c.headline">Headline</span><input id="marketingHeadline" placeholder="Doors open" data-i18n-placeholder="pg.admin.doorsOpen"/></label>
+            <label><span data-i18n="pg.admin.cta">CTA</span><input id="marketingCta" placeholder="Get on the list" data-i18n-placeholder="pg.admin.getOnList"/></label>
             <div class="url-media-field profile-grid-wide" data-allow-video="0" data-allow-embed="0" data-media-button="Add Background Image" data-media-label="Marketing background">
-              <label>Background image<input id="marketingBackgroundFile" type="file" accept="image/*"/></label>
+              <label><span data-i18n="pg.admin.bgImage">Background image</span><input id="marketingBackgroundFile" type="file" accept="image/*"/></label>
               <div id="marketingBackgroundPreview" class="url-media-preview hidden"></div>
-              <label>or paste URL<input id="marketingBackgroundUrl" placeholder="https://…"/></label>
+              <label><span data-i18n="pg.index.orPasteUrl">or paste URL</span><input id="marketingBackgroundUrl" placeholder="https://…"/></label>
             </div>
             <div class="url-media-field profile-grid-wide" data-allow-video="0" data-allow-embed="0" data-media-button="Add Image" data-media-label="Marketing image 1">
-              <label>Extra image 1<input id="marketingImage1File" type="file" accept="image/*"/></label>
+              <label><span data-i18n="pg.admin.extraImage1">Extra image 1</span><input id="marketingImage1File" type="file" accept="image/*"/></label>
               <div id="marketingImage1Preview" class="url-media-preview hidden"></div>
-              <label>or paste URL<input id="marketingImage1" placeholder="https://…"/></label>
+              <label><span data-i18n="pg.index.orPasteUrl">or paste URL</span><input id="marketingImage1" placeholder="https://…"/></label>
             </div>
             <div class="url-media-field profile-grid-wide" data-allow-video="0" data-allow-embed="0" data-media-button="Add Image" data-media-label="Marketing image 2">
-              <label>Extra image 2<input id="marketingImage2File" type="file" accept="image/*"/></label>
+              <label><span data-i18n="pg.admin.extraImage2">Extra image 2</span><input id="marketingImage2File" type="file" accept="image/*"/></label>
               <div id="marketingImage2Preview" class="url-media-preview hidden"></div>
-              <label>or paste URL<input id="marketingImage2" placeholder="https://…"/></label>
+              <label><span data-i18n="pg.index.orPasteUrl">or paste URL</span><input id="marketingImage2" placeholder="https://…"/></label>
             </div>
-            <label>Campaign link URL<input id="marketingLinkUrl" placeholder="https://…"/></label>
-            <label>Test send phone (E.164)<input id="marketingTestPhone" type="tel" placeholder="+12025550123"/></label>
+            <label><span data-i18n="pg.admin.campaignUrl">Campaign link URL</span><input id="marketingLinkUrl" placeholder="https://…"/></label>
+            <label><span data-i18n="pg.admin.testPhone">Test send phone (E.164)</span><input id="marketingTestPhone" type="tel" placeholder="+12025550123"/></label>
           </div>
-          <label>Body<textarea id="marketingBody" rows="3" placeholder="Supporting copy for the visual template"></textarea></label>
-          <label>SMS message<textarea id="marketingSmsBody" rows="2" placeholder="SMS body (include Reply STOP to opt out)"></textarea></label>
-          <label>WhatsApp message<textarea id="marketingWhatsappBody" rows="3" placeholder="WhatsApp body"></textarea></label>
+          <label><span data-i18n="pg.admin.body">Body</span><textarea id="marketingBody" rows="3" placeholder="Supporting copy for the visual template" data-i18n-placeholder="pg.admin.supportingCopy"></textarea></label>
+          <label><span data-i18n="pg.admin.smsMessage">SMS message</span><textarea id="marketingSmsBody" rows="2" placeholder="SMS body (include Reply STOP to opt out)" data-i18n-placeholder="pg.admin.smsBodyHint"></textarea></label>
+          <label><span data-i18n="pg.admin.waMessage">WhatsApp message</span><textarea id="marketingWhatsappBody" rows="3" placeholder="WhatsApp body" data-i18n-placeholder="pg.admin.waBody"></textarea></label>
           <div id="marketingTemplateList" class="template-pick-grid"></div>
           <div id="marketingPreview" class="marketing-preview layout-fullBleedHero"></div>
           <div class="queue-actions" style="margin-top:10px">
-            <button id="saveMarketingCampaignBtn" class="primary" type="button">Save draft</button>
-            <button id="sendMarketingCampaignBtn" type="button">Send test (debit 1 credit)</button>
+            <button id="saveMarketingCampaignBtn" class="primary" type="button"><span data-i18n="pg.admin.saveDraft">Save draft</span></button>
+            <button id="sendMarketingCampaignBtn" type="button"><span data-i18n="pg.admin.sendTest">Send test (debit 1 credit)</span></button>
           </div>
           <p id="marketingCampaignStatus" class="status"></p>
-          <h3 style="margin-top:16px">Recent campaigns</h3>
+          <h3 style="margin-top:16px" data-i18n="pg.admin.recentCampaigns">Recent campaigns</h3>
           <div id="marketingCampaignReport" class="report-block"></div>
         </div>
       </section>
@@ -702,16 +720,16 @@
           >SMS &amp; WhatsApp Credit</h2>
           <p id="messagingUseCondition" class="sub small hidden" aria-hidden="true"></p>
           <div class="metric-grid">
-            <div class="metric-card"><span>SMS credits</span><strong id="creditSmsBalance">0</strong></div>
-            <div class="metric-card"><span>WhatsApp credits</span><strong id="creditWhatsappBalance">0</strong></div>
+            <div class="metric-card"><span data-i18n="pg.admin.smsCredits">SMS credits</span><strong id="creditSmsBalance">0</strong></div>
+            <div class="metric-card"><span data-i18n="pg.admin.waCredits">WhatsApp credits</span><strong id="creditWhatsappBalance">0</strong></div>
           </div>
           <p id="creditPackSummary" class="sub small hidden" aria-hidden="true"></p>
           <div class="queue-actions" style="margin-top:10px;flex-wrap:wrap;gap:8px">
-            <button id="buySmsServiceBtn" class="primary" type="button">Buy SMS service $10 (466 msgs)</button>
-            <button id="buyWhatsappServiceBtn" class="primary" type="button">Buy WhatsApp service $10 (233 msgs)</button>
-            <button id="buySmsBundleBtn" type="button">Buy SMS bundle $10</button>
-            <button id="buyWhatsappBundleBtn" type="button">Buy WhatsApp bundle $10</button>
-            <button id="refreshMessagingCreditsBtn" type="button">Refresh balances</button>
+            <button id="buySmsServiceBtn" class="primary" type="button"><span data-i18n="pg.admin.buySmsService">Buy SMS service $10 (466 msgs)</span></button>
+            <button id="buyWhatsappServiceBtn" class="primary" type="button"><span data-i18n="pg.admin.buyWaService">Buy WhatsApp service $10 (233 msgs)</span></button>
+            <button id="buySmsBundleBtn" type="button"><span data-i18n="pg.admin.buySmsBundle">Buy SMS bundle $10</span></button>
+            <button id="buyWhatsappBundleBtn" type="button"><span data-i18n="pg.admin.buyWaBundle">Buy WhatsApp bundle $10</span></button>
+            <button id="refreshMessagingCreditsBtn" type="button"><span data-i18n="pg.admin.refreshBalances">Refresh balances</span></button>
           </div>
           <p id="messagingCreditsStatus" class="status"></p>
         </div>
@@ -728,14 +746,14 @@
           >SMS &amp; WhatsApp delivery logs</h2>
           <div class="admin-grid">
             <div>
-              <h3 data-i18n="admin.twilioSmsLogs">twilioSmsLogs</h3>
+              <h3 data-i18n="admin.twilioSmsLogs">SMS log (twilioSmsLogs)</h3>
               <div class="profile-grid">
                 <label><span data-i18n="admin.logStatus">Status</span>
                   <select id="clubTwilioSmsLogsStatusFilter">
                     <option value="" data-i18n="admin.logStatusAll">All</option>
-                    <option value="sent">sent</option>
-                    <option value="failed">failed</option>
-                    <option value="dry-run">dry-run</option>
+                    <option value="sent" data-i18n="pg.admin.sent">sent</option>
+                    <option value="failed" data-i18n="pg.admin.failed">failed</option>
+                    <option value="dry-run" data-i18n="pg.admin.dryRun">dry-run</option>
                   </select>
                 </label>
                 <label><span data-i18n="admin.logSearch">Search</span><input id="clubTwilioSmsLogsSearch" data-i18n-placeholder="admin.logSearchPlaceholder" placeholder="purpose, SID, error"/></label>
@@ -747,14 +765,14 @@
               <div id="clubTwilioSmsLogsDetail" class="report-block" style="margin-top:8px"></div>
             </div>
             <div>
-              <h3 data-i18n="admin.twilioWhatsAppLogs">twilioWhatsAppLogs</h3>
+              <h3 data-i18n="admin.twilioWhatsAppLogs">WhatsApp log (twilioWhatsAppLogs)</h3>
               <div class="profile-grid">
                 <label><span data-i18n="admin.logStatus">Status</span>
                   <select id="clubTwilioWhatsAppLogsStatusFilter">
                     <option value="" data-i18n="admin.logStatusAll">All</option>
-                    <option value="sent">sent</option>
-                    <option value="failed">failed</option>
-                    <option value="dry-run">dry-run</option>
+                    <option value="sent" data-i18n="pg.admin.sent">sent</option>
+                    <option value="failed" data-i18n="pg.admin.failed">failed</option>
+                    <option value="dry-run" data-i18n="pg.admin.dryRun">dry-run</option>
                   </select>
                 </label>
                 <label><span data-i18n="admin.logSearch">Search</span><input id="clubTwilioWhatsAppLogsSearch" data-i18n-placeholder="admin.logSearchPlaceholder" placeholder="purpose, SID, error"/></label>
@@ -788,42 +806,42 @@
 
       <section id="panelGuestLists" class="admin-panel-section">
         <div class="card">
-          <h2>Guest List Campaigns</h2>
-          <p class="sub small" data-keep-visible="true">Create up to 6 active guest list campaigns. Campaign dates can use club open nights; public holidays for the venue country are flagged under Event Date.</p>
+          <h2 data-i18n="pg.admin.glCampaigns">Guest List Campaigns</h2>
+          <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.glCampaignsLead">Create up to 6 active guest list campaigns. Campaign dates can use club open nights; public holidays for the venue country are flagged under Event Date.</p>
           <div class="profile-grid">
-            <label>Campaign Name<input id="guestCampaignName" placeholder="Friday Latin Night Guest List"/></label>
-            <label>Event Type<select id="guestCampaignType">
-              <option value="Free Admission">Free Admission</option>
-              <option value="Free Admission with RSVP">Free Admission with RSVP</option>
-              <option value="Ticketed">Ticketed</option>
+            <label><span data-i18n="pg.admin.campaignNameCap">Campaign Name</span><input id="guestCampaignName" placeholder="Friday Latin Night Guest List" data-i18n-placeholder="pg.admin.glCampaignSample"/></label>
+            <label><span data-i18n="pg.admin.eventType">Event Type</span><select id="guestCampaignType">
+              <option value="Free Admission" data-i18n="pg.admin.freeAdmission">Free Admission</option>
+              <option value="Free Admission with RSVP" data-i18n="pg.admin.freeRsvp">Free Admission with RSVP</option>
+              <option value="Ticketed" data-i18n="pg.admin.ticketed">Ticketed</option>
             </select></label>
-            <label>Event Date<input id="guestCampaignDate" type="date"/></label>
-            <label>Suggest open night
+            <label><span data-i18n="pg.admin.eventDate">Event Date</span><input id="guestCampaignDate" type="date"/></label>
+            <label><span data-i18n="pg.admin.suggestNight">Suggest open night</span>
               <select id="guestCampaignOpenNightSuggest">
-                <option value="">Pick from club open nights…</option>
+                <option value="" data-i18n="pg.admin.pickOpenNight">Pick from club open nights…</option>
               </select>
             </label>
             <p id="guestCampaignHolidayHint" class="sub small profile-grid-wide" data-keep-visible="true"></p>
-            <label>Capacity<input id="guestCampaignCapacity" type="number" min="1" placeholder="150"/></label>
-            <label>Promoter / Group<input id="guestCampaignPromoter" placeholder="Optional"/></label>
-            <label>Ticket / RSVP URL<input id="guestCampaignUrl" placeholder="Optional"/></label>
-            <label>Guest-list theme<select id="guestCampaignTheme"><option value="midnight">Midnight</option><option value="garden">Garden</option><option value="neon">Neon</option><option value="gold">VIP Gold</option><option value="minimal">Minimal</option></select></label>
+            <label><span data-i18n="pg.admin.capacity">Capacity</span><input id="guestCampaignCapacity" type="number" min="1" placeholder="150"/></label>
+            <label><span data-i18n="pg.admin.promoterGroup">Promoter / Group</span><input id="guestCampaignPromoter" placeholder="Optional" data-i18n-placeholder="pg.admin.optional"/></label>
+            <label><span data-i18n="pg.admin.ticketUrl">Ticket / RSVP URL</span><input id="guestCampaignUrl" placeholder="Optional" data-i18n-placeholder="pg.admin.optional"/></label>
+            <label><span data-i18n="pg.admin.glTheme">Guest-list theme</span><select id="guestCampaignTheme"><option value="midnight" data-i18n="pg.admin.themeMidnight">Midnight</option><option value="garden" data-i18n="pg.admin.themeGarden">Garden</option><option value="neon" data-i18n="pg.admin.themeNeon">Neon</option><option value="gold" data-i18n="pg.admin.themeVipGold">VIP Gold</option><option value="minimal" data-i18n="pg.admin.themeMinimal">Minimal</option></select></label>
             <div class="url-media-field profile-grid-wide" data-allow-video="0" data-allow-embed="0" data-media-button="Add Image" data-media-label="Guest list image">
-              <label>Main image<input id="guestCampaignImageFile" type="file" accept="image/*"/></label>
+              <label><span data-i18n="pg.admin.mainImage">Main image</span><input id="guestCampaignImageFile" type="file" accept="image/*"/></label>
               <div id="guestCampaignImagePreview" class="url-media-preview hidden"></div>
-              <label>or paste URL<input id="guestCampaignImage" placeholder="DJ, promoter, waitress, bartender, or event image"/></label>
+              <label><span data-i18n="pg.index.orPasteUrl">or paste URL</span><input id="guestCampaignImage" placeholder="DJ, promoter, waitress, bartender, or event image" data-i18n-placeholder="pg.admin.mainImageHint"/></label>
             </div>
-            <label>Supporting Team<input id="guestCampaignSupportingTeam" list="guestSupportingTeamOptions" placeholder="Search approved DJ, promoter, waitress, bottle girl, or bartender"/><datalist id="guestSupportingTeamOptions"></datalist></label>
-            <label>Audience<select id="guestCampaignAudience"><option value="followers">Club followers (no distribution charge)</option><option value="targetedFloqr">Targeted FloqR ($0.10/user)</option></select></label>
-            <label id="guestCampaignTargetCountLabel" class="hidden">Targeted patrons<input id="guestCampaignTargetCount" type="number" min="1" value="100"/></label>
+            <label><span data-i18n="pg.admin.supportingTeam">Supporting Team</span><input id="guestCampaignSupportingTeam" list="guestSupportingTeamOptions" placeholder="Search approved DJ, promoter, waitress, bottle girl, or bartender" data-i18n-placeholder="pg.admin.teamSearchHint"/><datalist id="guestSupportingTeamOptions"></datalist></label>
+            <label><span data-i18n="pg.admin.audience">Audience</span><select id="guestCampaignAudience"><option value="followers" data-i18n="pg.admin.audFollowers">Club followers (no distribution charge)</option><option value="targetedFloqr" data-i18n="pg.admin.audTargeted">Targeted FloqR ($0.10/user)</option></select></label>
+            <label id="guestCampaignTargetCountLabel" class="hidden"><span data-i18n="pg.admin.targetedPatrons">Targeted patrons</span><input id="guestCampaignTargetCount" type="number" min="1" value="100"/></label>
           </div>
-          <label>Description<textarea id="guestCampaignDescription" rows="3" placeholder="Guest list notes, dress code, cutoff time, and arrival requirements."></textarea></label>
-          <button id="createGuestCampaignBtn" class="primary" type="button">Submit Guest List Campaign</button>
+          <label><span data-i18n="pg.admin.description">Description</span><textarea id="guestCampaignDescription" rows="3" placeholder="Guest list notes, dress code, cutoff time, and arrival requirements." data-i18n-placeholder="pg.admin.glNotesHint"></textarea></label>
+          <button id="createGuestCampaignBtn" class="primary" type="button"><span data-i18n="pg.admin.submitGl">Submit Guest List Campaign</span></button>
           <div id="guestCampaignReport" class="report-block"></div>
         </div>
         <div class="admin-grid">
-          <div class="card"><h2>Guest List Requests</h2><div id="clubGuestListReport" class="report-block"></div></div>
-          <div class="card"><h2>Promoter Performance</h2><div id="clubPromoterReport" class="report-block"></div></div>
+          <div class="card"><h2 data-i18n="pg.admin.glRequests">Guest List Requests</h2><div id="clubGuestListReport" class="report-block"></div></div>
+          <div class="card"><h2 data-i18n="pg.admin.promoterPerf">Promoter Performance</h2><div id="clubPromoterReport" class="report-block"></div></div>
         </div>
       </section>
       <section id="panelScheduling" class="admin-panel-section">
@@ -833,101 +851,101 @@
             data-floqr-help-title="Calendar &amp; Scheduler"
             data-floqr-help-search="staff scheduling|staffSchedulingPaid|calendar scheduler|paid this month"
             data-floqr-help-body="Internal Calendar shows Draft (purple), Pending (amber), Confirmed (green), and Open/unfilled cards — each with a written status. Website ingest returns Confirmed assignments only. staffSchedulingPaid 1 unlocks both panes."
-          >Calendar &amp; Scheduler</h2>
-          <button type="button" id="schedPaidGreenBtn" class="sched-paid-btn hidden" disabled>Paid this month</button>
+          ><span data-i18n="admin.scheduling">Calendar &amp; Scheduler</span></h2>
+          <button type="button" id="schedPaidGreenBtn" class="sched-paid-btn hidden" disabled><span data-i18n="sched.paidThisMonth">Paid this month</span></button>
         </div>
-        <div id="schedSubtabs" class="admin-subtabs hidden" role="tablist" aria-label="Calendar and Scheduler">
-          <button type="button" class="admin-subtab active" data-sched-pane="calendar">Calendar</button>
-          <button type="button" class="admin-subtab" data-sched-pane="scheduler">Scheduler</button>
+        <div id="schedSubtabs" class="admin-subtabs hidden" role="tablist" aria-label="Calendar and Scheduler" data-i18n-aria="pg.admin.calendarScheduler">
+          <button type="button" class="admin-subtab active" data-sched-pane="calendar" data-i18n="pg.admin.calendar">Calendar</button>
+          <button type="button" class="admin-subtab" data-sched-pane="scheduler" data-i18n="pg.admin.scheduler">Scheduler</button>
         </div>
         <div id="schedulingSubscribeGate" class="card">
-          <h2 id="schedulingSubscribeTitle">Subscribe · $20 / month</h2>
-          <p id="schedulingSubscribeCopy" class="sub small" data-keep-visible="true">Unlock Staff Scheduling for this venue. Checkout sets <code>staffSchedulingPaid=1</code> and subscription status to <code>paid this month</code>.</p>
-          <button id="buySchedulingSubBtn" class="primary" type="button">Subscribe $20/mo</button>
+          <h2 id="schedulingSubscribeTitle"><span data-i18n="pg.admin.subscribe20">Subscribe · $20 / month</span></h2>
+          <p id="schedulingSubscribeCopy" class="sub small" data-keep-visible="true"><span data-i18n="pg.admin.unlockScheduling">Unlock Staff Scheduling for this venue. Checkout sets</span> <code>staffSchedulingPaid=1</code> <span data-i18n="pg.admin.unlockSchedulingTail">and subscription status to</span> <code data-i18n="pg.admin.paidThisMonth">paid this month</code>.</p>
+          <button id="buySchedulingSubBtn" class="primary" type="button"><span data-i18n="sched.subscribe">Subscribe $20/mo</span></button>
         </div>
         <p id="schedulingStatus" class="status hidden"></p>
         <div id="schedulingWorkspace" class="hidden">
           <div id="schedCalendarPane" class="sched-pane">
             <div class="card">
-              <h2 id="schedCalendarHeading">Calendar</h2>
+              <h2 id="schedCalendarHeading"><span data-i18n="pg.admin.calendar">Calendar</span></h2>
               <div class="queue-actions">
-                <button type="button" id="schedCalPrevWeekBtn">← Previous</button>
-                <strong id="schedCalWeekLabel">This week</strong>
-                <button type="button" id="schedCalNextWeekBtn">Next →</button>
-                <button type="button" id="schedCalTodayWeekBtn">This week</button>
-                <button type="button" id="refreshSchedulingBtn">Refresh</button>
-                <button type="button" id="schedStaffingReqBtn">Staffing requirements</button>
+                <button type="button" id="schedCalPrevWeekBtn"><span data-i18n="pg.admin.previous">← Previous</span></button>
+                <strong id="schedCalWeekLabel"><span data-i18n="pg.admin.thisWeek">This week</span></strong>
+                <button type="button" id="schedCalNextWeekBtn"><span data-i18n="pg.admin.next">Next →</span></button>
+                <button type="button" id="schedCalTodayWeekBtn"><span data-i18n="pg.admin.thisWeek">This week</span></button>
+                <button type="button" id="refreshSchedulingBtn"><span data-i18n="ads.c.refresh">Refresh</span></button>
+                <button type="button" id="schedStaffingReqBtn"><span data-i18n="pg.admin.staffingReq">Staffing requirements</span></button>
               </div>
               <div class="sched-cal-filters">
-                <label>Job type
-                  <select id="schedCalJobFilter"><option value="all">All job types</option></select>
+                <label><span data-i18n="pg.admin.jobType">Job type</span>
+                  <select id="schedCalJobFilter"><option value="all" data-i18n="pg.admin.allJobTypes">All job types</option></select>
                 </label>
-                <label>Status
+                <label><span data-i18n="pg.admin.status">Status</span>
                   <select id="schedCalStatusFilter">
-                    <option value="all">All statuses</option>
-                    <option value="draft">Draft</option>
-                    <option value="pending">Pending</option>
-                    <option value="confirmed">Confirmed</option>
-                    <option value="open">Open / unfilled</option>
+                    <option value="all" data-i18n="fsv.filterAll">All statuses</option>
+                    <option value="draft" data-i18n="sched.cardDraft">Draft</option>
+                    <option value="pending" data-i18n="sched.cardPending">Pending</option>
+                    <option value="confirmed" data-i18n="sched.cardConfirmed">Confirmed</option>
+                    <option value="open" data-i18n="pg.admin.openUnfilled">Open / unfilled</option>
                   </select>
                 </label>
               </div>
               <div id="scheduleCalendarGrid" class="sched-grid-wrap" aria-live="polite"></div>
               <div id="scheduleCalendarDayDetail" class="sched-day-detail"></div>
-              <h3 id="schedAuditHeading">Schedule log</h3>
+              <h3 id="schedAuditHeading"><span data-i18n="pg.admin.scheduleLog">Schedule log</span></h3>
               <p id="schedAuditStatus" class="status"></p>
               <div id="scheduleShiftAuditLog" class="report-block"></div>
             </div>
           </div>
           <div id="schedSchedulerPane" class="sched-pane hidden">
           <div class="card">
-            <h2 id="schedGridHeading">Scheduler</h2>
+            <h2 id="schedGridHeading"><span data-i18n="pg.admin.scheduler">Scheduler</span></h2>
             <div class="sched-toolbar">
-              <div class="sched-mode-toggle" role="group" aria-label="Assign mode">
-                <button type="button" id="schedModeManualBtn" class="sched-mode-btn active" data-mode="manual">Manual</button>
-                <button type="button" id="schedModeRrBtn" class="sched-mode-btn" data-mode="roundRobin">Round Robin</button>
+              <div class="sched-mode-toggle" role="group" aria-label="Assign mode" data-i18n-aria="pg.admin.assignMode">
+                <button type="button" id="schedModeManualBtn" class="sched-mode-btn active" data-mode="manual"><span data-i18n="pg.admin.manual">Manual</span></button>
+                <button type="button" id="schedModeRrBtn" class="sched-mode-btn" data-mode="roundRobin"><span data-i18n="pg.admin.roundRobin">Round Robin</span></button>
               </div>
               <div class="queue-actions">
-                <button type="button" id="schedPrevWeekBtn">← Prev</button>
-                <strong id="schedWeekLabel">This week</strong>
-                <button type="button" id="schedNextWeekBtn">Next →</button>
-                <button type="button" id="schedTodayWeekBtn">This week</button>
+                <button type="button" id="schedPrevWeekBtn"><span data-i18n="pg.admin.prev">← Prev</span></button>
+                <strong id="schedWeekLabel"><span data-i18n="pg.admin.thisWeek">This week</span></strong>
+                <button type="button" id="schedNextWeekBtn"><span data-i18n="pg.admin.next">Next →</span></button>
+                <button type="button" id="schedTodayWeekBtn"><span data-i18n="pg.admin.thisWeek">This week</span></button>
               </div>
             </div>
             <div class="profile-grid sched-defaults">
-              <label>Default role / title<input id="schedDefaultRole" placeholder="Bartender · Door · Host · DJ support" value="Shift"/></label>
-              <label>Default start<input id="schedDefaultStart" type="time" value="18:00"/></label>
-              <label>Default end<input id="schedDefaultEnd" type="time" value="02:00"/></label>
+              <label><span data-i18n="pg.admin.defaultRole">Default role / title</span><input id="schedDefaultRole" placeholder="Bartender · Door · Host · DJ support" value="Shift" data-i18n-placeholder="pg.admin.roleSample"/></label>
+              <label><span data-i18n="pg.admin.defaultStart">Default start</span><input id="schedDefaultStart" type="time" value="18:00"/></label>
+              <label><span data-i18n="pg.admin.defaultEnd">Default end</span><input id="schedDefaultEnd" type="time" value="02:00"/></label>
             </div>
-            <p id="schedVenueWindowHint" class="sub small" data-keep-visible="true">Staff window follows venue hours when set.</p>
+            <p id="schedVenueWindowHint" class="sub small" data-keep-visible="true"><span data-i18n="pg.admin.staffWindow">Staff window follows venue hours when set.</span></p>
             <div id="schedRoundRobinPanel" class="sched-rr-panel hidden">
-              <p class="sub small" data-keep-visible="true"><strong>Round Robin algorithm:</strong> eligible workers (optional role filter) are ordered by fewest shifts this week, then oldest last assignment, then name. Selected days (default = club open nights) each get one draft shift; the next worker in that order is assigned and counts update so the week stays balanced. Closed venue days and already-filled role/day slots are skipped. Review drafts, then Publish.</p>
+              <p class="sub small" data-keep-visible="true"><strong data-i18n="pg.admin.rrAlgo">Round Robin algorithm:</strong> <span data-i18n="pg.admin.rrAlgoBody">eligible workers (optional role filter) are ordered by fewest shifts this week, then oldest last assignment, then name. Selected days (default = club open nights) each get one draft shift; the next worker in that order is assigned and counts update so the week stays balanced. Closed venue days and already-filled role/day slots are skipped. Review drafts, then Publish.</span></p>
               <div class="profile-grid">
-                <label>Role filter (optional)<input id="schedRrRoleFilter" placeholder="Leave blank = all workers"/></label>
-                <label class="profile-grid-wide">Apply to days (club open nights pre-selected)
-                  <div id="schedRrDays" class="sched-day-pills" aria-label="Days to fill"></div>
+                <label><span data-i18n="pg.admin.roleFilter">Role filter (optional)</span><input id="schedRrRoleFilter" placeholder="Leave blank = all workers" data-i18n-placeholder="pg.admin.leaveBlankAll"/></label>
+                <label class="profile-grid-wide"><span data-i18n="pg.admin.applyDaysOpen">Apply to days (club open nights pre-selected)</span>
+                  <div id="schedRrDays" class="sched-day-pills" aria-label="Days to fill" data-i18n-aria="pg.admin.daysToFill"></div>
                 </label>
               </div>
-              <button type="button" id="schedRrFillBtn" class="primary">Round Robin fill → drafts</button>
+              <button type="button" id="schedRrFillBtn" class="primary"><span data-i18n="pg.admin.rrFill">Round Robin fill → drafts</span></button>
             </div>
             <div class="queue-actions" style="margin-top:12px">
-              <button type="button" id="schedPublishBtn" class="primary">Publish schedule</button>
-              <button type="button" id="schedSelectBtn">Select shifts</button>
-              <button type="button" id="schedCopyPrevWeekBtn">Copy previous week → drafts</button>
-              <button type="button" id="schedRefreshGridBtn">Refresh grid</button>
-              <span id="schedDraftCount" class="tag">0 drafts</span>
+              <button type="button" id="schedPublishBtn" class="primary"><span data-i18n="pg.admin.publishSchedule">Publish schedule</span></button>
+              <button type="button" id="schedSelectBtn"><span data-i18n="pg.admin.selectShifts">Select shifts</span></button>
+              <button type="button" id="schedCopyPrevWeekBtn"><span data-i18n="pg.admin.copyPrevWeek">Copy previous week → drafts</span></button>
+              <button type="button" id="schedRefreshGridBtn"><span data-i18n="pg.admin.refreshGrid">Refresh grid</span></button>
+              <span id="schedDraftCount" class="tag"><span data-i18n="pg.admin.zeroDrafts">0 drafts</span></span>
             </div>
             <div id="schedSelectBar" class="sched-select-bar hidden">
-              <p class="sub small" data-keep-visible="true">Tap chips to mix statuses. Tap a day header to select that day’s shifts using the filter (example: Drafts + Wednesday header, then tap a Thursday confirmed chip).</p>
-              <div id="schedSelectFilters" class="sched-select-filters" role="group" aria-label="Select by status">
-                <button type="button" data-sched-filter="all" class="active">All</button>
-                <button type="button" data-sched-filter="draft">Drafts</button>
-                <button type="button" data-sched-filter="pending">Pending</button>
-                <button type="button" data-sched-filter="confirmed">Confirmed</button>
+              <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.chipsHint">Tap chips to mix statuses. Tap a day header to select that day’s shifts using the filter (example: Drafts + Wednesday header, then tap a Thursday confirmed chip).</p>
+              <div id="schedSelectFilters" class="sched-select-filters" role="group" aria-label="Select by status" data-i18n-aria="pg.admin.selectByStatus">
+                <button type="button" data-sched-filter="all" class="active" data-i18n="pg.admin.all">All</button>
+                <button type="button" data-sched-filter="draft" data-i18n="pg.admin.drafts">Drafts</button>
+                <button type="button" data-sched-filter="pending" data-i18n="sched.cardPending">Pending</button>
+                <button type="button" data-sched-filter="confirmed" data-i18n="sched.cardConfirmed">Confirmed</button>
               </div>
               <div class="queue-actions">
-                <button type="button" id="schedDeleteSelectedBtn" class="danger" disabled>Delete selected</button>
-                <button type="button" id="schedSelectCancelBtn" class="ghost">Done</button>
+                <button type="button" id="schedDeleteSelectedBtn" class="danger" disabled><span data-i18n="pg.admin.deleteSelected">Delete selected</span></button>
+                <button type="button" id="schedSelectCancelBtn" class="ghost"><span data-i18n="pg.admin.done">Done</span></button>
               </div>
             </div>
             <div id="schedHolidayLegend" class="sched-holiday-legend"></div>
@@ -935,94 +953,94 @@
           </div>
 
           <div id="schedWebsiteIngest" class="card">
-            <h2 id="schedIngestHelpHost">Website ingest</h2>
-            <p class="sub small" data-keep-visible="true">Put published staff shifts on your official website. Generate a secret, then paste the JSON API URL, RSS feed, or iframe. The full secret is shown once per rotate (hash only is stored). Drafts, worker email, and phone never leave FLOQR.</p>
+            <h2 id="schedIngestHelpHost"><span data-i18n="helpLink.websiteIngest">Website ingest</span></h2>
+            <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.websiteFeedLead">Put published staff shifts on your official website. Generate a secret, then paste the JSON API URL, RSS feed, or iframe. The full secret is shown once per rotate (hash only is stored). Drafts, worker email, and phone never leave FLOQR.</p>
             <p id="schedIngestStatus" class="status"></p>
-            <p id="schedIngestPrefix" class="sub small" data-keep-visible="true">Secret: not generated yet.</p>
+            <p id="schedIngestPrefix" class="sub small" data-keep-visible="true"><span data-i18n="pg.admin.secretNone">Secret: not generated yet.</span></p>
             <div class="queue-actions">
-              <button type="button" id="schedIngestRotateBtn" class="primary">Generate / rotate secret</button>
-              <button type="button" id="schedIngestCopyJsonBtn">Copy JSON URL</button>
-              <button type="button" id="schedIngestCopyRssBtn">Copy RSS URL</button>
-              <button type="button" id="schedIngestCopyIframeBtn">Copy iframe snippet</button>
-              <button type="button" id="schedIngestCopyAllBtn">Copy all-data JSON URL</button>
+              <button type="button" id="schedIngestRotateBtn" class="primary"><span data-i18n="pg.admin.rotateSecret">Generate / rotate secret</span></button>
+              <button type="button" id="schedIngestCopyJsonBtn"><span data-i18n="pg.admin.copyJson">Copy JSON URL</span></button>
+              <button type="button" id="schedIngestCopyRssBtn"><span data-i18n="pg.admin.copyRss">Copy RSS URL</span></button>
+              <button type="button" id="schedIngestCopyIframeBtn"><span data-i18n="pg.admin.copyIframe">Copy iframe snippet</span></button>
+              <button type="button" id="schedIngestCopyAllBtn"><span data-i18n="pg.admin.copyAllJson">Copy all-data JSON URL</span></button>
             </div>
             <div id="schedIngestReveal" class="sched-ingest-onetime hidden"></div>
           </div>
 
           <div id="scheduleAssignModal" class="sched-modal hidden" role="dialog" aria-modal="true" aria-labelledby="scheduleAssignTitle">
             <div class="sched-modal-card">
-              <h3 id="scheduleAssignTitle">Assign shift</h3>
+              <h3 id="scheduleAssignTitle"><span data-i18n="pg.admin.assignShift">Assign shift</span></h3>
               <div class="profile-grid">
-                <label>Worker<select id="scheduleAssignee"></select></label>
-                <label>Role / title<input id="scheduleRole" placeholder="Bartender · Door · Bottle service"/></label>
-                <label>Starts<input id="scheduleStartsAt" type="datetime-local"/></label>
-                <label>Ends<input id="scheduleEndsAt" type="datetime-local"/></label>
-                <label class="profile-grid-wide">Apply to days
+                <label><span data-i18n="pg.admin.worker">Worker</span><select id="scheduleAssignee"></select></label>
+                <label><span data-i18n="sched.roleLabel">Role / title</span><input id="scheduleRole" placeholder="Bartender · Door · Bottle service" data-i18n-placeholder="pg.admin.roleSample2"/></label>
+                <label><span data-i18n="sched.starts">Starts</span><input id="scheduleStartsAt" type="datetime-local"/></label>
+                <label><span data-i18n="sched.ends">Ends</span><input id="scheduleEndsAt" type="datetime-local"/></label>
+                <label class="profile-grid-wide"><span data-i18n="pg.admin.applyToDays">Apply to days</span>
                   <div id="schedApplyDays" class="sched-day-pills"></div>
                 </label>
-                <label class="profile-grid-wide">Notes<textarea id="scheduleNotes" rows="2" placeholder="Station, dress code, call time…"></textarea></label>
-                <label><input id="scheduleSaveAsDraft" type="checkbox" checked/> Save as draft (publish later — no worker notify yet)</label>
+                <label class="profile-grid-wide"><span data-i18n="pg.admin.notes">Notes</span><textarea id="scheduleNotes" rows="2" placeholder="Station, dress code, call time…" data-i18n-placeholder="pg.admin.notesHint"></textarea></label>
+                <label><input id="scheduleSaveAsDraft" type="checkbox" checked/> <span data-i18n="pg.admin.saveAsDraft">Save as draft (publish later — no worker notify yet)</span></label>
               </div>
               <div class="queue-actions">
-                <button type="button" id="createScheduleShiftBtn" class="primary">Save shift</button>
-                <button type="button" id="scheduleDeleteShiftBtn" class="ghost hidden">Delete shift</button>
-                <button type="button" id="scheduleAssignCancelBtn" class="ghost">Cancel</button>
+                <button type="button" id="createScheduleShiftBtn" class="primary"><span data-i18n="pg.admin.saveShift">Save shift</span></button>
+                <button type="button" id="scheduleDeleteShiftBtn" class="ghost hidden"><span data-i18n="pg.admin.deleteShift">Delete shift</span></button>
+                <button type="button" id="scheduleAssignCancelBtn" class="ghost"><span data-i18n="reason.cancel">Cancel</span></button>
               </div>
             </div>
           </div>
 
-          <div id="scheduleWorkerPopout" class="sched-worker-popout hidden" role="dialog" aria-label="Worker contact"></div>
+          <div id="scheduleWorkerPopout" class="sched-worker-popout hidden" role="dialog" aria-label="Worker contact" data-i18n-aria="pg.admin.workerContact"></div>
           </div>
         </div>
       </section>
 
       <section id="panelRep" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">REP</p><h2>Role Activity & Permission</h2>
-          <p class="sub">Assign duties to onboarded club workers and choose whether Club Admin approval is required before they post on behalf of the club.</p>
+          <p class="eyebrow">REP</p><h2 data-i18n="pg.admin.repH">Role Activity & Permission</h2>
+          <p class="sub" data-i18n="pg.admin.repLead">Assign duties to onboarded club workers and choose whether Club Admin approval is required before they post on behalf of the club.</p>
           <div id="repRolePolicies" class="report-block"></div>
-          <button id="saveRepPoliciesBtn" class="primary" type="button">Save REP Policies</button>
+          <button id="saveRepPoliciesBtn" class="primary" type="button"><span data-i18n="pg.admin.saveRep">Save REP Policies</span></button>
           <p id="repStatus" class="status"></p>
         </div>
-        <div class="card"><h2>Pending Role Activity</h2><p class="sub small">Approve or reject guest lists, public posts, and campaigns submitted on behalf of this club.</p><div id="repPendingActivity" class="report-block"></div></div>
+        <div class="card"><h2 data-i18n="pg.admin.pendingRole">Pending Role Activity</h2><p class="sub small" data-i18n="pg.admin.pendingRoleLead">Approve or reject guest lists, public posts, and campaigns submitted on behalf of this club.</p><div id="repPendingActivity" class="report-block"></div></div>
       </section>
 
       <section id="panelNotifications" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Club ops</p>
+          <p class="eyebrow" data-i18n="pg.admin.clubOps">Club ops</p>
           <h2
             data-floqr-help-id="help-club-notification-subscriptions"
             data-floqr-help-title="Club SMS and WhatsApp notification subscriptions"
             data-floqr-help-search="sms notification|whatsapp notification|twilio|invalid username|account sid|send test alert|in-app|floqr inbox|system message"
             data-floqr-help-body="Send test alert uses the boxes currently checked. In-app (and Push) writes a System Message in FloqR Inbox. Email uses club admin addresses. SMS and WhatsApp still need a paid subscription plus an E.164 alert phone. Pills turn green when Firebase subscription is 1 (prepaid $10 pack) and red when 0. If the test returns Authentication Error - invalid username, Firebase secret TWILIO_ACCOUNT_SID must be the Account SID that starts with AC (34 characters) from console.twilio.com — not the Auth Token and not an API Key (SK)."
-          >Notifications</h2>
-          <div class="admin-subtabs" id="notifySubtabs" role="tablist" aria-label="Notification pages">
-            <button type="button" class="admin-subtab active" data-notify-pane="notifyChannelsPane">Channels</button>
-            <button type="button" class="admin-subtab" data-notify-pane="notifyTemplatesPane">Message templates</button>
+           data-i18n="pg.admin.notifications">Notifications</h2>
+          <div class="admin-subtabs" id="notifySubtabs" role="tablist" aria-label="Notification pages" data-i18n-aria="pg.admin.notificationPages">
+            <button type="button" class="admin-subtab active" data-notify-pane="notifyChannelsPane" data-i18n="pg.admin.channels">Channels</button>
+            <button type="button" class="admin-subtab" data-notify-pane="notifyTemplatesPane" data-i18n="helpLink.messageTemplates">Message templates</button>
           </div>
           <div id="notifyChannelsPane" class="admin-subpanel">
-          <p class="sub small">Choose how this club receives pending-ShoutOut alerts. Reply APPROVE or REJECT with today's club code from the alert phone. SMS and WhatsApp colors follow the Firebase subscription (green = paid, red = not subscribed). Payment and credit details are in each channel's ?.</p>
+          <p class="sub small" data-i18n="pg.admin.channelsLead">Choose how this club receives pending-ShoutOut alerts. Reply APPROVE or REJECT with today's club code from the alert phone. SMS and WhatsApp colors follow the Firebase subscription (green = paid, red = not subscribed). Payment and credit details are in each channel's ?.</p>
           <div class="notify-channel-grid">
-            <label class="notify-channel"><input id="repNotifyInApp" type="checkbox" checked/> In-app</label>
-            <label class="notify-channel"><input id="repNotifyPush" type="checkbox"/> Push</label>
-            <label class="notify-channel"><input id="repNotifyEmail" type="checkbox"/> Email</label>
+            <label class="notify-channel"><input id="repNotifyInApp" type="checkbox" checked/> <span data-i18n="pg.admin.inApp">In-app</span></label>
+            <label class="notify-channel"><input id="repNotifyPush" type="checkbox"/> <span data-i18n="pg.admin.push">Push</span></label>
+            <label class="notify-channel"><input id="repNotifyEmail" type="checkbox"/> <span data-i18n="pg.admin.email">Email</span></label>
             <div class="notify-channel notify-paid-channel" id="repNotifySmsCard"><label class="notify-channel-check"><input id="repNotifySms" type="checkbox"/> SMS</label></div>
             <div class="notify-channel notify-paid-channel" id="repNotifyWhatsappCard"><label class="notify-channel-check"><input id="repNotifyWhatsapp" type="checkbox"/> WhatsApp</label></div>
           </div>
           <div class="profile-grid" style="margin-top:12px">
-            <label>Alert phone (E.164)<input id="repAlertPhone" type="tel" placeholder="+12025550123" autocomplete="tel"/></label>
-            <label>Preferred channel
+            <label><span data-i18n="pg.admin.alertPhone">Alert phone (E.164)</span><input id="repAlertPhone" type="tel" placeholder="+12025550123" autocomplete="tel"/></label>
+            <label><span data-i18n="pg.admin.preferredChannel">Preferred channel</span>
               <select id="repChannelPreference">
                 <option value="sms">SMS</option>
                 <option value="whatsapp">WhatsApp</option>
-                <option value="both">SMS and WhatsApp</option>
+                <option value="both" data-i18n="pg.admin.smsAndWa">SMS and WhatsApp</option>
               </select>
             </label>
           </div>
           <div class="queue-actions" style="margin-top:10px">
-            <button id="saveRepNotificationsBtn" class="primary" type="button">Save Notification Choices</button>
-            <button id="showClubDailyAuthCodeBtn" type="button">Show today's club code</button>
-            <button id="sendClubTestMessageBtn" type="button">Send test alert</button>
+            <button id="saveRepNotificationsBtn" class="primary" type="button"><span data-i18n="pg.admin.saveNotif">Save Notification Choices</span></button>
+            <button id="showClubDailyAuthCodeBtn" type="button"><span data-i18n="pg.admin.showCode">Show today's club code</span></button>
+            <button id="sendClubTestMessageBtn" type="button"><span data-i18n="pg.admin.sendTestAlert">Send test alert</span></button>
           </div>
           <p id="repMessagingStatus" class="status"></p>
           <p id="repDailyAuthCode" class="sub small"></p>
@@ -1034,37 +1052,37 @@
               data-floqr-help-title="Schedule message templates"
               data-floqr-help-search="system message|message template|shift confirmation message|open related shoutout|schedule invite"
               data-floqr-help-body="These are System Messages, not ShoutOuts. Club Admins edit title and body for shift invite, update, confirmed, and declined notices. Placeholders: {club} {role} {when} {link} {worker}. Inbox uses Review & confirm shift — never Open Related ShoutOut."
-            >Message templates</h3>
-            <p class="sub small" data-keep-visible="true">System Messages for staff scheduling (Inbox / Email / SMS / WhatsApp). They are not ShoutOuts. Placeholders: {club}, {role}, {when}, {link}, {worker}.</p>
+            ><span data-i18n="helpLink.messageTemplates">Message templates</span></h3>
+            <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.sysMsgLead">System Messages for staff scheduling (Inbox / Email / SMS / WhatsApp). They are not ShoutOuts. Placeholders: {club}, {role}, {when}, {link}, {worker}.</p>
             <div class="profile-grid">
-              <label class="profile-grid-wide">New shift needs confirmation (worker)
-                <input id="notifyTpl-schedule-invite-title" placeholder="Title"/>
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.tplNewShift">New shift needs confirmation (worker)</span>
+                <input id="notifyTpl-schedule-invite-title" placeholder="Title" data-i18n-placeholder="pg.admin.title"/>
               </label>
-              <label class="profile-grid-wide">Body
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.body">Body</span>
                 <textarea id="notifyTpl-schedule-invite-body" rows="3"></textarea>
               </label>
-              <label class="profile-grid-wide">Schedule update (worker)
-                <input id="notifyTpl-schedule-update-title" placeholder="Title"/>
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.tplUpdate">Schedule update (worker)</span>
+                <input id="notifyTpl-schedule-update-title" placeholder="Title" data-i18n-placeholder="pg.admin.title"/>
               </label>
-              <label class="profile-grid-wide">Body
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.body">Body</span>
                 <textarea id="notifyTpl-schedule-update-body" rows="3"></textarea>
               </label>
-              <label class="profile-grid-wide">Shift confirmed (manager)
-                <input id="notifyTpl-shift-confirmed-title" placeholder="Title"/>
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.tplConfirmed">Shift confirmed (manager)</span>
+                <input id="notifyTpl-shift-confirmed-title" placeholder="Title" data-i18n-placeholder="pg.admin.title"/>
               </label>
-              <label class="profile-grid-wide">Body
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.body">Body</span>
                 <textarea id="notifyTpl-shift-confirmed-body" rows="2"></textarea>
               </label>
-              <label class="profile-grid-wide">Shift declined (manager)
-                <input id="notifyTpl-shift-declined-title" placeholder="Title"/>
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.tplDeclined">Shift declined (manager)</span>
+                <input id="notifyTpl-shift-declined-title" placeholder="Title" data-i18n-placeholder="pg.admin.title"/>
               </label>
-              <label class="profile-grid-wide">Body
+              <label class="profile-grid-wide"><span data-i18n="pg.admin.body">Body</span>
                 <textarea id="notifyTpl-shift-declined-body" rows="2"></textarea>
               </label>
             </div>
             <div class="queue-actions" style="margin-top:10px">
-              <button id="saveNotifyTemplatesBtn" class="primary" type="button">Save message templates</button>
-              <button id="resetNotifyTemplatesBtn" type="button">Restore defaults</button>
+              <button id="saveNotifyTemplatesBtn" class="primary" type="button"><span data-i18n="pg.admin.saveTemplates">Save message templates</span></button>
+              <button id="resetNotifyTemplatesBtn" type="button"><span data-i18n="pg.admin.restoreDefaults">Restore defaults</span></button>
             </div>
             <p id="notifyTemplatesStatus" class="status"></p>
           </div>
@@ -1089,15 +1107,15 @@
           <div class="profile-grid">
             <label><span data-i18n="employees.electLabel">Elect Patron for Role</span><input id="roleElectionSearch" autocomplete="off" data-i18n-placeholder="employees.electPlaceholder" placeholder="Type a patron's name, username, or email"/></label>
             <label><span data-i18n="employees.role">Role</span><select id="roleElectionRole">
-              <option>Club Admin</option>
+              <option value="Club Admin" data-i18n="pp.role.clubAdmin">Club Admin</option>
               <option>DJ</option>
-              <option>Promoter</option>
-              <option>Waiter / Waitress / Bottle Girl</option>
-              <option>Bus Boy</option>
-              <option>Security</option>
-              <option>Venue Manager</option>
-              <option>Bartender / Barman</option>
-              <option>Videographer / Camera Operator</option>
+              <option value="Promoter" data-i18n="pg.admin.promoter">Promoter</option>
+              <option value="Waiter / Waitress / Bottle Girl" data-i18n="pp.role.hospitality">Waiter / Waitress / Bottle Girl</option>
+              <option value="Bus Boy" data-i18n="pp.role.busBoy">Bus Boy</option>
+              <option value="Security" data-i18n="master.security">Security</option>
+              <option value="Venue Manager" data-i18n="pp.role.venueManager">Venue Manager</option>
+              <option value="Bartender / Barman" data-i18n="pg.admin.bartender">Bartender / Barman</option>
+              <option value="Videographer / Camera Operator" data-i18n="pp.role.videographer">Videographer / Camera Operator</option>
             </select></label>
             <label><span data-i18n="employees.company">Promotion Company</span><input id="roleElectionCompany" data-i18n-placeholder="employees.companyPlaceholder" placeholder="Required only for promoter company affiliation"/></label>
             <label><input id="roleElectionIndependentPromoter" type="checkbox"/> <span data-i18n="employees.independent">Independent promoter</span></label>
@@ -1122,28 +1140,28 @@
           <div id="csrList" class="report-block"></div>
         </div>
         <div class="card">
-          <h2>Promotion / Outreach Tools</h2>
-          <p class="sub small">Draft internal message, email, and SMS promotions for patrons who opted in to receive marketing.</p>
+          <h2 data-i18n="pg.admin.outreachH">Promotion / Outreach Tools</h2>
+          <p class="sub small" data-i18n="pg.admin.outreachLead">Draft internal message, email, and SMS promotions for patrons who opted in to receive marketing.</p>
           <div class="tag-row">
-            <span>Email template: Event invite</span>
-            <span>SMS template: Guest-list reminder</span>
-            <span>Internal message: VIP offer</span>
+            <span data-i18n="pg.admin.tplEmailInvite">Email template: Event invite</span>
+            <span data-i18n="pg.admin.tplSmsReminder">SMS template: Guest-list reminder</span>
+            <span data-i18n="pg.admin.tplVipOffer">Internal message: VIP offer</span>
           </div>
-          <p><a id="adminRoleProfilesLink" href="./role-profiles.html?from=admin">Open role/profile landing pages</a></p>
+          <p><a id="adminRoleProfilesLink" href="./role-profiles.html?from=admin"><span data-i18n="pg.admin.openRolePages">Open role/profile landing pages</span></a></p>
         </div>
       </section>
       <section id="panelReconciliation" class="admin-panel-section">
         <div class="metric-grid">
-          <div class="metric-card"><span>Paid ShoutOut Gross</span><strong id="reconGross">$0</strong></div>
-          <div class="metric-card"><span>Club Share (20%)</span><strong id="reconClubShare">$0</strong></div>
-          <div class="metric-card"><span>FloqR Share (80%)</span><strong id="reconFloqrShare">$0</strong></div>
-          <div class="metric-card"><span>Accrued Entries</span><strong id="reconEntryCount">0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.paidGross">Paid ShoutOut Gross</span><strong id="reconGross">$0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.clubShare">Club Share (20%)</span><strong id="reconClubShare">$0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.floqrShare">FloqR Share (80%)</span><strong id="reconFloqrShare">$0</strong></div>
+          <div class="metric-card"><span data-i18n="pg.admin.accrued">Accrued Entries</span><strong id="reconEntryCount">0</strong></div>
         </div>
         <div class="card">
-          <h2>Account Reconciliation</h2>
-          <p class="sub small">Patron paid ShoutOuts are charged to FloqR. This club’s 20% share is tracked here for settlement. Future FloqR payments for this venue also appear in this ledger.</p>
+          <h2 data-i18n="admin.reconciliation">Account Reconciliation</h2>
+          <p class="sub small" data-i18n="pg.admin.ledgerLead">Patron paid ShoutOuts are charged to FloqR. This club’s 20% share is tracked here for settlement. Future FloqR payments for this venue also appear in this ledger.</p>
           <div class="button-row">
-            <button id="refreshReconciliationBtn" type="button">Refresh Ledger</button>
+            <button id="refreshReconciliationBtn" type="button"><span data-i18n="pg.admin.refreshLedger">Refresh Ledger</span></button>
           </div>
           <p id="reconciliationStatus" class="status"></p>
           <div id="reconciliationSummary" class="report-block"></div>
@@ -1158,12 +1176,12 @@
             data-floqr-help-title="Template catalog report"
             data-floqr-help-search="template catalog|template types|Is96x48|display sizes|which templates"
             data-floqr-help-body="Lists every ShoutOut template type and which LED sizes it supports (Is96x48, Is64x48, Is64x32). This venue only offers a template when at least one of those flags is 1 and the matching VenueSupports* flag is 1. Birthday / split-media templates are 1 on 96×48, 64×48, and 64×32."
-          >Template catalog</h2>
-          <p class="sub small" data-keep-visible="true">Types, LED size flags, and which templates this venue can offer from its VenueSupports* datapoints.</p>
+           data-i18n="pg.admin.templateCatalog">Template catalog</h2>
+          <p class="sub small" data-keep-visible="true" data-i18n="pg.admin.templateCatalogLead">Types, LED size flags, and which templates this venue can offer from its VenueSupports* datapoints.</p>
           <div id="clubTemplateCatalogReport" class="report-block"></div>
         </div>
         <div class="card">
-          <h2>Exportable Reports</h2>
+          <h2 data-i18n="pg.admin.reports">Exportable Reports</h2>
           <div id="reportsList" class="report-block"></div>
         </div>
       </section>
@@ -1177,58 +1195,60 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-people-directory.js?v=s3.4.037"></script>
-<script src="./floqr-app-check.js?v=s3.4.037"></script>
-<script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-<script src="./global-profile-status.js?v=s3.4.037"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.037"></script>
-<script src="./shared-data.js?v=s3.4.037"></script>
-<script src="./feature-gates.js?v=s3.4.037"></script>
-<script src="./url-media-field.js?v=s3.4.037"></script>
-<script src="./media-source-picker.js?v=s3.4.037"></script>
-<script src="./ai-service.js?v=s3.4.037"></script>
-<script src="./ai-index-service.js?v=s3.4.037"></script>
-<script src="./ai-template-studio.js?v=s3.4.037"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.037"></script>
-<script src="./floqr-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-help-loader.js?v=s3.4.037" data-floqr-help-audience="venueAdmin"></script>
-<script src="./help-attach.js?v=s3.4.037"></script>
-<script src="./helper-popouts.js?v=s3.4.037"></script>
-<script src="./floqr-identity.js?v=s3.4.037"></script>
-<script src="./floqr-logger.js?v=s3.4.037"></script>
-<script src="./payment-service.js?v=s3.4.037"></script>
-<script src="./messaging-credits.js?v=s3.4.037"></script>
-<script src="./marketing-templates.js?v=s3.4.037"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.4.037"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.037"></script>
-<script src="./ad-campaigns.js?v=s3.4.037"></script>
-<script src="./floqr-ad-composer.js?v=s3.4.037"></script>
-<script src="./floqr-tab-gates.js?v=s3.4.037"></script>
-<script src="./floqr-venue-calendar.js?v=s3.4.037"></script>
-<script src="./floqr-employee-network.js?v=s3.4.037"></script>
-<script src="./floqr-featured-staff.js?v=s3.4.037"></script>
-<script src="./floqr-staff-marketing-consent.js?v=s3.4.037"></script>
-<script src="./floqr-access-notice.js?v=s3.4.037"></script>
-<script src="./floqr-board-frame.js?v=s3.4.037"></script>
-<script src="./floqr-safe-render.js?v=s3.4.037"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.037"></script>
-<script src="./floqr-qr.js?v=s3.4.037"></script>
-<script src="./floqr-pass-status.js?v=s3.4.037"></script>
-<script src="./admin-passes.js?v=s3.4.037"></script>
-<script src="./admin-app.js?v=s3.4.037"></script>
-<script src="./admin-venue-hours.js?v=s3.4.037"></script>
-<script src="./floqr-template-tags.js?v=s3.4.037"></script>
-<script src="./admin-rep-extension.js?v=s3.4.037"></script>
-<script src="./admin-notifications.js?v=s3.4.037"></script>
-<script src="./admin-marketing.js?v=s3.4.037"></script>
-<script src="./master-twilio-logging.js?v=s3.4.037"></script>
-<script src="./admin-spot-ads.js?v=s3.4.037"></script>
-<script src="./assignment-card.js?v=s3.4.037"></script>
-<script src="./admin-scheduling.js?v=s3.4.037"></script>
-<script src="./notification-center.js?v=s3.4.037"></script>
-<script src="./profile-access-guard.js?v=s3.4.037"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-people-directory.js?v=s3.4.038"></script>
+<script src="./floqr-app-check.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+<script src="./global-profile-status.js?v=s3.4.038"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.038"></script>
+<script src="./shared-data.js?v=s3.4.038"></script>
+<script src="./feature-gates.js?v=s3.4.038"></script>
+<script src="./url-media-field.js?v=s3.4.038"></script>
+<script src="./media-source-picker.js?v=s3.4.038"></script>
+<script src="./ai-service.js?v=s3.4.038"></script>
+<script src="./ai-index-service.js?v=s3.4.038"></script>
+<script src="./ai-template-studio.js?v=s3.4.038"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-help-loader.js?v=s3.4.038" data-floqr-help-audience="venueAdmin"></script>
+<script src="./help-attach.js?v=s3.4.038"></script>
+<script src="./helper-popouts.js?v=s3.4.038"></script>
+<script src="./floqr-identity.js?v=s3.4.038"></script>
+<script src="./floqr-logger.js?v=s3.4.038"></script>
+<script src="./payment-service.js?v=s3.4.038"></script>
+<script src="./messaging-credits.js?v=s3.4.038"></script>
+<script src="./marketing-templates.js?v=s3.4.038"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.4.038"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.038"></script>
+<script src="./ad-campaigns.js?v=s3.4.038"></script>
+<script src="./floqr-ad-composer.js?v=s3.4.038"></script>
+<script src="./floqr-tab-gates.js?v=s3.4.038"></script>
+<script src="./floqr-venue-calendar.js?v=s3.4.038"></script>
+<script src="./floqr-employee-network.js?v=s3.4.038"></script>
+<script src="./floqr-featured-staff.js?v=s3.4.038"></script>
+<script src="./floqr-staff-marketing-consent.js?v=s3.4.038"></script>
+<script src="./floqr-access-notice.js?v=s3.4.038"></script>
+<script src="./floqr-board-frame.js?v=s3.4.038"></script>
+<script src="./floqr-safe-render.js?v=s3.4.038"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.038"></script>
+<script src="./floqr-qr.js?v=s3.4.038"></script>
+<script src="./floqr-pass-status.js?v=s3.4.038"></script>
+<script src="./admin-passes.js?v=s3.4.038"></script>
+<script src="./admin-app.js?v=s3.4.038"></script>
+<script src="./admin-venue-hours.js?v=s3.4.038"></script>
+<script src="./floqr-template-tags.js?v=s3.4.038"></script>
+<script src="./admin-rep-extension.js?v=s3.4.038"></script>
+<script src="./admin-notifications.js?v=s3.4.038"></script>
+<script src="./admin-marketing.js?v=s3.4.038"></script>
+<script src="./master-twilio-logging.js?v=s3.4.038"></script>
+<script src="./admin-spot-ads.js?v=s3.4.038"></script>
+<script src="./assignment-card.js?v=s3.4.038"></script>
+<script src="./admin-scheduling.js?v=s3.4.038"></script>
+<script src="./notification-center.js?v=s3.4.038"></script>
+<script src="./profile-access-guard.js?v=s3.4.038"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
 </script>
 </body>
 </html>

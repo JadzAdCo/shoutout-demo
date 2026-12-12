@@ -116,7 +116,7 @@ test("no code sets a v query parameter on a link (searchParams / URLSearchParams
 
 test("Functions notification links are version-free", () => {
   const core = require("./scheduling-core");
-  const url = core.shiftApproveUrl({id: "s1", ownerKey: "club:c1"}, "https://www.floqr.com");
+  const url = core.shiftApproveUrl({id: "s1", ownerKey: "club:c1"}, "https://www.floqr.app");
   assert.doesNotMatch(url, /[?&]v=/);
   assert.match(url, /patron-portal\.html\?tab=work-calendar&shift=s1&owner=club%3Ac1&from=schedule-notify$/);
 });

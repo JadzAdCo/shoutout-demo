@@ -2,12 +2,12 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.037";
+  const VERSION = "s3.4.038";
   const packs = {
     "ru": {
       "help-vip-club-admin": {
         title: "Управление VIP reserV в Club Admin",
-        body: "Club Admin → «Управление функциями» → VIP reserV управляет бронями на вечер: регистрация, неявка, отмена, блокировка/разблокировка секций и бронь на месте. В «Управлении функциями» также есть ShoutOut (очередь / экран / шаблоны) и FloqCAST. Поле Firestore isBooked управляет статусом «забронировано» на плане — оно становится 1 только после оплаты депозита (Stripe FloqMedia/клуба), подтверждения кассой клуба или оплаты, записанной админом. Отмена всегда сбрасывает isBooked в 0. Для Stripe FloqMedia / клуба отмена может также вернуть депозит по правилам клуба (по умолчанию полностью, либо частично/без возврата в зависимости от времени). Аннулирования в кассе клуба остаются в Toast/SpotOn. Удержание никогда не ставит isBooked. Персонал на входе может также использовать VIP reserV Door."
+        body: "Club Admin → «Управление функциями» → VIP reserV управляет бронями на вечер: регистрация, неявка, отмена, блокировка/разблокировка секций и бронь на месте. В «Управлении функциями» также есть ShoutOut (очередь / экран / шаблоны) и FloqCAST. Поле Firestore isBooked управляет статусом «забронировано» на плане — оно становится 1 только после оплаты депозита (Stripe FloqMedia/клуба), подтверждения кассой клуба или оплаты, записанной админом. Отмена всегда сбрасывает isBooked в 0. Для Stripe FloqMedia / клуба отмена может также вернуть депозит по правилам клуба (по умолчанию полностью, либо частично/без возврата в зависимости от времени). Аннулирования в кассе клуба остаются в Toast/SpotOn. Удержание никогда не ставит isBooked. Персонал на входе может также использовать «Вход VIP reserV»."
       },
       "help-vip-deposit-settings": {
         title: "Депозит VIP reserV до брони",
@@ -43,11 +43,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification Mingl Room",
-        body: "Компактное приглашение Mingl Room может появиться в Search, когда вы задали расписание room BOT DEE или друг Mingl пригласил вас. Хост видит свою запланированную room на Search без демо-запроса Cancun. Смотреть приглашение открывает Room SMARTview. Join Now ведёт в BOT DEE, не в Mingl chat. Не сейчас скрывает карточку в этой вкладке; Inbox сохраняет Review BOT DEE invite. Демо-запрос Cancun — только Studio. Картинка — иллюстрация, не фото. Rooms Join Now без расписания не появляются в Search."
+        body: "Компактное приглашение Mingl Room может появиться в Search, когда вы задали расписание room BOT DEE или друг Mingl пригласил вас. Хост видит свою запланированную room на Search без демо-запроса Cancun. Смотреть приглашение открывает Room SMARTview. «Войти сейчас» ведёт в BOT DEE, не в Mingl chat. Не сейчас скрывает карточку в этой вкладке; Inbox сохраняет «Просмотреть приглашение BOT DEE». Демо-запрос Cancun — только Studio. Картинка — иллюстрация, не фото. Rooms «Войти сейчас» без расписания не появляются в Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview и SMARTvisuals",
-        body: "Room SMARTview показывает приглашение Mingl: расписание, RSVP или эфир и Join Now. Join Now в Search открывает BOT DEE (не Mingl chat) с room= и t=. SMARTstencils и SMARTbackgrounds следуют разрешённому названию — Cancun Trip даёт travel-иллюстрацию, не настоящее фото Cancun. Личный чат BOT DEE не выбирает картинку. Подписанный Ad снизу — образец из этих тегов. Пусто для личного чата или инъекции; это не живой рекламодатель."
+        body: "Room SMARTview показывает приглашение Mingl: расписание, RSVP или эфир и «Войти сейчас». «Войти сейчас» в Search открывает BOT DEE (не Mingl chat) с room= и t=. SMARTstencils и SMARTbackgrounds следуют разрешённому названию — Cancun Trip даёт travel-иллюстрацию, не настоящее фото Cancun. Личный чат BOT DEE не выбирает картинку. Подписанный Ad снизу — образец из этих тегов. Пусто для личного чата или инъекции; это не живой рекламодатель."
       },
       "help-scheduling-schedule-for": {
         title: "Расписание персонала",
@@ -59,7 +59,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Конфиденциальность и сессия BOT DEE",
-        body: "Пауза в пять минут завершает живую сессию BOT DEE. Она не удаляет этот чат для вошедшего пользователя, воспоминания или рабочие процессы. Копии в «Мой профиль» → «Функции и заказы» → My BOT DEE тоже остаются. Гости остаются эфемерными. Чаты Mingl сюда не копируются. Enter отправляет сообщение; Shift+Enter начинает новую строку. Имя и тон задаются в «Мой профиль» → My BOT DEE, не кнопкой в чате."
+        body: "Пауза в пять минут завершает живую сессию BOT DEE. Она не удаляет этот чат для вошедшего пользователя, воспоминания или рабочие процессы. Копии в «Мой профиль» → «Функции и заказы» → «Мой BOT DEE» тоже остаются. Гости остаются эфемерными. Чаты Mingl сюда не копируются. Enter отправляет сообщение; Shift+Enter начинает новую строку. Имя и тон задаются в «Мой профиль» → «Мой BOT DEE», не кнопкой в чате."
       },
       "help-botdee-place-search": {
         title: "Спросить BOT DEE про площадки FLOQR",
@@ -103,19 +103,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "В чате BOT DEE скажите Open Room SMARTview, Start a group chat или простыми словами запланируйте поездку в Cancun. Дальше: Войти сейчас или Задать расписание. Войти сейчас открывает сессию друзей Mingl сразу и не ставит карточку на Search. Задать расписание — старт room BOT DEE, не Shared Itinerary, и включает Search SMARTnotification для вас и приглашённых друзей Mingl. Приглашайте только друзей Mingl — хост плюс 7 гостей. Гости тоже могут приглашать. Вход — не платёж и не общий счёт. BOT DEE никогда не берёт номера карт. Личные сообщения остаются личными. Site Chrome следует Appearance. Живая room открыта, пока хост не нажмёт End Room, около четырёх часов после открытия, или если все отсутствуют около 15 минут. Пауза личного чата BOT DEE отдельно."
+        body: "В чате BOT DEE скажите «Открыть Room SMARTview», Start a group chat или простыми словами запланируйте поездку в Cancun. Дальше: Войти сейчас или Задать расписание. Войти сейчас открывает сессию друзей Mingl сразу и не ставит карточку на Search. Задать расписание — старт room BOT DEE, не «Общий маршрут», и включает Search SMARTnotification для вас и приглашённых друзей Mingl. Приглашайте только друзей Mingl — хост плюс 7 гостей. Гости тоже могут приглашать. Вход — не платёж и не общий счёт. BOT DEE никогда не берёт номера карт. Личные сообщения остаются личными. Site Chrome следует Appearance. Живая room открыта, пока хост не нажмёт «Завершить room», около четырёх часов после открытия, или если все отсутствуют около 15 минут. Пауза личного чата BOT DEE отдельно."
       },
       "help-botdee-room-smartview-invite": {
         title: "Пригласить друзей Mingl",
-        body: "После Confirm (Join Now или Set a schedule) кнопка Invite показывает только друзей Mingl. Нажмите друга или напишите Invite lorna — Inbox получит Review BOT DEE invite. После Invite sent оставайтесь в этой комнате BOT DEE и пишите там — это групповой чат. Они открывают Inbox Review BOT DEE invite или Search Join Now (botdee.html?room=, не Mingl chat). Фишка остаётся серой с Invite sent — повторное нажатие не шлёт второе приглашение. Это команда Room SMARTview, не VIP reserV и не People SMARTview Invite. Это не публичная ссылка. Лимит: хост плюс 7. Гости могут приглашать, пока хост не отключит это. Вход не списывает деньги. Если фишка — это вы или человек уже в сессии, она помечена «Это вы» или «Уже в этой сессии» и не шлёт второе приглашение."
+        body: "После Confirm («Войти сейчас» или «Задать расписание») кнопка Invite показывает только друзей Mingl. Нажмите друга или напишите Invite lorna — Inbox получит «Просмотреть приглашение BOT DEE». После «Приглашение отправлено» оставайтесь в этой комнате BOT DEE и пишите там — это групповой чат. Они открывают Inbox «Просмотреть приглашение BOT DEE» или Search «Войти сейчас» (botdee.html?room=, не Mingl chat). Фишка остаётся серой с «Приглашение отправлено» — повторное нажатие не шлёт второе приглашение. Это команда Room SMARTview, не VIP reserV и не People SMARTview Invite. Это не публичная ссылка. Лимит: хост плюс 7. Гости могут приглашать, пока хост не отключит это. Вход не списывает деньги. Если фишка — это вы или человек уже в сессии, она помечена «Это вы» или «Уже в этой сессии» и не шлёт второе приглашение."
       },
       "help-botdee-room-smartview-join": {
         title: "Войти в сессию BOT DEE",
-        body: "Откройте приглашение Inbox (Review BOT DEE invite) или Search Join Now, войдя как друг Mingl, которому оно отправлено. Join Now открывает BOT DEE (botdee.html?room=, не Mingl chat). Пишите в этой комнате BOT DEE — это групповой чат Room SMARTview. Вы и приглашённые друзья Mingl делите его; имена видят участники. Чужой аккаунт, срок и отзыв отказывают. Вход в room — не вход в общий счёт и не согласие на оплату. BOT DEE никогда не берёт номера карт."
+        body: "Откройте приглашение Inbox («Просмотреть приглашение BOT DEE») или Search «Войти сейчас», войдя как друг Mingl, которому оно отправлено. «Войти сейчас» открывает BOT DEE (botdee.html?room=, не Mingl chat). Пишите в этой комнате BOT DEE — это групповой чат Room SMARTview. Вы и приглашённые друзья Mingl делите его; имена видят участники. Чужой аккаунт, срок и отзыв отказывают. Вход в room — не вход в общий счёт и не согласие на оплату. BOT DEE никогда не берёт номера карт."
       },
       "help-botdee-room-smartview-end": {
         title: "Завершить Room SMARTview",
-        body: "Только хост может завершить room. Завершение никого не списывает и не стирает чужие личные чаты. Неоплаченный общий счёт нужно оплатить или аннулировать сначала. Живая room открыта до End Room, около четырёх часов после открытия, или если все отсутствуют около 15 минут. Пауза личного чата BOT DEE — не выход из room. Гость, который уходит, не завершает room, пока хост на месте."
+        body: "Только хост может завершить room. Завершение никого не списывает и не стирает чужие личные чаты. Неоплаченный общий счёт нужно оплатить или аннулировать сначала. Живая room открыта до «Завершить room», около четырёх часов после открытия, или если все отсутствуют около 15 минут. Пауза личного чата BOT DEE — не выход из room. Гость, который уходит, не завершает room, пока хост на месте."
       },
       "help-botdee-room-smartview-tab": {
         title: "Общий счёт Room SMARTview",
@@ -135,11 +135,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Войти сейчас или задать расписание",
-        body: "После настройки Room SMARTview выберите Войти сейчас или Задать расписание. Войти сейчас открывает сессию BOT DEE сразу и не ставит карточку на Search. Задать расписание — старт room BOT DEE, не Shared Itinerary. Будущее время включает Search SMARTnotification только для вас и приглашённых друзей Mingl. Гости RSVP, пока room не в эфире; затем Join Now открывает BOT DEE (не Mingl chat)."
+        body: "После настройки Room SMARTview выберите Войти сейчас или Задать расписание. Войти сейчас открывает сессию BOT DEE сразу и не ставит карточку на Search. Задать расписание — старт room BOT DEE, не «Общий маршрут». Будущее время включает Search SMARTnotification только для вас и приглашённых друзей Mingl. Гости RSVP, пока room не в эфире; затем «Войти сейчас» открывает BOT DEE (не Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Общий headless-заказ в Room SMARTview",
-        body: "В Room SMARTview выбор хоста по VIP reserV или ShoutOut виден всем в сессии. Участники голосуют Да или Нет. Hold it и оплата остаются у хоста — вход и голос не платёж. BOT DEE никогда не берёт номера карт. Stripe открывается во всплывающем окне."
+        body: "В Room SMARTview выбор хоста по VIP reserV или ShoutOut виден всем в сессии. Участники голосуют Да или Нет. «Удержать» и оплата остаются у хоста — вход и голос не платёж. BOT DEE никогда не берёт номера карт. Stripe открывается во всплывающем окне."
       },
       "help-botdee-room-elect-host": {
         title: "Выбор хоста Room SMARTview",
@@ -159,7 +159,7 @@
       },
       "help-botdee-smartview-media": {
         title: "Фото и видео SMARTview",
-        body: "Компактная карточка использует то же главное фото, что и публичная страница FLOQR — первый элемент Profile Media (8 фото + 2 видео). Нажмите, чтобы открыть эти публичные фото и видео. Смахните или стрелки, затем X (или Escape) — тот же чат и черновик."
+        body: "Компактная карточка использует то же главное фото, что и публичная страница FLOQR — первый элемент «Медиа профиля» (8 фото + 2 видео). Нажмите, чтобы открыть эти публичные фото и видео. Смахните или стрелки, затем X (или Escape) — тот же чат и черновик."
       },
       "help-botdee-smartview-privacy": {
         title: "Конфиденциальность SMARTview",
@@ -215,7 +215,7 @@
       },
       "help-botdee-smartview": {
         title: "Мой SMARTview",
-        body: "«Мой SMARTview» показывает вашу карточку человека из публичных полей FLOQR, с теми же Profile Media, что и публичная страница, — не макеты клубов или ресторанов. «Изменить мой SMART Summary» меняет текст на языке профиля. Макеты клубов и ресторанов живут в Master Admin → Features → BOT DEE → SMARTviews. Нет живых Places или Yelp."
+        body: "«Мой SMARTview» показывает вашу карточку человека из публичных полей FLOQR, с теми же «Медиа профиля», что и публичная страница, — не макеты клубов или ресторанов. «Изменить мой SMART Summary» меняет текст на языке профиля. Макеты клубов и ресторанов живут в Master Admin → Features → BOT DEE → SMARTviews. Нет живых Places или Yelp."
       },
       "help-botdee-memory": {
         title: "Сохранённые чаты BOT DEE",
@@ -227,7 +227,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings на Search",
-        body: "На экране Home Search нажмите Settings, чтобы открыть Profile & Settings на вкладке Appearance — там Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Плитка Settings использует тот же набор chrome-иконок, что и другие метки Search."
+        body: "На экране Home Search нажмите Settings, чтобы открыть «Профиль и настройки» на вкладке Appearance — там «Хром сайта» (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Плитка Settings использует тот же набор chrome-иконок, что и другие метки Search."
       },
       "help-club-website-feed": {
         title: "Фид для сайта клуба",
@@ -235,11 +235,11 @@
       },
       "help-featured-staff": {
         title: "Избранный персонал",
-        body: "Отметьте сотрудников для публичной страницы клуба. Для каждого нажмите на одно из его фото в FLOQR или выберите «Загрузить с компьютера». Роль под именем можно изменить. Нажмите «Save Public Profile», чтобы опубликовать. Перед публикацией фото получите согласие каждого человека и отметьте поле согласия на фото."
+        body: "Отметьте сотрудников для публичной страницы клуба. Для каждого нажмите на одно из его фото в FLOQR или выберите «Загрузить с компьютера». Роль под именем можно изменить. Нажмите «Save Публичный профиль», чтобы опубликовать. Перед публикацией фото получите согласие каждого человека и отметьте поле согласия на фото."
       },
       "help-shoutout-recommendations": {
         title: "Рекомендации ShoutOut",
-        body: "Выберите стиль и тип события, затем нажмите «Improve My ShoutOut», чтобы получить идеи под ваш шаблон и размер экрана. Нажмите на идею, чтобы вставить её в сообщение, и при желании отредактируйте. «Use Past ShoutOut» возвращает одно из ваших прежних сообщений."
+        body: "Выберите стиль и тип события, затем нажмите «Улучшить мой ShoutOut», чтобы получить идеи под ваш шаблон и размер экрана. Нажмите на идею, чтобы вставить её в сообщение, и при желании отредактируйте. «Использовать прошлый ShoutOut» возвращает одно из ваших прежних сообщений."
       },
       "help-ai-recommendations": {
         title: "Рекомендации ИИ",
@@ -263,7 +263,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Входящие FloqR",
-        body: "FloqR Inbox хранит System Messages и внутренние сообщения поддержки. Список загружается первым, чтобы письма появлялись быстро. Нажмите плавающую кнопку New Message, чтобы написать — введите имя или @username, чтобы найти разрешённого получателя (Club Admin, CSR или одобренный персонал). Переписка patron–patron остаётся в Mingl после взаимного Mingl. Открытие приглашения на смену не подтверждает её — просмотрите и нажмите Approve selected в Work Calendar."
+        body: "Входящие FloqR хранит System Messages и внутренние сообщения поддержки. Список загружается первым, чтобы письма появлялись быстро. Нажмите плавающую кнопку «Новое сообщение», чтобы написать — введите имя или @username, чтобы найти разрешённого получателя (Club Admin, CSR или одобренный персонал). Переписка patron–patron остаётся в Mingl после взаимного Mingl. Открытие приглашения на смену не подтверждает её — просмотрите и нажмите «Подтвердить выбранные» в «Рабочий календарь»."
       },
       "help-location-search": {
         title: "Поиск с учётом местоположения",
@@ -279,7 +279,7 @@
       },
       "help-completed-shoutouts": {
         title: "Завершённые ShoutOuts",
-        body: "Завершённые ShoutOuts — одобренные клубом (и законченные) ShoutOuts для ваших записей. Архив переносит ShoutOut из Завершённых в Archive со сжатым текстом и медиа (если оно было). Повторное использование открывает Search с тем же текстом. Сохранить как шаблон доступно только если фон шаблона изменяем (IsModifiable). Оплаченные квитанции остаются в FloqR Inbox."
+        body: "Завершённые ShoutOuts — одобренные клубом (и законченные) ShoutOuts для ваших записей. Архив переносит ShoutOut из Завершённых в Archive со сжатым текстом и медиа (если оно было). Повторное использование открывает Search с тем же текстом. Сохранить как шаблон доступно только если фон шаблона изменяем (IsModifiable). Оплаченные квитанции остаются в «Входящие FloqR»."
       },
       "help-archived-shoutouts": {
         title: "Архивные ShoutOuts",
@@ -311,7 +311,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV из чата BOT DEE",
-        body: "Скажите VIP reserV или hold a VIP table at Aurelia в BOT DEE. Назовите клуб, вечер и стол или зону. Mezzanine — зона: BOT DEE перечислит V1–V4 и AURELIA SUITE, затем hold it, I agree к Terms и оплата, если нужен депозит. BOT DEE никогда не берёт номера карт. Вход в Room SMARTview — не платёж."
+        body: "Скажите VIP reserV или hold a VIP table at Aurelia в BOT DEE. Назовите клуб, вечер и стол или зону. Mezzanine — зона: BOT DEE перечислит V1–V4 и AURELIA SUITE, затем hold it, «Согласен» к Terms и оплата, если нужен депозит. BOT DEE никогда не берёт номера карт. Вход в Room SMARTview — не платёж."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -319,15 +319,15 @@
       },
       "help-features-smartview-status": {
         title: "Продакшн, Тестирование, Бета, В разработке",
-        body: "Features SMARTview показывает Production, Testing, Beta, or In development, если живые флаги, выкладка Pages или даты доступности для patron не проверялись. Merged on — время слияния pull request, не Available since. Released только при доказательстве деплоя или доступности. Строки SAMPLE и слова из разговора не доказывают живой релиз."
+        body: "Features SMARTview показывает Production, Testing, Beta, or In development, если живые флаги, выкладка Pages или даты доступности для patron не проверялись. «Слито» — время слияния pull request, не «Доступно с». Released только при доказательстве деплоя или доступности. Строки SAMPLE и слова из разговора не доказывают живой релиз."
       },
       "help-features-smartview-botdee": {
         title: "Спросить BOT DEE о продукте",
-        body: "В BOT DEE скажите What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema или When was VIP reserV implemented. BOT DEE отвечает из каталога Features со ссылками. Он признаёт Production, Testing, Beta, or In development и не считает план выпущенным. Введите Ver для Version SMARTview. Введите Open Room SMARTview для общей комнаты. Это другие карточки."
+        body: "В BOT DEE скажите What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema или When was VIP reserV implemented. BOT DEE отвечает из каталога Features со ссылками. Он признаёт Production, Testing, Beta, or In development и не считает план выпущенным. Введите Ver для Version SMARTview. Введите «Открыть Room SMARTview» для общей комнаты. Это другие карточки."
       },
       "help-vip-book-table": {
         title: "Забронировать VIP-стол (VIP reserV)",
-        body: "VIP reserV позволяет изучить план зала и забронировать стол. Откройте VIP reserV из Поиска, выберите Decades или Lima Twist Club и вечер, нажмите зелёный стол, удержите 30 минут, примите условия и оплатите депозит через FloqR Stripe. Бары и DJ не бронируются. Бренд VIP reserV не переводится. В Aurelia откройте Explore 3D walk-through для интерактивного зала (бронирование остаётся на 2D-карте)."
+        body: "VIP reserV позволяет изучить план зала и забронировать стол. Откройте VIP reserV из Поиска, выберите Decades или Lima Twist Club и вечер, нажмите зелёный стол, удержите 30 минут, примите условия и оплатите депозит через FloqR Stripe. Бары и DJ не бронируются. Бренд VIP reserV не переводится. В Aurelia откройте «Открыть 3D-тур» для интерактивного зала (бронирование остаётся на 2D-карте)."
       },
       "help-vip-choose-venue": {
         title: "Выберите клуб VIP reserV",
@@ -335,7 +335,7 @@
       },
       "help-vip-floor-map": {
         title: "План зала VIP reserV",
-        body: "Зелёный = свободно, жёлтый = удержано, красный = забронировано, серый = нельзя забронировать, синий = DJ-пульт. На телефоне план открывается на одной зоне с метками для перехода; масштабируйте и двигайте пальцами; зоны нажатия не меньше 44 px. Названия зон клуб может менять; напечатанные номера столиков остаются как нарисованы. У Decades, Lima Twist Club и Aurelia есть опубликованный 2D-план; у Aurelia также есть Explore 3D walk-through."
+        body: "Зелёный = свободно, жёлтый = удержано, красный = забронировано, серый = нельзя забронировать, синий = DJ-пульт. На телефоне план открывается на одной зоне с метками для перехода; масштабируйте и двигайте пальцами; зоны нажатия не меньше 44 px. Названия зон клуб может менять; напечатанные номера столиков остаются как нарисованы. У Decades, Lima Twist Club и Aurelia есть опубликованный 2D-план; у Aurelia также есть «Открыть 3D-тур»."
       },
       "help-become-club-admin": {
         title: "Стать Club Admin",
@@ -355,11 +355,11 @@
       },
       "help-staff-scheduling": {
         title: "Календарь и планировщик",
-        body: "Календарь Club Admin показывает Draft (фиолетовый), Pending (янтарный), Confirmed (зелёный) и Open/незаполненные карточки — у каждой есть текстовый статус, не только цвет. Scheduler — сетка люди × дни для черновиков и публикации. Website ingest / publicVenueCalendar отдаёт только Confirmed назначения. Зелёная метка Paid this month видна Club Admins, когда staffSchedulingPaid=1."
+        body: "Календарь Club Admin показывает Draft (фиолетовый), Pending (янтарный), Confirmed (зелёный) и Open/незаполненные карточки — у каждой есть текстовый статус, не только цвет. Scheduler — сетка люди × дни для черновиков и публикации. «Интеграция с сайтом» / publicVenueCalendar отдаёт только Confirmed назначения. Зелёная метка «Оплачено в этом месяце» видна Club Admins, когда staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Подписки клуба на SMS и WhatsApp уведомления",
-        body: "Club Admin → Notifications: Send test alert использует сейчас отмеченные каналы. In-app (и Push) пишет System Message в FloqR Inbox. Email идёт на адреса админов клуба. SMS и WhatsApp требуют оплаченную подписку и телефон оповещения в E.164. Зелёная метка = подписка Firebase 1 (предоплаченный пакет $10); красная = 0. Если Send test alert возвращает Authentication Error - invalid username, секрет Firebase TWILIO_ACCOUNT_SID должен быть Account SID, начинающийся с AC (34 символа) из console.twilio.com — не Auth Token и не API Key (SK)."
+        body: "Club Admin → Notifications: Send test alert использует сейчас отмеченные каналы. In-app (и Push) пишет «Системное сообщение» в «Входящие FloqR». Email идёт на адреса админов клуба. SMS и WhatsApp требуют оплаченную подписку и телефон оповещения в E.164. Зелёная метка = подписка Firebase 1 (предоплаченный пакет $10); красная = 0. Если Send test alert возвращает Authentication Error - invalid username, секрет Firebase TWILIO_ACCOUNT_SID должен быть Account SID, начинающийся с AC (34 символа) из console.twilio.com — не Auth Token и не API Key (SK)."
       },
       "help-club-sms-notification": {
         title: "Подписка на SMS уведомления",
@@ -371,11 +371,11 @@
       },
       "help-schedule-message-templates": {
         title: "Шаблоны сообщений расписания",
-        body: "Club Admin → Notifications → Message templates. Это System Messages (Inbox / Email / SMS / WhatsApp), не ShoutOuts. Редактируйте заголовок и текст для New shift needs confirmation, Schedule update, Shift confirmed и Shift declined. Плейсхолдеры: {club} {role} {when} {link} {worker}. В inbox работника — Review & confirm shift, никогда не Open Related ShoutOut."
+        body: "Club Admin → Notifications → «Шаблоны сообщений». Это System Messages (Inbox / Email / SMS / WhatsApp), не ShoutOuts. Редактируйте заголовок и текст для New shift needs confirmation, Schedule update, Shift confirmed и Shift declined. Плейсхолдеры: {club} {role} {when} {link} {worker}. В inbox работника — Review & confirm shift, никогда не Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Подтверждение назначенных смен",
-        body: "Ссылки Inbox / Email / SMS открывают Work Calendar. Просмотрите каждое ожидание, отметьте его (или Select all), затем Approve selected. Открытие ссылки само по себе не подтверждает. Подтвердить может только назначенный service member — Club Admin не может сделать это за него."
+        body: "Ссылки Inbox / Email / SMS открывают «Рабочий календарь». Просмотрите каждое ожидание, отметьте его (или Select all), затем «Подтвердить выбранные». Открытие ссылки само по себе не подтверждает. Подтвердить может только назначенный service member — Club Admin не может сделать это за него."
       },
       "help-template-catalog-report": {
         title: "Отчёт каталога шаблонов",
@@ -391,11 +391,11 @@
       },
       "help-staff-week-calendar": {
         title: "Планировщик",
-        body: "Планировщик Club Admin — недельная сетка люди × дни. Save shift закрывает редактор с сообщением Schedule card successfully saved. Создавайте черновики, Publish schedule чтобы работники подтвердили pending→confirmed, Select shifts для множественного удаления и Website ingest для публикации смен на сайте клуба. Окно смены по умолчанию = открытие клуба − 2 часа до закрытия + 1 час."
+        body: "Планировщик Club Admin — недельная сетка люди × дни. Save shift закрывает редактор с сообщением Schedule card successfully saved. Создавайте черновики, Publish schedule чтобы работники подтвердили pending→confirmed, Select shifts для множественного удаления и «Интеграция с сайтом» для публикации смен на сайте клуба. Окно смены по умолчанию = открытие клуба − 2 часа до закрытия + 1 час."
       },
       "help-staff-schedule-user-guide": {
         title: "Руководство по расписанию персонала",
-        body: "Откройте ? рядом с Scheduler в Club Admin Scheduling. Создайте черновики смен, Publish schedule чтобы работники подтвердили pending→confirmed, затем Select shifts чтобы удалить несколько сразу. Пример: все черновики среды плюс подтверждённый чип четверга."
+        body: "Откройте ? рядом с Scheduler в «Расписание Club Admin». Создайте черновики смен, Publish schedule чтобы работники подтвердили pending→confirmed, затем Select shifts чтобы удалить несколько сразу. Пример: все черновики среды плюс подтверждённый чип четверга."
       },
       "help-create-publish-schedule": {
         title: "Создать и опубликовать расписание персонала",
@@ -406,20 +406,20 @@
         body: "Select shifts, комбинируйте заголовки дней и чипы, затем Delete selected. Пример: все черновики среды плюс одна подтверждённая смена четверга."
       },
       "help-staff-worksheet": {
-        title: "Work Sheet — недельный календарь персонала",
-        body: "Выбранные service members открывают Work Calendar в Settings. Ссылки подтверждения Inbox / Email / SMS ведут сюда. Просмотрите ожидающие назначения, отметьте каждую смену (или Select all), затем Approve selected — открытие сообщения не подтверждает. Недельная сетка показывает опубликованные смены коллег. Черновики остаются в Club Admin."
+        title: "Рабочий лист — недельный календарь персонала",
+        body: "Выбранные service members открывают «Рабочий календарь» в Settings. Ссылки подтверждения Inbox / Email / SMS ведут сюда. Просмотрите ожидающие назначения, отметьте каждую смену (или Select all), затем «Подтвердить выбранные» — открытие сообщения не подтверждает. Недельная сетка показывает опубликованные смены коллег. Черновики остаются в Club Admin."
       },
       "help-service-members": {
         title: "Сервисы и сотрудники сервиса",
-        body: "Все начинают как patron FLOQR. В My Profile & Settings нажмите Elect to become a service member, выберите роль и клубы, отправьте внизу страницы.\n\nГид по шаблонам профиля — социальные профили patron остаются в Публичных медиа.\n\nУтверждение Club Admin — Club Admin → Employee/Workers → Pending Worker Requests или Проверить и выбрать на этой вкладке."
+        body: "Все начинают как patron FLOQR. В «Мой профиль и настройки» нажмите «Стать service member», выберите роль и клубы, отправьте внизу страницы.\n\nГид по шаблонам профиля — социальные профили patron остаются в Публичных медиа.\n\nУтверждение Club Admin — Club Admin → Employee/Workers → «Ожидающие заявки персонала» или Проверить и выбрать на этой вкладке."
       },
       "help-venue-website-ingest": {
         title: "Ингест сайта клуба (API, RSS, iframe)",
-        body: "Club Admin → Scheduling → Website ingest. Сгенерируйте секрет (показывается один раз; хранится только хеш). Тяните опубликованные смены на официальный сайт клуба через JSON (?format=json&dataset=schedule|hours|profile|all), RSS или iframe. Черновики, email и телефон работника никогда не включаются. Смените секрет при утечке."
+        body: "Club Admin → Scheduling → «Интеграция с сайтом». Сгенерируйте секрет (показывается один раз; хранится только хеш). Тяните опубликованные смены на официальный сайт клуба через JSON (?format=json&dataset=schedule|hours|profile|all), RSS или iframe. Черновики, email и телефон работника никогда не включаются. Смените секрет при утечке."
       },
       "help-venue-hours-calendar": {
         title: "Часы работы площадки",
-        body: "В Club Public Profile задайте стандартные часы открытия/закрытия на неделю, затем добавьте period overrides для особых недель, не теряя стандарт. Публичная страница клуба показывает сетку вс–сб с диапазоном дат (например Sun 9 – Sat 15, Aug 2026) и календарной раскраской. Ближайшие праздники показывают часы и отмечают отличие от обычного дня недели. Staff Scheduling использует открытие − 2ч до закрытия + 1ч. Guest List может предлагать открытые вечера."
+        body: "В «Публичный профиль клуба» задайте стандартные часы открытия/закрытия на неделю, затем добавьте period overrides для особых недель, не теряя стандарт. Публичная страница клуба показывает сетку вс–сб с диапазоном дат (например Sun 9 – Sat 15, Aug 2026) и календарной раскраской. Ближайшие праздники показывают часы и отмечают отличие от обычного дня недели. Staff Scheduling использует открытие − 2ч до закрытия + 1ч. «Гостевой список» может предлагать открытые вечера."
       },
       "help-club-admin-affiliation": {
         title: "Назначение Club Admin на площадку",
@@ -439,19 +439,19 @@
       },
       "help-app-language": {
         title: "Язык приложения",
-        body: "Новый посетитель с испанским интернет-адресом начинает FloqR на испанском, и Preferred Language становится Spanish. Другие страны с привязкой работают так же (французский IP — французский). После первого визита побеждают этот параметр и сохранённый язык профиля. Меняйте в любой момент в My Profile → Language Settings. Неподдерживаемые языки остаются английскими. Чтобы исправить формулировки для всех, Master Admin использует Translation Overrides."
+        body: "Новый посетитель с испанским интернет-адресом начинает FloqR на испанском, и «Предпочитаемый язык» становится Spanish. Другие страны с привязкой работают так же (французский IP — французский). После первого визита побеждают этот параметр и сохранённый язык профиля. Меняйте в любой момент в Мой профиль → «Языковые настройки». Неподдерживаемые языки остаются английскими. Чтобы исправить формулировки для всех, Master Admin использует «Переопределения перевода»."
       },
       "help-chrome-scheme": {
         title: "Тема сайта",
-        body: "Бета: переключайте весь сайт FLOQR между Nightlife (неон), Traditional (уголь/белый), Black Tiffany (чёрный + Tiffany), White/Black, Purple & White (фиолетовый/коралл) и Black & Dark Green (чёрный + лесной зелёный). Меняются цвета, карточки, логотип FloqR и оформление. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Переключатель — в My Profile → Appearance → Site chrome."
+        body: "Бета: переключайте весь сайт FLOQR между Nightlife (неон), Traditional (уголь/белый), Black Tiffany (чёрный + Tiffany), White/Black, Purple & White (фиолетовый/коралл) и Black & Dark Green (чёрный + лесной зелёный). Меняются цвета, карточки, логотип FloqR и оформление. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Переключатель — в «Мой профиль →» Appearance → «Хром сайта»."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Хром сайта audit",
+        body: "Master Admin only. After you switch «Хром сайта» under «Мой профиль →» Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → «Хром сайта» audit → Read «Хром сайта» audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Профиль и настройки",
-        body: "Управляйте профилем, My Privacy, уведомлениями AI, шаблонами ShoutOut, публичными медиа, ShoutOuts, списками гостей, FloqR Inbox и Mingl. Откройте Профиль и настройки для ролей, инструментов продавца и параметров аккаунта."
+        body: "Управляйте профилем, «Моя конфиденциальность», уведомлениями AI, шаблонами ShoutOut, публичными медиа, ShoutOuts, списками гостей, «Входящие FloqR» и Mingl. Откройте Профиль и настройки для ролей, инструментов продавца и параметров аккаунта."
       },
       "help-profile-account-type": {
         title: "Тип аккаунта",
@@ -547,7 +547,7 @@
       },
       "help-mingl-requests": {
         title: "О запросах Mingl",
-        body: "Отправленные и полученные Friend или Mingl Requests появляются здесь. Запросы остаются на главной странице Mingl; принятые разговоры открываются в Mingl Chat."
+        body: "Отправленные и полученные Friend или «Запросы Mingl» появляются здесь. Запросы остаются на главной странице Mingl; принятые разговоры открываются в Mingl Chat."
       },
       "help-club-messaging-logs": {
         title: "Журналы доставки SMS и WhatsApp",
@@ -575,11 +575,11 @@
       },
       "help-vip-door-pass": {
         title: "Пропуск VIP reserV",
-        body: "После подтверждения депозита откройте Мой профиль → Бронирования и нажмите Show pass для одноразового QR. Возьмите ID 21+. Персонал двери использует VIP reserV Door."
+        body: "После подтверждения депозита откройте Мой профиль → Бронирования и нажмите «Показать пропуск» для одноразового QR. Возьмите ID 21+. Персонал двери использует «Вход VIP reserV»."
       },
       "help-vip-door-ops": {
         title: "Check-in у двери VIP reserV",
-        body: "VIP Manager открывает VIP reserV Door на сегодня. Сканируйте или вставьте токен, подтвердите ID 21+, затем check-in. No-show только после grace. Ссылка notify не меняет статус."
+        body: "VIP Manager открывает «Вход VIP reserV» на сегодня. Сканируйте или вставьте токен, подтвердите ID 21+, затем check-in. No-show только после grace. Ссылка notify не меняет статус."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS чеков VIP и редакция счетов",
@@ -595,7 +595,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Настроить FloqMedia Stripe для Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) по умолчанию использует FloqMedia Stripe (FloqR Checkout) для VIP-депозита — гости платят на платформенном Stripe FloqR, затем стол считается забронированным.\n\nШаги Master Admin:\n1) Откройте Master Admin → Features Mgmt → VIP reserV Payments.\n2) Убедитесь, что VIP Reservations включён в сети.\n3) Seed / refresh POS-провайдеров только если позже нужен Club POS — для FloqMedia Stripe не требуется.\n4) Оставьте Aurelia на FloqMedia Stripe, если не нужны Club POS или Club Stripe.\n5) После депозитов откройте Network VIP billing.\n\nШаги Club Admin (Aurelia):\n1) Войдите как temp_clubadmin_1@floqr-demo.com (Email OTP на главной) или Club Admin Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) В Payment collector выберите FloqMedia Stripe (FloqR).\n4) Оставьте Require deposit before table is marked booked.\n5) Сохраните Save payment collector.\n6) Тест: vip.html?location=temp-democlub-1 → удержать стол → Условия → Оплатить депозит (тест-карта 4242…).\n7) Door / биллинг: Open Door; Refresh billing.\n\nНе выбирайте Club POS для демо Aurelia без sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut и VIP reserV — непереводимые бренды."
+        body: "Aurelia (temp-democlub-1) по умолчанию использует FloqMedia Stripe (FloqR Checkout) для VIP-депозита — гости платят на платформенном Stripe FloqR, затем стол считается забронированным.\n\nШаги Master Admin:\n1) Откройте Master Admin → «Управление функциями» → VIP reserV Payments.\n2) Убедитесь, что VIP Reservations включён в сети.\n3) Seed / refresh POS-провайдеров только если позже нужен Club POS — для FloqMedia Stripe не требуется.\n4) Оставьте Aurelia на FloqMedia Stripe, если не нужны Club POS или Club Stripe.\n5) После депозитов откройте Network VIP billing.\n\nШаги Club Admin (Aurelia):\n1) Войдите как temp_clubadmin_1@floqr-demo.com (Email OTP на главной) или Club Admin Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) В «Сборщик оплаты» выберите FloqMedia Stripe (FloqR).\n4) Оставьте Require deposit before table is marked booked.\n5) Сохраните «Сохранить сборщик оплаты».\n6) Тест: vip.html?location=temp-democlub-1 → удержать стол → Условия → Оплатить депозит (тест-карта 4242…).\n7) Door / биллинг: Open Door; «Обновить биллинг».\n\nНе выбирайте Club POS для демо Aurelia без sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut и VIP reserV — непереводимые бренды."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -609,7 +609,7 @@
     "nl": {
       "help-vip-club-admin": {
         title: "VIP reserV-beheer voor Club Admin",
-        body: "Club Admin → Functiebeheer → VIP reserV beheert de reserveringen van vanavond: inchecken, no-show, annuleren, secties blokkeren/deblokkeren en walk-in boeken. Functiebeheer bevat ook ShoutOut (wachtrij / scherm / sjabloonbeheer) en FloqCAST. Het Firestore-veld isBooked bepaalt de geboekte status op de plattegrond — het wordt pas 1 na betaling van de aanbetaling (FloqMedia-/club-Stripe), bevestiging via de kassa van de club of een door de admin geregistreerde betaling. Annuleren zet isBooked altijd op 0. Bij FloqMedia- / club-Stripe kan Annuleren de aanbetaling ook terugbetalen volgens het restitutiebeleid van de club (standaard volledig, of op basis van uren gedeeltelijk/niets). Annuleringen via de clubkassa blijven in Toast/SpotOn. Vasthouden zet isBooked nooit. Deurpersoneel kan ook VIP reserV Door gebruiken."
+        body: "Club Admin → Functiebeheer → VIP reserV beheert de reserveringen van vanavond: inchecken, no-show, annuleren, secties blokkeren/deblokkeren en walk-in boeken. Functiebeheer bevat ook ShoutOut (wachtrij / scherm / sjabloonbeheer) en FloqCAST. Het Firestore-veld isBooked bepaalt de geboekte status op de plattegrond — het wordt pas 1 na betaling van de aanbetaling (FloqMedia-/club-Stripe), bevestiging via de kassa van de club of een door de admin geregistreerde betaling. Annuleren zet isBooked altijd op 0. Bij FloqMedia- / club-Stripe kan Annuleren de aanbetaling ook terugbetalen volgens het restitutiebeleid van de club (standaard volledig, of op basis van uren gedeeltelijk/niets). Annuleringen via de clubkassa blijven in Toast/SpotOn. Vasthouden zet isBooked nooit. Deurpersoneel kan ook ‘VIP reserV-deur’ gebruiken."
       },
       "help-vip-deposit-settings": {
         title: "VIP reserV-aanbetaling vóór boeking",
@@ -645,11 +645,11 @@
       },
       "help-smartvisuals-notification": {
         title: "Mingl Room SMARTnotification",
-        body: "Een compacte Mingl Room-uitnodiging kan op Search verschijnen als jij een schema zet voor een BOT DEE-room, of als een Mingl-vriend je uitnodigde. De host ziet de eigen geplande room op Search zonder de Cancun-demovraag. Uitnodiging bekijken opent Room SMARTview. Join Now gaat naar BOT DEE, niet Mingl-chat. Niet nu verbergt de kaart in dit tabblad; Inbox houdt Review BOT DEE invite. De Cancun-demovraag is alleen Studio. Kunst is illustratie, geen foto. Join Now-rooms zonder plan verschijnen niet op Search."
+        body: "Een compacte Mingl Room-uitnodiging kan op Search verschijnen als jij een schema zet voor een BOT DEE-room, of als een Mingl-vriend je uitnodigde. De host ziet de eigen geplande room op Search zonder de Cancun-demovraag. Uitnodiging bekijken opent Room SMARTview. ‘Nu deelnemen’ gaat naar BOT DEE, niet Mingl-chat. Niet nu verbergt de kaart in dit tabblad; Inbox houdt ‘BOT DEE-uitnodiging bekijken’. De Cancun-demovraag is alleen Studio. Kunst is illustratie, geen foto. ‘Nu deelnemen’-rooms zonder plan verschijnen niet op Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview met SMARTvisuals",
-        body: "Room SMARTview toont de Mingl-uitnodiging: plan, RSVP of live-status, en Join Now. Join Now op Search opent BOT DEE (niet Mingl-chat) met room= en t=. SMARTstencils en SMARTbackgrounds volgen de geautoriseerde roomtitel — Cancun Trip gebruikt reisillustratie, geen echte Cancun-foto. Privé-BOT DEE-chat kiest nooit de kunst. Een gelabelde Ad eronder is een sample van die tags. Leeg bij privéchat of injectie; geen live adverteerder."
+        body: "Room SMARTview toont de Mingl-uitnodiging: plan, RSVP of live-status, en ‘Nu deelnemen’. ‘Nu deelnemen’ op Search opent BOT DEE (niet Mingl-chat) met room= en t=. SMARTstencils en SMARTbackgrounds volgen de geautoriseerde roomtitel — Cancun Trip gebruikt reisillustratie, geen echte Cancun-foto. Privé-BOT DEE-chat kiest nooit de kunst. Een gelabelde Ad eronder is een sample van die tags. Leeg bij privéchat of injectie; geen live adverteerder."
       },
       "help-scheduling-schedule-for": {
         title: "Personeelsplanning",
@@ -661,7 +661,7 @@
       },
       "help-botdee-privacy-session": {
         title: "BOT DEE privacy en sessie",
-        body: "De pauze van vijf minuten beëindigt de live BOT DEE-sessie. Ze verwijdert deze ingelogde chat, herinneringen of workflows niet. Optionele kopieën in Mijn profiel → Functies en bestellingen → My BOT DEE blijven ook. Gasten blijven tijdelijk. Mingl-chats worden hier nooit gekopieerd. Enter verstuurt; Shift+Enter begint een nieuwe regel. Naam en toon staan in Mijn profiel → My BOT DEE, niet als knop in de chat."
+        body: "De pauze van vijf minuten beëindigt de live BOT DEE-sessie. Ze verwijdert deze ingelogde chat, herinneringen of workflows niet. Optionele kopieën in Mijn profiel → Functies en bestellingen → ‘Mijn BOT DEE’ blijven ook. Gasten blijven tijdelijk. Mingl-chats worden hier nooit gekopieerd. Enter verstuurt; Shift+Enter begint een nieuwe regel. Naam en toon staan in Mijn profiel → ‘Mijn BOT DEE’, niet als knop in de chat."
       },
       "help-botdee-place-search": {
         title: "Vraag BOT DEE naar FLOQR-venues",
@@ -705,19 +705,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "Zeg in de BOT DEE-chat Open Room SMARTview, Start a group chat, of plan een Cancun-reis in gewone woorden. Daarna: Nu deelnemen of Plan instellen. Nu deelnemen opent nu een Mingl-vrienden-sessie en zet geen kaart op Search. Plan instellen is wanneer de BOT DEE-room start — niet Shared Itinerary — en zet Search SMARTnotification aan voor jou en uitgenodigde Mingl-vrienden. Nodig alleen Mingl-vrienden uit — host plus 7 gasten. Gasten kunnen ook uitnodigen. Deelnemen is geen betaling en opent geen gedeelde rekening. BOT DEE neemt nooit kaartnummers. Privé-BOT DEE-berichten blijven privé. Site Chrome volgt Appearance. Een live room blijft open tot End Room, tot ongeveer vier uur na opening, of tot iedereen zo’n 15 minuten weg is. De pauze van privé-BOT DEE-chat is apart."
+        body: "Zeg in de BOT DEE-chat Open Room SMARTview, Start a group chat, of plan een Cancun-reis in gewone woorden. Daarna: Nu deelnemen of Plan instellen. Nu deelnemen opent nu een Mingl-vrienden-sessie en zet geen kaart op Search. Plan instellen is wanneer de BOT DEE-room start — niet ‘Gedeelde itinerary’ — en zet Search SMARTnotification aan voor jou en uitgenodigde Mingl-vrienden. Nodig alleen Mingl-vrienden uit — host plus 7 gasten. Gasten kunnen ook uitnodigen. Deelnemen is geen betaling en opent geen gedeelde rekening. BOT DEE neemt nooit kaartnummers. Privé-BOT DEE-berichten blijven privé. Site Chrome volgt Appearance. Een live room blijft open tot ‘Room beëindigen’, tot ongeveer vier uur na opening, of tot iedereen zo’n 15 minuten weg is. De pauze van privé-BOT DEE-chat is apart."
       },
       "help-botdee-room-smartview-invite": {
         title: "Mingl-vrienden uitnodigen",
-        body: "Na Confirm (Join Now of Set a schedule) toont Invite alleen je Mingl-vrienden. Tik een vriend of typ Invite lorna — Inbox krijgt Review BOT DEE invite. Na Invite sent blijf je in deze BOT DEE-ruimte typen — dat is de groepschat. Zij tikken Inbox Review BOT DEE invite of Search Join Now (botdee.html?room=, nooit Mingl chat). De chip blijft grijs met Invite sent — opnieuw tikken stuurt geen tweede uitnodiging. Dat is een Room SMARTview-commando, geen VIP reserV en geen People SMARTview Invite. Geen openbare join-link. Cap is host plus 7. Gasten kunnen meer Mingl-vrienden uitnodigen tot de host dat uitzet. Deelnemen is geen betaling. Als een chip jij bent of iemand die al in de sessie zit, staat That’s you of Already in this session en wordt er geen tweede uitnodiging gestuurd."
+        body: "Na Confirm (‘Nu deelnemen’ of ‘Plan instellen’) toont Invite alleen je Mingl-vrienden. Tik een vriend of typ Invite lorna — Inbox krijgt ‘BOT DEE-uitnodiging bekijken’. Na ‘Uitnodiging verzonden’ blijf je in deze BOT DEE-ruimte typen — dat is de groepschat. Zij tikken Inbox ‘BOT DEE-uitnodiging bekijken’ of Search ‘Nu deelnemen’ (botdee.html?room=, nooit Mingl chat). De chip blijft grijs met ‘Uitnodiging verzonden’ — opnieuw tikken stuurt geen tweede uitnodiging. Dat is een Room SMARTview-commando, geen VIP reserV en geen People SMARTview Invite. Geen openbare join-link. Cap is host plus 7. Gasten kunnen meer Mingl-vrienden uitnodigen tot de host dat uitzet. Deelnemen is geen betaling. Als een chip jij bent of iemand die al in de sessie zit, staat That’s you of ‘Al in deze sessie’ en wordt er geen tweede uitnodiging gestuurd."
       },
       "help-botdee-room-smartview-join": {
         title: "Deelnemen aan een BOT DEE-sessie",
-        body: "Open de Inbox-uitnodiging (Review BOT DEE invite) of Search Join Now terwijl je bent aangemeld als de Mingl-vriend aan wie die is gestuurd. Join Now opent BOT DEE (botdee.html?room=, niet Mingl chat). Typ in die BOT DEE-ruimte — dat is de Room SMARTview-groepschat. Jij en uitgenodigde Mingl-vrienden delen die; namen zijn zichtbaar voor leden. Verkeerd account, verlopen of ingetrokken weigert. Deelnemen aan de room is niet deelnemen aan een tab en keurt geen betaling goed. BOT DEE neemt nooit kaartnummers."
+        body: "Open de Inbox-uitnodiging (‘BOT DEE-uitnodiging bekijken’) of Search ‘Nu deelnemen’ terwijl je bent aangemeld als de Mingl-vriend aan wie die is gestuurd. ‘Nu deelnemen’ opent BOT DEE (botdee.html?room=, niet Mingl chat). Typ in die BOT DEE-ruimte — dat is de Room SMARTview-groepschat. Jij en uitgenodigde Mingl-vrienden delen die; namen zijn zichtbaar voor leden. Verkeerd account, verlopen of ingetrokken weigert. Deelnemen aan de room is niet deelnemen aan een tab en keurt geen betaling goed. BOT DEE neemt nooit kaartnummers."
       },
       "help-botdee-room-smartview-end": {
         title: "Room SMARTview beëindigen",
-        body: "Alleen de host kan een room beëindigen. Beëindigen belast niemand en wist geen privéchats van anderen. Een onbetaalde gedeelde rekening moet eerst betaald of geannuleerd. Een live room blijft open tot End Room, tot ongeveer vier uur na opening, of tot iedereen zo’n 15 minuten weg is. De pauze van privé-BOT DEE-chat is geen room-logout. Een gast die weggaat beëindigt de room niet zolang de host er is."
+        body: "Alleen de host kan een room beëindigen. Beëindigen belast niemand en wist geen privéchats van anderen. Een onbetaalde gedeelde rekening moet eerst betaald of geannuleerd. Een live room blijft open tot ‘Room beëindigen’, tot ongeveer vier uur na opening, of tot iedereen zo’n 15 minuten weg is. De pauze van privé-BOT DEE-chat is geen room-logout. Een gast die weggaat beëindigt de room niet zolang de host er is."
       },
       "help-botdee-room-smartview-tab": {
         title: "Gedeelde tab Room SMARTview",
@@ -737,11 +737,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Nu deelnemen of plan instellen",
-        body: "Na Room SMARTview-setup kies je Nu deelnemen of Plan instellen. Nu deelnemen opent de BOT DEE-sessie nu en zet geen kaart op Search. Plan instellen is wanneer de BOT DEE-room start — niet Shared Itinerary. Een toekomstig tijdstip zet Search SMARTnotification alleen aan voor jou en uitgenodigde Mingl-vrienden. Gasten RSVP tot de room live is; daarna opent Join Now BOT DEE (niet Mingl-chat)."
+        body: "Na Room SMARTview-setup kies je Nu deelnemen of Plan instellen. Nu deelnemen opent de BOT DEE-sessie nu en zet geen kaart op Search. Plan instellen is wanneer de BOT DEE-room start — niet ‘Gedeelde itinerary’. Een toekomstig tijdstip zet Search SMARTnotification alleen aan voor jou en uitgenodigde Mingl-vrienden. Gasten RSVP tot de room live is; daarna opent ‘Nu deelnemen’ BOT DEE (niet Mingl-chat)."
       },
       "help-botdee-room-collab": {
         title: "Deel een headless boeking in Room SMARTview",
-        body: "In een Room SMARTview zien alle leden de VIP reserV- of ShoutOut-keuzes van de host. Leden stemmen Ja of Nee. Hold it en betalen blijven bij de host — meedoen en stemmen is geen betaling. BOT DEE neemt nooit kaartnummers. Stripe opent in een pop-out."
+        body: "In een Room SMARTview zien alle leden de VIP reserV- of ShoutOut-keuzes van de host. Leden stemmen Ja of Nee. ‘Houd vast’ en betalen blijven bij de host — meedoen en stemmen is geen betaling. BOT DEE neemt nooit kaartnummers. Stripe opent in een pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Kies een Room SMARTview-host",
@@ -761,7 +761,7 @@
       },
       "help-botdee-smartview-media": {
         title: "SMARTview-foto’s en video’s",
-        body: "De compacte kaart gebruikt dezelfde hero als uw openbare FLOQR-profiel — het eerste Profile Media-item (8 foto’s + 2 video’s). Tik voor Foto’s en Video’s uit die openbare slots. Veeg of pijlen, dan X (of Escape) terug naar dezelfde chatscroll en concept."
+        body: "De compacte kaart gebruikt dezelfde hero als uw openbare FLOQR-profiel — het eerste ‘Profielmedia’-item (8 foto’s + 2 video’s). Tik voor Foto’s en Video’s uit die openbare slots. Veeg of pijlen, dan X (of Escape) terug naar dezelfde chatscroll en concept."
       },
       "help-botdee-smartview-privacy": {
         title: "SMARTview-privacy",
@@ -817,7 +817,7 @@
       },
       "help-botdee-smartview": {
         title: "Mijn SMARTview bekijken",
-        body: "Mijn SMARTview toont uw Person-kaart uit openbare FLOQR-velden, met dezelfde Profile Media als uw openbare pagina — geen club- of restaurantmocks. Mijn SMART Summary bewerken wijzigt de samenvatting in uw profieltaal. Gelabelde mock-kaarten staan in Master Admin → Features → BOT DEE → SMARTviews. Geen live Places of Yelp."
+        body: "Mijn SMARTview toont uw Person-kaart uit openbare FLOQR-velden, met dezelfde ‘Profielmedia’ als uw openbare pagina — geen club- of restaurantmocks. Mijn SMART Summary bewerken wijzigt de samenvatting in uw profieltaal. Gelabelde mock-kaarten staan in Master Admin → Features → BOT DEE → SMARTviews. Geen live Places of Yelp."
       },
       "help-botdee-memory": {
         title: "Opgeslagen BOT DEE-chats",
@@ -829,7 +829,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings op Search",
-        body: "Tik op Search op Settings om Profile & Settings te openen op het tabblad Appearance — daar staat Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). De Settings-tegel gebruikt hetzelfde chrome-iconenpakket als de andere Search-merken."
+        body: "Tik op Search op Settings om ‘Profiel & instellingen’ te openen op het tabblad Appearance — daar staat ‘Sitechrome’ (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). De Settings-tegel gebruikt hetzelfde chrome-iconenpakket als de andere Search-merken."
       },
       "help-club-website-feed": {
         title: "Feed voor de clubwebsite",
@@ -837,11 +837,11 @@
       },
       "help-featured-staff": {
         title: "Uitgelicht servicepersoneel",
-        body: "Vink het personeel aan dat op de openbare clubpagina moet staan. Tik voor elke persoon op een van hun FLOQR-foto’s of kies ‘Uploaden vanaf computer’. Je kunt de rol onder hun naam aanpassen. Tik op ‘Save Public Profile’ om te publiceren. Vraag vóór het publiceren van foto’s ieders toestemming en vink het vakje voor fototoestemming aan."
+        body: "Vink het personeel aan dat op de openbare clubpagina moet staan. Tik voor elke persoon op een van hun FLOQR-foto’s of kies ‘Uploaden vanaf computer’. Je kunt de rol onder hun naam aanpassen. Tik op ‘Save Openbaar profiel’ om te publiceren. Vraag vóór het publiceren van foto’s ieders toestemming en vink het vakje voor fototoestemming aan."
       },
       "help-shoutout-recommendations": {
         title: "ShoutOut-aanbevelingen",
-        body: "Kies een stijl en een soort evenement en tik op 'Improve My ShoutOut' voor ideeën die passen bij je sjabloon en schermformaat. Tik op een idee om het in je bericht te zetten en pas het aan als je wilt. 'Use Past ShoutOut' haalt een van je eerdere berichten terug."
+        body: "Kies een stijl en een soort evenement en tik op 'Mijn ShoutOut verbeteren' voor ideeën die passen bij je sjabloon en schermformaat. Tik op een idee om het in je bericht te zetten en pas het aan als je wilt. 'Eerdere ShoutOut gebruiken' haalt een van je eerdere berichten terug."
       },
       "help-ai-recommendations": {
         title: "AI-aanbevelingen",
@@ -865,7 +865,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "FloqR-inbox",
-        body: "FloqR Inbox bevat System Messages en interne supportberichten. De lijst laadt eerst zodat berichten snel verschijnen. Tik op de zwevende knop New Message om te schrijven — typ een naam of @username om een toegestane ontvanger te vinden (Club Admin, CSR of goedgekeurd personeel). Patron-naar-patron chat blijft in Mingl na wederzijds Mingl. Een shift-uitnodiging openen bevestigt niet — bekijk en tik Approve selected op Work Calendar."
+        body: "FloqR-inbox bevat System Messages en interne supportberichten. De lijst laadt eerst zodat berichten snel verschijnen. Tik op de zwevende knop ‘Nieuw bericht’ om te schrijven — typ een naam of @username om een toegestane ontvanger te vinden (Club Admin, CSR of goedgekeurd personeel). Patron-naar-patron chat blijft in Mingl na wederzijds Mingl. Een shift-uitnodiging openen bevestigt niet — bekijk en tik ‘Selectie goedkeuren’ op ‘Werkkalender’."
       },
       "help-location-search": {
         title: "Zoeken op locatie",
@@ -881,7 +881,7 @@
       },
       "help-completed-shoutouts": {
         title: "Voltooide ShoutOuts",
-        body: "Voltooide ShoutOuts zijn door de club goedgekeurde (en afgeronde) ShoutOuts voor je administratie. Archiveren verplaatst een ShoutOut van Voltooid naar Archive met gecomprimeerde tekst en media (als die er was). Hergebruik opent Search met dezelfde tekst. Opslaan als sjabloon verschijnt alleen als de sjabloonachtergrond wijzigbaar is (IsModifiable). Betaalde bonnen blijven in FloqR Inbox."
+        body: "Voltooide ShoutOuts zijn door de club goedgekeurde (en afgeronde) ShoutOuts voor je administratie. Archiveren verplaatst een ShoutOut van Voltooid naar Archive met gecomprimeerde tekst en media (als die er was). Hergebruik opent Search met dezelfde tekst. Opslaan als sjabloon verschijnt alleen als de sjabloonachtergrond wijzigbaar is (IsModifiable). Betaalde bonnen blijven in ‘FloqR-inbox’."
       },
       "help-archived-shoutouts": {
         title: "Gearchiveerde ShoutOuts",
@@ -913,7 +913,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV vanuit BOT DEE-chat",
-        body: "Zeg VIP reserV of hold a VIP table at Aurelia in BOT DEE. Noem club, avond en tafel of zone. Mezzanine is een zone — BOT DEE toont V1–V4 en AURELIA SUITE. Daarna hold it, I agree bij Terms, en betalen als er een deposit nodig is. BOT DEE neemt nooit kaartnummers. Deelnemen aan Room SMARTview is geen betaling."
+        body: "Zeg VIP reserV of hold a VIP table at Aurelia in BOT DEE. Noem club, avond en tafel of zone. Mezzanine is een zone — BOT DEE toont V1–V4 en AURELIA SUITE. Daarna hold it, ‘Ik ga akkoord’ bij Terms, en betalen als er een deposit nodig is. BOT DEE neemt nooit kaartnummers. Deelnemen aan Room SMARTview is geen betaling."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -921,7 +921,7 @@
       },
       "help-features-smartview-status": {
         title: "Productie, Testen, Bèta, In ontwikkeling",
-        body: "Features SMARTview toont Production, Testing, Beta, or In development wanneer live flags, Pages-uitrol of patron-beschikbaarheidsdata niet zijn gecontroleerd. Merged on is een pull-request-mergetijd, niet Available since. Released verschijnt alleen met deploy- of beschikbaarheidsbewijs. SAMPLE-rijen en gesprekclaims bewijzen geen live release."
+        body: "Features SMARTview toont Production, Testing, Beta, or In development wanneer live flags, Pages-uitrol of patron-beschikbaarheidsdata niet zijn gecontroleerd. ‘Gemerged op’ is een pull-request-mergetijd, niet ‘Beschikbaar sinds’. Released verschijnt alleen met deploy- of beschikbaarheidsbewijs. SAMPLE-rijen en gesprekclaims bewijzen geen live release."
       },
       "help-features-smartview-botdee": {
         title: "BOT DEE over een product vragen",
@@ -929,7 +929,7 @@
       },
       "help-vip-book-table": {
         title: "VIP-tafel boeken (VIP reserV)",
-        body: "VIP reserV toont de plattegrond en boekt tafels. Open VIP reserV via Zoeken, kies Decades of Lima Twist Club en een avond, tik een groene tafel, houd 30 minuten, accepteer voorwaarden en betaal de borg met FloqR Stripe. Bars en DJ niet boekbaar. Bij Aurelia gebruikt u Explore 3D walk-through voor de interactieve ruimte (boeken blijft op de 2D-kaart)."
+        body: "VIP reserV toont de plattegrond en boekt tafels. ‘VIP reserV openen’ via Zoeken, kies Decades of Lima Twist Club en een avond, tik een groene tafel, houd 30 minuten, accepteer voorwaarden en betaal de borg met FloqR Stripe. Bars en DJ niet boekbaar. Bij Aurelia gebruikt u ‘3D-rondleiding verkennen’ voor de interactieve ruimte (boeken blijft op de 2D-kaart)."
       },
       "help-vip-choose-venue": {
         title: "Kies een VIP reserV-venue",
@@ -937,7 +937,7 @@
       },
       "help-vip-floor-map": {
         title: "VIP reserV-plattegrond",
-        body: "Groen = beschikbaar, oranje = vastgehouden, rood = geboekt, grijs = niet boekbaar, blauw = dj-booth. Op telefoons opent de plattegrond op één zone met chips om te springen; knijp en sleep; doelen zijn minstens 44 px. Zonenamen kan de club aanpassen; gedrukte tafelnummers blijven zoals getekend. Decades, Lima Twist Club en Aurelia hebben elk een gepubliceerd 2D-plan; Aurelia biedt ook Explore 3D walk-through."
+        body: "Groen = beschikbaar, oranje = vastgehouden, rood = geboekt, grijs = niet boekbaar, blauw = dj-booth. Op telefoons opent de plattegrond op één zone met chips om te springen; knijp en sleep; doelen zijn minstens 44 px. Zonenamen kan de club aanpassen; gedrukte tafelnummers blijven zoals getekend. Decades, Lima Twist Club en Aurelia hebben elk een gepubliceerd 2D-plan; Aurelia biedt ook ‘3D-rondleiding verkennen’."
       },
       "help-become-club-admin": {
         title: "Word Club Admin",
@@ -957,11 +957,11 @@
       },
       "help-staff-scheduling": {
         title: "Agenda & Planner",
-        body: "Club Admin Calendar toont Draft (paars), Pending (amber), Confirmed (groen) en Open/onbezette kaarten — elk met een tekststatus, niet alleen kleur. Scheduler is het raster mensen × dagen voor concept/publicatie. Website ingest / publicVenueCalendar geeft alleen Confirmed toewijzingen. Een groene Paid this month-pill verschijnt voor Club Admins wanneer staffSchedulingPaid=1."
+        body: "Club Admin Calendar toont Draft (paars), Pending (amber), Confirmed (groen) en Open/onbezette kaarten — elk met een tekststatus, niet alleen kleur. Scheduler is het raster mensen × dagen voor concept/publicatie. ‘Website-koppeling’ / publicVenueCalendar geeft alleen Confirmed toewijzingen. Een groene ‘Deze maand betaald’-pill verschijnt voor Club Admins wanneer staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Club SMS- en WhatsApp-notificatieabonnementen",
-        body: "Club Admin → Notifications: Send test alert gebruikt de momenteel aangevinkte kanalen. In-app (en Push) schrijft een System Message in FloqR Inbox. Email gebruikt clubadmin-adressen. SMS en WhatsApp vereisen een betaald abonnement plus een E.164-alerttelefoon. Groene pill = Firebase-abonnement 1 (vooruitbetaald $10-pakket); rood = 0. Als Send test alert Authentication Error - invalid username teruggeeft, moet Firebase-secret TWILIO_ACCOUNT_SID de Account SID zijn die met AC begint (34 tekens) van console.twilio.com — niet de Auth Token en niet een API Key (SK)."
+        body: "Club Admin → Notifications: Send test alert gebruikt de momenteel aangevinkte kanalen. In-app (en Push) schrijft een ‘Systeembericht’ in ‘FloqR-inbox’. Email gebruikt clubadmin-adressen. SMS en WhatsApp vereisen een betaald abonnement plus een E.164-alerttelefoon. Groene pill = Firebase-abonnement 1 (vooruitbetaald $10-pakket); rood = 0. Als Send test alert Authentication Error - invalid username teruggeeft, moet Firebase-secret TWILIO_ACCOUNT_SID de Account SID zijn die met AC begint (34 tekens) van console.twilio.com — niet de Auth Token en niet een API Key (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS-notificatieabonnement",
@@ -973,11 +973,11 @@
       },
       "help-schedule-message-templates": {
         title: "Berichtensjablonen voor roosters",
-        body: "Club Admin → Notifications → Message templates. Dit zijn System Messages (Inbox / Email / SMS / WhatsApp), geen ShoutOuts. Bewerk titel en tekst voor New shift needs confirmation, Schedule update, Shift confirmed en Shift declined. Placeholders: {club} {role} {when} {link} {worker}. Worker-inbox gebruikt Review & confirm shift — nooit Open Related ShoutOut."
+        body: "Club Admin → Notifications → ‘Berichtsjablonen’. Dit zijn System Messages (Inbox / Email / SMS / WhatsApp), geen ShoutOuts. Bewerk titel en tekst voor New shift needs confirmation, Schedule update, Shift confirmed en Shift declined. Placeholders: {club} {role} {when} {link} {worker}. Worker-inbox gebruikt Review & confirm shift — nooit Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Toegewezen diensten bevestigen",
-        body: "Inbox- / Email- / SMS-links openen Work Calendar. Bekijk elke pending toewijzing, vink aan (of Select all), en dan Approve selected. De link openen bevestigt niet. Alleen het toegewezen service member kan goedkeuren — Club Admin kan dat niet namens hen doen."
+        body: "Inbox- / Email- / SMS-links openen ‘Werkkalender’. Bekijk elke pending toewijzing, vink aan (of Select all), en dan ‘Selectie goedkeuren’. De link openen bevestigt niet. Alleen het toegewezen service member kan goedkeuren — Club Admin kan dat niet namens hen doen."
       },
       "help-template-catalog-report": {
         title: "Rapport sjablooncatalogus",
@@ -993,11 +993,11 @@
       },
       "help-staff-week-calendar": {
         title: "Planner",
-        body: "Club Admin Scheduler is een weekraster mensen × dagen. Save shift sluit de editor met Schedule card successfully saved. Maak concepten, Publish schedule zodat medewerkers pending bevestigen tot confirmed, Select shifts om meerdere te verwijderen, en Website ingest om gepubliceerde diensten op de clubsites te zetten. Standaard dienstvenster = club open − 2 uur tot sluiting + 1 uur."
+        body: "Club Admin-planner is een weekraster mensen × dagen. Save shift sluit de editor met Schedule card successfully saved. Maak concepten, Publish schedule zodat medewerkers pending bevestigen tot confirmed, Select shifts om meerdere te verwijderen, en ‘Website-koppeling’ om gepubliceerde diensten op de clubsites te zetten. Standaard dienstvenster = club open − 2 uur tot sluiting + 1 uur."
       },
       "help-staff-schedule-user-guide": {
         title: "Gebruikersgids personeelsplanning",
-        body: "Open de ? naast Scheduler op Club Admin Scheduling. Maak conceptdiensten, Publish schedule zodat medewerkers pending→confirmed bevestigen, daarna Select shifts om er meerdere tegelijk te verwijderen. Voorbeeld: alle woensdagconcepten plus een donderdag confirmed-chip."
+        body: "Open de ? naast Scheduler op ‘Club Admin-roosters’. Maak conceptdiensten, Publish schedule zodat medewerkers pending→confirmed bevestigen, daarna Select shifts om er meerdere tegelijk te verwijderen. Voorbeeld: alle woensdagconcepten plus een donderdag confirmed-chip."
       },
       "help-create-publish-schedule": {
         title: "Personeelsrooster maken en publiceren",
@@ -1008,20 +1008,20 @@
         body: "Select shifts, combineer dagkoppen en chips, daarna Delete selected. Voorbeeld: alle woensdagconcepten plus één donderdag confirmed dienst."
       },
       "help-staff-worksheet": {
-        title: "Work Sheet — wekelijkse personeelskalender",
-        body: "Gekozen service members openen Work Calendar in Settings. Inbox- / Email- / SMS-bevestigingslinks landen hier. Bekijk pending toewijzingen, vink elke dienst aan (of Select all), daarna Approve selected — het bericht openen bevestigt niet. Het weekraster toont gepubliceerde diensten van collega’s. Concepten blijven in Club Admin."
+        title: "Werkblad — wekelijkse personeelskalender",
+        body: "Gekozen service members openen ‘Werkkalender’ in Settings. Inbox- / Email- / SMS-bevestigingslinks landen hier. Bekijk pending toewijzingen, vink elke dienst aan (of Select all), daarna ‘Selectie goedkeuren’ — het bericht openen bevestigt niet. Het weekraster toont gepubliceerde diensten van collega’s. Concepten blijven in Club Admin."
       },
       "help-service-members": {
         title: "Diensten & serviceleden",
-        body: "Iedereen start als FLOQR-patron. Tik Elect to become a service member, kies servicerol en clubs, en dien onderaan in.\n\nProfielsjabloon-gids — patron-sociale profielen blijven onder Openbare media.\n\nClub Admin-goedkeuring — Club Admin → Employee/Workers → Pending Worker Requests, of Beoordelen en kiezen op dit tabblad."
+        body: "Iedereen start als FLOQR-patron. Tik ‘Kies om service member te worden’, kies servicerol en clubs, en dien onderaan in.\n\nProfielsjabloon-gids — patron-sociale profielen blijven onder Openbare media.\n\nClub Admin-goedkeuring — Club Admin → Employee/Workers → ‘Openstaande personeelsverzoeken’, of Beoordelen en kiezen op dit tabblad."
       },
       "help-venue-website-ingest": {
         title: "Clubwebsite-ingest (API, RSS, iframe)",
-        body: "Club Admin → Scheduling → Website ingest. Genereer een secret (eenmalig zichtbaar; alleen een hash wordt bewaard). Haal gepubliceerde diensten naar de officiële clubsites met JSON (?format=json&dataset=schedule|hours|profile|all), RSS of een iframe-snippet. Concepten, e-mail en telefoon van medewerkers zitten er nooit in. Roteer het secret bij lek."
+        body: "Club Admin → Scheduling → ‘Website-koppeling’. Genereer een secret (eenmalig zichtbaar; alleen een hash wordt bewaard). Haal gepubliceerde diensten naar de officiële clubsites met JSON (?format=json&dataset=schedule|hours|profile|all), RSS of een iframe-snippet. Concepten, e-mail en telefoon van medewerkers zitten er nooit in. Roteer het secret bij lek."
       },
       "help-venue-hours-calendar": {
         title: "Openingstijden van de venue",
-        body: "Op Club Public Profile stel je de standaard wekelijkse open/gesloten uren in, en voeg period overrides toe voor speciale weken zonder de standaard te verliezen. De openbare clubpagina toont een zo–za weekraster met datumbereik (bijv. Sun 9 – Sat 15, Aug 2026) en kalenderkleuren. Aankomende feestdagen tonen open/sluituren en markeren afwijkingen van de gebruikelijke weekdag. Staff Scheduling gebruikt open − 2u tot sluit + 1u. Guest List kan open avonden voorstellen."
+        body: "Op ‘Openbaar clubprofiel’ stel je de standaard wekelijkse open/gesloten uren in, en voeg period overrides toe voor speciale weken zonder de standaard te verliezen. De openbare clubpagina toont een zo–za weekraster met datumbereik (bijv. Sun 9 – Sat 15, Aug 2026) en kalenderkleuren. Aankomende feestdagen tonen open/sluituren en markeren afwijkingen van de gebruikelijke weekdag. Staff Scheduling gebruikt open − 2u tot sluit + 1u. ‘Gastenlijst’ kan open avonden voorstellen."
       },
       "help-club-admin-affiliation": {
         title: "Club Admin-venue toewijzing",
@@ -1041,19 +1041,19 @@
       },
       "help-app-language": {
         title: "App-taal",
-        body: "Een nieuwe bezoeker met een Spaanse internetlocatie start FloqR in het Spaans, en Preferred Language wordt Spanish. Andere gekoppelde landen volgen dezelfde regel (een Frans IP start in het Frans). Na het eerste bezoek winnen deze instelling en je opgeslagen profieltaal. Wijzig het altijd onder My Profile → Language Settings. Niet-ondersteunde talen blijven Engels. Om teksten voor iedereen te corrigeren gebruikt Master Admin Translation Overrides."
+        body: "Een nieuwe bezoeker met een Spaanse internetlocatie start FloqR in het Spaans, en ‘Voorkeurstaal’ wordt Spanish. Andere gekoppelde landen volgen dezelfde regel (een Frans IP start in het Frans). Na het eerste bezoek winnen deze instelling en je opgeslagen profieltaal. Wijzig het altijd onder Mijn profiel → ‘Taalinstellingen’. Niet-ondersteunde talen blijven Engels. Om teksten voor iedereen te corrigeren gebruikt Master Admin ‘Vertaling overrides’."
       },
       "help-chrome-scheme": {
         title: "Sitethema",
-        body: "Beta: wissel de hele FLOQR-site tussen Nightlife (neon), Traditional (antraciet/wit), Black Tiffany (zwart + Tiffany), White/Black, Purple & White (violet/koraal) en Black & Dark Green (zwart + bosgroen). Kleuren, kaarten, FloqR-woordmerk en chrome veranderen samen. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Schakelaar in My Profile → Appearance → Site chrome."
+        body: "Beta: wissel de hele FLOQR-site tussen Nightlife (neon), Traditional (antraciet/wit), Black Tiffany (zwart + Tiffany), White/Black, Purple & White (violet/koraal) en Black & Dark Green (zwart + bosgroen). Kleuren, kaarten, FloqR-woordmerk en chrome veranderen samen. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Schakelaar in ‘Mijn profiel →’ Appearance → ‘Sitechrome’."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Sitechrome audit",
+        body: "Master Admin only. After you switch ‘Sitechrome’ under ‘Mijn profiel →’ Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → ‘Sitechrome’ audit → Read ‘Sitechrome’ audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Profiel & instellingen",
-        body: "Beheer je profiel, My Privacy, AI-meldingen, ShoutOut-templates, openbare media, ShoutOuts, gastenlijsten, FloqR Inbox en Mingl. Open Profiel & instellingen voor rollen, verkoperstools en accountopties."
+        body: "Beheer je profiel, ‘Mijn privacy’, AI-meldingen, ShoutOut-templates, openbare media, ShoutOuts, gastenlijsten, ‘FloqR-inbox’ en Mingl. Open Profiel & instellingen voor rollen, verkoperstools en accountopties."
       },
       "help-profile-account-type": {
         title: "Accounttype",
@@ -1148,8 +1148,8 @@
         body: "Als er geen ShoutOut speelt, toont Display 1 ‘Use ShoutOut @’ met de naam van je locatie. Elke goedgekeurde ShoutOut speelt 10 minuten; daarna keert het scherm vanzelf terug naar die tekst. Scherm terugzetten naar standaard in Club Admin doet dat meteen."
       },
       "help-mingl-requests": {
-        title: "Over Mingl Requests",
-        body: "Verzonden en ontvangen Friend- of Mingl Requests verschijnen hier. Requests blijven op de hoofd-Mingl-pagina; geaccepteerde gesprekken openen in Mingl Chat."
+        title: "Over Mingl-verzoeken",
+        body: "Verzonden en ontvangen Friend- of ‘Mingl-verzoeken’ verschijnen hier. Requests blijven op de hoofd-Mingl-pagina; geaccepteerde gesprekken openen in Mingl Chat."
       },
       "help-club-messaging-logs": {
         title: "SMS- en WhatsApp-bezorglogboeken",
@@ -1177,11 +1177,11 @@
       },
       "help-vip-door-pass": {
         title: "VIP reserV deurpass",
-        body: "Na bevestigde borg: Mijn profiel → Reserveringen → Toon pass voor een eenmalige QR. Neem ID 21+ mee. Deurstaf gebruikt VIP reserV Door."
+        body: "Na bevestigde borg: Mijn profiel → Reserveringen → Toon pass voor een eenmalige QR. Neem ID 21+ mee. Deurstaf gebruikt ‘VIP reserV-deur’."
       },
       "help-vip-door-ops": {
         title: "VIP reserV deur check-in",
-        body: "VIP Managers openen VIP reserV Door voor vanavond. Scan of plak de token, bevestig ID 21+, check in. No-show alleen na grace. Een notify-link wijzigt de status niet."
+        body: "VIP Managers openen ‘VIP reserV-deur’ voor vanavond. Scan of plak de token, bevestig ID 21+, check in. No-show alleen na grace. Een notify-link wijzigt de status niet."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "VIP ontvangst-SMS & factuurredactie",
@@ -1197,7 +1197,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "FloqMedia Stripe instellen voor Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) gebruikt FloqMedia Stripe (FloqR Checkout) als standaard VIP-borgcollector — gasten betalen op FloqR’s platform-Stripe; daarna is de tafel geboekt.\n\nMaster Admin-stappen:\n1) Open Master Admin → Features Mgmt → VIP reserV Payments.\n2) Bevestig dat VIP Reservations netwerkbreed aan staat.\n3) Seed / refresh POS-providers alleen als je later Club POS gebruikt — niet nodig voor FloqMedia Stripe.\n4) Laat Aurelia op FloqMedia Stripe staan tenzij Club POS of Club Stripe nodig is.\n5) Na borgbetalingen: Network VIP billing bekijken.\n\nClub Admin-stappen (Aurelia):\n1) Log in als temp_clubadmin_1@floqr-demo.com (e-mail-OTP op home) of Club Admin van Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Onder Payment collector: FloqMedia Stripe (FloqR).\n4) Houd Require deposit before table is marked booked aan.\n5) Save payment collector.\n6) Test: vip.html?location=temp-democlub-1 → tafel vasthouden → Voorwaarden → Borg betalen (testkaart 4242…).\n7) Door / facturatie: Open Door; Refresh billing.\n\nKies geen Club POS voor Aurelia-demo’s tenzij Toast/SpotOn-sandbox bewust. FloqMedia, Stripe, ShoutOut en VIP reserV blijven merknamen."
+        body: "Aurelia (temp-democlub-1) gebruikt FloqMedia Stripe (FloqR Checkout) als standaard VIP-borgcollector — gasten betalen op FloqR’s platform-Stripe; daarna is de tafel geboekt.\n\nMaster Admin-stappen:\n1) Open Master Admin → ‘Functiebeheer’ → VIP reserV Payments.\n2) Bevestig dat VIP Reservations netwerkbreed aan staat.\n3) Seed / refresh POS-providers alleen als je later Club POS gebruikt — niet nodig voor FloqMedia Stripe.\n4) Laat Aurelia op FloqMedia Stripe staan tenzij Club POS of Club Stripe nodig is.\n5) Na borgbetalingen: Network VIP billing bekijken.\n\nClub Admin-stappen (Aurelia):\n1) Log in als temp_clubadmin_1@floqr-demo.com (e-mail-OTP op home) of Club Admin van Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Onder ‘Betalingscollector’: FloqMedia Stripe (FloqR).\n4) Houd Require deposit before table is marked booked aan.\n5) ‘Betalingscollector opslaan’.\n6) Test: vip.html?location=temp-democlub-1 → tafel vasthouden → Voorwaarden → Borg betalen (testkaart 4242…).\n7) Door / facturatie: Open Door; ‘Facturatie vernieuwen’.\n\nKies geen Club POS voor Aurelia-demo’s tenzij Toast/SpotOn-sandbox bewust. FloqMedia, Stripe, ShoutOut en VIP reserV blijven merknamen."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -1211,7 +1211,7 @@
     "fr": {
       "help-vip-club-admin": {
         title: "Gestion VIP reserV du Club Admin",
-        body: "Club Admin → Gestion des fonctionnalités → VIP reserV gère les réservations du soir : arrivée, absence, annulation, blocage/déblocage de sections et réservation sur place. La gestion des fonctionnalités contient aussi ShoutOut (file / écran / gestion des modèles) et FloqCAST. Le champ Firestore isBooked contrôle l'état réservé sur le plan — il passe à 1 seulement après paiement de l'acompte (Stripe FloqMedia/club), confirmation par la caisse du club ou paiement enregistré par l'admin. Annuler remet toujours isBooked à 0. Avec Stripe FloqMedia / club, Annuler peut aussi rembourser l'acompte selon la politique du club (total par défaut, ou partiel/aucun selon le délai). Les annulations côté caisse restent sur Toast/SpotOn. Une option de maintien ne définit jamais isBooked. Le personnel d'entrée peut aussi utiliser VIP reserV Door."
+        body: "Club Admin → Gestion des fonctionnalités → VIP reserV gère les réservations du soir : arrivée, absence, annulation, blocage/déblocage de sections et réservation sur place. La gestion des fonctionnalités contient aussi ShoutOut (file / écran / gestion des modèles) et FloqCAST. Le champ Firestore isBooked contrôle l'état réservé sur le plan — il passe à 1 seulement après paiement de l'acompte (Stripe FloqMedia/club), confirmation par la caisse du club ou paiement enregistré par l'admin. Annuler remet toujours isBooked à 0. Avec Stripe FloqMedia / club, Annuler peut aussi rembourser l'acompte selon la politique du club (total par défaut, ou partiel/aucun selon le délai). Les annulations côté caisse restent sur Toast/SpotOn. Une option de maintien ne définit jamais isBooked. Le personnel d'entrée peut aussi utiliser « Entrée VIP reserV »."
       },
       "help-vip-deposit-settings": {
         title: "Acompte VIP reserV avant réservation",
@@ -1247,11 +1247,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification Mingl Room",
-        body: "Une invitation Mingl Room compacte peut apparaître sur Search quand vous définissez un horaire pour une room BOT DEE, ou qu’un ami Mingl vous y a invité. L’hôte voit sa room planifiée sur Search sans la requête démo Cancun. Voir l’invitation ouvre Room SMARTview. Join Now va vers BOT DEE, pas Mingl chat. Pas maintenant masque la carte dans cet onglet ; Inbox garde Review BOT DEE invite. La requête démo Cancun est réservée au Studio. L’art est une illustration, pas une photo. Les rooms Join Now sans horaire n’apparaissent pas sur Search."
+        body: "Une invitation Mingl Room compacte peut apparaître sur Search quand vous définissez un horaire pour une room BOT DEE, ou qu’un ami Mingl vous y a invité. L’hôte voit sa room planifiée sur Search sans la requête démo Cancun. Voir l’invitation ouvre Room SMARTview. « Rejoindre maintenant » va vers BOT DEE, pas Mingl chat. Pas maintenant masque la carte dans cet onglet ; Inbox garde « Examiner l’invitation BOT DEE ». La requête démo Cancun est réservée au Studio. L’art est une illustration, pas une photo. Les rooms « Rejoindre maintenant » sans horaire n’apparaissent pas sur Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview et SMARTvisuals",
-        body: "Room SMARTview montre l’invitation Mingl : horaire, RSVP ou statut en ligne, et Join Now. Join Now sur Search ouvre BOT DEE (pas Mingl chat) avec room= et t=. SMARTstencils et SMARTbackgrounds suivent le titre autorisé — Cancun Trip utilise une illustration voyage, pas une vraie photo de Cancun. Le chat BOT DEE privé ne choisit jamais l’art. Un Ad étiqueté en dessous est un échantillon de ces tags. Vide pour chat privé ou injection ; ce n’est pas un annonceur en direct."
+        body: "Room SMARTview montre l’invitation Mingl : horaire, RSVP ou statut en ligne, et « Rejoindre maintenant ». « Rejoindre maintenant » sur Search ouvre BOT DEE (pas Mingl chat) avec room= et t=. SMARTstencils et SMARTbackgrounds suivent le titre autorisé — Cancun Trip utilise une illustration voyage, pas une vraie photo de Cancun. Le chat BOT DEE privé ne choisit jamais l’art. Un Ad étiqueté en dessous est un échantillon de ces tags. Vide pour chat privé ou injection ; ce n’est pas un annonceur en direct."
       },
       "help-scheduling-schedule-for": {
         title: "Planification du personnel",
@@ -1263,7 +1263,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Confidentialité et session BOT DEE",
-        body: "La pause de cinq minutes termine la session BOT DEE en direct. Elle ne supprime pas ce chat connecté, les souvenirs ni les workflows. Les copies dans Mon profil → Fonctions et commandes → My BOT DEE restent aussi. Les invités restent éphémères. Les discussions Mingl ne sont jamais copiées ici. Entrée envoie ; Maj+Entrée commence une nouvelle ligne. Le nom et le ton se règlent dans Mon profil → My BOT DEE, pas par un bouton dans le chat."
+        body: "La pause de cinq minutes termine la session BOT DEE en direct. Elle ne supprime pas ce chat connecté, les souvenirs ni les workflows. Les copies dans Mon profil → Fonctions et commandes → « Mon BOT DEE » restent aussi. Les invités restent éphémères. Les discussions Mingl ne sont jamais copiées ici. Entrée envoie ; Maj+Entrée commence une nouvelle ligne. Le nom et le ton se règlent dans Mon profil → « Mon BOT DEE », pas par un bouton dans le chat."
       },
       "help-botdee-place-search": {
         title: "Demander à BOT DEE des lieux FLOQR",
@@ -1307,19 +1307,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "Dans le chat BOT DEE, dites Open Room SMARTview, Start a group chat, ou planifiez un voyage à Cancun en mots simples. Ensuite : Rejoindre maintenant ou Définir un horaire. Rejoindre maintenant ouvre une session d’amis Mingl tout de suite et ne met pas de carte sur Search. Définir un horaire, c’est le début de la room BOT DEE — pas Shared Itinerary — et active SMARTnotification Search pour vous et les amis Mingl invités. Invitez seulement des amis Mingl — hôte plus 7 invités. Les invités peuvent aussi inviter. Rejoindre n’est pas un paiement et n’ouvre pas d’addition partagée. BOT DEE ne prend jamais de numéros de carte. Les messages BOT DEE privés restent privés. Site Chrome suit Appearance. Une room en ligne reste ouverte jusqu’à End Room, environ quatre heures après l’ouverture, ou si tout le monde est parti depuis environ 15 minutes. La pause du chat BOT DEE privé est séparée."
+        body: "Dans le chat BOT DEE, dites « Ouvrir Room SMARTview », Start a group chat, ou planifiez un voyage à Cancun en mots simples. Ensuite : Rejoindre maintenant ou Définir un horaire. Rejoindre maintenant ouvre une session d’amis Mingl tout de suite et ne met pas de carte sur Search. Définir un horaire, c’est le début de la room BOT DEE — pas « Itinéraire partagé » — et active SMARTnotification Search pour vous et les amis Mingl invités. Invitez seulement des amis Mingl — hôte plus 7 invités. Les invités peuvent aussi inviter. Rejoindre n’est pas un paiement et n’ouvre pas d’addition partagée. BOT DEE ne prend jamais de numéros de carte. Les messages BOT DEE privés restent privés. Site Chrome suit Appearance. Une room en ligne reste ouverte jusqu’à « Terminer la room », environ quatre heures après l’ouverture, ou si tout le monde est parti depuis environ 15 minutes. La pause du chat BOT DEE privé est séparée."
       },
       "help-botdee-room-smartview-invite": {
         title: "Inviter des amis Mingl",
-        body: "Après Confirm (Join Now ou Set a schedule), Invite n’affiche que vos amis Mingl. Touchez un ami ou tapez Invite lorna — Inbox reçoit Review BOT DEE invite. Après Invite sent, restez dans cette salle BOT DEE et tapez — c’est le chat de groupe. Ils ouvrent Inbox Review BOT DEE invite ou Search Join Now (botdee.html?room=, jamais Mingl chat). La puce reste grisée avec Invite sent — un second tap n’envoie pas une deuxième invitation. C’est une commande Room SMARTview, pas VIP reserV ni People SMARTview Invite. Ce n’est pas un lien public. Capacité : hôte plus 7. Les invités peuvent inviter d’autres amis Mingl sauf si l’hôte désactive cela. Rejoindre n’est pas un paiement. Si une puce est vous ou quelqu’un déjà dans la session, elle reste marquée C’est vous ou Déjà dans cette session et n’envoie pas une deuxième invitation."
+        body: "Après Confirm (« Rejoindre maintenant » ou « Définir un horaire »), Invite n’affiche que vos amis Mingl. Touchez un ami ou tapez Invite lorna — Inbox reçoit « Examiner l’invitation BOT DEE ». Après « Invitation envoyée », restez dans cette salle BOT DEE et tapez — c’est le chat de groupe. Ils ouvrent Inbox « Examiner l’invitation BOT DEE » ou Search « Rejoindre maintenant » (botdee.html?room=, jamais Mingl chat). La puce reste grisée avec « Invitation envoyée » — un second tap n’envoie pas une deuxième invitation. C’est une commande Room SMARTview, pas VIP reserV ni People SMARTview Invite. Ce n’est pas un lien public. Capacité : hôte plus 7. Les invités peuvent inviter d’autres amis Mingl sauf si l’hôte désactive cela. Rejoindre n’est pas un paiement. Si une puce est vous ou quelqu’un déjà dans la session, elle reste marquée C’est vous ou Déjà dans cette session et n’envoie pas une deuxième invitation."
       },
       "help-botdee-room-smartview-join": {
         title: "Rejoindre une session BOT DEE",
-        body: "Ouvrez l’invitation Inbox (Review BOT DEE invite) ou Search Join Now connecté comme l’ami Mingl destinataire. Join Now ouvre BOT DEE (botdee.html?room=, pas Mingl chat). Tapez dans cette salle BOT DEE — c’est le chat de groupe Room SMARTview. Vous et les amis Mingl invités le partagez ; les noms s’affichent pour les membres. Mauvais compte, expiration ou révocation refuse. Rejoindre la room n’est pas rejoindre une addition et n’approuve pas un paiement. BOT DEE ne prend jamais de numéros de carte."
+        body: "Ouvrez l’invitation Inbox (« Examiner l’invitation BOT DEE ») ou Search « Rejoindre maintenant » connecté comme l’ami Mingl destinataire. « Rejoindre maintenant » ouvre BOT DEE (botdee.html?room=, pas Mingl chat). Tapez dans cette salle BOT DEE — c’est le chat de groupe Room SMARTview. Vous et les amis Mingl invités le partagez ; les noms s’affichent pour les membres. Mauvais compte, expiration ou révocation refuse. Rejoindre la room n’est pas rejoindre une addition et n’approuve pas un paiement. BOT DEE ne prend jamais de numéros de carte."
       },
       "help-botdee-room-smartview-end": {
         title: "Terminer Room SMARTview",
-        body: "Seul l’hôte peut terminer une room. Terminer ne facture personne et n’efface pas les chats privés des autres. Une addition partagée impayée doit d’abord être payée ou annulée. Une room en ligne reste ouverte jusqu’à End Room, environ quatre heures après l’ouverture, ou si tout le monde est parti depuis environ 15 minutes. La pause du chat BOT DEE privé n’est pas une déconnexion de room. Un invité qui part ne termine pas la room tant que l’hôte est présent."
+        body: "Seul l’hôte peut terminer une room. Terminer ne facture personne et n’efface pas les chats privés des autres. Une addition partagée impayée doit d’abord être payée ou annulée. Une room en ligne reste ouverte jusqu’à « Terminer la room », environ quatre heures après l’ouverture, ou si tout le monde est parti depuis environ 15 minutes. La pause du chat BOT DEE privé n’est pas une déconnexion de room. Un invité qui part ne termine pas la room tant que l’hôte est présent."
       },
       "help-botdee-room-smartview-tab": {
         title: "Addition partagée Room SMARTview",
@@ -1339,11 +1339,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Rejoindre maintenant ou définir un horaire",
-        body: "Après la configuration Room SMARTview, choisissez Rejoindre maintenant ou Définir un horaire. Rejoindre maintenant ouvre la session BOT DEE tout de suite et ne met pas de carte sur Search. Définir un horaire, c’est le début de la room BOT DEE — pas Shared Itinerary. Une heure future active SMARTnotification Search pour vous et les amis Mingl invités seulement. Les invités RSVP jusqu’à ce que la room soit en ligne ; Join Now ouvre alors BOT DEE (pas Mingl chat)."
+        body: "Après la configuration Room SMARTview, choisissez Rejoindre maintenant ou Définir un horaire. Rejoindre maintenant ouvre la session BOT DEE tout de suite et ne met pas de carte sur Search. Définir un horaire, c’est le début de la room BOT DEE — pas « Itinéraire partagé ». Une heure future active SMARTnotification Search pour vous et les amis Mingl invités seulement. Les invités RSVP jusqu’à ce que la room soit en ligne ; « Rejoindre maintenant » ouvre alors BOT DEE (pas Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Partager une réservation headless dans Room SMARTview",
-        body: "Dans une Room SMARTview, les choix VIP reserV ou ShoutOut de l’hôte apparaissent pour tout le monde. Les membres votent Oui ou Non. Hold it et le paiement restent à l’hôte — rejoindre et voter n’est pas un paiement. BOT DEE ne prend jamais de numéros de carte. Stripe s’ouvre dans un pop-out."
+        body: "Dans une Room SMARTview, les choix VIP reserV ou ShoutOut de l’hôte apparaissent pour tout le monde. Les membres votent Oui ou Non. « Réserver » et le paiement restent à l’hôte — rejoindre et voter n’est pas un paiement. BOT DEE ne prend jamais de numéros de carte. Stripe s’ouvre dans un pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Élire un hôte Room SMARTview",
@@ -1431,7 +1431,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings sur Search",
-        body: "Sur l’écran Search, touchez Settings pour ouvrir Profile & Settings sur l’onglet Appearance — le Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green) s’y trouve. La tuile Settings utilise le même pack d’icônes chrome que les autres marques Search."
+        body: "Sur l’écran Search, touchez Settings pour ouvrir « Profil et paramètres » sur l’onglet Appearance — le « Chrome du site » (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green) s’y trouve. La tuile Settings utilise le même pack d’icônes chrome que les autres marques Search."
       },
       "help-club-website-feed": {
         title: "Flux pour le site du club",
@@ -1439,11 +1439,11 @@
       },
       "help-featured-staff": {
         title: "Personnel mis en avant",
-        body: "Cochez les membres du personnel à afficher sur la page publique du club. Pour chaque personne, touchez une de ses photos FLOQR ou choisissez « Importer depuis l’ordinateur ». Vous pouvez modifier le rôle affiché sous son nom. Appuyez sur « Save Public Profile » pour publier. Avant de publier des photos, obtenez l’accord de chaque personne et cochez la case de consentement photo."
+        body: "Cochez les membres du personnel à afficher sur la page publique du club. Pour chaque personne, touchez une de ses photos FLOQR ou choisissez « Importer depuis l’ordinateur ». Vous pouvez modifier le rôle affiché sous son nom. Appuyez sur « Save Profil public » pour publier. Avant de publier des photos, obtenez l’accord de chaque personne et cochez la case de consentement photo."
       },
       "help-shoutout-recommendations": {
         title: "Recommandations ShoutOut",
-        body: "Choisissez un style et un type d'événement, puis touchez « Improve My ShoutOut » pour obtenir des idées adaptées à votre modèle et à la taille de l'écran. Touchez une idée pour la placer dans votre message, puis modifiez-la si vous le souhaitez. « Use Past ShoutOut » reprend l'un de vos anciens messages."
+        body: "Choisissez un style et un type d'événement, puis touchez « Améliorer mon ShoutOut » pour obtenir des idées adaptées à votre modèle et à la taille de l'écran. Touchez une idée pour la placer dans votre message, puis modifiez-la si vous le souhaitez. « Utiliser un ShoutOut passé » reprend l'un de vos anciens messages."
       },
       "help-ai-recommendations": {
         title: "Recommandations IA",
@@ -1467,7 +1467,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Boîte de réception FloqR",
-        body: "FloqR Inbox contient les System Messages et les messages de support internes. La liste se charge d’abord pour afficher vos messages rapidement. Appuyez sur le bouton flottant New Message pour composer — saisissez un nom ou @username pour trouver un destinataire autorisé (Club Admin, CSR ou personnel approuvé). Le chat patron-à-patron reste dans Mingl après un Mingl mutuel. Ouvrir une invitation de shift ne confirme pas — examinez et Approve selected sur Work Calendar."
+        body: "Boîte de réception FloqR contient les System Messages et les messages de support internes. La liste se charge d’abord pour afficher vos messages rapidement. Appuyez sur le bouton flottant « Nouveau message » pour composer — saisissez un nom ou @username pour trouver un destinataire autorisé (Club Admin, CSR ou personnel approuvé). Le chat patron-à-patron reste dans Mingl après un Mingl mutuel. Ouvrir une invitation de shift ne confirme pas — examinez et « Approuver la sélection » sur « Calendrier de travail »."
       },
       "help-location-search": {
         title: "Recherche selon votre position",
@@ -1483,7 +1483,7 @@
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts terminés",
-        body: "Les ShoutOuts terminés sont les ShoutOuts approuvés par le club (et terminés) pour vos archives. Archiver déplace un ShoutOut de Terminés vers Archive avec texte et média compressés (s'il y en avait). Réutiliser ouvre Search avec le même texte. Enregistrer comme modèle apparaît seulement si l'arrière-plan du modèle est modifiable (IsModifiable). Les reçus payés restent dans FloqR Inbox."
+        body: "Les ShoutOuts terminés sont les ShoutOuts approuvés par le club (et terminés) pour vos archives. Archiver déplace un ShoutOut de Terminés vers Archive avec texte et média compressés (s'il y en avait). Réutiliser ouvre Search avec le même texte. Enregistrer comme modèle apparaît seulement si l'arrière-plan du modèle est modifiable (IsModifiable). Les reçus payés restent dans « Boîte de réception FloqR »."
       },
       "help-archived-shoutouts": {
         title: "ShoutOuts archivés",
@@ -1515,7 +1515,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV depuis le chat BOT DEE",
-        body: "Dites VIP reserV ou hold a VIP table at Aurelia dans BOT DEE. Nommez le club, la soirée et la table ou la zone. Mezzanine est une zone — BOT DEE liste V1–V4 et AURELIA SUITE. Puis hold it, I agree aux Terms, et payez si un dépôt est requis. BOT DEE ne prend jamais de numéros de carte. Rejoindre un Room SMARTview n’est pas un paiement."
+        body: "Dites VIP reserV ou hold a VIP table at Aurelia dans BOT DEE. Nommez le club, la soirée et la table ou la zone. Mezzanine est une zone — BOT DEE liste V1–V4 et AURELIA SUITE. Puis hold it, « J'accepte » aux Terms, et payez si un dépôt est requis. BOT DEE ne prend jamais de numéros de carte. Rejoindre un Room SMARTview n’est pas un paiement."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -1523,15 +1523,15 @@
       },
       "help-features-smartview-status": {
         title: "Production, Test, Bêta, En développement",
-        body: "Features SMARTview affiche Production, Testing, Beta, or In development lorsque les flags live, le déploiement Pages ou les dates de disponibilité patrons n’ont pas été vérifiés. Merged on est une heure de fusion de pull request, pas Available since. Released n’apparaît qu’avec une preuve de déploiement ou de disponibilité. Les lignes SAMPLE et les propos de conversation ne prouvent pas une version live."
+        body: "Features SMARTview affiche Production, Testing, Beta, or In development lorsque les flags live, le déploiement Pages ou les dates de disponibilité patrons n’ont pas été vérifiés. « Fusionné le » est une heure de fusion de pull request, pas « Disponible depuis ». Released n’apparaît qu’avec une preuve de déploiement ou de disponibilité. Les lignes SAMPLE et les propos de conversation ne prouvent pas une version live."
       },
       "help-features-smartview-botdee": {
         title: "Demander à BOT DEE un produit",
-        body: "Dans BOT DEE dites What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema ou When was VIP reserV implemented. BOT DEE répond depuis le catalogue Features avec des citations. Il admet Production, Testing, Beta, or In development et ne traitera pas un plan comme livré. Tapez Ver pour Version SMARTview. Tapez Open Room SMARTview pour une salle partagée. Ce sont d’autres cartes."
+        body: "Dans BOT DEE dites What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema ou When was VIP reserV implemented. BOT DEE répond depuis le catalogue Features avec des citations. Il admet Production, Testing, Beta, or In development et ne traitera pas un plan comme livré. Tapez Ver pour Version SMARTview. Tapez « Ouvrir Room SMARTview » pour une salle partagée. Ce sont d’autres cartes."
       },
       "help-vip-book-table": {
         title: "Réserver une table VIP (VIP reserV)",
-        body: "VIP reserV explore le plan et réserve une table. Ouvrez VIP reserV depuis Recherche, choisissez Decades ou Lima Twist Club et une soirée, touchez une table verte, réservez 30 minutes, acceptez les Conditions et payez l’acompte avec FloqR Stripe. Bars et DJ non réservables. La marque VIP reserV n’est pas traduite. À Aurelia, utilisez Explore 3D walk-through pour la salle interactive (la réservation reste sur le plan 2D)."
+        body: "VIP reserV explore le plan et réserve une table. Ouvrez VIP reserV depuis Recherche, choisissez Decades ou Lima Twist Club et une soirée, touchez une table verte, réservez 30 minutes, acceptez les Conditions et payez l’acompte avec FloqR Stripe. Bars et DJ non réservables. La marque VIP reserV n’est pas traduite. À Aurelia, utilisez « Explorer la visite 3D » pour la salle interactive (la réservation reste sur le plan 2D)."
       },
       "help-vip-choose-venue": {
         title: "Choisir un lieu VIP reserV",
@@ -1539,7 +1539,7 @@
       },
       "help-vip-floor-map": {
         title: "Plan de salle VIP reserV",
-        body: "Vert = disponible, orange = en attente, rouge = réservée, gris = non réservable, bleu = cabine DJ. Sur téléphone, le plan s'ouvre sur une zone avec des pastilles pour passer d'une zone à l'autre ; pincez et faites glisser ; les cibles font au moins 44 px. Les noms de zones sont modifiables par le club ; les numéros de table imprimés restent tels quels. Decades, Lima Twist Club et Aurelia ont chacun un plan 2D publié ; Aurelia propose aussi Explore 3D walk-through."
+        body: "Vert = disponible, orange = en attente, rouge = réservée, gris = non réservable, bleu = cabine DJ. Sur téléphone, le plan s'ouvre sur une zone avec des pastilles pour passer d'une zone à l'autre ; pincez et faites glisser ; les cibles font au moins 44 px. Les noms de zones sont modifiables par le club ; les numéros de table imprimés restent tels quels. Decades, Lima Twist Club et Aurelia ont chacun un plan 2D publié ; Aurelia propose aussi « Explorer la visite 3D »."
       },
       "help-become-club-admin": {
         title: "Devenez un Club Admin",
@@ -1559,11 +1559,11 @@
       },
       "help-staff-scheduling": {
         title: "Calendrier et planificateur",
-        body: "Le calendrier Club Admin affiche les cartes Brouillon (violet), En attente (ambre), Confirmé (vert) et Ouvert/non pourvu — chacune avec un statut écrit, pas seulement une couleur. Scheduler est la grille personnes × jours pour brouillon/publication. Website ingest / publicVenueCalendar ne renvoie que les affectations Confirmées. Une pastille verte Paid this month s'affiche pour les Club Admins quand staffSchedulingPaid=1."
+        body: "Le calendrier Club Admin affiche les cartes Brouillon (violet), En attente (ambre), Confirmé (vert) et Ouvert/non pourvu — chacune avec un statut écrit, pas seulement une couleur. Scheduler est la grille personnes × jours pour brouillon/publication. « Intégration site web » / publicVenueCalendar ne renvoie que les affectations Confirmées. Une pastille verte « Payé ce mois-ci » s'affiche pour les Club Admins quand staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Abonnements aux notifications Club SMS et WhatsApp",
-        body: "Club Admin → Notifications : Send test alert utilise les cases actuellement cochées. L'application (et Push) écrit un message système en FloqR Inbox. Le courrier électronique utilise les adresses d'administrateur du club. SMS et WhatsApp ont toujours besoin d'un abonnement payant et d'un téléphone d'alerte E.164. Pilule verte = Firebase abonnement 1 (pack prépayé de 10$) ; rouge = 0. Si Send test alert renvoie Authentication Error - invalid username, Firebase secret TWILIO_ACCOUNT_SID doit être le SID du compte commençant par AC (34 caractères) de console.twilio.com — pas le jeton d'authentification ni une clé API (SK)."
+        body: "Club Admin → Notifications : Send test alert utilise les cases actuellement cochées. L'application (et Push) écrit un message système en « Boîte de réception FloqR ». Le courrier électronique utilise les adresses d'administrateur du club. SMS et WhatsApp ont toujours besoin d'un abonnement payant et d'un téléphone d'alerte E.164. Pilule verte = Firebase abonnement 1 (pack prépayé de 10$) ; rouge = 0. Si Send test alert renvoie Authentication Error - invalid username, Firebase secret TWILIO_ACCOUNT_SID doit être le SID du compte commençant par AC (34 caractères) de console.twilio.com — pas le jeton d'authentification ni une clé API (SK)."
       },
       "help-club-sms-notification": {
         title: "Abonnement aux notifications SMS",
@@ -1575,11 +1575,11 @@
       },
       "help-schedule-message-templates": {
         title: "Modèles de messages de planning",
-        body: "Club Admin → Notifications → Message templates. Ce sont des System Messages (Inbox / Email / SMS / WhatsApp), pas des ShoutOuts. Modifiez le titre et le texte pour New shift needs confirmation, Schedule update, Shift confirmed et Shift declined. Placeholders : {club} {role} {when} {link} {worker}. La boîte Inbox du travailleur utilise Review & confirm shift — jamais Open Related ShoutOut."
+        body: "Club Admin → Notifications → « Modèles de messages ». Ce sont des System Messages (Inbox / Email / SMS / WhatsApp), pas des ShoutOuts. Modifiez le titre et le texte pour New shift needs confirmation, Schedule update, Shift confirmed et Shift declined. Placeholders : {club} {role} {when} {link} {worker}. La boîte Inbox du travailleur utilise Review & confirm shift — jamais Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Confirmer les shifts assignés",
-        body: "Les liens Inbox / Email / SMS ouvrent Work Calendar. Examinez chaque affectation en attente, cochez-la (ou Select all), puis Approve selected. Ouvrir le lien ne confirme pas. Seul le service member assigné peut approuver — un Club Admin ne peut pas confirmer à sa place."
+        body: "Les liens Inbox / Email / SMS ouvrent « Calendrier de travail ». Examinez chaque affectation en attente, cochez-la (ou Select all), puis « Approuver la sélection ». Ouvrir le lien ne confirme pas. Seul le service member assigné peut approuver — un Club Admin ne peut pas confirmer à sa place."
       },
       "help-template-catalog-report": {
         title: "Rapport de catalogue de modèles",
@@ -1595,7 +1595,7 @@
       },
       "help-staff-week-calendar": {
         title: "Planificateur",
-        body: "Club Admin Scheduler est une grille de personnes × jours par semaine. Save shift ferme l'éditeur avec Schedule card successfully saved. Créez des brouillons, Publish schedule pour que les employés confirment en attente jusqu'à confirmation, Select shifts pour effectuer des suppressions multiples et Website ingest pour mettre les équipes publiées sur le site du club. Fenêtre de changement par défaut = club ouvert − 2 heures jusqu'à la fermeture + 1 heure."
+        body: "Planificateur Club Admin est une grille de personnes × jours par semaine. Save shift ferme l'éditeur avec Schedule card successfully saved. Créez des brouillons, Publish schedule pour que les employés confirment en attente jusqu'à confirmation, Select shifts pour effectuer des suppressions multiples et « Intégration site web » pour mettre les équipes publiées sur le site du club. Fenêtre de changement par défaut = club ouvert − 2 heures jusqu'à la fermeture + 1 heure."
       },
       "help-staff-schedule-user-guide": {
         title: "Guide de l'utilisateur de la planification du personnel",
@@ -1611,15 +1611,15 @@
       },
       "help-staff-worksheet": {
         title: "Feuille de travail - Calendrier hebdomadaire du personnel",
-        body: "Les militaires élus ouvrent Work Calendar dans Paramètres. Les liens de confirmation Inbox / Email / SMS atterrissent ici. Vérifiez les missions en attente, cochez chaque équipe (ou Select all), puis Approve selected — l'ouverture du message ne confirme pas. La grille hebdomadaire montre les quarts de travail publiés des collègues. Les brouillons restent en Club Admin."
+        body: "Les militaires élus ouvrent « Calendrier de travail » dans Paramètres. Les liens de confirmation Inbox / Email / SMS atterrissent ici. Vérifiez les missions en attente, cochez chaque équipe (ou Select all), puis « Approuver la sélection » — l'ouverture du message ne confirme pas. La grille hebdomadaire montre les quarts de travail publiés des collègues. Les brouillons restent en Club Admin."
       },
       "help-service-members": {
         title: "Services et membres de service",
-        body: "Tout le monde commence comme patron FLOQR. Dans My Profile & Settings, appuyez sur Elect to become a service member pour ouvrir cet onglet. Choisissez votre rôle (Waitress, DJ, Promoter, etc.), sélectionnez un ou plusieurs clubs, puis soumettez en bas de page.\n\nGuide des modèles de profil — les profils sociaux patron restent dans Médias publics. Chaque rôle de service a son modèle sur Mon profil (Patron, Promoter, DJ, Waitress, Bus Boys or Security, Venue Manager).\n\nApprobation Club Admin — chaque Club Admin approuve après votre envoi : Club Admin → Employee/Workers → Pending Worker Requests, ou Réviser et élire sur cet onglet."
+        body: "Tout le monde commence comme patron FLOQR. Dans « Mon profil et paramètres », appuyez sur « S'élire membre de service » pour ouvrir cet onglet. Choisissez votre rôle (Waitress, DJ, Promoter, etc.), sélectionnez un ou plusieurs clubs, puis soumettez en bas de page.\n\nGuide des modèles de profil — les profils sociaux patron restent dans Médias publics. Chaque rôle de service a son modèle sur Mon profil (Patron, Promoter, DJ, Waitress, « Commis ou sécurité », « Gérant de l'établissement »).\n\nApprobation Club Admin — chaque Club Admin approuve après votre envoi : Club Admin → Employee/Workers → « Demandes de personnel en attente », ou Réviser et élire sur cet onglet."
       },
       "help-venue-website-ingest": {
         title: "Ingestion du site Web du club (API, RSS, iframe)",
-        body: "Club Admin → Planification → Website ingest. Générez un secret (affiché une fois ; seul un hachage est stocké). Affichez les équipes publiées sur le site Web officiel du club avec JSON (?format=json&dataset=schedule|hours|profile|all), RSS ou un extrait iframe. Les brouillons, les e-mails et les numéros de téléphone des employés ne sont jamais inclus. Faites pivoter le secret s’il fuit."
+        body: "Club Admin → Planification → « Intégration site web ». Générez un secret (affiché une fois ; seul un hachage est stocké). Affichez les équipes publiées sur le site Web officiel du club avec JSON (?format=json&dataset=schedule|hours|profile|all), RSS ou un extrait iframe. Les brouillons, les e-mails et les numéros de téléphone des employés ne sont jamais inclus. Faites pivoter le secret s’il fuit."
       },
       "help-venue-hours-calendar": {
         title: "Horaires d'ouverture du lieu",
@@ -1643,19 +1643,19 @@
       },
       "help-app-language": {
         title: "Langue de l'application",
-        body: "Un nouveau visiteur dont la localisation internet est l'Espagne démarre FloqR en espagnol, et Preferred Language est défini sur Spanish. Les autres pays mappés suivent la même règle (une IP française démarre en français). Après la première visite, ce réglage et la langue enregistrée du profil l'emportent. Modifiez-le à tout moment dans My Profile → Language Settings. Les langues non prises en charge restent en anglais. Pour corriger les formulations pour tout le monde, Master Admin utilise Translation Overrides."
+        body: "Un nouveau visiteur dont la localisation internet est l'Espagne démarre FloqR en espagnol, et « Langue préférée » est défini sur Spanish. Les autres pays mappés suivent la même règle (une IP française démarre en français). Après la première visite, ce réglage et la langue enregistrée du profil l'emportent. Modifiez-le à tout moment dans Mon profil → « Paramètres de langue ». Les langues non prises en charge restent en anglais. Pour corriger les formulations pour tout le monde, Master Admin utilise « Remplacements de traduction »."
       },
       "help-chrome-scheme": {
         title: "Thème du site",
-        body: "Bêta : basculez tout le site FLOQR entre Nightlife (néon), Traditional (charbon / blanc), Black Tiffany (noir + Tiffany), White/Black, Purple & White (violet/corail) et Black & Dark Green (noir + vert forêt). Couleurs, cartes, logo FloqR et chrome changent ensemble. isSiteChrome : 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interrupteur dans My Profile → Appearance → Site chrome."
+        body: "Bêta : basculez tout le site FLOQR entre Nightlife (néon), Traditional (charbon / blanc), Black Tiffany (noir + Tiffany), White/Black, Purple & White (violet/corail) et Black & Dark Green (noir + vert forêt). Couleurs, cartes, logo FloqR et chrome changent ensemble. isSiteChrome : 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interrupteur dans « Mon profil → » Appearance → « Chrome du site »."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Chrome du site audit",
+        body: "Master Admin only. After you switch « Chrome du site » under « Mon profil → » Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → « Chrome du site » audit → Read « Chrome du site » audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Profil et paramètres",
-        body: "Gérez votre profil, My Privacy, les notifications AI, les modèles ShoutOut, les médias publics, les ShoutOuts, les listes d’invités, FloqR Inbox et Mingl. Ouvrez Profil et paramètres pour les rôles, les outils vendeur et les options de compte."
+        body: "Gérez votre profil, « Ma confidentialité », les notifications AI, les modèles ShoutOut, les médias publics, les ShoutOuts, les listes d’invités, « Boîte de réception FloqR » et Mingl. Ouvrez Profil et paramètres pour les rôles, les outils vendeur et les options de compte."
       },
       "help-profile-account-type": {
         title: "Type de compte",
@@ -1779,11 +1779,11 @@
       },
       "help-vip-door-pass": {
         title: "Pass porte VIP reserV",
-        body: "Après confirmation de l’acompte, Mon profil → Réservations → Afficher le pass pour un jeton QR unique. Apportez une ID 21+. Le personnel utilise VIP reserV Door."
+        body: "Après confirmation de l’acompte, Mon profil → Réservations → Afficher le pass pour un jeton QR unique. Apportez une ID 21+. Le personnel utilise « Entrée VIP reserV »."
       },
       "help-vip-door-ops": {
         title: "Enregistrement porte VIP reserV",
-        body: "Les VIP Managers ouvrent VIP reserV Door pour ce soir. Scannez ou collez le jeton, confirmez ID 21+, enregistrez. No-show seulement après grâce. Un lien notify ne change pas le statut."
+        body: "Les VIP Managers ouvrent « Entrée VIP reserV » pour ce soir. Scannez ou collez le jeton, confirmez ID 21+, enregistrez. No-show seulement après grâce. Un lien notify ne change pas le statut."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS de reçu VIP et rédaction des factures",
@@ -1799,7 +1799,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Configurer FloqMedia Stripe pour Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) utilise FloqMedia Stripe (FloqR Checkout) comme collecteur d’acompte VIP par défaut — les patrons paient sur le Stripe plateforme FloqR, puis la table passe en réservée.\n\nÉtapes Master Admin :\n1) Ouvrir Master Admin → Features Mgmt → VIP reserV Payments.\n2) Vérifier que VIP Reservations est activé pour le réseau (Features & Services / Release Control si besoin).\n3) Seed / refresh des fournisseurs POS seulement si vous activez Club POS plus tard — inutile pour FloqMedia Stripe.\n4) Laisser Aurelia sur FloqMedia Stripe sauf besoin Club POS ou Club Stripe.\n5) Après les acomptes, ouvrir VIP reserV Payments → Network VIP billing pour les règlements / factures FloqR.\n\nÉtapes Club Admin (Aurelia) :\n1) Se connecter en temp_clubadmin_1@floqr-demo.com (OTP e-mail sur l’accueil) ou compte Club Admin Aurelia.\n2) Ouvrir Club Admin → VIP reserV (location=temp-democlub-1).\n3) Sous Payment collector, choisir FloqMedia Stripe (FloqR).\n4) Garder Require deposit before table is marked booked coché pour les démos.\n5) Enregistrer Save payment collector.\n6) Test : vip.html?location=temp-democlub-1 → retenir une table → Conditions → Payer l’acompte (carte test Stripe 4242…).\n7) Door / facturation : Open Door pour le check-in ; Refresh billing pour les relevés.\n\nNe choisissez pas Club POS pour les démos Aurelia sauf connexion sandbox Toast/SpotOn volontaire. FloqMedia, Stripe, ShoutOut et VIP reserV restent des marques non traduites."
+        body: "Aurelia (temp-democlub-1) utilise FloqMedia Stripe (FloqR Checkout) comme collecteur d’acompte VIP par défaut — les patrons paient sur le Stripe plateforme FloqR, puis la table passe en réservée.\n\nÉtapes Master Admin :\n1) Ouvrir Master Admin → « Gest. des fonctions » → VIP reserV Payments.\n2) Vérifier que VIP Reservations est activé pour le réseau (Features & Services / « Contrôle des versions » si besoin).\n3) Seed / refresh des fournisseurs POS seulement si vous activez Club POS plus tard — inutile pour FloqMedia Stripe.\n4) Laisser Aurelia sur FloqMedia Stripe sauf besoin Club POS ou Club Stripe.\n5) Après les acomptes, ouvrir VIP reserV Payments → Network VIP billing pour les règlements / factures FloqR.\n\nÉtapes Club Admin (Aurelia) :\n1) Se connecter en temp_clubadmin_1@floqr-demo.com (OTP e-mail sur l’accueil) ou compte Club Admin Aurelia.\n2) Ouvrir Club Admin → VIP reserV (location=temp-democlub-1).\n3) Sous « Collecteur de paiement », choisir FloqMedia Stripe (FloqR).\n4) Garder Require deposit before table is marked booked coché pour les démos.\n5) Enregistrer « Enregistrer le collecteur ».\n6) Test : vip.html?location=temp-democlub-1 → retenir une table → Conditions → Payer l’acompte (carte test Stripe 4242…).\n7) Door / facturation : Open Door pour le check-in ; « Actualiser la facturation » pour les relevés.\n\nNe choisissez pas Club POS pour les démos Aurelia sauf connexion sandbox Toast/SpotOn volontaire. FloqMedia, Stripe, ShoutOut et VIP reserV restent des marques non traduites."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -1813,7 +1813,7 @@
     "de": {
       "help-vip-club-admin": {
         title: "VIP reserV-Verwaltung im Club Admin",
-        body: "Club Admin → Feature-Verwaltung → VIP reserV verwaltet die Reservierungen des Abends: Check-in, No-Show, Stornieren, Bereiche sperren/freigeben und Walk-in-Buchung. In der Feature-Verwaltung liegen auch ShoutOut (Warteschlange / Display / Vorlagenverwaltung) und FloqCAST. Das Firestore-Feld isBooked steuert den Buchungsstatus auf dem Plan — es wird erst nach Anzahlung (FloqMedia-/Club-Stripe), Bestätigung durch die Club-Kasse oder vom Admin erfasster Zahlung auf 1 gesetzt. Stornieren setzt isBooked immer auf 0. Bei FloqMedia- / Club-Stripe kann Stornieren die Anzahlung auch gemäß Erstattungsrichtlinie des Clubs zurückzahlen (standardmäßig voll, oder je nach Stunden teilweise/keine). Stornos über die Club-Kasse bleiben bei Toast/SpotOn. Reservierungen ohne Zahlung setzen isBooked nie. Das Einlasspersonal kann auch VIP reserV Door nutzen."
+        body: "Club Admin → Feature-Verwaltung → VIP reserV verwaltet die Reservierungen des Abends: Check-in, No-Show, Stornieren, Bereiche sperren/freigeben und Walk-in-Buchung. In der Feature-Verwaltung liegen auch ShoutOut (Warteschlange / Display / Vorlagenverwaltung) und FloqCAST. Das Firestore-Feld isBooked steuert den Buchungsstatus auf dem Plan — es wird erst nach Anzahlung (FloqMedia-/Club-Stripe), Bestätigung durch die Club-Kasse oder vom Admin erfasster Zahlung auf 1 gesetzt. Stornieren setzt isBooked immer auf 0. Bei FloqMedia- / Club-Stripe kann Stornieren die Anzahlung auch gemäß Erstattungsrichtlinie des Clubs zurückzahlen (standardmäßig voll, oder je nach Stunden teilweise/keine). Stornos über die Club-Kasse bleiben bei Toast/SpotOn. Reservierungen ohne Zahlung setzen isBooked nie. Das Einlasspersonal kann auch „VIP reserV-Einlass“ nutzen."
       },
       "help-vip-deposit-settings": {
         title: "VIP reserV-Anzahlung vor Buchung",
@@ -1849,11 +1849,11 @@
       },
       "help-smartvisuals-notification": {
         title: "Mingl Room SMARTnotification",
-        body: "Eine kompakte Mingl-Room-Einladung kann auf Search erscheinen, wenn Sie einen Zeitplan für eine BOT DEE-Room setzen oder ein Mingl-Freund Sie eingeladen hat. Der Host sieht die eigene geplante Room auf Search ohne die Cancun-Demo-Abfrage. Einladung ansehen öffnet Room SMARTview. Join Now geht zu BOT DEE, nicht Mingl-Chat. Nicht jetzt blendet die Karte in diesem Tab aus; Inbox behält Review BOT DEE invite. Die Cancun-Demo-Abfrage ist nur Studio. Kunst ist Illustration, kein Foto. Join-Now-Rooms ohne Zeitplan erscheinen nicht auf Search."
+        body: "Eine kompakte Mingl-Room-Einladung kann auf Search erscheinen, wenn Sie einen Zeitplan für eine BOT DEE-Room setzen oder ein Mingl-Freund Sie eingeladen hat. Der Host sieht die eigene geplante Room auf Search ohne die Cancun-Demo-Abfrage. Einladung ansehen öffnet Room SMARTview. „Jetzt beitreten“ geht zu BOT DEE, nicht Mingl-Chat. Nicht jetzt blendet die Karte in diesem Tab aus; Inbox behält „BOT DEE-Einladung prüfen“. Die Cancun-Demo-Abfrage ist nur Studio. Kunst ist Illustration, kein Foto. Join-Now-Rooms ohne Zeitplan erscheinen nicht auf Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview mit SMARTvisuals",
-        body: "Room SMARTview zeigt die Mingl-Einladung: Zeitplan, RSVP oder Live-Status und Join Now. Join Now auf Search öffnet BOT DEE (nicht Mingl-Chat) mit room= und t=. SMARTstencils und SMARTbackgrounds folgen dem autorisierten Room-Titel — Cancun Trip nutzt Reisekunst, kein echtes Cancun-Foto. Privater BOT DEE-Chat wählt nie die Kunst. Ein beschriftetes Ad darunter ist ein Muster aus diesen Tags. Leer bei privatem Chat oder Injektion; kein Live-Werber."
+        body: "Room SMARTview zeigt die Mingl-Einladung: Zeitplan, RSVP oder Live-Status und „Jetzt beitreten“. „Jetzt beitreten“ auf Search öffnet BOT DEE (nicht Mingl-Chat) mit room= und t=. SMARTstencils und SMARTbackgrounds folgen dem autorisierten Room-Titel — Cancun Trip nutzt Reisekunst, kein echtes Cancun-Foto. Privater BOT DEE-Chat wählt nie die Kunst. Ein beschriftetes Ad darunter ist ein Muster aus diesen Tags. Leer bei privatem Chat oder Injektion; kein Live-Werber."
       },
       "help-scheduling-schedule-for": {
         title: "Mitarbeiterplanung",
@@ -1865,7 +1865,7 @@
       },
       "help-botdee-privacy-session": {
         title: "BOT DEE Datenschutz und Sitzung",
-        body: "Die fünfminütige Pause beendet die Live-Sitzung. Sie löscht nicht diesen angemeldeten Chat, Erinnerungen oder Workflows. Optionale Kopien unter Mein Profil → Funktionen & Bestellungen → My BOT DEE bleiben. Gäste bleiben flüchtig. Mingl-Chats werden hier nie kopiert. Enter sendet; Umschalt+Enter beginnt eine neue Zeile. Name und Ton stellst du unter Mein Profil → My BOT DEE ein, nicht per Schaltfläche im Chat."
+        body: "Die fünfminütige Pause beendet die Live-Sitzung. Sie löscht nicht diesen angemeldeten Chat, Erinnerungen oder Workflows. Optionale Kopien unter Mein Profil → Funktionen & Bestellungen → „Mein BOT DEE“ bleiben. Gäste bleiben flüchtig. Mingl-Chats werden hier nie kopiert. Enter sendet; Umschalt+Enter beginnt eine neue Zeile. Name und Ton stellst du unter Mein Profil → „Mein BOT DEE“ ein, nicht per Schaltfläche im Chat."
       },
       "help-botdee-place-search": {
         title: "BOT DEE nach FLOQR-Locations fragen",
@@ -1909,19 +1909,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "Im BOT DEE-Chat sagen Sie Open Room SMARTview, Start a group chat oder planen Sie eine Cancun-Reise in einfachen Worten. Danach: Jetzt beitreten oder Zeitplan festlegen. Jetzt beitreten öffnet eine Mingl-Freunde-Session sofort und legt keine Karte auf Search. Zeitplan festlegen ist der Start der BOT DEE-Room — nicht Shared Itinerary — und schaltet Search SMARTnotification für Sie und eingeladene Mingl-Freunde ein. Nur Mingl-Freunde einladen — Host plus 7 Gäste. Gäste können auch einladen. Beitreten ist keine Zahlung und öffnet keine geteilte Rechnung. BOT DEE nimmt nie Kartennummern. Private BOT DEE-Nachrichten bleiben privat. Site Chrome folgt Appearance. Eine Live-Room bleibt offen, bis der Host End Room tippt, etwa vier Stunden nach dem Öffnen, oder alle etwa 15 Minuten weg sind. Die Pause des privaten BOT DEE-Chats ist getrennt."
+        body: "Im BOT DEE-Chat sagen Sie „Room SMARTview öffnen“, Start a group chat oder planen Sie eine Cancun-Reise in einfachen Worten. Danach: Jetzt beitreten oder Zeitplan festlegen. Jetzt beitreten öffnet eine Mingl-Freunde-Session sofort und legt keine Karte auf Search. Zeitplan festlegen ist der Start der BOT DEE-Room — nicht „Geteilte Route“ — und schaltet Search SMARTnotification für Sie und eingeladene Mingl-Freunde ein. Nur Mingl-Freunde einladen — Host plus 7 Gäste. Gäste können auch einladen. Beitreten ist keine Zahlung und öffnet keine geteilte Rechnung. BOT DEE nimmt nie Kartennummern. Private BOT DEE-Nachrichten bleiben privat. Site Chrome folgt Appearance. Eine Live-Room bleibt offen, bis der Host „Room beenden“ tippt, etwa vier Stunden nach dem Öffnen, oder alle etwa 15 Minuten weg sind. Die Pause des privaten BOT DEE-Chats ist getrennt."
       },
       "help-botdee-room-smartview-invite": {
         title: "Mingl-Freunde einladen",
-        body: "Nach Confirm (Join Now oder Set a schedule) zeigt Invite nur deine Mingl-Freunde. Tippe einen Freund oder schreibe Invite lorna — Inbox erhält Review BOT DEE invite. Nach Invite sent bleiben Sie in diesem BOT DEE-Raum und schreiben dort — das ist der Gruppenchat. Sie tippen Inbox Review BOT DEE invite oder Search Join Now (botdee.html?room=, nie Mingl chat). Der Chip bleibt grau mit Invite sent — ein zweites Tippen sendet keine zweite Einladung. Das ist ein Room SMARTview-Befehl, kein VIP reserV und kein People SMARTview Invite. Kein öffentlicher Join-Link. Maximum Gastgeber plus 7. Gäste können weitere Mingl-Freunde einladen, bis der Gastgeber das abschaltet. Beitreten ist keine Zahlung. Ist ein Chip du selbst oder schon in der Sitzung, bleibt er mit Das sind Sie oder Schon in dieser Sitzung markiert und sendet keine zweite Einladung."
+        body: "Nach Confirm („Jetzt beitreten“ oder „Zeitplan festlegen“) zeigt Invite nur deine Mingl-Freunde. Tippe einen Freund oder schreibe Invite lorna — Inbox erhält „BOT DEE-Einladung prüfen“. Nach „Einladung gesendet“ bleiben Sie in diesem BOT DEE-Raum und schreiben dort — das ist der Gruppenchat. Sie tippen Inbox „BOT DEE-Einladung prüfen“ oder Search „Jetzt beitreten“ (botdee.html?room=, nie Mingl chat). Der Chip bleibt grau mit „Einladung gesendet“ — ein zweites Tippen sendet keine zweite Einladung. Das ist ein Room SMARTview-Befehl, kein VIP reserV und kein People SMARTview Invite. Kein öffentlicher Join-Link. Maximum Gastgeber plus 7. Gäste können weitere Mingl-Freunde einladen, bis der Gastgeber das abschaltet. Beitreten ist keine Zahlung. Ist ein Chip du selbst oder schon in der Sitzung, bleibt er mit Das sind Sie oder Schon in dieser Sitzung markiert und sendet keine zweite Einladung."
       },
       "help-botdee-room-smartview-join": {
         title: "Einer BOT DEE-Sitzung beitreten",
-        body: "Öffne die Inbox-Einladung (Review BOT DEE invite) oder Search Join Now, angemeldet als der Mingl-Freund, dem sie gilt. Join Now öffnet BOT DEE (botdee.html?room=, nicht Mingl chat). Schreibe in diesem BOT DEE-Raum — das ist der Room SMARTview-Gruppenchat. Du und eingeladene Mingl-Freunde teilt ihn; Namen sehen Mitglieder. Falsches Konto, Ablauf oder Widerruf lehnt ab. Der Room ist nicht der Tab und genehmigt keine Zahlung. BOT DEE nimmt niemals Kartennummern."
+        body: "Öffne die Inbox-Einladung („BOT DEE-Einladung prüfen“) oder Search „Jetzt beitreten“, angemeldet als der Mingl-Freund, dem sie gilt. „Jetzt beitreten“ öffnet BOT DEE (botdee.html?room=, nicht Mingl chat). Schreibe in diesem BOT DEE-Raum — das ist der Room SMARTview-Gruppenchat. Du und eingeladene Mingl-Freunde teilt ihn; Namen sehen Mitglieder. Falsches Konto, Ablauf oder Widerruf lehnt ab. Der Room ist nicht der Tab und genehmigt keine Zahlung. BOT DEE nimmt niemals Kartennummern."
       },
       "help-botdee-room-smartview-end": {
         title: "Room SMARTview beenden",
-        body: "Nur der Host kann einen Room beenden. Beenden belastet niemanden und löscht keine privaten Chats anderer. Eine unbezahlte geteilte Rechnung muss zuerst bezahlt oder storniert werden. Eine Live-Room bleibt offen bis End Room, etwa vier Stunden nach dem Öffnen, oder bis alle etwa 15 Minuten weg sind. Die Pause des privaten BOT DEE-Chats ist kein Room-Logout. Ein Gast, der geht, beendet die Room nicht, solange der Host da ist."
+        body: "Nur der Host kann einen Room beenden. Beenden belastet niemanden und löscht keine privaten Chats anderer. Eine unbezahlte geteilte Rechnung muss zuerst bezahlt oder storniert werden. Eine Live-Room bleibt offen bis „Room beenden“, etwa vier Stunden nach dem Öffnen, oder bis alle etwa 15 Minuten weg sind. Die Pause des privaten BOT DEE-Chats ist kein Room-Logout. Ein Gast, der geht, beendet die Room nicht, solange der Host da ist."
       },
       "help-botdee-room-smartview-tab": {
         title: "Gemeinsamer Tab Room SMARTview",
@@ -1941,11 +1941,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Jetzt beitreten oder Zeitplan festlegen",
-        body: "Nach dem Room-SMARTview-Setup wählen Sie Jetzt beitreten oder Zeitplan festlegen. Jetzt beitreten öffnet die BOT DEE-Session sofort und legt keine Karte auf Search. Zeitplan festlegen ist der Start der BOT DEE-Room — nicht Shared Itinerary. Ein zukünftiger Zeitpunkt schaltet Search SMARTnotification nur für Sie und eingeladene Mingl-Freunde ein. Gäste sagen zu, bis die Room live ist; dann öffnet Join Now BOT DEE (nicht Mingl-Chat)."
+        body: "Nach dem Room-SMARTview-Setup wählen Sie Jetzt beitreten oder Zeitplan festlegen. Jetzt beitreten öffnet die BOT DEE-Session sofort und legt keine Karte auf Search. Zeitplan festlegen ist der Start der BOT DEE-Room — nicht „Geteilte Route“. Ein zukünftiger Zeitpunkt schaltet Search SMARTnotification nur für Sie und eingeladene Mingl-Freunde ein. Gäste sagen zu, bis die Room live ist; dann öffnet „Jetzt beitreten“ BOT DEE (nicht Mingl-Chat)."
       },
       "help-botdee-room-collab": {
         title: "Headless-Buchung in Room SMARTview teilen",
-        body: "In einer Room SMARTview sehen alle die VIP reserV- oder ShoutOut-Auswahl des Gastgebers. Mitglieder stimmen Ja oder Nein. Hold it und Bezahlen bleiben beim Gastgeber — Beitreten und Abstimmen ist keine Zahlung. BOT DEE nimmt niemals Kartennummern. Stripe öffnet in einem Pop-out."
+        body: "In einer Room SMARTview sehen alle die VIP reserV- oder ShoutOut-Auswahl des Gastgebers. Mitglieder stimmen Ja oder Nein. „Halten“ und Bezahlen bleiben beim Gastgeber — Beitreten und Abstimmen ist keine Zahlung. BOT DEE nimmt niemals Kartennummern. Stripe öffnet in einem Pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Room SMARTview-Gastgeber wählen",
@@ -2021,7 +2021,7 @@
       },
       "help-botdee-smartview": {
         title: "Mein SMARTview anzeigen",
-        body: "Mein SMARTview zeigt Ihre Personenkarte aus öffentlichen FLOQR-Feldern, mit denselben Profile Media wie die öffentliche Seite — keine Club- oder Restaurant-Mocks. Meine SMART Summary bearbeiten ändert den Text in Ihrer Profilsprache. Gekennzeichnete Mock-Karten liegen unter Master Admin → Features → BOT DEE → SMARTviews. Kein Live-Places oder Yelp."
+        body: "Mein SMARTview zeigt Ihre Personenkarte aus öffentlichen FLOQR-Feldern, mit denselben „Profilmedien“ wie die öffentliche Seite — keine Club- oder Restaurant-Mocks. Meine SMART Summary bearbeiten ändert den Text in Ihrer Profilsprache. Gekennzeichnete Mock-Karten liegen unter Master Admin → Features → BOT DEE → SMARTviews. Kein Live-Places oder Yelp."
       },
       "help-botdee-memory": {
         title: "Gespeicherte BOT DEE-Chats",
@@ -2033,7 +2033,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings auf Search",
-        body: "Tippe auf dem Search-Bildschirm auf Settings, um Profile & Settings auf dem Tab Appearance zu öffnen — dort liegt Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Die Settings-Kachel nutzt dasselbe Chrome-Icon-Paket wie die anderen Search-Marken."
+        body: "Tippe auf dem Search-Bildschirm auf Settings, um „Profil & Einstellungen“ auf dem Tab Appearance zu öffnen — dort liegt „Site-Chrome“ (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Die Settings-Kachel nutzt dasselbe Chrome-Icon-Paket wie die anderen Search-Marken."
       },
       "help-club-website-feed": {
         title: "Feed für die Club-Website",
@@ -2041,11 +2041,11 @@
       },
       "help-featured-staff": {
         title: "Hervorgehobenes Servicepersonal",
-        body: "Hake das Personal an, das auf der öffentlichen Clubseite erscheinen soll. Tippe für jede Person auf eines ihrer FLOQR-Fotos oder wähle „Vom Computer hochladen“. Du kannst die Rolle unter dem Namen ändern. Tippe auf „Save Public Profile“, um zu veröffentlichen. Hole vor dem Veröffentlichen von Fotos die Zustimmung jeder Person ein und hake das Feld zur Foto-Einwilligung an."
+        body: "Hake das Personal an, das auf der öffentlichen Clubseite erscheinen soll. Tippe für jede Person auf eines ihrer FLOQR-Fotos oder wähle „Vom Computer hochladen“. Du kannst die Rolle unter dem Namen ändern. Tippe auf „Save Öffentliches Profil“, um zu veröffentlichen. Hole vor dem Veröffentlichen von Fotos die Zustimmung jeder Person ein und hake das Feld zur Foto-Einwilligung an."
       },
       "help-shoutout-recommendations": {
         title: "ShoutOut-Empfehlungen",
-        body: "Wähle einen Stil und eine Veranstaltungsart und tippe dann auf „Improve My ShoutOut“, um Ideen zu erhalten, die zu deiner Vorlage und Displaygröße passen. Tippe auf eine Idee, um sie in deine Nachricht zu übernehmen, und bearbeite sie bei Bedarf. „Use Past ShoutOut“ holt eine deiner früheren Nachrichten zurück."
+        body: "Wähle einen Stil und eine Veranstaltungsart und tippe dann auf „Meinen ShoutOut verbessern“, um Ideen zu erhalten, die zu deiner Vorlage und Displaygröße passen. Tippe auf eine Idee, um sie in deine Nachricht zu übernehmen, und bearbeite sie bei Bedarf. „Früheren ShoutOut verwenden“ holt eine deiner früheren Nachrichten zurück."
       },
       "help-ai-recommendations": {
         title: "KI-Empfehlungen",
@@ -2069,7 +2069,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "FloqR Posteingang",
-        body: "FloqR Inbox enthält System Messages und interne Support-Nachrichten. Die Liste lädt zuerst, damit Nachrichten schnell erscheinen. Tippe auf den schwebenden New Message-Button zum Verfassen — gib einen Namen oder @username ein, um einen erlaubten Empfänger zu finden (Club Admin, CSR oder genehmigtes Personal). Patron-zu-Patron-Chat bleibt in Mingl nach gegenseitigem Mingl. Eine Schicht-Einladung zu öffnen bestätigt nicht — prüfe und tippe Approve selected im Work Calendar."
+        body: "FloqR Posteingang enthält System Messages und interne Support-Nachrichten. Die Liste lädt zuerst, damit Nachrichten schnell erscheinen. Tippe auf den schwebenden „Neue Nachricht“-Button zum Verfassen — gib einen Namen oder @username ein, um einen erlaubten Empfänger zu finden (Club Admin, CSR oder genehmigtes Personal). Patron-zu-Patron-Chat bleibt in Mingl nach gegenseitigem Mingl. Eine Schicht-Einladung zu öffnen bestätigt nicht — prüfe und tippe „Auswahl bestätigen“ im „Arbeitskalender“."
       },
       "help-location-search": {
         title: "Standortbezogene Suche",
@@ -2085,7 +2085,7 @@
       },
       "help-completed-shoutouts": {
         title: "Abgeschlossene ShoutOuts",
-        body: "Abgeschlossene ShoutOuts sind vom Club freigegebene (und beendete) ShoutOuts für Ihre Unterlagen. Archivieren verschiebt einen ShoutOut von Abgeschlossen nach Archive mit komprimiertem Text und Medien (falls vorhanden). Erneut verwenden öffnet Search mit demselben Text. Als Vorlage speichern erscheint nur, wenn der Vorlagenhintergrund änderbar ist (IsModifiable). Bezahlte Belege bleiben in FloqR Inbox."
+        body: "Abgeschlossene ShoutOuts sind vom Club freigegebene (und beendete) ShoutOuts für Ihre Unterlagen. Archivieren verschiebt einen ShoutOut von Abgeschlossen nach Archive mit komprimiertem Text und Medien (falls vorhanden). Erneut verwenden öffnet Search mit demselben Text. Als Vorlage speichern erscheint nur, wenn der Vorlagenhintergrund änderbar ist (IsModifiable). Bezahlte Belege bleiben in „FloqR Posteingang“."
       },
       "help-archived-shoutouts": {
         title: "Archivierte ShoutOuts",
@@ -2117,7 +2117,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV aus dem BOT DEE-Chat",
-        body: "Sagen Sie VIP reserV oder hold a VIP table at Aurelia in BOT DEE. Nennen Sie Club, Abend und Tisch oder Bereich. Mezzanine ist ein Bereich — BOT DEE listet V1–V4 und AURELIA SUITE. Dann hold it, I agree zu Terms, und zahlen, wenn eine Kaution nötig ist. BOT DEE nimmt nie Kartennummern. Room SMARTview beitreten ist keine Zahlung."
+        body: "Sagen Sie VIP reserV oder hold a VIP table at Aurelia in BOT DEE. Nennen Sie Club, Abend und Tisch oder Bereich. Mezzanine ist ein Bereich — BOT DEE listet V1–V4 und AURELIA SUITE. Dann hold it, „Ich stimme zu“ zu Terms, und zahlen, wenn eine Kaution nötig ist. BOT DEE nimmt nie Kartennummern. Room SMARTview beitreten ist keine Zahlung."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -2125,15 +2125,15 @@
       },
       "help-features-smartview-status": {
         title: "Produktion, Test, Beta, In Entwicklung",
-        body: "Features SMARTview zeigt Production, Testing, Beta, or In development, wenn Live-Flags, Pages-Rollout oder Patron-Verfügbarkeitsdaten nicht geprüft wurden. Merged on ist eine Pull-Request-Merge-Zeit, nicht Available since. Released erscheint nur mit Deploy- oder Verfügbarkeitsbeleg. SAMPLE-Zeilen und Gesprächsbehauptungen beweisen kein Live-Release."
+        body: "Features SMARTview zeigt Production, Testing, Beta, or In development, wenn Live-Flags, Pages-Rollout oder Patron-Verfügbarkeitsdaten nicht geprüft wurden. „Zusammengeführt am“ ist eine Pull-Request-Merge-Zeit, nicht „Verfügbar seit“. Released erscheint nur mit Deploy- oder Verfügbarkeitsbeleg. SAMPLE-Zeilen und Gesprächsbehauptungen beweisen kein Live-Release."
       },
       "help-features-smartview-botdee": {
         title: "BOT DEE zu einem Produkt fragen",
-        body: "Sage in BOT DEE What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema oder When was VIP reserV implemented. BOT DEE antwortet aus dem Features-Katalog mit Zitaten. Es gibt Production, Testing, Beta, or In development zu und behandelt einen Plan nicht als ausgeliefert. Tippe Ver für Version SMARTview. Tippe Open Room SMARTview für einen gemeinsamen Raum. Das sind andere Karten."
+        body: "Sage in BOT DEE What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema oder When was VIP reserV implemented. BOT DEE antwortet aus dem Features-Katalog mit Zitaten. Es gibt Production, Testing, Beta, or In development zu und behandelt einen Plan nicht als ausgeliefert. Tippe Ver für Version SMARTview. Tippe „Room SMARTview öffnen“ für einen gemeinsamen Raum. Das sind andere Karten."
       },
       "help-vip-book-table": {
         title: "VIP-Tisch buchen (VIP reserV)",
-        body: "VIP reserV zeigt den Saalplan und bucht Tische. Öffne VIP reserV aus der Suche, wähle Decades oder Lima Twist Club und einen Abend, tippe einen grünen Tisch, halte 30 Minuten, akzeptiere die AGB und zahle die Anzahlung mit FloqR Stripe. Bars und DJ nie buchbar. Marke VIP reserV wird nicht übersetzt. Bei Aurelia öffnen Sie Explore 3D walk-through für den interaktiven Raum (Buchung bleibt auf dem 2D-Plan)."
+        body: "VIP reserV zeigt den Saalplan und bucht Tische. Öffne VIP reserV aus der Suche, wähle Decades oder Lima Twist Club und einen Abend, tippe einen grünen Tisch, halte 30 Minuten, akzeptiere die AGB und zahle die Anzahlung mit FloqR Stripe. Bars und DJ nie buchbar. Marke VIP reserV wird nicht übersetzt. Bei Aurelia öffnen Sie „3D-Rundgang öffnen“ für den interaktiven Raum (Buchung bleibt auf dem 2D-Plan)."
       },
       "help-vip-choose-venue": {
         title: "VIP reserV-Venue wählen",
@@ -2141,7 +2141,7 @@
       },
       "help-vip-floor-map": {
         title: "VIP reserV-Grundriss",
-        body: "Grün = frei, Gelb = gehalten, Rot = gebucht, Grau = nicht buchbar, Blau = DJ-Pult. Auf dem Handy öffnet der Plan einen Bereich mit Chips zum Springen; mit zwei Fingern zoomen und verschieben; Ziele sind mindestens 44 px groß. Bereichsnamen kann der Club ändern; gedruckte Tischnummern bleiben wie gezeichnet. Decades, Lima Twist Club und Aurelia haben je einen veröffentlichten 2D-Plan; Aurelia bietet auch Explore 3D walk-through."
+        body: "Grün = frei, Gelb = gehalten, Rot = gebucht, Grau = nicht buchbar, Blau = DJ-Pult. Auf dem Handy öffnet der Plan einen Bereich mit Chips zum Springen; mit zwei Fingern zoomen und verschieben; Ziele sind mindestens 44 px groß. Bereichsnamen kann der Club ändern; gedruckte Tischnummern bleiben wie gezeichnet. Decades, Lima Twist Club und Aurelia haben je einen veröffentlichten 2D-Plan; Aurelia bietet auch „3D-Rundgang öffnen“."
       },
       "help-become-club-admin": {
         title: "Werde ein Club Admin",
@@ -2161,11 +2161,11 @@
       },
       "help-staff-scheduling": {
         title: "Kalender und Terminplaner",
-        body: "Club Admin Der Kalender zeigt Karten „Entwurf“ (lila), „Ausstehend“ (gelb), „Bestätigt“ (grün) und „Offen/unausgefüllt“ an – jeweils mit einem geschriebenen Status, nicht nur mit Farbe. Der Planer ist das Personen × Tage-Entwurfs-/Veröffentlichungsraster. Website ingest / publicVenueCalendar gibt nur bestätigte Aufgaben zurück. Eine grüne „Diesen Monat bezahlt“-Pille wird für Club Admins angezeigt, wenn staffSchedulingPaid=1."
+        body: "Club Admin Der Kalender zeigt Karten „Entwurf“ (lila), „Ausstehend“ (gelb), „Bestätigt“ (grün) und „Offen/unausgefüllt“ an – jeweils mit einem geschriebenen Status, nicht nur mit Farbe. Der Planer ist das Personen × Tage-Entwurfs-/Veröffentlichungsraster. „Website-Einbindung“ / publicVenueCalendar gibt nur bestätigte Aufgaben zurück. Eine grüne „Diesen Monat bezahlt“-Pille wird für Club Admins angezeigt, wenn staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Benachrichtigungsabonnements für Club SMS und WhatsApp",
-        body: "Club Admin → Benachrichtigungen: Send test alert verwendet die aktuell aktivierten Kästchen. In-App (und Push) schreibt eine Systemnachricht in FloqR Inbox. Für E-Mails werden Club-Administratoradressen verwendet. SMS und WhatsApp benötigen weiterhin ein kostenpflichtiges Abonnement sowie ein Alarmierungstelefon für E.164. Grüne Pille = Firebase Abonnement 1 (Prepaid-Paket im Wert von 10 $); rot = 0. Wenn Send test alert Authentication Error - invalid username zurückgibt, muss Firebase Secret TWILIO_ACCOUNT_SID die Konto-SID beginnend mit AC (34 Zeichen) von console.twilio.com sein – nicht das Auth-Token und kein API-Schlüssel (SK)."
+        body: "Club Admin → Benachrichtigungen: Send test alert verwendet die aktuell aktivierten Kästchen. In-App (und Push) schreibt eine Systemnachricht in „FloqR Posteingang“. Für E-Mails werden Club-Administratoradressen verwendet. SMS und WhatsApp benötigen weiterhin ein kostenpflichtiges Abonnement sowie ein Alarmierungstelefon für E.164. Grüne Pille = Firebase Abonnement 1 (Prepaid-Paket im Wert von 10 $); rot = 0. Wenn Send test alert Authentication Error - invalid username zurückgibt, muss Firebase Secret TWILIO_ACCOUNT_SID die Konto-SID beginnend mit AC (34 Zeichen) von console.twilio.com sein – nicht das Auth-Token und kein API-Schlüssel (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS Benachrichtigungsabonnement",
@@ -2177,11 +2177,11 @@
       },
       "help-schedule-message-templates": {
         title: "Planen Sie Nachrichtenvorlagen",
-        body: "Club Admin → Benachrichtigungen → Message templates. Dies sind Systemnachrichten (Inbox / E-Mail / SMS / WhatsApp), nicht ShoutOuts. Titel und Text für New shift needs confirmation bearbeiten, Zeitplan aktualisieren, Schicht bestätigt und Schicht abgelehnt. Platzhalter: {club} {role} {when} {link} {worker}. Der Posteingang des Mitarbeiters verwendet Review & confirm shift – niemals Open Related ShoutOut."
+        body: "Club Admin → Benachrichtigungen → „Nachrichtenvorlagen“. Dies sind Systemnachrichten (Inbox / E-Mail / SMS / WhatsApp), nicht ShoutOuts. Titel und Text für New shift needs confirmation bearbeiten, Zeitplan aktualisieren, Schicht bestätigt und Schicht abgelehnt. Platzhalter: {club} {role} {when} {link} {worker}. Der Posteingang des Mitarbeiters verwendet Review & confirm shift – niemals Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Bestätigen Sie zugewiesene Schichten",
-        body: "Inbox / E-Mail / SMS Links öffnen Work Calendar. Schauen Sie sich jede ausstehende Aufgabe an, kreuzen Sie sie an (oder Select all) und dann Approve selected. Das Öffnen des Links führt zu keiner Bestätigung. Nur der zugewiesene Servicemitarbeiter kann genehmigen – Club Admin kann nicht in seinem Namen bestätigen."
+        body: "Inbox / E-Mail / SMS Links öffnen „Arbeitskalender“. Schauen Sie sich jede ausstehende Aufgabe an, kreuzen Sie sie an (oder Select all) und dann „Auswahl bestätigen“. Das Öffnen des Links führt zu keiner Bestätigung. Nur der zugewiesene Servicemitarbeiter kann genehmigen – Club Admin kann nicht in seinem Namen bestätigen."
       },
       "help-template-catalog-report": {
         title: "Vorlagenkatalogbericht",
@@ -2197,11 +2197,11 @@
       },
       "help-staff-week-calendar": {
         title: "Planer",
-        body: "Club Admin Scheduler ist ein Personen-×-Tage-Wochen-Raster. Save shift schließt den Editor mit Schedule card successfully saved. Erstellen Sie Entwürfe, Publish schedule, damit die Mitarbeiter die ausstehenden Arbeiten bis zur Bestätigung bestätigen, Select shifts, um sie mehrfach zu löschen, und Website ingest, um veröffentlichte Schichten auf der Club-Website zu veröffentlichen. Standardmäßiges Schichtfenster = geöffneter Club – 2 Stunden bis Schließung + 1 Stunde."
+        body: "Club Admin-Planer ist ein Personen-×-Tage-Wochen-Raster. Save shift schließt den Editor mit Schedule card successfully saved. Erstellen Sie Entwürfe, Publish schedule, damit die Mitarbeiter die ausstehenden Arbeiten bis zur Bestätigung bestätigen, Select shifts, um sie mehrfach zu löschen, und „Website-Einbindung“, um veröffentlichte Schichten auf der Club-Website zu veröffentlichen. Standardmäßiges Schichtfenster = geöffneter Club – 2 Stunden bis Schließung + 1 Stunde."
       },
       "help-staff-schedule-user-guide": {
         title: "Benutzerhandbuch zur Personalplanung",
-        body: "Öffnen Sie das ? neben Scheduler auf Club Admin Scheduling. Erstellen Sie Entwurfsschichten, Publish schedule, damit die Mitarbeiter ausstehend→bestätigt bestätigen, und dann Select shifts, um mehrere auf einmal zu löschen. Beispiel: alle Mittwochs-Drafts plus ein am Donnerstag bestätigter Chip."
+        body: "Öffnen Sie das ? neben Scheduler auf „Club Admin-Planung“. Erstellen Sie Entwurfsschichten, Publish schedule, damit die Mitarbeiter ausstehend→bestätigt bestätigen, und dann Select shifts, um mehrere auf einmal zu löschen. Beispiel: alle Mittwochs-Drafts plus ein am Donnerstag bestätigter Chip."
       },
       "help-create-publish-schedule": {
         title: "Erstellen und veröffentlichen Sie einen Personalplan",
@@ -2213,15 +2213,15 @@
       },
       "help-staff-worksheet": {
         title: "Arbeitsblatt – Wöchentlicher Personalkalender",
-        body: "Ausgewählte Servicemitglieder öffnen Work Calendar in den Einstellungen. Inbox / E-Mail / SMS Bestätigungslinks landen hier. Überprüfen Sie ausstehende Aufgaben, kreuzen Sie jede Schicht an (oder Select all) und dann Approve selected – das Öffnen der Nachricht führt nicht zu einer Bestätigung. Das Wochenraster zeigt veröffentlichte Kollegenschichten. Entwürfe bleiben in Club Admin."
+        body: "Ausgewählte Servicemitglieder öffnen „Arbeitskalender“ in den Einstellungen. Inbox / E-Mail / SMS Bestätigungslinks landen hier. Überprüfen Sie ausstehende Aufgaben, kreuzen Sie jede Schicht an (oder Select all) und dann „Auswahl bestätigen“ – das Öffnen der Nachricht führt nicht zu einer Bestätigung. Das Wochenraster zeigt veröffentlichte Kollegenschichten. Entwürfe bleiben in Club Admin."
       },
       "help-service-members": {
         title: "Services & Servicemitglieder",
-        body: "Alle beginnen als FLOQR-Patron. In My Profile & Settings tippen Sie Elect to become a service member. Wählen Sie Ihre Service-Rolle, Clubs, und senden Sie unten auf der Seite.\n\nProfilvorlagen-Leitfaden — Patron-Sozialprofile bleiben unter Öffentliche Medien. Service-Rollen nutzen eigene Vorlagen auf Mein Profil.\n\nClub-Admin-Genehmigung — Club Admin → Employee/Workers → Pending Worker Requests, oder Prüfen und wählen auf diesem Tab."
+        body: "Alle beginnen als FLOQR-Patron. In „Mein Profil & Einstellungen“ tippen Sie „Als Service-Mitglied wählen“. Wählen Sie Ihre Service-Rolle, Clubs, und senden Sie unten auf der Seite.\n\nProfilvorlagen-Leitfaden — Patron-Sozialprofile bleiben unter Öffentliche Medien. Service-Rollen nutzen eigene Vorlagen auf Mein Profil.\n\nClub-Admin-Genehmigung — Club Admin → Employee/Workers → „Offene Personalanfragen“, oder Prüfen und wählen auf diesem Tab."
       },
       "help-venue-website-ingest": {
         title: "Aufnahme der Club-Website (API, RSS, Iframe)",
-        body: "Club Admin → Terminplanung → Website ingest. Generieren Sie ein Geheimnis (wird einmal angezeigt; es wird nur ein Hash gespeichert). Ziehen Sie veröffentlichte Personalschichten mit JSON (?format=json&dataset=schedule|hours|profile|all), RSS oder einem Iframe-Snippet auf die offizielle Club-Website. Entwürfe, E-Mail-Adressen des Mitarbeiters und Telefonnummern sind niemals enthalten. Drehen Sie das Geheimnis, wenn es ausläuft."
+        body: "Club Admin → Terminplanung → „Website-Einbindung“. Generieren Sie ein Geheimnis (wird einmal angezeigt; es wird nur ein Hash gespeichert). Ziehen Sie veröffentlichte Personalschichten mit JSON (?format=json&dataset=schedule|hours|profile|all), RSS oder einem Iframe-Snippet auf die offizielle Club-Website. Entwürfe, E-Mail-Adressen des Mitarbeiters und Telefonnummern sind niemals enthalten. Drehen Sie das Geheimnis, wenn es ausläuft."
       },
       "help-venue-hours-calendar": {
         title: "Öffnungszeiten des Veranstaltungsortes",
@@ -2245,19 +2245,19 @@
       },
       "help-app-language": {
         title: "App-Sprache",
-        body: "Ein neuer Besucher mit spanischem Internetstandort startet FloqR auf Spanisch, und Preferred Language wird auf Spanish gesetzt. Andere zugeordnete Länder folgen derselben Regel (eine französische IP startet auf Französisch). Nach dem ersten Besuch gewinnen diese Einstellung und deine gespeicherte Profilsprache. Ändere sie jederzeit unter My Profile → Language Settings. Nicht unterstützte Sprachen bleiben auf Englisch. Um Formulierungen für alle zu korrigieren, nutzt Master Admin Translation Overrides."
+        body: "Ein neuer Besucher mit spanischem Internetstandort startet FloqR auf Spanisch, und „Bevorzugte Sprache“ wird auf Spanish gesetzt. Andere zugeordnete Länder folgen derselben Regel (eine französische IP startet auf Französisch). Nach dem ersten Besuch gewinnen diese Einstellung und deine gespeicherte Profilsprache. Ändere sie jederzeit unter Mein Profil → „Spracheinstellungen“. Nicht unterstützte Sprachen bleiben auf Englisch. Um Formulierungen für alle zu korrigieren, nutzt Master Admin „Übersetzungs-Anpassungen“."
       },
       "help-chrome-scheme": {
         title: "Site-Theme",
-        body: "Beta: Wechsle die gesamte FLOQR-Site zwischen Nightlife (Neon), Traditional (Anthrazit / Weiß), Black Tiffany (Schwarz + Tiffany), White/Black, Purple & White (Violett/Koralle) und Black & Dark Green (Schwarz + Waldgrün). Farben, Karten, FloqR-Wortmarke und Chrome ändern sich gemeinsam. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Schalter unter My Profile → Appearance → Site chrome."
+        body: "Beta: Wechsle die gesamte FLOQR-Site zwischen Nightlife (Neon), Traditional (Anthrazit / Weiß), Black Tiffany (Schwarz + Tiffany), White/Black, Purple & White (Violett/Koralle) und Black & Dark Green (Schwarz + Waldgrün). Farben, Karten, FloqR-Wortmarke und Chrome ändern sich gemeinsam. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Schalter unter „Mein Profil →“ Appearance → „Site-Chrome“."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Site-Chrome audit",
+        body: "Master Admin only. After you switch „Site-Chrome“ under „Mein Profil →“ Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → „Site-Chrome“ audit → Read „Site-Chrome“ audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Profil & Einstellungen",
-        body: "Verwalte dein Profil, My Privacy, AI-Benachrichtigungen, ShoutOut-Vorlagen, öffentliche Medien, ShoutOuts, Gästelisten, FloqR Inbox und Mingl. Öffne Profil & Einstellungen für Rollen, Verkäufer-Tools und Kontooptionen."
+        body: "Verwalte dein Profil, „Meine Privatsphäre“, AI-Benachrichtigungen, ShoutOut-Vorlagen, öffentliche Medien, ShoutOuts, Gästelisten, „FloqR Posteingang“ und Mingl. Öffne Profil & Einstellungen für Rollen, Verkäufer-Tools und Kontooptionen."
       },
       "help-profile-account-type": {
         title: "Kontotyp",
@@ -2381,11 +2381,11 @@
       },
       "help-vip-door-pass": {
         title: "VIP reserV Tür-Pass",
-        body: "Nach bestätigter Anzahlung: Mein Profil → Reservierungen → Pass anzeigen für einmaligen QR. Ausweis 21+ mitbringen. Türpersonal nutzt VIP reserV Door."
+        body: "Nach bestätigter Anzahlung: Mein Profil → Reservierungen → Pass anzeigen für einmaligen QR. Ausweis 21+ mitbringen. Türpersonal nutzt „VIP reserV-Einlass“."
       },
       "help-vip-door-ops": {
         title: "VIP reserV Tür-Check-in",
-        body: "VIP Manager öffnen VIP reserV Door für heute. Token scannen/einfügen, ID 21+ prüfen, einchecken. No-Show erst nach Grace. Notify-Links ändern den Status nicht."
+        body: "VIP Manager öffnen „VIP reserV-Einlass“ für heute. Token scannen/einfügen, ID 21+ prüfen, einchecken. No-Show erst nach Grace. Notify-Links ändern den Status nicht."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "VIP-Beleg-SMS & Rechnungsredaktion",
@@ -2401,7 +2401,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "FloqMedia Stripe für Aurelia (Demo Club) einrichten",
-        body: "Aurelia (temp-democlub-1) nutzt FloqMedia Stripe (FloqR Checkout) als Standard-VIP-Anzahlung — Gäste zahlen auf FloqRs Plattform-Stripe; danach gilt der Tisch als gebucht.\n\nMaster-Admin-Schritte:\n1) Master Admin → Features Mgmt → VIP reserV Payments öffnen.\n2) VIP Reservations netzwerkweit aktivieren (Features & Services / Release Control bei Bedarf).\n3) POS-Anbieter nur seeden, wenn später Club POS genutzt wird — für FloqMedia Stripe nicht nötig.\n4) Aurelia bei FloqMedia Stripe belassen, außer Club POS oder Club Stripe ist gewünscht.\n5) Nach Anzahlungen VIP reserV Payments → Network VIP billing für FloqR-Abrechnungen prüfen.\n\nClub-Admin-Schritte (Aurelia):\n1) Als temp_clubadmin_1@floqr-demo.com (E-Mail-OTP auf der Startseite) oder zugewiesener Club Admin anmelden.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Unter Payment collector FloqMedia Stripe (FloqR) wählen.\n4) Require deposit before table is marked booked für Demos aktiviert lassen.\n5) Save payment collector tippen.\n6) Test: vip.html?location=temp-democlub-1 → Tisch halten → AGB → Anzahlung (Stripe-Testkarte 4242…).\n7) Door / Abrechnung: Open Door zum Check-in; Refresh billing für Statements.\n\nFür Aurelia-Demos kein Club POS wählen, außer Toast/SpotOn-Sandbox ist beabsichtigt. FloqMedia, Stripe, ShoutOut und VIP reserV bleiben Markennamen."
+        body: "Aurelia (temp-democlub-1) nutzt FloqMedia Stripe (FloqR Checkout) als Standard-VIP-Anzahlung — Gäste zahlen auf FloqRs Plattform-Stripe; danach gilt der Tisch als gebucht.\n\nMaster-Admin-Schritte:\n1) Master Admin → „Features-Verwaltung“ → VIP reserV Payments öffnen.\n2) VIP Reservations netzwerkweit aktivieren (Features & Services / „Release-Steuerung“ bei Bedarf).\n3) POS-Anbieter nur seeden, wenn später Club POS genutzt wird — für FloqMedia Stripe nicht nötig.\n4) Aurelia bei FloqMedia Stripe belassen, außer Club POS oder Club Stripe ist gewünscht.\n5) Nach Anzahlungen VIP reserV Payments → Network VIP billing für FloqR-Abrechnungen prüfen.\n\nClub-Admin-Schritte (Aurelia):\n1) Als temp_clubadmin_1@floqr-demo.com (E-Mail-OTP auf der Startseite) oder zugewiesener Club Admin anmelden.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Unter „Zahlungskollektor“ FloqMedia Stripe (FloqR) wählen.\n4) Require deposit before table is marked booked für Demos aktiviert lassen.\n5) „Zahlungskollektor speichern“ tippen.\n6) Test: vip.html?location=temp-democlub-1 → Tisch halten → AGB → Anzahlung (Stripe-Testkarte 4242…).\n7) Door / Abrechnung: Open Door zum Check-in; „Abrechnung aktualisieren“ für Statements.\n\nFür Aurelia-Demos kein Club POS wählen, außer Toast/SpotOn-Sandbox ist beabsichtigt. FloqMedia, Stripe, ShoutOut und VIP reserV bleiben Markennamen."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -2415,7 +2415,7 @@
     "es": {
       "help-vip-club-admin": {
         title: "Gestión de VIP reserV del Club Admin",
-        body: "Club Admin → Gestión de funciones → VIP reserV gestiona las reservas de la noche: registro de llegada, no presentado, cancelar, bloquear/desbloquear secciones y reservas en el momento. En Gestión de funciones también están ShoutOut (cola / pantalla / gestión de plantillas) y FloqCAST. El campo isBooked de Firestore controla el estado reservado del plano: solo pasa a 1 tras pagar el depósito (Stripe de FloqMedia/del club), la confirmación del TPV del club o un pago registrado por el admin. Cancelar siempre deja isBooked en 0. Con Stripe de FloqMedia / del club, Cancelar también puede reembolsar el depósito según la política del club (total por defecto, o parcial/ninguno según las horas). Las anulaciones del TPV del club se hacen en Toast/SpotOn. Las retenciones nunca activan isBooked. El personal de puerta también puede usar VIP reserV Door."
+        body: "Club Admin → Gestión de funciones → VIP reserV gestiona las reservas de la noche: registro de llegada, no presentado, cancelar, bloquear/desbloquear secciones y reservas en el momento. En Gestión de funciones también están ShoutOut (cola / pantalla / gestión de plantillas) y FloqCAST. El campo isBooked de Firestore controla el estado reservado del plano: solo pasa a 1 tras pagar el depósito (Stripe de FloqMedia/del club), la confirmación del TPV del club o un pago registrado por el admin. Cancelar siempre deja isBooked en 0. Con Stripe de FloqMedia / del club, Cancelar también puede reembolsar el depósito según la política del club (total por defecto, o parcial/ninguno según las horas). Las anulaciones del TPV del club se hacen en Toast/SpotOn. Las retenciones nunca activan isBooked. El personal de puerta también puede usar «Puerta de VIP reserV»."
       },
       "help-vip-deposit-settings": {
         title: "Depósito de VIP reserV antes de reservar",
@@ -2451,11 +2451,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification de Mingl Room",
-        body: "Una invitación compacta Mingl Room puede aparecer en Search cuando usted fija un horario para una room BOT DEE, o un amigo Mingl lo invitó. El anfitrión ve su room programada en Search sin la consulta demo Cancun. Ver invitación abre Room SMARTview. Join Now va a BOT DEE, no a Mingl chat. Ahora no oculta la tarjeta en esta pestaña; Inbox sigue con Review BOT DEE invite. La consulta demo Cancun es solo Studio. El arte es ilustración, no foto. Las rooms Join Now sin horario no aparecen en Search."
+        body: "Una invitación compacta Mingl Room puede aparecer en Search cuando usted fija un horario para una room BOT DEE, o un amigo Mingl lo invitó. El anfitrión ve su room programada en Search sin la consulta demo Cancun. Ver invitación abre Room SMARTview. «Unirse ahora» va a BOT DEE, no a Mingl chat. Ahora no oculta la tarjeta en esta pestaña; Inbox sigue con «Revisar invitación BOT DEE». La consulta demo Cancun es solo Studio. El arte es ilustración, no foto. Las rooms «Unirse ahora» sin horario no aparecen en Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview con SMARTvisuals",
-        body: "Room SMARTview muestra la invitación Mingl: horario, RSVP o estado en vivo, y Join Now. Join Now en Search abre BOT DEE (no Mingl chat) con room= y t=. SMARTstencils y SMARTbackgrounds siguen el título autorizado — Cancun Trip usa arte de viaje, no una foto real de Cancun. El chat privado de BOT DEE nunca elige el arte. Un Ad etiquetado debajo es una muestra de esas etiquetas. Vacío para chat privado o inyección; no es un anunciante en vivo."
+        body: "Room SMARTview muestra la invitación Mingl: horario, RSVP o estado en vivo, y «Unirse ahora». «Unirse ahora» en Search abre BOT DEE (no Mingl chat) con room= y t=. SMARTstencils y SMARTbackgrounds siguen el título autorizado — Cancun Trip usa arte de viaje, no una foto real de Cancun. El chat privado de BOT DEE nunca elige el arte. Un Ad etiquetado debajo es una muestra de esas etiquetas. Vacío para chat privado o inyección; no es un anunciante en vivo."
       },
       "help-scheduling-schedule-for": {
         title: "Planificación del personal",
@@ -2467,7 +2467,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Privacidad y sesión de BOT DEE",
-        body: "La pausa de cinco minutos termina la sesión en vivo. No borra este chat con sesión iniciada, los recuerdos ni los flujos. Las copias en Mi perfil → Funciones y pedidos → My BOT DEE también se quedan. Los invitados siguen siendo efímeros. Los chats de Mingl nunca se copian aquí. Intro envía; Mayús+Intro empieza una línea nueva. Nombre y tono se eligen en Mi perfil → My BOT DEE, no con un botón en el chat."
+        body: "La pausa de cinco minutos termina la sesión en vivo. No borra este chat con sesión iniciada, los recuerdos ni los flujos. Las copias en Mi perfil → Funciones y pedidos → «Mi BOT DEE» también se quedan. Los invitados siguen siendo efímeros. Los chats de Mingl nunca se copian aquí. Intro envía; Mayús+Intro empieza una línea nueva. Nombre y tono se eligen en Mi perfil → «Mi BOT DEE», no con un botón en el chat."
       },
       "help-botdee-place-search": {
         title: "Preguntar a BOT DEE por locales FLOQR",
@@ -2511,19 +2511,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "En el chat de BOT DEE, diga Open Room SMARTview, Start a group chat, o planee un viaje a Cancun en palabras simples. Luego: Unirse ahora o Fijar un horario. Unirse ahora abre una sesión de amigos Mingl ya y no pone una tarjeta en Search. Fijar un horario es cuando empieza la room BOT DEE — no Shared Itinerary — y activa SMARTnotification de Search para usted y amigos Mingl invitados. Invite solo amigos Mingl — anfitrión más 7 invitados. Los invitados también pueden invitar. Unirse no es un pago y no abre una cuenta compartida. BOT DEE nunca toma números de tarjeta. Los mensajes privados de BOT DEE siguen privados. Site Chrome sigue Appearance. Una room en vivo sigue abierta hasta End Room, unas cuatro horas después de abrir, o si todos se han ido unos 15 minutos. Pausar el chat privado de BOT DEE es aparte."
+        body: "En el chat de BOT DEE, diga «Abrir Room SMARTview», Start a group chat, o planee un viaje a Cancun en palabras simples. Luego: Unirse ahora o Fijar un horario. Unirse ahora abre una sesión de amigos Mingl ya y no pone una tarjeta en Search. Fijar un horario es cuando empieza la room BOT DEE — no «Itinerario compartido» — y activa SMARTnotification de Search para usted y amigos Mingl invitados. Invite solo amigos Mingl — anfitrión más 7 invitados. Los invitados también pueden invitar. Unirse no es un pago y no abre una cuenta compartida. BOT DEE nunca toma números de tarjeta. Los mensajes privados de BOT DEE siguen privados. Site Chrome sigue Appearance. Una room en vivo sigue abierta hasta «Terminar room», unas cuatro horas después de abrir, o si todos se han ido unos 15 minutos. Pausar el chat privado de BOT DEE es aparte."
       },
       "help-botdee-room-smartview-invite": {
         title: "Invitar amigos Mingl",
-        body: "Tras Confirm (Join Now o Set a schedule), Invite muestra solo tus amigos Mingl. Toque un amigo o escriba Invite lorna — Inbox recibe Review BOT DEE invite. Tras Invite sent, quédate en esta sala BOT DEE y escribe — ese es el chat grupal. Abren Inbox Review BOT DEE invite o Search Join Now (botdee.html?room=, nunca Mingl chat). El chip se queda gris con Invite sent — un segundo toque no envía otra invitación. Es un comando de Room SMARTview, no VIP reserV ni People SMARTview Invite. No es un enlace público. Cupo: anfitrión más 7. Los invitados pueden invitar más amigos Mingl salvo que el anfitrión lo desactive. Unirse no es un pago. Si un chip eres tú o alguien ya en la sesión, queda marcado Eres tú o Ya en esta sesión y no envía otra invitación."
+        body: "Tras Confirm («Unirse ahora» o «Fijar un horario»), Invite muestra solo tus amigos Mingl. Toque un amigo o escriba Invite lorna — Inbox recibe «Revisar invitación BOT DEE». Tras «Invitación enviada», quédate en esta sala BOT DEE y escribe — ese es el chat grupal. Abren Inbox «Revisar invitación BOT DEE» o Search «Unirse ahora» (botdee.html?room=, nunca Mingl chat). El chip se queda gris con «Invitación enviada» — un segundo toque no envía otra invitación. Es un comando de Room SMARTview, no VIP reserV ni People SMARTview Invite. No es un enlace público. Cupo: anfitrión más 7. Los invitados pueden invitar más amigos Mingl salvo que el anfitrión lo desactive. Unirse no es un pago. Si un chip eres tú o alguien ya en la sesión, queda marcado Eres tú o Ya en esta sesión y no envía otra invitación."
       },
       "help-botdee-room-smartview-join": {
         title: "Unirse a una sesión BOT DEE",
-        body: "Abre la invitación de Inbox (Review BOT DEE invite) o Search Join Now iniciado sesión como el amigo Mingl destinatario. Join Now abre BOT DEE (botdee.html?room=, no Mingl chat). Escribe en esa sala BOT DEE — ese es el chat de grupo Room SMARTview. Tú y los amigos Mingl invitados lo compartís; los nombres se ven para miembros. Cuenta incorrecta, caducada o revocada se niega. Unirse a la room no es unirse a una cuenta ni aprobar un pago. BOT DEE nunca toma números de tarjeta."
+        body: "Abre la invitación de Inbox («Revisar invitación BOT DEE») o Search «Unirse ahora» iniciado sesión como el amigo Mingl destinatario. «Unirse ahora» abre BOT DEE (botdee.html?room=, no Mingl chat). Escribe en esa sala BOT DEE — ese es el chat de grupo Room SMARTview. Tú y los amigos Mingl invitados lo compartís; los nombres se ven para miembros. Cuenta incorrecta, caducada o revocada se niega. Unirse a la room no es unirse a una cuenta ni aprobar un pago. BOT DEE nunca toma números de tarjeta."
       },
       "help-botdee-room-smartview-end": {
         title: "Terminar Room SMARTview",
-        body: "Solo el anfitrión puede terminar una room. Terminar no cobra a nadie ni borra chats privados de otros. Una cuenta compartida impagada debe pagarse o anularse primero. Una room en vivo sigue abierta hasta End Room, unas cuatro horas después de abrir, o si todos se han ido unos 15 minutos. Pausar el chat privado de BOT DEE no es salir de la room. Un invitado que se va no termina la room mientras el anfitrión sigue."
+        body: "Solo el anfitrión puede terminar una room. Terminar no cobra a nadie ni borra chats privados de otros. Una cuenta compartida impagada debe pagarse o anularse primero. Una room en vivo sigue abierta hasta «Terminar room», unas cuatro horas después de abrir, o si todos se han ido unos 15 minutos. Pausar el chat privado de BOT DEE no es salir de la room. Un invitado que se va no termina la room mientras el anfitrión sigue."
       },
       "help-botdee-room-smartview-tab": {
         title: "Cuenta compartida Room SMARTview",
@@ -2543,11 +2543,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Unirse ahora o fijar un horario",
-        body: "Tras configurar Room SMARTview, elija Unirse ahora o Fijar un horario. Unirse ahora abre la sesión BOT DEE ya y no pone una tarjeta en Search. Fijar un horario es cuando empieza la room BOT DEE — no Shared Itinerary. Una hora futura activa SMARTnotification de Search solo para usted y amigos Mingl invitados. Los invitados confirman RSVP hasta que la room esté en vivo; entonces Join Now abre BOT DEE (no Mingl chat)."
+        body: "Tras configurar Room SMARTview, elija Unirse ahora o Fijar un horario. Unirse ahora abre la sesión BOT DEE ya y no pone una tarjeta en Search. Fijar un horario es cuando empieza la room BOT DEE — no «Itinerario compartido». Una hora futura activa SMARTnotification de Search solo para usted y amigos Mingl invitados. Los invitados confirman RSVP hasta que la room esté en vivo; entonces «Unirse ahora» abre BOT DEE (no Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Compartir una reserva headless en Room SMARTview",
-        body: "En una Room SMARTview, las elecciones VIP reserV o ShoutOut del anfitrión aparecen para todos. Los miembros votan Sí o No. Hold it y el pago quedan con el anfitrión — unirse y votar no es un pago. BOT DEE nunca toma números de tarjeta. Stripe se abre en un pop-out."
+        body: "En una Room SMARTview, las elecciones VIP reserV o ShoutOut del anfitrión aparecen para todos. Los miembros votan Sí o No. «Reservar» y el pago quedan con el anfitrión — unirse y votar no es un pago. BOT DEE nunca toma números de tarjeta. Stripe se abre en un pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Elegir un anfitrión de Room SMARTview",
@@ -2567,7 +2567,7 @@
       },
       "help-botdee-smartview-media": {
         title: "Fotos y vídeos SMARTview",
-        body: "La tarjeta compacta usa el mismo hero que tu perfil público FLOQR — el primer elemento de Profile Media (8 fotos + 2 vídeos). Toque para Fotos y Vídeos de esos huecos públicos. Deslice o flechas, luego X (o Escape) vuelve al chat y al borrador."
+        body: "La tarjeta compacta usa el mismo hero que tu perfil público FLOQR — el primer elemento de «Medios del perfil» (8 fotos + 2 vídeos). Toque para Fotos y Vídeos de esos huecos públicos. Deslice o flechas, luego X (o Escape) vuelve al chat y al borrador."
       },
       "help-botdee-smartview-privacy": {
         title: "Privacidad de SMARTview",
@@ -2623,7 +2623,7 @@
       },
       "help-botdee-smartview": {
         title: "Ver mi SMARTview",
-        body: "Ver mi SMARTview muestra tu tarjeta de persona con campos públicos de FLOQR, con los mismos Profile Media que tu página pública — no maquetas de club o restaurante. Editar mi SMART Summary cambia el resumen en el idioma del perfil. Las maquetas de club/restaurante están en Master Admin → Features → BOT DEE → SMARTviews. No hay Places ni Yelp en vivo."
+        body: "Ver mi SMARTview muestra tu tarjeta de persona con campos públicos de FLOQR, con los mismos «Medios del perfil» que tu página pública — no maquetas de club o restaurante. Editar mi SMART Summary cambia el resumen en el idioma del perfil. Las maquetas de club/restaurante están en Master Admin → Features → BOT DEE → SMARTviews. No hay Places ni Yelp en vivo."
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE guardados",
@@ -2635,7 +2635,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings en Search",
-        body: "En la pantalla Search, toca Settings para abrir Profile & Settings en la pestaña Appearance — ahí está Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). La ficha Settings usa el mismo pack de iconos chrome que las demás marcas de Search."
+        body: "En la pantalla Search, toca Settings para abrir «Perfil y ajustes» en la pestaña Appearance — ahí está «Chrome del sitio» (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). La ficha Settings usa el mismo pack de iconos chrome que las demás marcas de Search."
       },
       "help-club-website-feed": {
         title: "Feed para la web del club",
@@ -2643,11 +2643,11 @@
       },
       "help-featured-staff": {
         title: "Personal destacado",
-        body: "Marca el personal que quieres en la página pública del club. Para cada persona, toca una de sus fotos de FLOQR o elige «Subir desde el ordenador». Puedes cambiar el puesto que aparece bajo su nombre. Pulsa «Save Public Profile» para publicar. Antes de publicar fotos, consigue el permiso de cada persona y marca la casilla de consentimiento de fotos."
+        body: "Marca el personal que quieres en la página pública del club. Para cada persona, toca una de sus fotos de FLOQR o elige «Subir desde el ordenador». Puedes cambiar el puesto que aparece bajo su nombre. Pulsa «Save Perfil público» para publicar. Antes de publicar fotos, consigue el permiso de cada persona y marca la casilla de consentimiento de fotos."
       },
       "help-shoutout-recommendations": {
         title: "Recomendaciones de ShoutOut",
-        body: "Elige un estilo y un tipo de evento y toca «Improve My ShoutOut» para recibir ideas que se ajustan a tu plantilla y al tamaño de la pantalla. Toca una idea para ponerla en tu mensaje y edítala si quieres. «Use Past ShoutOut» recupera uno de tus mensajes anteriores."
+        body: "Elige un estilo y un tipo de evento y toca «Mejorar mi ShoutOut» para recibir ideas que se ajustan a tu plantilla y al tamaño de la pantalla. Toca una idea para ponerla en tu mensaje y edítala si quieres. «Usar un ShoutOut anterior» recupera uno de tus mensajes anteriores."
       },
       "help-ai-recommendations": {
         title: "Recomendaciones de IA",
@@ -2671,7 +2671,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Bandeja de FloqR",
-        body: "FloqR Inbox guarda System Messages y mensajes internos de soporte. La lista carga primero para que tus mensajes aparezcan rápido. Pulsa el botón flotante New Message para redactar — escribe un nombre o @username para encontrar un destinatario permitido (Club Admin, CSR o personal aprobado). El chat patron-a-patron sigue en Mingl tras Mingl mutuo. Abrir una invitación de turno no confirma — revisa y Approve selected en Work Calendar."
+        body: "Bandeja FloqR guarda System Messages y mensajes internos de soporte. La lista carga primero para que tus mensajes aparezcan rápido. Pulsa el botón flotante «Mensaje nuevo» para redactar — escribe un nombre o @username para encontrar un destinatario permitido (Club Admin, CSR o personal aprobado). El chat patron-a-patron sigue en Mingl tras Mingl mutuo. Abrir una invitación de turno no confirma — revisa y «Aprobar selección» en «Calendario laboral»."
       },
       "help-location-search": {
         title: "Búsqueda según tu ubicación",
@@ -2687,7 +2687,7 @@
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts completados",
-        body: "Los ShoutOuts completados son ShoutOuts aprobados por el club (y terminados) para tus registros. Archivar mueve un ShoutOut de Completados a Archive con texto y media comprimidos (si los había). Reutilizar abre Search con el mismo texto. Guardar como plantilla solo aparece cuando el fondo de la plantilla es modificable (IsModifiable). Los recibos pagados permanecen en FloqR Inbox."
+        body: "Los ShoutOuts completados son ShoutOuts aprobados por el club (y terminados) para tus registros. Archivar mueve un ShoutOut de Completados a Archive con texto y media comprimidos (si los había). Reutilizar abre Search con el mismo texto. Guardar como plantilla solo aparece cuando el fondo de la plantilla es modificable (IsModifiable). Los recibos pagados permanecen en «Bandeja FloqR»."
       },
       "help-archived-shoutouts": {
         title: "ShoutOuts archivados",
@@ -2719,7 +2719,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV desde el chat de BOT DEE",
-        body: "Di VIP reserV o hold a VIP table at Aurelia en BOT DEE. Nombra el club, la noche y la mesa o zona. Mezzanine es una zona: BOT DEE lista V1–V4 y AURELIA SUITE. Luego hold it, I agree a Terms, y paga si hay depósito. BOT DEE nunca pide números de tarjeta. Unirse a Room SMARTview no es un pago."
+        body: "Di VIP reserV o hold a VIP table at Aurelia en BOT DEE. Nombra el club, la noche y la mesa o zona. Mezzanine es una zona: BOT DEE lista V1–V4 y AURELIA SUITE. Luego hold it, «Acepto» a Terms, y paga si hay depósito. BOT DEE nunca pide números de tarjeta. Unirse a Room SMARTview no es un pago."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -2727,15 +2727,15 @@
       },
       "help-features-smartview-status": {
         title: "Producción, Pruebas, Beta, En desarrollo",
-        body: "Features SMARTview muestra Production, Testing, Beta, or In development cuando no se comprobaron flags en vivo, el despliegue de Pages o las fechas de disponibilidad para patrons. Merged on es la hora de fusión de un pull request, no Available since. Released solo aparece con evidencia de despliegue o disponibilidad. Filas SAMPLE y afirmaciones de conversación no prueban una versión en vivo."
+        body: "Features SMARTview muestra Production, Testing, Beta, or In development cuando no se comprobaron flags en vivo, el despliegue de Pages o las fechas de disponibilidad para patrons. «Fusionado el» es la hora de fusión de un pull request, no «Disponible desde». Released solo aparece con evidencia de despliegue o disponibilidad. Filas SAMPLE y afirmaciones de conversación no prueban una versión en vivo."
       },
       "help-features-smartview-botdee": {
         title: "Preguntar a BOT DEE por un producto",
-        body: "En BOT DEE di What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema o When was VIP reserV implemented. BOT DEE responde desde el catálogo Features con citas. Admite Production, Testing, Beta, or In development y no trata un plan como entregado. Escribe Ver para Version SMARTview. Escribe Open Room SMARTview para una sala compartida. Son otras tarjetas."
+        body: "En BOT DEE di What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema o When was VIP reserV implemented. BOT DEE responde desde el catálogo Features con citas. Admite Production, Testing, Beta, or In development y no trata un plan como entregado. Escribe Ver para Version SMARTview. Escribe «Abrir Room SMARTview» para una sala compartida. Son otras tarjetas."
       },
       "help-vip-book-table": {
         title: "Reservar mesa VIP (VIP reserV)",
-        body: "VIP reserV muestra el mapa y reserva mesas. Abre VIP reserV desde Buscar, elige Decades o Lima Twist Club y una noche, toca una mesa verde, reserva 30 minutos, acepta Términos y paga el depósito con FloqR Stripe. Barras y DJ no reservables. En Aurelia, use Explore 3D walk-through para la sala interactiva (la reserva sigue en el plano 2D)."
+        body: "VIP reserV muestra el mapa y reserva mesas. Abre VIP reserV desde Buscar, elige Decades o Lima Twist Club y una noche, toca una mesa verde, reserva 30 minutos, acepta Términos y paga el depósito con FloqR Stripe. Barras y DJ no reservables. En Aurelia, use «Explorar recorrido 3D» para la sala interactiva (la reserva sigue en el plano 2D)."
       },
       "help-vip-choose-venue": {
         title: "Elegir un local VIP reserV",
@@ -2743,7 +2743,7 @@
       },
       "help-vip-floor-map": {
         title: "Plano de VIP reserV",
-        body: "Verde = disponible, ámbar = retenida, rojo = reservada, gris = no reservable, azul = cabina de DJ. En el móvil el plano se abre en una zona con etiquetas para saltar; pellizca y desplaza; los objetivos miden al menos 44 px. El club puede editar los nombres de zona; los números de mesa impresos se mantienen como están dibujados. Decades, Lima Twist Club y Aurelia tienen cada uno un plano 2D publicado; Aurelia también ofrece Explore 3D walk-through."
+        body: "Verde = disponible, ámbar = retenida, rojo = reservada, gris = no reservable, azul = cabina de DJ. En el móvil el plano se abre en una zona con etiquetas para saltar; pellizca y desplaza; los objetivos miden al menos 44 px. El club puede editar los nombres de zona; los números de mesa impresos se mantienen como están dibujados. Decades, Lima Twist Club y Aurelia tienen cada uno un plano 2D publicado; Aurelia también ofrece «Explorar recorrido 3D»."
       },
       "help-become-club-admin": {
         title: "Conviértete en un Club Admin",
@@ -2763,11 +2763,11 @@
       },
       "help-staff-scheduling": {
         title: "Calendario y programador",
-        body: "Club Admin El calendario muestra tarjetas Borrador (morado), Pendiente (ámbar), Confirmado (verde) y Abierto/sin completar, cada una con un estado escrito, no solo con un color. El programador es la cuadrícula de borrador/publicación de personas × días. Website ingest / publicVenueCalendar devuelve solo asignaciones confirmadas. Se muestra que una pastilla verde Pagada este mes es Club Admins cuando staffSchedulingPaid=1."
+        body: "Club Admin El calendario muestra tarjetas Borrador (morado), Pendiente (ámbar), Confirmado (verde) y Abierto/sin completar, cada una con un estado escrito, no solo con un color. El programador es la cuadrícula de borrador/publicación de personas × días. «Integración web» / publicVenueCalendar devuelve solo asignaciones confirmadas. Se muestra que una pastilla verde Pagada este mes es Club Admins cuando staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Suscripciones de notificación del club SMS y WhatsApp",
-        body: "Club Admin → Notificaciones: Send test alert usa las casillas actualmente marcadas. In-app (y Push) escribe un mensaje del sistema en FloqR Inbox. El correo electrónico utiliza direcciones de administrador del club. SMS y WhatsApp aún necesitan una suscripción paga más un teléfono de alerta E.164. Pastilla verde = Firebase suscripción 1 (paquete prepago de $10); rojo = 0. Si Send test alert devuelve Authentication Error - invalid username, Firebase secreto TWILIO_ACCOUNT_SID debe ser el SID de cuenta que comienza con AC (34 caracteres) de console.twilio.com, no el token de autenticación ni una clave API (SK)."
+        body: "Club Admin → Notificaciones: Send test alert usa las casillas actualmente marcadas. In-app (y Push) escribe un mensaje del sistema en «Bandeja FloqR». El correo electrónico utiliza direcciones de administrador del club. SMS y WhatsApp aún necesitan una suscripción paga más un teléfono de alerta E.164. Pastilla verde = Firebase suscripción 1 (paquete prepago de $10); rojo = 0. Si Send test alert devuelve Authentication Error - invalid username, Firebase secreto TWILIO_ACCOUNT_SID debe ser el SID de cuenta que comienza con AC (34 caracteres) de console.twilio.com, no el token de autenticación ni una clave API (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS suscripción de notificación",
@@ -2779,11 +2779,11 @@
       },
       "help-schedule-message-templates": {
         title: "Programar plantillas de mensajes",
-        body: "Club Admin → Notificaciones → Message templates. Estos son mensajes del sistema (Inbox / correo electrónico / SMS / WhatsApp), no ShoutOut. Edite el título y el cuerpo de New shift needs confirmation, Actualización de programación, Turno confirmado y Turno rechazado. Marcadores de posición: {club} {role} {when} {link} {worker}. La bandeja de entrada del trabajador usa Review & confirm shift, nunca Open Related ShoutOut."
+        body: "Club Admin → Notificaciones → «Plantillas de mensajes». Estos son mensajes del sistema (Inbox / correo electrónico / SMS / WhatsApp), no ShoutOut. Edite el título y el cuerpo de New shift needs confirmation, Actualización de programación, Turno confirmado y Turno rechazado. Marcadores de posición: {club} {role} {when} {link} {worker}. La bandeja de entrada del trabajador usa Review & confirm shift, nunca Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Confirmar turnos asignados",
-        body: "Inbox / Correo electrónico / SMS enlaces abiertos Work Calendar. Mire cada tarea pendiente, márquela (o Select all), luego Approve selected. Abrir el enlace no confirma. Solo el miembro del servicio asignado puede aprobar; Club Admin no puede confirmar en su nombre."
+        body: "Inbox / Correo electrónico / SMS enlaces abiertos «Calendario laboral». Mire cada tarea pendiente, márquela (o Select all), luego «Aprobar selección». Abrir el enlace no confirma. Solo el miembro del servicio asignado puede aprobar; Club Admin no puede confirmar en su nombre."
       },
       "help-template-catalog-report": {
         title: "Informe de catálogo de plantillas",
@@ -2799,7 +2799,7 @@
       },
       "help-staff-week-calendar": {
         title: "Programador",
-        body: "Club Admin El programador es una cuadrícula de personas × días de la semana. Save shift cierra el editor con Schedule card successfully saved. Cree borradores, Publish schedule para que los trabajadores confirmen pendientes hasta que se confirmen, Select shifts para realizar una eliminación múltiple y Website ingest para colocar los turnos publicados en el sitio del club. Ventana de turno predeterminada = club abierto − 2 horas hasta el cierre + 1 hora."
+        body: "Club Admin El programador es una cuadrícula de personas × días de la semana. Save shift cierra el editor con Schedule card successfully saved. Cree borradores, Publish schedule para que los trabajadores confirmen pendientes hasta que se confirmen, Select shifts para realizar una eliminación múltiple y «Integración web» para colocar los turnos publicados en el sitio del club. Ventana de turno predeterminada = club abierto − 2 horas hasta el cierre + 1 hora."
       },
       "help-staff-schedule-user-guide": {
         title: "Guía del usuario de programación de personal",
@@ -2815,15 +2815,15 @@
       },
       "help-staff-worksheet": {
         title: "Hoja de Trabajo - Calendario Semanal del Personal",
-        body: "Los miembros del servicio electos abren Work Calendar en Configuración. Inbox / Correo electrónico / SMS enlaces de confirmación llegan aquí. Revise las tareas pendientes, marque cada turno (o Select all), luego Approve selected; abrir el mensaje no confirma. La cuadrícula semanal muestra los turnos de colegas publicados. Los borradores se quedan en Club Admin."
+        body: "Los miembros del servicio electos abren «Calendario laboral» en Configuración. Inbox / Correo electrónico / SMS enlaces de confirmación llegan aquí. Revise las tareas pendientes, marque cada turno (o Select all), luego «Aprobar selección»; abrir el mensaje no confirma. La cuadrícula semanal muestra los turnos de colegas publicados. Los borradores se quedan en Club Admin."
       },
       "help-service-members": {
         title: "Servicios y miembros de servicio",
-        body: "Todos empiezan como patron FLOQR. En My Profile & Settings pulse Elect to become a service member, elija rol, clubs y envíe al final de la página.\n\nGuía de plantillas de perfil — los perfiles sociales patron siguen en Medios públicos. Cada rol de servicio usa su plantilla en Mi perfil.\n\nAprobación Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, o Revisar y elegir en esta pestaña."
+        body: "Todos empiezan como patron FLOQR. En «Mi perfil y ajustes» pulse «Elegir ser miembro de servicio», elija rol, clubs y envíe al final de la página.\n\nGuía de plantillas de perfil — los perfiles sociales patron siguen en Medios públicos. Cada rol de servicio usa su plantilla en Mi perfil.\n\nAprobación Club Admin — Club Admin → Employee/Workers → «Solicitudes de personal pendientes», o Revisar y elegir en esta pestaña."
       },
       "help-venue-website-ingest": {
         title: "Ingesta del sitio web del club (API, RSS, iframe)",
-        body: "Club Admin → Programación → Website ingest. Genera un secreto (se muestra una vez; solo se almacena un hash). Introduzca los turnos del personal publicados en el sitio web oficial del club con JSON (?format=json&dataset=schedule|hours|profile|all), RSS o un fragmento de iframe. Los borradores, el correo electrónico de los trabajadores y el teléfono nunca se incluyen. Gire el secreto si gotea."
+        body: "Club Admin → Programación → «Integración web». Genera un secreto (se muestra una vez; solo se almacena un hash). Introduzca los turnos del personal publicados en el sitio web oficial del club con JSON (?format=json&dataset=schedule|hours|profile|all), RSS o un fragmento de iframe. Los borradores, el correo electrónico de los trabajadores y el teléfono nunca se incluyen. Gire el secreto si gotea."
       },
       "help-venue-hours-calendar": {
         title: "Horario de apertura del lugar",
@@ -2847,19 +2847,19 @@
       },
       "help-app-language": {
         title: "Idioma de la aplicación",
-        body: "Un visitante nuevo con ubicación de internet en España empieza FloqR en español, y Preferred Language se establece en Spanish. Otros países asignados siguen la misma regla (una IP francesa empieza en francés). Tras la primera visita ganan este ajuste y el idioma guardado del perfil. Cámbialo cuando quieras en My Profile → Language Settings. Los idiomas no admitidos siguen en inglés. Para corregir el texto para todos, Master Admin usa Translation Overrides."
+        body: "Un visitante nuevo con ubicación de internet en España empieza FloqR en español, y «Idioma preferido» se establece en Spanish. Otros países asignados siguen la misma regla (una IP francesa empieza en francés). Tras la primera visita ganan este ajuste y el idioma guardado del perfil. Cámbialo cuando quieras en Mi perfil → «Ajustes de idioma». Los idiomas no admitidos siguen en inglés. Para corregir el texto para todos, Master Admin usa «Anulaciones de traducción»."
       },
       "help-chrome-scheme": {
         title: "Tema del sitio",
-        body: "Beta: cambia todo el sitio FLOQR entre Nightlife (neón), Traditional (carbón / blanco), Black Tiffany (negro + Tiffany), White/Black, Purple & White (violeta/coral) y Black & Dark Green (negro + verde bosque). Colores, tarjetas, marca FloqR y chrome cambian juntos. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interruptor en My Profile → Appearance → Site chrome."
+        body: "Beta: cambia todo el sitio FLOQR entre Nightlife (neón), Traditional (carbón / blanco), Black Tiffany (negro + Tiffany), White/Black, Purple & White (violeta/coral) y Black & Dark Green (negro + verde bosque). Colores, tarjetas, marca FloqR y chrome cambian juntos. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interruptor en «Mi perfil →» Appearance → «Chrome del sitio»."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Chrome del sitio audit",
+        body: "Master Admin only. After you switch «Chrome del sitio» under «Mi perfil →» Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → «Chrome del sitio» audit → Read «Chrome del sitio» audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Perfil y ajustes",
-        body: "Gestiona tu perfil, My Privacy, notificaciones AI, plantillas ShoutOut, medios públicos, ShoutOuts, listas de invitados, FloqR Inbox y Mingl. Abre Perfil y ajustes para roles, herramientas de vendedor y opciones de cuenta."
+        body: "Gestiona tu perfil, «Mi privacidad», notificaciones AI, plantillas ShoutOut, medios públicos, ShoutOuts, listas de invitados, «Bandeja FloqR» y Mingl. Abre Perfil y ajustes para roles, herramientas de vendedor y opciones de cuenta."
       },
       "help-profile-account-type": {
         title: "Tipo de cuenta",
@@ -2983,11 +2983,11 @@
       },
       "help-vip-door-pass": {
         title: "Pase de puerta VIP reserV",
-        body: "Tras confirmar el depósito, Mi perfil → Reservas → Mostrar pase para un QR de un solo uso. Trae ID 21+. El personal usa VIP reserV Door."
+        body: "Tras confirmar el depósito, Mi perfil → Reservas → Mostrar pase para un QR de un solo uso. Trae ID 21+. El personal usa «Puerta de VIP reserV»."
       },
       "help-vip-door-ops": {
         title: "Check-in en puerta VIP reserV",
-        body: "Los VIP Managers abren VIP reserV Door para esta noche. Escanea o pega el token, confirma ID 21+, check-in. No-show solo tras gracia. Un enlace notify no cambia el estado."
+        body: "Los VIP Managers abren «Puerta de VIP reserV» para esta noche. Escanea o pega el token, confirma ID 21+, check-in. No-show solo tras gracia. Un enlace notify no cambia el estado."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS de recibo VIP y redacción de facturas",
@@ -3003,7 +3003,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Configurar FloqMedia Stripe para Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) como cobrador de depósito VIP por defecto — los patronos pagan en el Stripe de plataforma FloqR y luego la mesa queda reservada.\n\nPasos Master Admin:\n1) Abrir Master Admin → Features Mgmt → VIP reserV Payments.\n2) Confirmar que VIP Reservations está habilitado en la red.\n3) Seed / refresh de proveedores POS solo si más adelante usa Club POS — no hace falta para FloqMedia Stripe.\n4) Dejar Aurelia en FloqMedia Stripe salvo Club POS o Club Stripe.\n5) Tras depósitos, revisar Network VIP billing.\n\nPasos Club Admin (Aurelia):\n1) Entrar como temp_clubadmin_1@floqr-demo.com (OTP por email en el inicio) o Club Admin de Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) En Payment collector, elegir FloqMedia Stripe (FloqR).\n4) Mantener Require deposit before table is marked booked.\n5) Guardar Save payment collector.\n6) Prueba: vip.html?location=temp-democlub-1 → retener mesa → Términos → Pagar depósito (tarjeta test 4242…).\n7) Door / facturación: Open Door y Refresh billing.\n\nNo elija Club POS en demos Aurelia salvo sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut y VIP reserV no se traducen."
+        body: "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) como cobrador de depósito VIP por defecto — los patronos pagan en el Stripe de plataforma FloqR y luego la mesa queda reservada.\n\nPasos Master Admin:\n1) Abrir Master Admin → «Gestión de funciones» → VIP reserV Payments.\n2) Confirmar que VIP Reservations está habilitado en la red.\n3) Seed / refresh de proveedores POS solo si más adelante usa Club POS — no hace falta para FloqMedia Stripe.\n4) Dejar Aurelia en FloqMedia Stripe salvo Club POS o Club Stripe.\n5) Tras depósitos, revisar Network VIP billing.\n\nPasos Club Admin (Aurelia):\n1) Entrar como temp_clubadmin_1@floqr-demo.com (OTP por email en el inicio) o Club Admin de Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) En «Cobrador de pago», elegir FloqMedia Stripe (FloqR).\n4) Mantener Require deposit before table is marked booked.\n5) Guardar «Guardar cobrador de pago».\n6) Prueba: vip.html?location=temp-democlub-1 → retener mesa → Términos → Pagar depósito (tarjeta test 4242…).\n7) Door / facturación: Open Door y «Actualizar facturación».\n\nNo elija Club POS en demos Aurelia salvo sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut y VIP reserV no se traducen."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -3017,7 +3017,7 @@
     "it": {
       "help-vip-club-admin": {
         title: "Gestione VIP reserV del Club Admin",
-        body: "Club Admin → Gestione funzionalità → VIP reserV gestisce le prenotazioni della serata: check-in, no-show, annullamento, blocco/sblocco delle sezioni e prenotazione sul posto. In Gestione funzionalità ci sono anche ShoutOut (coda / display / gestione modelli) e FloqCAST. Il campo Firestore isBooked controlla lo stato prenotato sulla piantina: diventa 1 solo dopo il pagamento del deposito (Stripe FloqMedia/del club), la conferma della cassa del club o un pagamento registrato dall'admin. Annulla riporta sempre isBooked a 0. Con Stripe FloqMedia / del club, Annulla può anche rimborsare il deposito secondo la politica del club (totale per impostazione predefinita, o parziale/nessuno in base alle ore). Gli storni della cassa del club restano su Toast/SpotOn. I blocchi temporanei non impostano mai isBooked. Il personale all'ingresso può usare anche VIP reserV Door."
+        body: "Club Admin → Gestione funzionalità → VIP reserV gestisce le prenotazioni della serata: check-in, no-show, annullamento, blocco/sblocco delle sezioni e prenotazione sul posto. In Gestione funzionalità ci sono anche ShoutOut (coda / display / gestione modelli) e FloqCAST. Il campo Firestore isBooked controlla lo stato prenotato sulla piantina: diventa 1 solo dopo il pagamento del deposito (Stripe FloqMedia/del club), la conferma della cassa del club o un pagamento registrato dall'admin. Annulla riporta sempre isBooked a 0. Con Stripe FloqMedia / del club, Annulla può anche rimborsare il deposito secondo la politica del club (totale per impostazione predefinita, o parziale/nessuno in base alle ore). Gli storni della cassa del club restano su Toast/SpotOn. I blocchi temporanei non impostano mai isBooked. Il personale all'ingresso può usare anche «Ingresso VIP reserV»."
       },
       "help-vip-deposit-settings": {
         title: "Deposito VIP reserV prima della prenotazione",
@@ -3053,11 +3053,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification Mingl Room",
-        body: "Un invito compatto Mingl Room può comparire su Search quando imposti un orario per una room BOT DEE, o un amico Mingl ti invita. L’host vede la propria room programmata su Search senza la query demo Cancun. Vedi invito apre Room SMARTview. Join Now va a BOT DEE, non Mingl chat. Non ora nasconde la scheda in questa scheda; Inbox tiene Review BOT DEE invite. La query demo Cancun è solo Studio. L’arte è illustrazione, non foto. Le room Join Now senza orario non appaiono su Search."
+        body: "Un invito compatto Mingl Room può comparire su Search quando imposti un orario per una room BOT DEE, o un amico Mingl ti invita. L’host vede la propria room programmata su Search senza la query demo Cancun. Vedi invito apre Room SMARTview. «Entra ora» va a BOT DEE, non Mingl chat. Non ora nasconde la scheda in questa scheda; Inbox tiene «Rivedi invito BOT DEE». La query demo Cancun è solo Studio. L’arte è illustrazione, non foto. Le room «Entra ora» senza orario non appaiono su Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview con SMARTvisuals",
-        body: "Room SMARTview mostra l’invito Mingl: orario, RSVP o stato live, e Join Now. Join Now su Search apre BOT DEE (non Mingl chat) con room= e t=. SMARTstencils e SMARTbackgrounds seguono il titolo autorizzato — Cancun Trip usa arte di viaggio, non una foto reale di Cancun. La chat BOT DEE privata non sceglie mai l’arte. Un Ad etichettato sotto è un campione da quei tag. Vuoto per chat privata o iniezione; non è un inserzionista live."
+        body: "Room SMARTview mostra l’invito Mingl: orario, RSVP o stato live, e «Entra ora». «Entra ora» su Search apre BOT DEE (non Mingl chat) con room= e t=. SMARTstencils e SMARTbackgrounds seguono il titolo autorizzato — Cancun Trip usa arte di viaggio, non una foto reale di Cancun. La chat BOT DEE privata non sceglie mai l’arte. Un Ad etichettato sotto è un campione da quei tag. Vuoto per chat privata o iniezione; non è un inserzionista live."
       },
       "help-scheduling-schedule-for": {
         title: "Pianificazione del personale",
@@ -3069,7 +3069,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Privacy e sessione BOT DEE",
-        body: "La pausa di cinque minuti termina la sessione dal vivo. Non cancella questa chat da connesso, i ricordi o i flussi. Restano anche le copie in Il mio profilo → Funzioni e ordini → My BOT DEE. Gli ospiti restano effimeri. Le chat Mingl non vengono mai copiate qui. Invio invia; Maiusc+Invio inizia una nuova riga. Nome e tono sono in Il mio profilo → My BOT DEE, non un pulsante in chat."
+        body: "La pausa di cinque minuti termina la sessione dal vivo. Non cancella questa chat da connesso, i ricordi o i flussi. Restano anche le copie in Il mio profilo → Funzioni e ordini → «Il mio BOT DEE». Gli ospiti restano effimeri. Le chat Mingl non vengono mai copiate qui. Invio invia; Maiusc+Invio inizia una nuova riga. Nome e tono sono in Il mio profilo → «Il mio BOT DEE», non un pulsante in chat."
       },
       "help-botdee-place-search": {
         title: "Chiedere a BOT DEE i locali FLOQR",
@@ -3113,19 +3113,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "Nella chat BOT DEE di’ Open Room SMARTview, Start a group chat, o pianifica un viaggio a Cancun in parole semplici. Poi: Entra ora o Imposta un orario. Entra ora apre una sessione di amici Mingl subito e non mette una scheda su Search. Imposta un orario è quando inizia la room BOT DEE — non Shared Itinerary — e attiva SMARTnotification di Search per te e gli amici Mingl invitati. Invita solo amici Mingl — host più 7 ospiti. Anche gli ospiti possono invitare. Unirsi non è un pagamento e non apre un conto condiviso. BOT DEE non prende mai numeri di carta. I messaggi BOT DEE privati restano privati. Site Chrome segue Appearance. Una room live resta aperta fino a End Room, circa quattro ore dopo l’apertura, o se tutti sono assenti da circa 15 minuti. La pausa della chat BOT DEE privata è distinta."
+        body: "Nella chat BOT DEE di’ Apri Room SMARTview, Start a group chat, o pianifica un viaggio a Cancun in parole semplici. Poi: Entra ora o Imposta un orario. Entra ora apre una sessione di amici Mingl subito e non mette una scheda su Search. Imposta un orario è quando inizia la room BOT DEE — non «Itinerario condiviso» — e attiva SMARTnotification di Search per te e gli amici Mingl invitati. Invita solo amici Mingl — host più 7 ospiti. Anche gli ospiti possono invitare. Unirsi non è un pagamento e non apre un conto condiviso. BOT DEE non prende mai numeri di carta. I messaggi BOT DEE privati restano privati. Site Chrome segue Appearance. Una room live resta aperta fino a «Termina room», circa quattro ore dopo l’apertura, o se tutti sono assenti da circa 15 minuti. La pausa della chat BOT DEE privata è distinta."
       },
       "help-botdee-room-smartview-invite": {
         title: "Invita amici Mingl",
-        body: "Dopo Confirm (Join Now o Set a schedule), Invite mostra solo i tuoi amici Mingl. Tocca un amico o scrivi Invite lorna — Inbox riceve Review BOT DEE invite. Dopo Invite sent resta in questa stanza BOT DEE e scrivi — è la chat di gruppo. Aprono Inbox Review BOT DEE invite oppure Search Join Now (botdee.html?room=, mai Mingl chat). Il chip resta grigio con Invite sent — un secondo tocco non invia un secondo invito. È un comando Room SMARTview, non VIP reserV né People SMARTview Invite. Non è un link pubblico. Capienza: host più 7. Gli ospiti possono invitare altri amici Mingl finché l’host non lo disattiva. Entrare non è un pagamento. Se un chip sei tu o qualcuno già in sessione, resta Sei tu o Già in questa sessione e non invia un secondo invito."
+        body: "Dopo Confirm («Entra ora» o «Imposta un orario»), Invite mostra solo i tuoi amici Mingl. Tocca un amico o scrivi Invite lorna — Inbox riceve «Rivedi invito BOT DEE». Dopo «Invito inviato» resta in questa stanza BOT DEE e scrivi — è la chat di gruppo. Aprono Inbox «Rivedi invito BOT DEE» oppure Search «Entra ora» (botdee.html?room=, mai Mingl chat). Il chip resta grigio con «Invito inviato» — un secondo tocco non invia un secondo invito. È un comando Room SMARTview, non VIP reserV né People SMARTview Invite. Non è un link pubblico. Capienza: host più 7. Gli ospiti possono invitare altri amici Mingl finché l’host non lo disattiva. Entrare non è un pagamento. Se un chip sei tu o qualcuno già in sessione, resta Sei tu o Già in questa sessione e non invia un secondo invito."
       },
       "help-botdee-room-smartview-join": {
         title: "Unisciti a una sessione BOT DEE",
-        body: "Apri l’invito Inbox (Review BOT DEE invite) o Search Join Now autenticato come l’amico Mingl destinatario. Join Now apre BOT DEE (botdee.html?room=, non Mingl chat). Scrivi in quella stanza BOT DEE — è la chat di gruppo Room SMARTview. Tu e gli amici Mingl invitati la condividete; i nomi sono visibili ai membri. Account sbagliato, scaduto o revocato rifiuta. Entrare nella room non è entrare in un conto e non approva un pagamento. BOT DEE non prende mai numeri di carta."
+        body: "Apri l’invito Inbox («Rivedi invito BOT DEE») o Search «Entra ora» autenticato come l’amico Mingl destinatario. «Entra ora» apre BOT DEE (botdee.html?room=, non Mingl chat). Scrivi in quella stanza BOT DEE — è la chat di gruppo Room SMARTview. Tu e gli amici Mingl invitati la condividete; i nomi sono visibili ai membri. Account sbagliato, scaduto o revocato rifiuta. Entrare nella room non è entrare in un conto e non approva un pagamento. BOT DEE non prende mai numeri di carta."
       },
       "help-botdee-room-smartview-end": {
         title: "Termina Room SMARTview",
-        body: "Solo l’host può terminare una room. Terminare non addebita nessuno e non cancella le chat private altrui. Un conto condiviso non pagato va prima pagato o annullato. Una room live resta aperta fino a End Room, circa quattro ore dopo l’apertura, o se tutti sono assenti da circa 15 minuti. La pausa della chat BOT DEE privata non è un logout della room. Un ospite che esce non termina la room se l’host è presente."
+        body: "Solo l’host può terminare una room. Terminare non addebita nessuno e non cancella le chat private altrui. Un conto condiviso non pagato va prima pagato o annullato. Una room live resta aperta fino a «Termina room», circa quattro ore dopo l’apertura, o se tutti sono assenti da circa 15 minuti. La pausa della chat BOT DEE privata non è un logout della room. Un ospite che esce non termina la room se l’host è presente."
       },
       "help-botdee-room-smartview-tab": {
         title: "Conto condiviso Room SMARTview",
@@ -3145,11 +3145,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Entra ora o imposta un orario",
-        body: "Dopo il setup Room SMARTview, scegli Entra ora o Imposta un orario. Entra ora apre la sessione BOT DEE subito e non mette una scheda su Search. Imposta un orario è quando inizia la room BOT DEE — non Shared Itinerary. Un orario futuro attiva SMARTnotification di Search solo per te e gli amici Mingl invitati. Gli ospiti RSVP finché la room è live; poi Join Now apre BOT DEE (non Mingl chat)."
+        body: "Dopo il setup Room SMARTview, scegli Entra ora o Imposta un orario. Entra ora apre la sessione BOT DEE subito e non mette una scheda su Search. Imposta un orario è quando inizia la room BOT DEE — non «Itinerario condiviso». Un orario futuro attiva SMARTnotification di Search solo per te e gli amici Mingl invitati. Gli ospiti RSVP finché la room è live; poi «Entra ora» apre BOT DEE (non Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Condividere una prenotazione headless in Room SMARTview",
-        body: "In una Room SMARTview le scelte VIP reserV o ShoutOut dell’host appaiono a tutti. I membri votano Sì o No. Hold it e il pagamento restano all’host — unirsi e votare non è un pagamento. BOT DEE non prende mai numeri di carta. Stripe si apre in un pop-out."
+        body: "In una Room SMARTview le scelte VIP reserV o ShoutOut dell’host appaiono a tutti. I membri votano Sì o No. «Tieni» e il pagamento restano all’host — unirsi e votare non è un pagamento. BOT DEE non prende mai numeri di carta. Stripe si apre in un pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Eleggere un host Room SMARTview",
@@ -3169,7 +3169,7 @@
       },
       "help-botdee-smartview-media": {
         title: "Foto e video SMARTview",
-        body: "La scheda compatta usa lo stesso hero della pagina pubblica FLOQR — il primo elemento Profile Media (8 foto + 2 video). Tocca per Foto e Video da quegli slot pubblici. Scorri o frecce, poi X (o Escape) torna allo stesso chat e bozza."
+        body: "La scheda compatta usa lo stesso hero della pagina pubblica FLOQR — il primo elemento «Media del profilo» (8 foto + 2 video). Tocca per Foto e Video da quegli slot pubblici. Scorri o frecce, poi X (o Escape) torna allo stesso chat e bozza."
       },
       "help-botdee-smartview-privacy": {
         title: "Privacy SMARTview",
@@ -3225,7 +3225,7 @@
       },
       "help-botdee-smartview": {
         title: "Vedi il mio SMARTview",
-        body: "Vedi il mio SMARTview mostra la tua scheda Persona dai campi pubblici FLOQR, con gli stessi Profile Media della pagina pubblica — non mock di club o ristoranti. Modifica il mio SMART Summary cambia il riassunto nella lingua del profilo. I mock club/ristorante stanno in Master Admin → Features → BOT DEE → SMARTviews. Niente Places o Yelp live."
+        body: "Vedi il mio SMARTview mostra la tua scheda Persona dai campi pubblici FLOQR, con gli stessi «Media del profilo» della pagina pubblica — non mock di club o ristoranti. Modifica il mio SMART Summary cambia il riassunto nella lingua del profilo. I mock club/ristorante stanno in Master Admin → Features → BOT DEE → SMARTviews. Niente Places o Yelp live."
       },
       "help-botdee-memory": {
         title: "Chat BOT DEE salvate",
@@ -3237,7 +3237,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings su Search",
-        body: "Nella schermata Search tocca Settings per aprire Profile & Settings sulla scheda Appearance — lì c’è Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). La tile Settings usa lo stesso pack di icone chrome degli altri marchi Search."
+        body: "Nella schermata Search tocca Settings per aprire «Profilo e impostazioni» sulla scheda Appearance — lì c’è «Chrome del sito» (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). La tile Settings usa lo stesso pack di icone chrome degli altri marchi Search."
       },
       "help-club-website-feed": {
         title: "Feed per il sito del club",
@@ -3245,11 +3245,11 @@
       },
       "help-featured-staff": {
         title: "Personale in evidenza",
-        body: "Seleziona il personale da mostrare nella pagina pubblica del club. Per ogni persona tocca una delle sue foto FLOQR o scegli «Carica dal computer». Puoi cambiare il ruolo mostrato sotto il nome. Tocca «Save Public Profile» per pubblicare. Prima di pubblicare foto, ottieni il consenso di ogni persona e seleziona la casella del consenso per le foto."
+        body: "Seleziona il personale da mostrare nella pagina pubblica del club. Per ogni persona tocca una delle sue foto FLOQR o scegli «Carica dal computer». Puoi cambiare il ruolo mostrato sotto il nome. Tocca «Save Profilo pubblico» per pubblicare. Prima di pubblicare foto, ottieni il consenso di ogni persona e seleziona la casella del consenso per le foto."
       },
       "help-shoutout-recommendations": {
         title: "Consigli ShoutOut",
-        body: "Scegli uno stile e un tipo di evento, poi tocca «Improve My ShoutOut» per avere idee adatte al tuo modello e alla dimensione dello schermo. Tocca un'idea per inserirla nel messaggio e modificala se vuoi. «Use Past ShoutOut» recupera uno dei tuoi messaggi precedenti."
+        body: "Scegli uno stile e un tipo di evento, poi tocca «Migliora il mio ShoutOut» per avere idee adatte al tuo modello e alla dimensione dello schermo. Tocca un'idea per inserirla nel messaggio e modificala se vuoi. «Usa uno ShoutOut passato» recupera uno dei tuoi messaggi precedenti."
       },
       "help-ai-recommendations": {
         title: "Consigli IA",
@@ -3273,7 +3273,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Posta in arrivo FloqR",
-        body: "FloqR Inbox contiene System Messages e messaggi di supporto interni. L’elenco si carica per primo così i messaggi appaiono subito. Tocca il pulsante fluttuante New Message per scrivere — digita un nome o @username per trovare un destinatario consentito (Club Admin, CSR o staff approvato). La chat patron-a-patron resta in Mingl dopo il Mingl reciproco. Aprire un invito di turno non conferma — rivedi e Approve selected su Work Calendar."
+        body: "FloqR Posta in arrivo contiene System Messages e messaggi di supporto interni. L’elenco si carica per primo così i messaggi appaiono subito. Tocca il pulsante fluttuante «Nuovo messaggio» per scrivere — digita un nome o @username per trovare un destinatario consentito (Club Admin, CSR o staff approvato). La chat patron-a-patron resta in Mingl dopo il Mingl reciproco. Aprire un invito di turno non conferma — rivedi e «Approva selezionati» su «Calendario di lavoro»."
       },
       "help-location-search": {
         title: "Ricerca in base alla posizione",
@@ -3289,7 +3289,7 @@
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts completati",
-        body: "Gli ShoutOut completati sono ShoutOut approvati dal club (e terminati) per i tuoi record. Archivia sposta uno ShoutOut da Completati ad Archive con testo e media compressi (se presenti). Riusa apre Search con lo stesso testo. Salva come modello appare solo se lo sfondo del modello è modificabile (IsModifiable). Le ricevute pagate restano in FloqR Inbox."
+        body: "Gli ShoutOut completati sono ShoutOut approvati dal club (e terminati) per i tuoi record. Archivia sposta uno ShoutOut da Completati ad Archive con testo e media compressi (se presenti). Riusa apre Search con lo stesso testo. Salva come modello appare solo se lo sfondo del modello è modificabile (IsModifiable). Le ricevute pagate restano in «FloqR Posta in arrivo»."
       },
       "help-archived-shoutouts": {
         title: "ShoutOut archiviati",
@@ -3321,7 +3321,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV dalla chat BOT DEE",
-        body: "Di’ VIP reserV o hold a VIP table at Aurelia in BOT DEE. Indica club, serata e tavolo o zona. Mezzanine è una zona: BOT DEE elenca V1–V4 e AURELIA SUITE. Poi hold it, I agree ai Terms, e paga se serve un deposito. BOT DEE non prende mai numeri di carta. Entrare in Room SMARTview non è un pagamento."
+        body: "Di’ VIP reserV o hold a VIP table at Aurelia in BOT DEE. Indica club, serata e tavolo o zona. Mezzanine è una zona: BOT DEE elenca V1–V4 e AURELIA SUITE. Poi hold it, «Accetto» ai Terms, e paga se serve un deposito. BOT DEE non prende mai numeri di carta. Entrare in Room SMARTview non è un pagamento."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -3329,15 +3329,15 @@
       },
       "help-features-smartview-status": {
         title: "Produzione, Test, Beta, In sviluppo",
-        body: "Features SMARTview mostra Production, Testing, Beta, or In development quando flag live, rollout Pages o date di disponibilità patron non sono stati controllati. Merged on è l’ora di merge di una pull request, non Available since. Released compare solo con evidenza di deploy o disponibilità. Righe SAMPLE e affermazioni in chat non provano una release live."
+        body: "Features SMARTview mostra Production, Testing, Beta, or In development quando flag live, rollout Pages o date di disponibilità patron non sono stati controllati. «Unito il» è l’ora di merge di una pull request, non «Disponibile dal». Released compare solo con evidenza di deploy o disponibilità. Righe SAMPLE e affermazioni in chat non provano una release live."
       },
       "help-features-smartview-botdee": {
         title: "Chiedere a BOT DEE un prodotto",
-        body: "In BOT DEE di’ What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema o When was VIP reserV implemented. BOT DEE risponde dal catalogo Features con citazioni. Ammette Production, Testing, Beta, or In development e non tratta un piano come rilasciato. Digita Ver per Version SMARTview. Digita Open Room SMARTview per una stanza condivisa. Sono altre schede."
+        body: "In BOT DEE di’ What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema o When was VIP reserV implemented. BOT DEE risponde dal catalogo Features con citazioni. Ammette Production, Testing, Beta, or In development e non tratta un piano come rilasciato. Digita Ver per Version SMARTview. Digita «Apri Room SMARTview» per una stanza condivisa. Sono altre schede."
       },
       "help-vip-book-table": {
         title: "Prenota un tavolo VIP (VIP reserV)",
-        body: "VIP reserV mostra la mappa e prenota tavoli. Apri VIP reserV da Cerca, scegli Decades o Lima Twist Club e una serata, tocca un tavolo verde, tieni 30 minuti, accetta i Termini e paga il deposito con FloqR Stripe. Bar e DJ non prenotabili. Ad Aurelia usa Explore 3D walk-through per la sala interattiva (la prenotazione resta sulla mappa 2D)."
+        body: "VIP reserV mostra la mappa e prenota tavoli. Apri VIP reserV da Cerca, scegli Decades o Lima Twist Club e una serata, tocca un tavolo verde, tieni 30 minuti, accetta i Termini e paga il deposito con FloqR Stripe. Bar e DJ non prenotabili. Ad Aurelia usa «Esplora tour 3D» per la sala interattiva (la prenotazione resta sulla mappa 2D)."
       },
       "help-vip-choose-venue": {
         title: "Scegli un locale VIP reserV",
@@ -3345,7 +3345,7 @@
       },
       "help-vip-floor-map": {
         title: "Piantina VIP reserV",
-        body: "Verde = disponibile, giallo = in attesa, rosso = prenotato, grigio = non prenotabile, blu = consolle DJ. Sul telefono la piantina si apre su una zona con etichette per spostarsi; pizzica e trascina; i bersagli sono di almeno 44 px. I nomi delle zone sono modificabili dal club; i numeri dei tavoli stampati restano come disegnati. Decades, Lima Twist Club e Aurelia hanno ciascuno una pianta 2D pubblicata; Aurelia offre anche Explore 3D walk-through."
+        body: "Verde = disponibile, giallo = in attesa, rosso = prenotato, grigio = non prenotabile, blu = consolle DJ. Sul telefono la piantina si apre su una zona con etichette per spostarsi; pizzica e trascina; i bersagli sono di almeno 44 px. I nomi delle zone sono modificabili dal club; i numeri dei tavoli stampati restano come disegnati. Decades, Lima Twist Club e Aurelia hanno ciascuno una pianta 2D pubblicata; Aurelia offre anche «Esplora tour 3D»."
       },
       "help-become-club-admin": {
         title: "Diventa un Club Admin",
@@ -3365,11 +3365,11 @@
       },
       "help-staff-scheduling": {
         title: "Calendario e pianificazione",
-        body: "Club Admin Il calendario mostra le carte Bozza (viola), In sospeso (ambra), Confermata (verde) e Aperte/non compilate, ciascuna con uno stato scritto, non solo il colore. Lo strumento di pianificazione è la griglia di bozze/pubblicazioni persone x giorni. Website ingest / publicVenueCalendar restituisce solo le assegnazioni confermate. Una pillola verde pagata questo mese viene mostrata a Club Admins quando staffSchedulingPaid=1."
+        body: "Club Admin Il calendario mostra le carte Bozza (viola), In sospeso (ambra), Confermata (verde) e Aperte/non compilate, ciascuna con uno stato scritto, non solo il colore. Lo strumento di pianificazione è la griglia di bozze/pubblicazioni persone x giorni. «Integrazione sito» / publicVenueCalendar restituisce solo le assegnazioni confermate. Una pillola verde pagata questo mese viene mostrata a Club Admins quando staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Abbonamenti alle notifiche Club SMS e WhatsApp",
-        body: "Club Admin → Notifiche: Send test alert utilizza le caselle attualmente selezionate. In-app (e Push) scrive un messaggio di sistema in FloqR Inbox. L'e-mail utilizza gli indirizzi dell'amministratore del club. SMS e WhatsApp necessitano ancora di un abbonamento a pagamento più un telefono di allarme E.164. Pillola verde = abbonamento da Firebase 1 (pacchetto prepagato da $ 10); rosso = 0. Se Send test alert restituisce Authentication Error - invalid username, Firebase segreto TWILIO_ACCOUNT_SID deve essere il SID dell'account che inizia con AC (34 caratteri) da console.twilio.com — non il token di autenticazione e non una chiave API (SK)."
+        body: "Club Admin → Notifiche: Send test alert utilizza le caselle attualmente selezionate. In-app (e Push) scrive un messaggio di sistema in «FloqR Posta in arrivo». L'e-mail utilizza gli indirizzi dell'amministratore del club. SMS e WhatsApp necessitano ancora di un abbonamento a pagamento più un telefono di allarme E.164. Pillola verde = abbonamento da Firebase 1 (pacchetto prepagato da $ 10); rosso = 0. Se Send test alert restituisce Authentication Error - invalid username, Firebase segreto TWILIO_ACCOUNT_SID deve essere il SID dell'account che inizia con AC (34 caratteri) da console.twilio.com — non il token di autenticazione e non una chiave API (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS abbonamento alle notifiche",
@@ -3381,11 +3381,11 @@
       },
       "help-schedule-message-templates": {
         title: "Pianifica modelli di messaggi",
-        body: "Club Admin → Notifiche → Message templates. Questi sono messaggi di sistema (Inbox / Email / SMS / WhatsApp), non ShoutOut. Modifica titolo e corpo per New shift needs confirmation, Aggiornamento programma, Turno confermato e Turno rifiutato. Segnaposto: {club} {role} {when} {link} {worker}. La posta in arrivo del lavoratore utilizza Review & confirm shift, mai Open Related ShoutOut."
+        body: "Club Admin → Notifiche → «Modelli di messaggi». Questi sono messaggi di sistema (Inbox / Email / SMS / WhatsApp), non ShoutOut. Modifica titolo e corpo per New shift needs confirmation, Aggiornamento programma, Turno confermato e Turno rifiutato. Segnaposto: {club} {role} {when} {link} {worker}. La posta in arrivo del lavoratore utilizza Review & confirm shift, mai Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Conferma i turni assegnati",
-        body: "Inbox / E-mail / SMS i collegamenti si aprono Work Calendar. Guarda ogni compito in sospeso, selezionalo (o Select all), quindi Approve selected. L'apertura del collegamento non conferma. Solo il membro del servizio assegnato può approvare: Club Admin non può confermare per suo conto."
+        body: "Inbox / E-mail / SMS i collegamenti si aprono «Calendario di lavoro». Guarda ogni compito in sospeso, selezionalo (o Select all), quindi «Approva selezionati». L'apertura del collegamento non conferma. Solo il membro del servizio assegnato può approvare: Club Admin non può confermare per suo conto."
       },
       "help-template-catalog-report": {
         title: "Rapporto sul catalogo dei modelli",
@@ -3401,7 +3401,7 @@
       },
       "help-staff-week-calendar": {
         title: "Pianificatore",
-        body: "Club Admin Lo Scheduler è una griglia persone x giorni settimana. Save shift chiude l'editor con Schedule card successfully saved. Crea bozze, Publish schedule in modo che i lavoratori confermino in sospeso fino alla conferma, Select shifts per eliminare più volte e Website ingest per inserire i turni pubblicati sul sito del club. Finestra di turno predefinita = club aperto − 2 ore fino alla chiusura + 1 ora."
+        body: "Club Admin Lo Scheduler è una griglia persone x giorni settimana. Save shift chiude l'editor con Schedule card successfully saved. Crea bozze, Publish schedule in modo che i lavoratori confermino in sospeso fino alla conferma, Select shifts per eliminare più volte e «Integrazione sito» per inserire i turni pubblicati sul sito del club. Finestra di turno predefinita = club aperto − 2 ore fino alla chiusura + 1 ora."
       },
       "help-staff-schedule-user-guide": {
         title: "Guida per l'utente alla pianificazione del personale",
@@ -3417,19 +3417,19 @@
       },
       "help-staff-worksheet": {
         title: "Foglio di lavoro - Calendario settimanale del personale",
-        body: "I membri del servizio eletti aprono Work Calendar in Impostazioni. I link di conferma Inbox / E-mail / SMS arrivano qui. Rivedi i compiti in sospeso, seleziona ogni turno (o Select all), quindi Approve selected: l'apertura del messaggio non conferma. La griglia settimanale mostra i turni dei colleghi pubblicati. Le bozze restano in Club Admin."
+        body: "I membri del servizio eletti aprono «Calendario di lavoro» in Impostazioni. I link di conferma Inbox / E-mail / SMS arrivano qui. Rivedi i compiti in sospeso, seleziona ogni turno (o Select all), quindi «Approva selezionati»: l'apertura del messaggio non conferma. La griglia settimanale mostra i turni dei colleghi pubblicati. Le bozze restano in Club Admin."
       },
       "help-service-members": {
         title: "Servizi e membri di servizio",
-        body: "Tutti iniziano come patron FLOQR. In My Profile & Settings tocca Elect to become a service member, scegli ruolo e club, invia in fondo alla pagina.\n\nGuida modelli profilo — i profili social patron restano in Media pubblici.\n\nApprovazione Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, o Rivedi ed eleggi su questa scheda."
+        body: "Tutti iniziano come patron FLOQR. In «Il mio profilo e impostazioni» tocca «Eleggi come service member», scegli ruolo e club, invia in fondo alla pagina.\n\nGuida modelli profilo — i profili social patron restano in Media pubblici.\n\nApprovazione Club Admin — Club Admin → Employee/Workers → «Richieste del personale in attesa», o Rivedi ed eleggi su questa scheda."
       },
       "help-venue-website-ingest": {
         title: "Acquisizione del sito web del club (API, RSS, iframe)",
-        body: "Club Admin → Programmazione → Website ingest. Genera un segreto (mostrato una volta; viene memorizzato solo un hash). Inserisci i turni dello staff pubblicati sul sito web ufficiale del club con JSON (?format=json&dataset=schedule|hours|profile|all), RSS o uno snippet iframe. Le bozze, l'e-mail del lavoratore e il telefono non vengono mai inclusi. Ruota il segreto se perde."
+        body: "Club Admin → Programmazione → «Integrazione sito». Genera un segreto (mostrato una volta; viene memorizzato solo un hash). Inserisci i turni dello staff pubblicati sul sito web ufficiale del club con JSON (?format=json&dataset=schedule|hours|profile|all), RSS o uno snippet iframe. Le bozze, l'e-mail del lavoratore e il telefono non vengono mai inclusi. Ruota il segreto se perde."
       },
       "help-venue-hours-calendar": {
         title: "Orari di apertura della sede",
-        body: "Nel profilo pubblico del club, imposta gli orari di apertura/chiusura settimanali predefiniti, quindi aggiungi le sostituzioni del periodo per le settimane speciali senza perdere l'impostazione predefinita. La pagina del club pubblico mostra una griglia settimanale da domenica a sabato con l'intervallo di date (ad esempio, domenica 9 - sabato 15, agosto 2026) e la colorazione del calendario. I prossimi giorni festivi elencano gli orari di apertura/chiusura e avvisano quando differiscono dal consueto giorno feriale. La pianificazione del personale utilizza l'apertura da − 2 ore alla chiusura + 1 ora. La Guest List può suggerire serate aperte."
+        body: "Nel profilo pubblico del club, imposta gli orari di apertura/chiusura settimanali predefiniti, quindi aggiungi le sostituzioni del periodo per le settimane speciali senza perdere l'impostazione predefinita. La pagina del club pubblico mostra una griglia settimanale da domenica a sabato con l'intervallo di date (ad esempio, domenica 9 - sabato 15, agosto 2026) e la colorazione del calendario. I prossimi giorni festivi elencano gli orari di apertura/chiusura e avvisano quando differiscono dal consueto giorno feriale. La pianificazione del personale utilizza l'apertura da − 2 ore alla chiusura + 1 ora. La «Lista ospiti» può suggerire serate aperte."
       },
       "help-club-admin-affiliation": {
         title: "Club Admin assegnazione della sede",
@@ -3449,19 +3449,19 @@
       },
       "help-app-language": {
         title: "Lingua dell'app",
-        body: "Un nuovo visitatore con località internet in Spagna avvia FloqR in spagnolo e Preferred Language è impostato su Spanish. Gli altri Paesi mappati seguono la stessa regola (un IP francese parte in francese). Dopo la prima visita vincono questa impostazione e la lingua salvata del profilo. Cambiala in qualsiasi momento in My Profile → Language Settings. Le lingue non supportate restano in inglese. Per correggere i testi per tutti, Master Admin usa Translation Overrides."
+        body: "Un nuovo visitatore con località internet in Spagna avvia FloqR in spagnolo e «Lingua preferita» è impostato su Spanish. Gli altri Paesi mappati seguono la stessa regola (un IP francese parte in francese). Dopo la prima visita vincono questa impostazione e la lingua salvata del profilo. Cambiala in qualsiasi momento in Il mio profilo → «Impostazioni della lingua». Le lingue non supportate restano in inglese. Per correggere i testi per tutti, Master Admin usa «Override traduzione»."
       },
       "help-chrome-scheme": {
         title: "Tema del sito",
-        body: "Beta: passa l’intero sito FLOQR tra Nightlife (neon), Traditional (antracite / bianco), Black Tiffany (nero + Tiffany), White/Black, Purple & White (viola/corallo) e Black & Dark Green (nero + verde foresta). Colori, card, wordmark FloqR e chrome cambiano insieme. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interruttore in My Profile → Appearance → Site chrome."
+        body: "Beta: passa l’intero sito FLOQR tra Nightlife (neon), Traditional (antracite / bianco), Black Tiffany (nero + Tiffany), White/Black, Purple & White (viola/corallo) e Black & Dark Green (nero + verde foresta). Colori, card, wordmark FloqR e chrome cambiano insieme. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interruttore in «Il mio profilo →» Appearance → «Chrome del sito»."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Chrome del sito audit",
+        body: "Master Admin only. After you switch «Chrome del sito» under «Il mio profilo →» Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → «Chrome del sito» audit → Read «Chrome del sito» audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Profilo e impostazioni",
-        body: "Gestisci il tuo profilo, My Privacy, notifiche AI, modelli ShoutOut, media pubblici, ShoutOuts, liste ospiti, FloqR Inbox e Mingl. Apri Profilo e impostazioni per ruoli, strumenti venditore e opzioni account."
+        body: "Gestisci il tuo profilo, «La mia privacy», notifiche AI, modelli ShoutOut, media pubblici, ShoutOuts, liste ospiti, «FloqR Posta in arrivo» e Mingl. Apri Profilo e impostazioni per ruoli, strumenti venditore e opzioni account."
       },
       "help-profile-account-type": {
         title: "Tipo di account",
@@ -3585,11 +3585,11 @@
       },
       "help-vip-door-pass": {
         title: "Pass porta VIP reserV",
-        body: "Dopo la conferma del deposito, Il mio profilo → Prenotazioni → Mostra pass per un QR monouso. Porta ID 21+. Lo staff usa VIP reserV Door."
+        body: "Dopo la conferma del deposito, Il mio profilo → Prenotazioni → Mostra pass per un QR monouso. Porta ID 21+. Lo staff usa «Ingresso VIP reserV»."
       },
       "help-vip-door-ops": {
         title: "Check-in porta VIP reserV",
-        body: "I VIP Manager aprono VIP reserV Door per stasera. Scansiona o incolla il token, conferma ID 21+, check-in. No-show solo dopo grace. Un link notify non cambia lo stato."
+        body: "I VIP Manager aprono «Ingresso VIP reserV» per stasera. Scansiona o incolla il token, conferma ID 21+, check-in. No-show solo dopo grace. Un link notify non cambia lo stato."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS ricevuta VIP e redazione fatture",
@@ -3605,7 +3605,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Configurare FloqMedia Stripe per Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) come collettore deposito VIP predefinito — i patron pagano sullo Stripe piattaforma FloqR, poi il tavolo risulta prenotato.\n\nPassi Master Admin:\n1) Aprire Master Admin → Features Mgmt → VIP reserV Payments.\n2) Verificare che VIP Reservations sia abilitato nella rete.\n3) Seed / refresh provider POS solo se userete Club POS — non serve per FloqMedia Stripe.\n4) Lasciare Aurelia su FloqMedia Stripe salvo Club POS o Club Stripe.\n5) Dopo i depositi, aprire Network VIP billing.\n\nPassi Club Admin (Aurelia):\n1) Accedere come temp_clubadmin_1@floqr-demo.com (OTP email sulla home) o Club Admin Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) In Payment collector scegliere FloqMedia Stripe (FloqR).\n4) Lasciare attivo Require deposit before table is marked booked.\n5) Salvare Save payment collector.\n6) Test: vip.html?location=temp-democlub-1 → hold tavolo → Termini → Paga deposito (carta test 4242…).\n7) Door / fatturazione: Open Door; Refresh billing.\n\nNon scegliere Club POS per le demo Aurelia salvo sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut e VIP reserV restano marchi."
+        body: "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) come collettore deposito VIP predefinito — i patron pagano sullo Stripe piattaforma FloqR, poi il tavolo risulta prenotato.\n\nPassi Master Admin:\n1) Aprire Master Admin → «Gestione funzioni» → VIP reserV Payments.\n2) Verificare che VIP Reservations sia abilitato nella rete.\n3) Seed / refresh provider POS solo se userete Club POS — non serve per FloqMedia Stripe.\n4) Lasciare Aurelia su FloqMedia Stripe salvo Club POS o Club Stripe.\n5) Dopo i depositi, aprire Network VIP billing.\n\nPassi Club Admin (Aurelia):\n1) Accedere come temp_clubadmin_1@floqr-demo.com (OTP email sulla home) o Club Admin Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) In «Collettore di pagamento» scegliere FloqMedia Stripe (FloqR).\n4) Lasciare attivo Require deposit before table is marked booked.\n5) Salvare «Salva collettore di pagamento».\n6) Test: vip.html?location=temp-democlub-1 → hold tavolo → Termini → Paga deposito (carta test 4242…).\n7) Door / fatturazione: Open Door; «Aggiorna fatturazione».\n\nNon scegliere Club POS per le demo Aurelia salvo sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut e VIP reserV restano marchi."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -3619,7 +3619,7 @@
     "pt": {
       "help-vip-club-admin": {
         title: "Gestão do VIP reserV no Club Admin",
-        body: "Club Admin → Gestão de recursos → VIP reserV gerencia as reservas da noite: check-in, não comparecimento, cancelamento, bloquear/desbloquear seções e reserva na hora. A Gestão de recursos também tem ShoutOut (fila / tela / gestão de modelos) e FloqCAST. O campo isBooked do Firestore controla o status reservado no mapa — só vira 1 após o pagamento do depósito (Stripe do FloqMedia/clube), confirmação do PDV do clube ou pagamento registrado pelo admin. Cancelar sempre volta isBooked para 0. Com Stripe do FloqMedia / clube, Cancelar também pode reembolsar o depósito conforme a política do clube (total por padrão, ou parcial/nenhum conforme as horas). Estornos no PDV do clube ficam no Toast/SpotOn. Retenções nunca definem isBooked. A equipe da porta também pode usar o VIP reserV Door."
+        body: "Club Admin → Gestão de recursos → VIP reserV gerencia as reservas da noite: check-in, não comparecimento, cancelamento, bloquear/desbloquear seções e reserva na hora. A Gestão de recursos também tem ShoutOut (fila / tela / gestão de modelos) e FloqCAST. O campo isBooked do Firestore controla o status reservado no mapa — só vira 1 após o pagamento do depósito (Stripe do FloqMedia/clube), confirmação do PDV do clube ou pagamento registrado pelo admin. Cancelar sempre volta isBooked para 0. Com Stripe do FloqMedia / clube, Cancelar também pode reembolsar o depósito conforme a política do clube (total por padrão, ou parcial/nenhum conforme as horas). Estornos no PDV do clube ficam no Toast/SpotOn. Retenções nunca definem isBooked. A equipe da porta também pode usar o “Entrada VIP reserV”."
       },
       "help-vip-deposit-settings": {
         title: "Depósito do VIP reserV antes da reserva",
@@ -3655,11 +3655,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification Mingl Room",
-        body: "Um convite compacto Mingl Room pode aparecer na Search quando você define um horário para uma room BOT DEE, ou um amigo Mingl o convidou. O anfitrião vê a própria room agendada na Search sem a consulta demo Cancun. Ver convite abre Room SMARTview. Join Now vai para BOT DEE, não Mingl chat. Agora não esconde o cartão neste separador; Inbox mantém Review BOT DEE invite. A consulta demo Cancun é só Studio. A arte é ilustração, não foto. Rooms Join Now sem horário não aparecem na Search."
+        body: "Um convite compacto Mingl Room pode aparecer na Search quando você define um horário para uma room BOT DEE, ou um amigo Mingl o convidou. O anfitrião vê a própria room agendada na Search sem a consulta demo Cancun. Ver convite abre Room SMARTview. “Entrar agora” vai para BOT DEE, não Mingl chat. Agora não esconde o cartão neste separador; Inbox mantém “Rever convite BOT DEE”. A consulta demo Cancun é só Studio. A arte é ilustração, não foto. Rooms “Entrar agora” sem horário não aparecem na Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview com SMARTvisuals",
-        body: "Room SMARTview mostra o convite Mingl: horário, RSVP ou estado ao vivo, e Join Now. Join Now na Search abre BOT DEE (não Mingl chat) com room= e t=. SMARTstencils e SMARTbackgrounds seguem o título autorizado — Cancun Trip usa arte de viagem, não uma foto real de Cancun. O chat privado BOT DEE nunca escolhe a arte. Um Ad rotulado abaixo é uma amostra dessas etiquetas. Vazio para chat privado ou injeção; não é um anunciante ao vivo."
+        body: "Room SMARTview mostra o convite Mingl: horário, RSVP ou estado ao vivo, e “Entrar agora”. “Entrar agora” na Search abre BOT DEE (não Mingl chat) com room= e t=. SMARTstencils e SMARTbackgrounds seguem o título autorizado — Cancun Trip usa arte de viagem, não uma foto real de Cancun. O chat privado BOT DEE nunca escolhe a arte. Um Ad rotulado abaixo é uma amostra dessas etiquetas. Vazio para chat privado ou injeção; não é um anunciante ao vivo."
       },
       "help-scheduling-schedule-for": {
         title: "Agendamento de pessoal",
@@ -3671,7 +3671,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Privacidade e sessão BOT DEE",
-        body: "A pausa de cinco minutos termina a sessão ao vivo. Não apaga este chat com sessão iniciada, memórias ou fluxos. As cópias em O meu perfil → Funções e encomendas → My BOT DEE também ficam. Os convidados continuam efémeros. Os chats Mingl nunca são copiados para aqui. Enter envia; Shift+Enter começa uma nova linha. Nome e tom estão em O meu perfil → My BOT DEE, não num botão no chat."
+        body: "A pausa de cinco minutos termina a sessão ao vivo. Não apaga este chat com sessão iniciada, memórias ou fluxos. As cópias em O meu perfil → Funções e encomendas → “Meu BOT DEE” também ficam. Os convidados continuam efémeros. Os chats Mingl nunca são copiados para aqui. Enter envia; Shift+Enter começa uma nova linha. Nome e tom estão em O meu perfil → “Meu BOT DEE”, não num botão no chat."
       },
       "help-botdee-place-search": {
         title: "Perguntar ao BOT DEE por locais FLOQR",
@@ -3715,19 +3715,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "No chat BOT DEE, diga Open Room SMARTview, Start a group chat, ou planeie uma viagem a Cancun em palavras simples. Depois: Entrar agora ou Definir um horário. Entrar agora abre uma sessão de amigos Mingl já e não põe um cartão na Search. Definir um horário é quando a room BOT DEE começa — não Shared Itinerary — e liga SMARTnotification da Search para si e amigos Mingl convidados. Convide só amigos Mingl — anfitrião mais 7 convidados. Convidados também podem convidar. Entrar não é um pagamento e não abre uma conta partilhada. O BOT DEE nunca pede números de cartão. As mensagens privadas do BOT DEE ficam privadas. Site Chrome segue Appearance. Uma room ao vivo fica aberta até End Room, cerca de quatro horas depois de abrir, ou se todos saíram há cerca de 15 minutos. Pausar o chat privado BOT DEE é separado."
+        body: "No chat BOT DEE, diga “Abrir Room SMARTview”, Start a group chat, ou planeie uma viagem a Cancun em palavras simples. Depois: Entrar agora ou Definir um horário. Entrar agora abre uma sessão de amigos Mingl já e não põe um cartão na Search. Definir um horário é quando a room BOT DEE começa — não “Itinerário partilhado” — e liga SMARTnotification da Search para si e amigos Mingl convidados. Convide só amigos Mingl — anfitrião mais 7 convidados. Convidados também podem convidar. Entrar não é um pagamento e não abre uma conta partilhada. O BOT DEE nunca pede números de cartão. As mensagens privadas do BOT DEE ficam privadas. Site Chrome segue Appearance. Uma room ao vivo fica aberta até “Terminar room”, cerca de quatro horas depois de abrir, ou se todos saíram há cerca de 15 minutos. Pausar o chat privado BOT DEE é separado."
       },
       "help-botdee-room-smartview-invite": {
         title: "Convidar amigos Mingl",
-        body: "Depois de Confirm (Join Now ou Set a schedule), Invite mostra só os seus amigos Mingl. Toque um amigo ou escreva Invite lorna — Inbox recebe Review BOT DEE invite. Depois de Invite sent, fique nesta sala BOT DEE e escreva — esse é o chat em grupo. Abrem Inbox Review BOT DEE invite ou Search Join Now (botdee.html?room=, nunca Mingl chat). O chip fica cinzento com Invite sent — um segundo toque não envia outro convite. É um comando Room SMARTview, não VIP reserV nem People SMARTview Invite. Não é um link público. Limite: anfitrião mais 7. Convidados podem convidar mais amigos Mingl até o anfitrião desligar isso. Entrar não é pagamento. Se um chip é você ou alguém já na sessão, fica É você ou Já nesta sessão e não envia outro convite."
+        body: "Depois de Confirm (“Entrar agora” ou “Definir um horário”), Invite mostra só os seus amigos Mingl. Toque um amigo ou escreva Invite lorna — Inbox recebe “Rever convite BOT DEE”. Depois de “Convite enviado”, fique nesta sala BOT DEE e escreva — esse é o chat em grupo. Abrem Inbox “Rever convite BOT DEE” ou Search “Entrar agora” (botdee.html?room=, nunca Mingl chat). O chip fica cinzento com “Convite enviado” — um segundo toque não envia outro convite. É um comando Room SMARTview, não VIP reserV nem People SMARTview Invite. Não é um link público. Limite: anfitrião mais 7. Convidados podem convidar mais amigos Mingl até o anfitrião desligar isso. Entrar não é pagamento. Se um chip é você ou alguém já na sessão, fica É você ou Já nesta sessão e não envia outro convite."
       },
       "help-botdee-room-smartview-join": {
         title: "Entrar numa sessão BOT DEE",
-        body: "Abra o convite do Inbox (Review BOT DEE invite) ou Search Join Now autenticado como o amigo Mingl destinatário. Join Now abre BOT DEE (botdee.html?room=, não Mingl chat). Escreva nessa sala BOT DEE — esse é o chat de grupo Room SMARTview. Tu e os amigos Mingl convidados partilham-no; os nomes aparecem para membros. Conta errada, expirado ou revogado recusa. Entrar na room não é entrar numa conta nem aprovar um pagamento. BOT DEE nunca pega números de cartão."
+        body: "Abra o convite do Inbox (“Rever convite BOT DEE”) ou Search “Entrar agora” autenticado como o amigo Mingl destinatário. “Entrar agora” abre BOT DEE (botdee.html?room=, não Mingl chat). Escreva nessa sala BOT DEE — esse é o chat de grupo Room SMARTview. Tu e os amigos Mingl convidados partilham-no; os nomes aparecem para membros. Conta errada, expirado ou revogado recusa. Entrar na room não é entrar numa conta nem aprovar um pagamento. BOT DEE nunca pega números de cartão."
       },
       "help-botdee-room-smartview-end": {
         title: "Terminar Room SMARTview",
-        body: "Só o anfitrião pode terminar uma room. Terminar não cobra ninguém nem apaga chats privados de outros. Uma conta partilhada por pagar deve ser paga ou anulada primeiro. Uma room ao vivo fica aberta até End Room, cerca de quatro horas depois de abrir, ou se todos saíram há cerca de 15 minutos. Pausar o chat privado BOT DEE não é logout da room. Um convidado que sai não termina a room enquanto o anfitrião está presente."
+        body: "Só o anfitrião pode terminar uma room. Terminar não cobra ninguém nem apaga chats privados de outros. Uma conta partilhada por pagar deve ser paga ou anulada primeiro. Uma room ao vivo fica aberta até “Terminar room”, cerca de quatro horas depois de abrir, ou se todos saíram há cerca de 15 minutos. Pausar o chat privado BOT DEE não é logout da room. Um convidado que sai não termina a room enquanto o anfitrião está presente."
       },
       "help-botdee-room-smartview-tab": {
         title: "Conta partilhada Room SMARTview",
@@ -3747,11 +3747,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Entrar agora ou definir um horário",
-        body: "Depois da configuração Room SMARTview, escolha Entrar agora ou Definir um horário. Entrar agora abre a sessão BOT DEE já e não põe um cartão na Search. Definir um horário é quando a room BOT DEE começa — não Shared Itinerary. Uma hora futura liga SMARTnotification da Search só para si e amigos Mingl convidados. Convidados RSVP até a room estar ao vivo; depois Join Now abre BOT DEE (não Mingl chat)."
+        body: "Depois da configuração Room SMARTview, escolha Entrar agora ou Definir um horário. Entrar agora abre a sessão BOT DEE já e não põe um cartão na Search. Definir um horário é quando a room BOT DEE começa — não “Itinerário partilhado”. Uma hora futura liga SMARTnotification da Search só para si e amigos Mingl convidados. Convidados RSVP até a room estar ao vivo; depois “Entrar agora” abre BOT DEE (não Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Partilhar uma reserva headless no Room SMARTview",
-        body: "Num Room SMARTview, as escolhas VIP reserV ou ShoutOut do anfitrião aparecem para todos. Os membros votam Sim ou Não. Hold it e o pagamento ficam com o anfitrião — juntar-se e votar não é um pagamento. BOT DEE nunca pede números de cartão. O Stripe abre num pop-out."
+        body: "Num Room SMARTview, as escolhas VIP reserV ou ShoutOut do anfitrião aparecem para todos. Os membros votam Sim ou Não. “Reservar” e o pagamento ficam com o anfitrião — juntar-se e votar não é um pagamento. BOT DEE nunca pede números de cartão. O Stripe abre num pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Eleger um anfitrião do Room SMARTview",
@@ -3771,7 +3771,7 @@
       },
       "help-botdee-smartview-media": {
         title: "Fotos e vídeos SMARTview",
-        body: "O cartão compacto usa o mesmo hero da página pública FLOQR — o primeiro item de Profile Media (8 fotos + 2 vídeos). Toque para Fotos e Vídeos desses espaços públicos. Deslize ou setas, depois X (ou Escape) regressa ao mesmo chat e rascunho."
+        body: "O cartão compacto usa o mesmo hero da página pública FLOQR — o primeiro item de “Mídia do perfil” (8 fotos + 2 vídeos). Toque para Fotos e Vídeos desses espaços públicos. Deslize ou setas, depois X (ou Escape) regressa ao mesmo chat e rascunho."
       },
       "help-botdee-smartview-privacy": {
         title: "Privacidade SMARTview",
@@ -3827,7 +3827,7 @@
       },
       "help-botdee-smartview": {
         title: "Ver o meu SMARTview",
-        body: "Ver o meu SMARTview mostra o seu cartão de Pessoa a partir dos campos públicos FLOQR, com os mesmos Profile Media da página pública — não mocks de clube ou restaurante. Editar o meu SMART Summary altera o resumo no idioma do perfil. Os mocks de clube/restaurante ficam em Master Admin → Features → BOT DEE → SMARTviews. Sem Places ou Yelp em direto."
+        body: "Ver o meu SMARTview mostra o seu cartão de Pessoa a partir dos campos públicos FLOQR, com os mesmos “Mídia do perfil” da página pública — não mocks de clube ou restaurante. Editar o meu SMART Summary altera o resumo no idioma do perfil. Os mocks de clube/restaurante ficam em Master Admin → Features → BOT DEE → SMARTviews. Sem Places ou Yelp em direto."
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE guardados",
@@ -3839,7 +3839,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings na Search",
-        body: "No ecrã Search, toque em Settings para abrir Profile & Settings no separador Appearance — o Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green) fica aí. O mosaico Settings usa o mesmo pack de ícones chrome das outras marcas Search."
+        body: "No ecrã Search, toque em Settings para abrir “Perfil e configurações” no separador Appearance — o “Chrome do site” (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green) fica aí. O mosaico Settings usa o mesmo pack de ícones chrome das outras marcas Search."
       },
       "help-club-website-feed": {
         title: "Feed para o site do clube",
@@ -3847,11 +3847,11 @@
       },
       "help-featured-staff": {
         title: "Equipe em destaque",
-        body: "Marque a equipe que deve aparecer na página pública do clube. Para cada pessoa, toque em uma das fotos dela no FLOQR ou escolha “Enviar do computador”. Você pode mudar a função exibida abaixo do nome. Toque em “Save Public Profile” para publicar. Antes de publicar fotos, obtenha a concordância de cada pessoa e marque a caixa de consentimento de fotos."
+        body: "Marque a equipe que deve aparecer na página pública do clube. Para cada pessoa, toque em uma das fotos dela no FLOQR ou escolha “Enviar do computador”. Você pode mudar a função exibida abaixo do nome. Toque em “Save Perfil público” para publicar. Antes de publicar fotos, obtenha a concordância de cada pessoa e marque a caixa de consentimento de fotos."
       },
       "help-shoutout-recommendations": {
         title: "Recomendações de ShoutOut",
-        body: "Escolha um estilo e um tipo de evento e toque em «Improve My ShoutOut» para receber ideias que cabem no seu modelo e no tamanho da tela. Toque em uma ideia para colocá-la na sua mensagem e edite-a se quiser. «Use Past ShoutOut» recupera uma das suas mensagens anteriores."
+        body: "Escolha um estilo e um tipo de evento e toque em «Melhorar o meu ShoutOut» para receber ideias que cabem no seu modelo e no tamanho da tela. Toque em uma ideia para colocá-la na sua mensagem e edite-a se quiser. «Usar ShoutOut anterior» recupera uma das suas mensagens anteriores."
       },
       "help-ai-recommendations": {
         title: "Recomendações de IA",
@@ -3875,7 +3875,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Caixa de entrada FloqR",
-        body: "O FloqR Inbox guarda System Messages e mensagens internas de suporte. A lista carrega primeiro para as mensagens aparecerem depressa. Toque no botão flutuante New Message para escrever — digite um nome ou @username para encontrar um destinatário permitido (Club Admin, CSR ou staff aprovado). O chat patron-a-patron fica no Mingl após Mingl mútuo. Abrir um convite de turno não confirma — reveja e Approve selected no Work Calendar."
+        body: "O “Caixa de entrada FloqR” guarda System Messages e mensagens internas de suporte. A lista carrega primeiro para as mensagens aparecerem depressa. Toque no botão flutuante “Nova mensagem” para escrever — digite um nome ou @username para encontrar um destinatário permitido (Club Admin, CSR ou staff aprovado). O chat patron-a-patron fica no Mingl após Mingl mútuo. Abrir um convite de turno não confirma — reveja e “Aprovar selecionados” no “Calendário de Trabalho”."
       },
       "help-location-search": {
         title: "Pesquisa por localização",
@@ -3891,7 +3891,7 @@
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts concluídos",
-        body: "ShoutOuts concluídos são ShoutOuts aprovados pelo clube (e finalizados) para seus registros. Arquivar move um ShoutOut de Concluídos para Archive com texto e mídia comprimidos (se houver). Reutilizar abre Search com o mesmo texto. Salvar como modelo aparece só quando o fundo do modelo é modificável (IsModifiable). Recibos pagos ficam no FloqR Inbox."
+        body: "ShoutOuts concluídos são ShoutOuts aprovados pelo clube (e finalizados) para seus registros. Arquivar move um ShoutOut de Concluídos para Archive com texto e mídia comprimidos (se houver). Reutilizar abre Search com o mesmo texto. Salvar como modelo aparece só quando o fundo do modelo é modificável (IsModifiable). Recibos pagos ficam no “Caixa de entrada FloqR”."
       },
       "help-archived-shoutouts": {
         title: "ShoutOuts arquivados",
@@ -3923,7 +3923,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV a partir do chat BOT DEE",
-        body: "Diga VIP reserV ou hold a VIP table at Aurelia no BOT DEE. Nomeie o clube, a noite e a mesa ou zona. Mezzanine é uma zona — BOT DEE lista V1–V4 e AURELIA SUITE. Depois hold it, I agree aos Terms, e pague se houver depósito. BOT DEE nunca pede números de cartão. Entrar num Room SMARTview não é um pagamento."
+        body: "Diga VIP reserV ou hold a VIP table at Aurelia no BOT DEE. Nomeie o clube, a noite e a mesa ou zona. Mezzanine é uma zona — BOT DEE lista V1–V4 e AURELIA SUITE. Depois hold it, “Concordo” aos Terms, e pague se houver depósito. BOT DEE nunca pede números de cartão. Entrar num Room SMARTview não é um pagamento."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -3931,15 +3931,15 @@
       },
       "help-features-smartview-status": {
         title: "Produção, Teste, Beta, Em desenvolvimento",
-        body: "Features SMARTview mostra Production, Testing, Beta, or In development quando flags ao vivo, o rollout Pages ou datas de disponibilidade para patrons não foram checados. Merged on é o horário de merge de um pull request, não Available since. Released só aparece com evidência de deploy ou disponibilidade. Linhas SAMPLE e afirmações de conversa não provam um lançamento ao vivo."
+        body: "Features SMARTview mostra Production, Testing, Beta, or In development quando flags ao vivo, o rollout Pages ou datas de disponibilidade para patrons não foram checados. “Mesclado em” é o horário de merge de um pull request, não “Disponível desde”. Released só aparece com evidência de deploy ou disponibilidade. Linhas SAMPLE e afirmações de conversa não provam um lançamento ao vivo."
       },
       "help-features-smartview-botdee": {
         title: "Perguntar ao BOT DEE sobre um produto",
-        body: "No BOT DEE diga What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema ou When was VIP reserV implemented. BOT DEE responde pelo catálogo Features com citações. Admite Production, Testing, Beta, or In development e não trata um plano como entregue. Digite Ver para Version SMARTview. Digite Open Room SMARTview para uma sala compartilhada. São outros cartões."
+        body: "No BOT DEE diga What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema ou When was VIP reserV implemented. BOT DEE responde pelo catálogo Features com citações. Admite Production, Testing, Beta, or In development e não trata um plano como entregue. Digite Ver para Version SMARTview. Digite “Abrir Room SMARTview” para uma sala compartilhada. São outros cartões."
       },
       "help-vip-book-table": {
         title: "Reservar mesa VIP (VIP reserV)",
-        body: "VIP reserV mostra o mapa e reserva mesas. Abra VIP reserV na Busca, escolha Decades ou Lima Twist Club e uma noite, toque numa mesa verde, segure 30 minutos, aceite os Termos e pague o depósito com FloqR Stripe. Barras e DJ não reserváveis. Em Aurelia, use Explore 3D walk-through para a sala interativa (a reserva continua no mapa 2D)."
+        body: "VIP reserV mostra o mapa e reserva mesas. Abra VIP reserV na Busca, escolha Decades ou Lima Twist Club e uma noite, toque numa mesa verde, segure 30 minutos, aceite os Termos e pague o depósito com FloqR Stripe. Barras e DJ não reserváveis. Em Aurelia, use “Explorar tour 3D” para a sala interativa (a reserva continua no mapa 2D)."
       },
       "help-vip-choose-venue": {
         title: "Escolher um local VIP reserV",
@@ -3947,7 +3947,7 @@
       },
       "help-vip-floor-map": {
         title: "Planta do VIP reserV",
-        body: "Verde = disponível, âmbar = retida, vermelho = reservada, cinza = não reservável, azul = cabine do DJ. No celular a planta abre em uma área com etiquetas para pular; use pinça e arraste; os alvos têm pelo menos 44 px. Os nomes das áreas podem ser editados pelo clube; os números de mesa impressos ficam como desenhados. Decades, Lima Twist Club e Aurelia têm cada um um mapa 2D publicado; Aurelia também oferece Explore 3D walk-through."
+        body: "Verde = disponível, âmbar = retida, vermelho = reservada, cinza = não reservável, azul = cabine do DJ. No celular a planta abre em uma área com etiquetas para pular; use pinça e arraste; os alvos têm pelo menos 44 px. Os nomes das áreas podem ser editados pelo clube; os números de mesa impressos ficam como desenhados. Decades, Lima Twist Club e Aurelia têm cada um um mapa 2D publicado; Aurelia também oferece “Explorar tour 3D”."
       },
       "help-become-club-admin": {
         title: "Torne-se um Club Admin",
@@ -3967,11 +3967,11 @@
       },
       "help-staff-scheduling": {
         title: "Calendário e agendador",
-        body: "Club Admin O calendário mostra os cartões Rascunho (roxo), Pendente (âmbar), Confirmado (verde) e Aberto/não preenchido — cada um com um status escrito, e não apenas uma cor. O Agendador é a grade de rascunho/publicação de pessoas × dias. Website ingest / publicVenueCalendar retorna apenas atribuições confirmadas. Uma pílula verde paga este mês é mostrada como Club Admins quando staffSchedulingPaid=1."
+        body: "Club Admin O calendário mostra os cartões Rascunho (roxo), Pendente (âmbar), Confirmado (verde) e Aberto/não preenchido — cada um com um status escrito, e não apenas uma cor. O Agendador é a grade de rascunho/publicação de pessoas × dias. “Integração com o site” / publicVenueCalendar retorna apenas atribuições confirmadas. Uma pílula verde paga este mês é mostrada como Club Admins quando staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Assinaturas de notificação do Club SMS e WhatsApp",
-        body: "Club Admin → Notificações: Send test alert usa as caixas atualmente marcadas. No aplicativo (e Push) escreve uma mensagem do sistema em FloqR Inbox. O e-mail usa endereços de administrador do clube. SMS e WhatsApp ainda precisam de uma assinatura paga, além de um telefone de alerta E.164. Pílula verde = Firebase assinatura 1 (pacote pré-pago de US$ 10); vermelho = 0. Se Send test alert retornar Authentication Error - invalid username, Firebase segredo TWILIO_ACCOUNT_SID deve ser o SID da conta começando com AC (34 caracteres) de console.twilio.com — não o token de autenticação e não uma chave de API (SK)."
+        body: "Club Admin → Notificações: Send test alert usa as caixas atualmente marcadas. No aplicativo (e Push) escreve uma mensagem do sistema em “Caixa de entrada FloqR”. O e-mail usa endereços de administrador do clube. SMS e WhatsApp ainda precisam de uma assinatura paga, além de um telefone de alerta E.164. Pílula verde = Firebase assinatura 1 (pacote pré-pago de US$ 10); vermelho = 0. Se Send test alert retornar Authentication Error - invalid username, Firebase segredo TWILIO_ACCOUNT_SID deve ser o SID da conta começando com AC (34 caracteres) de console.twilio.com — não o token de autenticação e não uma chave de API (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS assinatura de notificação",
@@ -3983,11 +3983,11 @@
       },
       "help-schedule-message-templates": {
         title: "Agendar modelos de mensagens",
-        body: "Club Admin → Notificações → Message templates. Estas são mensagens do sistema (Inbox / Email / SMS / WhatsApp), não ShoutOuts. Edite o título e o corpo de New shift needs confirmation, Atualização programada, Turno confirmado e Turno recusado. Espaços reservados: {club} {role} {when} {link} {worker}. A caixa de entrada do trabalhador usa Review & confirm shift — nunca Open Related ShoutOut."
+        body: "Club Admin → Notificações → “Modelos de mensagens”. Estas são mensagens do sistema (Inbox / Email / SMS / WhatsApp), não ShoutOuts. Edite o título e o corpo de New shift needs confirmation, Atualização programada, Turno confirmado e Turno recusado. Espaços reservados: {club} {role} {when} {link} {worker}. A caixa de entrada do trabalhador usa Review & confirm shift — nunca Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Confirmar turnos atribuídos",
-        body: "Inbox / Email / SMS links abrem Work Calendar. Veja cada tarefa pendente, marque-a (ou Select all) e depois Approve selected. Abrir o link não confirma. Somente o membro do serviço designado pode aprovar — Club Admin não pode confirmar em seu nome."
+        body: "Inbox / Email / SMS links abrem “Calendário de Trabalho”. Veja cada tarefa pendente, marque-a (ou Select all) e depois “Aprovar selecionados”. Abrir o link não confirma. Somente o membro do serviço designado pode aprovar — Club Admin não pode confirmar em seu nome."
       },
       "help-template-catalog-report": {
         title: "Relatório de catálogo de modelos",
@@ -4003,7 +4003,7 @@
       },
       "help-staff-week-calendar": {
         title: "Agendador",
-        body: "Club Admin O Agendador é uma grade de pessoas × dias por semana. Save shift fecha o editor com Schedule card successfully saved. Crie rascunhos, Publish schedule para que os trabalhadores confirmem pendências até serem confirmados, Select shifts para exclusão múltipla e Website ingest para colocar turnos publicados no site do clube. Janela de turno padrão = clube aberto − 2 horas até o fechamento + 1 hora."
+        body: "Club Admin O Agendador é uma grade de pessoas × dias por semana. Save shift fecha o editor com Schedule card successfully saved. Crie rascunhos, Publish schedule para que os trabalhadores confirmem pendências até serem confirmados, Select shifts para exclusão múltipla e “Integração com o site” para colocar turnos publicados no site do clube. Janela de turno padrão = clube aberto − 2 horas até o fechamento + 1 hora."
       },
       "help-staff-schedule-user-guide": {
         title: "Guia do usuário de agendamento de equipe",
@@ -4019,19 +4019,19 @@
       },
       "help-staff-worksheet": {
         title: "Planilha de Trabalho - Calendário Semanal da Equipe",
-        body: "Os militares eleitos abrem Work Calendar em Configurações. Inbox / Email / SMS links de confirmação chegam aqui. Revise as tarefas pendentes, marque cada turno (ou Select all) e depois Approve selected — abrir a mensagem não confirma. A grade semanal mostra os turnos publicados dos colegas. Os rascunhos ficam em Club Admin."
+        body: "Os militares eleitos abrem “Calendário de Trabalho” em Configurações. Inbox / Email / SMS links de confirmação chegam aqui. Revise as tarefas pendentes, marque cada turno (ou Select all) e depois “Aprovar selecionados” — abrir a mensagem não confirma. A grade semanal mostra os turnos publicados dos colegas. Os rascunhos ficam em Club Admin."
       },
       "help-service-members": {
         title: "Serviços e membros de serviço",
-        body: "Todos começam como patron FLOQR. Em My Profile & Settings toque Elect to become a service member, escolha papel e clubes, envie no final da página.\n\nGuia de modelos de perfil — perfis sociais patron ficam em Mídia pública.\n\nAprovação Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, ou Revisar e eleger neste separador."
+        body: "Todos começam como patron FLOQR. Em “Meu perfil e configurações” toque “Eleger-se service member”, escolha papel e clubes, envie no final da página.\n\nGuia de modelos de perfil — perfis sociais patron ficam em Mídia pública.\n\nAprovação Club Admin — Club Admin → Employee/Workers → “Pedidos de equipe pendentes”, ou Revisar e eleger neste separador."
       },
       "help-venue-website-ingest": {
         title: "Ingestão do site do clube (API, RSS, iframe)",
-        body: "Club Admin → Agendamento → Website ingest. Gere um segredo (mostrado uma vez; apenas um hash é armazenado). Extraia os turnos de funcionários publicados no site oficial do clube com JSON (?format=json&dataset=schedule|hours|profile|all), RSS ou um snippet de iframe. Rascunhos, e-mail do funcionário e telefone nunca são incluídos. Gire o segredo se ele vazar."
+        body: "Club Admin → Agendamento → “Integração com o site”. Gere um segredo (mostrado uma vez; apenas um hash é armazenado). Extraia os turnos de funcionários publicados no site oficial do clube com JSON (?format=json&dataset=schedule|hours|profile|all), RSS ou um snippet de iframe. Rascunhos, e-mail do funcionário e telefone nunca são incluídos. Gire o segredo se ele vazar."
       },
       "help-venue-hours-calendar": {
         title: "Horário de funcionamento do local",
-        body: "No Perfil Público do Clube, defina o horário de abertura/fechamento semanal padrão e, em seguida, adicione substituições de período para semanas especiais sem perder o padrão. A página pública do clube mostra uma grade semanal de domingo a sábado com o intervalo de datas (por exemplo, domingo, 9 a sábado, 15 de agosto de 2026) e cores do calendário. Os próximos feriados listam os horários de abertura/fechamento e avisam quando forem diferentes do dia normal da semana. O agendamento da equipe utiliza aberto − 2h até fechamento + 1h. A Guest List pode sugerir noites abertas."
+        body: "No Perfil Público do Clube, defina o horário de abertura/fechamento semanal padrão e, em seguida, adicione substituições de período para semanas especiais sem perder o padrão. A página pública do clube mostra uma grade semanal de domingo a sábado com o intervalo de datas (por exemplo, domingo, 9 a sábado, 15 de agosto de 2026) e cores do calendário. Os próximos feriados listam os horários de abertura/fechamento e avisam quando forem diferentes do dia normal da semana. O agendamento da equipe utiliza aberto − 2h até fechamento + 1h. A “Lista de convidados” pode sugerir noites abertas."
       },
       "help-club-admin-affiliation": {
         title: "Club Admin atribuição de local",
@@ -4051,19 +4051,19 @@
       },
       "help-app-language": {
         title: "Idioma do aplicativo",
-        body: "Um visitante novo com localização de internet em Espanha inicia o FloqR em espanhol, e Preferred Language fica Spanish. Outros países mapeados seguem a mesma regra (um IP francês começa em francês). Depois da primeira visita, esta definição e o idioma guardado do perfil prevalecem. Altere a qualquer momento em My Profile → Language Settings. Idiomas não suportados ficam em inglês. Para corrigir o texto para todos, o Master Admin usa Translation Overrides."
+        body: "Um visitante novo com localização de internet em Espanha inicia o FloqR em espanhol, e “Idioma preferido” fica Spanish. Outros países mapeados seguem a mesma regra (um IP francês começa em francês). Depois da primeira visita, esta definição e o idioma guardado do perfil prevalecem. Altere a qualquer momento em Meu perfil → “Configurações de Idioma”. Idiomas não suportados ficam em inglês. Para corrigir o texto para todos, o Master Admin usa “Substituições de tradução”."
       },
       "help-chrome-scheme": {
         title: "Tema do site",
-        body: "Beta: alterne todo o site FLOQR entre Nightlife (néon), Traditional (carvão / branco), Black Tiffany (preto + Tiffany), White/Black, Purple & White (violeta/coral) e Black & Dark Green (preto + verde floresta). Cores, cartões, wordmark FloqR e chrome mudam juntos. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interruptor em My Profile → Appearance → Site chrome."
+        body: "Beta: alterne todo o site FLOQR entre Nightlife (néon), Traditional (carvão / branco), Black Tiffany (preto + Tiffany), White/Black, Purple & White (violeta/coral) e Black & Dark Green (preto + verde floresta). Cores, cartões, wordmark FloqR e chrome mudam juntos. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Interruptor em “Meu perfil →” Appearance → “Chrome do site”."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Chrome do site audit",
+        body: "Master Admin only. After you switch “Chrome do site” under “Meu perfil →” Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → “Chrome do site” audit → Read “Chrome do site” audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Perfil e configurações",
-        body: "Gerencie seu perfil, My Privacy, notificações AI, modelos ShoutOut, mídia pública, ShoutOuts, listas de convidados, FloqR Inbox e Mingl. Abra Perfil e configurações para funções, ferramentas de vendedor e opções de conta."
+        body: "Gerencie seu perfil, “Minha privacidade”, notificações AI, modelos ShoutOut, mídia pública, ShoutOuts, listas de convidados, “Caixa de entrada FloqR” e Mingl. Abra Perfil e configurações para funções, ferramentas de vendedor e opções de conta."
       },
       "help-profile-account-type": {
         title: "Tipo de conta",
@@ -4187,11 +4187,11 @@
       },
       "help-vip-door-pass": {
         title: "Passe de porta VIP reserV",
-        body: "Após confirmar o depósito, Meu perfil → Reservas → Mostrar passe para um QR de uso único. Traga ID 21+. A equipa usa VIP reserV Door."
+        body: "Após confirmar o depósito, Meu perfil → Reservas → Mostrar passe para um QR de uso único. Traga ID 21+. A equipa usa “Entrada VIP reserV”."
       },
       "help-vip-door-ops": {
         title: "Check-in na porta VIP reserV",
-        body: "VIP Managers abrem VIP reserV Door para esta noite. Digitalize ou cole o token, confirme ID 21+, faça check-in. No-show só após grace. Um link notify não altera o estado."
+        body: "VIP Managers abrem “Entrada VIP reserV” para esta noite. Digitalize ou cole o token, confirme ID 21+, faça check-in. No-show só após grace. Um link notify não altera o estado."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS de recibo VIP e redação de faturas",
@@ -4207,7 +4207,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Configurar FloqMedia Stripe para Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) como cobrador padrão de depósito VIP — os patronos pagam no Stripe da plataforma FloqR e a mesa fica reservada.\n\nPassos Master Admin:\n1) Abrir Master Admin → Features Mgmt → VIP reserV Payments.\n2) Confirmar VIP Reservations ativo na rede.\n3) Seed / refresh de POS só se for usar Club POS depois — não é preciso para FloqMedia Stripe.\n4) Manter Aurelia em FloqMedia Stripe salvo Club POS ou Club Stripe.\n5) Após depósitos, ver Network VIP billing.\n\nPassos Club Admin (Aurelia):\n1) Entrar como temp_clubadmin_1@floqr-demo.com (OTP de e-mail na home) ou Club Admin da Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Em Payment collector, escolher FloqMedia Stripe (FloqR).\n4) Manter Require deposit before table is marked booked.\n5) Guardar Save payment collector.\n6) Teste: vip.html?location=temp-democlub-1 → reter mesa → Termos → Pagar depósito (cartão teste 4242…).\n7) Door / faturação: Open Door; Refresh billing.\n\nNão escolha Club POS nas demos Aurelia salvo sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut e VIP reserV não se traduzem."
+        body: "Aurelia (temp-democlub-1) usa FloqMedia Stripe (FloqR Checkout) como cobrador padrão de depósito VIP — os patronos pagam no Stripe da plataforma FloqR e a mesa fica reservada.\n\nPassos Master Admin:\n1) Abrir Master Admin → “Gestão de recursos” → VIP reserV Payments.\n2) Confirmar VIP Reservations ativo na rede.\n3) Seed / refresh de POS só se for usar Club POS depois — não é preciso para FloqMedia Stripe.\n4) Manter Aurelia em FloqMedia Stripe salvo Club POS ou Club Stripe.\n5) Após depósitos, ver Network VIP billing.\n\nPassos Club Admin (Aurelia):\n1) Entrar como temp_clubadmin_1@floqr-demo.com (OTP de e-mail na home) ou Club Admin da Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Em “Cobrador de pagamento”, escolher FloqMedia Stripe (FloqR).\n4) Manter Require deposit before table is marked booked.\n5) Guardar “Guardar cobrador de pagamento”.\n6) Teste: vip.html?location=temp-democlub-1 → reter mesa → Termos → Pagar depósito (cartão teste 4242…).\n7) Door / faturação: Open Door; “Atualizar faturação”.\n\nNão escolha Club POS nas demos Aurelia salvo sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut e VIP reserV não se traduzem."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -4221,7 +4221,7 @@
     "el": {
       "help-vip-club-admin": {
         title: "Διαχείριση VIP reserV από τον Club Admin",
-        body: "Club Admin → Διαχείριση λειτουργιών → VIP reserV διαχειρίζεται τις κρατήσεις της βραδιάς: άφιξη, μη εμφάνιση, ακύρωση, κλείδωμα/ξεκλείδωμα τμημάτων και κράτηση επί τόπου. Στη Διαχείριση λειτουργιών υπάρχουν επίσης ShoutOut (ουρά / οθόνη / διαχείριση προτύπων) και FloqCAST. Το πεδίο Firestore isBooked ελέγχει την κατάσταση κράτησης στον χάρτη — γίνεται 1 μόνο μετά την πληρωμή προκαταβολής (Stripe FloqMedia/κλαμπ), επιβεβαίωση από το ταμείο του κλαμπ ή πληρωμή που κατέγραψε ο admin. Η ακύρωση πάντα μηδενίζει το isBooked. Με Stripe FloqMedia / κλαμπ, η ακύρωση μπορεί επίσης να επιστρέψει την προκαταβολή βάσει της πολιτικής του κλαμπ (πλήρης από προεπιλογή ή μερική/καμία ανάλογα με τις ώρες). Οι ακυρώσεις στο ταμείο του κλαμπ γίνονται στο Toast/SpotOn. Οι δεσμεύσεις δεν ορίζουν ποτέ isBooked. Το προσωπικό εισόδου μπορεί επίσης να χρησιμοποιεί το VIP reserV Door."
+        body: "Club Admin → Διαχείριση λειτουργιών → VIP reserV διαχειρίζεται τις κρατήσεις της βραδιάς: άφιξη, μη εμφάνιση, ακύρωση, κλείδωμα/ξεκλείδωμα τμημάτων και κράτηση επί τόπου. Στη Διαχείριση λειτουργιών υπάρχουν επίσης ShoutOut (ουρά / οθόνη / διαχείριση προτύπων) και FloqCAST. Το πεδίο Firestore isBooked ελέγχει την κατάσταση κράτησης στον χάρτη — γίνεται 1 μόνο μετά την πληρωμή προκαταβολής (Stripe FloqMedia/κλαμπ), επιβεβαίωση από το ταμείο του κλαμπ ή πληρωμή που κατέγραψε ο admin. Η ακύρωση πάντα μηδενίζει το isBooked. Με Stripe FloqMedia / κλαμπ, η ακύρωση μπορεί επίσης να επιστρέψει την προκαταβολή βάσει της πολιτικής του κλαμπ (πλήρης από προεπιλογή ή μερική/καμία ανάλογα με τις ώρες). Οι ακυρώσεις στο ταμείο του κλαμπ γίνονται στο Toast/SpotOn. Οι δεσμεύσεις δεν ορίζουν ποτέ isBooked. Το προσωπικό εισόδου μπορεί επίσης να χρησιμοποιεί το «Είσοδος VIP reserV»."
       },
       "help-vip-deposit-settings": {
         title: "Προκαταβολή VIP reserV πριν την κράτηση",
@@ -4257,11 +4257,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification Mingl Room",
-        body: "Μια συμπαγής πρόσκληση Mingl Room μπορεί να εμφανιστεί στο Search όταν ορίζετε πρόγραμμα για BOT DEE room, ή σας προσκάλεσε φίλος Mingl. Ο οικοδεσπότης βλέπει τη δική του προγραμματισμένη room στο Search χωρίς το demo Cancun. Προβολή πρόσκλησης ανοίγει Room SMARTview. Το Join Now πηγαίνει στο BOT DEE, όχι Mingl chat. Όχι τώρα κρύβει την κάρτα σε αυτή την καρτέλα· το Inbox κρατά Review BOT DEE invite. Το demo Cancun είναι μόνο Studio. Η τέχνη είναι εικονογράφηση, όχι φωτογραφία. Rooms Join Now χωρίς πρόγραμμα δεν εμφανίζονται στο Search."
+        body: "Μια συμπαγής πρόσκληση Mingl Room μπορεί να εμφανιστεί στο Search όταν ορίζετε πρόγραμμα για BOT DEE room, ή σας προσκάλεσε φίλος Mingl. Ο οικοδεσπότης βλέπει τη δική του προγραμματισμένη room στο Search χωρίς το demo Cancun. Προβολή πρόσκλησης ανοίγει Room SMARTview. Το «Συμμετοχή τώρα» πηγαίνει στο BOT DEE, όχι Mingl chat. Όχι τώρα κρύβει την κάρτα σε αυτή την καρτέλα· το Inbox κρατά «Έλεγχος πρόσκλησης BOT DEE». Το demo Cancun είναι μόνο Studio. Η τέχνη είναι εικονογράφηση, όχι φωτογραφία. Rooms «Συμμετοχή τώρα» χωρίς πρόγραμμα δεν εμφανίζονται στο Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview με SMARTvisuals",
-        body: "Το Room SMARTview δείχνει την πρόσκληση Mingl: πρόγραμμα, RSVP ή live κατάσταση, και Join Now. Το Join Now στο Search ανοίγει BOT DEE (όχι Mingl chat) με room= και t=. SMARTstencils και SMARTbackgrounds ακολουθούν τον εγκεκριμένο τίτλο — Cancun Trip χρησιμοποιεί ταξιδιωτική εικονογράφηση, όχι πραγματική φωτογραφία Cancun. Η ιδιωτική συνομιλία BOT DEE δεν επιλέγει ποτέ την τέχνη. Ένα επισημασμένο Ad από κάτω είναι δείγμα από αυτές τις ετικέτες. Κενό για ιδιωτική συνομιλία ή έγχυση· δεν είναι ζωντανός διαφημιστής."
+        body: "Το Room SMARTview δείχνει την πρόσκληση Mingl: πρόγραμμα, RSVP ή live κατάσταση, και «Συμμετοχή τώρα». Το «Συμμετοχή τώρα» στο Search ανοίγει BOT DEE (όχι Mingl chat) με room= και t=. SMARTstencils και SMARTbackgrounds ακολουθούν τον εγκεκριμένο τίτλο — Cancun Trip χρησιμοποιεί ταξιδιωτική εικονογράφηση, όχι πραγματική φωτογραφία Cancun. Η ιδιωτική συνομιλία BOT DEE δεν επιλέγει ποτέ την τέχνη. Ένα επισημασμένο Ad από κάτω είναι δείγμα από αυτές τις ετικέτες. Κενό για ιδιωτική συνομιλία ή έγχυση· δεν είναι ζωντανός διαφημιστής."
       },
       "help-scheduling-schedule-for": {
         title: "Προγραμματισμός προσωπικού",
@@ -4273,7 +4273,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Απόρρητο και συνεδρία BOT DEE",
-        body: "Η παύση των πέντε λεπτών τελειώνει τη ζωντανή συνεδρία. Δεν διαγράφει αυτή τη συνομιλία για συνδεδεμένους, τις μνήμες ή τις ροές. Οι προαιρετικές αντιγραφές στο Προφίλ μου → Λειτουργίες και παραγγελίες → My BOT DEE μένουν κι αυτές. Οι επισκέπτες μένουν προσωρινοί. Οι συνομιλίες Mingl δεν αντιγράφονται εδώ. Enter στέλνει· Shift+Enter ξεκινά νέα γραμμή. Όνομα και ύφος είναι στο Προφίλ μου → My BOT DEE, όχι κουμπί στη συνομιλία."
+        body: "Η παύση των πέντε λεπτών τελειώνει τη ζωντανή συνεδρία. Δεν διαγράφει αυτή τη συνομιλία για συνδεδεμένους, τις μνήμες ή τις ροές. Οι προαιρετικές αντιγραφές στο Προφίλ μου → Λειτουργίες και παραγγελίες → «Το BOT DEE μου» μένουν κι αυτές. Οι επισκέπτες μένουν προσωρινοί. Οι συνομιλίες Mingl δεν αντιγράφονται εδώ. Enter στέλνει· Shift+Enter ξεκινά νέα γραμμή. Όνομα και ύφος είναι στο Προφίλ μου → «Το BOT DEE μου», όχι κουμπί στη συνομιλία."
       },
       "help-botdee-place-search": {
         title: "Ρωτήστε τον BOT DEE για χώρους FLOQR",
@@ -4317,19 +4317,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "Στη συνομιλία BOT DEE πείτε Open Room SMARTview, Start a group chat ή σχεδιάστε ταξίδι Cancun με απλά λόγια. Έπειτα: Συμμετοχή τώρα ή Ορισμός προγράμματος. Η συμμετοχή τώρα ανοίγει συνεδρία φίλων Mingl τώρα και δεν βάζει κάρτα στο Search. Ορισμός προγράμματος είναι η έναρξη του BOT DEE room — όχι Shared Itinerary — και ενεργοποιεί Search SMARTnotification για εσάς και προσκεκλημένους φίλους Mingl. Προσκαλέστε μόνο φίλους Mingl — host συν 7 επισκέπτες. Οι επισκέπτες μπορούν επίσης να προσκαλούν. Η είσοδος δεν είναι πληρωμή και δεν ανοίγει κοινό λογαριασμό. Το BOT DEE δεν παίρνει ποτέ αριθμούς κάρτας. Τα ιδιωτικά μηνύματα BOT DEE μένουν ιδιωτικά. Το Site Chrome ακολουθεί Appearance. Ένα live room μένει ανοιχτό μέχρι End Room, περίπου τέσσερις ώρες μετά το άνοιγμα, ή αν όλοι έχουν φύγει περίπου 15 λεπτά. Η παύση ιδιωτικής συνομιλίας BOT DEE είναι ξεχωριστή."
+        body: "Στη συνομιλία BOT DEE πείτε «Άνοιγμα Room SMARTview», Start a group chat ή σχεδιάστε ταξίδι Cancun με απλά λόγια. Έπειτα: Συμμετοχή τώρα ή Ορισμός προγράμματος. Η συμμετοχή τώρα ανοίγει συνεδρία φίλων Mingl τώρα και δεν βάζει κάρτα στο Search. Ορισμός προγράμματος είναι η έναρξη του BOT DEE room — όχι «Κοινό δρομολόγιο» — και ενεργοποιεί Search SMARTnotification για εσάς και προσκεκλημένους φίλους Mingl. Προσκαλέστε μόνο φίλους Mingl — host συν 7 επισκέπτες. Οι επισκέπτες μπορούν επίσης να προσκαλούν. Η είσοδος δεν είναι πληρωμή και δεν ανοίγει κοινό λογαριασμό. Το BOT DEE δεν παίρνει ποτέ αριθμούς κάρτας. Τα ιδιωτικά μηνύματα BOT DEE μένουν ιδιωτικά. Το Site Chrome ακολουθεί Appearance. Ένα live room μένει ανοιχτό μέχρι «Τέλος room», περίπου τέσσερις ώρες μετά το άνοιγμα, ή αν όλοι έχουν φύγει περίπου 15 λεπτά. Η παύση ιδιωτικής συνομιλίας BOT DEE είναι ξεχωριστή."
       },
       "help-botdee-room-smartview-invite": {
         title: "Πρόσκληση φίλων Mingl",
-        body: "Μετά το Confirm (Join Now ή Set a schedule), το Invite δείχνει μόνο τους φίλους Mingl. Πατήστε έναν φίλο ή γράψτε Invite lorna — το Inbox λαμβάνει Review BOT DEE invite. Μετά το Invite sent μείνετε σε αυτό το δωμάτιο BOT DEE και γράψτε — αυτό είναι το group chat. Ανοίγουν Inbox Review BOT DEE invite ή Search Join Now (botdee.html?room=, ποτέ Mingl chat). Το chip μένει γκρι με Invite sent — δεύτερο πάτημα δεν στέλνει δεύτερη πρόσκληση. Είναι εντολή Room SMARTview, όχι VIP reserV ούτε People SMARTview Invite. Όχι δημόσιος σύνδεσμος. Όριο: οικοδεσπότης συν 7. Οι επισκέπτες μπορούν να προσκαλούν περισσότερους φίλους Mingl μέχρι ο οικοδεσπότης να το κλείσει. Η συμμετοχή δεν είναι πληρωμή. Αν ένα chip είστε εσείς ή κάποιος ήδη στη συνεδρία, μένει Είστε εσείς ή Ήδη στη συνεδρία και δεν στέλνει δεύτερη πρόσκληση."
+        body: "Μετά το Confirm («Συμμετοχή τώρα» ή «Ορισμός προγράμματος»), το Invite δείχνει μόνο τους φίλους Mingl. Πατήστε έναν φίλο ή γράψτε Invite lorna — το Inbox λαμβάνει «Έλεγχος πρόσκλησης BOT DEE». Μετά το «Η πρόσκληση στάλθηκε» μείνετε σε αυτό το δωμάτιο BOT DEE και γράψτε — αυτό είναι το group chat. Ανοίγουν Inbox «Έλεγχος πρόσκλησης BOT DEE» ή Search «Συμμετοχή τώρα» (botdee.html?room=, ποτέ Mingl chat). Το chip μένει γκρι με «Η πρόσκληση στάλθηκε» — δεύτερο πάτημα δεν στέλνει δεύτερη πρόσκληση. Είναι εντολή Room SMARTview, όχι VIP reserV ούτε People SMARTview Invite. Όχι δημόσιος σύνδεσμος. Όριο: οικοδεσπότης συν 7. Οι επισκέπτες μπορούν να προσκαλούν περισσότερους φίλους Mingl μέχρι ο οικοδεσπότης να το κλείσει. Η συμμετοχή δεν είναι πληρωμή. Αν ένα chip είστε εσείς ή κάποιος ήδη στη συνεδρία, μένει Είστε εσείς ή Ήδη στη συνεδρία και δεν στέλνει δεύτερη πρόσκληση."
       },
       "help-botdee-room-smartview-join": {
         title: "Συμμετοχή σε συνεδρία BOT DEE",
-        body: "Ανοίξτε την πρόσκληση Inbox (Review BOT DEE invite) ή Search Join Now συνδεδεμένοι ως ο φίλος Mingl στον οποίο στάλθηκε. Το Join Now ανοίγει BOT DEE (botdee.html?room=, όχι Mingl chat). Γράψτε σε αυτό το δωμάτιο BOT DEE — αυτό είναι το group chat Room SMARTview. Εσείς και οι προσκεκλημένοι φίλοι Mingl το μοιράζεστε· τα ονόματα φαίνονται στα μέλη. Λάθος λογαριασμός, λήξη ή ανάκληση αρνείται. Η είσοδος στη room δεν είναι είσοδος σε λογαριασμό ούτε έγκριση πληρωμής. Το BOT DEE δεν παίρνει ποτέ αριθμούς καρτών."
+        body: "Ανοίξτε την πρόσκληση Inbox («Έλεγχος πρόσκλησης BOT DEE») ή Search «Συμμετοχή τώρα» συνδεδεμένοι ως ο φίλος Mingl στον οποίο στάλθηκε. Το «Συμμετοχή τώρα» ανοίγει BOT DEE (botdee.html?room=, όχι Mingl chat). Γράψτε σε αυτό το δωμάτιο BOT DEE — αυτό είναι το group chat Room SMARTview. Εσείς και οι προσκεκλημένοι φίλοι Mingl το μοιράζεστε· τα ονόματα φαίνονται στα μέλη. Λάθος λογαριασμός, λήξη ή ανάκληση αρνείται. Η είσοδος στη room δεν είναι είσοδος σε λογαριασμό ούτε έγκριση πληρωμής. Το BOT DEE δεν παίρνει ποτέ αριθμούς καρτών."
       },
       "help-botdee-room-smartview-end": {
         title: "Τέλος Room SMARTview",
-        body: "Μόνο ο host μπορεί να τελειώσει μια room. Το τέλος δεν χρεώνει κανέναν και δεν σβήνει ιδιωτικές συνομιλίες άλλων. Ένας απλήρωτος κοινός λογαριασμός πρέπει πρώτα να πληρωθεί ή να ακυρωθεί. Ένα live room μένει ανοιχτό μέχρι End Room, περίπου τέσσερις ώρες μετά το άνοιγμα, ή αν όλοι έχουν φύγει περίπου 15 λεπτά. Η παύση ιδιωτικής συνομιλίας BOT DEE δεν είναι αποσύνδεση room. Ένας επισκέπτης που φεύγει δεν τελειώνει τη room όσο ο host είναι εκεί."
+        body: "Μόνο ο host μπορεί να τελειώσει μια room. Το τέλος δεν χρεώνει κανέναν και δεν σβήνει ιδιωτικές συνομιλίες άλλων. Ένας απλήρωτος κοινός λογαριασμός πρέπει πρώτα να πληρωθεί ή να ακυρωθεί. Ένα live room μένει ανοιχτό μέχρι «Τέλος room», περίπου τέσσερις ώρες μετά το άνοιγμα, ή αν όλοι έχουν φύγει περίπου 15 λεπτά. Η παύση ιδιωτικής συνομιλίας BOT DEE δεν είναι αποσύνδεση room. Ένας επισκέπτης που φεύγει δεν τελειώνει τη room όσο ο host είναι εκεί."
       },
       "help-botdee-room-smartview-tab": {
         title: "Κοινός λογαριασμός Room SMARTview",
@@ -4349,11 +4349,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Συμμετοχή τώρα ή ορισμός προγράμματος",
-        body: "Μετά το setup Room SMARTview επιλέξτε Συμμετοχή τώρα ή Ορισμός προγράμματος. Η συμμετοχή τώρα ανοίγει τη συνεδρία BOT DEE τώρα και δεν βάζει κάρτα στο Search. Ορισμός προγράμματος είναι η έναρξη του BOT DEE room — όχι Shared Itinerary. Μελλοντική ώρα ενεργοποιεί Search SMARTnotification μόνο για εσάς και προσκεκλημένους φίλους Mingl. Οι επισκέπτες RSVP μέχρι το room να είναι live· μετά το Join Now ανοίγει BOT DEE (όχι Mingl chat)."
+        body: "Μετά το setup Room SMARTview επιλέξτε Συμμετοχή τώρα ή Ορισμός προγράμματος. Η συμμετοχή τώρα ανοίγει τη συνεδρία BOT DEE τώρα και δεν βάζει κάρτα στο Search. Ορισμός προγράμματος είναι η έναρξη του BOT DEE room — όχι «Κοινό δρομολόγιο». Μελλοντική ώρα ενεργοποιεί Search SMARTnotification μόνο για εσάς και προσκεκλημένους φίλους Mingl. Οι επισκέπτες RSVP μέχρι το room να είναι live· μετά το «Συμμετοχή τώρα» ανοίγει BOT DEE (όχι Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Κοινή headless κράτηση στο Room SMARTview",
-        body: "Σε ένα Room SMARTview οι επιλογές VIP reserV ή ShoutOut του οικοδεσπότη φαίνονται σε όλους. Τα μέλη ψηφίζουν Ναι ή Όχι. Το Hold it και η πληρωμή μένουν στον οικοδεσπότη — η συμμετοχή και η ψήφος δεν είναι πληρωμή. Το BOT DEE δεν παίρνει ποτέ αριθμούς κάρτας. Το Stripe ανοίγει σε pop-out."
+        body: "Σε ένα Room SMARTview οι επιλογές VIP reserV ή ShoutOut του οικοδεσπότη φαίνονται σε όλους. Τα μέλη ψηφίζουν Ναι ή Όχι. Το «Κράτηση» και η πληρωμή μένουν στον οικοδεσπότη — η συμμετοχή και η ψήφος δεν είναι πληρωμή. Το BOT DEE δεν παίρνει ποτέ αριθμούς κάρτας. Το Stripe ανοίγει σε pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Εκλογή οικοδεσπότη Room SMARTview",
@@ -4373,7 +4373,7 @@
       },
       "help-botdee-smartview-media": {
         title: "Φωτογραφίες και βίντεο SMARTview",
-        body: "Η συμπαγής κάρτα χρησιμοποιεί το ίδιο κύριο μέσο με τη δημόσια σελίδα FLOQR — το πρώτο στοιχείο Profile Media (8 φωτογραφίες + 2 βίντεο). Πατήστε για Φωτογραφίες και Βίντεο από αυτές τις δημόσιες θέσεις. Σύρετε ή βέλη, μετά X (ή Escape) επιστρέφετε στην ίδια συνομιλία και προσχέδιο."
+        body: "Η συμπαγής κάρτα χρησιμοποιεί το ίδιο κύριο μέσο με τη δημόσια σελίδα FLOQR — το πρώτο στοιχείο «Μέσα προφίλ» (8 φωτογραφίες + 2 βίντεο). Πατήστε για Φωτογραφίες και Βίντεο από αυτές τις δημόσιες θέσεις. Σύρετε ή βέλη, μετά X (ή Escape) επιστρέφετε στην ίδια συνομιλία και προσχέδιο."
       },
       "help-botdee-smartview-privacy": {
         title: "Απόρρητο SMARTview",
@@ -4429,7 +4429,7 @@
       },
       "help-botdee-smartview": {
         title: "Το SMARTview μου",
-        body: "Το SMARTview μου δείχνει την κάρτα Προσώπου από δημόσια πεδία FLOQR, με τα ίδια Profile Media της δημόσιας σελίδας — όχι mock χώρων ή εστιατορίων. Η επεξεργασία SMART Summary αλλάζει την περίληψη στη γλώσσα προφίλ. Τα mock χώρων/εστιατορίων είναι στο Master Admin → Features → BOT DEE → SMARTviews. Χωρίς ζωντανά Places ή Yelp."
+        body: "Το SMARTview μου δείχνει την κάρτα Προσώπου από δημόσια πεδία FLOQR, με τα ίδια «Μέσα προφίλ» της δημόσιας σελίδας — όχι mock χώρων ή εστιατορίων. Η επεξεργασία SMART Summary αλλάζει την περίληψη στη γλώσσα προφίλ. Τα mock χώρων/εστιατορίων είναι στο Master Admin → Features → BOT DEE → SMARTviews. Χωρίς ζωντανά Places ή Yelp."
       },
       "help-botdee-memory": {
         title: "Αποθηκευμένες συνομιλίες BOT DEE",
@@ -4441,7 +4441,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings στην Search",
-        body: "Στην οθόνη Search πατήστε Settings για να ανοίξετε Profile & Settings στην καρτέλα Appearance — εκεί είναι το Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Το πλακίδιο Settings χρησιμοποιεί το ίδιο πακέτο εικονιδίων chrome με τα άλλα σήματα Search."
+        body: "Στην οθόνη Search πατήστε Settings για να ανοίξετε «Προφίλ & ρυθμίσεις» στην καρτέλα Appearance — εκεί είναι το «Chrome ιστότοπου» (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Το πλακίδιο Settings χρησιμοποιεί το ίδιο πακέτο εικονιδίων chrome με τα άλλα σήματα Search."
       },
       "help-club-website-feed": {
         title: "Ροή για τον ιστότοπο του κλαμπ",
@@ -4449,11 +4449,11 @@
       },
       "help-featured-staff": {
         title: "Προβεβλημένο προσωπικό",
-        body: "Επιλέξτε το προσωπικό για τη δημόσια σελίδα του κλαμπ. Για κάθε άτομο, πατήστε μία από τις φωτογραφίες του στο FLOQR ή επιλέξτε «Μεταφόρτωση από υπολογιστή». Μπορείτε να αλλάξετε τον ρόλο κάτω από το όνομα. Πατήστε «Save Public Profile» για δημοσίευση. Πριν δημοσιεύσετε φωτογραφίες, πάρτε τη συμφωνία κάθε ατόμου και επιλέξτε το πλαίσιο συγκατάθεσης."
+        body: "Επιλέξτε το προσωπικό για τη δημόσια σελίδα του κλαμπ. Για κάθε άτομο, πατήστε μία από τις φωτογραφίες του στο FLOQR ή επιλέξτε «Μεταφόρτωση από υπολογιστή». Μπορείτε να αλλάξετε τον ρόλο κάτω από το όνομα. Πατήστε «Save Δημόσιο προφίλ» για δημοσίευση. Πριν δημοσιεύσετε φωτογραφίες, πάρτε τη συμφωνία κάθε ατόμου και επιλέξτε το πλαίσιο συγκατάθεσης."
       },
       "help-shoutout-recommendations": {
         title: "Προτάσεις ShoutOut",
-        body: "Επιλέξτε στυλ και τύπο εκδήλωσης και πατήστε «Improve My ShoutOut» για ιδέες που ταιριάζουν στο πρότυπο και στο μέγεθος της οθόνης σας. Πατήστε μια ιδέα για να μπει στο μήνυμά σας και επεξεργαστείτε την αν θέλετε. Το «Use Past ShoutOut» φέρνει πίσω ένα από τα παλαιότερα μηνύματά σας."
+        body: "Επιλέξτε στυλ και τύπο εκδήλωσης και πατήστε «Βελτίωση του ShoutOut μου» για ιδέες που ταιριάζουν στο πρότυπο και στο μέγεθος της οθόνης σας. Πατήστε μια ιδέα για να μπει στο μήνυμά σας και επεξεργαστείτε την αν θέλετε. Το «Χρήση προηγούμενου ShoutOut» φέρνει πίσω ένα από τα παλαιότερα μηνύματά σας."
       },
       "help-ai-recommendations": {
         title: "Προτάσεις AI",
@@ -4477,7 +4477,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Εισερχόμενα FloqR",
-        body: "Το FloqR Inbox κρατά System Messages και εσωτερικά μηνύματα υποστήριξης. Η λίστα φορτώνει πρώτη ώστε τα μηνύματα να εμφανίζονται γρήγορα. Πατήστε το αιωρούμενο κουμπί New Message για σύνταξη — πληκτρολογήστε όνομα ή @username για επιτρεπόμενο παραλήπτη (Club Admin, CSR ή εγκεκριμένο προσωπικό). Η συνομιλία patron-προς-patron μένει στο Mingl μετά από αμοιβαίο Mingl. Το άνοιγμα πρόσκλησης βάρδιας δεν επιβεβαιώνει — ελέγξτε και Approve selected στο Work Calendar."
+        body: "Το «Εισερχόμενα FloqR» κρατά System Messages και εσωτερικά μηνύματα υποστήριξης. Η λίστα φορτώνει πρώτη ώστε τα μηνύματα να εμφανίζονται γρήγορα. Πατήστε το αιωρούμενο κουμπί «Νέο μήνυμα» για σύνταξη — πληκτρολογήστε όνομα ή @username για επιτρεπόμενο παραλήπτη (Club Admin, CSR ή εγκεκριμένο προσωπικό). Η συνομιλία patron-προς-patron μένει στο Mingl μετά από αμοιβαίο Mingl. Το άνοιγμα πρόσκλησης βάρδιας δεν επιβεβαιώνει — ελέγξτε και «Έγκριση επιλεγμένων» στο «Ημερολόγιο εργασίας»."
       },
       "help-location-search": {
         title: "Αναζήτηση με βάση την τοποθεσία",
@@ -4493,7 +4493,7 @@
       },
       "help-completed-shoutouts": {
         title: "Ολοκληρωμένα ShoutOuts",
-        body: "Τα ολοκληρωμένα ShoutOuts είναι εγκεκριμένα από το club (και τελειωμένα) για τα αρχεία σας. Η αρχειοθέτηση μεταφέρει ένα ShoutOut από Ολοκληρωμένα στο Archive με συμπιεσμένο κείμενο και media (αν υπήρχε). Η επαναχρησιμοποίηση ανοίγει Search με το ίδιο κείμενο. Αποθήκευση ως πρότυπο εμφανίζεται μόνο όταν το φόντο είναι τροποποιήσιμο (IsModifiable). Οι πληρωμένες αποδείξεις μένουν στο FloqR Inbox."
+        body: "Τα ολοκληρωμένα ShoutOuts είναι εγκεκριμένα από το club (και τελειωμένα) για τα αρχεία σας. Η αρχειοθέτηση μεταφέρει ένα ShoutOut από Ολοκληρωμένα στο Archive με συμπιεσμένο κείμενο και media (αν υπήρχε). Η επαναχρησιμοποίηση ανοίγει Search με το ίδιο κείμενο. Αποθήκευση ως πρότυπο εμφανίζεται μόνο όταν το φόντο είναι τροποποιήσιμο (IsModifiable). Οι πληρωμένες αποδείξεις μένουν στο «Εισερχόμενα FloqR»."
       },
       "help-archived-shoutouts": {
         title: "Αρχειοθετημένα ShoutOuts",
@@ -4525,7 +4525,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV από τη συνομιλία BOT DEE",
-        body: "Πείτε VIP reserV ή hold a VIP table at Aurelia στο BOT DEE. Ονομάστε club, βραδιά και τραπέζι ή ζώνη. Το Mezzanine είναι ζώνη — το BOT DEE δείχνει V1–V4 και AURELIA SUITE. Έπειτα hold it, I agree στους Terms, και πληρωμή αν χρειάζεται κατάθεση. Το BOT DEE δεν παίρνει ποτέ αριθμούς καρτών. Η είσοδος σε Room SMARTview δεν είναι πληρωμή."
+        body: "Πείτε VIP reserV ή hold a VIP table at Aurelia στο BOT DEE. Ονομάστε club, βραδιά και τραπέζι ή ζώνη. Το Mezzanine είναι ζώνη — το BOT DEE δείχνει V1–V4 και AURELIA SUITE. Έπειτα hold it, «Συμφωνώ» στους Terms, και πληρωμή αν χρειάζεται κατάθεση. Το BOT DEE δεν παίρνει ποτέ αριθμούς καρτών. Η είσοδος σε Room SMARTview δεν είναι πληρωμή."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -4533,15 +4533,15 @@
       },
       "help-features-smartview-status": {
         title: "Παραγωγή, Δοκιμή, Beta, Σε ανάπτυξη",
-        body: "Το Features SMARTview δείχνει Production, Testing, Beta, or In development όταν δεν ελέγχθηκαν ζωντανά flags, το rollout Pages ή ημερομηνίες διαθεσιμότητας για patrons. Το Merged on είναι ώρα συγχώνευσης pull request, όχι Available since. Το Released εμφανίζεται μόνο με τεκμήριο deploy ή διαθεσιμότητας. Γραμμές SAMPLE και ισχυρισμοί συνομιλίας δεν αποδεικνύουν ζωντανή έκδοση."
+        body: "Το Features SMARTview δείχνει Production, Testing, Beta, or In development όταν δεν ελέγχθηκαν ζωντανά flags, το rollout Pages ή ημερομηνίες διαθεσιμότητας για patrons. Το «Συγχωνεύτηκε στις» είναι ώρα συγχώνευσης pull request, όχι «Διαθέσιμο από». Το Released εμφανίζεται μόνο με τεκμήριο deploy ή διαθεσιμότητας. Γραμμές SAMPLE και ισχυρισμοί συνομιλίας δεν αποδεικνύουν ζωντανή έκδοση."
       },
       "help-features-smartview-botdee": {
         title: "Ρώτα τον BOT DEE για ένα προϊόν",
-        body: "Στο BOT DEE πες What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema ή When was VIP reserV implemented. Ο BOT DEE απαντά από τον κατάλογο Features με παραπομπές. Παραδέχεται Production, Testing, Beta, or In development και δεν θεωρεί σχέδιο παραδομένο. Πληκτρολόγησε Ver για Version SMARTview. Πληκτρολόγησε Open Room SMARTview για κοινό δωμάτιο. Είναι άλλες κάρτες."
+        body: "Στο BOT DEE πες What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema ή When was VIP reserV implemented. Ο BOT DEE απαντά από τον κατάλογο Features με παραπομπές. Παραδέχεται Production, Testing, Beta, or In development και δεν θεωρεί σχέδιο παραδομένο. Πληκτρολόγησε Ver για Version SMARTview. Πληκτρολόγησε «Άνοιγμα Room SMARTview» για κοινό δωμάτιο. Είναι άλλες κάρτες."
       },
       "help-vip-book-table": {
         title: "Κράτηση VIP τραπεζιού (VIP reserV)",
-        body: "Το VIP reserV δείχνει τον χάρτη και κλείνει τραπέζια. Ανοίξτε VIP reserV από Αναζήτηση, επιλέξτε Decades ή Lima Twist Club και βράδυ, πατήστε πράσινο τραπέζι, κρατήστε 30 λεπτά, αποδεχτείτε Όρους και πληρώστε με FloqR Stripe. Μπαρ και DJ μη κρατήσιμα. Στην Aurelia χρησιμοποιήστε Explore 3D walk-through για την διαδραστική αίθουσα (η κράτηση μένει στο 2D)."
+        body: "Το VIP reserV δείχνει τον χάρτη και κλείνει τραπέζια. Ανοίξτε VIP reserV από Αναζήτηση, επιλέξτε Decades ή Lima Twist Club και βράδυ, πατήστε πράσινο τραπέζι, κρατήστε 30 λεπτά, αποδεχτείτε Όρους και πληρώστε με FloqR Stripe. Μπαρ και DJ μη κρατήσιμα. Στην Aurelia χρησιμοποιήστε «Εξερεύνηση 3D περιήγησης» για την διαδραστική αίθουσα (η κράτηση μένει στο 2D)."
       },
       "help-vip-choose-venue": {
         title: "Επιλέξτε χώρο VIP reserV",
@@ -4549,7 +4549,7 @@
       },
       "help-vip-floor-map": {
         title: "Κάτοψη VIP reserV",
-        body: "Πράσινο = διαθέσιμο, πορτοκαλί = δεσμευμένο, κόκκινο = κρατημένο, γκρι = μη διαθέσιμο για κράτηση, μπλε = κονσόλα DJ. Στα κινητά ο χάρτης ανοίγει σε μία περιοχή με ετικέτες για μετάβαση· τσιμπήστε και σύρετε· οι στόχοι είναι τουλάχιστον 44 px. Τα ονόματα περιοχών τα αλλάζει το κλαμπ· οι τυπωμένοι αριθμοί τραπεζιών μένουν όπως σχεδιάστηκαν. Τα Decades, Lima Twist Club και Aurelia έχουν δημοσιευμένο 2D σχέδιο· η Aurelia προσφέρει και Explore 3D walk-through."
+        body: "Πράσινο = διαθέσιμο, πορτοκαλί = δεσμευμένο, κόκκινο = κρατημένο, γκρι = μη διαθέσιμο για κράτηση, μπλε = κονσόλα DJ. Στα κινητά ο χάρτης ανοίγει σε μία περιοχή με ετικέτες για μετάβαση· τσιμπήστε και σύρετε· οι στόχοι είναι τουλάχιστον 44 px. Τα ονόματα περιοχών τα αλλάζει το κλαμπ· οι τυπωμένοι αριθμοί τραπεζιών μένουν όπως σχεδιάστηκαν. Τα Decades, Lima Twist Club και Aurelia έχουν δημοσιευμένο 2D σχέδιο· η Aurelia προσφέρει και «Εξερεύνηση 3D περιήγησης»."
       },
       "help-become-club-admin": {
         title: "Γίνε Club Admin",
@@ -4569,11 +4569,11 @@
       },
       "help-staff-scheduling": {
         title: "Ημερολόγιο & Χρονοδιάγραμμα",
-        body: "Club Admin Το Ημερολόγιο εμφανίζει πρόχειρες (μωβ), Εκκρεμείς (πορτοκαλί), Επιβεβαιωμένες (πράσινες) και Ανοιχτές/μη συμπληρωμένες κάρτες — καθεμία με γραπτή κατάσταση, όχι μόνο χρώμα. Ο χρονοπρογραμματιστής είναι το πλέγμα προσχέδιο/δημοσίευσης ατόμων × ημερών. Το Website ingest / publicVenueCalendar επιστρέφει Μόνο επιβεβαιωμένες εργασίες. Ένα πράσινο χάπι Payid this month εμφανίζεται σε Club Admins όταν staffSchedulingPaid=1."
+        body: "Club Admin Το Ημερολόγιο εμφανίζει πρόχειρες (μωβ), Εκκρεμείς (πορτοκαλί), Επιβεβαιωμένες (πράσινες) και Ανοιχτές/μη συμπληρωμένες κάρτες — καθεμία με γραπτή κατάσταση, όχι μόνο χρώμα. Ο χρονοπρογραμματιστής είναι το πλέγμα προσχέδιο/δημοσίευσης ατόμων × ημερών. Το «Ενσωμάτωση ιστότοπου» / publicVenueCalendar επιστρέφει Μόνο επιβεβαιωμένες εργασίες. Ένα πράσινο χάπι Payid this month εμφανίζεται σε Club Admins όταν staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Συνδρομές ειδοποιήσεων Club SMS και WhatsApp",
-        body: "Club Admin → Ειδοποιήσεις: Send test alert χρησιμοποιεί τα πλαίσια που είναι επιλεγμένα αυτήν τη στιγμή. Εντός εφαρμογής (και Push) γράφει ένα μήνυμα συστήματος στο FloqR Inbox. Το email χρησιμοποιεί διευθύνσεις διαχειριστή συλλόγου. Τα SMS και WhatsApp εξακολουθούν να χρειάζονται συνδρομή επί πληρωμή συν ένα τηλέφωνο ειδοποίησης E.164. Πράσινο χάπι = Firebase συνδρομή 1 (προπληρωμένο πακέτο 10 $). κόκκινο = 0. Εάν το Send test alert επιστρέψει Authentication Error - invalid username, το Firebase μυστικό TWILIO_ACCOUNT_SID πρέπει να είναι το SID του λογαριασμού που ξεκινά με AC (34 χαρακτήρες) από το console.twilio.com — όχι το Auth Token και όχι ένα κλειδί API (SK)."
+        body: "Club Admin → Ειδοποιήσεις: Send test alert χρησιμοποιεί τα πλαίσια που είναι επιλεγμένα αυτήν τη στιγμή. Εντός εφαρμογής (και Push) γράφει ένα μήνυμα συστήματος στο «Εισερχόμενα FloqR». Το email χρησιμοποιεί διευθύνσεις διαχειριστή συλλόγου. Τα SMS και WhatsApp εξακολουθούν να χρειάζονται συνδρομή επί πληρωμή συν ένα τηλέφωνο ειδοποίησης E.164. Πράσινο χάπι = Firebase συνδρομή 1 (προπληρωμένο πακέτο 10 $). κόκκινο = 0. Εάν το Send test alert επιστρέψει Authentication Error - invalid username, το Firebase μυστικό TWILIO_ACCOUNT_SID πρέπει να είναι το SID του λογαριασμού που ξεκινά με AC (34 χαρακτήρες) από το console.twilio.com — όχι το Auth Token και όχι ένα κλειδί API (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS συνδρομή ειδοποιήσεων",
@@ -4585,11 +4585,11 @@
       },
       "help-schedule-message-templates": {
         title: "Προγραμματίστε πρότυπα μηνυμάτων",
-        body: "Club Admin → Ειδοποιήσεις → Message templates. Αυτά είναι μηνύματα συστήματος (Inbox / Email / SMS / WhatsApp), όχι ShoutOut. Επεξεργαστείτε τον τίτλο και το σώμα για το New shift needs confirmation, το πρόγραμμα ενημέρωσης, το Shift επιβεβαιώθηκε και το Shift απορρίφθηκε. Placeholders: {club} {role} {when} {link} {worker}. Τα εισερχόμενα εργαζομένων χρησιμοποιούν Review & confirm shift — ποτέ Open Related ShoutOut."
+        body: "Club Admin → Ειδοποιήσεις → «Πρότυπα μηνυμάτων». Αυτά είναι μηνύματα συστήματος (Inbox / Email / SMS / WhatsApp), όχι ShoutOut. Επεξεργαστείτε τον τίτλο και το σώμα για το New shift needs confirmation, το πρόγραμμα ενημέρωσης, το Shift επιβεβαιώθηκε και το Shift απορρίφθηκε. Placeholders: {club} {role} {when} {link} {worker}. Τα εισερχόμενα εργαζομένων χρησιμοποιούν Review & confirm shift — ποτέ Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Επιβεβαιώστε τις ανατεθειμένες βάρδιες",
-        body: "Οι σύνδεσμοι Inbox / Email / SMS ανοίγουν Work Calendar. Κοιτάξτε κάθε εκκρεμή εργασία, σημειώστε την (ή Select all) και μετά Approve selected. Το άνοιγμα του συνδέσμου δεν επιβεβαιώνεται. Μόνο το εξουσιοδοτημένο μέλος σέρβις μπορεί να εγκρίνει — Club Admin δεν μπορεί να επιβεβαιώσει εκ μέρους του."
+        body: "Οι σύνδεσμοι Inbox / Email / SMS ανοίγουν «Ημερολόγιο εργασίας». Κοιτάξτε κάθε εκκρεμή εργασία, σημειώστε την (ή Select all) και μετά «Έγκριση επιλεγμένων». Το άνοιγμα του συνδέσμου δεν επιβεβαιώνεται. Μόνο το εξουσιοδοτημένο μέλος σέρβις μπορεί να εγκρίνει — Club Admin δεν μπορεί να επιβεβαιώσει εκ μέρους του."
       },
       "help-template-catalog-report": {
         title: "Πρότυπο αναφοράς καταλόγου",
@@ -4605,7 +4605,7 @@
       },
       "help-staff-week-calendar": {
         title: "Προγραμματιστής",
-        body: "Club Admin Προγραμματιστής είναι ένα πλέγμα ατόμων × ημερών της εβδομάδας. Το Save shift κλείνει το πρόγραμμα επεξεργασίας με Schedule card successfully saved. Δημιουργήστε πρόχειρα, Publish schedule έτσι ώστε οι εργαζόμενοι να επιβεβαιώνουν ότι εκκρεμούν μέχρι να επιβεβαιωθούν, Select shifts για πολλαπλή διαγραφή και Website ingest για να τοποθετήσετε δημοσιευμένες βάρδιες στον ιστότοπο του κλαμπ. Προεπιλεγμένο παράθυρο βάρδιας = κλαμπ ανοιχτό − 2 ώρες έως κλείσιμο + 1 ώρα."
+        body: "Club Admin Προγραμματιστής είναι ένα πλέγμα ατόμων × ημερών της εβδομάδας. Το Save shift κλείνει το πρόγραμμα επεξεργασίας με Schedule card successfully saved. Δημιουργήστε πρόχειρα, Publish schedule έτσι ώστε οι εργαζόμενοι να επιβεβαιώνουν ότι εκκρεμούν μέχρι να επιβεβαιωθούν, Select shifts για πολλαπλή διαγραφή και «Ενσωμάτωση ιστότοπου» για να τοποθετήσετε δημοσιευμένες βάρδιες στον ιστότοπο του κλαμπ. Προεπιλεγμένο παράθυρο βάρδιας = κλαμπ ανοιχτό − 2 ώρες έως κλείσιμο + 1 ώρα."
       },
       "help-staff-schedule-user-guide": {
         title: "Οδηγός Χρήστη Προγραμματισμός Προσωπικού",
@@ -4621,15 +4621,15 @@
       },
       "help-staff-worksheet": {
         title: "Φύλλο Εργασίας - Εβδομαδιαίο Ημερολόγιο Προσωπικού",
-        body: "Τα εκλεγμένα μέλη υπηρεσίας ανοίγουν το Work Calendar στις Ρυθμίσεις. Οι σύνδεσμοι Inbox / Email / SMS επιβεβαιώνουν εδώ. Ελέγξτε τις εκκρεμείς εργασίες, επιλέξτε κάθε βάρδια (ή Select all) και μετά Approve selected — το άνοιγμα του μηνύματος δεν επιβεβαιώνεται. Το πλέγμα εβδομάδας δείχνει δημοσιευμένες βάρδιες συναδέλφων. Τα πρόχειρα παραμένουν στο Club Admin."
+        body: "Τα εκλεγμένα μέλη υπηρεσίας ανοίγουν το «Ημερολόγιο εργασίας» στις Ρυθμίσεις. Οι σύνδεσμοι Inbox / Email / SMS επιβεβαιώνουν εδώ. Ελέγξτε τις εκκρεμείς εργασίες, επιλέξτε κάθε βάρδια (ή Select all) και μετά «Έγκριση επιλεγμένων» — το άνοιγμα του μηνύματος δεν επιβεβαιώνεται. Το πλέγμα εβδομάδας δείχνει δημοσιευμένες βάρδιες συναδέλφων. Τα πρόχειρα παραμένουν στο Club Admin."
       },
       "help-service-members": {
         title: "Υπηρεσίες & μέλη υπηρεσίας",
-        body: "Όλοι ξεκινούν ως patron FLOQR. Στο My Profile & Settings πατήστε Elect to become a service member, επιλέξτε ρόλο και clubs, υποβάλετε στο κάτω μέρος.\n\nΟδηγός προτύπων προφίλ — τα κοινωνικά προφίλ patron παραμένουν στα Δημόσια μέσα.\n\nΈγκριση Club Admin — Club Admin → Employee/Workers → Pending Worker Requests, ή Αναθεώρηση και επιλογή σε αυτή την καρτέλα."
+        body: "Όλοι ξεκινούν ως patron FLOQR. Στο «Το προφίλ μου & ρυθμίσεις» πατήστε «Εκλογή ως service member», επιλέξτε ρόλο και clubs, υποβάλετε στο κάτω μέρος.\n\nΟδηγός προτύπων προφίλ — τα κοινωνικά προφίλ patron παραμένουν στα Δημόσια μέσα.\n\nΈγκριση Club Admin — Club Admin → Employee/Workers → «Εκκρεμή αιτήματα προσωπικού», ή Αναθεώρηση και επιλογή σε αυτή την καρτέλα."
       },
       "help-venue-website-ingest": {
         title: "Απορρόφηση ιστότοπου συλλόγου (API, RSS, iframe)",
-        body: "Club Admin → Προγραμματισμός → Website ingest. Δημιουργήστε ένα μυστικό (εμφανίζεται μία φορά, αποθηκεύεται μόνο ένας κατακερματισμός). Τραβήξτε τις δημοσιευμένες μετακινήσεις προσωπικού στον επίσημο ιστότοπο του συλλόγου με JSON (?format=json&dataset=schedule|hours|profile|all), RSS ή ένα απόσπασμα iframe. Πρόχειρα, email εργαζομένου και τηλέφωνο δεν περιλαμβάνονται ποτέ. Περιστρέψτε το μυστικό εάν διαρρεύσει."
+        body: "Club Admin → Προγραμματισμός → «Ενσωμάτωση ιστότοπου». Δημιουργήστε ένα μυστικό (εμφανίζεται μία φορά, αποθηκεύεται μόνο ένας κατακερματισμός). Τραβήξτε τις δημοσιευμένες μετακινήσεις προσωπικού στον επίσημο ιστότοπο του συλλόγου με JSON (?format=json&dataset=schedule|hours|profile|all), RSS ή ένα απόσπασμα iframe. Πρόχειρα, email εργαζομένου και τηλέφωνο δεν περιλαμβάνονται ποτέ. Περιστρέψτε το μυστικό εάν διαρρεύσει."
       },
       "help-venue-hours-calendar": {
         title: "Ώρες λειτουργίας του χώρου",
@@ -4653,19 +4653,19 @@
       },
       "help-app-language": {
         title: "Γλώσσα εφαρμογής",
-        body: "Ένας νέος επισκέπτης με τοποθεσία διαδικτύου στην Ισπανία ξεκινά το FloqR στα ισπανικά και το Preferred Language ορίζεται σε Spanish. Άλλες αντιστοιχισμένες χώρες ακολουθούν τον ίδιο κανόνα (γαλλική IP ξεκινά στα γαλλικά). Μετά την πρώτη επίσκεψη υπερισχύουν αυτή η ρύθμιση και η αποθηκευμένη γλώσσα προφίλ. Αλλάξτε την οποιαδήποτε στιγμή στο My Profile → Language Settings. Οι μη υποστηριζόμενες γλώσσες μένουν στα αγγλικά. Για να διορθωθούν τα κείμενα για όλους, ο Master Admin χρησιμοποιεί Translation Overrides."
+        body: "Ένας νέος επισκέπτης με τοποθεσία διαδικτύου στην Ισπανία ξεκινά το FloqR στα ισπανικά και το «Προτιμώμενη γλώσσα» ορίζεται σε Spanish. Άλλες αντιστοιχισμένες χώρες ακολουθούν τον ίδιο κανόνα (γαλλική IP ξεκινά στα γαλλικά). Μετά την πρώτη επίσκεψη υπερισχύουν αυτή η ρύθμιση και η αποθηκευμένη γλώσσα προφίλ. Αλλάξτε την οποιαδήποτε στιγμή στο Το προφίλ μου → «Ρυθμίσεις γλώσσας». Οι μη υποστηριζόμενες γλώσσες μένουν στα αγγλικά. Για να διορθωθούν τα κείμενα για όλους, ο Master Admin χρησιμοποιεί «Παράκαμψεις μετάφρασης»."
       },
       "help-chrome-scheme": {
         title: "Θέμα ιστότοπου",
-        body: "Beta: αλλάξτε ολόκληρο το site FLOQR μεταξύ Nightlife (νεόν), Traditional (ανθρακί / λευκό), Black Tiffany (μαύρο + Tiffany), White/Black, Purple & White (μοβ/κοραλί) και Black & Dark Green (μαύρο + πράσινο δάσους). Χρώματα, κάρτες, FloqR wordmark και chrome αλλάζουν μαζί. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Διακόπτης στο My Profile → Appearance → Site chrome."
+        body: "Beta: αλλάξτε ολόκληρο το site FLOQR μεταξύ Nightlife (νεόν), Traditional (ανθρακί / λευκό), Black Tiffany (μαύρο + Tiffany), White/Black, Purple & White (μοβ/κοραλί) και Black & Dark Green (μαύρο + πράσινο δάσους). Χρώματα, κάρτες, FloqR wordmark και chrome αλλάζουν μαζί. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Διακόπτης στο «Το προφίλ μου →» Appearance → «Chrome ιστότοπου»."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Chrome ιστότοπου audit",
+        body: "Master Admin only. After you switch «Chrome ιστότοπου» under «Το προφίλ μου →» Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → «Chrome ιστότοπου» audit → Read «Chrome ιστότοπου» audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Προφίλ και ρυθμίσεις",
-        body: "Διαχειριστείτε το προφίλ σας, My Privacy, ειδοποιήσεις AI, πρότυπα ShoutOut, δημόσια μέσα, ShoutOuts, λίστες επισκεπτών, FloqR Inbox και Mingl. Ανοίξτε Προφίλ και ρυθμίσεις για ρόλους, εργαλεία πωλητή και επιλογές λογαριασμού."
+        body: "Διαχειριστείτε το προφίλ σας, «Το απόρρητό μου», ειδοποιήσεις AI, πρότυπα ShoutOut, δημόσια μέσα, ShoutOuts, λίστες επισκεπτών, «Εισερχόμενα FloqR» και Mingl. Ανοίξτε Προφίλ και ρυθμίσεις για ρόλους, εργαλεία πωλητή και επιλογές λογαριασμού."
       },
       "help-profile-account-type": {
         title: "Τύπος λογαριασμού",
@@ -4789,11 +4789,11 @@
       },
       "help-vip-door-pass": {
         title: "Πάσο πόρτας VIP reserV",
-        body: "Μετά την επιβεβαίωση προκαταβολής, Το προφίλ μου → Κρατήσεις → Εμφάνιση πάσου για QR μίας χρήσης. Φέρτε ID 21+. Το προσωπικό χρησιμοποιεί VIP reserV Door."
+        body: "Μετά την επιβεβαίωση προκαταβολής, Το προφίλ μου → Κρατήσεις → Εμφάνιση πάσου για QR μίας χρήσης. Φέρτε ID 21+. Το προσωπικό χρησιμοποιεί «Είσοδος VIP reserV»."
       },
       "help-vip-door-ops": {
         title: "Check-in πόρτας VIP reserV",
-        body: "Οι VIP Managers ανοίγουν VIP reserV Door για απόψε. Σαρώστε ή επικολλήστε token, επιβεβαιώστε ID 21+, check-in. No-show μόνο μετά από grace. Σύνδεσμος notify δεν αλλάζει κατάσταση."
+        body: "Οι VIP Managers ανοίγουν «Είσοδος VIP reserV» για απόψε. Σαρώστε ή επικολλήστε token, επιβεβαιώστε ID 21+, check-in. No-show μόνο μετά από grace. Σύνδεσμος notify δεν αλλάζει κατάσταση."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS απόδειξης VIP και σύνταξη τιμολογίων",
@@ -4809,7 +4809,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Ρύθμιση FloqMedia Stripe για Aurelia (Demo Club)",
-        body: "Η Aurelia (temp-democlub-1) χρησιμοποιεί FloqMedia Stripe (FloqR Checkout) ως προεπιλεγμένο συλλέκτη προκαταβολής VIP — οι πελάτες πληρώνουν στο platform Stripe του FloqR και μετά το τραπέζι σημειώνεται ως booked.\n\nΒήματα Master Admin:\n1) Ανοίξτε Master Admin → Features Mgmt → VIP reserV Payments.\n2) Επιβεβαιώστε ότι το VIP Reservations είναι ενεργό στο δίκτυο.\n3) Seed / refresh παρόχων POS μόνο αν θα χρησιμοποιήσετε Club POS — δεν χρειάζεται για FloqMedia Stripe.\n4) Αφήστε την Aurelia σε FloqMedia Stripe εκτός αν χρειάζεται Club POS ή Club Stripe.\n5) Μετά τις προκαταβολές, ανοίξτε Network VIP billing.\n\nΒήματα Club Admin (Aurelia):\n1) Σύνδεση ως temp_clubadmin_1@floqr-demo.com (Email OTP στην αρχική) ή Club Admin Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Στο Payment collector επιλέξτε FloqMedia Stripe (FloqR).\n4) Κρατήστε Require deposit before table is marked booked.\n5) Save payment collector.\n6) Δοκιμή: vip.html?location=temp-democlub-1 → κράτηση τραπεζιού → Όροι → Πληρωμή (δοκιμαστική κάρτα 4242…).\n7) Door / τιμολόγηση: Open Door· Refresh billing.\n\nΜην επιλέξετε Club POS για demos Aurelia χωρίς sandbox Toast/SpotOn. Τα FloqMedia, Stripe, ShoutOut και VIP reserV δεν μεταφράζονται."
+        body: "Η Aurelia (temp-democlub-1) χρησιμοποιεί FloqMedia Stripe (FloqR Checkout) ως προεπιλεγμένο συλλέκτη προκαταβολής VIP — οι πελάτες πληρώνουν στο platform Stripe του FloqR και μετά το τραπέζι σημειώνεται ως booked.\n\nΒήματα Master Admin:\n1) Ανοίξτε Master Admin → «Διαχείριση λειτουργιών» → VIP reserV Payments.\n2) Επιβεβαιώστε ότι το VIP Reservations είναι ενεργό στο δίκτυο.\n3) Seed / refresh παρόχων POS μόνο αν θα χρησιμοποιήσετε Club POS — δεν χρειάζεται για FloqMedia Stripe.\n4) Αφήστε την Aurelia σε FloqMedia Stripe εκτός αν χρειάζεται Club POS ή Club Stripe.\n5) Μετά τις προκαταβολές, ανοίξτε Network VIP billing.\n\nΒήματα Club Admin (Aurelia):\n1) Σύνδεση ως temp_clubadmin_1@floqr-demo.com (Email OTP στην αρχική) ή Club Admin Aurelia.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) Στο «Συλλέκτης πληρωμής» επιλέξτε FloqMedia Stripe (FloqR).\n4) Κρατήστε Require deposit before table is marked booked.\n5) «Αποθήκευση συλλέκτη πληρωμής».\n6) Δοκιμή: vip.html?location=temp-democlub-1 → κράτηση τραπεζιού → Όροι → Πληρωμή (δοκιμαστική κάρτα 4242…).\n7) Door / τιμολόγηση: Open Door· «Ανανέωση τιμολόγησης».\n\nΜην επιλέξετε Club POS για demos Aurelia χωρίς sandbox Toast/SpotOn. Τα FloqMedia, Stripe, ShoutOut και VIP reserV δεν μεταφράζονται."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -4823,7 +4823,7 @@
     "pl": {
       "help-vip-club-admin": {
         title: "Zarządzanie VIP reserV w Club Admin",
-        body: "Club Admin → Zarządzanie funkcjami → VIP reserV obsługuje rezerwacje na dziś: zameldowanie, nieobecność, anulowanie, blokowanie/odblokowanie sekcji i rezerwację na miejscu. W Zarządzaniu funkcjami są też ShoutOut (kolejka / ekran / szablony) i FloqCAST. Pole Firestore isBooked steruje statusem zarezerwowania na planie — ustawia się na 1 dopiero po wpłacie depozytu (Stripe FloqMedia/klubu), potwierdzeniu z kasy klubu lub płatności zapisanej przez admina. Anulowanie zawsze ustawia isBooked na 0. Przy Stripe FloqMedia / klubu anulowanie może też zwrócić depozyt zgodnie z polityką klubu (domyślnie w całości lub częściowo/wcale zależnie od czasu). Anulacje w kasie klubu zostają w Toast/SpotOn. Wstępne blokady nigdy nie ustawiają isBooked. Obsługa wejścia może też korzystać z VIP reserV Door."
+        body: "Club Admin → Zarządzanie funkcjami → VIP reserV obsługuje rezerwacje na dziś: zameldowanie, nieobecność, anulowanie, blokowanie/odblokowanie sekcji i rezerwację na miejscu. W Zarządzaniu funkcjami są też ShoutOut (kolejka / ekran / szablony) i FloqCAST. Pole Firestore isBooked steruje statusem zarezerwowania na planie — ustawia się na 1 dopiero po wpłacie depozytu (Stripe FloqMedia/klubu), potwierdzeniu z kasy klubu lub płatności zapisanej przez admina. Anulowanie zawsze ustawia isBooked na 0. Przy Stripe FloqMedia / klubu anulowanie może też zwrócić depozyt zgodnie z polityką klubu (domyślnie w całości lub częściowo/wcale zależnie od czasu). Anulacje w kasie klubu zostają w Toast/SpotOn. Wstępne blokady nigdy nie ustawiają isBooked. Obsługa wejścia może też korzystać z „Wejście VIP reserV”."
       },
       "help-vip-deposit-settings": {
         title: "Depozyt VIP reserV przed rezerwacją",
@@ -4859,11 +4859,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification Mingl Room",
-        body: "Kompaktowe zaproszenie Mingl Room może pojawić się na Search, gdy ustawisz harmonogram room BOT DEE albo znajomy Mingl Cię zaprosi. Gospodarz widzi własną zaplanowaną room na Search bez zapytania demo Cancun. Zobacz zaproszenie otwiera Room SMARTview. Join Now idzie do BOT DEE, nie Mingl chat. Nie teraz chowa kartę w tej karcie; Inbox zostawia Review BOT DEE invite. Demo Cancun jest tylko Studio. Grafika to ilustracja, nie zdjęcie. Roomy Join Now bez harmonogramu nie pojawiają się na Search."
+        body: "Kompaktowe zaproszenie Mingl Room może pojawić się na Search, gdy ustawisz harmonogram room BOT DEE albo znajomy Mingl Cię zaprosi. Gospodarz widzi własną zaplanowaną room na Search bez zapytania demo Cancun. Zobacz zaproszenie otwiera Room SMARTview. „Dołącz teraz” idzie do BOT DEE, nie Mingl chat. Nie teraz chowa kartę w tej karcie; Inbox zostawia „Sprawdź zaproszenie BOT DEE”. Demo Cancun jest tylko Studio. Grafika to ilustracja, nie zdjęcie. Roomy „Dołącz teraz” bez harmonogramu nie pojawiają się na Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview ze SMARTvisuals",
-        body: "Room SMARTview pokazuje zaproszenie Mingl: harmonogram, RSVP lub status na żywo oraz Join Now. Join Now na Search otwiera BOT DEE (nie Mingl chat) z room= i t=. SMARTstencils i SMARTbackgrounds idą za autoryzowanym tytułem — Cancun Trip używa grafiki podróży, nie prawdziwego zdjęcia Cancun. Prywatny czat BOT DEE nigdy nie wybiera grafiki. Oznakowane Ad poniżej to próbka z tych tagów. Puste przy czacie prywatnym lub iniekcji; to nie żywy reklamodawca."
+        body: "Room SMARTview pokazuje zaproszenie Mingl: harmonogram, RSVP lub status na żywo oraz „Dołącz teraz”. „Dołącz teraz” na Search otwiera BOT DEE (nie Mingl chat) z room= i t=. SMARTstencils i SMARTbackgrounds idą za autoryzowanym tytułem — Cancun Trip używa grafiki podróży, nie prawdziwego zdjęcia Cancun. Prywatny czat BOT DEE nigdy nie wybiera grafiki. Oznakowane Ad poniżej to próbka z tych tagów. Puste przy czacie prywatnym lub iniekcji; to nie żywy reklamodawca."
       },
       "help-scheduling-schedule-for": {
         title: "Planowanie personelu",
@@ -4875,7 +4875,7 @@
       },
       "help-botdee-privacy-session": {
         title: "Prywatność i sesja BOT DEE",
-        body: "Pięciominutowa pauza kończy sesję na żywo. Nie usuwa tego czatu dla zalogowanych, wspomnień ani przepływów. Zostają też kopie w Mój profil → Funkcje i zamówienia → My BOT DEE. Goście pozostają tymczasowi. Czaty Mingl nigdy nie są tu kopiowane. Enter wysyła; Shift+Enter zaczyna nową linię. Imię i ton ustawisz w Mój profil → My BOT DEE, nie przyciskiem na czacie."
+        body: "Pięciominutowa pauza kończy sesję na żywo. Nie usuwa tego czatu dla zalogowanych, wspomnień ani przepływów. Zostają też kopie w Mój profil → Funkcje i zamówienia → „Mój BOT DEE”. Goście pozostają tymczasowi. Czaty Mingl nigdy nie są tu kopiowane. Enter wysyła; Shift+Enter zaczyna nową linię. Imię i ton ustawisz w Mój profil → „Mój BOT DEE”, nie przyciskiem na czacie."
       },
       "help-botdee-place-search": {
         title: "Zapytaj BOT DEE o lokale FLOQR",
@@ -4919,19 +4919,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "W czacie BOT DEE powiedz Open Room SMARTview, Start a group chat albo zaplanuj wyjazd do Cancun zwykłymi słowami. Potem: Dołącz teraz lub Ustaw harmonogram. Dołącz teraz otwiera sesję znajomych Mingl od razu i nie kładzie karty na Search. Ustaw harmonogram to start room BOT DEE — nie Shared Itinerary — i włącza Search SMARTnotification dla Ciebie i zaproszonych znajomych Mingl. Zaproś tylko znajomych Mingl — host plus 7 gości. Goście też mogą zapraszać. Dołączenie to nie płatność i nie otwiera wspólnego rachunku. BOT DEE nigdy nie bierze numerów kart. Prywatne wiadomości BOT DEE zostają prywatne. Site Chrome idzie za Appearance. Live room zostaje otwarty do End Room, około czterech godzin po otwarciu, albo gdy wszyscy nieobecni są około 15 minut. Pauza prywatnego czatu BOT DEE jest osobna."
+        body: "W czacie BOT DEE powiedz „Otwórz Room SMARTview”, Start a group chat albo zaplanuj wyjazd do Cancun zwykłymi słowami. Potem: Dołącz teraz lub Ustaw harmonogram. Dołącz teraz otwiera sesję znajomych Mingl od razu i nie kładzie karty na Search. Ustaw harmonogram to start room BOT DEE — nie „Wspólny plan” — i włącza Search SMARTnotification dla Ciebie i zaproszonych znajomych Mingl. Zaproś tylko znajomych Mingl — host plus 7 gości. Goście też mogą zapraszać. Dołączenie to nie płatność i nie otwiera wspólnego rachunku. BOT DEE nigdy nie bierze numerów kart. Prywatne wiadomości BOT DEE zostają prywatne. Site Chrome idzie za Appearance. Live room zostaje otwarty do „Zakończ room”, około czterech godzin po otwarciu, albo gdy wszyscy nieobecni są około 15 minut. Pauza prywatnego czatu BOT DEE jest osobna."
       },
       "help-botdee-room-smartview-invite": {
         title: "Zaproś znajomych Mingl",
-        body: "Po Confirm (Join Now lub Set a schedule) Invite pokazuje tylko Twoich znajomych Mingl. Dotknij znajomego albo wpisz Invite lorna — Inbox dostaje Review BOT DEE invite. Po Invite sent zostań w tym pokoju BOT DEE i pisz — to czat grupowy. Otwierają Inbox Review BOT DEE invite albo Search Join Now (botdee.html?room=, nigdy Mingl chat). Chip zostaje szary z Invite sent — drugie stuknięcie nie wysyła drugiego zaproszenia. To polecenie Room SMARTview, nie VIP reserV i nie People SMARTview Invite. To nie jest publiczny link. Limit: gospodarz plus 7. Goście mogą zapraszać więcej znajomych Mingl, dopóki gospodarz tego nie wyłączy. Dołączenie nie jest płatnością. Jeśli chip to ty albo ktoś już w sesji, zostaje To ty albo Już w tej sesji i nie wysyła drugiego zaproszenia."
+        body: "Po Confirm („Dołącz teraz” lub „Ustaw harmonogram”) Invite pokazuje tylko Twoich znajomych Mingl. Dotknij znajomego albo wpisz Invite lorna — Inbox dostaje „Sprawdź zaproszenie BOT DEE”. Po „Zaproszenie wysłane” zostań w tym pokoju BOT DEE i pisz — to czat grupowy. Otwierają Inbox „Sprawdź zaproszenie BOT DEE” albo Search „Dołącz teraz” (botdee.html?room=, nigdy Mingl chat). Chip zostaje szary z „Zaproszenie wysłane” — drugie stuknięcie nie wysyła drugiego zaproszenia. To polecenie Room SMARTview, nie VIP reserV i nie People SMARTview Invite. To nie jest publiczny link. Limit: gospodarz plus 7. Goście mogą zapraszać więcej znajomych Mingl, dopóki gospodarz tego nie wyłączy. Dołączenie nie jest płatnością. Jeśli chip to ty albo ktoś już w sesji, zostaje To ty albo Już w tej sesji i nie wysyła drugiego zaproszenia."
       },
       "help-botdee-room-smartview-join": {
         title: "Dołącz do sesji BOT DEE",
-        body: "Otwórz zaproszenie Inbox (Review BOT DEE invite) lub Search Join Now zalogowany jako znajomy Mingl, do którego je wysłano. Join Now otwiera BOT DEE (botdee.html?room=, nie Mingl chat). Pisz w tym pokoju BOT DEE — to czat grupowy Room SMARTview. Ty i zaproszeni znajomi Mingl dzielicie go; imiona widzą członkowie. Złe konto, wygaśnięcie lub odwołanie odmawia. Dołączenie do room to nie dołączenie do rachunku ani zgoda na płatność. BOT DEE nigdy nie bierze numerów kart."
+        body: "Otwórz zaproszenie Inbox („Sprawdź zaproszenie BOT DEE”) lub Search „Dołącz teraz” zalogowany jako znajomy Mingl, do którego je wysłano. „Dołącz teraz” otwiera BOT DEE (botdee.html?room=, nie Mingl chat). Pisz w tym pokoju BOT DEE — to czat grupowy Room SMARTview. Ty i zaproszeni znajomi Mingl dzielicie go; imiona widzą członkowie. Złe konto, wygaśnięcie lub odwołanie odmawia. Dołączenie do room to nie dołączenie do rachunku ani zgoda na płatność. BOT DEE nigdy nie bierze numerów kart."
       },
       "help-botdee-room-smartview-end": {
         title: "Zakończ Room SMARTview",
-        body: "Tylko host może zakończyć room. Zakończenie nikogo nie obciąża i nie kasuje prywatnych czatów innych. Nieopłacony wspólny rachunek trzeba najpierw zapłacić lub unieważnić. Live room zostaje otwarty do End Room, około czterech godzin po otwarciu, albo gdy wszyscy nieobecni są około 15 minut. Pauza prywatnego czatu BOT DEE to nie wylogowanie z room. Gość, który wychodzi, nie zamyka room, gdy host jest obecny."
+        body: "Tylko host może zakończyć room. Zakończenie nikogo nie obciąża i nie kasuje prywatnych czatów innych. Nieopłacony wspólny rachunek trzeba najpierw zapłacić lub unieważnić. Live room zostaje otwarty do „Zakończ room”, około czterech godzin po otwarciu, albo gdy wszyscy nieobecni są około 15 minut. Pauza prywatnego czatu BOT DEE to nie wylogowanie z room. Gość, który wychodzi, nie zamyka room, gdy host jest obecny."
       },
       "help-botdee-room-smartview-tab": {
         title: "Wspólny rachunek Room SMARTview",
@@ -4951,11 +4951,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "Dołącz teraz lub ustaw harmonogram",
-        body: "Po konfiguracji Room SMARTview wybierz Dołącz teraz lub Ustaw harmonogram. Dołącz teraz otwiera sesję BOT DEE od razu i nie kładzie karty na Search. Ustaw harmonogram to start room BOT DEE — nie Shared Itinerary. Przyszła godzina włącza Search SMARTnotification tylko dla Ciebie i zaproszonych znajomych Mingl. Goście RSVP, aż room będzie na żywo; potem Join Now otwiera BOT DEE (nie Mingl chat)."
+        body: "Po konfiguracji Room SMARTview wybierz Dołącz teraz lub Ustaw harmonogram. Dołącz teraz otwiera sesję BOT DEE od razu i nie kładzie karty na Search. Ustaw harmonogram to start room BOT DEE — nie „Wspólny plan”. Przyszła godzina włącza Search SMARTnotification tylko dla Ciebie i zaproszonych znajomych Mingl. Goście RSVP, aż room będzie na żywo; potem „Dołącz teraz” otwiera BOT DEE (nie Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "Udostępnij rezerwację headless w Room SMARTview",
-        body: "W Room SMARTview wybory VIP reserV lub ShoutOut gospodarza widzą wszyscy. Członkowie głosują Tak lub Nie. Hold it i płatność zostają u gospodarza — dołączenie i głos to nie płatność. BOT DEE nigdy nie bierze numerów kart. Stripe otwiera się w pop-out."
+        body: "W Room SMARTview wybory VIP reserV lub ShoutOut gospodarza widzą wszyscy. Członkowie głosują Tak lub Nie. „Zatrzymaj” i płatność zostają u gospodarza — dołączenie i głos to nie płatność. BOT DEE nigdy nie bierze numerów kart. Stripe otwiera się w pop-out."
       },
       "help-botdee-room-elect-host": {
         title: "Wybierz gospodarza Room SMARTview",
@@ -4975,7 +4975,7 @@
       },
       "help-botdee-smartview-media": {
         title: "Zdjęcia i filmy SMARTview",
-        body: "Zwarta karta używa tego samego zdjęcia głównego co publiczna strona FLOQR — pierwszy element Profile Media (8 zdjęć + 2 filmy). Dotknij Zdjęcia i Filmy z tych publicznych slotów. Przesuń lub strzałki, potem X (lub Escape) wraca do tego samego czatu i szkicu."
+        body: "Zwarta karta używa tego samego zdjęcia głównego co publiczna strona FLOQR — pierwszy element „Media profilu” (8 zdjęć + 2 filmy). Dotknij Zdjęcia i Filmy z tych publicznych slotów. Przesuń lub strzałki, potem X (lub Escape) wraca do tego samego czatu i szkicu."
       },
       "help-botdee-smartview-privacy": {
         title: "Prywatność SMARTview",
@@ -5031,7 +5031,7 @@
       },
       "help-botdee-smartview": {
         title: "Zobacz mój SMARTview",
-        body: "Zobacz mój SMARTview pokazuje Twoją kartę osoby z publicznych pól FLOQR, z tymi samymi Profile Media co strona publiczna — nie mocki klubów ani restauracji. Edytuj mój SMART Summary zmienia streszczenie w języku profilu. Mocki klubów/restauracji są w Master Admin → Features → BOT DEE → SMARTviews. Brak żywego Places ani Yelp."
+        body: "Zobacz mój SMARTview pokazuje Twoją kartę osoby z publicznych pól FLOQR, z tymi samymi „Media profilu” co strona publiczna — nie mocki klubów ani restauracji. Edytuj mój SMART Summary zmienia streszczenie w języku profilu. Mocki klubów/restauracji są w Master Admin → Features → BOT DEE → SMARTviews. Brak żywego Places ani Yelp."
       },
       "help-botdee-memory": {
         title: "Zapisane czaty BOT DEE",
@@ -5043,7 +5043,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings na Search",
-        body: "Na ekranie Search stuknij Settings, aby otworzyć Profile & Settings na karcie Appearance — tam jest Site chrome (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Kafelek Settings używa tego samego pakietu ikon chrome co inne znaki Search."
+        body: "Na ekranie Search stuknij Settings, aby otworzyć „Profil i ustawienia” na karcie Appearance — tam jest „Chrome strony” (Nightlife, Traditional, Black Tiffany, White/Black, Purple & White, Black & Dark Green). Kafelek Settings używa tego samego pakietu ikon chrome co inne znaki Search."
       },
       "help-club-website-feed": {
         title: "Kanał dla strony klubu",
@@ -5051,11 +5051,11 @@
       },
       "help-featured-staff": {
         title: "Wyróżniony personel",
-        body: "Zaznacz pracowników, którzy mają być na publicznej stronie klubu. Dla każdej osoby dotknij jednego z jej zdjęć w FLOQR lub wybierz „Prześlij z komputera”. Możesz zmienić rolę pod imieniem. Naciśnij „Save Public Profile”, aby opublikować. Przed opublikowaniem zdjęć uzyskaj zgodę każdej osoby i zaznacz pole zgody na zdjęcia."
+        body: "Zaznacz pracowników, którzy mają być na publicznej stronie klubu. Dla każdej osoby dotknij jednego z jej zdjęć w FLOQR lub wybierz „Prześlij z komputera”. Możesz zmienić rolę pod imieniem. Naciśnij „Save Profil publiczny”, aby opublikować. Przed opublikowaniem zdjęć uzyskaj zgodę każdej osoby i zaznacz pole zgody na zdjęcia."
       },
       "help-shoutout-recommendations": {
         title: "Rekomendacje ShoutOut",
-        body: "Wybierz styl i rodzaj wydarzenia, a potem dotknij „Improve My ShoutOut”, aby dostać pomysły dopasowane do szablonu i rozmiaru ekranu. Dotknij pomysłu, aby wstawić go do wiadomości, i w razie potrzeby go zmień. „Use Past ShoutOut” przywraca jedną z Twoich wcześniejszych wiadomości."
+        body: "Wybierz styl i rodzaj wydarzenia, a potem dotknij „Ulepsz mój ShoutOut”, aby dostać pomysły dopasowane do szablonu i rozmiaru ekranu. Dotknij pomysłu, aby wstawić go do wiadomości, i w razie potrzeby go zmień. „Użyj wcześniejszego ShoutOut” przywraca jedną z Twoich wcześniejszych wiadomości."
       },
       "help-ai-recommendations": {
         title: "Rekomendacje AI",
@@ -5079,7 +5079,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "Skrzynka odbiorcza FloqR",
-        body: "FloqR Inbox przechowuje System Messages i wewnętrzne wiadomości wsparcia. Lista ładuje się najpierw, aby wiadomości pojawiały się szybko. Dotknij pływającego przycisku New Message, aby napisać — wpisz imię lub @username, by znaleźć dozwolonego odbiorcę (Club Admin, CSR lub zatwierdzony personel). Czat patron-do-patron zostaje w Mingl po wzajemnym Mingl. Otwarcie zaproszenia na zmianę nie potwierdza — przejrzyj i Approve selected w Work Calendar."
+        body: "Skrzynka odbiorcza FloqR przechowuje System Messages i wewnętrzne wiadomości wsparcia. Lista ładuje się najpierw, aby wiadomości pojawiały się szybko. Dotknij pływającego przycisku „Nowa wiadomość”, aby napisać — wpisz imię lub @username, by znaleźć dozwolonego odbiorcę (Club Admin, CSR lub zatwierdzony personel). Czat patron-do-patron zostaje w Mingl po wzajemnym Mingl. Otwarcie zaproszenia na zmianę nie potwierdza — przejrzyj i „Zatwierdź zaznaczone” w „Kalendarz pracy”."
       },
       "help-location-search": {
         title: "Wyszukiwanie według lokalizacji",
@@ -5095,7 +5095,7 @@
       },
       "help-completed-shoutouts": {
         title: "Zakończone ShoutOuts",
-        body: "Zakończone ShoutOuts to zatwierdzone przez klub (i zakończone) ShoutOuts do Twojej dokumentacji. Archiwizacja przenosi ShoutOut z Zakończonych do Archive ze skompresowanym tekstem i mediami (jeśli były). Ponów otwiera Search z tym samym tekstem. Zapisz jako szablon pojawia się tylko, gdy tło szablonu jest modyfikowalne (IsModifiable). Opłacone paragony zostają w FloqR Inbox."
+        body: "Zakończone ShoutOuts to zatwierdzone przez klub (i zakończone) ShoutOuts do Twojej dokumentacji. Archiwizacja przenosi ShoutOut z Zakończonych do Archive ze skompresowanym tekstem i mediami (jeśli były). Ponów otwiera Search z tym samym tekstem. Zapisz jako szablon pojawia się tylko, gdy tło szablonu jest modyfikowalne (IsModifiable). Opłacone paragony zostają w „Skrzynka odbiorcza FloqR”."
       },
       "help-archived-shoutouts": {
         title: "Zarchiwizowane ShoutOuts",
@@ -5127,7 +5127,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV z czatu BOT DEE",
-        body: "Powiedz VIP reserV albo hold a VIP table at Aurelia w BOT DEE. Podaj klub, wieczór i stolik lub strefę. Mezzanine to strefa — BOT DEE wymieni V1–V4 i AURELIA SUITE. Potem hold it, I agree do Terms i zapłać, jeśli potrzebna jest kaucja. BOT DEE nigdy nie bierze numerów kart. Dołączenie do Room SMARTview nie jest płatnością."
+        body: "Powiedz VIP reserV albo hold a VIP table at Aurelia w BOT DEE. Podaj klub, wieczór i stolik lub strefę. Mezzanine to strefa — BOT DEE wymieni V1–V4 i AURELIA SUITE. Potem hold it, „Zgadzam się” do Terms i zapłać, jeśli potrzebna jest kaucja. BOT DEE nigdy nie bierze numerów kart. Dołączenie do Room SMARTview nie jest płatnością."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -5135,15 +5135,15 @@
       },
       "help-features-smartview-status": {
         title: "Produkcja, Testy, Beta, W budowie",
-        body: "Features SMARTview pokazuje Production, Testing, Beta, or In development, gdy nie sprawdzono flag na żywo, wdrożenia Pages ani dat dostępności dla patronów. Merged on to czas scalenia pull request, nie Available since. Released pojawia się tylko z dowodem wdrożenia lub dostępności. Wiersze SAMPLE i twierdzenia z rozmowy nie dowodzą wydania na żywo."
+        body: "Features SMARTview pokazuje Production, Testing, Beta, or In development, gdy nie sprawdzono flag na żywo, wdrożenia Pages ani dat dostępności dla patronów. „Scalono” to czas scalenia pull request, nie „Dostępne od”. Released pojawia się tylko z dowodem wdrożenia lub dostępności. Wiersze SAMPLE i twierdzenia z rozmowy nie dowodzą wydania na żywo."
       },
       "help-features-smartview-botdee": {
         title: "Zapytaj BOT DEE o produkt",
-        body: "W BOT DEE powiedz What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema albo When was VIP reserV implemented. BOT DEE odpowiada z katalogu Features z cytatami. Przyznaje Production, Testing, Beta, or In development i nie traktuje planu jako dostarczonego. Wpisz Ver dla Version SMARTview. Wpisz Open Room SMARTview dla wspólnego pokoju. To inne karty."
+        body: "W BOT DEE powiedz What can Mingl do, What can RydR do, What can floqCast do, What changed in ShoutOut, What is coming to Si-nema albo When was VIP reserV implemented. BOT DEE odpowiada z katalogu Features z cytatami. Przyznaje Production, Testing, Beta, or In development i nie traktuje planu jako dostarczonego. Wpisz Ver dla Version SMARTview. Wpisz „Otwórz Room SMARTview” dla wspólnego pokoju. To inne karty."
       },
       "help-vip-book-table": {
         title: "Zarezerwuj stolik VIP (VIP reserV)",
-        body: "VIP reserV pokazuje mapę i rezerwuje stoliki. Otwórz VIP reserV z Wyszukiwania, wybierz Decades lub Lima Twist Club i wieczór, stuknij zielony stolik, blokuj 30 min, zaakceptuj warunki i zapłać depozyt FloqR Stripe. Bary i DJ nie do rezerwacji. W Aurelii użyj Explore 3D walk-through dla interaktywnej sali (rezerwacja zostaje na mapie 2D)."
+        body: "VIP reserV pokazuje mapę i rezerwuje stoliki. Otwórz VIP reserV z Wyszukiwania, wybierz Decades lub Lima Twist Club i wieczór, stuknij zielony stolik, blokuj 30 min, zaakceptuj warunki i zapłać depozyt FloqR Stripe. Bary i DJ nie do rezerwacji. W Aurelii użyj „Otwórz spacer 3D” dla interaktywnej sali (rezerwacja zostaje na mapie 2D)."
       },
       "help-vip-choose-venue": {
         title: "Wybierz lokal VIP reserV",
@@ -5151,7 +5151,7 @@
       },
       "help-vip-floor-map": {
         title: "Plan sali VIP reserV",
-        body: "Zielony = wolny, pomarańczowy = wstępnie zajęty, czerwony = zarezerwowany, szary = niedostępny do rezerwacji, niebieski = konsola DJ. Na telefonie plan otwiera się na jednej strefie z etykietami do przeskakiwania; szczypnij i przesuwaj; cele mają co najmniej 44 px. Nazwy stref klub może edytować; wydrukowane numery stolików zostają jak na rysunku. Decades, Lima Twist Club i Aurelia mają opublikowany plan 2D; Aurelia oferuje też Explore 3D walk-through."
+        body: "Zielony = wolny, pomarańczowy = wstępnie zajęty, czerwony = zarezerwowany, szary = niedostępny do rezerwacji, niebieski = konsola DJ. Na telefonie plan otwiera się na jednej strefie z etykietami do przeskakiwania; szczypnij i przesuwaj; cele mają co najmniej 44 px. Nazwy stref klub może edytować; wydrukowane numery stolików zostają jak na rysunku. Decades, Lima Twist Club i Aurelia mają opublikowany plan 2D; Aurelia oferuje też „Otwórz spacer 3D”."
       },
       "help-become-club-admin": {
         title: "Zostań Club Admin",
@@ -5171,11 +5171,11 @@
       },
       "help-staff-scheduling": {
         title: "Kalendarz i Harmonogram",
-        body: "Kalendarz Club Admin pokazuje Wersje robocze (fioletowe), Oczekujące (bursztynowe), Potwierdzone (zielone) i Otwarte/niewypełnione karty — każda z pisanym statusie, nie tylko kolorem. Harmonogram to siatka osób × dni dla wersji roboczej/publikacji. Website ingest / publicVenueCalendar pokazuje tylko potwierdzone zadania. Zielona etykieta Opłacone w tym miesiącu jest wyświetlana dla Club Admin, gdy staffSchedulingPaid=1."
+        body: "Kalendarz Club Admin pokazuje Wersje robocze (fioletowe), Oczekujące (bursztynowe), Potwierdzone (zielone) i Otwarte/niewypełnione karty — każda z pisanym statusie, nie tylko kolorem. Harmonogram to siatka osób × dni dla wersji roboczej/publikacji. „Integracja ze stroną” / publicVenueCalendar pokazuje tylko potwierdzone zadania. Zielona etykieta Opłacone w tym miesiącu jest wyświetlana dla Club Admin, gdy staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "Subskrypcje powiadomień Klubowe dla SMS i WhatsApp",
-        body: "Club Admin → Powiadomienia: Send test alert używa obecnie zaznaczonych pól. W aplikacji (i Push) zapisuje wiadomość systemową w FloqR Inbox. E-mail używa adresów administratora klubu. SMS i WhatsApp nadal wymagają płatnej subskrypcji oraz telefonu ostrzegawczego E.164. Zielona tabletka = Firebase subskrypcja 1 (przedpłacony pakiet $10); czerwona = 0. Jeśli Send test alert zwraca Authentication Error - invalid username, sekret Firebase TWILIO_ACCOUNT_SID musi być SID konta zaczynającym się od AC (34 znaki) z console.twilio.com — nie Token uwierzytelniający i nie Klucz API (SK)."
+        body: "Club Admin → Powiadomienia: Send test alert używa obecnie zaznaczonych pól. W aplikacji (i Push) zapisuje wiadomość systemową w „Skrzynka odbiorcza FloqR”. E-mail używa adresów administratora klubu. SMS i WhatsApp nadal wymagają płatnej subskrypcji oraz telefonu ostrzegawczego E.164. Zielona tabletka = Firebase subskrypcja 1 (przedpłacony pakiet $10); czerwona = 0. Jeśli Send test alert zwraca Authentication Error - invalid username, sekret Firebase TWILIO_ACCOUNT_SID musi być SID konta zaczynającym się od AC (34 znaki) z console.twilio.com — nie Token uwierzytelniający i nie Klucz API (SK)."
       },
       "help-club-sms-notification": {
         title: "SMS subskrypcja powiadomień",
@@ -5187,11 +5187,11 @@
       },
       "help-schedule-message-templates": {
         title: "Szablony wiadomości w harmonogramie",
-        body: "Club Admin → Powiadomienia → Message templates. Są to Wiadomości systemowe (Inbox / Email / SMS / WhatsApp), nie ShoutOut. Edytuj tytuł i treść dla New shift needs confirmation, Aktualizacja harmonogramu, Potwierdzono zmianę i Odrzucono zmianę. Pola zastępcze: {club} {role} {when} {link} {worker}. Skrzynka odbiorcza pracownika używa Review & confirm shift — nigdy Open Related ShoutOut."
+        body: "Club Admin → Powiadomienia → „Szablony wiadomości”. Są to Wiadomości systemowe (Inbox / Email / SMS / WhatsApp), nie ShoutOut. Edytuj tytuł i treść dla New shift needs confirmation, Aktualizacja harmonogramu, Potwierdzono zmianę i Odrzucono zmianę. Pola zastępcze: {club} {role} {when} {link} {worker}. Skrzynka odbiorcza pracownika używa Review & confirm shift — nigdy Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "Potwierdź przypisane zmiany",
-        body: "Inbox / Email / linki SMS otwierają Work Calendar. Sprawdź każde oczekujące przypisanie, zaznacz je (lub Select all), a następnie Approve selected. Otwarcie linku nie oznacza potwierdzenia. Tylko przypisany członek służby może zatwierdzić — Club Admin nie może potwierdzić w jego imieniu."
+        body: "Inbox / Email / linki SMS otwierają „Kalendarz pracy”. Sprawdź każde oczekujące przypisanie, zaznacz je (lub Select all), a następnie „Zatwierdź zaznaczone”. Otwarcie linku nie oznacza potwierdzenia. Tylko przypisany członek służby może zatwierdzić — Club Admin nie może potwierdzić w jego imieniu."
       },
       "help-template-catalog-report": {
         title: "Raport katalogu szablonów",
@@ -5207,7 +5207,7 @@
       },
       "help-staff-week-calendar": {
         title: "Harmonogram",
-        body: "Club Admin Harmonogram to siatka osób × dni tygodnia. Save shift zamyka edytor z Schedule card successfully saved. Twórz szkice, Publish schedule aby pracownicy potwierdzili oczekujące na potwierdzenie, Select shifts do wielokrotnego usuwania oraz Website ingest do publikowania harmonogramu zmian na stronie klubu. Domyślne okno zmian = otwarcie klubu − 2 godziny do zamknięcia + 1 godzina."
+        body: "Club Admin Harmonogram to siatka osób × dni tygodnia. Save shift zamyka edytor z Schedule card successfully saved. Twórz szkice, Publish schedule aby pracownicy potwierdzili oczekujące na potwierdzenie, Select shifts do wielokrotnego usuwania oraz „Integracja ze stroną” do publikowania harmonogramu zmian na stronie klubu. Domyślne okno zmian = otwarcie klubu − 2 godziny do zamknięcia + 1 godzina."
       },
       "help-staff-schedule-user-guide": {
         title: "Przewodnik użytkownika do harmonogramu personelu",
@@ -5223,15 +5223,15 @@
       },
       "help-staff-worksheet": {
         title: "Arkusz pracy - Tygodniowy kalendarz personelu",
-        body: "Wybrani członkowie służby otwierają Work Calendar w Ustawieniach. Inbox / Email / SMS linki potwierdzające trafiają tutaj. Przejrzyj oczekujące zadania, zaznacz każdą zmianę (lub Select all), potem Approve selected — otwarcie wiadomości nie oznacza potwierdzenia. Siatka tygodnia pokazuje opublikowane zmiany współpracowników. Robocze pozostają w Club Admin."
+        body: "Wybrani członkowie służby otwierają „Kalendarz pracy” w Ustawieniach. Inbox / Email / SMS linki potwierdzające trafiają tutaj. Przejrzyj oczekujące zadania, zaznacz każdą zmianę (lub Select all), potem „Zatwierdź zaznaczone” — otwarcie wiadomości nie oznacza potwierdzenia. Siatka tygodnia pokazuje opublikowane zmiany współpracowników. Robocze pozostają w Club Admin."
       },
       "help-service-members": {
         title: "Usługi i członkowie obsługi",
-        body: "Wszyscy zaczynają jako patron FLOQR. W My Profile & Settings naciśnij Elect to become a service member, wybierz rolę i kluby, wyślij na dole strony.\n\nPrzewodnik po szablonach profilu — profile społeczne patron pozostają w Mediach publicznych.\n\nZatwierdzenie Club Admin — Club Admin → Employee/Workers → Pending Worker Requests lub Przegląd i wybór na tej karcie."
+        body: "Wszyscy zaczynają jako patron FLOQR. W „Mój profil i ustawienia” naciśnij „Wybierz service member”, wybierz rolę i kluby, wyślij na dole strony.\n\nPrzewodnik po szablonach profilu — profile społeczne patron pozostają w Mediach publicznych.\n\nZatwierdzenie Club Admin — Club Admin → Employee/Workers → „Oczekujące zgłoszenia personelu” lub Przegląd i wybór na tej karcie."
       },
       "help-venue-website-ingest": {
         title: "Import strony klubu (API, RSS, iframe)",
-        body: "Club Admin → Harmonogram → Website ingest. Wygeneruj sekret (pokazany raz; przechowywany jest tylko hash). Pobierz opublikowane zmiany pracowników na oficjalną stronę klubu za pomocą JSON (?format=json&dataset=schedule|hours|profile|all), RSS lub fragmentu iframe. Szkice, e-mail pracownika i telefon nigdy nie są uwzględniane. Zmień sekret, jeśli wycieknie."
+        body: "Club Admin → Harmonogram → „Integracja ze stroną”. Wygeneruj sekret (pokazany raz; przechowywany jest tylko hash). Pobierz opublikowane zmiany pracowników na oficjalną stronę klubu za pomocą JSON (?format=json&dataset=schedule|hours|profile|all), RSS lub fragmentu iframe. Szkice, e-mail pracownika i telefon nigdy nie są uwzględniane. Zmień sekret, jeśli wycieknie."
       },
       "help-venue-hours-calendar": {
         title: "Godziny otwarcia lokalu",
@@ -5255,19 +5255,19 @@
       },
       "help-app-language": {
         title: "Język aplikacji",
-        body: "Nowy gość z hiszpańską lokalizacją internetową uruchamia FloqR po hiszpańsku, a Preferred Language zostaje ustawione na Spanish. Inne zmapowane kraje działają tak samo (francuskie IP startuje po francusku). Po pierwszej wizycie wygrywa to ustawienie i zapisany język profilu. Zmień w dowolnym momencie w My Profile → Language Settings. Nieobsługiwane języki zostają po angielsku. Aby poprawić treść dla wszystkich, Master Admin używa Translation Overrides."
+        body: "Nowy gość z hiszpańską lokalizacją internetową uruchamia FloqR po hiszpańsku, a „Preferowany język” zostaje ustawione na Spanish. Inne zmapowane kraje działają tak samo (francuskie IP startuje po francusku). Po pierwszej wizycie wygrywa to ustawienie i zapisany język profilu. Zmień w dowolnym momencie w Mój profil → „Ustawienia językowe”. Nieobsługiwane języki zostają po angielsku. Aby poprawić treść dla wszystkich, Master Admin używa „Nadpisania tłumaczeń”."
       },
       "help-chrome-scheme": {
         title: "Motyw strony",
-        body: "Beta: przełącz całą witrynę FLOQR między Nightlife (neon), Traditional (antracyt / biel), Black Tiffany (czerń + Tiffany), White/Black, Purple & White (fiolet/koral) i Black & Dark Green (czerń + zieleń leśna). Kolory, karty, wordmark FloqR i chrome zmieniają się razem. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Przełącznik w My Profile → Appearance → Site chrome."
+        body: "Beta: przełącz całą witrynę FLOQR między Nightlife (neon), Traditional (antracyt / biel), Black Tiffany (czerń + Tiffany), White/Black, Purple & White (fiolet/koral) i Black & Dark Green (czerń + zieleń leśna). Kolory, karty, wordmark FloqR i chrome zmieniają się razem. isSiteChrome: 0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green. Przełącznik w „Mój profil →” Appearance → „Chrome strony”."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "Chrome strony audit",
+        body: "Master Admin only. After you switch „Chrome strony” under „Mój profil →” Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → „Chrome strony” audit → Read „Chrome strony” audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "Profil i ustawienia",
-        body: "Zarządzaj profilem, My Privacy, powiadomieniami AI, szablonami ShoutOut, mediami publicznymi, ShoutOuts, listami gości, FloqR Inbox i Mingl. Otwórz Profil i ustawienia, aby uzyskać dostęp do ról, narzędzi sprzedawcy i opcji konta."
+        body: "Zarządzaj profilem, „Moja prywatność”, powiadomieniami AI, szablonami ShoutOut, mediami publicznymi, ShoutOuts, listami gości, „Skrzynka odbiorcza FloqR” i Mingl. Otwórz Profil i ustawienia, aby uzyskać dostęp do ról, narzędzi sprzedawcy i opcji konta."
       },
       "help-profile-account-type": {
         title: "Typ konta",
@@ -5391,11 +5391,11 @@
       },
       "help-vip-door-pass": {
         title: "Pass drzwi VIP reserV",
-        body: "Po potwierdzeniu depozytu: Mój profil → Rezerwacje → Pokaż pass dla jednorazowego QR. Weź ID 21+. Personel używa VIP reserV Door."
+        body: "Po potwierdzeniu depozytu: Mój profil → Rezerwacje → Pokaż pass dla jednorazowego QR. Weź ID 21+. Personel używa „Wejście VIP reserV”."
       },
       "help-vip-door-ops": {
         title: "Check-in drzwi VIP reserV",
-        body: "VIP Managerowie otwierają VIP reserV Door na dziś. Zeskanuj lub wklej token, potwierdź ID 21+, check-in. No-show dopiero po grace. Link notify nie zmienia statusu."
+        body: "VIP Managerowie otwierają „Wejście VIP reserV” na dziś. Zeskanuj lub wklej token, potwierdź ID 21+, check-in. No-show dopiero po grace. Link notify nie zmienia statusu."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS paragonu VIP i redakcja faktur",
@@ -5411,7 +5411,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "Skonfiguruj FloqMedia Stripe dla Aurelia (Demo Club)",
-        body: "Aurelia (temp-democlub-1) domyślnie używa FloqMedia Stripe (FloqR Checkout) jako kolektora depozytu VIP — patroni płacą na platformowym Stripe FloqR, potem stolik jest zarezerwowany.\n\nKroki Master Admin:\n1) Otwórz Master Admin → Features Mgmt → VIP reserV Payments.\n2) Potwierdź, że VIP Reservations jest włączone w sieci.\n3) Seed / refresh dostawców POS tylko gdy później użyjesz Club POS — niepotrzebne dla FloqMedia Stripe.\n4) Zostaw Aurelię na FloqMedia Stripe, chyba że Club POS lub Club Stripe.\n5) Po depozytach otwórz Network VIP billing.\n\nKroki Club Admin (Aurelia):\n1) Zaloguj się jako temp_clubadmin_1@floqr-demo.com (OTP e-mail na stronie głównej) lub Club Admin Aurelii.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) W Payment collector wybierz FloqMedia Stripe (FloqR).\n4) Zostaw Require deposit before table is marked booked.\n5) Zapisz Save payment collector.\n6) Test: vip.html?location=temp-democlub-1 → hold stolika → Warunki → Zapłać depozyt (karta testowa 4242…).\n7) Door / rozliczenia: Open Door; Refresh billing.\n\nNie wybieraj Club POS w demo Aurelii bez sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut i VIP reserV pozostają markami."
+        body: "Aurelia (temp-democlub-1) domyślnie używa FloqMedia Stripe (FloqR Checkout) jako kolektora depozytu VIP — patroni płacą na platformowym Stripe FloqR, potem stolik jest zarezerwowany.\n\nKroki Master Admin:\n1) Otwórz Master Admin → „Zarządzanie funkcjami” → VIP reserV Payments.\n2) Potwierdź, że VIP Reservations jest włączone w sieci.\n3) Seed / refresh dostawców POS tylko gdy później użyjesz Club POS — niepotrzebne dla FloqMedia Stripe.\n4) Zostaw Aurelię na FloqMedia Stripe, chyba że Club POS lub Club Stripe.\n5) Po depozytach otwórz Network VIP billing.\n\nKroki Club Admin (Aurelia):\n1) Zaloguj się jako temp_clubadmin_1@floqr-demo.com (OTP e-mail na stronie głównej) lub Club Admin Aurelii.\n2) Club Admin → VIP reserV (location=temp-democlub-1).\n3) W „Kolektor płatności” wybierz FloqMedia Stripe (FloqR).\n4) Zostaw Require deposit before table is marked booked.\n5) Zapisz „Zapisz kolektor płatności”.\n6) Test: vip.html?location=temp-democlub-1 → hold stolika → Warunki → Zapłać depozyt (karta testowa 4242…).\n7) Door / rozliczenia: Open Door; „Odśwież rozliczenia”.\n\nNie wybieraj Club POS w demo Aurelii bez sandbox Toast/SpotOn. FloqMedia, Stripe, ShoutOut i VIP reserV pozostają markami."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
@@ -5425,7 +5425,7 @@
     "ar": {
       "help-vip-club-admin": {
         title: "إدارة VIP reserV لدى Club Admin",
-        body: "Club Admin ← إدارة الميزات ← VIP reserV يدير حجوزات الليلة: تسجيل الوصول، وعدم الحضور، والإلغاء، وحظر/فك حظر الأقسام، والحجز عند الوصول. وتضم إدارة الميزات أيضًا ShoutOut (قائمة الانتظار / الشاشة / إدارة القوالب) وFloqCAST. يتحكم حقل isBooked في Firestore بحالة الحجز على المخطط — ولا يصبح 1 إلا بعد دفع العربون (Stripe الخاص بـ FloqMedia أو النادي)، أو تأكيد نقطة البيع في النادي، أو دفعة سجّلها المشرف. يعيد الإلغاء دائمًا isBooked إلى 0. ومع Stripe الخاص بـ FloqMedia / النادي يمكن للإلغاء أيضًا استرداد العربون وفق سياسة النادي (كاملًا افتراضيًا، أو جزئيًا/دون استرداد حسب الساعات). تبقى إلغاءات نقطة بيع النادي على Toast/SpotOn. الحجز المؤقت لا يضبط isBooked أبدًا. ويمكن لطاقم الباب أيضًا استخدام VIP reserV Door."
+        body: "Club Admin ← إدارة الميزات ← VIP reserV يدير حجوزات الليلة: تسجيل الوصول، وعدم الحضور، والإلغاء، وحظر/فك حظر الأقسام، والحجز عند الوصول. وتضم إدارة الميزات أيضًا ShoutOut (قائمة الانتظار / الشاشة / إدارة القوالب) وFloqCAST. يتحكم حقل isBooked في Firestore بحالة الحجز على المخطط — ولا يصبح 1 إلا بعد دفع العربون (Stripe الخاص بـ FloqMedia أو النادي)، أو تأكيد نقطة البيع في النادي، أو دفعة سجّلها المشرف. يعيد الإلغاء دائمًا isBooked إلى 0. ومع Stripe الخاص بـ FloqMedia / النادي يمكن للإلغاء أيضًا استرداد العربون وفق سياسة النادي (كاملًا افتراضيًا، أو جزئيًا/دون استرداد حسب الساعات). تبقى إلغاءات نقطة بيع النادي على Toast/SpotOn. الحجز المؤقت لا يضبط isBooked أبدًا. ويمكن لطاقم الباب أيضًا استخدام «باب VIP reserV»."
       },
       "help-vip-deposit-settings": {
         title: "عربون VIP reserV قبل الحجز",
@@ -5461,11 +5461,11 @@
       },
       "help-smartvisuals-notification": {
         title: "SMARTnotification لـ Mingl Room",
-        body: "يمكن أن تظهر دعوة Mingl Room مختصرة على Search عندما تضبط جدولاً لـ room BOT DEE أو يدعوك صديق Mingl. يرى المضيف room المجدولة على Search دون استعلام Cancun التجريبي. عرض الدعوة يفتح Room SMARTview. Join Now يذهب إلى BOT DEE وليس Mingl chat. ليس الآن يخفي البطاقة في هذا التبويب؛ يبقى Inbox فيه Review BOT DEE invite. استعلام Cancun التجريبي لـ Studio فقط. الرسم توضيح وليس صورة. غرف Join Now بلا جدول لا تظهر على Search."
+        body: "يمكن أن تظهر دعوة Mingl Room مختصرة على Search عندما تضبط جدولاً لـ room BOT DEE أو يدعوك صديق Mingl. يرى المضيف room المجدولة على Search دون استعلام Cancun التجريبي. عرض الدعوة يفتح Room SMARTview. «انضم الآن» يذهب إلى BOT DEE وليس Mingl chat. ليس الآن يخفي البطاقة في هذا التبويب؛ يبقى Inbox فيه «مراجعة دعوة BOT DEE». استعلام Cancun التجريبي لـ Studio فقط. الرسم توضيح وليس صورة. غرف «انضم الآن» بلا جدول لا تظهر على Search."
       },
       "help-smartvisuals-room": {
         title: "Room SMARTview مع SMARTvisuals",
-        body: "يعرض Room SMARTview دعوة Mingl: الجدول وRSVP أو الحالة المباشرة وJoin Now. Join Now على Search يفتح BOT DEE (وليس Mingl chat) مع room= وt=. تتبع SMARTstencils وSMARTbackgrounds العنوان المصرّح — Cancun Trip فن سفر وليس صورة Cancun حقيقية. دردشة BOT DEE الخاصة لا تختار الرسم أبداً. إعلان موسوم أسفلها عيّنة من تلك الوسوم. يبقى فارغاً للدردشة الخاصة أو الحقن وليس معلناً مباشراً."
+        body: "يعرض Room SMARTview دعوة Mingl: الجدول وRSVP أو الحالة المباشرة و«انضم الآن». «انضم الآن» على Search يفتح BOT DEE (وليس Mingl chat) مع room= وt=. تتبع SMARTstencils وSMARTbackgrounds العنوان المصرّح — Cancun Trip فن سفر وليس صورة Cancun حقيقية. دردشة BOT DEE الخاصة لا تختار الرسم أبداً. إعلان موسوم أسفلها عيّنة من تلك الوسوم. يبقى فارغاً للدردشة الخاصة أو الحقن وليس معلناً مباشراً."
       },
       "help-scheduling-schedule-for": {
         title: "جداول الموظفين",
@@ -5477,7 +5477,7 @@
       },
       "help-botdee-privacy-session": {
         title: "خصوصية وجلسة BOT DEE",
-        body: "توقف الخمس دقائق ينهي جلسة BOT DEE المباشرة. لا يحذف هذه المحادثة للمستخدم المسجّل أو الذكريات أو مسارات العمل. تبقى النسخ الاختيارية في ملفي → الميزات والطلبات → My BOT DEE أيضًا. يبقى الضيوف مؤقتين. لا تُنسخ محادثات Mingl إلى هنا. Enter يرسل؛ Shift+Enter يبدأ سطرًا جديدًا. الاسم والأسلوب من ملفي → My BOT DEE، وليس زرًا في المحادثة."
+        body: "توقف الخمس دقائق ينهي جلسة BOT DEE المباشرة. لا يحذف هذه المحادثة للمستخدم المسجّل أو الذكريات أو مسارات العمل. تبقى النسخ الاختيارية في ملفي → الميزات والطلبات → «BOT DEE الخاص بي» أيضًا. يبقى الضيوف مؤقتين. لا تُنسخ محادثات Mingl إلى هنا. Enter يرسل؛ Shift+Enter يبدأ سطرًا جديدًا. الاسم والأسلوب من ملفي → «BOT DEE الخاص بي»، وليس زرًا في المحادثة."
       },
       "help-botdee-place-search": {
         title: "اسأل BOT DEE عن أماكن FLOQR",
@@ -5521,19 +5521,19 @@
       },
       "help-botdee-room-smartview": {
         title: "Room SMARTview",
-        body: "في دردشة BOT DEE قل Open Room SMARTview أو Start a group chat أو خطط لرحلة Cancun بكلام بسيط. بعد ذلك: انضم الآن أو تعيين جدول. انضم الآن يفتح جلسة أصدقاء Mingl فوراً ولا يضع بطاقة على Search. تعيين جدول هو وقت بدء room BOT DEE — وليس Shared Itinerary — ويفعّل SMARTnotification في Search لك ولأصدقاء Mingl المدعوين. ادعُ أصدقاء Mingl فقط — مضيف زائد 7 ضيوف. يمكن للضيوف الدعوة أيضاً. الانضمام ليس دفعاً ولا يفتح فاتورة مشتركة. BOT DEE لا يأخذ أرقام بطاقات أبداً. رسائل BOT DEE الخاصة تبقى خاصة. يتبع Site Chrome مظهر Appearance. تبقى الـ room المباشرة مفتوحة حتى End Room، أو نحو أربع ساعات بعد فتحها، أو إذا غاب الجميع نحو 15 دقيقة. إيقاف دردشة BOT DEE الخاصة أمر منفصل."
+        body: "في دردشة BOT DEE قل «افتح Room SMARTview» أو Start a group chat أو خطط لرحلة Cancun بكلام بسيط. بعد ذلك: انضم الآن أو تعيين جدول. انضم الآن يفتح جلسة أصدقاء Mingl فوراً ولا يضع بطاقة على Search. تعيين جدول هو وقت بدء room BOT DEE — وليس «جدول مشترك» — ويفعّل SMARTnotification في Search لك ولأصدقاء Mingl المدعوين. ادعُ أصدقاء Mingl فقط — مضيف زائد 7 ضيوف. يمكن للضيوف الدعوة أيضاً. الانضمام ليس دفعاً ولا يفتح فاتورة مشتركة. BOT DEE لا يأخذ أرقام بطاقات أبداً. رسائل BOT DEE الخاصة تبقى خاصة. يتبع Site Chrome مظهر Appearance. تبقى الـ room المباشرة مفتوحة حتى «إنهاء الـ room»، أو نحو أربع ساعات بعد فتحها، أو إذا غاب الجميع نحو 15 دقيقة. إيقاف دردشة BOT DEE الخاصة أمر منفصل."
       },
       "help-botdee-room-smartview-invite": {
         title: "دعوة أصدقاء Mingl",
-        body: "بعد Confirm (Join Now أو Set a schedule) يعرض Invite أصدقاء Mingl فقط. اضغط صديقاً أو اكتب Invite lorna — يصل Inbox كـ Review BOT DEE invite. بعد Invite sent ابقَ في غرفة BOT DEE هذه واكتب هناك — هذه الدردشة الجماعية. يفتحون Inbox Review BOT DEE invite أو Search Join Now (botdee.html?room= وليس Mingl chat). تبقى الشريحة رمادية مع Invite sent — الضغط مرة أخرى لا يرسل دعوة ثانية. هذا أمر Room SMARTview وليس VIP reserV ولا People SMARTview Invite. ليست رابط انضمام عاماً. الحد المضيف مع 7. يمكن للضيوف دعوة مزيد من أصدقاء Mingl ما لم يوقف المضيف ذلك. الانضمام ليس دفعاً. إذا كانت الشريحة أنت أو شخصاً موجوداً في الجلسة تُعلَّم هذا أنت أو موجود في هذه الجلسة ولا تُرسل دعوة ثانية."
+        body: "بعد Confirm («انضم الآن» أو «تعيين جدول») يعرض Invite أصدقاء Mingl فقط. اضغط صديقاً أو اكتب Invite lorna — يصل Inbox كـ «مراجعة دعوة BOT DEE». بعد «تم إرسال الدعوة» ابقَ في غرفة BOT DEE هذه واكتب هناك — هذه الدردشة الجماعية. يفتحون Inbox «مراجعة دعوة BOT DEE» أو Search «انضم الآن» (botdee.html?room= وليس Mingl chat). تبقى الشريحة رمادية مع «تم إرسال الدعوة» — الضغط مرة أخرى لا يرسل دعوة ثانية. هذا أمر Room SMARTview وليس VIP reserV ولا People SMARTview Invite. ليست رابط انضمام عاماً. الحد المضيف مع 7. يمكن للضيوف دعوة مزيد من أصدقاء Mingl ما لم يوقف المضيف ذلك. الانضمام ليس دفعاً. إذا كانت الشريحة أنت أو شخصاً موجوداً في الجلسة تُعلَّم هذا أنت أو موجود في هذه الجلسة ولا تُرسل دعوة ثانية."
       },
       "help-botdee-room-smartview-join": {
         title: "الانضمام إلى جلسة BOT DEE",
-        body: "افتح دعوة Inbox (Review BOT DEE invite) أو Search Join Now وأنت مسجّل كصديق Mingl المُرسَل إليه. Join Now يفتح BOT DEE (botdee.html?room= وليس Mingl chat). اكتب في غرفة BOT DEE هذه — هذه دردشة مجموعة Room SMARTview. أنت وأصدقاء Mingl المدعوون تتشاركونها؛ تظهر الأسماء للأعضاء. الحساب الخطأ أو المنتهية أو الملغاة تُرفض. الانضمام إلى room ليس انضماماً إلى حساب مشترك ولا موافقة على دفع. BOT DEE لا يأخذ أرقام البطاقات أبداً."
+        body: "افتح دعوة Inbox («مراجعة دعوة BOT DEE») أو Search «انضم الآن» وأنت مسجّل كصديق Mingl المُرسَل إليه. «انضم الآن» يفتح BOT DEE (botdee.html?room= وليس Mingl chat). اكتب في غرفة BOT DEE هذه — هذه دردشة مجموعة Room SMARTview. أنت وأصدقاء Mingl المدعوون تتشاركونها؛ تظهر الأسماء للأعضاء. الحساب الخطأ أو المنتهية أو الملغاة تُرفض. الانضمام إلى room ليس انضماماً إلى حساب مشترك ولا موافقة على دفع. BOT DEE لا يأخذ أرقام البطاقات أبداً."
       },
       "help-botdee-room-smartview-end": {
         title: "إنهاء Room SMARTview",
-        body: "المضيف وحده يمكنه إنهاء room. الإنهاء لا يحصّل أحداً ولا يمسح دردشات الآخرين الخاصة. يجب دفع الفاتورة المشتركة غير المدفوعة أو إلغاؤها أولاً. تبقى الـ room المباشرة مفتوحة حتى End Room، أو نحو أربع ساعات بعد فتحها، أو إذا غاب الجميع نحو 15 دقيقة. إيقاف دردشة BOT DEE الخاصة ليس خروجاً من الـ room. مغادرة ضيف لا تنهي الـ room ما دام المضيف موجوداً."
+        body: "المضيف وحده يمكنه إنهاء room. الإنهاء لا يحصّل أحداً ولا يمسح دردشات الآخرين الخاصة. يجب دفع الفاتورة المشتركة غير المدفوعة أو إلغاؤها أولاً. تبقى الـ room المباشرة مفتوحة حتى «إنهاء الـ room»، أو نحو أربع ساعات بعد فتحها، أو إذا غاب الجميع نحو 15 دقيقة. إيقاف دردشة BOT DEE الخاصة ليس خروجاً من الـ room. مغادرة ضيف لا تنهي الـ room ما دام المضيف موجوداً."
       },
       "help-botdee-room-smartview-tab": {
         title: "الحساب المشترك Room SMARTview",
@@ -5553,11 +5553,11 @@
       },
       "help-botdee-room-smartview-schedule": {
         title: "انضم الآن أو عيّن جدولاً",
-        body: "بعد إعداد Room SMARTview اختر انضم الآن أو تعيين جدول. انضم الآن يفتح جلسة BOT DEE فوراً ولا يضع بطاقة على Search. تعيين جدول هو وقت بدء room BOT DEE — وليس Shared Itinerary. وقت مستقبلي يفعّل SMARTnotification في Search لك ولأصدقاء Mingl المدعوين فقط. الضيوف يؤكدون RSVP حتى تصبح الـ room مباشرة؛ ثم Join Now يفتح BOT DEE (وليس Mingl chat)."
+        body: "بعد إعداد Room SMARTview اختر انضم الآن أو تعيين جدول. انضم الآن يفتح جلسة BOT DEE فوراً ولا يضع بطاقة على Search. تعيين جدول هو وقت بدء room BOT DEE — وليس «جدول مشترك». وقت مستقبلي يفعّل SMARTnotification في Search لك ولأصدقاء Mingl المدعوين فقط. الضيوف يؤكدون RSVP حتى تصبح الـ room مباشرة؛ ثم «انضم الآن» يفتح BOT DEE (وليس Mingl chat)."
       },
       "help-botdee-room-collab": {
         title: "مشاركة حجز headless في Room SMARTview",
-        body: "في Room SMARTview تظهر اختيارات المضيف لـ VIP reserV أو ShoutOut للجميع. يصوّت الأعضاء بنعم أو لا. يبقى Hold it والدفع لدى المضيف — الانضمام والتصويت ليسا دفعًا. BOT DEE لا يأخذ أرقام بطاقات أبدًا. يفتح Stripe في نافذة منبثقة."
+        body: "في Room SMARTview تظهر اختيارات المضيف لـ VIP reserV أو ShoutOut للجميع. يصوّت الأعضاء بنعم أو لا. يبقى «احجز» والدفع لدى المضيف — الانضمام والتصويت ليسا دفعًا. BOT DEE لا يأخذ أرقام بطاقات أبدًا. يفتح Stripe في نافذة منبثقة."
       },
       "help-botdee-room-elect-host": {
         title: "انتخاب مضيف Room SMARTview",
@@ -5645,7 +5645,7 @@
       },
       "help-search-settings-appearance": {
         title: "Settings في Search",
-        body: "في شاشة Search، اضغط Settings لفتح Profile & Settings على تبويب Appearance — حيث يوجد Site chrome (Nightlife وTraditional وBlack Tiffany وWhite/Black وPurple & White وBlack & Dark Green). تستخدم بلاطة Settings نفس حزمة أيقونات الكروم لعلامات Search الأخرى."
+        body: "في شاشة Search، اضغط Settings لفتح «الملف الشخصي والإعدادات» على تبويب Appearance — حيث يوجد «مظهر الموقع» (Nightlife وTraditional وBlack Tiffany وWhite/Black وPurple & White وBlack & Dark Green). تستخدم بلاطة Settings نفس حزمة أيقونات الكروم لعلامات Search الأخرى."
       },
       "help-club-website-feed": {
         title: "موجز موقع النادي",
@@ -5653,11 +5653,11 @@
       },
       "help-featured-staff": {
         title: "طاقم الخدمة المميز",
-        body: "حدّد أفراد الطاقم الذين تريدهم في صفحة النادي العامة. لكل شخص، اضغط على إحدى صوره في FLOQR أو اختر «رفع من الكمبيوتر». يمكنك تغيير الدور الظاهر تحت اسمه. اضغط «Save Public Profile» للنشر. قبل نشر الصور، احصل على موافقة كل شخص وحدّد مربع الموافقة على الصور."
+        body: "حدّد أفراد الطاقم الذين تريدهم في صفحة النادي العامة. لكل شخص، اضغط على إحدى صوره في FLOQR أو اختر «رفع من الكمبيوتر». يمكنك تغيير الدور الظاهر تحت اسمه. اضغط «Save الملف العام» للنشر. قبل نشر الصور، احصل على موافقة كل شخص وحدّد مربع الموافقة على الصور."
       },
       "help-shoutout-recommendations": {
         title: "توصيات ShoutOut",
-        body: "اختر أسلوبًا ونوع المناسبة، ثم اضغط «Improve My ShoutOut» للحصول على أفكار تناسب القالب وحجم الشاشة. اضغط على أي فكرة لوضعها في رسالتك، ثم عدّلها إن شئت. يعيد «Use Past ShoutOut» إحدى رسائلك السابقة."
+        body: "اختر أسلوبًا ونوع المناسبة، ثم اضغط «تحسين ShoutOut الخاص بي» للحصول على أفكار تناسب القالب وحجم الشاشة. اضغط على أي فكرة لوضعها في رسالتك، ثم عدّلها إن شئت. يعيد «استخدم ShoutOut سابقًا» إحدى رسائلك السابقة."
       },
       "help-ai-recommendations": {
         title: "توصيات الذكاء الاصطناعي",
@@ -5681,7 +5681,7 @@
       },
       "help-floqr-inbox-rules": {
         title: "صندوق وارد FloqR",
-        body: "يحفظ FloqR Inbox رسائل System Messages ورسائل الدعم الداخلية. تُحمَّل القائمة أولاً لتظهر رسائلك بسرعة. اضغط زر New Message العائم للكتابة — اكتب اسمًا أو @username للعثور على مستلم مسموح (Club Admin أو CSR أو طاقم معتمد). محادثة patron-إلى-patron تبقى في Mingl بعد Mingl متبادل. فتح دعوة وردية لا يؤكدها — راجع ثم Approve selected في Work Calendar."
+        body: "يحفظ «صندوق وارد FloqR» رسائل System Messages ورسائل الدعم الداخلية. تُحمَّل القائمة أولاً لتظهر رسائلك بسرعة. اضغط زر «رسالة جديدة» العائم للكتابة — اكتب اسمًا أو @username للعثور على مستلم مسموح (Club Admin أو CSR أو طاقم معتمد). محادثة patron-إلى-patron تبقى في Mingl بعد Mingl متبادل. فتح دعوة وردية لا يؤكدها — راجع ثم «الموافقة على المحدد» في «تقويم العمل»."
       },
       "help-location-search": {
         title: "البحث حسب الموقع",
@@ -5697,7 +5697,7 @@
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts المكتملة",
-        body: "ShoutOuts المكتملة هي المعتمدة من النادي (والمنتهية) لسجلاتك. تنقل الأرشفة ShoutOut من المكتملة إلى Archive مع نص ووسائط مضغوطة (إن وُجدت). إعادة الاستخدام تفتح Search بنفس النص. يظهر حفظ كقالب فقط عندما تكون خلفية القالب قابلة للتعديل (IsModifiable). تبقى الإيصالات المدفوعة في FloqR Inbox."
+        body: "ShoutOuts المكتملة هي المعتمدة من النادي (والمنتهية) لسجلاتك. تنقل الأرشفة ShoutOut من المكتملة إلى Archive مع نص ووسائط مضغوطة (إن وُجدت). إعادة الاستخدام تفتح Search بنفس النص. يظهر حفظ كقالب فقط عندما تكون خلفية القالب قابلة للتعديل (IsModifiable). تبقى الإيصالات المدفوعة في «صندوق وارد FloqR»."
       },
       "help-archived-shoutouts": {
         title: "ShoutOuts المؤرشفة",
@@ -5729,7 +5729,7 @@
       },
       "help-botdee-headless-vip": {
         title: "VIP reserV من محادثة BOT DEE",
-        body: "قل VIP reserV أو hold a VIP table at Aurelia في BOT DEE. اذكر النادي والليلة والطاولة أو المنطقة. Mezzanine منطقة — BOT DEE يعرض V1–V4 وAURELIA SUITE. ثم hold it وI agree لـ Terms وادفع إن لزم عربون. BOT DEE لا يأخذ أرقام البطاقات. الانضمام إلى Room SMARTview ليس دفعاً."
+        body: "قل VIP reserV أو hold a VIP table at Aurelia في BOT DEE. اذكر النادي والليلة والطاولة أو المنطقة. Mezzanine منطقة — BOT DEE يعرض V1–V4 وAURELIA SUITE. ثم hold it و«أوافق» لـ Terms وادفع إن لزم عربون. BOT DEE لا يأخذ أرقام البطاقات. الانضمام إلى Room SMARTview ليس دفعاً."
       },
       "help-features-smartview": {
         title: "Features SMARTview",
@@ -5737,15 +5737,15 @@
       },
       "help-features-smartview-status": {
         title: "الإنتاج، الاختبار، بيتا، قيد التطوير",
-        body: "يعرض Features SMARTview الحالة Production, Testing, Beta, or In development عندما لم تُفحص الأعلام الحية أو طرح Pages أو تواريخ توفر الـ patron. Merged on وقت دمج طلب سحب، وليس Available since. Released يظهر فقط مع دليل نشر أو توفر. صفوف SAMPLE وادّعاءات المحادثة ليست إثباتًا لإصدار حي."
+        body: "يعرض Features SMARTview الحالة Production, Testing, Beta, or In development عندما لم تُفحص الأعلام الحية أو طرح Pages أو تواريخ توفر الـ patron. «دُمج في» وقت دمج طلب سحب، وليس «متاح منذ». Released يظهر فقط مع دليل نشر أو توفر. صفوف SAMPLE وادّعاءات المحادثة ليست إثباتًا لإصدار حي."
       },
       "help-features-smartview-botdee": {
         title: "اسأل BOT DEE عن منتج",
-        body: "في BOT DEE قل What can Mingl do, What can RydR do, What can floqCast do أو What changed in ShoutOut أو What is coming to Si-nema أو When was VIP reserV implemented. يجيب BOT DEE من كتالوج Features مع استشهادات. يعترف بـ Production, Testing, Beta, or In development ولن يعامل خطة كأنها أُطلقت. اكتب Ver لـ Version SMARTview. اكتب Open Room SMARTview لغرفة مشتركة. تلك بطاقات مختلفة."
+        body: "في BOT DEE قل What can Mingl do, What can RydR do, What can floqCast do أو What changed in ShoutOut أو What is coming to Si-nema أو When was VIP reserV implemented. يجيب BOT DEE من كتالوج Features مع استشهادات. يعترف بـ Production, Testing, Beta, or In development ولن يعامل خطة كأنها أُطلقت. اكتب Ver لـ Version SMARTview. اكتب «افتح Room SMARTview» لغرفة مشتركة. تلك بطاقات مختلفة."
       },
       "help-vip-book-table": {
         title: "حجز طاولة VIP (VIP reserV)",
-        body: "VIP reserV يعرض خريطة القاعة ويحجز الطاولات. افتح VIP reserV من البحث، اختر Decades أو Lima Twist Club وليلة، اضغط طاولة خضراء، احجز 30 دقيقة، اقبل الشروط وادفع العربون عبر FloqR Stripe. البارات وDJ غير قابلة للحجز. في Aurelia استخدم Explore 3D walk-through للقاعة التفاعلية (الحجز يبقى على خريطة 2D)."
+        body: "VIP reserV يعرض خريطة القاعة ويحجز الطاولات. افتح VIP reserV من البحث، اختر Decades أو Lima Twist Club وليلة، اضغط طاولة خضراء، احجز 30 دقيقة، اقبل الشروط وادفع العربون عبر FloqR Stripe. البارات وDJ غير قابلة للحجز. في Aurelia استخدم «استكشف الجولة ثلاثية الأبعاد» للقاعة التفاعلية (الحجز يبقى على خريطة 2D)."
       },
       "help-vip-choose-venue": {
         title: "اختر مكان VIP reserV",
@@ -5753,7 +5753,7 @@
       },
       "help-vip-floor-map": {
         title: "مخطط قاعة VIP reserV",
-        body: "الأخضر = متاحة، الكهرماني = محجوزة مؤقتًا، الأحمر = محجوزة، الرمادي = غير قابلة للحجز، الأزرق = منصة الـDJ. على الهاتف يفتح المخطط على منطقة واحدة مع شارات للانتقال؛ قرّب بإصبعين واسحب؛ أهداف اللمس 44 بكسل على الأقل. يمكن للنادي تعديل أسماء المناطق؛ وتبقى أرقام الطاولات المطبوعة كما رُسمت. لدى Decades وLima Twist Club وAurelia خطة 2D منشورة؛ Aurelia توفر أيضاً Explore 3D walk-through."
+        body: "الأخضر = متاحة، الكهرماني = محجوزة مؤقتًا، الأحمر = محجوزة، الرمادي = غير قابلة للحجز، الأزرق = منصة الـDJ. على الهاتف يفتح المخطط على منطقة واحدة مع شارات للانتقال؛ قرّب بإصبعين واسحب؛ أهداف اللمس 44 بكسل على الأقل. يمكن للنادي تعديل أسماء المناطق؛ وتبقى أرقام الطاولات المطبوعة كما رُسمت. لدى Decades وLima Twist Club وAurelia خطة 2D منشورة؛ Aurelia توفر أيضاً «استكشف الجولة ثلاثية الأبعاد»."
       },
       "help-become-club-admin": {
         title: "كن Club Admin",
@@ -5773,11 +5773,11 @@
       },
       "help-staff-scheduling": {
         title: "التقويم والجدولة",
-        body: "يعرض تقويم Club Admin الحالات المسودة (بنفسجي)، المعلقة (كهرماني)، المؤكدة (أخضر)، والبطاقات المفتوحة / غير المملوءة — كل منها مع حالة مكتوبة، وليس اللون فقط. الجدول هو شبكة الأشخاص × الأيام للمسودات / النشر. تعود Website ingest / publicVenueCalendar بالمهام المؤكدة فقط. يتم عرض علامة مدفوع هذا الشهر باللون الأخضر لـ Club Admins عندما تكون staffSchedulingPaid=1."
+        body: "يعرض تقويم Club Admin الحالات المسودة (بنفسجي)، المعلقة (كهرماني)، المؤكدة (أخضر)، والبطاقات المفتوحة / غير المملوءة — كل منها مع حالة مكتوبة، وليس اللون فقط. الجدول هو شبكة الأشخاص × الأيام للمسودات / النشر. تعود «تكامل الموقع» / publicVenueCalendar بالمهام المؤكدة فقط. يتم عرض علامة مدفوع هذا الشهر باللون الأخضر لـ Club Admins عندما تكون staffSchedulingPaid=1."
       },
       "help-club-notification-subscriptions": {
         title: "اشتراكات الإشعارات لنادي SMS وWhatsApp",
-        body: "Club Admin → الإشعارات: Send test alert يستخدم المربعات المؤشرة حاليًا. داخل التطبيق (والإشعارات الفورية) يكتب رسالة نظام في FloqR Inbox. البريد الإلكتروني يستخدم عناوين مديري النادي. SMS و WhatsApp لا تزال بحاجة إلى اشتراك مدفوع بالإضافة إلى هاتف تنبيه E.164. الحبة الخضراء = اشتراك Firebase 1 (حزمة مسبقة الدفع بقيمة 10 دولارات)؛ الأحمر = 0. إذا أعاد Send test alert Authentication Error - invalid username، يجب أن يكون سر Firebase TWILIO_ACCOUNT_SID هو SID الحساب الذي يبدأ بـ AC (34 حرفًا) من console.twilio.com — وليس رمز المصادقة ولا مفتاح API (SK)."
+        body: "Club Admin → الإشعارات: Send test alert يستخدم المربعات المؤشرة حاليًا. داخل التطبيق (والإشعارات الفورية) يكتب رسالة نظام في «صندوق وارد FloqR». البريد الإلكتروني يستخدم عناوين مديري النادي. SMS و WhatsApp لا تزال بحاجة إلى اشتراك مدفوع بالإضافة إلى هاتف تنبيه E.164. الحبة الخضراء = اشتراك Firebase 1 (حزمة مسبقة الدفع بقيمة 10 دولارات)؛ الأحمر = 0. إذا أعاد Send test alert Authentication Error - invalid username، يجب أن يكون سر Firebase TWILIO_ACCOUNT_SID هو SID الحساب الذي يبدأ بـ AC (34 حرفًا) من console.twilio.com — وليس رمز المصادقة ولا مفتاح API (SK)."
       },
       "help-club-sms-notification": {
         title: "اشتراك إشعارات SMS",
@@ -5789,11 +5789,11 @@
       },
       "help-schedule-message-templates": {
         title: "جدول نماذج الرسائل",
-        body: "Club Admin → الإشعارات → Message templates. هذه رسائل النظام (Inbox / البريد الإلكتروني / SMS / WhatsApp)، ليست ShoutOut. حرر العنوان والنص لـ New shift needs confirmation، تحديث الجدول، تأكيد الوردية، ورفض الوردية. العناصر النائبة: {club} {role} {when} {link} {worker}. صندوق وارد العامل يستخدم Review & confirm shift — أبدًا Open Related ShoutOut."
+        body: "Club Admin → الإشعارات → «قوالب الرسائل». هذه رسائل النظام (Inbox / البريد الإلكتروني / SMS / WhatsApp)، ليست ShoutOut. حرر العنوان والنص لـ New shift needs confirmation، تحديث الجدول، تأكيد الوردية، ورفض الوردية. العناصر النائبة: {club} {role} {when} {link} {worker}. صندوق وارد العامل يستخدم Review & confirm shift — أبدًا Open Related ShoutOut."
       },
       "help-schedule-confirm": {
         title: "تأكيد الورديات المخصصة",
-        body: "Inbox / البريد الإلكتروني / روابط SMS تفتح Work Calendar. انظر لكل مهمة معلقة، ضع علامة عليها (أو Select all)، ثم Approve selected. فتح الرابط لا يؤكد. فقط عضو الخدمة المخصص يمكنه الموافقة — Club Admin لا يمكنه التأكيد نيابة عنه."
+        body: "Inbox / البريد الإلكتروني / روابط SMS تفتح «تقويم العمل». انظر لكل مهمة معلقة، ضع علامة عليها (أو Select all)، ثم «الموافقة على المحدد». فتح الرابط لا يؤكد. فقط عضو الخدمة المخصص يمكنه الموافقة — Club Admin لا يمكنه التأكيد نيابة عنه."
       },
       "help-template-catalog-report": {
         title: "تقرير كتالوج النماذج",
@@ -5825,15 +5825,15 @@
       },
       "help-staff-worksheet": {
         title: "ورقة العمل - تقويم الموظفين الأسبوعي",
-        body: "الأعضاء المنتخبون يفتحون Work Calendar في الإعدادات. روابط التأكيد Inbox / البريد الإلكتروني / SMS تصل هنا. راجع المهام المعلقة، ضع علامة على كل نوبة (أو Select all)، ثم Approve selected — فتح الرسالة لا يؤكد. تظهر شبكة الأسبوع نوبات الزملاء المنشورة. تبقى المسودات في Club Admin."
+        body: "الأعضاء المنتخبون يفتحون «تقويم العمل» في الإعدادات. روابط التأكيد Inbox / البريد الإلكتروني / SMS تصل هنا. راجع المهام المعلقة، ضع علامة على كل نوبة (أو Select all)، ثم «الموافقة على المحدد» — فتح الرسالة لا يؤكد. تظهر شبكة الأسبوع نوبات الزملاء المنشورة. تبقى المسودات في Club Admin."
       },
       "help-service-members": {
         title: "الخدمات وأعضاء الخدمة",
-        body: "يبدأ الجميع كـ patron FLOQR. في My Profile & Settings اضغط Elect to become a service member واختر الدور والأندية وأرسل في أسفل الصفحة.\n\nدليل قوالب الملف — تبقى الملفات الاجتماعية للـ patron في الوسائط العامة.\n\nموافقة Club Admin — Club Admin → Employee/Workers → Pending Worker Requests، أو مراجعة واختيار على هذا التبويب."
+        body: "يبدأ الجميع كـ patron FLOQR. في «ملفي الشخصي والإعدادات» اضغط «الانتخاب كـ service member» واختر الدور والأندية وأرسل في أسفل الصفحة.\n\nدليل قوالب الملف — تبقى الملفات الاجتماعية للـ patron في الوسائط العامة.\n\nموافقة Club Admin — Club Admin → Employee/Workers → «طلبات العاملين المعلّقة»، أو مراجعة واختيار على هذا التبويب."
       },
       "help-venue-website-ingest": {
         title: "استيراد موقع النادي (API، RSS، iframe)",
-        body: "Club Admin → الجدولة → Website ingest. إنشاء سرّي (يُعرض مرة واحدة فقط؛ يُخزن مجرد هاش). استدعاء الورديات المنشورة للموظفين على الموقع الرسمي للنادي باستخدام JSON (?format=json&dataset=schedule|hours|profile|all)، أو RSS، أو كود iframe. المسودات، البريد الإلكتروني للموظفين، والهاتف لا تُدرج أبداً. قم بتدوير السر إذا تسرب."
+        body: "Club Admin → الجدولة → «تكامل الموقع». إنشاء سرّي (يُعرض مرة واحدة فقط؛ يُخزن مجرد هاش). استدعاء الورديات المنشورة للموظفين على الموقع الرسمي للنادي باستخدام JSON (?format=json&dataset=schedule|hours|profile|all)، أو RSS، أو كود iframe. المسودات، البريد الإلكتروني للموظفين، والهاتف لا تُدرج أبداً. قم بتدوير السر إذا تسرب."
       },
       "help-venue-hours-calendar": {
         title: "ساعات فتح المكان",
@@ -5857,19 +5857,19 @@
       },
       "help-app-language": {
         title: "لغة التطبيق",
-        body: "زائر جديد بموقع إنترنت في إسبانيا يبدأ FloqR بالإسبانية، ويُضبط Preferred Language على Spanish. البلدان المعيَّنة الأخرى تتبع القاعدة نفسها (عنوان IP فرنسي يبدأ بالفرنسية). بعد الزيارة الأولى يفوز هذا الإعداد ولغة الملف الشخصي المحفوظة. غيّرها في أي وقت من My Profile → Language Settings. اللغات غير المدعومة تبقى بالإنجليزية. لتصحيح الصياغة للجميع يستخدم Master Admin Translation Overrides."
+        body: "زائر جديد بموقع إنترنت في إسبانيا يبدأ FloqR بالإسبانية، ويُضبط «اللغة المفضلة» على Spanish. البلدان المعيَّنة الأخرى تتبع القاعدة نفسها (عنوان IP فرنسي يبدأ بالفرنسية). بعد الزيارة الأولى يفوز هذا الإعداد ولغة الملف الشخصي المحفوظة. غيّرها في أي وقت من ملفي الشخصي ← «اعدادات اللغة». اللغات غير المدعومة تبقى بالإنجليزية. لتصحيح الصياغة للجميع يستخدم Master Admin «تعديلات الترجمة»."
       },
       "help-chrome-scheme": {
         title: "سمة الموقع",
-        body: "تجريبي: بدّل موقع FLOQR بالكامل بين Nightlife (نيون) وTraditional (فحمي / أبيض) وBlack Tiffany (أسود + تيفاني) وWhite/Black وPurple & White (بنفسجي/مرجاني) وBlack & Dark Green (أسود + أخضر غابات). تتغير الألوان والبطاقات وشعار FloqR والكروم معاً. isSiteChrome: 0 Nightlife، 1 Traditional، 2 Black Tiffany، 3 White/Black، 4 Purple & White، 5 Black & Dark Green. المفتاح في My Profile → Appearance → Site chrome."
+        body: "تجريبي: بدّل موقع FLOQR بالكامل بين Nightlife (نيون) وTraditional (فحمي / أبيض) وBlack Tiffany (أسود + تيفاني) وWhite/Black وPurple & White (بنفسجي/مرجاني) وBlack & Dark Green (أسود + أخضر غابات). تتغير الألوان والبطاقات وشعار FloqR والكروم معاً. isSiteChrome: 0 Nightlife، 1 Traditional، 2 Black Tiffany، 3 White/Black، 4 Purple & White، 5 Black & Dark Green. المفتاح في «ملفي الشخصي ←» Appearance → «مظهر الموقع»."
       },
       "help-chrome-audit": {
-        title: "Site chrome audit",
-        body: "Master Admin only. After you switch Site chrome under My Profile → Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → Site chrome audit → Read Site chrome audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
+        title: "مظهر الموقع audit",
+        body: "Master Admin only. After you switch «مظهر الموقع» under «ملفي الشخصي ←» Appearance, FLOQR records each page you open and checks whether html[data-floqr-chrome] matches your choice (pass/fail). Open Master Admin → Diagnostics → Manual Feature Tests → «مظهر الموقع» audit → Read «مظهر الموقع» audit. If receipts stay on Nightlife, Copy chrome fix prompt and give it to Codex."
       },
       "help-my-profile": {
         title: "الملف والإعدادات",
-        body: "أدِر ملفك وMy Privacy وإشعارات AI وقوالب ShoutOut والوسائط العامة وShoutOuts وقوائم الضيوف وFloqR Inbox وMingl. افتح الملف والإعدادات للأدوار وأدوات البائع وخيارات الحساب."
+        body: "أدِر ملفك و«خصوصيتي» وإشعارات AI وقوالب ShoutOut والوسائط العامة وShoutOuts وقوائم الضيوف و«صندوق وارد FloqR» وMingl. افتح الملف والإعدادات للأدوار وأدوات البائع وخيارات الحساب."
       },
       "help-profile-account-type": {
         title: "نوع الحساب",
@@ -5993,11 +5993,11 @@
       },
       "help-vip-door-pass": {
         title: "تصريح باب VIP reserV",
-        body: "بعد تأكيد العربون، ملفي → الحجوزات → عرض التصريح لرمز QR لمرة واحدة. أحضر هوية 21+. يستخدم طاقم الباب VIP reserV Door."
+        body: "بعد تأكيد العربون، ملفي → الحجوزات → عرض التصريح لرمز QR لمرة واحدة. أحضر هوية 21+. يستخدم طاقم الباب «باب VIP reserV»."
       },
       "help-vip-door-ops": {
         title: "تسجيل الدخول عند الباب VIP reserV",
-        body: "يفتح VIP Managers صفحة VIP reserV Door لهذه الليلة. امسح أو الصق الرمز، أكّد هوية 21+، ثم check-in. No-show فقط بعد المهلة. رابط notify لا يغيّر الحالة."
+        body: "يفتح VIP Managers صفحة «باب VIP reserV» لهذه الليلة. امسح أو الصق الرمز، أكّد هوية 21+، ثم check-in. No-show فقط بعد المهلة. رابط notify لا يغيّر الحالة."
       },
       "help-vip-receipt-sms-redaction-fixes": {
         title: "SMS إيصال VIP وتنقيح الفواتير",
@@ -6013,7 +6013,7 @@
       },
       "help-vip-floqr-stripe-aurelia": {
         title: "إعداد FloqMedia Stripe لنادي Aurelia (Demo Club)",
-        body: "يستخدم Aurelia (temp-democlub-1) FloqMedia Stripe (FloqR Checkout) كجامع عربون VIP الافتراضي — يدفع الرواد على Stripe منصة FloqR ثم تُعلَّم الطاولة محجوزة.\n\nخطوات Master Admin:\n1) افتح Master Admin ← Features Mgmt ← VIP reserV Payments.\n2) تأكد من تفعيل VIP Reservations على الشبكة.\n3) Seed / refresh لمزوّدي POS فقط إذا ستستخدم Club POS لاحقاً — غير مطلوب لـ FloqMedia Stripe.\n4) أبقِ Aurelia على FloqMedia Stripe ما لم تحتاج Club POS أو Club Stripe.\n5) بعد العربون افتح Network VIP billing.\n\nخطوات Club Admin (Aurelia):\n1) سجّل الدخول كـ temp_clubadmin_1@floqr-demo.com (OTP عبر البريد من الصفحة الرئيسية) أو حساب Club Admin لأوريليا.\n2) Club Admin ← VIP reserV (location=temp-democlub-1).\n3) تحت Payment collector اختر FloqMedia Stripe (FloqR).\n4) أبقِ Require deposit before table is marked booked مفعّلاً للعروض.\n5) احفظ Save payment collector.\n6) اختبار: vip.html?location=temp-democlub-1 ← احجز طاولة ← الشروط ← ادفع العربون (بطاقة اختبار 4242…).\n7) الباب / الفوترة: Open Door؛ Refresh billing.\n\nلا تختر Club POS لعروض Aurelia إلا مع sandbox Toast/SpotOn عمداً. FloqMedia وStripe وShoutOut وVIP reserV علامات تجارية لا تُترجم."
+        body: "يستخدم Aurelia (temp-democlub-1) FloqMedia Stripe (FloqR Checkout) كجامع عربون VIP الافتراضي — يدفع الرواد على Stripe منصة FloqR ثم تُعلَّم الطاولة محجوزة.\n\nخطوات Master Admin:\n1) افتح Master Admin ← «إدارة الميزات» ← VIP reserV Payments.\n2) تأكد من تفعيل VIP Reservations على الشبكة.\n3) Seed / refresh لمزوّدي POS فقط إذا ستستخدم Club POS لاحقاً — غير مطلوب لـ FloqMedia Stripe.\n4) أبقِ Aurelia على FloqMedia Stripe ما لم تحتاج Club POS أو Club Stripe.\n5) بعد العربون افتح Network VIP billing.\n\nخطوات Club Admin (Aurelia):\n1) سجّل الدخول كـ temp_clubadmin_1@floqr-demo.com (OTP عبر البريد من الصفحة الرئيسية) أو حساب Club Admin لأوريليا.\n2) Club Admin ← VIP reserV (location=temp-democlub-1).\n3) تحت «جامع الدفع» اختر FloqMedia Stripe (FloqR).\n4) أبقِ Require deposit before table is marked booked مفعّلاً للعروض.\n5) احفظ «حفظ جامع الدفع».\n6) اختبار: vip.html?location=temp-democlub-1 ← احجز طاولة ← الشروط ← ادفع العربون (بطاقة اختبار 4242…).\n7) الباب / الفوترة: Open Door؛ «تحديث الفوترة».\n\nلا تختر Club POS لعروض Aurelia إلا مع sandbox Toast/SpotOn عمداً. FloqMedia وStripe وShoutOut وVIP reserV علامات تجارية لا تُترجم."
       },
       "help-smartvisuals-studio": {
         title: "SMARTvisual Studio",
