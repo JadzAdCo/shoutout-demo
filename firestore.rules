@@ -823,7 +823,9 @@ service cloud.firestore {
  && request.resource.data.publishedBy == request.auth.uid
  && request.resource.data.reason is string
  && request.resource.data.reason.size() >= 8
- && request.resource.data.reason.size() <= 500;
+ && request.resource.data.reason.size() <= 500
+ && request.resource.data.sha256 is string
+ && request.resource.data.sha256.matches('^[0-9a-f]{64}$');
  allow update, delete: if false;
  }
  }

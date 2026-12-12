@@ -52,6 +52,13 @@
     };
   }
 
+  function formIsDirty() {
+    if (byId("legalDocEditor")?.classList.contains("hidden")) return false;
+    const form = readForm();
+    if (!current) return Boolean(form.title || form.body.trim());
+    return ["title", "kind", "summary", "effectiveDate", "body"].some(key => String(form[key] || "") !== String(current[key] || ""));
+  }
+
   function fillForm(doc, isNew) {
     const d = doc || {};
     byId("legalDocSlug").value = d.slug || "";
@@ -148,7 +155,9 @@
       const target = openSlug || current?.slug;
       if (target) {
         const found = docs.find(d => d.slug === target);
-        if (found) { current = found; fillForm(found, false); }
+        // Never overwrite edits that weren't saved: re-fill only after a save/publish (openSlug) or when the form is clean.
+        if (found && (openSlug || !formIsDirty())) { current = found; fillForm(found, false); }
+        else if (found) { current = {...found}; renderEditorMeta(); }
       }
       setStatus(`${docs.length} document${docs.length === 1 ? "" : "s"}.`);
     } catch (error) {
@@ -242,12 +251,16 @@
     busy = true; renderEditorMeta();
     try {
       const sha256 = await sha256Hex(saved.body);
+      if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error("This browser can't compute the version fingerprint (SHA-256). Open Master Admin over https and try again.");
       const ref = db().collection(COL).doc(saved.slug);
       const publicRef = db().collection(PUBLIC_COL).doc(saved.slug);
       let version = 0;
       await db().runTransaction(async tx => {
         const snap = await tx.get(ref);
         const stored = snap.data() || {};
+        if (String(stored.body || "") !== saved.body || String(stored.title || "") !== saved.title) {
+          throw new Error("Someone else saved this document while you were publishing. Refresh, check the text, and publish again.");
+        }
         version = Number(stored.publishedVersion || 0) + 1;
         const versionRef = ref.collection("versions").doc(L().versionId(version));
         tx.set(versionRef, {

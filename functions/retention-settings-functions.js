@@ -11,7 +11,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 
-const {isServerAdminAuth} = require("./admin-trust");
+const {isServerAdminEmail} = require("./admin-trust");
 const rr = require("./receipt-retention-core");
 const core = require("./retention-settings-core");
 const privacyRetention = require("./privacy-retention");
@@ -22,7 +22,11 @@ const historyCol = () => policyRef().collection("history");
 
 function requireMaster(request) {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
-  if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin required.");
+  // Same test as isMasterAdmin() in firestore.rules (masterAdmin claim or verified allow-listed email), so both
+  // Legal & Retention sub-tabs accept the same people. A superAdmin-only claim is not enough here.
+  const token = request.auth.token || {};
+  const isMaster = token.masterAdmin === true || (token.email_verified === true && isServerAdminEmail(token.email));
+  if (!isMaster) throw new HttpsError("permission-denied", "Master Admin required.");
   return {
     uid: request.auth.uid,
     email: String(request.auth.token?.email || ""),
@@ -48,7 +52,7 @@ async function adminApi(method, name, body) {
     body: body ? JSON.stringify(body) : undefined
   });
   const json = await res.json().catch(() => ({}));
-  if (res.status === 404) return null;
+  if (res.status === 404 && method === "GET") return null;
   if (!res.ok) throw new Error(json?.error?.message || `Firestore Admin API ${res.status}`);
   return json;
 }
@@ -110,6 +114,7 @@ exports.enableRetentionTtl = onCall({...OPTS, timeoutSeconds: 120}, async reques
   const reason = String(request.data?.reason || "").trim().slice(0, core.REASON_MAX);
   if (reason.length < core.REASON_MIN) throw new HttpsError("invalid-argument", `Reason must be at least ${core.REASON_MIN} characters.`);
   const pid = projectId();
+  if (!pid) throw new HttpsError("failed-precondition", "Project id is not set on the server.");
   const results = [];
   for (const row of core.TTL_GROUPS) {
     try {

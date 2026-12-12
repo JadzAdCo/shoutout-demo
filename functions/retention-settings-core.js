@@ -27,7 +27,10 @@ function text(value, max) {
 }
 
 function isIsoDate(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) && !Number.isNaN(Date.parse(String(value)));
+  const v = String(value || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
 
 /**
@@ -43,7 +46,7 @@ function validateSave(input = {}, actor = {}, now = new Date()) {
   }
   const reason = text(input.reason, REASON_MAX);
   if (reason.length < REASON_MIN) errors.push(`Reason must be at least ${REASON_MIN} characters.`);
-  const confirmedAt = text(input.confirmedAt, 10) || now.toISOString().slice(0, 10);
+  const confirmedAt = String(input.confirmedAt == null ? "" : input.confirmedAt).trim() || now.toISOString().slice(0, 10);
   if (!isIsoDate(confirmedAt)) errors.push("Confirmed date must be YYYY-MM-DD.");
   const confirmedBy = text(input.confirmedBy, TEXT_MAX) || text(actor.name || actor.email, TEXT_MAX);
   if (!confirmedBy) errors.push("Confirmed by is required.");

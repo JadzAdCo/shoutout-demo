@@ -77,6 +77,7 @@ test("Firestore rules: drafts and versions Master-only, versions immutable, live
   assert.match(versions, /allow update, delete: if false;/);
   assert.match(versions, /reason\.size\(\) >= 8/);
   assert.match(versions, /publishedBy == request\.auth\.uid/);
+  assert.match(versions, /sha256\.matches\('\^\[0-9a-f\]\{64\}\$'\)/);
   const pub = blockFor(rules, "/legalPublished/{slug}");
   assert.match(pub, /allow read: if true;/);
   assert.match(pub, /hasOnly\(\['slug', 'title', 'kind', 'summary', 'body', 'effectiveDate', 'version', 'publishedAt'\]\)/);
@@ -105,6 +106,9 @@ test("Master Admin wiring: Legal & Retention group, panels, scripts, mounts", ()
     assert.match(src, /FLOQRReasonPrompt\.ask/, `${file} asks for a reason after Save`);
     assert.doesNotMatch(src, /window\.prompt|root\.prompt\(/, `${file} never uses prompt()`);
   }
+  const editor = read("master-legal-documents.js");
+  assert.match(editor, /openSlug \|\| !formIsDirty\(\)/, "refresh never overwrites unsaved edits");
+  assert.match(editor, /Someone else saved this document/, "publish aborts when the stored draft changed");
   const viewer = read("legal-app.js");
   assert.match(viewer, /collection\("legalPublished"\)/);
   assert.doesNotMatch(viewer, /collection\("legalDocuments"\)/);
@@ -122,6 +126,8 @@ test("retention save: counsel review is a flag, not a blocker; defaults to the s
   assert.ok(rs.validateSave({receiptRetentionYears: 16, reason: "long enough"}, {name: "Don"}, now).errors.length);
   assert.ok(rs.validateSave({receiptRetentionYears: 7, reason: "short"}, {name: "Don"}, now).errors.length);
   assert.ok(rs.validateSave({receiptRetentionYears: 7, reason: "long enough", confirmedAt: "12/12/2026"}, {name: "Don"}, now).errors.length);
+  assert.ok(rs.validateSave({receiptRetentionYears: 7, reason: "long enough", confirmedAt: "2026-02-30"}, {name: "Don"}, now).errors.length);
+  assert.ok(rs.validateSave({receiptRetentionYears: 7, reason: "long enough", confirmedAt: "2026-12-12junk"}, {name: "Don"}, now).errors.length);
   // A saved doc is read as confirmed by the receipt-retention resolver.
   const rr = require("./receipt-retention-core");
   assert.deepEqual(rr.resolvePolicy(doc, {}).confirmed, true);
@@ -140,5 +146,7 @@ test("retention callables are exported and in the [firebase-deploy-privacy] subs
   const ci = read(".github/workflows/functions-ci.yml");
   assert.match(ci, /fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl/);
   const src = read("functions/retention-settings-functions.js");
+  assert.match(src, /res\.status === 404 && method === "GET"/, "a 404 on PATCH is a failure, not success");
+  assert.doesNotMatch(src, /isServerAdminAuth/, "same Master Admin test as firestore.rules isMasterAdmin()");
   assert.equal((src.match(/= requireMaster\(request\)|^  requireMaster\(request\);/gm) || []).length, 3, "every callable checks Master Admin");
 });
