@@ -29,7 +29,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** let patrons who don't share a language talk (shared earbuds, phone to phone, meeting rooms).
 - **Legal basis:** performance of the service the patron requests (Art. 6(1)(b)). _Counsel to confirm._
 - **People:** signed-in patrons aged 18+ who use Translate, and people they invite (Mingl friends).
-- **Data:** voice clips (processed in memory, **never stored**); first name; language heard; transcripts and translations (text); room membership and join time; hand/mute flags; per-uid call counter; invite (inviter first name, join link).
+- **Data:** voice clips (processed in memory, **never stored**); first name; language heard; transcripts and translations (text); room membership and join time; hand/mute flags; per-uid call counters (translations, and room create/join `{uid}_rooms`; both exported and erased); invite (inviter first name, join link).
 - **Not collected:** audio recordings, IP address, email, phone, birth date.
 - **Recipients:** other members of the same room (only what is said after they joined); Google (Firebase, Gemini) as processors.
 - **Transfers:** to the US today (beta only, testers). EU processing via Vertex AI EU and EU Firestore before public launch.
@@ -61,7 +61,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** publish FLOQR policies and contracts and keep a record of each published version.
 - **People:** FLOQR staff with Master Admin access (no patrons).
 - **Data:** document text; staff uid of the last editor and of each publisher; publish reason; SHA-256 of the text.
-- **Retention:** while in force plus 7 years after a version is replaced. No TTL: no patron data.
+- **Retention:** while in force plus 7 years after a version is replaced. No TTL: no patron data. Owner-approved 12 Dec 2026.
 - **Access:** drafts and versions Master Admin only; versions immutable; live text public at `legal.html`.
 - **ADR:** `docs/adr/0003-legal-documents.md`.
 
@@ -69,7 +69,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** record who set each retention period, when, and why (accountability, ISO 27001 A.5.33 / SOC 2 CC6.5).
 - **Data:** period values, `confirmedBy` (name), `confirmedAt`, `counselReview` (`later` | `done`), reason, staff uid. Stored in `privacySettings/retention` and `privacySettings/retention/history` (server-only).
 - **Counsel review:** a "review later" flag; it does not block the settings from taking effect.
-- **Retention:** kept with the policy it documents.
+- **Retention:** 7 years after the change. No TTL: no patron data. Owner-approved 12 Dec 2026.
 
 ## TTL policies (owner switches these on)
 

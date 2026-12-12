@@ -34,7 +34,7 @@ Policies and contracts lived only in code (`privacy.html`, `vip-terms.html`) or 
 
 - **Purpose:** publish FLOQR's legal texts and keep an audit trail of what was in force when.
 - **Personal data:** staff uids of the editor/publisher only (accountability). No patron data.
-- **Retention:** legal documents and their versions are business records kept while in force and 7 years after they are replaced; no TTL (they carry no patron data). Retention history rows likewise.
+- **Retention:** legal documents and their versions are business records kept while in force and 7 years after they are replaced; no TTL (they carry no patron data). Retention history rows likewise. **Owner approved this 12 Dec 2026** (no `expireAt`/TTL); recorded as an exception in `.cursor/rules/data-governance-retention.mdc`.
 - **Residency:** Firestore default region with the rest of the platform; no EU patron data involved.
 - **DSAR:** no patron data, so export/erasure is unchanged. Staff uids on versions are kept as accountability records (GDPR Art. 17(3)(b), Art. 5(2)); counsel to confirm later.
 - **Privacy notice:** unchanged; no new patron processing.

@@ -26,15 +26,24 @@
     (Array.isArray(entries) ? entries : []).forEach(e => {
       if (!e || e.enabled === false) return;
       if (Array.isArray(e.langs) && e.langs.length && !e.langs.includes(code)) return;
-      (e.written || []).forEach(w => { if (w) pairs.push([String(w), String(e.spoken || "")]); });
+      (e.written || []).forEach(w => { if (w) pairs.push([String(w), String(e.spoken || ""), e.caseSensitive === true]); });
     });
-    pairs.sort((a, b) => b[0].length - a[0].length);
     if (!pairs.length) return out;
-    const index = new Map(pairs.map(([w, s]) => [w.toLowerCase(), s]));
-    const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${pairs.map(([w]) => escapeRe(w).replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "giu");
+    // One pass, longest written form first, so output is never respelled again. For each form the first entry
+    // wins (a patron's own name comes first); a case-sensitive entry ("Will", never "will") only takes an exact match.
+    const fold = w => w.replace(/\s+/g, " ").toLowerCase();
+    const index = new Map();
+    pairs.forEach(p => {
+      const key = fold(p[0]);
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(p);
+    });
+    const sorted = [...pairs].sort((a, b) => b[0].length - a[0].length);
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${sorted.map(([w]) => escapeRe(w).replace(/\s+/g, "\\s+")).join("|")})(?![\\p{L}\\p{N}])`, "giu");
     return out.replace(re, match => {
-      const key = match.replace(/\s+/g, " ").toLowerCase();
-      return index.has(key) ? index.get(key) : match;
+      const exact = match.replace(/\s+/g, " ");
+      const hit = (index.get(fold(match)) || []).find(([w, , cs]) => !cs || w.replace(/\s+/g, " ") === exact);
+      return hit ? hit[1] : match;
     });
   }
 
@@ -46,9 +55,12 @@
       const p = global.FLOQRBotDeePersonalization?.get?.() || {};
       const spoken = String(p.namePronunciation || "").trim();
       if (!spoken) return null;
+      // Capitalized, so a name typed "will" still only changes "Will", never the word "will".
       const written = [p.preferredAddressName, p.profileFirstName]
-        .map(v => String(v || "").trim()).filter(v => v.length >= 2);
-      return written.length ? {written, spoken, langs: []} : null;
+        .map(v => String(v || "").trim()).filter(v => v.length >= 2)
+        .map(v => v.charAt(0).toLocaleUpperCase() + v.slice(1));
+      // Case-sensitive: "Will" said "Vill" must not turn "I will check" into "I Vill check".
+      return written.length ? {written, spoken, langs: [], caseSensitive: true} : null;
     } catch (_) {
       return null;
     }

@@ -973,7 +973,8 @@ service cloud.firestore {
  allow read: if signedIn()
  && exists(/databases/$(database)/documents/translateRooms/$(roomId))
  && request.auth.uid in get(/databases/$(database)/documents/translateRooms/$(roomId)).data.memberUids
- && resource.data.createdAtMs >= get(/databases/$(database)/documents/translateRooms/$(roomId)).data.members[request.auth.uid].joinedAtMs;
+ // #248 fix: member rows from before s3.4.031 have no joinedAtMs; they keep reading every turn.
+ && resource.data.createdAtMs >= get(/databases/$(database)/documents/translateRooms/$(roomId)).data.members[request.auth.uid].get('joinedAtMs', 0);
  allow write: if false;
  }
  }

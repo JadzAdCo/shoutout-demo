@@ -9,16 +9,18 @@ const CLOSE_AFTER_MS = 4000;
 
 const LANGS = ["en", "de", "fr", "es", "it", "pt", "ru", "el", "pl", "nl", "ar"];
 
-/* Whole-utterance goodbyes. Words that also mean "hello" (ciao, salut, servus, γεια, cześć, dag) are left out so a
-   greeting never closes a call; their doubled or clearly-leaving forms are in. */
+/* Whole-utterance goodbyes. Words that also mean "hello" (ciao, salut, servus, γεια, cześć, dag, سلام) are left out
+   so a greeting never closes a call; their doubled or clearly-leaving forms are in. Words that also answer a
+   question ("later", "I'm done", "that's all", "fui", "pa", "ik ga", "dip") are left out too: "hold it now or
+   later?" → "later" must never hang up. */
 const FAREWELLS = [
   // en (+ common Gen Z forms)
   "bye", "bye bye", "byebye", "bye now", "goodbye", "good bye", "bye for now", "see ya", "see you", "see you later",
-  "see you soon", "see ya later", "later", "laters", "catch you later", "catch ya later", "talk later", "talk to you later",
+  "see you soon", "see ya later", "laters", "catch you later", "catch ya later", "talk later", "talk to you later",
   "talk soon", "ttyl", "peace", "peace out", "i m out", "im out", "i am out", "i m off", "gotta go", "got to go",
   "i have to go", "i gotta go", "gtg", "g2g", "good night", "goodnight", "night night", "nighty night", "gn", "take care",
-  "cya", "adios", "i m done", "im done", "i am done", "that s all", "thats all", "that s it for now", "thats it for now",
-  "dip", "i m dipping", "im dipping", "imma dip", "i m gonna dip", "signing off", "over and out", "bye bye bot dee",
+  "cya", "adios", "that s it for now", "thats it for now",
+  "i m dipping", "im dipping", "imma dip", "i m gonna dip", "signing off", "over and out", "bye bye bot dee",
   // de
   "tschuss", "tschüss", "tschüs", "tschau", "bis dann", "bis später", "bis spater", "bis bald", "auf wiedersehen",
   "gute nacht", "mach s gut", "machs gut", "ich bin raus", "ich muss los", "ich bin weg", "ciao ciao",
@@ -33,21 +35,21 @@ const FAREWELLS = [
   "ci sentiamo",
   // pt
   "tchau", "adeus", "até logo", "ate logo", "até mais", "ate mais", "até breve", "ate breve", "até amanhã",
-  "ate amanha", "boa noite", "falou", "fui", "tenho que ir", "a gente se fala", "se cuida",
+  "ate amanha", "boa noite", "falou", "tenho que ir", "a gente se fala", "se cuida",
   // ru
   "пока", "пока пока", "до свидания", "до встречи", "увидимся", "спокойной ночи", "всего хорошего", "бывай",
   "мне пора", "я пошёл", "я пошел", "я пошла",
   // el
   "αντίο", "αντίο σας", "τα λέμε", "καληνύχτα", "φεύγω", "πρέπει να φύγω", "να σαι καλά", "να είσαι καλά",
   // pl
-  "do widzenia", "pa", "pa pa", "papa", "na razie", "do zobaczenia", "dobranoc", "muszę iść", "musze isc", "lecę",
+  "do widzenia", "pa pa", "papa", "na razie", "do zobaczenia", "dobranoc", "muszę iść", "musze isc", "lecę",
   "lece", "trzymaj się", "trzymaj sie",
   // nl
-  "doei", "doeg", "tot ziens", "tot later", "tot straks", "tot morgen", "welterusten", "goedenacht", "ik ga",
+  "doei", "doeg", "tot ziens", "tot later", "tot straks", "tot morgen", "welterusten", "goedenacht",
   "ik moet gaan", "ik ben weg",
   // ar
   "مع السلامة", "مع السلامه", "وداعا", "وداعًا", "إلى اللقاء", "الى اللقاء", "باي", "باي باي", "تصبح على خير",
-  "سلام", "يلا باي", "أراك لاحقا", "اراك لاحقا"
+  "يلا باي", "أراك لاحقا", "اراك لاحقا"
 ];
 
 const HANGUPS = [
@@ -78,7 +80,8 @@ const TAIL = [
 ];
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const alt = list => [...list].sort((a, b) => b.length - a.length).map(escape).join("|");
+// Entries go through the same normalize() as the utterance (Arabic marks, apostrophes), or they could never match.
+const alt = list => [...new Set(list.map(w => normalize(w)).filter(Boolean))].sort((a, b) => b.length - a.length).map(escape).join("|");
 const FAREWELL_RE = new RegExp(`^(?:(?:${alt(LEAD)})\\s+)*(?:${alt(FAREWELLS)})(?:\\s+(?:${alt(TAIL)}))*$`, "u");
 const HANGUP_RE = new RegExp(`^(?:(?:${alt(LEAD)})\\s+)*(?:${alt(HANGUPS)})(?:\\s+(?:${alt(TAIL)}))*$`, "u");
 

@@ -79,11 +79,15 @@ async function exportTranslate(db, uid) {
   const sent = (await invites(db, "createdByUid", uid)).map(pickInvite);
   const throttleSnap = await db.collection(tr.THROTTLE).doc(uid).get();
   const t = throttleSnap.exists ? throttleSnap.data() || {} : null;
+  // s3.4.036: create/join have their own counter (`{uid}_rooms`).
+  const roomsSnap = await db.collection(tr.THROTTLE).doc(`${uid}_rooms`).get();
+  const rt = roomsSnap.exists ? roomsSnap.data() || {} : null;
   return {
     rooms,
     invitesReceived: received,
     invitesSent: sent,
     rateLimit: t ? {windowStartMs: t.windowStartMs || null, count: t.count || 0} : null,
+    roomsRateLimit: rt ? {windowStartMs: rt.windowStartMs || null, count: rt.count || 0} : null,
     notice: "Translate never stores audio. Room text and invites are deleted 24 hours after the room opens."
   };
 }
@@ -135,10 +139,12 @@ async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
     await d.ref.delete();
     counts.invitesDeleted += 1;
   }
-  const throttleRef = db.collection(tr.THROTTLE).doc(uid);
-  if ((await throttleRef.get()).exists) {
-    await throttleRef.delete();
-    counts.throttleDeleted = 1;
+  for (const id of [uid, `${uid}_rooms`]) {
+    const throttleRef = db.collection(tr.THROTTLE).doc(id);
+    if ((await throttleRef.get()).exists) {
+      await throttleRef.delete();
+      counts.throttleDeleted += 1;
+    }
   }
   return counts;
 }

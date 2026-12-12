@@ -218,7 +218,7 @@ test("creating and joining rooms are throttled (no fast code guessing)", () => {
   for (const name of ["createTranslateRoom", "joinTranslateRoom"]) {
     const start = src.indexOf(`exports.${name}`);
     const body = src.slice(start, src.indexOf("\nexports.", start + 10));
-    assert.match(body, /consumeThrottle\(uid, nowMs\)/, `${name} must consume the throttle`);
+    assert.match(body, /consumeThrottle\(uid, nowMs, ROOM_BUCKET\)/, `${name} must consume the room throttle`);
   }
 });
 
@@ -233,8 +233,23 @@ test("invite text is honest about storage", () => {
 
 test("turns: rules limit reads to the member's join time and the page subscribes from the server join time", () => {
   const rules = read("firestore.rules");
-  assert.match(rules, /resource\.data\.createdAtMs >= get\(\/databases\/\$\(database\)\/documents\/translateRooms\/\$\(roomId\)\)\.data\.members\[request\.auth\.uid\]\.joinedAtMs/);
+  assert.match(rules, /resource\.data\.createdAtMs >= get\(\/databases\/\$\(database\)\/documents\/translateRooms\/\$\(roomId\)\)\.data\.members\[request\.auth\.uid\]\.get\('joinedAtMs', 0\)/);
   const app = read("translate-app.js");
   assert.doesNotMatch(app, /joinedAtMs = Date\.now\(\)/, "no phone-clock join time");
   assert.match(app, /room\.joinedAtMs = serverJoinedAt\(first\.data\(\)\)/);
+});
+
+test("#248 fix: older member rows keep reading turns; rooms have their own limit", () => {
+  const rules = read("firestore.rules");
+  assert.match(rules, /\.members\[request\.auth\.uid\]\.get\('joinedAtMs', 0\)/);
+  const fns = read("functions/translate-functions.js");
+  assert.match(fns, /const ROOM_BUCKET = \{suffix: "_rooms", limit: 30, error: "room_busy"\}/);
+  assert.equal((fns.match(/consumeThrottle\(uid, nowMs, ROOM_BUCKET\)/g) || []).length, 2, "create and join use the room bucket");
+  assert.match(read("translate-app.js"), /room_busy: t\("translate\.err\.roomBusy"/);
+});
+
+test("#252 review: the page lets pre-s3.4.031 members back in, like the rules", () => {
+  const app = read("translate-app.js");
+  assert.match(app, /if \(!row \|\| !\(data\?\.memberUids \|\| \[\]\)\.includes\(user\.uid\)\) return -1;/);
+  assert.match(app, /if \(room\.joinedAtMs < 0\) throw new Error\("not_a_member"\)/);
 });
