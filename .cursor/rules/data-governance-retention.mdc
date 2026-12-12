@@ -1,0 +1,39 @@
+---
+description: Owner rule (Dec 11 2026) — every data storage decision must satisfy GDPR and other data-governance/compliance rules: purpose, retention + auto-delete, residency, records, DSAR
+alwaysApply: true
+---
+
+# Data governance — every storage decision (owner rule, 11 Dec 2026)
+
+Owner: "Whatever conclusion is made in terms of data storage should be made taking into consideration GDPR and other data storage governance and compliance rules."
+
+Same standing as `gdpr-data-residency.mdc` and `feature-data-classification-security.mdc`: **do not wait for the owner to ask.** A feature that stores personal data is not done until every box below is ticked.
+
+## Before you store anything new
+
+1. **Purpose.** One sentence on why it is kept. No purpose → don't store it.
+2. **Minimise.** Store the least that works (e.g. age band, never the birth date; text, never audio; no IP).
+3. **Retention + auto-delete.** Every patron-data record has a stated retention period **and** a field that enforces it:
+   - `expireAt` (Firestore `Timestamp`) on the document, and
+   - a Firestore **TTL policy** on `expireAt` for that collection group (listed in `docs/RECORD-OF-PROCESSING.md`; the owner switches it on — CI does not deploy indexes/TTL).
+   - A retention promise shown to patrons must be true on the day it ships. If the TTL policy isn't on yet, say so in the release report.
+4. **Residency.** EU/EEA/UK patron data must be able to live and be processed in the EU (`gdpr-data-residency.mdc`). AI calls on EU patron data use an **EU endpoint (Vertex AI)** before public launch — not an API key to a global endpoint.
+5. **Access.** Firestore rules: least privilege; Functions-only writes for anything sensitive; tests in `rules-tests/`.
+
+## Records that must outlive an account (receipts, legal records)
+
+Don't keep them under the patron's identity. Tokenize on account deletion (pattern: `functions/privacy-retention.js`, ADR 0002): replace the uid with a `privacyTokens` token, strip everything not needed for the legal purpose, and set `expireAt` from a **configurable** retention period (`privacySettings/retention`, documented in `docs/wiki/Data-Retention-Setup.md`). Tokenized data is still personal data until the token map expires, so it needs an end date too. "Never deleted" is not a retention period.
+
+## Records to update in the same PR
+
+- [ ] `functions/data-classification-core.js` (then `node scripts/sync-data-classification-client.js`)
+- [ ] `docs/RECORD-OF-PROCESSING.md` (GDPR Art. 30): purpose, data, people, retention, TTL collection, region, processors
+- [ ] `privacy.html` notice (all 11 languages via `scripts/i18n-data/`)
+- [ ] **DSAR:** `functions/privacy-dsar-functions.js` export includes it, and both delete paths erase it (see `functions/translate-privacy.js` as the pattern), with a test
+- [ ] The feature's ADR in `docs/adr/` records the storage decision and its compliance reasoning
+- [ ] `docs/FEATURE-WIRING.md`
+- [ ] Setup steps the owner must do go in `docs/wiki/` (e.g. TTL policies, settings docs)
+
+## Release report
+
+Say which retention/TTL, residency and DSAR items are done and which wait on the owner — one line each. Never call a feature "compliant"; list what is in place and what is open. Not legal advice: flag anything that needs a lawyer.
