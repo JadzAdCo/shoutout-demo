@@ -16,4 +16,4 @@ Owner decision (12 Dec 2026): base retention on ISO/IEC 27001 and SOC 2 practice
 
 **Review.** Re-approve this schedule once a year (ISO 27001 clause 9.3 management review) and when a new data store is added.
 
-**Status.** 7 years is the schedule in force. It counts as *confirmed* only after `confirmedBy` and `confirmedAt` are set.
+**Status.** 7 years is in force as the default. No attorney is engaged yet, so counsel review is **deferred, not a blocker**: when counsel is available, review the receipt period (and the Art. 17(3)(b) legal basis in `docs/RECORD-OF-PROCESSING.md`) and change the value in `privacySettings/retention` if needed. Nothing needs a deploy to change it.
