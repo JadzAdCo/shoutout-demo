@@ -134,7 +134,7 @@ test("retention save: counsel review is a flag, not a blocker; defaults to the s
 });
 
 test("TTL groups match the record of processing and the TTL state mapping", () => {
-  assert.deepEqual(rs.TTL_GROUPS.map(r => r.group), ["translateRooms", "turns", "translateRoomCodes", "translateRoomPrivate", "translateThrottle", "inboxNotifications", "privacyTokens"]);
+  assert.deepEqual(rs.TTL_GROUPS.map(r => r.group), ["translateRooms", "turns", "translateRoomCodes", "translateRoomPrivate", "translateThrottle", "inboxNotifications", "privacyTokens", "sinemaAdListings", "sinemaAdListingPrivate"]);
   assert.equal(rs.ttlFieldName("p1", "turns"), "projects/p1/databases/(default)/collectionGroups/turns/fields/expireAt");
   assert.equal(rs.ttlState(null), "OFF");
   assert.equal(rs.ttlState({ttlConfig: {state: "ACTIVE"}}), "ACTIVE");

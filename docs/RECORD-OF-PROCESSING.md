@@ -71,13 +71,26 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Counsel review:** a "review later" flag; it does not block the settings from taking effect.
 - **Retention:** 7 years after the change. No TTL: no patron data. Owner-approved 12 Dec 2026.
 
+### A6. Si-nema ad network listings (beta, s3.4.038)
+- **Purpose:** let businesses and advertisers pay FloqMedia to appear in patrons' Si-nema films (their place or brand as a stencil, or their creative on FloqMedia ad surfaces), and let FloqMedia check their rights before a listing is offered to films.
+- **Legal basis:** performance of the contract the business requests (Art. 6(1)(b)); keeping licence and payment evidence for disputes (Art. 6(1)(f), Art. 17(3)(e)). _Counsel to confirm._
+- **People:** signed-in FLOQR account holders listing for a business, club, promotion group or themselves (Si-nema beta testers while the feature is gated); the person who signs the licences.
+- **Data:** business or advertiser name and description, optional website, stencil tag or brand-kit / creative upload paths, scene categories, cities, exclusions, tags, portrayal rules, licence acceptance with signer name and role and licence version, price quote, status, FloqMedia review checklist and reason; private record: owner uid, account email, Stripe customer / subscription / checkout ids.
+- **Not collected:** card details (Stripe holds them), IP address, birth date, ID documents.
+- **Recipients:** FloqMedia Master Admins (review); Stripe (payment). Not shown to patrons until Phase 2 casts an approved listing into a film, and then only the brand, never the contact details.
+- **Transfers:** US (`us-central1`, Stripe US/EU) today; EU region with the rest of the platform per `gdpr-data-residency.mdc`.
+- **Retention:** drafts 90 days after the last edit; unpaid checkouts 30 days; pending and live listings 3 years after the last change (refreshed while the listing is in use); rejected, cancelled or expired listings 2 years. Firestore TTL on `expireAt` for `sinemaAdListings` and `sinemaAdListingPrivate`. Payment orders and invoices follow A3.
+- **Security:** both collections are Functions-only (no client reads or writes, rules test); Si-nema feature gate; review needs a Master Admin SOS2FA session; every change goes to `adAuditLogs`.
+- **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `sinema-listing-privacy.js`). Erasure deletes unpaid listings and reduces paid ones to a tombstone without name, contact, signer or owner uid.
+- **ADR:** `docs/adr/0004-sinema-ad-network-listings.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -89,5 +102,6 @@ gcloud firestore fields ttls list
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
+| `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.038); every document carries `expireAt` |
 
 Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.

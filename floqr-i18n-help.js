@@ -2,9 +2,13 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.4.037";
+  const VERSION = "s3.4.038";
   const packs = {
     "ru": {
+      "help-sinema-ad-listings": {
+        title: "Рекламные объявления Si-nema",
+        body: "Разместите свой бизнес или рекламную поверхность (LED-грузовик, кофейный трейлер, билборд, экран ShoutOut, WindowAds и другое), чтобы режиссёры могли использовать их в фильмах Si-nema. Шаги идут по порядку, пропустить ни один нельзя: бизнес, стенсил или креатив, правила сцен, лицензии, затем цены. Оплатите ежемесячную плату за объявление и пакеты показов или бюджет CPM. FloqMedia проверяет каждое оплаченное объявление и возвращает деньги, если оно не одобрено. Фильмы с вашим брендом содержат пометку о платном размещении."
+      },
       "help-vip-club-admin": {
         title: "Управление VIP reserV в Club Admin",
         body: "Club Admin → «Управление функциями» → VIP reserV управляет бронями на вечер: регистрация, неявка, отмена, блокировка/разблокировка секций и бронь на месте. В «Управлении функциями» также есть ShoutOut (очередь / экран / шаблоны) и FloqCAST. Поле Firestore isBooked управляет статусом «забронировано» на плане — оно становится 1 только после оплаты депозита (Stripe FloqMedia/клуба), подтверждения кассой клуба или оплаты, записанной админом. Отмена всегда сбрасывает isBooked в 0. Для Stripe FloqMedia / клуба отмена может также вернуть депозит по правилам клуба (по умолчанию полностью, либо частично/без возврата в зависимости от времени). Аннулирования в кассе клуба остаются в Toast/SpotOn. Удержание никогда не ставит isBooked. Персонал на входе может также использовать VIP reserV Door."
@@ -607,6 +611,10 @@
       }
     },
     "nl": {
+      "help-sinema-ad-listings": {
+        title: "Si-nema-advertenties",
+        body: "Plaats je bedrijf of een advertentievlak (ledwagen, koffietrailer, billboard, ShoutOut-scherm, WindowAds en meer) zodat regisseurs het in Si-nema-films kunnen gebruiken. De stappen gaan op volgorde en geen enkele kan worden overgeslagen: bedrijf, stencil of creatie, scèneregels, licenties en dan prijzen. Betaal de maandelijkse advertentiekosten plus pakketten verschijningen of een CPM-budget. FloqMedia beoordeelt elke betaalde advertentie en betaalt terug als die niet wordt goedgekeurd. Films die je merk tonen, vermelden dat het om betaalde plaatsing gaat."
+      },
       "help-vip-club-admin": {
         title: "VIP reserV-beheer voor Club Admin",
         body: "Club Admin → Functiebeheer → VIP reserV beheert de reserveringen van vanavond: inchecken, no-show, annuleren, secties blokkeren/deblokkeren en walk-in boeken. Functiebeheer bevat ook ShoutOut (wachtrij / scherm / sjabloonbeheer) en FloqCAST. Het Firestore-veld isBooked bepaalt de geboekte status op de plattegrond — het wordt pas 1 na betaling van de aanbetaling (FloqMedia-/club-Stripe), bevestiging via de kassa van de club of een door de admin geregistreerde betaling. Annuleren zet isBooked altijd op 0. Bij FloqMedia- / club-Stripe kan Annuleren de aanbetaling ook terugbetalen volgens het restitutiebeleid van de club (standaard volledig, of op basis van uren gedeeltelijk/niets). Annuleringen via de clubkassa blijven in Toast/SpotOn. Vasthouden zet isBooked nooit. Deurpersoneel kan ook VIP reserV Door gebruiken."
@@ -1209,6 +1217,10 @@
       }
     },
     "fr": {
+      "help-sinema-ad-listings": {
+        title: "Annonces publicitaires Si-nema",
+        body: "Inscrivez votre entreprise ou un support publicitaire (camion LED, remorque café, panneau, écran ShoutOut, WindowAds, etc.) pour que les réalisateurs puissent le placer dans des films Si-nema. Les étapes se suivent et aucune ne peut être sautée : entreprise, stencil ou création, règles de scène, licences, puis tarifs. Payez les frais d’annonce mensuels plus des packs d’apparitions ou un budget CPM. FloqMedia vérifie chaque annonce payée et la rembourse si elle n’est pas approuvée. Les films qui montrent votre marque portent une mention de placement payant."
+      },
       "help-vip-club-admin": {
         title: "Gestion VIP reserV du Club Admin",
         body: "Club Admin → Gestion des fonctionnalités → VIP reserV gère les réservations du soir : arrivée, absence, annulation, blocage/déblocage de sections et réservation sur place. La gestion des fonctionnalités contient aussi ShoutOut (file / écran / gestion des modèles) et FloqCAST. Le champ Firestore isBooked contrôle l'état réservé sur le plan — il passe à 1 seulement après paiement de l'acompte (Stripe FloqMedia/club), confirmation par la caisse du club ou paiement enregistré par l'admin. Annuler remet toujours isBooked à 0. Avec Stripe FloqMedia / club, Annuler peut aussi rembourser l'acompte selon la politique du club (total par défaut, ou partiel/aucun selon le délai). Les annulations côté caisse restent sur Toast/SpotOn. Une option de maintien ne définit jamais isBooked. Le personnel d'entrée peut aussi utiliser VIP reserV Door."
@@ -1811,6 +1823,10 @@
       }
     },
     "de": {
+      "help-sinema-ad-listings": {
+        title: "Si-nema-Werbeeinträge",
+        body: "Tragen Sie Ihr Unternehmen oder eine Werbefläche ein (LED-Truck, Kaffee-Anhänger, Plakatwand, ShoutOut-Display, WindowAds und mehr), damit Regisseure sie in Si-nema-Filmen platzieren können. Die Schritte folgen aufeinander und keiner kann übersprungen werden: Unternehmen, Stencil oder Werbemittel, Szenenregeln, Lizenzen, dann Preise. Zahlen Sie die monatliche Eintragsgebühr plus Auftrittspakete oder ein CPM-Budget. FloqMedia prüft jeden bezahlten Eintrag und erstattet ihn, wenn er nicht genehmigt wird. Filme mit Ihrer Marke tragen einen Hinweis auf bezahlte Platzierung."
+      },
       "help-vip-club-admin": {
         title: "VIP reserV-Verwaltung im Club Admin",
         body: "Club Admin → Feature-Verwaltung → VIP reserV verwaltet die Reservierungen des Abends: Check-in, No-Show, Stornieren, Bereiche sperren/freigeben und Walk-in-Buchung. In der Feature-Verwaltung liegen auch ShoutOut (Warteschlange / Display / Vorlagenverwaltung) und FloqCAST. Das Firestore-Feld isBooked steuert den Buchungsstatus auf dem Plan — es wird erst nach Anzahlung (FloqMedia-/Club-Stripe), Bestätigung durch die Club-Kasse oder vom Admin erfasster Zahlung auf 1 gesetzt. Stornieren setzt isBooked immer auf 0. Bei FloqMedia- / Club-Stripe kann Stornieren die Anzahlung auch gemäß Erstattungsrichtlinie des Clubs zurückzahlen (standardmäßig voll, oder je nach Stunden teilweise/keine). Stornos über die Club-Kasse bleiben bei Toast/SpotOn. Reservierungen ohne Zahlung setzen isBooked nie. Das Einlasspersonal kann auch VIP reserV Door nutzen."
@@ -2413,6 +2429,10 @@
       }
     },
     "es": {
+      "help-sinema-ad-listings": {
+        title: "Anuncios de Si-nema",
+        body: "Registra tu negocio o un soporte publicitario (camión LED, remolque de café, valla, pantalla ShoutOut, WindowAds y más) para que los directores puedan colocarlo en películas de Si-nema. Los pasos van en orden y ninguno se puede saltar: negocio, stencil o creatividad, reglas de escena, licencias y precios. Paga la cuota mensual del anuncio más paquetes de apariciones o un presupuesto CPM. FloqMedia revisa cada anuncio pagado y lo reembolsa si no se aprueba. Las películas que muestran tu marca llevan un aviso de colocación pagada."
+      },
       "help-vip-club-admin": {
         title: "Gestión de VIP reserV del Club Admin",
         body: "Club Admin → Gestión de funciones → VIP reserV gestiona las reservas de la noche: registro de llegada, no presentado, cancelar, bloquear/desbloquear secciones y reservas en el momento. En Gestión de funciones también están ShoutOut (cola / pantalla / gestión de plantillas) y FloqCAST. El campo isBooked de Firestore controla el estado reservado del plano: solo pasa a 1 tras pagar el depósito (Stripe de FloqMedia/del club), la confirmación del TPV del club o un pago registrado por el admin. Cancelar siempre deja isBooked en 0. Con Stripe de FloqMedia / del club, Cancelar también puede reembolsar el depósito según la política del club (total por defecto, o parcial/ninguno según las horas). Las anulaciones del TPV del club se hacen en Toast/SpotOn. Las retenciones nunca activan isBooked. El personal de puerta también puede usar VIP reserV Door."
@@ -3015,6 +3035,10 @@
       }
     },
     "it": {
+      "help-sinema-ad-listings": {
+        title: "Inserzioni pubblicitarie Si-nema",
+        body: "Inserisci la tua attività o una superficie pubblicitaria (camion LED, rimorchio caffè, cartellone, display ShoutOut, WindowAds e altro) perché i registi possano inserirla nei film Si-nema. I passaggi sono in ordine e nessuno può essere saltato: attività, stencil o creatività, regole di scena, licenze e poi prezzi. Paga la quota mensile dell’inserzione più pacchetti di apparizioni o un budget CPM. FloqMedia controlla ogni inserzione pagata e la rimborsa se non viene approvata. I film che mostrano il tuo marchio riportano l’avviso di inserimento a pagamento."
+      },
       "help-vip-club-admin": {
         title: "Gestione VIP reserV del Club Admin",
         body: "Club Admin → Gestione funzionalità → VIP reserV gestisce le prenotazioni della serata: check-in, no-show, annullamento, blocco/sblocco delle sezioni e prenotazione sul posto. In Gestione funzionalità ci sono anche ShoutOut (coda / display / gestione modelli) e FloqCAST. Il campo Firestore isBooked controlla lo stato prenotato sulla piantina: diventa 1 solo dopo il pagamento del deposito (Stripe FloqMedia/del club), la conferma della cassa del club o un pagamento registrato dall'admin. Annulla riporta sempre isBooked a 0. Con Stripe FloqMedia / del club, Annulla può anche rimborsare il deposito secondo la politica del club (totale per impostazione predefinita, o parziale/nessuno in base alle ore). Gli storni della cassa del club restano su Toast/SpotOn. I blocchi temporanei non impostano mai isBooked. Il personale all'ingresso può usare anche VIP reserV Door."
@@ -3617,6 +3641,10 @@
       }
     },
     "pt": {
+      "help-sinema-ad-listings": {
+        title: "Anúncios Si-nema",
+        body: "Cadastre sua empresa ou uma superfície publicitária (caminhão de LED, trailer de café, outdoor, tela ShoutOut, WindowAds e mais) para que diretores possam colocá-la em filmes Si-nema. As etapas seguem em ordem e nenhuma pode ser pulada: empresa, stencil ou criativo, regras de cena, licenças e depois preços. Pague a taxa mensal do anúncio mais pacotes de aparições ou um orçamento CPM. A FloqMedia analisa cada anúncio pago e reembolsa se ele não for aprovado. Filmes que mostram sua marca trazem um aviso de inserção paga."
+      },
       "help-vip-club-admin": {
         title: "Gestão do VIP reserV no Club Admin",
         body: "Club Admin → Gestão de recursos → VIP reserV gerencia as reservas da noite: check-in, não comparecimento, cancelamento, bloquear/desbloquear seções e reserva na hora. A Gestão de recursos também tem ShoutOut (fila / tela / gestão de modelos) e FloqCAST. O campo isBooked do Firestore controla o status reservado no mapa — só vira 1 após o pagamento do depósito (Stripe do FloqMedia/clube), confirmação do PDV do clube ou pagamento registrado pelo admin. Cancelar sempre volta isBooked para 0. Com Stripe do FloqMedia / clube, Cancelar também pode reembolsar o depósito conforme a política do clube (total por padrão, ou parcial/nenhum conforme as horas). Estornos no PDV do clube ficam no Toast/SpotOn. Retenções nunca definem isBooked. A equipe da porta também pode usar o VIP reserV Door."
@@ -4219,6 +4247,10 @@
       }
     },
     "el": {
+      "help-sinema-ad-listings": {
+        title: "Διαφημιστικές καταχωρίσεις Si-nema",
+        body: "Καταχωρίστε την επιχείρησή σας ή μια διαφημιστική επιφάνεια (φορτηγό LED, τρέιλερ καφέ, πινακίδα, οθόνη ShoutOut, WindowAds και άλλα) ώστε οι σκηνοθέτες να την τοποθετούν σε ταινίες Si-nema. Τα βήματα ακολουθούν σειρά και κανένα δεν παραλείπεται: επιχείρηση, stencil ή δημιουργικό, κανόνες σκηνής, άδειες και μετά τιμές. Πληρώστε το μηνιαίο τέλος καταχώρισης και πακέτα εμφανίσεων ή προϋπολογισμό CPM. Η FloqMedia ελέγχει κάθε πληρωμένη καταχώριση και την επιστρέφει αν δεν εγκριθεί. Οι ταινίες που δείχνουν τη μάρκα σας φέρουν ένδειξη πληρωμένης τοποθέτησης."
+      },
       "help-vip-club-admin": {
         title: "Διαχείριση VIP reserV από τον Club Admin",
         body: "Club Admin → Διαχείριση λειτουργιών → VIP reserV διαχειρίζεται τις κρατήσεις της βραδιάς: άφιξη, μη εμφάνιση, ακύρωση, κλείδωμα/ξεκλείδωμα τμημάτων και κράτηση επί τόπου. Στη Διαχείριση λειτουργιών υπάρχουν επίσης ShoutOut (ουρά / οθόνη / διαχείριση προτύπων) και FloqCAST. Το πεδίο Firestore isBooked ελέγχει την κατάσταση κράτησης στον χάρτη — γίνεται 1 μόνο μετά την πληρωμή προκαταβολής (Stripe FloqMedia/κλαμπ), επιβεβαίωση από το ταμείο του κλαμπ ή πληρωμή που κατέγραψε ο admin. Η ακύρωση πάντα μηδενίζει το isBooked. Με Stripe FloqMedia / κλαμπ, η ακύρωση μπορεί επίσης να επιστρέψει την προκαταβολή βάσει της πολιτικής του κλαμπ (πλήρης από προεπιλογή ή μερική/καμία ανάλογα με τις ώρες). Οι ακυρώσεις στο ταμείο του κλαμπ γίνονται στο Toast/SpotOn. Οι δεσμεύσεις δεν ορίζουν ποτέ isBooked. Το προσωπικό εισόδου μπορεί επίσης να χρησιμοποιεί το VIP reserV Door."
@@ -4821,6 +4853,10 @@
       }
     },
     "pl": {
+      "help-sinema-ad-listings": {
+        title: "Ogłoszenia reklamowe Si-nema",
+        body: "Dodaj swoją firmę lub nośnik reklamowy (ciężarówka LED, przyczepa z kawą, billboard, ekran ShoutOut, WindowAds i inne), aby reżyserzy mogli umieszczać je w filmach Si-nema. Kroki idą po kolei i żadnego nie można pominąć: firma, stencil lub kreacja, zasady scen, licencje, a potem cennik. Zapłać miesięczną opłatę za ogłoszenie oraz pakiety wystąpień lub budżet CPM. FloqMedia sprawdza każde opłacone ogłoszenie i zwraca pieniądze, jeśli nie zostanie zatwierdzone. Filmy pokazujące Twoją markę mają oznaczenie płatnego lokowania."
+      },
       "help-vip-club-admin": {
         title: "Zarządzanie VIP reserV w Club Admin",
         body: "Club Admin → Zarządzanie funkcjami → VIP reserV obsługuje rezerwacje na dziś: zameldowanie, nieobecność, anulowanie, blokowanie/odblokowanie sekcji i rezerwację na miejscu. W Zarządzaniu funkcjami są też ShoutOut (kolejka / ekran / szablony) i FloqCAST. Pole Firestore isBooked steruje statusem zarezerwowania na planie — ustawia się na 1 dopiero po wpłacie depozytu (Stripe FloqMedia/klubu), potwierdzeniu z kasy klubu lub płatności zapisanej przez admina. Anulowanie zawsze ustawia isBooked na 0. Przy Stripe FloqMedia / klubu anulowanie może też zwrócić depozyt zgodnie z polityką klubu (domyślnie w całości lub częściowo/wcale zależnie od czasu). Anulacje w kasie klubu zostają w Toast/SpotOn. Wstępne blokady nigdy nie ustawiają isBooked. Obsługa wejścia może też korzystać z VIP reserV Door."
@@ -5423,6 +5459,10 @@
       }
     },
     "ar": {
+      "help-sinema-ad-listings": {
+        title: "إعلانات Si-nema",
+        body: "أدرج نشاطك التجاري أو مساحة إعلانية (شاحنة LED، مقطورة قهوة، لوحة إعلانية، شاشة ShoutOut، WindowAds وغيرها) ليتمكن المخرجون من وضعها في أفلام Si-nema. الخطوات بالترتيب ولا يمكن تخطي أي منها: النشاط التجاري، الاستنسل أو المادة الإعلانية، قواعد المشهد، التراخيص، ثم التسعير. ادفع رسوم الإعلان الشهرية مع باقات الظهور أو ميزانية CPM. تراجع FloqMedia كل إعلان مدفوع وتسترد المبلغ إذا لم تتم الموافقة عليه. تحمل الأفلام التي تعرض علامتك التجارية إفصاحًا عن الظهور المدفوع."
+      },
       "help-vip-club-admin": {
         title: "إدارة VIP reserV لدى Club Admin",
         body: "Club Admin ← إدارة الميزات ← VIP reserV يدير حجوزات الليلة: تسجيل الوصول، وعدم الحضور، والإلغاء، وحظر/فك حظر الأقسام، والحجز عند الوصول. وتضم إدارة الميزات أيضًا ShoutOut (قائمة الانتظار / الشاشة / إدارة القوالب) وFloqCAST. يتحكم حقل isBooked في Firestore بحالة الحجز على المخطط — ولا يصبح 1 إلا بعد دفع العربون (Stripe الخاص بـ FloqMedia أو النادي)، أو تأكيد نقطة البيع في النادي، أو دفعة سجّلها المشرف. يعيد الإلغاء دائمًا isBooked إلى 0. ومع Stripe الخاص بـ FloqMedia / النادي يمكن للإلغاء أيضًا استرداد العربون وفق سياسة النادي (كاملًا افتراضيًا، أو جزئيًا/دون استرداد حسب الساعات). تبقى إلغاءات نقطة بيع النادي على Toast/SpotOn. الحجز المؤقت لا يضبط isBooked أبدًا. ويمكن لطاقم الباب أيضًا استخدام VIP reserV Door."

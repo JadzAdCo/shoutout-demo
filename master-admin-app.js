@@ -182,10 +182,11 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "sinemaListingQueue",
     "smartvisualStudio",
     "smartviewStudioV2"
   ];
-  const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel"];
+  const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "sinemaListingQueue"];
   const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
   const PANEL_LABELS = {
     featuresServices: "Features Mgmt",
@@ -202,6 +203,7 @@
     adStatsPanel: "Ad Management · Stats",
     adIntakePanel: "Ad Management · SMS / WhatsApp intake",
     adSettingsPanel: "Ad Management · Settings & billing",
+    sinemaListingQueue: "Ad Management · Si-nema listings",
     adCampaignManagement: "Ad Management · Packaged demos",
     entityManagement: "Manage Entities",
     clubAdminUrls: "Venue Links",

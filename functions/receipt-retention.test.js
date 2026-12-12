@@ -125,7 +125,7 @@ test("wiring: both delete paths tokenize; rules keep settings and tokens server-
   assert.equal((dsar.match(/await eraseFeatureData\(/g) || []).length, 2);
   assert.equal((dsar.match(/\.\.\.ticketStatus\(erased\)/g) || []).length, 2, "both delete paths set the ticket status from the result");
   assert.doesNotMatch(dsar, /status: "completed",[^}]*fulfilledBy/, "no delete path marks the ticket completed unconditionally");
-  assert.match(dsar, /if \(r\.more \|\| r\.error \|\| erased\.translate\?\.error\)/);
+  assert.match(dsar, /if \(r\.more \|\| r\.error \|\| erased\.translate\?\.error \|\| erased\.sinemaListings\?\.error\)/);
   const rules = read("firestore.rules");
   assert.match(rules, /match \/privacySettings\/\{docId\} \{\s*allow read, write: if false;/);
   assert.match(rules, /match \/privacyTokens\/\{token\} \{\s*allow read, write: if false;/);

@@ -14,7 +14,9 @@ const TTL_GROUPS = Object.freeze([
   {group: "translateRoomPrivate", what: "Translate host-only join code (#242)", period: "24 hours"},
   {group: "translateThrottle", what: "Translate rate-limit counters", period: "2 hours"},
   {group: "inboxNotifications", what: "Translate invites; tokenized receipts of deleted accounts", period: "With the room; receipt retention period"},
-  {group: "privacyTokens", what: "Token map for deleted accounts", period: "With the account's last receipt"}
+  {group: "privacyTokens", what: "Token map for deleted accounts", period: "With the account's last receipt"},
+  {group: "sinemaAdListings", what: "Si-nema ad network listings", period: "Drafts 90 days; open listings 3 years after the last change; closed listings 2 years"},
+  {group: "sinemaAdListingPrivate", what: "Si-nema listing contact email and Stripe references", period: "With its listing"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

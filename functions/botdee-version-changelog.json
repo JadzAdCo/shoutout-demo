@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.038",
+    "text": "s3.4.038: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a stencil or creative for Si-nema movies in a strict step-by-step form (no step can be skipped), pay by card, and FloqMedia reviews every listing in Master Admin before it can be used.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.038: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a stencil or creative for Si-nema movies in a strict step-by-step form (no step can be skipped), pay by card, and FloqMedia reviews every listing in Master Admin before it can be used."
+  },
+  {
     "id": "s3.4.037",
     "text": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.",
     "audiences": [
