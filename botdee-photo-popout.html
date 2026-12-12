@@ -5,13 +5,29 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
   <meta name="robots" content="noindex,nofollow"/>
   <meta name="referrer" content="no-referrer"/>
-  <title>Enlarged photo</title>
-  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.037"/></head>
+  <title data-i18n="botdee.photoDialog">Enlarged photo</title>
+  <link rel="stylesheet" href="./bot-dee-chat.css?v=s3.4.038"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+</head>
 <body class="botdee-photo-popout-page" data-floqr-public>
 <main class="botdee-photo-popout">
   <div class="botdee-photo-popout-bar">
-    <button type="button" id="botDeePhotoX" class="botdee-photo-popout-x" aria-label="Close">×</button>
-    <button type="button" id="botDeePhotoClose" class="botdee-photo-popout-close">Close</button>
+    <button type="button" id="botDeePhotoX" class="botdee-photo-popout-x" aria-label="Close" data-i18n-aria="botdee.photoClose">×</button>
+    <button type="button" id="botDeePhotoClose" class="botdee-photo-popout-close" data-i18n="botdee.photoClose">Close</button>
   </div>
   <div class="botdee-photo-popout-stage">
     <button type="button" id="botDeePhotoPrev" class="botdee-photo-popout-prev" hidden>‹</button>
@@ -20,6 +36,9 @@
   </div>
   <p id="botDeePhotoStatus" class="botdee-photo-popout-status" role="status"></p>
 </main>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
 <script>
 (function () {
   "use strict";
@@ -60,28 +79,36 @@
   var xBtn = document.getElementById("botDeePhotoX");
   var state = {items: [], index: 0, labels: {}};
 
+  /* s3.4.027: text in the page language (floqr-i18n.js); English until the packs load. */
+  function L(key, english) {
+    var out = "";
+    try { out = window.FLOQRI18n && window.FLOQRI18n.t ? window.FLOQRI18n.t(key) : ""; } catch (_) { out = ""; }
+    return out && out !== key ? out : english;
+  }
+
   function closePopout() {
     try { window.close(); } catch (_) {}
-    statusEl.textContent = "You can close this window to return to BOT DEE.";
+    statusEl.textContent = L("botdee.pop.closeWindow", "You can close this window to return to BOT DEE.");
   }
 
   function render() {
     var items = state.items;
     var item = items[state.index] || {};
     var labels = state.labels || {};
-    var title = labels.title || "Enlarged photo";
+    var title = labels.title || L("botdee.photoDialog", "Enlarged photo");
     document.title = items.length > 1 ? title + " (" + (state.index + 1) + " / " + items.length + ")" : title;
-    closeBtn.textContent = labels.close || "Close";
-    closeBtn.setAttribute("aria-label", labels.close || "Close");
-    xBtn.setAttribute("aria-label", labels.close || "Close");
-    prevBtn.setAttribute("aria-label", labels.prev || "Previous photo");
-    nextBtn.setAttribute("aria-label", labels.next || "Next photo");
+    var closeLabel = labels.close || L("botdee.photoClose", "Close");
+    closeBtn.textContent = closeLabel;
+    closeBtn.setAttribute("aria-label", closeLabel);
+    xBtn.setAttribute("aria-label", closeLabel);
+    prevBtn.setAttribute("aria-label", labels.prev || L("botdee.photoPrev", "Previous photo"));
+    nextBtn.setAttribute("aria-label", labels.next || L("botdee.photoNext", "Next photo"));
     var many = items.length > 1;
     prevBtn.hidden = !many;
     nextBtn.hidden = !many;
     if (!isAllowedPhotoUrl(item.url)) {
       img.removeAttribute("src");
-      statusEl.textContent = "Open a photo from BOT DEE chat.";
+      statusEl.textContent = L("botdee.photoPop.openPhoto", "Open a photo from BOT DEE chat.");
       return;
     }
     img.src = item.url;
@@ -111,6 +138,8 @@
     if (event.key === "ArrowRight") { event.preventDefault(); step(1); }
   });
   render();
+  // Redraw once the page language has loaded.
+  window.addEventListener("floqr:ui-language", render);
 })();
 </script>
 </body>

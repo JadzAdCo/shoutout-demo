@@ -8,7 +8,7 @@ Started 11 Dec 2026 (s3.4.033) under the owner's data-governance rule (`.cursor/
 |---|---|
 | Controller legal entity | _Owner to confirm (FLOQR / FloqMedia / Jadz Holdings entity)_ |
 | Address | _Owner to confirm_ |
-| Privacy contact | _Owner to confirm (published at `https://www.floqr.com/privacy.html` at cutover)_ |
+| Privacy contact | _Owner to confirm (published at `https://www.floqr.app/privacy.html` at cutover)_ |
 | DPO / EU representative (Art. 27) | _Owner to decide whether required_ |
 
 ## Processors

@@ -7,8 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.037"/>  <script>
+<link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>  <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get("from") !== "schedule-notify") return;
@@ -20,17 +20,33 @@
       location.replace(n.href);
     })();
   </script>
+  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
 </head>
 <body>
-<a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./patron-portal.html">&lt; Back</a>
+<a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./patron-portal.html" data-i18n="nav.backShort">&lt; Back</a>
 <main class="app admin-shell">
   <section class="page active">
     <header class="topbar">
       <div>
         <p class="eyebrow" data-i18n="sched.eyebrow">Staff &amp; talent calendars</p>
         <h1 data-i18n="page.scheduling.heading">FLOQR Scheduling</h1>
-        <p class="sub" data-keep-visible="true" data-i18n="page.scheduling.sub">Clubs, promoting companies, and DJs manage shifts with Email / SMS / WhatsApp notify-and-approve. <strong>$20/month</strong> when not paid this month. Events are not included.</p>
-        <p id="schedulingPortalStatus" class="status" aria-live="polite">Restoring your FLOQR session…</p>
+        <p class="sub" data-keep-visible="true" data-i18n="page.scheduling.sub">Clubs, promoting companies, and DJs manage shifts with Email / SMS / WhatsApp notify-and-approve. <strong data-i18n="pg.sched.price">$20/month</strong> <span data-i18n="pg.sched.priceTail">when not paid this month. Events are not included.</span></p>
+        <p id="schedulingPortalStatus" class="status" aria-live="polite"><span data-i18n="page.vip.restoring">Restoring your FLOQR session…</span></p>
         <div id="portalAuthChrome" class="queue-actions" data-floqr-auth-chrome>
           <button id="portalSignInBtn" class="primary" type="button" data-floqr-login-btn data-i18n="sched.signIn">Sign in</button>
         </div>
@@ -112,20 +128,22 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-session-shell.js?v=s3.4.037"></script>
-<script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-<script src="./floqr-help-loader.js?v=s3.4.037" data-floqr-help-audience="venueAdmin"></script>
-<script src="./help-attach.js?v=s3.4.037"></script>
-<script src="./helper-popouts.js?v=s3.4.037"></script>
-<script src="./payment-service.js?v=s3.4.037"></script>
-<script src="./assignment-card.js?v=s3.4.037"></script>
-<script src="./worker-confirm.js?v=s3.4.037"></script>
-<script src="./scheduling-owner-picker.js?v=s3.4.037"></script>
-<script src="./scheduling-assignee-picker.js?v=s3.4.037"></script>
-<script src="./scheduling-portal.js?v=s3.4.037"></script><script>
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-session-shell.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+<script src="./floqr-help-loader.js?v=s3.4.038" data-floqr-help-audience="venueAdmin"></script>
+<script src="./help-attach.js?v=s3.4.038"></script>
+<script src="./helper-popouts.js?v=s3.4.038"></script>
+<script src="./payment-service.js?v=s3.4.038"></script>
+<script src="./assignment-card.js?v=s3.4.038"></script>
+<script src="./worker-confirm.js?v=s3.4.038"></script>
+<script src="./scheduling-owner-picker.js?v=s3.4.038"></script>
+<script src="./scheduling-assignee-picker.js?v=s3.4.038"></script>
+<script src="./scheduling-portal.js?v=s3.4.038"></script><script>
   document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
 </script>
 </body>

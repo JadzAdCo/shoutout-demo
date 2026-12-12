@@ -80,6 +80,8 @@
     el.removeAttribute("aria-disabled");
     delete el.dataset.floqrSaveLock;
     if ("value" in el && el.tagName === "INPUT") el.value = item.value;
+    // A label held in <span data-i18n> keeps its key, so a later language switch still relabels it.
+    else if (item.html != null && /\bdata-i18n=/.test(item.html)) el.innerHTML = item.html;
     else if (item.text != null) el.textContent = item.text;
   }
 

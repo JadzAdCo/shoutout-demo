@@ -8,9 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.037"/>
+<link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.038"/>
   <script>
     /* Paint Site chrome before CSS so the closed profile card matches the chosen theme. */
     try{
@@ -36,7 +36,7 @@
       <div>
         <div class="floqr-page-brand">
           <a data-i18n-aria="pp.homeAria" href="./?start=search" class="floqr-home-link" data-floqr-home-logo aria-label="FloqR home">
-            <img src="./images/floqr-color.png?v=s3.4.037" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
+            <img src="./images/floqr-color.png?v=s3.4.038" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <div class="floqr-page-title-row">
           <h1 class="floqr-page-title help-label"
@@ -92,7 +92,7 @@
 
       <section id="portalOverview" class="admin-panel-section active">
         <div class="metric-grid">
-          <div class="metric-card"><span data-i18n="portal.metric.memberType">Member Type</span><strong id="metricMemberLevel">Patron</strong></div>
+          <div class="metric-card"><span data-i18n="portal.metric.memberType">Member Type</span><strong id="metricMemberLevel"><span data-i18n="pp.role.patron">Patron</span></strong></div>
           <div class="metric-card"><span data-i18n="portal.metric.floqrInbox">FloqR Inbox</span><strong id="metricMessages">0/0</strong></div>
           <div class="metric-card"><span data-i18n="portal.metric.mingl">Mingl</span><strong id="metricChats">0/0</strong></div>
           <div class="metric-card"><span data-i18n="portal.metric.memberSince">Member Since</span><strong id="metricMemberSince">&mdash;</strong></div>
@@ -299,9 +299,9 @@
             <label data-i18n="pp.refundPolicy" class="profile-grid-wide">Binding refund policy <textarea data-i18n-placeholder="pp.refundPolicyPh" id="editCommerceRefundPolicy" rows="3" placeholder="Refund / return rules buyers agree to when purchasing from your BartR listings"></textarea></label>
             <div class="card nested-card profile-grid-wide">
               <h3 data-i18n="pp.stripePayouts">Stripe payouts</h3>
-              <p id="memberStripeConnectStatus" class="sub small">Checking payout onboarding status…</p>
+              <p id="memberStripeConnectStatus" class="sub small"><span data-i18n="pp.stripe.checking">Checking payout onboarding status…</span></p>
               <div class="queue-actions">
-                <button id="memberStripeConnectBtn" type="button">Start Stripe payout onboarding</button>
+                <button id="memberStripeConnectBtn" type="button"><span data-i18n="pp.stripe.start">Start Stripe payout onboarding</span></button>
                 <button data-i18n="pp.refreshPayout" id="memberStripeConnectRefreshBtn" type="button">Refresh payout status</button>
               </div>
               <p data-i18n="pp.stripeNote" class="sub small">FLOQR creates and binds your recipient account securely. Never paste a Stripe secret or connected-account ID into your profile.</p>
@@ -695,7 +695,7 @@
           <p class="sub small" data-i18n="portal.minglRequests.sub">Sent and received Friend or Mingl Requests appear here after the chat list.</p>
           <div class="mingl-control-grid">
             <details id="minglRequestsDetails" class="mingl-action-details">
-              <summary id="minglRequestsSummaryButton">Mingl Requests</summary>
+              <summary id="minglRequestsSummaryButton"><span data-i18n="page.minglLanding.requestsTitle">Mingl Requests</span></summary>
               <div id="portalMinglRequests" class="report-block"></div>
             </details>
           </div>
@@ -708,7 +708,7 @@
           <div class="mingl-chat-header">
             <div id="portalMinglChatAvatar" class="mingl-chat-avatar">M</div>
             <div>
-              <h2 id="portalMinglChatTitle">Mingl Chat</h2>
+              <h2 id="portalMinglChatTitle"><span data-i18n="minglChat.title">Mingl Chat</span></h2>
               <p id="portalMinglChatStatus" class="sub small hidden"></p>
             </div>
           </div>
@@ -1067,63 +1067,63 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.037"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.037"></script>
-<script src="./floqr-people-directory.js?v=s3.4.037"></script>
-<script src="./floqr-app-check.js?v=s3.4.037"></script>
-<script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.037"></script>
-<script src="./floqr-qr.js?v=s3.4.037"></script>
-<script src="./floqr-pass-status.js?v=s3.4.037"></script>
-<script src="./global-profile-status.js?v=s3.4.037"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.037"></script>
-<script src="./shared-data.js?v=s3.4.037"></script>
-<script src="./url-media-field.js?v=s3.4.037"></script>
-<script src="./ai-service.js?v=s3.4.037"></script>
-<script src="./ai-index-service.js?v=s3.4.037"></script>
-<script src="./ai-search-service.js?v=s3.4.037"></script>
-<script src="./ai-notification-service.js?v=s3.4.037"></script>
-<script src="./ai-template-studio.js?v=s3.4.037"></script>
-<script src="./ai-grammar-service.js?v=s3.4.037"></script>
-  <script src="./floqr-action-feedback.js?v=s3.4.037"></script>
-<script src="./floqr-tab-gates.js?v=s3.4.037"></script>
-<script src="./floqr-feature-services.js?v=s3.4.037"></script>
-<script src="./floqr-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-geo-search.js?v=s3.4.037"></script>
-<script src="./floqr-geo-catalog.js?v=s3.4.037"></script>
-<script src="./floqr-profile-locale.js?v=s3.4.037"></script>
-<script src="./floqr-place-suggest.js?v=s3.4.037"></script>
-<script src="./floqr-help-loader.js?v=s3.4.037" data-floqr-help-audience="patron"></script>
-<script src="./help-attach.js?v=s3.4.037"></script>
-<script src="./helper-popouts.js?v=s3.4.037"></script>
-<script src="./floqr-identity.js?v=s3.4.037"></script>
-<script src="./floqr-blocks.js?v=s3.4.037"></script>
-<script src="./payment-service.js?v=s3.4.037"></script>
-<script src="./dj-commerce-policy.js?v=s3.4.037"></script>
-<script src="./floqr-service-access.js?v=s3.4.037"></script>
-<script src="./floqr-venue-picker.js?v=s3.4.037"></script>
-<script src="./floqr-employee-network.js?v=s3.4.037"></script>
-<script src="./floqr-staff-marketing-consent.js?v=s3.4.037"></script>
-<script src="./floqr-canonical.js?v=s3.4.037"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.037"></script>
-<script src="./floqr-consent-mode.js?v=s3.4.037"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.037"></script>
-<script src="./ad-campaigns.js?v=s3.4.037"></script>
-<script src="./floqr-ad-composer.js?v=s3.4.037"></script>
-<script src="./patron-ad-campaigns.js?v=s3.4.037"></script>
-<script src="./floqr-access-notice.js?v=s3.4.037"></script>
-<script src="./floqr-safe-render.js?v=s3.4.037"></script>
-<script src="./floqr-board-frame.js?v=s3.4.037"></script>
-<script src="./floqr-template-preview.js?v=s3.4.037"></script>
-<script src="./floqr-portal-tabs.js?v=s3.4.037"></script>
-<script src="./botdee-smartview.js?v=s3.4.037"></script>
-<script src="./botdee-personalization-ui.js?v=s3.4.037"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.4.037"></script>
-<script src="./floqr-account-unifier.js?v=s3.4.037"></script>
-<script src="./patron-portal-app.js?v=s3.4.037"></script>
-  <script src="./profile-access-guard.js?v=s3.4.037"></script>
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-people-directory.js?v=s3.4.038"></script>
+<script src="./floqr-app-check.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.038"></script>
+<script src="./floqr-qr.js?v=s3.4.038"></script>
+<script src="./floqr-pass-status.js?v=s3.4.038"></script>
+<script src="./global-profile-status.js?v=s3.4.038"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.038"></script>
+<script src="./shared-data.js?v=s3.4.038"></script>
+<script src="./url-media-field.js?v=s3.4.038"></script>
+<script src="./ai-service.js?v=s3.4.038"></script>
+<script src="./ai-index-service.js?v=s3.4.038"></script>
+<script src="./ai-search-service.js?v=s3.4.038"></script>
+<script src="./ai-notification-service.js?v=s3.4.038"></script>
+<script src="./ai-template-studio.js?v=s3.4.038"></script>
+<script src="./ai-grammar-service.js?v=s3.4.038"></script>
+  <script src="./floqr-action-feedback.js?v=s3.4.038"></script>
+<script src="./floqr-tab-gates.js?v=s3.4.038"></script>
+<script src="./floqr-feature-services.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-geo-search.js?v=s3.4.038"></script>
+<script src="./floqr-geo-catalog.js?v=s3.4.038"></script>
+<script src="./floqr-profile-locale.js?v=s3.4.038"></script>
+<script src="./floqr-place-suggest.js?v=s3.4.038"></script>
+<script src="./floqr-help-loader.js?v=s3.4.038" data-floqr-help-audience="patron"></script>
+<script src="./help-attach.js?v=s3.4.038"></script>
+<script src="./helper-popouts.js?v=s3.4.038"></script>
+<script src="./floqr-identity.js?v=s3.4.038"></script>
+<script src="./floqr-blocks.js?v=s3.4.038"></script>
+<script src="./payment-service.js?v=s3.4.038"></script>
+<script src="./dj-commerce-policy.js?v=s3.4.038"></script>
+<script src="./floqr-service-access.js?v=s3.4.038"></script>
+<script src="./floqr-venue-picker.js?v=s3.4.038"></script>
+<script src="./floqr-employee-network.js?v=s3.4.038"></script>
+<script src="./floqr-staff-marketing-consent.js?v=s3.4.038"></script>
+<script src="./floqr-canonical.js?v=s3.4.038"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.038"></script>
+<script src="./floqr-consent-mode.js?v=s3.4.038"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.038"></script>
+<script src="./ad-campaigns.js?v=s3.4.038"></script>
+<script src="./floqr-ad-composer.js?v=s3.4.038"></script>
+<script src="./patron-ad-campaigns.js?v=s3.4.038"></script>
+<script src="./floqr-access-notice.js?v=s3.4.038"></script>
+<script src="./floqr-safe-render.js?v=s3.4.038"></script>
+<script src="./floqr-board-frame.js?v=s3.4.038"></script>
+<script src="./floqr-template-preview.js?v=s3.4.038"></script>
+<script src="./floqr-portal-tabs.js?v=s3.4.038"></script>
+<script src="./botdee-smartview.js?v=s3.4.038"></script>
+<script src="./botdee-personalization-ui.js?v=s3.4.038"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.4.038"></script>
+<script src="./floqr-account-unifier.js?v=s3.4.038"></script>
+<script src="./patron-portal-app.js?v=s3.4.038"></script>
+  <script src="./profile-access-guard.js?v=s3.4.038"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
 </script>

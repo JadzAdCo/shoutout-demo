@@ -7,26 +7,42 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.037"/></head>
+<link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+</head>
 <body data-floqr-feature="bartr">
 <main class="app admin-shell commerce-shell bartr-shell">
-  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=search">&lt; Back</a>
+  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=search" data-i18n="nav.backShort">&lt; Back</a>
   <section class="page active">
     <header class="topbar commerce-hero">
       <div>
-        <p class="eyebrow">FLOQR Â· Marketplace</p>
+        <p class="eyebrow" data-i18n="pg.commerce.eyebrow">FLOQR · Marketplace</p>
         <div class="product-brand-stack">
           <img src="./images/floqr-color.png" alt="FLOQR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>
           <div class="bartr-mark" aria-label="BartR">
             <div class="bartr-mark-gfx">
-              <img src="./images/bartr-icon-transparent.png?v=s3.4.037" alt=""/>            </div>
+              <img src="./images/bartr-icon-transparent.png?v=s3.4.038" alt=""/>            </div>
             <p class="bartr-mark-word">BartR</p>
           </div>
           <div class="hero-logo-fallback product-fallback hidden">BartR</div>
         </div>
         <h1 class="visually-hidden" data-i18n="page.bartr.title">BartR</h1>
-        <p class="sub" data-i18n="page.bartr.sub">One shared storefront for US FloqR vendors â€” including DJ merch, playlist curation (streaming links), Mixcloud-linked mixes, and consultation. FloqR takes payment; the vendor fulfills. Manage listings in My Profile and Settings.</p>
+        <p class="sub" data-i18n="page.bartr.sub">One shared storefront for US FloqR vendors — including DJ merch, playlist curation (streaming links), Mixcloud-linked mixes, and consultation. FloqR takes payment; the vendor fulfills. Manage listings in My Profile and Settings.</p>
         <p id="commerceStatus" class="status" aria-live="polite"></p>
       </div>
       <div class="card commerce-payment-card">
@@ -44,29 +60,29 @@
     <div id="commercePanel" class="hidden">
       <section class="card">
         <div class="commerce-toolbar">
-          <label>Search products<input id="commerceSearch" placeholder="DJ playlists, Mixcloud mixes, merch, photosâ€¦"/></label>
-          <label>Category
+          <label><span data-i18n="pg.commerce.search">Search products</span><input id="commerceSearch" placeholder="DJ playlists, Mixcloud mixes, merch, photos…" data-i18n-placeholder="pg.commerce.searchHint"/></label>
+          <label><span data-i18n="pg.commerce.category">Category</span>
             <select id="commerceCategory">
-              <option value="">All categories</option>
-              <option>Apparel</option>
-              <option>DJ Merch</option>
-              <option>DJ Playlist</option>
-              <option>DJ Mix (Mixcloud)</option>
-              <option>DJ Consultation</option>
-              <option>Photography</option>
-              <option>Video</option>
-              <option>Artwork</option>
-              <option>Fashion</option>
-              <option>Jewelry</option>
-              <option>Accessories</option>
-              <option>Other</option>
+              <option value="" data-i18n="pg.commerce.allCategories">All categories</option>
+              <option data-i18n="pp.bartr.cat.apparel">Apparel</option>
+              <option data-i18n="pp.bartr.cat.djMerch">DJ Merch</option>
+              <option data-i18n="pp.bartr.cat.djPlaylist">DJ Playlist</option>
+              <option data-i18n="pp.bartr.cat.djMix">DJ Mix (Mixcloud)</option>
+              <option data-i18n="pp.bartr.cat.djConsult">DJ Consultation</option>
+              <option data-i18n="pp.bartr.cat.photo">Photography</option>
+              <option data-i18n="pg.commerce.video">Video</option>
+              <option data-i18n="pp.bartr.cat.artwork">Artwork</option>
+              <option data-i18n="sv.tagFashion">Fashion</option>
+              <option data-i18n="pp.bartr.cat.jewelry">Jewelry</option>
+              <option data-i18n="pp.bartr.cat.accessories">Accessories</option>
+              <option data-i18n="pp.bartr.cat.other">Other</option>
             </select>
           </label>
         </div>
-        <p class="sub small">Featured order is shuffled for discovery. Personalized ranking from your datapoints and follows comes later.</p>
+        <p class="sub small" data-i18n="pg.commerce.shuffled">Featured order is shuffled for discovery. Personalized ranking from your datapoints and follows comes later.</p>
       </section>
       <section id="commerceProductGrid" class="commerce-product-grid"></section>
-      <p class="sub small bartr-seller-hint">US vendors: open <a href="./patron-portal.html?tab=bartr">My Profile and Settings â†’ BartR Store</a> to manage products, store info, and refund policy.</p>
+      <p class="sub small bartr-seller-hint"><span data-i18n="pg.commerce.usVendors">US vendors: open</span> <a href="./patron-portal.html?tab=bartr" data-i18n="pg.commerce.storeLink">My Profile and Settings → BartR Store</a> <span data-i18n="pg.commerce.storeLinkTail">to manage products, store info, and refund policy.</span></p>
     </div>
   </section>
 </main>
@@ -74,22 +90,24 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-session-shell.js?v=s3.4.037"></script>
-<script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-<script src="./global-profile-status.js?v=s3.4.037"></script>
-<script src="./shared-data.js?v=s3.4.037"></script>
-<script src="./feature-gates.js?v=s3.4.037"></script>
-<script src="./floqr-feature-services.js?v=s3.4.037"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.037"></script>
-<script src="./helper-popouts.js?v=s3.4.037"></script>
-<script src="./payment-service.js?v=s3.4.037"></script>
-<script src="./dj-commerce-policy.js?v=s3.4.037"></script>
-<script src="./floqr-blocks.js?v=s3.4.037"></script>
-<script src="./commerce-app.js?v=s3.4.037"></script>
-<script src="./profile-access-guard.js?v=s3.4.037"></script><script>
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-session-shell.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+<script src="./global-profile-status.js?v=s3.4.038"></script>
+<script src="./shared-data.js?v=s3.4.038"></script>
+<script src="./feature-gates.js?v=s3.4.038"></script>
+<script src="./floqr-feature-services.js?v=s3.4.038"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.038"></script>
+<script src="./helper-popouts.js?v=s3.4.038"></script>
+<script src="./payment-service.js?v=s3.4.038"></script>
+<script src="./dj-commerce-policy.js?v=s3.4.038"></script>
+<script src="./floqr-blocks.js?v=s3.4.038"></script>
+<script src="./commerce-app.js?v=s3.4.038"></script>
+<script src="./profile-access-guard.js?v=s3.4.038"></script><script>
   document.addEventListener("DOMContentLoaded", () => {
     const from = new URLSearchParams(location.search).get("from");
     const back = document.getElementById("floqrGlobalBack");

@@ -7,8 +7,24 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.037"/></head>
+<link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+</head>
 <body data-floqr-feature="rydr">
   <main class="app admin-shell pickup-shell">
     <a class="global-back-btn buttonlike" id="floqrGlobalBack" data-from="search" href="./?start=search" data-i18n="nav.backShort">&lt; Back</a>
@@ -18,7 +34,7 @@
           <p class="eyebrow" data-i18n="pg.pickup.rydrRobotaxi">RydR &middot; Robotaxi</p>
           <h1 data-i18n="page.pickup.title">Hail a Ride to the Club</h1>
           <p class="sub" data-i18n="page.pickup.sub">Your destination is filled from the club's verified address.</p>
-          <p id="pickupStatus" class="status" aria-live="polite">Loading Pickup...</p>
+          <p id="pickupStatus" class="status" aria-live="polite"><span data-i18n="pg.pickup.loading">Loading Pickup...</span></p>
         </div>
       </header>
 
@@ -148,9 +164,9 @@
 
           <div id="pickupStepB" class="pickup-wizard-panel hidden" data-wizard-step="b">
             <div class="pickup-ad-panel">
-              <p class="eyebrow" id="pickupAdBadge">Sponsored</p>
-              <h2 id="pickupAdTitle">Spot advertisement</h2>
-              <p id="pickupAdBody" class="sub">A FloqR sponsor message appears before matching.</p>
+              <p class="eyebrow" id="pickupAdBadge"><span data-i18n="ad.splash.sponsored">Sponsored</span></p>
+              <h2 id="pickupAdTitle"><span data-i18n="pg.pickup.spotAd">Spot advertisement</span></h2>
+              <p id="pickupAdBody" class="sub"><span data-i18n="pg.pickup.sponsorFirst">A FloqR sponsor message appears before matching.</span></p>
               <div id="pickupAdImage" class="pickup-ad-image" aria-hidden="true"></div>
               <p class="ad-countdown-line" data-i18n="pg.pickup.continueIn">Continue in <strong id="pickupAdCountdown">8</strong>s</p>
               <div class="action-row">
@@ -163,7 +179,7 @@
           <div id="pickupStepC" class="pickup-wizard-panel hidden" data-wizard-step="c">
             <h2 data-i18n="pg.pickup.tripFare">Trip fare</h2>
             <p class="sub small" data-i18n="pg.pickup.payTheTripFare">Pay the trip fare with Stripe, then FloqR starts the simulated hail.</p>
-            <div class="mock-fare-row"><span data-i18n="pg.pickup.tripFareEstimate">Trip fare estimate<br/><small id="pickupPaymentPlan">Organizer pays</small></span><strong id="pickupMockFare">$18.40</strong></div>
+            <div class="mock-fare-row"><span data-i18n="pg.pickup.tripFareEstimate">Trip fare estimate<br/><small id="pickupPaymentPlan"><span data-i18n="rydr.payer.organizer">Organizer pays</span></small></span><strong id="pickupMockFare">$18.40</strong></div>
             <button id="pickupRequestBtn" class="primary" type="button" data-i18n="pg.pickup.payTripFareHail">Pay trip fare &amp; hail</button>
             <p class="sub small" data-i18n="pg.pickup.stripeCheckoutIsReal">Stripe Checkout is real. Vehicle dispatch after payment remains simulated.</p>
             <div id="pickupResult" class="report-block" aria-live="polite"></div>
@@ -172,7 +188,7 @@
           <div id="pickupStepD" class="pickup-wizard-panel hidden" data-wizard-step="d">
             <div class="pickup-matching-panel">
               <h2 data-i18n="pg.pickup.searchingForADriver">Searching for a driver</h2>
-              <p id="pickupMatchingStatus" class="sub">Matching you with a nearby simulated robotaxiâ€¦</p>
+              <p id="pickupMatchingStatus" class="sub"><span data-i18n="pg.pickup.matching">Matching you with a nearby simulated robotaxi…</span></p>
               <div class="matching-pulse" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>
           </div>
@@ -188,8 +204,8 @@
 
   <div id="pickupRideModal" class="modal-shell hidden" role="dialog" aria-modal="true" aria-labelledby="pickupRideTitle">
     <div class="modal-card ride-status-popout">
-      <div class="section-title-row"><div><p class="eyebrow" data-i18n="pg.pickup.simulatedRideStatus">SIMULATED RIDE STATUS</p><h2 id="pickupRideTitle">Payment confirmed</h2></div><button id="pickupRideClose" class="icon-button" type="button" aria-label="Close ride status" data-i18n-aria="pg.pickup.closeRideStatus">&times;</button></div>
-      <p id="pickupRideStage" class="ride-stage">Assigning your vehicle...</p>
+      <div class="section-title-row"><div><p class="eyebrow" data-i18n="pg.pickup.simulatedRideStatus">SIMULATED RIDE STATUS</p><h2 id="pickupRideTitle"><span data-i18n="pg.pickup.paid">Payment confirmed</span></h2></div><button id="pickupRideClose" class="icon-button" type="button" aria-label="Close ride status" data-i18n-aria="pg.pickup.closeRideStatus">&times;</button></div>
+      <p id="pickupRideStage" class="ride-stage"><span data-i18n="pg.pickup.assigning">Assigning your vehicle...</span></p>
       <div class="ride-progress" aria-hidden="true"><span id="pickupRideProgress"></span></div>
       <div id="pickupRideDetails" class="pickup-fact-grid compact"></div>
       <p class="simulation-footnote" data-i18n="pg.pickup.dispatchIsSimulatedTrip">Dispatch is simulated. Trip fare was processed through FloqR Stripe Checkout when paid.</p>
@@ -206,27 +222,29 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-  <script src="./firebase-config.js?v=s3.4.037"></script>
-  <script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-  <script src="./floqr-i18n.js?v=s3.4.037"></script>
-  <script src="./floqr-help-loader.js?v=s3.4.037" data-floqr-help-audience="patron"></script>
-  <script src="./floqr-geo-search.js?v=s3.4.037"></script>
-  <script src="./floqr-geo-catalog.js?v=s3.4.037"></script>
-  <script src="./floqr-profile-locale.js?v=s3.4.037"></script>
-  <script src="./floqr-session-shell.js?v=s3.4.037"></script>
-  <script src="./global-profile-status.js?v=s3.4.037"></script>
-  <script src="./shared-data.js?v=s3.4.037"></script>
-  <script src="./feature-gates.js?v=s3.4.037"></script>
-  <script src="./floqr-feature-services.js?v=s3.4.037"></script>
-  <script src="./floqr-action-feedback.js?v=s3.4.037"></script>
-  <script src="./helper-popouts.js?v=s3.4.037"></script>
-  <script src="./dc-spot-ad-campaigns.js?v=s3.4.037"></script>
-  <script src="./ad-campaigns.js?v=s3.4.037"></script>
-  <script src="./floqr-ad-tracking.js?v=s3.4.037"></script>
-  <script src="./payment-service.js?v=s3.4.037"></script>
-  <script src="./pickup-app.js?v=s3.4.037"></script>
-  <script src="./profile-access-guard.js?v=s3.4.037"></script>  <script>
+  <script src="./firebase-config.js?v=s3.4.038"></script>
+  <script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+  <script src="./floqr-i18n.js?v=s3.4.038"></script>
+  <script src="./floqr-help-loader.js?v=s3.4.038" data-floqr-help-audience="patron"></script>
+  <script src="./floqr-geo-search.js?v=s3.4.038"></script>
+  <script src="./floqr-geo-catalog.js?v=s3.4.038"></script>
+  <script src="./floqr-profile-locale.js?v=s3.4.038"></script>
+  <script src="./floqr-session-shell.js?v=s3.4.038"></script>
+  <script src="./global-profile-status.js?v=s3.4.038"></script>
+  <script src="./shared-data.js?v=s3.4.038"></script>
+  <script src="./feature-gates.js?v=s3.4.038"></script>
+  <script src="./floqr-feature-services.js?v=s3.4.038"></script>
+  <script src="./floqr-action-feedback.js?v=s3.4.038"></script>
+  <script src="./helper-popouts.js?v=s3.4.038"></script>
+  <script src="./dc-spot-ad-campaigns.js?v=s3.4.038"></script>
+  <script src="./ad-campaigns.js?v=s3.4.038"></script>
+  <script src="./floqr-ad-tracking.js?v=s3.4.038"></script>
+  <script src="./payment-service.js?v=s3.4.038"></script>
+  <script src="./pickup-app.js?v=s3.4.038"></script>
+  <script src="./profile-access-guard.js?v=s3.4.038"></script>  <script>
     document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
   </script>
 </body>

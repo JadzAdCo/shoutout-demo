@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.038",
+    "text": "s3.4.038: Every patron, venue and admin page (including the new Legal and My AI portrait pages) now wears the shared site chrome and shows its labels, hints, help pop-ups and status lines in all 11 languages: Club Admin, SMS consent, translation policy, the BOT DEE and FloqCAST pop-outs and about 20 smaller pages are translated, older help names buttons in your language, the VIP reserV page no longer mixes languages, seven pages no longer show garbled characters, and links now point to floqr.app",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.038: Every patron, venue and admin page (including the new Legal and My AI portrait pages) now wears the shared site chrome and shows its labels, hints, help pop-ups and status lines in all 11 languages: Club Admin, SMS consent, translation policy, the BOT DEE and FloqCAST pop-outs and about 20 smaller pages are translated, older help names buttons in your language, the VIP reserV page no longer mixes languages, seven pages no longer show garbled characters, and links now point to floqr.app"
+  },
+  {
     "id": "s3.4.037",
     "text": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.",
     "audiences": [

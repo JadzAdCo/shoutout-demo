@@ -7,52 +7,70 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.037"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.037"/></head>
+<link rel="stylesheet" href="./styles.css?v=s3.4.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.038"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+</head>
 <body data-floqr-feature="rydr">
 <main class="app admin-shell rydr-shell">
-  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=intent">&lt; Back</a>
+  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=intent" data-i18n="nav.backShort">&lt; Back</a>
   <section class="page active">
     <header class="topbar commerce-hero">
       <div>
-        <p class="eyebrow">FLOQR Â· Mobility</p>
+        <p class="eyebrow" data-i18n="pg.rydr.eyebrow">FLOQR · Mobility</p>
         <div class="product-brand-stack">
           <img src="./images/floqr-color.png" alt="FLOQR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>
-          <img src="./images/rydr-logo.png?v=s3.4.037" alt="RydR" class="product-logo rydr-hero-logo"/>        </div>
+          <img src="./images/rydr-logo.png?v=s3.4.038" alt="RydR" class="product-logo rydr-hero-logo"/>        </div>
         <h1 class="visually-hidden brand-mixed-case" data-i18n="page.rydr.title">RydR</h1>
-        <p class="sub" data-i18n="page.rydr.sub">Robotaxi convenience and ultra-luxury chauffeur rides â€” get to the club, lounge, or event without the parking theater.</p>
+        <p class="sub" data-i18n="page.rydr.sub">Robotaxi convenience and ultra-luxury chauffeur rides — get to the club, lounge, or event without the parking theater.</p>
       </div>
       <div class="card commerce-payment-card">
-        <strong>Two modes</strong>
-        <p class="sub small"><strong>Robotaxi</strong> for autonomous/sim hail with real Stripe trip-fare checkout. <strong>Ultra Luxury</strong> for chauffeur-class arrivals. Vehicle dispatch stays simulated; payment runs through onboarded FloqR Stripe.</p>
+        <strong data-i18n="pg.rydr.twoModes">Two modes</strong>
+        <p class="sub small"><strong data-i18n="pg.rydr.robotaxi">Robotaxi</strong> <span data-i18n="pg.rydr.robotaxiTail">for autonomous/sim hail with real Stripe trip-fare checkout.</span> <strong data-i18n="pg.rydr.ultra">Ultra Luxury</strong> <span data-i18n="pg.rydr.ultraTail">for chauffeur-class arrivals. Vehicle dispatch stays simulated; payment runs through onboarded FloqR Stripe.</span></p>
       </div>
     </header>
 
     <div class="product-action-row rydr-action-row">
-      <a class="category-card rydr-card" href="./pickup.html?from=search">Robotaxi Â· pay &amp; hail</a>
-      <button id="rydrLuxurySoonBtn" class="category-card" type="button">Ultra Luxury (preview)</button>
+      <a class="category-card rydr-card" href="./pickup.html?from=search" data-i18n="pg.rydr.robotaxiCard">Robotaxi · pay &amp; hail</a>
+      <button id="rydrLuxurySoonBtn" class="category-card" type="button"><span data-i18n="pg.rydr.ultraCard">Ultra Luxury (preview)</span></button>
     </div>
     <p id="rydrStatus" class="status" aria-live="polite"></p>
     <div class="card">
-      <h2>What RydR is</h2>
-      <p class="sub">RydR is FloqRâ€™s mobility product: ride intents from plain-language Search (â€œbook a rideâ€) land here. The existing Pickup robotaxi simulation is the Robotaxi path; Ultra Luxury chauffeur booking is next.</p>
+      <h2 data-i18n="pg.rydr.whatH">What RydR is</h2>
+      <p class="sub" data-i18n="pg.rydr.whatBody">RydR is FloqR’s mobility product: ride intents from plain-language Search (“book a ride”) land here. The existing Pickup robotaxi simulation is the Robotaxi path; Ultra Luxury chauffeur booking is next.</p>
     </div>
   </section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.037"></script>
-<script src="./floqr-session-shell.js?v=s3.4.037"></script>
-<script src="./floqr-i18n.js?v=s3.4.037"></script>
-<script src="./floqr-feature-services.js?v=s3.4.037"></script>
-<script src="./floqr-nav.js?v=s3.4.037"></script>
-<script src="./floqr-save-busy.js?v=s3.4.037"></script>
-<script src="./global-profile-status.js?v=s3.4.037"></script><script>
+<script src="./firebase-config.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.038"></script>
+<script src="./floqr-session-shell.js?v=s3.4.038"></script>
+<script src="./floqr-i18n.js?v=s3.4.038"></script>
+<script src="./floqr-feature-services.js?v=s3.4.038"></script>
+<script src="./floqr-nav.js?v=s3.4.038"></script>
+<script src="./floqr-save-busy.js?v=s3.4.038"></script>
+<script src="./global-profile-status.js?v=s3.4.038"></script><script>
   window.FLOQRNav?.applyGlobalBack("floqrGlobalBack");
   document.getElementById("rydrLuxurySoonBtn")?.addEventListener("click", () => {
     const el = document.getElementById("rydrStatus");
-    if (el) el.textContent = "Ultra Luxury chauffeur booking is queued for the next RydR slice â€” Robotaxi simulation is available now.";
+    if (el) el.textContent = "Ultra Luxury chauffeur booking is queued for the next RydR slice — Robotaxi simulation is available now.";
   });
 </script>
 </body>
