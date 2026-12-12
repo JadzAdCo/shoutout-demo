@@ -608,7 +608,8 @@ function buildShotRecord(input = {}, ctx = {}) {
 /**
  * Re-saving a shot keeps what other stages wrote: the attempts cost meter, the render guide
  * (same camera and revision only) and,
- * for a slot that is still on the shot, its sale state (status, opt-in, campaign, brand).
+ * for a slot that is still on the shot, its sale state (status, campaign, brand). The patron's
+ * opt-in answer is taken from the re-save while the slot is open, and locked once it is offered or sold.
  */
 function mergeShotRecord(previous, next) {
   if (!previous) return next;
@@ -622,7 +623,7 @@ function mergeShotRecord(previous, next) {
     placementSlots: next.placementSlots.map((slot) => {
       const old = prior.get(slot.slotId);
       return old
-        ? { ...slot, status: old.status, campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
+        ? { ...slot, status: old.status, ...(old.status !== "open" ? { patronOptIn: old.patronOptIn } : {}), campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
         : slot;
     })
   };

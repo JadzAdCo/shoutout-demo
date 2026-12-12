@@ -293,11 +293,13 @@ test("slots: category and opt-in cannot be skipped; description and tags auto-fi
   assert.equal(off.patronOptIn, false);
 });
 
-test("slots: a re-save takes the patron's new opt-in answer", () => {
+test("slots: a re-save takes the patron's new opt-in answer until the slot is offered or sold", () => {
   const { ctx } = screenCtx();
   const save = (patronOptIn) => core.buildShotRecord({ cameraTag: "main_st.cam_wide", durationSec: 5, placementSlots: [{ slotId: "slot_t", kind: "screen", screenTag: "main_st.scr_truck_side", categoryAllow: ["tech"], patronOptIn }] }, ctx).shot;
   const stored = save(true);
   assert.equal(core.mergeShotRecord(stored, save(false)).placementSlots[0].patronOptIn, false);
+  const sold = { ...stored, placementSlots: stored.placementSlots.map((slot) => ({ ...slot, status: "sold", campaignId: "cmp_1" })) };
+  assert.equal(core.mergeShotRecord(sold, save(false)).placementSlots[0].patronOptIn, true, "a sold slot keeps its opt-in");
 });
 
 test("screens: billboard rotates up to 3 brands per scene, others 1", () => {
