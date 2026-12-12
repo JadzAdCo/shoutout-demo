@@ -9,3 +9,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0003](0003-legal-documents.md) | Legal documents and retention settings in Master Admin | Accepted | — |
 | [0005](0005-dooh-simulated-feed.md) | DOOH test feed: simulated OpenRTB 2.6 exchange before a real SSP | Accepted (test only) | — |
 | [0006](0006-gam-test-slot.md) | Google Ad Manager test slot in the app splash (staff only) | Accepted (test only) | — |
+| [0007](0007-botdee-knowledge.md) | BOT DEE knowledge: About, features, What's New and founder music | Accepted (s3.4.044) | [Lucidchart](https://lucid.app/lucidchart/35edacc6-aee9-41a2-844e-530e180fdaa6/edit) |
