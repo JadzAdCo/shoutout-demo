@@ -46,16 +46,20 @@ async function assertAccess(request) {
   return request.auth.uid;
 }
 
-async function consumeThrottle(uid, nowMs) {
-  const ref = db().collection(tr.THROTTLE).doc(uid);
+// #248 fix: opening and joining rooms has its own bucket, so a busy speaker can still join the next room and
+// a code-guesser is still stopped.
+const ROOM_BUCKET = {suffix: "_rooms", limit: 30, error: "room_busy"};
+
+async function consumeThrottle(uid, nowMs, bucket = null) {
+  const ref = db().collection(tr.THROTTLE).doc(bucket ? `${uid}${bucket.suffix}` : uid);
   let allowed = false;
   await db().runTransaction(async tx => {
     const snap = await tx.get(ref);
-    const next = tr.nextThrottle(snap.exists ? snap.data() : null, nowMs);
+    const next = tr.nextThrottle(snap.exists ? snap.data() : null, nowMs, bucket ? bucket.limit : undefined);
     allowed = next.allowed;
     tx.set(ref, {...next.row, expireAt: admin.firestore.Timestamp.fromMillis(nowMs + 2 * 60 * 60 * 1000)});
   });
-  if (!allowed) throw new HttpsError("resource-exhausted", "translate_busy");
+  if (!allowed) throw new HttpsError("resource-exhausted", bucket ? bucket.error : "translate_busy");
 }
 
 /** Delete a room's join code only if it still points at this room (s3.4.031: codes are reused after 24 h). */
@@ -203,7 +207,7 @@ async function profileName(uid, fallback) {
 exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
-  await consumeThrottle(uid, nowMs); // s3.4.031: no unlimited room/code creation
+  await consumeThrottle(uid, nowMs, ROOM_BUCKET); // s3.4.031: no unlimited room/code creation
   const mode = tr.normalizeMode(request.data?.mode);
   const hearLanguage = tr.normalizeLang(request.data?.hearLanguage) || "en";
   const name = await profileName(uid, request.data?.displayName);
@@ -233,7 +237,7 @@ exports.createTranslateRoom = onCall(ROOM_OPTS, async request => {
 exports.joinTranslateRoom = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
-  await consumeThrottle(uid, nowMs); // s3.4.031: every join attempt counts, so codes can't be guessed at speed
+  await consumeThrottle(uid, nowMs, ROOM_BUCKET); // s3.4.031: every join attempt counts, so codes can't be guessed at speed
   const code = tr.normalizeCode(request.data?.code);
   if (!code) throw new HttpsError("invalid-argument", "bad_code");
   const codeSnap = await db().collection(tr.CODES).doc(code).get();

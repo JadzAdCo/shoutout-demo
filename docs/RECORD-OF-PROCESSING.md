@@ -29,7 +29,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** let patrons who don't share a language talk (shared earbuds, phone to phone, meeting rooms).
 - **Legal basis:** performance of the service the patron requests (Art. 6(1)(b)). _Counsel to confirm._
 - **People:** signed-in patrons aged 18+ who use Translate, and people they invite (Mingl friends).
-- **Data:** voice clips (processed in memory, **never stored**); first name; language heard; transcripts and translations (text); room membership and join time; hand/mute flags; per-uid call counter; invite (inviter first name, join link).
+- **Data:** voice clips (processed in memory, **never stored**); first name; language heard; transcripts and translations (text); room membership and join time; hand/mute flags; per-uid call counters (translations, and room create/join `{uid}_rooms`; both exported and erased); invite (inviter first name, join link).
 - **Not collected:** audio recordings, IP address, email, phone, birth date.
 - **Recipients:** other members of the same room (only what is said after they joined); Google (Firebase, Gemini) as processors.
 - **Transfers:** to the US today (beta only, testers). EU processing via Vertex AI EU and EU Firestore before public launch.

@@ -49,6 +49,7 @@
       room_ended: t("translate.err.ended", "That room has ended."),
       room_expired: t("translate.err.ended", "That room has ended."),
       bad_code: t("translate.err.badCode", "That code didn't work. Check it and try again."),
+      room_busy: t("translate.err.roomBusy", "You've opened or joined a lot of rooms in a short time. Wait a few minutes and try again."),
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
       translate_not_configured: t("translate.err.setup", "Translate isn't set up on the server yet."),
@@ -332,8 +333,12 @@
   }
 
   /** Server time this member joined (s3.4.031). Rules allow reading turns only from here on, and it avoids phone clock skew. */
+  // -1 = not a member. A member row from before s3.4.031 has no joinedAtMs: treat it as 0 (every turn),
+  // the same as the rules do (#248 fix).
   function serverJoinedAt(data) {
-    return Number(data?.members?.[user.uid]?.joinedAtMs || 0);
+    const row = data?.members?.[user.uid];
+    if (!row || !(data?.memberUids || []).includes(user.uid)) return -1;
+    return Number(row.joinedAtMs || 0);
   }
 
   async function enterRoom(roomId, mode, code) {
@@ -353,7 +358,7 @@
     const ref = db.collection("translateRooms").doc(roomId);
     const first = await ref.get();
     room.joinedAtMs = serverJoinedAt(first.data());
-    if (!room.joinedAtMs) throw new Error("not_a_member");
+    if (room.joinedAtMs < 0) throw new Error("not_a_member");
     room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
       .onSnapshot(snap => {

@@ -103,3 +103,14 @@ test("invite queries filter on type in Firestore, not in memory", () => {
   assert.match(src, /\.where\(field, "==", uid\)\.where\("type", "==", "translateInvite"\)/);
   assert.match(src, /q\.startAfter\(last\)/);
 });
+
+test("the room create/join counter ({uid}_rooms) is exported and erased too (s3.4.036)", async () => {
+  const seed = {...SEED, "translateThrottle/ana_rooms": {windowStartMs: 3, count: 7}, "translateThrottle/ben_rooms": {windowStartMs: 3, count: 1}};
+  const out = await exportTranslate(fakeDb(seed), "ana");
+  assert.deepEqual(out.roomsRateLimit, {windowStartMs: 3, count: 7});
+  const db = fakeDb(seed);
+  const counts = await eraseTranslate(db, FV, "ana", 50);
+  assert.equal(counts.throttleDeleted, 2);
+  assert.equal(db.docs.has("translateThrottle/ana_rooms"), false);
+  assert.equal(db.docs.has("translateThrottle/ben_rooms"), true, "other patrons' counters stay");
+});
