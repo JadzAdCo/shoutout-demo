@@ -85,3 +85,21 @@ test("Translate invites expire with their room", () => {
   const fns = read("functions/translate-functions.js");
   assert.match(fns, /type: "translateInvite"[\s\S]*expireAt: admin\.firestore\.Timestamp\.fromMillis\(Number\(room\.expiresAtMs\)/);
 });
+
+test("invites are found by type and paged: 600 other Inbox rows can't hide 501 invites", async () => {
+  const seed = {...SEED};
+  for (let i = 0; i < 600; i += 1) seed[`inboxNotifications/a${String(i).padStart(4, "0")}`] = {recipientUid: "ana", type: "receipt"};
+  for (let i = 0; i < 501; i += 1) seed[`inboxNotifications/i${String(i).padStart(4, "0")}`] = {recipientUid: "ana", type: "translateInvite", title: "Invite"};
+  const out = await exportTranslate(fakeDb(seed), "ana");
+  assert.equal(out.invitesReceived.length, 502, "n1 plus all 501");
+  const db = fakeDb(seed);
+  const counts = await eraseTranslate(db, FV, "ana", 50);
+  assert.equal(counts.invitesDeleted, 503, "502 received + n2 sent");
+  assert.equal([...db.docs.values()].filter(r => r.type === "receipt").length, 601, "other Inbox rows untouched");
+});
+
+test("invite queries filter on type in Firestore, not in memory", () => {
+  const src = read("functions/translate-privacy.js");
+  assert.match(src, /\.where\(field, "==", uid\)\.where\("type", "==", "translateInvite"\)/);
+  assert.match(src, /q\.startAfter\(last\)/);
+});

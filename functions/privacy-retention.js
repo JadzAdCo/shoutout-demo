@@ -1,6 +1,9 @@
 /* Account-deletion retention step (s3.4.033), called by privacy-dsar-functions.js after feature erasure.
  *   - Receipts (paidShoutoutReceipt / paidVipReservReceipt) in the patron's Inbox are TOKENIZED, not deleted:
- *     recipientUid → random token, email/link/card/IP/location removed, expireAt = paid date + retention years.
+ *     recipientUid → random token, email/link/card/IP/location/title and the shoutoutId/orderId/reservationId
+ *     links removed, expireAt = paid date + retention years.
+ *   - ShoutOut status rows are tokenized the same way and kept as an anonymous status history for the
+ *     retention period (no longer deleted outright).
  *   - Every other Inbox row for the patron is deleted.
  *   - One privacyTokens/{token} row links the token back to the account (Functions-only; for audits and
  *     chargebacks) and expires with the last receipt, after which the receipts can't be linked to anyone.
@@ -29,39 +32,81 @@ async function loadPolicy(db, env = process.env, nowMs = Date.now(), {fresh = fa
   return policy;
 }
 
-/** `Timestamp` is admin.firestore.Timestamp (injected so tests can use a fake). */
-async function tokenizeAccountRecords(db, Timestamp, uid, {env = process.env, nowMs = Date.now(), randomBytes} = {}) {
+const MAX_PAGES = 20;
+const TOKEN_PURPOSE = "Legal retention of receipts (tax / accounting); re-identify only for an audit, dispute or chargeback";
+
+/** The patron's existing map row from an earlier (partial) run, so a re-run keeps one token per account. */
+async function existingToken(db, uid) {
+  const snap = await db.collection(rr.TOKENS).where("uid", "==", uid).limit(1).get();
+  const doc = snap.docs[0];
+  return doc ? {token: doc.id, row: doc.data() || {}} : null;
+}
+
+/**
+ * `Timestamp` / `FieldValue` are admin.firestore.Timestamp / FieldValue (injected so tests can use fakes).
+ * Pages through the patron's Inbox until it is empty (up to MAX_PAGES × MAX_ROWS rows); `more` is true when
+ * rows are left, and the caller must not mark the deletion ticket completed. The token itself is never
+ * returned: only privacyTokens/{token} (Functions-only) links it to the account.
+ */
+async function tokenizeAccountRecords(db, Timestamp, FieldValue, uid, {env = process.env, nowMs = Date.now(), randomBytes} = {}) {
   const policy = await loadPolicy(db, env, nowMs, {fresh: true});
   const years = policy.receiptRetentionYears;
-  const out = {receiptsTokenized: 0, inboxDeleted: 0, token: "", retentionYears: years, policySource: policy.source};
-  const snap = await db.collection("inboxNotifications").where("recipientUid", "==", uid).limit(MAX_ROWS).get();
-  let token = "";
+  const out = {receiptsTokenized: 0, inboxDeleted: 0, tokenIssued: false, retentionYears: years, policySource: policy.source, more: false};
+  const dropLinks = Object.fromEntries(rr.LINK_FIELDS.map(f => [f, FieldValue.delete()]));
+  let mapRef = null;
+  let prior = null;
   let lastExpireMs = 0;
-  for (const doc of snap.docs) {
-    const row = doc.data() || {};
-    if (rr.isReceipt(row)) {
-      token = token || rr.newToken(randomBytes);
+  let token = "";
+  for (let page = 0; ; page += 1) {
+    const snap = await db.collection("inboxNotifications").where("recipientUid", "==", uid).limit(MAX_ROWS).get();
+    if (!snap.docs.length) break;
+    if (page >= MAX_PAGES) {
+      out.more = true;
+      break;
+    }
+    for (const doc of snap.docs) {
+      const row = doc.data() || {};
+      if (!rr.isRetained(row)) {
+        await doc.ref.delete();
+        out.inboxDeleted += 1;
+        continue;
+      }
+      if (!mapRef) {
+        // The map row is written BEFORE any receipt is rewritten, so a crash mid-run never leaves a
+        // tokenized receipt that can't be traced back for an audit or chargeback. Its expireAt starts at
+        // the latest any receipt could expire (now + years) and is tightened once the run finishes.
+        prior = await existingToken(db, uid);
+        token = prior ? prior.token : rr.newToken(randomBytes);
+        mapRef = db.collection(rr.TOKENS).doc(token);
+        if (!prior) {
+          await mapRef.set({
+            uid,
+            purpose: TOKEN_PURPOSE,
+            createdAtMs: nowMs,
+            retentionYears: years,
+            receiptCount: 0,
+            expireAt: Timestamp.fromMillis(Math.round(nowMs + years * rr.YEAR_MS))
+          });
+        }
+      }
       const patch = rr.tokenizedReceiptPatch(row, token, years, nowMs);
       lastExpireMs = Math.max(lastExpireMs, patch.retainUntilMs);
-      await doc.ref.update({...patch, expireAt: Timestamp.fromMillis(patch.retainUntilMs)});
+      await doc.ref.update({...patch, ...dropLinks, expireAt: Timestamp.fromMillis(patch.retainUntilMs)});
       out.receiptsTokenized += 1;
-    } else {
-      await doc.ref.delete();
-      out.inboxDeleted += 1;
     }
   }
-  if (token) {
-    await db.collection(rr.TOKENS).doc(token).set({
-      uid,
-      purpose: "Legal retention of receipts (tax / accounting); re-identify only for an audit, dispute or chargeback",
-      createdAtMs: nowMs,
-      retentionYears: years,
-      receiptCount: out.receiptsTokenized,
-      expireAt: Timestamp.fromMillis(lastExpireMs)
+  if (mapRef) {
+    const priorCount = Number(prior?.row?.receiptCount) || 0;
+    const priorExpireMs = prior?.row?.expireAt && typeof prior.row.expireAt.toMillis === "function"
+      ? prior.row.expireAt.toMillis()
+      : Number(prior?.row?.expireAt?.ms) || 0;
+    await mapRef.update({
+      receiptCount: priorCount + out.receiptsTokenized,
+      expireAt: Timestamp.fromMillis(Math.max(lastExpireMs, priorExpireMs)),
+      updatedAtMs: nowMs
     });
-    out.token = token;
+    out.tokenIssued = true;
   }
-  out.more = snap.docs.length >= MAX_ROWS;
   return out;
 }
 

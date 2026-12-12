@@ -6,7 +6,8 @@ const FV = {
   delete: () => ({__op: "delete"})
 };
 
-function fakeDb(seed) {
+/** `hooks.beforeUpdate(path)` may throw, to simulate a crash part-way through a run. */
+function fakeDb(seed, hooks = {}) {
   const docs = new Map(Object.entries(JSON.parse(JSON.stringify(seed))));
   const parentOf = p => p.split("/").slice(0, -1).join("/");
   const ref = p => ({
@@ -18,6 +19,7 @@ function fakeDb(seed) {
     set: async data => { docs.set(p, JSON.parse(JSON.stringify(data))); },
     update: async patch => {
       if (!docs.has(p)) throw new Error(`no doc ${p}`);
+      if (hooks.beforeUpdate) hooks.beforeUpdate(p);
       const row = docs.get(p);
       for (const [k, v] of Object.entries(patch)) {
         const keys = k.split(".");
@@ -33,17 +35,24 @@ function fakeDb(seed) {
   const snap = p => ({id: p.split("/").pop(), ref: ref(p), exists: docs.has(p), data: () => docs.get(p)});
   const coll = name => {
     const filters = [];
+    let max = Infinity;
+    let after = "";
     const q = {
       doc: id => ref(`${name}/${id}`),
       where: (field, op, value) => { filters.push([field, op, value]); return q; },
-      limit: () => q,
+      limit: n => { max = n; return q; },
+      // Like Firestore with no orderBy: documents come in id order; startAfter takes a document snapshot.
+      startAfter: s => { after = s.ref.path; return q; },
       get: async () => ({
         docs: [...docs.keys()]
           .filter(p => parentOf(p) === name)
+          .sort()
+          .filter(p => !after || p > after)
           .filter(p => filters.every(([f, op, v]) => {
             const val = docs.get(p)[f];
             return op === "array-contains" ? Array.isArray(val) && val.includes(v) : val === v;
           }))
+          .slice(0, max)
           .map(snap)
       })
     };
