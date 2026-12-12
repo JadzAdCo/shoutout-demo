@@ -268,6 +268,12 @@ jobs:
               doohFeedSplashPlayed
             echo "DOOH test feed deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-gam-test\]'; then
+            SUBSET=1
+            # Google Ad Manager test slot, staff only (ADR 0006).
+            add_fns adGamTestConfig adGamTestSet
+            echo "Google Ad Manager test slot deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
             SUBSET=1
             add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
