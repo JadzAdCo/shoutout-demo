@@ -35,7 +35,7 @@ The policy shows as **confirmed** only when both `confirmedBy` and `confirmedAt`
 ### Fallback order
 1. `privacySettings/retention.receiptRetentionYears` (this page)
 2. Functions environment variable `FLOQR_RECEIPT_RETENTION_YEARS` (set in `functions/.env.shoutoutdemo-5b402`, then deploy)
-3. 7 years (built-in placeholder)
+3. 7 years (built-in default from the [retention schedule](../RETENTION-SCHEDULE.md))
 
 Browsers can't read or change `privacySettings`; only the Firebase console and FLOQR's server can.
 
