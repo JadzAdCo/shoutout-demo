@@ -2178,6 +2178,23 @@ service cloud.firestore {
  allow write: if false;
  }
 
+ // Simulated DOOH exchange (test only): read and written only through Functions (ADR 0005)
+ match /doohSimScreens/{id} {
+ allow read, write: if false;
+ }
+
+ match /doohSimPlays/{id} {
+ allow read, write: if false;
+ }
+
+ match /doohSimSettings/{id} {
+ allow read, write: if false;
+ }
+
+ match /doohFeedPlays/{id} {
+ allow read, write: if false;
+ }
+
  match /adEventDedupe/{id} {
  allow read, write: if false;
  }

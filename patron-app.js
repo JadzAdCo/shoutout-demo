@@ -1773,7 +1773,10 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const enabled = ads.settings?.().splashEnabled;
     if (enabled === 0 || enabled === false || enabled === "0") return null;
     const slot = SPLASH_AD_SLOTS.includes(type) ? type : "default";
-    const ad = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
+    const picked = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
+    /* DOOH test feed (off unless a Master Admin turns it on): paid ads still win; a test ad replaces the packaged demo. */
+    const feed = window.FLOQRDoohFeed;
+    const ad = feed?.chooseSplashAd ? feed.chooseSplashAd(picked, slot) : picked;
     if (!ad || (!ad.image && !ad.videoUrl)) return null;
     if (ad.creativeType === "video" && ad.videoUrl) {
       const video = document.createElement("video");
@@ -1791,10 +1794,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       img.src = ad.image;
       img.alt = ad.title || L("pa.sponsored", "Sponsored");
       img.decoding = "async";
+      if (ad.doohFeed) img.onload = () => { feed?.confirmPlay?.(ad); };
       media.appendChild(img);
     }
     setText("adCreativeTitle", ad.title || "");
-    setText("adCreativeBody", ad.body || "");
+    setText("adCreativeBody", ad.doohFeed ? L("ad.splash.testAdBody", "Test ad from the DOOH test feed") : (ad.body || ""));
+    const badge = figure.querySelector(".splash-ad-badge");
+    if (badge) {
+      // Swap the i18n key too, so a language change while the splash is up keeps the right label.
+      const badgeKey = ad.doohFeed ? "ad.splash.testAd" : "ad.splash.sponsored";
+      badge.setAttribute("data-i18n", badgeKey);
+      badge.textContent = ad.doohFeed ? L("ad.splash.testAd", "Test ad") : L("ad.splash.sponsored", "Sponsored");
+    }
     const cta = byId("adCreativeCta");
     if (cta) {
       const href = safeAdHref(ad.sourceUrl);
@@ -1806,7 +1817,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
     }
     figure.classList.remove("hidden");
-    window.FLOQRAdTracking?.impression?.(ad, slot);
+    if (!ad.doohFeed) window.FLOQRAdTracking?.impression?.(ad, slot);
     return ad;
   }
 
@@ -6609,8 +6620,10 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       currentUser = user;
       updateLoginUI(user);
       rememberSignedInHint(user);
+      if (user) window.FLOQRDoohFeed?.prefetchAll?.();
       if (!user) {
         closeUserDropdown();
+        window.FLOQRDoohFeed?.reset?.();
         try { window.FLOQRChromeScheme?.syncFromStorage?.({force: true}); } catch (_) { /* ignore */ }
         // Only soft-route to login after a real sign-out — not the initial null before session restore.
         if (wasSignedIn && !byId("landingPage")?.classList.contains("active")) showPage("landingPage");
