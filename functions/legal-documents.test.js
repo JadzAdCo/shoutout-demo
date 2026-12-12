@@ -1,0 +1,144 @@
+"use strict";
+/* Master Admin → Legal & Retention: legal documents (ADR 0003) and Data Retention settings. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(ROOT, file), "utf8");
+const L = require("../floqr-legal-docs.js");
+const rs = require("./retention-settings-core");
+const dc = require("./data-classification-core");
+
+function blockFor(rules, matchPath) {
+  const start = rules.indexOf(`match ${matchPath}`);
+  assert.notEqual(start, -1, `Missing Firestore block: ${matchPath}`);
+  const brace = rules.indexOf("{", start + matchPath.length + 6);
+  let depth = 0;
+  for (let i = brace; i < rules.length; i += 1) {
+    if (rules[i] === "{") depth += 1;
+    if (rules[i] === "}") depth -= 1;
+    if (depth === 0) return rules.slice(start, i + 1);
+  }
+  throw new Error("unclosed");
+}
+
+test("renderBody escapes HTML and supports the documented Markdown subset", () => {
+  const html = L.renderBody("# Title\n\nHello <script>alert(1)</script> **bold** *it*\n\n- one\n- two\n\n1. first\n2. second\n\n## Sub");
+  assert.match(html, /<h2>Title<\/h2>/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /<strong>bold<\/strong>/);
+  assert.match(html, /<em>it<\/em>/);
+  assert.match(html, /<ul><li>one<\/li><li>two<\/li><\/ul>/);
+  assert.match(html, /<ol><li>first<\/li><li>second<\/li><\/ol>/);
+  assert.match(html, /<h3>Sub<\/h3>/);
+  assert.doesNotMatch(L.renderBody('**"><img src=x onerror=alert(1)>**'), /<img/);
+});
+
+test("slug and draft validation", () => {
+  assert.equal(L.slugify("Data Retention & Deletion Policy!"), "data-retention-deletion-policy");
+  assert.ok(L.isValidSlug("data-retention-policy"));
+  assert.ok(!L.isValidSlug("Bad Slug"));
+  assert.ok(!L.isValidSlug("ab"));
+  assert.ok(!L.isValidSlug("../x"));
+  const ok = {...L.template("data-retention-policy"), effectiveDate: "2026-12-12"};
+  assert.deepEqual(L.validateDraft(ok), []);
+  assert.deepEqual(L.validatePublish(ok), []);
+  assert.ok(L.validatePublish({...ok, effectiveDate: ""}).length);
+  assert.ok(L.validateDraft({...ok, kind: "memo"}).length);
+  assert.ok(L.validatePublish({...ok, body: "  "}).length);
+});
+
+test("the seed is the data retention policy and every template is valid", () => {
+  const seed = L.template(L.SEED_TEMPLATE_ID);
+  assert.equal(seed.slug, "data-retention-policy");
+  assert.match(seed.body, /ISO\/IEC 27001/);
+  assert.match(seed.body, /SOC 2/);
+  for (const t of L.TEMPLATES.filter(row => row.id !== "blank")) {
+    assert.deepEqual(L.validateDraft(t.doc), [], t.id);
+  }
+});
+
+test("publish snapshot carries only the live text (no uid, no reason)", () => {
+  const snap = L.publicSnapshot({...L.template("data-retention-policy"), effectiveDate: "2026-12-12", reason: "x", updatedBy: "uid1"}, 2, "2026-12-12T00:00:00Z");
+  assert.deepEqual(Object.keys(snap).sort(), ["body", "effectiveDate", "kind", "publishedAt", "slug", "summary", "title", "version"]);
+  assert.ok(!L.hasUnpublishedChanges(snap, snap));
+  assert.ok(L.hasUnpublishedChanges({...snap, body: "new"}, snap));
+});
+
+test("Firestore rules: drafts and versions Master-only, versions immutable, live text public", () => {
+  const rules = read("firestore.rules");
+  const docs = blockFor(rules, "/legalDocuments/{slug}");
+  assert.match(docs, /allow read: if isMasterAdmin\(\);/);
+  assert.match(docs, /allow delete: if false;/);
+  const versions = blockFor(docs, "/versions/{versionId}");
+  assert.match(versions, /allow update, delete: if false;/);
+  assert.match(versions, /reason\.size\(\) >= 8/);
+  assert.match(versions, /publishedBy == request\.auth\.uid/);
+  const pub = blockFor(rules, "/legalPublished/{slug}");
+  assert.match(pub, /allow read: if true;/);
+  assert.match(pub, /hasOnly\(\['slug', 'title', 'kind', 'summary', 'body', 'effectiveDate', 'version', 'publishedAt'\]\)/);
+  assert.ok(dc.COLLECTIONS.includes("legalDocuments"));
+  assert.ok(dc.COLLECTIONS.includes("legalDocuments/versions"));
+  assert.ok(dc.COLLECTIONS.includes("legalPublished"));
+  // privacySettings stays server-only; the Data Retention page writes through callables.
+  assert.match(rules, /match \/privacySettings\/\{docId\} \{\s*allow read, write: if false;/);
+});
+
+test("Master Admin wiring: Legal & Retention group, panels, scripts, mounts", () => {
+  const html = read("master-admin.html");
+  assert.match(html, /data-tab-group="legalRetention"/);
+  assert.match(html, /data-panel="legalDocuments"/);
+  assert.match(html, /data-panel="dataRetention"/);
+  assert.match(html, /<section id="legalDocuments" class="admin-panel-section">/);
+  assert.match(html, /<section id="dataRetention" class="admin-panel-section">/);
+  for (const file of ["floqr-legal-docs.js", "master-legal-documents.js", "master-data-retention.js", "floqr-reason-prompt.js"]) {
+    assert.match(html, new RegExp(`src="\\./${file.replace(".", "\\.")}\\?v=`), file);
+  }
+  const app = read("master-admin-app.js");
+  assert.match(app, /panelId === "legalDocuments"[\s\S]{0,80}FLOQRMasterLegalDocuments\?\.mount/);
+  assert.match(app, /panelId === "dataRetention"[\s\S]{0,80}FLOQRMasterDataRetention\?\.mount/);
+  for (const file of ["master-legal-documents.js", "master-data-retention.js"]) {
+    const src = read(file);
+    assert.match(src, /FLOQRReasonPrompt\.ask/, `${file} asks for a reason after Save`);
+    assert.doesNotMatch(src, /window\.prompt|root\.prompt\(/, `${file} never uses prompt()`);
+  }
+  const viewer = read("legal-app.js");
+  assert.match(viewer, /collection\("legalPublished"\)/);
+  assert.doesNotMatch(viewer, /collection\("legalDocuments"\)/);
+});
+
+test("retention save: counsel review is a flag, not a blocker; defaults to the signed-in admin and today", () => {
+  const now = new Date("2026-12-12T10:00:00Z");
+  const {doc, errors} = rs.validateSave({receiptRetentionYears: 7, reason: "Owner sets ISO/SOC 2 default"}, {uid: "u1", name: "Don"}, now);
+  assert.deepEqual(errors, []);
+  assert.equal(doc.counselReview, "later");
+  assert.equal(doc.confirmedBy, "Don");
+  assert.equal(doc.confirmedAt, "2026-12-12");
+  assert.equal(doc.receiptRetentionYears, 7);
+  assert.ok(rs.validateSave({receiptRetentionYears: 0, reason: "long enough"}, {name: "Don"}, now).errors.length);
+  assert.ok(rs.validateSave({receiptRetentionYears: 16, reason: "long enough"}, {name: "Don"}, now).errors.length);
+  assert.ok(rs.validateSave({receiptRetentionYears: 7, reason: "short"}, {name: "Don"}, now).errors.length);
+  assert.ok(rs.validateSave({receiptRetentionYears: 7, reason: "long enough", confirmedAt: "12/12/2026"}, {name: "Don"}, now).errors.length);
+  // A saved doc is read as confirmed by the receipt-retention resolver.
+  const rr = require("./receipt-retention-core");
+  assert.deepEqual(rr.resolvePolicy(doc, {}).confirmed, true);
+});
+
+test("TTL groups match the record of processing and the TTL state mapping", () => {
+  assert.deepEqual(rs.TTL_GROUPS.map(r => r.group), ["translateRooms", "turns", "translateRoomCodes", "translateThrottle", "inboxNotifications", "privacyTokens"]);
+  assert.equal(rs.ttlFieldName("p1", "turns"), "projects/p1/databases/(default)/collectionGroups/turns/fields/expireAt");
+  assert.equal(rs.ttlState(null), "OFF");
+  assert.equal(rs.ttlState({ttlConfig: {state: "ACTIVE"}}), "ACTIVE");
+});
+
+test("retention callables are exported and in the [firebase-deploy-privacy] subset", () => {
+  const index = read("functions/index.js");
+  assert.match(index, /require\("\.\/retention-settings-functions"\)/);
+  const ci = read(".github/workflows/functions-ci.yml");
+  assert.match(ci, /fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl/);
+  const src = read("functions/retention-settings-functions.js");
+  assert.equal((src.match(/= requireMaster\(request\)|^  requireMaster\(request\);/gm) || []).length, 3, "every callable checks Master Admin");
+});

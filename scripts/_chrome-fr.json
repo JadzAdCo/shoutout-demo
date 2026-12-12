@@ -386,6 +386,9 @@
   "template.variantScopeClub": " - Approuvé par le club",
   "template.variantScopeMine": " - Moi",
   "master.translationOverrides": "Remplacements de traduction",
+  "master.legalDocuments": "Documents juridiques",
+  "master.legalRetention": "Juridique et conservation",
+  "master.dataRetention": "Conservation des données",
   "master.translationOverridesTitle": "Remplacements de traduction",
   "master.translationOverridesHint": "Les locuteurs natifs peuvent corriger ici les textes trop « IA ». Les remplacements s'appliquent à l'exécution jusqu'à promotion dans les packs."
 }
