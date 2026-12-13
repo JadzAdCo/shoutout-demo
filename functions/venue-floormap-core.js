@@ -7,9 +7,35 @@
 const SCHEMA = "floqr.venueFloorMapDraft/1";
 const COLLECTION = "venueFloorMapDrafts";
 const MAX_SVG_CHARS = 700000;
+const DRAFT_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 const SCALES = Object.freeze(["measured", "estimated"]);
-// The admin page shows the drawing through <img>, where scripts never run; refuse them anyway.
-const UNSAFE_SVG = /<script|<foreignObject|\son[a-z]+\s*=|javascript:|<iframe|<embed|<object/i;
+// Allowlist: the elements Spatial Studio's plan drawing uses, nothing that can load or run anything.
+// The admin page shows the drawing through <img>, and the download is the same checked file.
+const SVG_ELEMENTS = new Set(["svg", "g", "title", "desc", "rect", "path", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"]);
+const UNSAFE_SVG = [
+  /<!/, // DOCTYPE, entities, CDATA, comments
+  /[\s/"']on[a-z]+\s*=/i, // event handlers, including <g/onload=...>
+  /href\s*=/i, // href and xlink:href: no links or external images
+  /\sstyle\s*=/i,
+  /&#(?!(?:39|34|x27|x22);)|&[a-z]+;\s*:/i, // character references used to hide schemes (plain quotes allowed)
+  /javascript:|vbscript:|data:/i,
+  /url\(\s*(?!#)/i
+];
+
+function svgIsSafe(svg) {
+  if (UNSAFE_SVG.some((pattern) => pattern.test(svg))) return false;
+  for (const match of svg.matchAll(/<\s*\/?\s*([a-zA-Z][\w:.-]*)/g)) {
+    if (!SVG_ELEMENTS.has(match[1].toLowerCase())) return false;
+  }
+  return true;
+}
+
+/** Firestore-safe venue key, lowercased like the admin page's canonical ids. */
+function clubKey(value) {
+  const key = text(value, 160).toLowerCase();
+  if (!key || key.includes("/") || key === "." || key === ".." || /^__.*__$/.test(key)) return "";
+  return key;
+}
 
 function text(value, max = 120) {
   return String(value == null ? "" : value).trim().slice(0, max);
@@ -23,15 +49,16 @@ function meters(value) {
 /** Validate what Studio sends. Returns {ok, input} or {ok:false, reason}. */
 function validatePublishInput(body) {
   const data = body && typeof body === "object" ? body : {};
-  const clubId = text(data.clubId, 160);
-  if (!clubId || clubId.includes("/")) return {ok: false, reason: "club_required"};
+  const clubId = clubKey(data.clubId);
+  if (!clubId) return {ok: false, reason: "club_required"};
   const name = text(data.name, 120);
   if (!name) return {ok: false, reason: "name_required"};
   const svg = typeof data.svg === "string" ? data.svg.trim() : "";
   if (!svg) return {ok: false, reason: "svg_required"};
   if (svg.length > MAX_SVG_CHARS) return {ok: false, reason: "svg_too_large"};
-  if (!/^(?:<\?xml[^>]*>\s*)?<svg[\s>]/i.test(svg)) return {ok: false, reason: "svg_invalid"};
-  if (UNSAFE_SVG.test(svg)) return {ok: false, reason: "svg_unsafe"};
+  const markup = svg.replace(/^<\?xml[^>]*\?>\s*/i, "");
+  if (!/^<svg[\s>]/i.test(markup)) return {ok: false, reason: "svg_invalid"};
+  if (!svgIsSafe(markup)) return {ok: false, reason: "svg_unsafe"};
   const widthM = meters(data.widthM);
   const depthM = meters(data.depthM);
   if (!widthM || !depthM) return {ok: false, reason: "size_required"};
@@ -65,6 +92,8 @@ function buildDraft(input, {role, clubName, nowMs = Date.now()} = {}) {
     source: {app: "spatial-studio", projectId: input.projectId, revisionId: input.revisionId},
     publishedByRole: role === "masterAdmin" ? "masterAdmin" : "venueAdmin",
     publishedAt: new Date(nowMs).toISOString(),
+    // Retention: a draft nobody finishes is deleted after 180 days (Firestore TTL on expireAt).
+    expireAt: new Date(nowMs + DRAFT_TTL_MS),
     nextStep: "Add sections, prices and capacity, then turn it on for VIP reserV."
   };
 }
@@ -82,15 +111,20 @@ function venueRow(id, data = {}) {
 function searchVariants(query) {
   const q = text(query, 60);
   if (q.length < 2) return [];
-  const title = q.charAt(0).toUpperCase() + q.slice(1);
-  return [...new Set([q, title, q.toUpperCase(), q.toLowerCase()])];
+  const lower = q.toLowerCase();
+  const first = q.charAt(0).toUpperCase() + q.slice(1);
+  const words = lower.replace(/\b([a-z])/g, (c) => c.toUpperCase());
+  return [...new Set([q, first, words, q.toUpperCase(), lower])];
 }
 
 module.exports = {
   SCHEMA,
   COLLECTION,
   MAX_SVG_CHARS,
+  DRAFT_TTL_MS,
   validatePublishInput,
+  svgIsSafe,
+  clubKey,
   canPublishTo,
   buildDraft,
   venueRow,

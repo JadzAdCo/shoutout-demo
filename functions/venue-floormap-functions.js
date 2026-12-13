@@ -63,9 +63,27 @@ async function callerFor(uid) {
   return {uid, isMasterAdmin, managed};
 }
 
+/** Canonical clubLocations id, resolved like the Club Admin page (lowercase, aliases, mergedInto). */
+async function canonicalClubId(raw) {
+  let key = core.clubKey(raw);
+  if (!key) return "";
+  const alias = await db.collection("clubLocationAliases").doc(key).get().catch(() => null);
+  if (alias?.exists && alias.data()?.canonicalLocationId) key = core.clubKey(alias.data().canonicalLocationId) || key;
+  const club = await db.collection("clubLocations").doc(key).get().catch(() => null);
+  const data = club?.exists ? club.data() || {} : {};
+  const merged = data.canonicalLocationId || data.aliasOf || data.mergedInto;
+  return merged ? core.clubKey(merged) || key : key;
+}
+
 async function searchClubs(query) {
   const variants = core.searchVariants(query);
   const rows = new Map();
+  // An exact club id also works, for clubs named only by brand.
+  const exact = core.clubKey(query);
+  if (exact) {
+    const snap = await db.collection("clubLocations").doc(exact).get().catch(() => null);
+    if (snap?.exists) rows.set(snap.id, core.venueRow(snap.id, snap.data()));
+  }
   for (const term of variants) {
     const snap = await db.collection("clubLocations")
       .where("locationName", ">=", term)
@@ -104,6 +122,15 @@ exports.floqrVenueFloorMap = onRequest(HTTP_OPTS, async (req, res) => {
     res.status(401).json({error: "invalid_token", reason: verified.reason});
     return;
   }
+  try {
+    await handleVenueRequest(verified, req, res);
+  } catch (err) {
+    console.error("floqrVenueFloorMap failed", err?.code || err?.message || err);
+    if (!res.headersSent) res.status(500).json({error: "server_error"});
+  }
+});
+
+async function handleVenueRequest(verified, req, res) {
   const body = req.body && typeof req.body === "object" ? req.body : {};
   let caller;
   try {
@@ -124,8 +151,8 @@ exports.floqrVenueFloorMap = onRequest(HTTP_OPTS, async (req, res) => {
       res.status(400).json({error: checked.reason});
       return;
     }
-    const {input} = checked;
-    if (!core.canPublishTo({isMasterAdmin: caller.isMasterAdmin, managedClubIds: caller.managed.map((v) => v.id)}, input.clubId)) {
+    const input = {...checked.input, clubId: await canonicalClubId(checked.input.clubId)};
+    if (!core.canPublishTo({isMasterAdmin: caller.isMasterAdmin, managedClubIds: caller.managed.map((v) => v.id.toLowerCase())}, input.clubId)) {
       res.status(403).json({error: "not_your_venue"});
       return;
     }
@@ -140,17 +167,17 @@ exports.floqrVenueFloorMap = onRequest(HTTP_OPTS, async (req, res) => {
     return;
   }
   res.status(400).json({error: "invalid_action"});
-});
+}
 
 async function requireVenueAccess(request) {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in with your FloqR account.");
-  const clubId = String(request.data?.clubId || "").trim().slice(0, 160);
-  if (!clubId || clubId.includes("/")) throw new HttpsError("invalid-argument", "club_required");
+  const clubId = await canonicalClubId(request.data?.clubId);
+  if (!clubId) throw new HttpsError("invalid-argument", "club_required");
   const isMasterAdmin = isServerAdminAuth(request.auth);
   if (!isMasterAdmin) {
     const email = request.auth.token?.email_verified === true ? String(request.auth.token.email || "").toLowerCase() : "";
     const managed = await managedClubsFor(request.auth.uid, email);
-    if (!core.canPublishTo({isMasterAdmin, managedClubIds: managed.map((v) => v.id)}, clubId)) {
+    if (!core.canPublishTo({isMasterAdmin, managedClubIds: managed.map((v) => v.id.toLowerCase())}, clubId)) {
       throw new HttpsError("permission-denied", "not_your_venue");
     }
   }

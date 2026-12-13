@@ -76,7 +76,13 @@
       return;
     }
     firebase.auth().onAuthStateChanged((user) => {
-      if (user) load();
+      if (user) {
+        load();
+        return;
+      }
+      // Signed out: never leave the previous admin's draft on screen.
+      if (body) body.innerHTML = "";
+      setStatus("");
     });
   }
   start();

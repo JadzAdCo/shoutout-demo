@@ -65,3 +65,25 @@ test("wiring: endpoint, callables, CI subset, admin card and classification", ()
   assert.match(read("functions/data-classification-core.js"), /"venueFloorMapDrafts"/);
   assert.match(read("floqr-data-classification.js"), /"venueFloorMapDrafts"/);
 });
+
+test("SVG allowlist: the review's bypasses are refused, a normal plan with an apostrophe is not", () => {
+  const bad = [
+    '<svg xmlns="http://www.w3.org/2000/svg"><g/onload="x()"/></svg>',
+    '<svg><a href="&#106;avascript:x()"><rect/></a></svg>',
+    '<svg><rect/><animate attributeName="href" to="javascript:x()"/></svg>',
+    '<svg><image href="https://x/y.png"/></svg>',
+    '<svg><rect style="fill:url(https://x)"/></svg>',
+    '<!DOCTYPE svg [<!ENTITY x "y">]><svg></svg>'
+  ];
+  for (const svg of bad) assert.equal(core.validatePublishInput({...good, svg}).ok, false, svg);
+  const named = '<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><title>Don&#39;s bar &amp; lounge</title><text x="1" y="2">Bar</text></svg>';
+  assert.equal(core.validatePublishInput({...good, svg: named}).ok, true);
+});
+
+test("club ids are lowercased and Firestore-reserved ids refused; drafts expire", () => {
+  assert.equal(core.clubKey("Zebbies-Garden-Washington-DC"), "zebbies-garden-washington-dc");
+  for (const id of ["", ".", "..", "__x__", "a/b"]) assert.equal(core.clubKey(id), "", id);
+  const draft = core.buildDraft(core.validatePublishInput(good).input, {role: "masterAdmin", nowMs: 0});
+  assert.equal(draft.expireAt.getTime(), core.DRAFT_TTL_MS);
+  assert.ok(core.searchVariants("zebbies garden").includes("Zebbies Garden"));
+});
