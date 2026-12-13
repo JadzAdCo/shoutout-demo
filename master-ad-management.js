@@ -698,13 +698,21 @@
 
   /* App feed: sends test ads to the FLOQR app's venue search and ShoutOut splash. Paid in-app ads still win.
    * Strict: turning it on needs at least one surface and a reason (kept in the audit log). */
+  /* Short status pill (the surfaces are listed in full just below); full names in the tooltip. s3.4.053 */
+  function appFeedPill(feed, surfaces) {
+    if (!feed.enabled) return "<span>Off</span>";
+    const names = feed.surfaces.map(k => surfaces[k]?.name || k);
+    const label = names.length === 1 ? `On · ${names[0].replace(/^FLOQR app:\s*/i, "")}` : `On · ${names.length} surfaces`;
+    return `<span title="${esc(names.join(", "))}">${esc(label)}</span>`;
+  }
+
   function renderAppFeed(host, state, saved = "") {
     const box = host.querySelector("[data-dooh-app-feed]");
     if (!box || !state.catalog) return;
     const feed = state.feed || {enabled: false, surfaces: []};
     const surfaces = state.catalog.feedSurfaces || {};
     box.innerHTML = `<article class="queue-item">
-      <div class="message-envelope-head"><strong>App feed: venue search and ShoutOut splash</strong><span>${feed.enabled ? `On: ${esc(feed.surfaces.map(k => surfaces[k]?.name || k).join(", "))}` : "Off"}</span></div>
+      <div class="message-envelope-head"><strong>App feed: venue search and ShoutOut splash</strong>${appFeedPill(feed, surfaces)}</div>
       <p class="sub small">When on, a splash that would show the packaged demo shows a test ad from this simulated exchange instead, marked "Test ad". Paid and real campaigns always come first. The app sends only the surface name: no profile, device or location.</p>
       <form data-dooh-feed-form class="profile-grid" novalidate>
         ${doohField("enabled", "Feed", `<select name="enabled"><option value="">—</option><option value="true"${feed.enabled ? " selected" : ""}>On</option><option value="false"${feed.enabled ? "" : " selected"}>Off</option></select>`)}

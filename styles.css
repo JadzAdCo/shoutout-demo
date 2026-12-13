@@ -708,9 +708,11 @@ html.floqr-desktop-browser #categoryPage.page.active .search-icon-row{
 .role-template-card h3{margin:4px 0 8px}.role-template-card ul,.policy-list ul{margin:10px 0 0;padding-left:20px;color:var(--muted);line-height:1.45}.role-template-card li,.policy-list li{margin:6px 0}
 .message-envelope{cursor:pointer}.message-envelope.unread{border-color:var(--accent);box-shadow:0 0 0 1px rgba(98,234,255,.28)}.message-envelope.read{opacity:.82}
 .highlight-item{border-color:var(--accent)!important;box-shadow:0 0 0 2px rgba(98,234,255,.22)}
-.message-envelope-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.message-envelope-head strong{min-width:0;overflow-wrap:anywhere}
-.message-envelope-head span{flex-shrink:0;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:12px;line-height:1.2;color:var(--lime);font-weight:1000}
+/* s3.4.053: the header wraps and the title keeps at least 12rem, so a long status pill can no longer squeeze the
+   title into a one-letter column (owner screenshot, DOOH test feed, Dec 13 2026); the pill never runs off the card. */
+.message-envelope-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.message-envelope-head strong{flex:1 1 12rem;min-width:0;overflow-wrap:break-word}
+.message-envelope-head span{flex:0 1 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:5px 9px;font-size:12px;line-height:1.2;color:var(--lime);font-weight:1000}
 .message-body{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;white-space:pre-wrap;color:#fff}
 .inbox-recipient-field{display:block;margin:14px 0 6px}
 .inbox-compose-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
