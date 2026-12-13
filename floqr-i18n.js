@@ -453,6 +453,7 @@
 
   const CHROME = {
     en: {
+      "translate.names.sameMenu": "You both picked {lang}. Translate works best with two different languages; change it in the language menu if that's wrong.",
       "translate.pair.check5": "Sit side by side facing the phone, or prop it at the end of the table, so its front camera sees both faces.",
       "translate.consent.title": "Before we start",
       "translate.consent.text": "To tell you two apart, Translate uses a short voice clip and, if the camera is on, a photo of each of you, plus small camera snapshots while you talk. They stay on this phone for this conversation only, are sent to our AI (Google Gemini) to translate, and are never saved. Both of you need to agree.",
@@ -468,7 +469,7 @@
       "translate.ignored.claim": "That was one of us",
       "translate.ignored.count": "Ignored background speech: {n}",
       "translate.ignored.who": "Tap who said the last thing I ignored, and I'll translate it for the other person.",
-      "translate.err.camera": "Allow the camera to finish setup: Settings › Safari › Camera, then tap Ask again.",
+      "translate.err.camera": "The camera is off, so I'll tell you apart by voice only. To use it, allow the camera in Settings › Safari › Camera and start again.",
       "translate.err.cameraNotReady": "The camera isn't ready yet. Try again in a second.",
       "master.translateAnchors": "Translate Anchors",
       "pg.privacy.translateAnchors": "Translate (beta), Share earbuds: to tell the two of you apart, a short voice clip and a photo of each person, plus a few small camera snapshots while you talk, are kept only on your phone for that conversation and sent to Google Gemini with each translation. Both people agree first. FLOQR never stores or logs them, and they are gone when you tap End or close the page.",
@@ -5276,6 +5277,7 @@
       "cat.settings": "Settings"
     },
     fr: {
+      "translate.names.sameMenu": "Vous avez tous les deux choisi {lang}. Translate fonctionne mieux avec deux langues différentes ; changez-la dans le menu des langues si c'est une erreur.",
       "translate.pair.check5": "Asseyez-vous côte à côte face au téléphone, ou posez-le au bout de la table, pour que la caméra avant voie vos deux visages.",
       "translate.consent.title": "Avant de commencer",
       "translate.consent.text": "Pour vous distinguer, Translate utilise un court extrait de voix et, si la caméra est activée, une photo de chacun de vous, ainsi que de petites images de la caméra pendant que vous parlez. Ils restent sur ce téléphone pour cette conversation uniquement, sont envoyés à notre IA (Google Gemini) pour traduire et ne sont jamais conservés. Vous devez tous les deux accepter.",
@@ -5291,7 +5293,7 @@
       "translate.ignored.claim": "C'était l'un de nous",
       "translate.ignored.count": "Paroles d'arrière-plan ignorées : {n}",
       "translate.ignored.who": "Touchez la personne qui a dit la dernière phrase ignorée, et je la traduirai pour l'autre.",
-      "translate.err.camera": "Autorisez la caméra pour terminer : Réglages › Safari › Caméra, puis touchez Redemander.",
+      "translate.err.camera": "La caméra est désactivée, je vous distinguerai donc uniquement à la voix. Pour l'utiliser, autorisez la caméra dans Réglages › Safari › Caméra et recommencez.",
       "translate.err.cameraNotReady": "La caméra n'est pas encore prête. Réessayez dans un instant.",
       "master.translateAnchors": "Ancres Translate",
       "pg.privacy.translateAnchors": "Translate (bêta), Partager les écouteurs : pour vous distinguer, un court extrait de voix et une photo de chaque personne, ainsi que quelques petites images de la caméra pendant la conversation, restent uniquement sur votre téléphone pour cette conversation et sont envoyés à Google Gemini avec chaque traduction. Les deux personnes acceptent d'abord. FLOQR ne les conserve ni ne les journalise jamais, et ils disparaissent quand vous touchez Terminer ou fermez la page.",
@@ -10099,6 +10101,7 @@
       "cat.settings": "Réglages"
     },
     de: {
+      "translate.names.sameMenu": "Ihr habt beide {lang} gewählt. Translate funktioniert am besten mit zwei verschiedenen Sprachen; ändere es im Sprachmenü, falls das falsch ist.",
       "translate.pair.check5": "Setzt euch nebeneinander mit Blick zum Handy oder stellt es am Tischende auf, damit die Frontkamera beide Gesichter sieht.",
       "translate.consent.title": "Bevor wir anfangen",
       "translate.consent.text": "Um euch beide zu unterscheiden, nutzt Translate einen kurzen Sprachclip und, wenn die Kamera an ist, ein Foto von jedem von euch sowie kleine Kamerabilder, während ihr sprecht. Sie bleiben nur für dieses Gespräch auf diesem Handy, werden zum Übersetzen an unsere KI (Google Gemini) gesendet und nie gespeichert. Ihr müsst beide zustimmen.",
@@ -10114,7 +10117,7 @@
       "translate.ignored.claim": "Das war einer von uns",
       "translate.ignored.count": "Ignorierte Hintergrundgespräche: {n}",
       "translate.ignored.who": "Tippt an, wer das zuletzt Ignorierte gesagt hat, und ich übersetze es für die andere Person.",
-      "translate.err.camera": "Erlaube die Kamera, um die Einrichtung abzuschließen: Einstellungen › Safari › Kamera, dann auf Erneut fragen tippen.",
+      "translate.err.camera": "Die Kamera ist aus, also unterscheide ich euch nur an der Stimme. Um sie zu nutzen, erlaube die Kamera unter Einstellungen › Safari › Kamera und starte neu.",
       "translate.err.cameraNotReady": "Die Kamera ist noch nicht bereit. Versuche es gleich noch einmal.",
       "master.translateAnchors": "Translate-Anker",
       "pg.privacy.translateAnchors": "Translate (Beta), Ohrhörer teilen: Um euch beide zu unterscheiden, werden ein kurzer Sprachclip und ein Foto jeder Person sowie einige kleine Kamerabilder während des Gesprächs nur für dieses Gespräch auf eurem Handy gehalten und mit jeder Übersetzung an Google Gemini gesendet. Beide stimmen vorher zu. FLOQR speichert oder protokolliert sie nie; sie sind weg, sobald ihr auf Beenden tippt oder die Seite schließt.",
@@ -14922,6 +14925,7 @@
       "cat.settings": "Einstellungen"
     },
     es: {
+      "translate.names.sameMenu": "Los dos habéis elegido {lang}. Translate funciona mejor con dos idiomas distintos; cámbialo en el menú de idiomas si no es correcto.",
       "translate.pair.check5": "Sentaos uno al lado del otro mirando al teléfono, o apoyadlo al final de la mesa, para que la cámara frontal vea las dos caras.",
       "translate.consent.title": "Antes de empezar",
       "translate.consent.text": "Para distinguiros, Translate usa un breve clip de voz y, si la cámara está activada, una foto de cada uno, además de pequeñas imágenes de la cámara mientras habláis. Se quedan en este teléfono solo durante esta conversación, se envían a nuestra IA (Google Gemini) para traducir y nunca se guardan. Los dos tenéis que aceptar.",
@@ -14937,7 +14941,7 @@
       "translate.ignored.claim": "Fue uno de nosotros",
       "translate.ignored.count": "Voces de fondo ignoradas: {n}",
       "translate.ignored.who": "Toca quién dijo lo último que ignoré y lo traduciré para la otra persona.",
-      "translate.err.camera": "Permite la cámara para terminar: Ajustes › Safari › Cámara y luego toca Preguntar de nuevo.",
+      "translate.err.camera": "La cámara está apagada, así que os distinguiré solo por la voz. Para usarla, permite la cámara en Ajustes › Safari › Cámara y vuelve a empezar.",
       "translate.err.cameraNotReady": "La cámara aún no está lista. Inténtalo en un segundo.",
       "master.translateAnchors": "Anclas de Translate",
       "pg.privacy.translateAnchors": "Translate (beta), Compartir auriculares: para distinguiros, un breve clip de voz y una foto de cada persona, y algunas pequeñas imágenes de la cámara mientras habláis, se guardan solo en tu teléfono durante esa conversación y se envían a Google Gemini con cada traducción. Las dos personas aceptan antes. FLOQR nunca los almacena ni los registra, y desaparecen al tocar Terminar o cerrar la página.",
@@ -19745,6 +19749,7 @@
       "cat.settings": "Ajustes"
     },
     nl: {
+      "translate.names.sameMenu": "Jullie kozen allebei {lang}. Translate werkt het best met twee verschillende talen; pas het aan in het taalmenu als dat niet klopt.",
       "translate.pair.check5": "Ga naast elkaar zitten met de telefoon voor je, of zet hem aan het eind van de tafel, zodat de voorcamera beide gezichten ziet.",
       "translate.consent.title": "Voordat we beginnen",
       "translate.consent.text": "Om jullie uit elkaar te houden, gebruikt Translate een korte stemopname en, als de camera aan staat, een foto van ieder van jullie, plus kleine camerabeelden terwijl jullie praten. Ze blijven alleen voor dit gesprek op deze telefoon, worden naar onze AI (Google Gemini) gestuurd om te vertalen en worden nooit bewaard. Jullie moeten allebei akkoord gaan.",
@@ -19760,7 +19765,7 @@
       "translate.ignored.claim": "Dat was een van ons",
       "translate.ignored.count": "Genegeerde achtergrondspraak: {n}",
       "translate.ignored.who": "Tik aan wie het laatste genegeerde zei, dan vertaal ik het voor de ander.",
-      "translate.err.camera": "Sta de camera toe om de installatie af te ronden: Instellingen › Safari › Camera, tik daarna op Opnieuw vragen.",
+      "translate.err.camera": "De camera staat uit, dus ik houd jullie alleen op stem uit elkaar. Sta de camera toe in Instellingen › Safari › Camera en begin opnieuw om hem te gebruiken.",
       "translate.err.cameraNotReady": "De camera is nog niet klaar. Probeer het zo opnieuw.",
       "master.translateAnchors": "Translate-ankers",
       "pg.privacy.translateAnchors": "Translate (bèta), Oortjes delen: om jullie uit elkaar te houden, worden een korte stemopname en een foto van elke persoon, plus een paar kleine camerabeelden tijdens het praten, alleen voor dat gesprek op je telefoon bewaard en met elke vertaling naar Google Gemini gestuurd. Beide personen gaan eerst akkoord. FLOQR slaat ze nooit op en logt ze nooit; ze zijn weg zodra je op Stoppen tikt of de pagina sluit.",
@@ -24568,6 +24573,7 @@
       "cat.settings": "Instellingen"
     },
     ru: {
+      "translate.names.sameMenu": "Вы оба выбрали {lang}. Translate лучше работает с двумя разными языками; измените его в меню языков, если это ошибка.",
       "translate.pair.check5": "Сядьте рядом лицом к телефону или поставьте его в конце стола, чтобы фронтальная камера видела оба лица.",
       "translate.consent.title": "Перед началом",
       "translate.consent.text": "Чтобы различать вас, Translate использует короткую запись голоса и, если камера включена, фото каждого из вас, а также небольшие кадры с камеры, пока вы говорите. Они остаются на этом телефоне только на время разговора, отправляются нашему ИИ (Google Gemini) для перевода и никогда не сохраняются. Нужно согласие вас обоих.",
@@ -24583,7 +24589,7 @@
       "translate.ignored.claim": "Это был один из нас",
       "translate.ignored.count": "Пропущено фоновой речи: {n}",
       "translate.ignored.who": "Нажмите, кто сказал последнюю пропущенную фразу, и я переведу её для собеседника.",
-      "translate.err.camera": "Разрешите камеру, чтобы закончить настройку: Настройки › Safari › Камера, затем нажмите «Спросить снова».",
+      "translate.err.camera": "Камера выключена, поэтому я буду различать вас только по голосу. Чтобы её использовать, разрешите камеру в Настройки › Safari › Камера и начните заново.",
       "translate.err.cameraNotReady": "Камера ещё не готова. Попробуйте через секунду.",
       "master.translateAnchors": "Якоря Translate",
       "pg.privacy.translateAnchors": "Translate (бета), «Общие наушники»: чтобы различать вас, короткая запись голоса и фото каждого человека, а также несколько небольших кадров с камеры во время разговора хранятся только на вашем телефоне на время этого разговора и отправляются в Google Gemini с каждым переводом. Оба человека сначала дают согласие. FLOQR никогда их не хранит и не записывает в журналы; они удаляются, когда вы нажимаете «Завершить» или закрываете страницу.",
@@ -29391,6 +29397,7 @@
       "cat.settings": "Настройки"
     },
     it: {
+      "translate.names.sameMenu": "Avete scelto entrambi {lang}. Translate funziona meglio con due lingue diverse; cambiala nel menu delle lingue se è sbagliata.",
       "translate.pair.check5": "Sedetevi fianco a fianco davanti al telefono, o appoggiatelo in fondo al tavolo, così la fotocamera frontale vede entrambi i volti.",
       "translate.consent.title": "Prima di iniziare",
       "translate.consent.text": "Per distinguervi, Translate usa una breve clip vocale e, se la fotocamera è attiva, una foto di ciascuno di voi, più piccole immagini della fotocamera mentre parlate. Restano su questo telefono solo per questa conversazione, vengono inviate alla nostra IA (Google Gemini) per tradurre e non vengono mai salvate. Dovete essere d'accordo entrambi.",
@@ -29406,7 +29413,7 @@
       "translate.ignored.claim": "Era uno di noi",
       "translate.ignored.count": "Voci di sottofondo ignorate: {n}",
       "translate.ignored.who": "Tocca chi ha detto l'ultima frase che ho ignorato e la tradurrò per l'altra persona.",
-      "translate.err.camera": "Consenti la fotocamera per completare: Impostazioni › Safari › Fotocamera, poi tocca Chiedi di nuovo.",
+      "translate.err.camera": "La fotocamera è spenta, quindi vi distinguerò solo dalla voce. Per usarla, consenti la fotocamera in Impostazioni › Safari › Fotocamera e ricomincia.",
       "translate.err.cameraNotReady": "La fotocamera non è ancora pronta. Riprova tra un attimo.",
       "master.translateAnchors": "Ancore Translate",
       "pg.privacy.translateAnchors": "Translate (beta), Condividi auricolari: per distinguervi, una breve clip vocale e una foto di ciascuna persona, più alcune piccole immagini della fotocamera mentre parlate, restano solo sul tuo telefono per quella conversazione e vengono inviate a Google Gemini con ogni traduzione. Entrambe le persone accettano prima. FLOQR non le salva né le registra mai e spariscono quando tocchi Fine o chiudi la pagina.",
@@ -34214,6 +34221,7 @@
       "cat.settings": "Impostazioni"
     },
     pt: {
+      "translate.names.sameMenu": "Vocês dois escolheram {lang}. O Translate funciona melhor com dois idiomas diferentes; troque no menu de idiomas se estiver errado.",
       "translate.pair.check5": "Sentem-se lado a lado de frente para o telefone, ou apoiem-no na ponta da mesa, para a câmera frontal ver os dois rostos.",
       "translate.consent.title": "Antes de começar",
       "translate.consent.text": "Para distinguir vocês dois, o Translate usa um curto clipe de voz e, se a câmera estiver ligada, uma foto de cada um, além de pequenas imagens da câmera enquanto vocês falam. Eles ficam neste telefone só durante esta conversa, são enviados à nossa IA (Google Gemini) para traduzir e nunca são guardados. Os dois precisam concordar.",
@@ -34229,7 +34237,7 @@
       "translate.ignored.claim": "Foi um de nós",
       "translate.ignored.count": "Falas de fundo ignoradas: {n}",
       "translate.ignored.who": "Toque em quem disse a última coisa que ignorei e eu traduzo para a outra pessoa.",
-      "translate.err.camera": "Permita a câmera para concluir: Ajustes › Safari › Câmera e depois toque em Perguntar de novo.",
+      "translate.err.camera": "A câmera está desligada, então vou distinguir vocês só pela voz. Para usá-la, permita a câmera em Ajustes › Safari › Câmera e comece de novo.",
       "translate.err.cameraNotReady": "A câmera ainda não está pronta. Tente de novo em um segundo.",
       "master.translateAnchors": "Âncoras do Translate",
       "pg.privacy.translateAnchors": "Translate (beta), Compartilhar fones: para distinguir vocês dois, um curto clipe de voz e uma foto de cada pessoa, além de algumas pequenas imagens da câmera enquanto conversam, ficam só no seu telefone durante essa conversa e são enviados ao Google Gemini com cada tradução. As duas pessoas concordam antes. A FLOQR nunca os armazena nem registra, e eles somem quando você toca em Encerrar ou fecha a página.",
@@ -39037,6 +39045,7 @@
       "cat.settings": "Definições"
     },
     el: {
+      "translate.names.sameMenu": "Διαλέξατε και οι δύο {lang}. Το Translate λειτουργεί καλύτερα με δύο διαφορετικές γλώσσες· αλλάξτε τη στο μενού γλωσσών αν είναι λάθος.",
       "translate.pair.check5": "Καθίστε δίπλα δίπλα απέναντι στο τηλέφωνο ή στηρίξτε το στην άκρη του τραπεζιού, ώστε η μπροστινή κάμερα να βλέπει και τα δύο πρόσωπα.",
       "translate.consent.title": "Πριν ξεκινήσουμε",
       "translate.consent.text": "Για να σας ξεχωρίζει, το Translate χρησιμοποιεί ένα σύντομο απόσπασμα φωνής και, αν η κάμερα είναι ανοιχτή, μια φωτογραφία του καθενός σας, καθώς και μικρά στιγμιότυπα της κάμερας όσο μιλάτε. Μένουν σε αυτό το τηλέφωνο μόνο για αυτή τη συνομιλία, στέλνονται στην τεχνητή νοημοσύνη μας (Google Gemini) για μετάφραση και δεν αποθηκεύονται ποτέ. Πρέπει να συμφωνήσετε και οι δύο.",
@@ -39052,7 +39061,7 @@
       "translate.ignored.claim": "Ήταν ένας από εμάς",
       "translate.ignored.count": "Ομιλίες φόντου που αγνοήθηκαν: {n}",
       "translate.ignored.who": "Πατήστε ποιος είπε το τελευταίο που αγνόησα και θα το μεταφράσω για τον άλλον.",
-      "translate.err.camera": "Επιτρέψτε την κάμερα για να ολοκληρωθεί η ρύθμιση: Ρυθμίσεις › Safari › Κάμερα και μετά πατήστε Ξαναρώτα.",
+      "translate.err.camera": "Η κάμερα είναι κλειστή, οπότε θα σας ξεχωρίζω μόνο από τη φωνή. Για να τη χρησιμοποιήσετε, επιτρέψτε την κάμερα στις Ρυθμίσεις › Safari › Κάμερα και ξεκινήστε ξανά.",
       "translate.err.cameraNotReady": "Η κάμερα δεν είναι ακόμη έτοιμη. Δοκιμάστε ξανά σε ένα δευτερόλεπτο.",
       "master.translateAnchors": "Άγκυρες Translate",
       "pg.privacy.translateAnchors": "Translate (beta), Κοινά ακουστικά: για να σας ξεχωρίζει, ένα σύντομο απόσπασμα φωνής και μια φωτογραφία του κάθε ατόμου, καθώς και λίγα μικρά στιγμιότυπα κάμερας όσο μιλάτε, μένουν μόνο στο τηλέφωνό σας για εκείνη τη συνομιλία και στέλνονται στο Google Gemini με κάθε μετάφραση. Και τα δύο άτομα συμφωνούν πρώτα. Η FLOQR δεν τα αποθηκεύει ούτε τα καταγράφει ποτέ, και χάνονται όταν πατήσετε Τέλος ή κλείσετε τη σελίδα.",
@@ -43860,6 +43869,7 @@
       "cat.settings": "Ρυθμίσεις"
     },
     pl: {
+      "translate.names.sameMenu": "Oboje wybraliście {lang}. Translate działa najlepiej z dwoma różnymi językami; zmień to w menu języków, jeśli to pomyłka.",
       "translate.pair.check5": "Usiądźcie obok siebie przodem do telefonu albo oprzyjcie go na końcu stołu, aby przednia kamera widziała obie twarze.",
       "translate.consent.title": "Zanim zaczniemy",
       "translate.consent.text": "Aby was rozróżnić, Translate używa krótkiego nagrania głosu i, jeśli kamera jest włączona, zdjęcia każdego z was oraz małych ujęć z kamery podczas rozmowy. Zostają na tym telefonie tylko na czas tej rozmowy, są wysyłane do naszej AI (Google Gemini) w celu tłumaczenia i nigdy nie są zapisywane. Oboje musicie się zgodzić.",
@@ -43875,7 +43885,7 @@
       "translate.ignored.claim": "To było jedno z nas",
       "translate.ignored.count": "Pominięte rozmowy w tle: {n}",
       "translate.ignored.who": "Dotknij, kto powiedział ostatnią pominiętą rzecz, a przetłumaczę ją dla drugiej osoby.",
-      "translate.err.camera": "Zezwól na kamerę, aby dokończyć: Ustawienia › Safari › Kamera, a potem dotknij Zapytaj ponownie.",
+      "translate.err.camera": "Kamera jest wyłączona, więc rozróżnię was tylko po głosie. Aby jej użyć, zezwól na kamerę w Ustawienia › Safari › Kamera i zacznij od nowa.",
       "translate.err.cameraNotReady": "Kamera nie jest jeszcze gotowa. Spróbuj za sekundę.",
       "master.translateAnchors": "Kotwice Translate",
       "pg.privacy.translateAnchors": "Translate (beta), Wspólne słuchawki: aby was rozróżnić, krótkie nagranie głosu i zdjęcie każdej osoby oraz kilka małych ujęć z kamery podczas rozmowy są przechowywane tylko na twoim telefonie na czas tej rozmowy i wysyłane do Google Gemini z każdym tłumaczeniem. Obie osoby najpierw wyrażają zgodę. FLOQR nigdy ich nie zapisuje ani nie loguje; znikają po dotknięciu Zakończ lub zamknięciu strony.",
@@ -48683,6 +48693,7 @@
       "cat.settings": "Ustawienia"
     },
     ar: {
+      "translate.names.sameMenu": "اخترتما كلاكما {lang}. يعمل Translate بشكل أفضل مع لغتين مختلفتين؛ غيّرها من قائمة اللغات إذا كان ذلك خطأ.",
       "translate.pair.check5": "اجلسا جنبًا إلى جنب أمام الهاتف، أو أسنداه في طرف الطاولة، لكي ترى الكاميرا الأمامية وجهيكما.",
       "translate.consent.title": "قبل أن نبدأ",
       "translate.consent.text": "لتمييزكما، يستخدم Translate مقطعًا صوتيًا قصيرًا، وصورة لكل منكما إذا كانت الكاميرا مفعّلة، ولقطات صغيرة من الكاميرا أثناء حديثكما. تبقى على هذا الهاتف خلال هذه المحادثة فقط، وتُرسل إلى الذكاء الاصطناعي لدينا (Google Gemini) للترجمة، ولا تُحفظ أبدًا. يجب أن يوافق كلاكما.",
@@ -48698,7 +48709,7 @@
       "translate.ignored.claim": "كان أحدنا",
       "translate.ignored.count": "كلام في الخلفية تم تجاهله: {n}",
       "translate.ignored.who": "اضغط على من قال آخر شيء تجاهلته، وسأترجمه للشخص الآخر.",
-      "translate.err.camera": "اسمح بالكاميرا لإكمال الإعداد: الإعدادات › Safari › الكاميرا، ثم اضغط اسأل مرة أخرى.",
+      "translate.err.camera": "الكاميرا متوقفة، لذا سأميّز بينكما بالصوت فقط. لاستخدامها، اسمح بالكاميرا من الإعدادات › Safari › الكاميرا وابدأ من جديد.",
       "translate.err.cameraNotReady": "الكاميرا ليست جاهزة بعد. حاول مرة أخرى بعد ثانية.",
       "master.translateAnchors": "مراسي Translate",
       "pg.privacy.translateAnchors": "Translate (تجريبي)، مشاركة السماعات: لتمييزكما، يُحفظ مقطع صوتي قصير وصورة لكل شخص، وبعض اللقطات الصغيرة من الكاميرا أثناء الحديث، على هاتفك فقط خلال تلك المحادثة، وتُرسل إلى Google Gemini مع كل ترجمة. يوافق الشخصان أولًا. لا تخزنها FLOQR ولا تسجلها أبدًا، وتختفي عند الضغط على إنهاء أو إغلاق الصفحة.",

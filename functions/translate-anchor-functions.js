@@ -33,7 +33,7 @@ function plainTime(value) {
 exports.getTranslateAnchorSettings = onCall(OPTS, async request => {
   requireMaster(request);
   const snap = await docRef().get();
-  const hist = await docRef().collection("history").orderBy("at", "desc").limit(20).get().catch(() => ({docs: []}));
+  const hist = await docRef().collection(tr.ANCHOR_HISTORY).orderBy("at", "desc").limit(20).get().catch(() => ({docs: []}));
   return {
     settings: tr.normalizeAnchorSettings(snap.exists ? snap.data() : null),
     saved: snap.exists,
@@ -46,17 +46,20 @@ exports.saveTranslateAnchorSettings = onCall(OPTS, async request => {
   const actor = requireMaster(request);
   const {doc, reason, errors} = tr.validateAnchorSave(request.data || {});
   if (errors.length) throw new HttpsError("invalid-argument", errors.join(" "));
-  const before = (await docRef().get()).data() || null;
-  const batch = admin.firestore().batch();
-  batch.set(docRef(), {...doc, updatedAt: admin.firestore.FieldValue.serverTimestamp(), updatedBy: actor.uid}, {merge: true});
-  batch.set(docRef().collection("history").doc(), {
-    action: "save",
-    reason,
-    byUid: actor.uid,
-    at: admin.firestore.FieldValue.serverTimestamp(),
-    before: before ? tr.normalizeAnchorSettings(before) : null,
-    after: doc
+  // One transaction: the history's "before" is exactly what this save replaced.
+  await admin.firestore().runTransaction(async tx => {
+    const snap = await tx.get(docRef());
+    const before = snap.exists ? snap.data() : null;
+    tx.set(docRef(), {...doc, updatedAt: admin.firestore.FieldValue.serverTimestamp(), updatedBy: actor.uid}, {merge: true});
+    tx.set(docRef().collection(tr.ANCHOR_HISTORY).doc(), {
+      action: "save",
+      reason,
+      byUid: actor.uid,
+      at: admin.firestore.FieldValue.serverTimestamp(),
+      expireAt: admin.firestore.Timestamp.fromMillis(Date.now() + tr.ANCHOR_HISTORY_TTL_MS),
+      before: before ? tr.normalizeAnchorSettings(before) : null,
+      after: doc
+    });
   });
-  await batch.commit();
   return {ok: true, settings: tr.normalizeAnchorSettings(doc)};
 });

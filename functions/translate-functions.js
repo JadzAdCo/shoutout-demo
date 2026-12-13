@@ -132,15 +132,15 @@ exports.translateIntro = onCall(AI_OPTS, async request => {
 let anchorCache = {at: 0, value: null};
 async function anchorSettings(nowMs = Date.now()) {
   if (anchorCache.value && nowMs - anchorCache.at < 60 * 1000) return anchorCache.value;
-  let doc = null;
   try {
     const snap = await db().collection(tr.ANCHOR_COLLECTION).doc(tr.ANCHOR_DOC).get();
-    doc = snap.exists ? snap.data() : null;
+    anchorCache = {at: nowMs, value: tr.normalizeAnchorSettings(snap.exists ? snap.data() : null)};
+    return anchorCache.value;
   } catch (_) {
-    doc = null; // fall back to the defaults
+    // Can't read the switch: keep the last value that loaded, or use no anchors at all. Never cache the fallback,
+    // so an admin's "off" can't be overridden by a read error.
+    return anchorCache.value || {voice: false, camera: false, counselReview: "later"};
   }
-  anchorCache = {at: nowMs, value: tr.normalizeAnchorSettings(doc)};
-  return anchorCache.value;
 }
 
 exports.getTranslatePairConfig = onCall(ROOM_OPTS, async request => {

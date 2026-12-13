@@ -180,7 +180,7 @@
     ["pickupRequests", "ownMaster", 1, "RydR pickup requests"],
     ["platformSettings", "public", 0, "Public platform settings"],
     ["privacyConsents", "ownMaster", 1, "Privacy consent records"],
-    ["privacySettings", "secret", 0, "Data-retention policy (retention/receiptRetentionYears, confirmedBy, confirmedAt, counselReview; retention/history change log with reason and admin uid). Server-only; set from Master Admin → Legal & Retention → Data Retention through Master Admin callables (docs/wiki/Data-Retention-Setup.md). translateAnchors: Translate Share earbuds voice/camera anchor switches + counselReview, translateAnchors/history change log with reason and admin uid (no voice clips or photos, which are never stored)"],
+    ["privacySettings", "secret", 0, "Data-retention policy (retention/receiptRetentionYears, confirmedBy, confirmedAt, counselReview; retention/history change log with reason and admin uid). Server-only; set from Master Admin → Legal & Retention → Data Retention through Master Admin callables (docs/wiki/Data-Retention-Setup.md). translateAnchors: Translate Share earbuds voice/camera anchor switches + counselReview, translateAnchors/translateAnchorHistory change log with reason and admin uid, expireAt 7 years + TTL (no voice clips or photos, which are never stored)"],
     ["privacyTokens", "secret", 1, "Receipt tokenization map token → uid for deleted accounts; server-only; re-identify only for audit, dispute or chargeback; expireAt = last receipt retention date (TTL)"],
     ["promoterOnboardingRecords", "ownMaster", 1, "Promoter onboarding paperwork"],
     ["promoterProfiles", "public", 0, "Published promoter profiles"],

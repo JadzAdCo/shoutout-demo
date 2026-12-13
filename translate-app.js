@@ -110,7 +110,8 @@
     ignored: 0,
     lastIgnored: null,
     frames: [],
-    frameTimer: null
+    frameTimer: null,
+    session: 0 // bumped by wipePair; a reply from an earlier session is dropped
   };
 
   function pairStep(id) {
@@ -197,8 +198,10 @@
       show(videoEl, true);
       pair.cameraOk = true;
     } catch (_) {
+      // No camera (blocked or missing): carry on with voice anchors only for this conversation.
       pair.cameraOk = false;
-      status(t("translate.err.camera", "Allow the camera to finish setup: Settings › Safari › Camera, then tap Ask again."), "error");
+      pair.config.camera = false;
+      status(t("translate.err.camera", "The camera is off, so I'll tell you apart by voice only. To use it, allow the camera in Settings › Safari › Camera and start again."), "warn");
     }
     return pair.cameraOk;
   }
@@ -215,10 +218,10 @@
   async function runIntroductions() {
     pair.people = {left: blankPerson("left"), right: blankPerson("right")};
     document.querySelectorAll("[data-lang]").forEach(sel => fillEnrollSelect(sel, pair.people[sel.dataset.lang].language));
+    if (pair.config.camera) await openCamera($("trEnrollVideo"));
     $("trNamesPrompt").textContent = pair.config.camera
       ? t("translate.enroll.lead", "Each of you: pick your language, say hello and your name, then take a photo. Every step is needed.")
       : t("translate.enroll.leadNoCam", "Each of you: pick your language, then say hello and your name. Every step is needed.");
-    if (pair.config.camera) await openCamera($("trEnrollVideo"));
     paintPerson("left");
     paintPerson("right");
   }
@@ -227,6 +230,9 @@
     const p = pair.people[side];
     if (!p?.language || pair.busy) return;
     pair.busy = true;
+    const lang = p.language;
+    const session = pair.session;
+    document.querySelectorAll("[data-lang]").forEach(sel => { sel.disabled = true; });
     const audio = A();
     const card = $(side === "left" ? "trNameLeft" : "trNameRight");
     card.classList.add("tr-listening");
@@ -238,6 +244,7 @@
       const clip = await audio.recordOnce({preferBuiltIn: true, timeoutMs: 12000});
       if (!clip) throw new Error("no_speech");
       const intro = await call("translateIntro", {audio: clip.audio, mimeType: clip.mimeType, side});
+      if (session !== pair.session || pair.people[side] !== p || p.language !== lang) return; // setup was restarted
       p.name = intro.name || p.name || (side === "left" ? t("translate.left", "Left") : t("translate.right", "Right"));
       // The language they picked wins; the voice only fills a name.
       p.sample = pair.config.voice && clip.audio.length <= 520000 ? clip.audio : "";
@@ -252,9 +259,12 @@
         : errorText(err);
     } finally {
       card.classList.remove("tr-listening");
+      document.querySelectorAll("[data-lang]").forEach(sel => { sel.disabled = false; });
       pair.busy = false;
-      paintPerson(side);
-      sameLanguageWarning();
+      if (pair.people[side]) {
+        paintPerson(side);
+        sameLanguageWarning();
+      }
     }
   }
 
@@ -276,7 +286,7 @@
     const r = pair.people.right;
     if (personReady(l) && personReady(r)) {
       $("trNamesPrompt").textContent = t("translate.names.done", "Nice to meet you, {left} and {right}.", {left: l.name, right: r.name});
-      if (l.language === r.language) status(t("translate.names.same", "You both speak {lang}. Translate works best with two different languages; tap Fix if that's wrong.", {lang: langName(l.language)}), "warn");
+      if (l.language === r.language) status(t("translate.names.sameMenu", "You both picked {lang}. Translate works best with two different languages; change it in the language menu if that's wrong.", {lang: langName(l.language)}), "warn");
     }
   }
 
@@ -326,6 +336,8 @@
   }
 
   function wipePair() {
+    pair.session += 1;
+    pair.paused = true;
     stopPairListening();
     closeCamera();
     pair.people = {left: null, right: null};
@@ -370,8 +382,9 @@
   }
 
   async function handlePairClip(clip, forceSpeaker) {
-    if (pair.busy) return;
+    if (pair.busy || pair.paused) return;
     pair.busy = true;
+    const session = pair.session;
     stopPairListening(); // half-duplex: free the earbuds for stereo playback
     pairState(t("translate.translating", "Translating…"));
     try {
@@ -385,6 +398,7 @@
         consent: pair.consent,
         forceSpeaker: forceSpeaker || ""
       });
+      if (session !== pair.session) return; // ended while waiting: keep nothing from this turn
       if (out.ignored && !forceSpeaker) {
         // A bystander, TV or music: drop it silently, keep only a count and this one clip for "That was one of us".
         pair.ignored += 1;
@@ -401,9 +415,11 @@
         await deliverPair(out);
       }
     } catch (err) {
-      pairState(errorText(err));
+      if (session === pair.session) pairState(errorText(err));
     } finally {
-      if (!pair.pendingClip) {
+      if (session !== pair.session) {
+        // wipePair already reset busy and closed the mic
+      } else if (!pair.pendingClip) {
         pair.busy = false;
         startPairListening();
       }

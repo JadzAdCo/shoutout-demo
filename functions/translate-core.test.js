@@ -279,7 +279,8 @@ test("pair schema: SPEAKER_LEFT/RIGHT route to the other ear; UNKNOWN_IGNORE is 
   assert.equal(ign.transcript, "", "a bystander's words are not sent back to the phone");
   assert.equal(ign.translation, "");
   const noText = tr.normalizePairResult({speaker: "SPEAKER_LEFT", source_text: "hm", translated_text: ""}, left, right);
-  assert.equal(noText.ignored, true, "a named speaker with nothing to play is not played");
+  assert.equal(noText.ignored, false, "one of the two is never counted as a bystander");
+  assert.equal(noText.empty, true, "nothing to play → I didn't catch that");
   assert.equal(tr.normalizePairResult({speaker: "UNKNOWN_IGNORE", source_text: ""}, left, right).empty, true);
 });
 
@@ -335,6 +336,8 @@ test("server: anchors need consent + the switch, are capped, and are never logge
     assert.doesNotMatch(m, /request|data|sample|photo|frame/i, `log line leaks input: ${m}`);
   }
   assert.match(src, /config\.responseJsonSchema = schema/);
+  assert.match(src, /return anchorCache\.value \|\| \{voice: false, camera: false/, "a read error never switches anchors back on");
+  assert.ok(require("./retention-settings-core").TTL_GROUPS.some(g => g.group === tr.ANCHOR_HISTORY));
   const admin = read("functions/translate-anchor-functions.js");
   assert.equal((admin.match(/exports\.\w+ = onCall\(/g) || []).length, (admin.match(/^\s+(?:const actor = )?requireMaster\(request\);/gm) || []).length);
   assert.doesNotMatch(admin, /\.sample\b|\.photo\b|\.frames\b/);
@@ -361,6 +364,9 @@ test("client: strict setup order, consent sent, anchors wiped on End and page hi
   assert.match(app, /out\.ignored && !forceSpeaker/);
   assert.match(app, /wipePair\(\); \/\/ voice clips, photos and frames are gone/);
   assert.match(app, /addEventListener\("pagehide", \(\) => \{\s*wipePair\(\);/);
+  assert.match(app, /if \(session !== pair\.session\) return; \/\/ ended while waiting/);
+  assert.match(app, /pair\.session \+= 1;\s*pair\.paused = true;/);
+  assert.match(app, /pair\.config\.camera = false;/, "no camera → voice-only, setup can still finish");
   assert.doesNotMatch(app, /localStorage\.setItem\([^)]*(sample|photo|frame)/i, "anchors never go to storage");
   const audio = read("translate-audio.js");
   assert.match(audio, /VAD_NOISY/);

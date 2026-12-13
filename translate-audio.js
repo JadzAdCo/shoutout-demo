@@ -20,7 +20,8 @@
     maxUtteranceMs: 25000
   });
   // Share earbuds in a loud place: louder than the room for longer before a turn starts, so chatter is skipped.
-  const VAD_NOISY = Object.freeze({...VAD, noiseFactor: 4.2, startMs: 220, minUtteranceMs: 700});
+  // Keeps minUtteranceMs, so a short "Sí" or "OK" still counts in a quiet room.
+  const VAD_NOISY = Object.freeze({...VAD, noiseFactor: 3.8, startMs: 200});
 
   let sharedCtx = null;
   function ctx() {

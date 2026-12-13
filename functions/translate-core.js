@@ -30,6 +30,8 @@ const MAX_FRAMES = 3;
 const PAIR_SPEAKERS = Object.freeze(["SPEAKER_LEFT", "SPEAKER_RIGHT", "UNKNOWN_IGNORE"]);
 const ANCHOR_COLLECTION = "privacySettings";
 const ANCHOR_DOC = "translateAnchors";
+const ANCHOR_HISTORY = "translateAnchorHistory";
+const ANCHOR_HISTORY_TTL_MS = 7 * 365 * 24 * 60 * 60 * 1000; // staff change log: 7 years, then Firestore TTL
 const ANCHOR_DEFAULTS = Object.freeze({voice: true, camera: true, counselReview: "later"});
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
 const MAX_TEXT_CHARS = 1200;
@@ -225,7 +227,6 @@ function normalizePairResult(reply, left, right) {
   const transcript = cleanText(row.source_text ?? row.transcript);
   const translation = cleanText(row.translated_text ?? row.translation);
   const confidence = Math.max(0, Math.min(1, Number(row.confidence) || 0));
-  if (speaker !== "unknown" && !translation) speaker = "unknown";
   const leftLang = normalizeLang(left?.language);
   const rightLang = normalizeLang(right?.language);
   // The earbud always follows the speaker; the model's target_earbud is never trusted on its own.
@@ -236,7 +237,9 @@ function normalizePairResult(reply, left, right) {
     speaker, targetEarbud, sourceLanguage, targetLanguage,
     transcript: ignored ? "" : transcript,
     translation: ignored ? "" : translation,
-    confidence, ignored, empty: !transcript
+    confidence, ignored,
+    // One of the two spoke but nothing came back to play: "I didn't catch that", never counted as a bystander.
+    empty: !transcript || (!ignored && !translation)
   };
 }
 
@@ -411,6 +414,8 @@ module.exports = {
   PAIR_SCHEMA,
   ANCHOR_COLLECTION,
   ANCHOR_DOC,
+  ANCHOR_HISTORY,
+  ANCHOR_HISTORY_TTL_MS,
   ANCHOR_DEFAULTS,
   LANGUAGES,
   LANGUAGE_CODES,

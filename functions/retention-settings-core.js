@@ -19,7 +19,8 @@ const TTL_GROUPS = Object.freeze([
   {group: "doohSimPlays", what: "DOOH test feed: ad requests and proof-of-play log", period: "90 days"},
   {group: "doohFeedPlays", what: "DOOH test feed: test ads shown in the app (no uid)", period: "90 days"},
   {group: "doohSimScreens", what: "DOOH test feed: test screen setups", period: "1 year after the last change"},
-  {group: "adGamSettings", what: "Google Ad Manager test slot switch (staff only)", period: "1 year after the last change"}
+  {group: "adGamSettings", what: "Google Ad Manager test slot switch (staff only)", period: "1 year after the last change"},
+  {group: "translateAnchorHistory", what: "Translate Anchors change log (staff uid + reason, no patron data)", period: "7 years after the change"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
