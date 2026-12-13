@@ -30,7 +30,10 @@ exports.KEEP = [
     "“I want to be able to…”", "Onboarding", "make me a superstar", "create a schedule", "publish schedule", "website ingest",
     "staff calendar", "Create a schedule · website ingest · Staff Calendar · Mingl / RydR / ShoutOut"),
   ...keep("example of a translated button, already in the language it shows",
-    "Envoyer un ShoutOut", "Einen ShoutOut senden", "Invia un ShoutOut", "Enviar un ShoutOut", "Een ShoutOut sturen")
+    "Envoyer un ShoutOut", "Einen ShoutOut senden", "Invia un ShoutOut", "Enviar un ShoutOut", "Een ShoutOut sturen"),
+  ...keep("botdee-name-consent.html fallback only: the page replaces it at once with the server's text in the language the friend or patron picks (11 languages, ADR 0010)",
+    "FLOQR · BOT DEE", "May BOT DEE remember your name?", "Language", "I am 18 or older", "I agree", "No thanks",
+    "Withdraw and delete my name", "Copy link", "Share", "Or record them saying yes", "Record", "Forget"),
 ];
 
 /* Elements whose content stays English. s3.4.039: the beta agreement is now translated (the English text governs). */

@@ -159,8 +159,8 @@ test("DSAR: export shows the What's New log; erase deletes it; both delete paths
   const db = fakeDb({"botDeeWhatsNewSeen/ana": {waslastlyRequested: {botdee: {askedAtMs: 1, answeredAtMs: 2}}, expireAtMs: 9}});
   const exported = await exportBotDee(db, "ana");
   assert.deepEqual(exported.whatsNewLastAsked, {botdee: {askedAtMs: 1, answeredAtMs: 2}});
-  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 1, feedbackDeleted: 0});
-  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 0, feedbackDeleted: 0});
+  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 1, feedbackDeleted: 0, nameConsentsDeleted: 0});
+  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 0, feedbackDeleted: 0, nameConsentsDeleted: 0});
   assert.equal((await exportBotDee(db, "ana")).whatsNewLastAsked, null);
   const dsar = read("functions/privacy-dsar-functions.js");
   assert.match(dsar, /require\("\.\/botdee-privacy"\)/);

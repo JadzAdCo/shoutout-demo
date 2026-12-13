@@ -411,6 +411,12 @@ jobs:
               processBotDeeKnowledge \
               saveBotDeeKnowledgeTranslation \
               approveBotDeeKnowledge \
+              getBotDeeNameConsent \
+              respondBotDeeNameConsent \
+              withdrawBotDeeNameConsent \
+              getBotDeeNameConsentManage \
+              recordBotDeeVerbalConsent \
+              forgetBotDeeName \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \

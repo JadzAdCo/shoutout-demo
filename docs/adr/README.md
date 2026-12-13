@@ -13,3 +13,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0007](0007-botdee-knowledge.md) | BOT DEE knowledge: About, features, What's New and founder music | Accepted (s3.4.044) | [Lucidchart](https://lucid.app/lucidchart/31e66d41-9ace-4d27-9ab7-4f33e9b7086f/edit) |
 | [0008](0008-botdee-feedback-and-style.md) | BOT DEE patron feedback and Gen Z / Gen Alpha style | Accepted (s3.4.046) | [Lucidchart](https://lucid.app/lucidchart/0b4ee992-1109-4557-a99f-d685702fe7d8/edit) |
 | [0009](0009-venue-floor-map-drafts.md) | Venue floor-map drafts from Spatial Studio ("Publish to venue") | Accepted (s3.4.050) | — |
+| [0010](0010-botdee-name-consent.md) | BOT DEE remembers a friend's first name, only with that friend's consent (names only; no biometrics) | Accepted (Release 2 C) | [Lucidchart](https://lucid.app/lucidchart/0e95aeb4-bda0-49da-9e4b-fd515592cc92/edit) |
