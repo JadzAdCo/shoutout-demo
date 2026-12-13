@@ -1419,6 +1419,21 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
+## BOT DEE friends' names, with the friend's consent (Release 2 C, Phase 1)
+
+Owner request Dec 11 2026. ADR `docs/adr/0010-botdee-name-consent.md`; record of processing A11. Names only; no faces or voiceprints.
+
+| Piece | Where |
+|---|---|
+| Logic: statements, verbal sentence, page and card text and chat replies in 11 languages; chat detection; tokens; grant rows; verbal check prompt | `functions/botdee-name-consent-core.js` |
+| Callables: friend `getBotDeeNameConsent`, `respondBotDeeNameConsent`, `withdrawBotDeeNameConsent` (no sign-in; token); patron `getBotDeeNameConsentManage`, `recordBotDeeVerbalConsent` (Gemini check), `forgetBotDeeName` | `functions/botdee-name-consent-functions.js` (`[firebase-deploy-botdee]`) |
+| Chat: "remember my friend Amara", "forget Amara", "who do you remember", "this is my friend Amara" → `nameConsentOutcome`; granted names in the Gemini system instruction (`rememberedInstruction`) | `functions/bot-dee-functions.js` |
+| Page | `botdee-name-consent.html` + `botdee-name-consent-app.js`: `?c=` friend, `?w=` withdraw, `?manage=` patron card (QR via `floqr-qr.js`, recording via MediaRecorder) |
+| Firestore | `botDeeNameConsents`, `botDeeConsentProof` — Functions-only; TTL on `expireAt` (24 h pending, 12 months granted) |
+| DSAR | `functions/botdee-privacy.js` (`rememberedNames` in export; erase deletes consents + proofs) |
+| Notice | `privacy.html` `pg.privacy.botDeeNames` (11 languages) |
+| Tests | `functions/botdee-name-consent.test.js`, `rules-tests/firestore-botdee-knowledge.test.js` |
+
 ## BOT DEE feedback and Gen Z / Gen Alpha style (s3.4.046)
 
 Owner requests Dec 11 2026 (Release 2 B). ADR `docs/adr/0008-botdee-feedback-and-style.md`; record of processing A10.

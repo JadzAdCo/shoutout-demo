@@ -103,6 +103,7 @@ function voiceSystemInstruction({lang, mode, pronunciation} = {}) {
     "So are \"what's new\", \"what can you do\", questions about FloqR's features, and what music you like: call ask_botdee and speak its answer; never make up features or dates.",
     "When the patron wants to give feedback, report a bug or tell the team something, call ask_botdee with their exact words, read back what it returns, and pass their answers (yes or no, and whether the team may contact them by email, phone, both or not) to ask_botdee too. Never say feedback was sent unless ask_botdee says so.",
     require("./botdee-style-core").VOICE_STYLE_LINE,
+    "When the patron asks you to remember, forget or list a friend's name, call ask_botdee with their exact words; a friend's name is only remembered after that friend agrees on the patron's screen. Never say who someone on camera is.",
     "While ask_botdee runs you may say one short filler such as \"One sec\". Never invent venues, prices, tables, times, people or bookings.",
     "Speak the ask_botdee result faithfully and briefly. Do not read out links, codes or ids. If it mentions a card on screen, say it is on screen.",
     "You never book, hold, pay, invite, kick or confirm anything yourself. Buttons on screen do that.",

@@ -139,6 +139,20 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Turned on (s3.4.051):** the venue admin draws each bookable section on the draft and fills in name, type, most guests, guests included, minimum spend, deposit and extra-guest fee (all required), confirms, and turns it on. `venueFloorMaps/{clubId}` then holds the VIP reserV plan and pricing catalog (publisher role only, no uid, email or IP). It stays while the map is in use; Turn off sets it to "off" and it is deleted 180 days later (TTL on `expireAt`). Venues with a FloqR-made static VIP map cannot turn one on. Business data, not personal data.
 - **ADR:** `docs/adr/0009-venue-floor-map-drafts.md`.
 
+### A11. BOT DEE: friends' first names, with the friend's own consent (Release 2 C)
+- **Purpose:** let BOT DEE remember the first name of a patron's friend, so he can talk about that friend in later conversations, only after the friend agrees.
+- **Legal basis:** the friend's consent (Art. 6(1)(a)), given in their own language on the consent page (with an 18+ confirmation) or spoken aloud and recorded as proof; withdrawable at any time. _Counsel to confirm._
+- **People:** friends of signed-in patrons (18+), who may not have a FloqR account; the patron who asked.
+- **Data:** `botDeeNameConsents/{id}`: requesting patron's uid, the friend's first name, the friend's language, method (page or verbal), statement version and text, status, times, a one-time invite token while pending, and a hash of the withdrawal token. `botDeeConsentProof/{id}`: the statement agreed to, language, 18+ confirmation and time; for verbal consent, the audio clip and its transcript.
+- **Not collected:** face, photo, voiceprint or any biometric template; contact details; IP address. BOT DEE never identifies people from the camera or a voice. Face and voice recognition (Phase 2) wait for legal review.
+- **Recipients:** nobody else. Google (Firebase; Gemini for verbal consent only, to transcribe the clip and check it is a clear yes, with the instruction not to identify or describe the speaker).
+- **Transfers:** to the US today (Firestore us-central1, Gemini). EU friends' data moves to EU Firestore and the Gemini check to Vertex AI EU before public launch.
+- **Retention:** pending 24 hours; granted 12 months, after which BOT DEE forgets and must ask again; declined, withdrawn or forgotten = deleted at once. Firestore TTL on `expireAt` for both collections.
+- **Rights:** the friend withdraws with the link shown after agreeing (QR on the patron's screen for verbal consent), which deletes the name and the proof at once; other requests via the privacy contact. The patron's export lists the names they asked for (not the friend's voice clip); the patron's erasure deletes them with their proofs. The patron can say "forget Amara" at any time.
+- **Security:** Functions-only (`firestore.rules`, tested); invite tokens are 192-bit and single-use; withdrawal tokens are stored hashed.
+- **DPIA:** advisable before public launch (voice recordings of non-users). _Owner + counsel._
+- **ADR:** `docs/adr/0010-botdee-name-consent.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.
@@ -151,7 +165,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts venueFloorMaps; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts venueFloorMaps botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -169,6 +183,7 @@ gcloud firestore fields ttls list
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 | `botDeePatronFeedback` | BOT DEE feedback copies (12 months after sending) and drafts (1 hour) |
+| `botDeeNameConsents` / `botDeeConsentProof` | Friends' first names and proof of their consent; 24 h if not agreed, 12 months after agreeing |
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 
 Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.

@@ -1063,6 +1063,14 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // BOT DEE friends' names (Release 2 C, ADR 0010): consent + proof. Functions-only; TTL; DSAR; withdrawal link.
+ match /botDeeNameConsents/{docId} {
+ allow read, write: if false;
+ }
+ match /botDeeConsentProof/{docId} {
+ allow read, write: if false;
+ }
+
  // BOT DEE Face beta (Anam avatar): admin settings, per-voice-session token counts, token throttle. Functions-only.
  match /botDeeFaceSettings/{docId} {
  allow read, write: if false;
