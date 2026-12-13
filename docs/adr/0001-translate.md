@@ -97,7 +97,7 @@ flowchart LR
 ## Open items
 | Item | Who |
 |---|---|
-| Switch on Firestore TTL policies (`docs/wiki/Data-Retention-Setup.md` §2) | Owner (2 minutes in Cloud Shell) |
+| ~~Switch on Firestore TTL policies~~ Done (owner, 13 Dec 2026) | Owner |
 | Vertex AI EU endpoint for EU patrons | Claude, when the owner schedules it with the EU migration |
 | Controller legal entity, contact/DPO for the processing record and notice | Owner |
 | Counsel review of the privacy notice; DPIA | Owner + counsel |
