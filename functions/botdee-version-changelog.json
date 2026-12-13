@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.055",
+    "text": "s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in."
+  },
+  {
     "id": "s3.4.054",
     "text": "s3.4.054: BOT DEE can remember your friends' first names, but only after each friend agrees in their own language: they scan a QR code or open a link on your phone and confirm they are 18 or older, or say yes out loud. Only first names are kept, never faces or voices, for 12 months; a friend can withdraw at any time and the name is deleted at once.",
     "audiences": [
