@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.043",
+    "text": "s3.4.043: Sign-in no longer hangs when the address carries extra parts such as from=portal, embed=1 or returnTo. After sign-in you go straight back to the page you opened, and a page that keeps sending you back to sign-in stops after three tries.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.043: Sign-in no longer hangs when the address carries extra parts such as from=portal, embed=1 or returnTo. After sign-in you go straight back to the page you opened, and a page that keeps sending you back to sign-in stops after three tries."
+  },
+  {
     "id": "s3.4.042",
     "text": "s3.4.042: Ad switches in Master Admin now confirm every save: the button greys out for 3 seconds and a Saved line appears beside it. Allowing Google ads in the app splash shows a Saved confirmation too.",
     "audiences": [
