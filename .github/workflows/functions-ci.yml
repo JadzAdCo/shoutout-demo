@@ -417,6 +417,12 @@ jobs:
               getBotDeeNameConsentManage \
               recordBotDeeVerbalConsent \
               forgetBotDeeName \
+              refreshBotDeeCompanyKnowledgeWeekly \
+              botDeeCompanyKnowledgeWebhook \
+              refreshBotDeeCompanyKnowledge \
+              rotateBotDeeCompanyWebhookKey \
+              setBotDeeCompanyNotify \
+              getBotDeeCompanyKnowledgeAdmin \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \

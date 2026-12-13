@@ -14,3 +14,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0008](0008-botdee-feedback-and-style.md) | BOT DEE patron feedback and Gen Z / Gen Alpha style | Accepted (s3.4.046) | [Lucidchart](https://lucid.app/lucidchart/0b4ee992-1109-4557-a99f-d685702fe7d8/edit) |
 | [0009](0009-venue-floor-map-drafts.md) | Venue floor-map drafts from Spatial Studio ("Publish to venue") | Accepted (s3.4.050) | — |
 | [0010](0010-botdee-name-consent.md) | BOT DEE remembers a friend's first name, only with that friend's consent (names only; no biometrics) | Accepted (Release 2 C) | [Lucidchart](https://lucid.app/lucidchart/0e95aeb4-bda0-49da-9e4b-fd515592cc92/edit) |
+| [0011](0011-botdee-company-knowledge.md) | BOT DEE learns about FloqMedia, Jadz Holdings and SPAAVS from their websites, weekly, with owner approval | Accepted (Release 3) | [Lucidchart](https://lucid.app/lucidchart/57414a91-b316-4d5b-970d-128c1474039a/edit) |

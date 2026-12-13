@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.055 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.056 (stable)
 
+- s3.4.056: BOT DEE learns about FloqMedia, Jadz Holdings and SPAAVS from their own websites every Monday; new text waits for the owner's approval in Master Admin → Features Mgmt → BOT DEE → Knowledge before patrons hear it.
 - s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in.
 - s3.4.054: BOT DEE can remember your friends' first names, but only after each friend agrees in their own language: they scan a QR code or open a link on your phone and confirm they are 18 or older, or say yes out loud. Only first names are kept, never faces or voices, for 12 months; a friend can withdraw at any time and the name is deleted at once.
 - s3.4.053: Master Admin: card titles stay readable on phones. A long status label next to a title (like the DOOH test feed's app feed) no longer squeezes the title into a one-letter column; the label moves to its own line, and the app feed now says how many surfaces are on.

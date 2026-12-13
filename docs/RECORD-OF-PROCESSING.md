@@ -153,6 +153,17 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **DPIA:** advisable before public launch (voice recordings of non-users). _Owner + counsel._
 - **ADR:** `docs/adr/0010-botdee-name-consent.md`.
 
+### A12. BOT DEE: company knowledge from the FloqMedia, Jadz Holdings and SPAAVS websites (Release 3)
+- **Purpose:** let BOT DEE answer questions about FloqMedia, Jadz Holdings and SPAAVS from their own public websites, refreshed weekly, with the owner's approval before patrons hear any new text.
+- **Data:** public business copy only: a few pages each of floqmedia.com, jadzholdings.com and spaavs.com, summarized to 3–5 sentences (`botDeeKnowledge/FloqMedia_about`, `JadzHoldings_about`, `SPAAVS_about`, 11 languages). The page text itself is not stored, only a hash to detect changes and the page addresses. Gemini is told to leave out people's names, phone numbers, emails and street addresses.
+- **Staff data:** `botDeeKnowledge/Company_refresh` keeps the email of the Master Admin who ticked "Email me when new text waits for approval" (their own sign-in email, never typed in), and who last made a webhook key.
+- **Legal basis:** legitimate interests (Art. 6(1)(f)) for the staff email: the admin opts in and out themselves. The company copy is not personal data.
+- **Recipients:** Google (Firebase; Gemini to summarize, correct and translate); SendGrid for the approval email.
+- **Transfers:** US today (us-central1, Gemini, SendGrid). No patron data is involved.
+- **Retention:** company texts are kept while BOT DEE uses them and replaced on each approved refresh. The notify email is deleted the moment the admin unticks the box. The webhook key is stored only as a SHA-256 hash and replaced when a new one is made.
+- **Respecting the sites:** the job reads at most three pages per site once a week (plus manual or webhook runs, at most every 10 minutes), names itself as `FloqR-BOTDEE-KnowledgeBot`, and honours robots.txt. All three sites belong to Jadz Holdings.
+- **ADR:** `docs/adr/0011-botdee-company-knowledge.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.

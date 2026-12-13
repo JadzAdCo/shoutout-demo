@@ -33,7 +33,11 @@ const FEATURES_LIMIT = 12;
 const DOCS = Object.freeze({
   about: Object.freeze({key: "about", docId: "BOT-DEE_about", kind: "text", prefix: "aboutBOTDEE_", label: "About BOT DEE"}),
   botdeeFeatures: Object.freeze({key: "botdeeFeatures", docId: "BOT-DEE_features", kind: "features", prefix: "Features_", label: "BOT DEE features"}),
-  floqrFeatures: Object.freeze({key: "floqrFeatures", docId: "FloqR_features", kind: "features", prefix: "Features_", label: "FloqR features"})
+  floqrFeatures: Object.freeze({key: "floqrFeatures", docId: "FloqR_features", kind: "features", prefix: "Features_", label: "FloqR features"}),
+  // Release 3: refreshed weekly from the companies' own websites (botdee-company-knowledge-*.js, ADR 0011).
+  floqmediaAbout: Object.freeze({key: "floqmediaAbout", docId: "FloqMedia_about", kind: "text", prefix: "aboutFloqMedia_", label: "About FloqMedia", website: "https://floqmedia.com"}),
+  jadzAbout: Object.freeze({key: "jadzAbout", docId: "JadzHoldings_about", kind: "text", prefix: "aboutJadzHoldings_", label: "About Jadz Holdings", website: "https://jadzholdings.com"}),
+  spaavsAbout: Object.freeze({key: "spaavsAbout", docId: "SPAAVS_about", kind: "text", prefix: "aboutSPAAVS_", label: "About SPAAVS", website: "https://spaavs.com"})
 });
 
 /* ---------- built-in English (owner brief, Dec 11 2026) ---------- */
@@ -44,6 +48,28 @@ const DEFAULT_ABOUT = [
   "Think of him as your favorite club promoter and VIP host in one: eloquent, business-savvy, charming and always respectful, with a playful side when the moment is right.",
   "Off duty, BOT DEE dreams of the big screen — acting, and DJing the music his creator, FloqR founder Don Banyong, loves.",
   "He is an AI, and he will always tell you so."
+].join(" ");
+
+// Release 3 built-in text: only facts stated on floqmedia.com and jadzholdings.com (read Dec 13 2026).
+const DEFAULT_FLOQMEDIA = [
+  "FloqMedia connects brands, businesses, creators and audiences through advertising technology, digital media networks and interactive entertainment, powered by the FloqR ecosystem.",
+  "It offers WindowAds (transparent LED film on storefront glass for street-facing digital out-of-home ads), LED digital posters to buy or rent, LED modules and cabinets for display walls, SponsorWall backdrops, and campaign and creative services.",
+  "FloqR features such as ShoutOut, floqCast, StreetCAST and ArenaCAST bring approved media to participating venue, street and arena screens.",
+  "FloqMedia is operated by Jadz Marketing & Ad Co, LLC, a subsidiary of Jadz Holdings LLC."
+].join(" ");
+
+const DEFAULT_JADZ = [
+  "Jadz Holdings LLC is a holding company based in Washington, DC.",
+  "It develops ventures where digital platforms, media, mobility and services meet, across three areas: mobility and vehicle services, media and digital engagement, and software and platforms.",
+  "Its ventures include FloqMedia, for media, technology and interactive venue experiences, and SPAAVS (Smart Parking & Autonomous Vehicle Services), which is in development."
+].join(" ");
+
+// Owner request Dec 13 2026: "Please add SPAAVS, https://spaavs.com" (facts from spaavs.com, read Dec 13 2026).
+const DEFAULT_SPAAVS = [
+  "SPAAVS (Smart Parking & Autonomous Vehicle Services) is a Jadz Holdings LLC business developing intelligent parking infrastructure for human-driven cars, autonomous fleets and vehicle services.",
+  "It retrofits existing garages rather than building new ones, with reservations, digital payments, real-time availability, access control and indoor navigation to an assigned bay.",
+  "Each facility is planned to have a staffed SPAAVS Fleet Center for services such as charging, inspection, car wash and detailing, and fleet operators get the SPAAVS Fleet Hub.",
+  "These capabilities are in development; autonomous-ready facilities are a later step."
 ].join(" ");
 
 // name | how it helps patrons | date it went live | phase. Dates from the release history; phases for the owner to confirm.
@@ -96,6 +122,9 @@ function defaultSource(docKey) {
   if (docKey === "about") return DEFAULT_ABOUT;
   if (docKey === "botdeeFeatures") return itemsFromRows(DEFAULT_BOTDEE_FEATURES);
   if (docKey === "floqrFeatures") return itemsFromRows(DEFAULT_FLOQR_FEATURES);
+  if (docKey === "floqmediaAbout") return DEFAULT_FLOQMEDIA;
+  if (docKey === "jadzAbout") return DEFAULT_JADZ;
+  if (docKey === "spaavsAbout") return DEFAULT_SPAAVS;
   return null;
 }
 
@@ -343,6 +372,14 @@ Object.keys(ASK).forEach(kind => {
   ASK[kind] = ASK[kind].map(re => new RegExp(re.source.replace(/\\b/g, UB), "u"));
 });
 
+const COMPANY = {
+  floqmedia: new RegExp(`${UB}(?:floq\\s*media|flock\\s*media|floqmedia\\.com)${UB}`, "u"),
+  jadz: new RegExp(`${UB}(?:jadz(?:\\s*holdings?)?|jadzholdings(?:\\.com)?)${UB}`, "u"),
+  spaavs: new RegExp(`${UB}(?:spaavs(?:\\.com)?|smart parking (?:and|&) autonomous vehicle services?)${UB}`, "u"),
+  // "Who owns FloqR", "the company behind FloqR" — not "who made/created FloqR" (that is the founder's bio).
+  behindFloqr: new RegExp(`${UB}(?:who (?:owns|operates|runs)|(?:which|what) company (?:owns|operates|runs|is behind|makes)|company behind|parent company of|who is behind) (?:the )?(?:floq\\s*r|floqr|flocker|this app|the app)${UB}`, "u")
+};
+
 /**
  * {kind, subject} for a question about BOT DEE / FloqR knowledge, else null.
  * kind: whatsNew | features | about | music. subject: botdee | floqr (about/music are always botdee).
@@ -352,6 +389,10 @@ function classifyAsk(raw) {
   const q = normalizeAsk(raw);
   if (!q || q.length > 140) return null;
   if (/\b(?:mingl|shout\s*out|rydr|floq\s*cast|vip|si\s*nema|si\s*tube|bartr|translate)\b/u.test(q)) return null;
+  // Release 3: the companies behind FloqR (approved website summaries).
+  if (COMPANY.spaavs.test(q)) return {kind: "company", subject: "spaavsAbout"};
+  if (COMPANY.jadz.test(q)) return {kind: "company", subject: "jadzAbout"};
+  if (COMPANY.floqmedia.test(q) || COMPANY.behindFloqr.test(q)) return {kind: "company", subject: "floqmediaAbout"};
   const subject = FLOQR_RE.test(q) ? "floqr" : "botdee";
   if (ASK.music.some(re => re.test(q))) return {kind: "music", subject: "botdee"};
   if (ASK.about.some(re => re.test(q))) return {kind: "about", subject: "botdee"};

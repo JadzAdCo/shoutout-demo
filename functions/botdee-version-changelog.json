@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.056",
+    "text": "s3.4.056: BOT DEE learns about FloqMedia, Jadz Holdings and SPAAVS from their own websites every Monday; new text waits for the owner's approval in Master Admin → Features Mgmt → BOT DEE → Knowledge before patrons hear it.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.056: BOT DEE learns about FloqMedia, Jadz Holdings and SPAAVS from their own websites every Monday; new text waits for the owner's approval in Master Admin → Features Mgmt → BOT DEE → Knowledge before patrons hear it."
+  },
+  {
     "id": "s3.4.055",
     "text": "s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in.",
     "audiences": [

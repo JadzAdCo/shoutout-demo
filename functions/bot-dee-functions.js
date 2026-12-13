@@ -1449,6 +1449,11 @@ async function knowledgeOutcome({ask, request, uid, userPrompt, uiLanguage, voic
     const about = knowledgeCore.published("about", rows.about, lang);
     return {...base, reply: about.value};
   }
+  if (ask.kind === "company") {
+    // Release 3 (ADR 0011): FloqMedia / Jadz Holdings, from the owner-approved website summary (else built-in text).
+    const company = knowledgeCore.published(ask.subject, rows[ask.subject], lang);
+    return {...base, reply: company.value, model: `knowledge-${ask.subject}`};
+  }
   const docKey = ask.subject === "floqr" ? "floqrFeatures" : "botdeeFeatures";
   const features = knowledgeCore.published(docKey, rows[docKey], lang);
   // Keep the product cards under the answer (Features SMARTview).

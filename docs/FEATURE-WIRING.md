@@ -1419,6 +1419,20 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
+## BOT DEE company knowledge from the websites (Release 3)
+
+Owner request Dec 13 2026 (SPAAVS added the same day). ADR `docs/adr/0011-botdee-company-knowledge.md`; record of processing A12. Public company copy only; nothing reaches patrons before the owner approves it.
+
+| Piece | Where |
+|---|---|
+| Documents `floqmediaAbout`, `jadzAbout`, `spaavsAbout`, built-in texts, chat matching ("what is SPAAVS", "who owns FloqR") | `functions/botdee-knowledge-core.js` |
+| Sites and pages, HTML → text, robots.txt, change hash, summary prompt, webhook key, approval email | `functions/botdee-company-knowledge-core.js` |
+| Jobs and callables: `refreshBotDeeCompanyKnowledgeWeekly` (Mondays 09:00 New York), `botDeeCompanyKnowledgeWebhook` (POST + `X-Floqr-Webhook-Key`), `refreshBotDeeCompanyKnowledge`, `rotateBotDeeCompanyWebhookKey`, `setBotDeeCompanyNotify`, `getBotDeeCompanyKnowledgeAdmin` | `functions/botdee-company-knowledge-functions.js` (`[firebase-deploy-botdee]`) |
+| Chat answer: `ask.kind === "company"` → approved text, else built-in | `functions/bot-dee-functions.js` `knowledgeOutcome`; voice routes via `functions/botdee-voice-core.js` |
+| Admin | Master Admin → Features Mgmt → BOT DEE → Knowledge: three company documents in the list, "Company websites" panel (`master-admin.html`, `master-feature-services.js`) |
+| Firestore | `botDeeKnowledge/FloqMedia_about`, `JadzHoldings_about`, `SPAAVS_about`, `Company_refresh` — Functions-only |
+| Tests | `functions/botdee-company-knowledge.test.js` |
+
 ## BOT DEE friends' names, with the friend's consent (Release 2 C, Phase 1)
 
 Owner request Dec 11 2026. ADR `docs/adr/0010-botdee-name-consent.md`; record of processing A11. Names only; no faces or voiceprints.

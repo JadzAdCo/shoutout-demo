@@ -873,6 +873,9 @@
     byId("botDeeKnowledgeProcess")?.addEventListener("click", () => processBotDeeKnowledge());
     byId("botDeeKnowledgeSaveLang")?.addEventListener("click", () => saveBotDeeKnowledgeLang());
     byId("botDeeKnowledgeApprove")?.addEventListener("click", () => approveBotDeeKnowledge());
+    byId("botDeeCompanyRefresh")?.addEventListener("click", () => refreshCompanyKnowledge());
+    byId("botDeeCompanyWebhook")?.addEventListener("click", () => rotateCompanyWebhook());
+    byId("botDeeCompanyNotify")?.addEventListener("change", event => setCompanyNotify(event.target));
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
@@ -1546,11 +1549,82 @@
       if (doc.missing?.length) bits.push(`Not translated yet: ${doc.missing.join(", ")} — run it again or write them by hand.`);
       if (doc.processedAtIso) bits.push(`Revision ${doc.revision} · processed ${doc.processedAtIso}${doc.updatedByEmail ? ` by ${doc.updatedByEmail}` : ""}`);
       if (doc.approvedAtIso) bits.push(`Last approved ${doc.approvedAtIso}${doc.approvedByEmail ? ` by ${doc.approvedByEmail}` : ""}`);
+      if (doc.website) bits.push(doc.siteFetchedAtIso ? `From ${(doc.siteUrls || []).join(", ") || doc.website} on ${doc.siteFetchedAtIso} (${doc.refreshedBy || "refresh"})` : `Website ${doc.website}: not read yet — the built-in text is used`);
       meta.textContent = bits.filter(Boolean).join(" · ");
     }
     const approve = byId("botDeeKnowledgeApprove");
     if (approve) approve.disabled = doc.status !== "awaiting-approval";
     renderKnowledgeLang();
+  }
+
+  /* Release 3 (ADR 0011): company websites — weekly refresh, manual refresh, webhook key, approval email. */
+  async function loadCompanyStatus() {
+    try {
+      const data = await call("getBotDeeCompanyKnowledgeAdmin", {});
+      const bits = [`Schedule: ${data.schedule}`];
+      if (data.lastRunIso) bits.push(`Last run ${data.lastRunIso} (${data.lastTrigger}): ${(data.lastResults || []).map(r => `${r.docKey} ${r.status}`).join(", ")}`);
+      bits.push(data.webhookConfigured ? `Webhook key set ${data.webhookKeySetAtIso}` : "No webhook key yet");
+      setStatus("botDeeCompanyStatus", bits.join(" · "));
+      const box = byId("botDeeCompanyNotify");
+      if (box) box.checked = !!data.notifyEmail;
+    } catch (error) {
+      setStatus("botDeeCompanyStatus", errorText(error));
+    }
+  }
+
+  async function refreshCompanyKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const reason = await knowledgeReason("BOT DEE knowledge: refresh FloqMedia, Jadz Holdings and SPAAVS from their websites");
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Reading the websites, then correcting and translating… (up to a few minutes)");
+    try {
+      const data = await call("refreshBotDeeCompanyKnowledge", {reason});
+      Object.values(data.docs || {}).forEach(storeKnowledgeDoc);
+      setStatus("botDeeKnowledgeStatus", (data.results || []).map(r => `${r.docKey}: ${r.status}`).join(" · "));
+      loadCompanyStatus();
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function rotateCompanyWebhook() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const reason = await knowledgeReason("BOT DEE knowledge: new webhook key for the company-website refresh (the old key stops working)");
+    if (reason === null) return;
+    try {
+      const data = await call("rotateBotDeeCompanyWebhookKey", {reason});
+      setStatus("botDeeCompanyWebhookOut", `Copy now — shown once. POST ${data.url} with header ${data.header}: ${data.key}`);
+      loadCompanyStatus();
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function setCompanyNotify(box) {
+    if (!isUnlocked()) {
+      box.checked = !box.checked;
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const on = !!box.checked;
+    const reason = await knowledgeReason(on ? "BOT DEE knowledge: email me when new company text waits for approval" : "BOT DEE knowledge: stop approval emails");
+    if (reason === null) {
+      box.checked = !on;
+      return;
+    }
+    try {
+      const data = await call("setBotDeeCompanyNotify", {on, reason});
+      setStatus("botDeeKnowledgeStatus", data.on ? `Approval emails go to ${data.notifyEmail}.` : "Approval emails are off.");
+    } catch (error) {
+      box.checked = !on;
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
   }
 
   async function loadBotDeeKnowledge() {
@@ -1564,6 +1638,7 @@
       knowledgeDocs = data.docs || {};
       renderKnowledge();
       setStatus("botDeeKnowledgeStatus", "");
+      loadCompanyStatus();
     } catch (error) {
       setStatus("botDeeKnowledgeStatus", errorText(error));
     }

@@ -1,5 +1,5 @@
 /* BOT DEE knowledge callables (s3.4.044). Master Admin → Features Mgmt → BOT DEE → Knowledge.
-   getBotDeeKnowledgeAdmin          read the three documents (any Master Admin)
+   getBotDeeKnowledgeAdmin          read the six documents (three written here, three from the company websites — Release 3) (any Master Admin)
    processBotDeeKnowledge           save the English original, Gemini corrects + translates (SOS2FA + reason)
    saveBotDeeKnowledgeTranslation   hand-edit one language before approving (SOS2FA + reason)
    approveBotDeeKnowledge           publish the processed version (SOS2FA + reason)
@@ -81,6 +81,10 @@ function adminView(docKey, raw) {
     processedAtIso: String(row.processedAtIso || ""),
     approvedAtIso: String(row.approvedAtIso || ""),
     approvedByEmail: String(row.approvedByEmail || ""),
+    website: doc.website || "",
+    siteFetchedAtIso: String(row.siteFetchedAtIso || ""),
+    siteUrls: Array.isArray(row.siteUrls) ? row.siteUrls.slice(0, 6) : [],
+    refreshedBy: String(row.refreshedBy || ""),
     updatedByEmail: String(row.updatedByEmail || "")
   };
 }
@@ -276,7 +280,7 @@ async function loadPublishedKnowledge(db, nowMs = Date.now()) {
     });
   } catch (error) {
     console.warn("BOT DEE knowledge read failed", error?.message || error);
-    return {about: null, botdeeFeatures: null, floqrFeatures: null};
+    return Object.fromEntries(Object.keys(core.DOCS).map(key => [key, null]));
   }
   cache = {rows, atMs: nowMs};
   return rows;
@@ -284,3 +288,5 @@ async function loadPublishedKnowledge(db, nowMs = Date.now()) {
 
 exports.loadPublishedKnowledge = loadPublishedKnowledge;
 exports.__test = {adminView, sourceFromRequest};
+// Release 3: the company-knowledge refresh (botdee-company-knowledge-functions.js) reuses these checks and writes.
+exports.__admin = {assertAdmin, assertChange, adminView, ref, resetCache: () => { cache = {rows: null, atMs: 0}; }};
