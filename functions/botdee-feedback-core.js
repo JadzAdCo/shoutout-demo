@@ -1,4 +1,4 @@
-/* BOT DEE patron feedback (s3.4.045, owner request Dec 11 2026). Pure module, no I/O.
+/* BOT DEE patron feedback (s3.4.046, owner request Dec 11 2026). Pure module, no I/O.
    Flow: the patron says they have feedback → BOT DEE asks for it (or takes it from the same message) →
    reads it back word for word and asks "Shall I send it?" → yes: asks whether the team may contact them by email,
    phone, both or not (owner Dec 12 2026) → email to feedback@floqmedia.com and a copy in botDeePatronFeedback;

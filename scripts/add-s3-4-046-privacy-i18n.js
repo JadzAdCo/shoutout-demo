@@ -1,4 +1,4 @@
-/* s3.4.045 privacy.html i18n: BOT DEE feedback line in all 11 FloqR languages (copy of the s3.4.034 script).
+/* s3.4.046 privacy.html i18n: BOT DEE feedback line in all 11 FloqR languages (copy of the s3.4.034 script).
    (with its menus and status lines) and the VIP reserV pages in all 11 FloqR languages, the
    localized "Help:" pop-up labels, plus fixes for VIP reserV keys whose packs still held English.
    New keys are inserted after "portal.minglRequests.title" in each CHROME language block; fixes
@@ -9,7 +9,7 @@ const path = require("path");
 
 const ORDER = ["en", "fr", "de", "es", "nl", "ru", "it", "pt", "el", "pl", "ar"];
 const ANCHOR = "pg.privacy.botDeeWhatsNew";
-const KEYS = require("./i18n-data/s3-4-045-privacy-feedback");
+const KEYS = require("./i18n-data/s3-4-046-privacy-feedback");
 const FIXES = {};
 
 function validate() {

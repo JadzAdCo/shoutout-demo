@@ -47,7 +47,7 @@ describe("botDeeWhatsNewSeen", () => {
   });
 });
 
-describe("botDeePatronFeedback (s3.4.045)", () => {
+describe("botDeePatronFeedback (s3.4.046)", () => {
   test("the patron cannot read their own sent feedback (Functions-only; DSAR export gives it to them)", async () => {
     await assertFails(getDoc(doc(who.alice.firestore(), "botDeePatronFeedback/fb1")));
   });

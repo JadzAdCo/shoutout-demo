@@ -1,6 +1,6 @@
 # ADR 0008 — BOT DEE patron feedback and Gen Z / Gen Alpha style
 
-- **Status:** Accepted (s3.4.045, Release 2 B).
+- **Status:** Accepted (s3.4.046, Release 2 B).
 - **Date:** 12 Dec 2026
 - **Owner:** Don Banyong
 - **Diagram:** Lucidchart, [BOT DEE feedback and style (ADR 0008)](https://lucid.app/lucidchart/0b4ee992-1109-4557-a99f-d685702fe7d8/edit) (owner's Lucid account). The Mermaid source under "Data flow" is the same diagram; update both together.

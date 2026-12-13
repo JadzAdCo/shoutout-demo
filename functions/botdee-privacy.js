@@ -1,5 +1,5 @@
 /* BOT DEE patron data — GDPR data-subject requests. Called by privacy-dsar-functions.js.
- * s3.4.044 What's New log; s3.4.045 feedback copies and the feedback draft (botDeePatronFeedback, ADR 0008).
+ * s3.4.044 What's New log; s3.4.046 feedback copies and the feedback draft (botDeePatronFeedback, ADR 0008).
  *   exportBotDee(db, uid)  Art. 15/20: when the patron last asked BOT DEE "what's new" and when he answered.
  *   eraseBotDee(db, uid)   Art. 17: delete that record.
  * Store: botDeeWhatsNewSeen/{uid} = {waslastlyRequested: {botdee|floqr: {askedAtMs, answeredAtMs}}, expireAt}.

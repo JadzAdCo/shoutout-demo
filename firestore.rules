@@ -1058,7 +1058,7 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // BOT DEE patron feedback (s3.4.045, ADR 0008): sent copies + per-patron draft. Functions-only; TTL; DSAR.
+ // BOT DEE patron feedback (s3.4.046, ADR 0008): sent copies + per-patron draft. Functions-only; TTL; DSAR.
  match /botDeePatronFeedback/{docId} {
  allow read, write: if false;
  }

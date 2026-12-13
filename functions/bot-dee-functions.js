@@ -32,7 +32,7 @@ const {FieldValue} = admin.firestore;
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
-// s3.4.045: patron feedback mail (feedback@floqmedia.com) — on executeBotSession only.
+// s3.4.046: patron feedback mail (feedback@floqmedia.com) — on executeBotSession only.
 const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 
 const CALL_OPTS = {
@@ -168,7 +168,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           hints.placeGuardInstruction || "",
           webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
           vision ? vision.visionInstruction() : "",
-          // s3.4.045: Gen Z / Gen Alpha — understand the patron's slang and mirror how they talk (nothing stored).
+          // s3.4.046: Gen Z / Gen Alpha — understand the patron's slang and mirror how they talk (nothing stored).
           styleCore.styleInstruction({history, prompt: userPrompt, lang})
         ].filter(Boolean).join("\n\n"),
         tools,
@@ -1482,7 +1482,7 @@ async function knowledgeOutcome({ask, request, uid, userPrompt, uiLanguage, voic
   return {...base, reply: answer.reply, model: `knowledge-whatsNew-${answer.count}`};
 }
 
-/* ---------- s3.4.045 patron feedback (ADR 0008, RoPA A10) ---------- */
+/* ---------- s3.4.046 patron feedback (ADR 0008, RoPA A10) ---------- */
 const feedbackCore = require("./botdee-feedback-core");
 
 function feedbackStateRef(uid) {
@@ -1795,7 +1795,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const goodbyeCore = require("./botdee-goodbye-core");
     const goodbyeKind = goodbyeCore.goodbyeKind(userPrompt);
     const voiceTurn = request.data?.inputChannel === "voice";
-    // s3.4.045 feedback (owner request Dec 11 2026): read back, then send to feedback@floqmedia.com on "yes".
+    // s3.4.046 feedback (owner request Dec 11 2026): read back, then send to feedback@floqmedia.com on "yes".
     let feedbackTurn = null;
     if (!goodbyeKind) {
       try {

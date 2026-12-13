@@ -1,4 +1,4 @@
-/* BOT DEE conversation style: Gen Z / Gen Alpha phrase packs (s3.4.045, owner request Dec 11 2026).
+/* BOT DEE conversation style: Gen Z / Gen Alpha phrase packs (s3.4.046, owner request Dec 11 2026).
    Owner: "just monitor how the individual speaks" — BOT DEE understands these words when asked, and mirrors a
    patron who talks this way, lightly and still in his own suave voice. He decides from the current conversation
    only (the patron's recent messages); nothing about a patron's style is stored.

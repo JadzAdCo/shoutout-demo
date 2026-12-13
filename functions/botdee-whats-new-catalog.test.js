@@ -65,8 +65,8 @@ test("screenshot mixed bullets: BOT DEE/Gemini stay, Master Admin / Save / Featu
   });
   const shown = new Set(whatsNew.map(row => row.id));
   // Sliding window of WHATS_NEW_LIMIT kept rows: by s3.4.016 every s3.3 row has slid out;
-  // the newest BOT DEE releases are what the window shows. s3.4.045: check the two newest kept rows from the
-  // changelog instead of fixed ids, which slide out as releases land (s3.4.014 left the window at s3.4.045).
+  // the newest BOT DEE releases are what the window shows. s3.4.046: check the two newest kept rows from the
+  // changelog instead of fixed ids, which slide out as releases land (s3.4.014 left the window by s3.4.046).
   const keptNewest = require("./botdee-version-changelog.json").filter(row => catalog.classifyItem(row).keep).slice(0, 2).map(row => row.id);
   assert.equal(keptNewest.length, 2);
   keptNewest.forEach(id => {

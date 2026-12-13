@@ -1418,7 +1418,7 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
-## BOT DEE feedback and Gen Z / Gen Alpha style (s3.4.045)
+## BOT DEE feedback and Gen Z / Gen Alpha style (s3.4.046)
 
 Owner requests Dec 11 2026 (Release 2 B). ADR `docs/adr/0008-botdee-feedback-and-style.md`; record of processing A10.
 
