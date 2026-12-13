@@ -735,7 +735,7 @@
         <button type="button" class="secondary" data-gam-consent>${consent ? "Withdraw Google ads on this device" : "Allow Google ads on this device"}</button></div></article>`;
     box.querySelector("[data-gam-consent]").addEventListener("click", () => {
       root.FLOQRGamTest?.setConsent?.(consent ? "withdraw" : "allow");
-      setStatus(host, consent ? "Google ads withdrawn on this device." : "Google ads allowed on this device. Open the app's venue search or ShoutOut to see the test slot.", "ok");
+      setStatus(host, consent ? "Google ads withdrawn on this device. Reload any open FLOQR app tab so Google's script stops; clear this site's cookies to remove any Google set." : "Google ads allowed on this device. Open the app's venue search or ShoutOut to see the test slot.", "ok");
       renderGamTest(host);
     });
     box.querySelector("[data-gam-save]").addEventListener("click", async event => {

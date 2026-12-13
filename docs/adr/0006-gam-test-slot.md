@@ -12,10 +12,11 @@ The owner asked why the app's venue search and ShoutOut splash did not use a mob
 ## Decisions
 
 ### D1. Staff only, off by default
+"Staff" here means server admins (`isServerAdminAuth`), so in practice Master Admins; venue managers do not see the slot.
 `adGamTestConfig` returns `{ enabled: false }` to anyone who is not a server admin, so patrons never load Google's script. A Master Admin turns the slot on per surface (venue search, ShoutOut) with an ad unit path and a reason; the change needs SOS2FA and is audited (`adGamTest.set`). The default ad unit is Google's own sample from the GPT guide (`/6355419/Travel`), which earns nothing. A FLOQR Ad Manager network code replaces it once the owner opens an account.
 
 ### D2. Consent before Google loads
-Google's script loads on a device only after the staff member allows it, either in the splash ("Allow on this device") or in Master Admin. The choice is kept in that browser's local storage (`floqrGamTestConsent`, versioned) and can be withdrawn in Master Admin. "Not now" holds for the browser session.
+Google's script loads on a device only after the staff member allows it, either in the splash ("Allow on this device") or in Master Admin. The choice is kept in that browser's local storage (`floqrGamTestConsent`, versioned) and can be withdrawn in Master Admin. Withdrawing does not unload a script already running in an open app tab; the panel tells the staff member to reload open tabs and clear the site's cookies. "Not now" holds for the browser session.
 
 ### D3. Placement and order
 Paid and real campaigns always win. The GAM slot then replaces the packaged demo (ahead of the DOOH test feed). It is badged "Test ad", has no FLOQR click tracking, and is a fixed 300×250 slot.
