@@ -86,7 +86,7 @@
   }
 
   function showView(id) {
-    ["trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    ["trJoinView", "trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
     status("");
   }
 
@@ -764,6 +764,15 @@
       }
     }));
 
+    $("trJoinViewBtn").addEventListener("click", () => joinFromView());
+    $("trJoinViewOwn").addEventListener("click", () => {
+      inviteRoomId = "";
+      $("trJoinCode").value = "";
+      $("trJoinViewCode").value = "";
+      try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
+      showView("trModes");
+    });
+
     $("trJoinForm").addEventListener("submit", async e => {
       e.preventDefault();
       try {
@@ -898,7 +907,7 @@
     // 18+ only. Asks the date of birth once; the server keeps only the band.
     const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
     if (!adult) {
-      document.querySelectorAll(".tr-mode-card, #trJoinForm button").forEach(b => { b.disabled = true; });
+      document.querySelectorAll(".tr-mode-card, #trJoinForm button, #trJoinViewBtn").forEach(b => { b.disabled = true; });
       status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
       return;
     }
@@ -908,10 +917,10 @@
     const invite = params.get("invite");
     if (invite && !join) {
       inviteRoomId = invite;
-      status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
+      if (!$("trJoinView").classList.contains("hidden")) showJoinView("");
     } else if (join) {
       $("trJoinCode").value = join;
-      status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
+      if (!$("trJoinView").classList.contains("hidden")) showJoinView(join);
     } else if (roomId) {
       try {
         const snap = await firebase.firestore().collection("translateRooms").doc(roomId).get();
@@ -931,9 +940,48 @@
     }
   }
 
+  // A scanned room QR code, share link or invite opens straight on a Join card (code + language + Join),
+  // not on the start page with the code hidden at the bottom. boot() shows it before sign-in finishes,
+  // so the start page never flashes and can't be tapped in the meantime.
+  function showJoinView(code) {
+    showView("trJoinView");
+    const clean = String(code || "").trim().toUpperCase();
+    if (clean) $("trJoinViewCode").value = clean;
+    show($("trJoinViewCodeRow"), !!clean || !inviteRoomId);
+    const sel = $("trJoinLang");
+    fillLanguageSelect(sel, sel.value || hearLang); // keep a language they already picked
+  }
+
+  async function joinFromView() {
+    const btn = $("trJoinViewBtn");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const code = String($("trJoinViewCode").value || "").trim();
+    try {
+      setHear($("trJoinLang").value || hearLang);
+      fillLanguageSelect($("trHearLang"), hearLang);
+      $("trJoinCode").value = code;
+      await A().unlock();
+      await joinRoom(code);
+    } catch (err) {
+      showView("trJoinView"); // back to the card (code still there to fix), never an empty room screen
+      status(errorText(err), "error");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function joinParams() {
+    const params = new URLSearchParams(location.search);
+    return {join: params.get("join") || "", invite: params.get("invite") || ""};
+  }
+
   function boot() {
     hearLang = initialHear();
     bind();
+    const early = joinParams();
+    if (early.invite && !early.join) inviteRoomId = early.invite;
+    if (early.join || early.invite) showJoinView(early.join);
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);
