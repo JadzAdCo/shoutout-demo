@@ -32,25 +32,69 @@ test("yes / no answers in several languages; long or unrelated replies are neith
   for (const other of ["what time is it", "yes but change the last word please", ""]) assert.equal(f.answerKind(other), "", other);
 });
 
-test("read back, then send only on yes; no cancels; walking away drops the draft", () => {
+test("read back, yes, then the contact question; only the contact answer sends; no cancels; walking away drops it", () => {
   let turn = f.step({prompt: "I have feedback", state: null, lang: "en", nowMs: NOW});
   assert.equal(turn.reply, f.PHRASES.en.ask);
   turn = f.step({prompt: "The map is slow", state: turn.stateWrite, lang: "en", nowMs: NOW + 1000});
   assert.match(turn.reply, /“The map is slow”.*Shall I send it/);
   assert.equal(turn.send, undefined, "nothing is sent before yes");
   const confirmState = turn.stateWrite;
-  const sent = f.step({prompt: "yes", state: confirmState, lang: "en", nowMs: NOW + 2000});
-  assert.deepEqual(sent.send, {text: "The map is slow", lang: "en"});
-  assert.equal(sent.stateWrite.sentCount, 1);
-  assert.equal(sent.stateWrite.draft, null);
+  const yes = f.step({prompt: "yes", state: confirmState, lang: "en", nowMs: NOW + 2000});
+  assert.equal(yes.reply, f.PHRASES.en.contact, "owner Dec 12 2026: ask whether the team may contact them");
+  assert.equal(yes.send, undefined);
+  const contactState = yes.stateWrite;
+  const byEmail = f.step({prompt: "email please", state: contactState, lang: "en", nowMs: NOW + 3000});
+  assert.equal(byEmail.send.text, "The map is slow");
+  assert.equal(byEmail.send.contact, "email");
+  assert.equal(byEmail.send.draftId, confirmState.draft.id);
+  const noContact = f.step({prompt: "no thanks", state: contactState, lang: "en", nowMs: NOW + 3000});
+  assert.equal(noContact.send.contact, "none", "at this point 'no' means send without contact, not cancel");
+  const cancel = f.step({prompt: "cancel", state: contactState, lang: "en", nowMs: NOW + 3000});
+  assert.equal(cancel.send, undefined);
+  assert.equal(cancel.reply, f.PHRASES.en.cancelled);
+  const unclear = f.step({prompt: "hmm what", state: contactState, lang: "en", nowMs: NOW + 3000});
+  assert.equal(unclear.reply, f.PHRASES.en.contactAgain);
+  const stillUnclear = f.step({prompt: "hmm what", state: unclear.stateWrite, lang: "en", nowMs: NOW + 4000});
+  assert.equal(stillUnclear.send.contact, "none", "after asking twice it goes without contact details");
   const cancelled = f.step({prompt: "no", state: confirmState, lang: "en", nowMs: NOW + 2000});
   assert.equal(cancelled.reply, f.PHRASES.en.cancelled);
-  assert.equal(cancelled.send, undefined);
   const movedOn = f.step({prompt: "find me a club in Miami", state: confirmState, lang: "en", nowMs: NOW + 2000});
   assert.equal(movedOn.dropDraft, true);
-  assert.equal(movedOn.reply, null);
   const lapsed = f.step({prompt: "yes", state: confirmState, lang: "en", nowMs: NOW + f.DRAFT_TTL_MS + 5000});
   assert.equal(lapsed, null, "an hour-old draft is not sent by a later yes");
+});
+
+test("contact answers in several languages", () => {
+  const cases = {email: "email", "by email please": "email", "call me": "phone", sms: "phone", "email and phone": "both", both: "both",
+    beides: "both", "les deux": "both", почта: "email", "no thanks": "none", لا: "none", nein: "none", cancel: "cancel", "don't send it": "cancel", "what?": ""};
+  for (const [say, kind] of Object.entries(cases)) assert.equal(f.contactKind(say), kind, say);
+});
+
+test("contact plan: only what the patron agreed to, with a fallback and an honest note", () => {
+  assert.deepEqual(f.contactPlan("none", {email: "a@b.co", phone: "+1"}), {use: "none", email: "", phone: "", note: ""});
+  assert.deepEqual(f.contactPlan("email", {email: "a@b.co", phone: "+1"}), {use: "email", email: "a@b.co", phone: "", note: ""});
+  assert.deepEqual(f.contactPlan("phone", {email: "a@b.co", phone: ""}), {use: "email", email: "a@b.co", phone: "", note: "noPhone"});
+  assert.deepEqual(f.contactPlan("both", {email: "", phone: "+1"}), {use: "phone", email: "", phone: "+1", note: "noEmail"});
+  assert.equal(f.contactPlan("both", {}).note, "noContact");
+  assert.equal(f.sentReply("en", f.contactPlan("phone", {email: "a@b.co"})), `${f.PHRASES.en.sentEmail} ${f.PHRASES.en.noPhone}`);
+  assert.equal(f.sentReply("de", f.contactPlan("both", {})), f.PHRASES.de.noContact);
+  assert.equal(f.sentReply("en", f.contactPlan("none", {})), f.PHRASES.en.sentNone);
+});
+
+test("a failed send leaves a retry draft: yes resends with the same contact choice, no drops it", () => {
+  const state = {day: "2026-12-13", sentCount: 0, draft: {stage: "retry", id: "d1", text: "Rooftops please", lang: "en", contact: "phone", atMs: NOW}};
+  const again = f.step({prompt: "yes", state, lang: "en", nowMs: NOW + 60000});
+  assert.deepEqual(again.send, {text: "Rooftops please", lang: "en", contact: "phone", draftId: "d1"});
+  assert.equal(f.step({prompt: "no", state, lang: "en", nowMs: NOW + 60000}).reply, f.PHRASES.en.cancelled);
+});
+
+test("BOT DEE recognises his own feedback questions (the draft is read only then)", () => {
+  for (const lang of f.LANGS) {
+    for (const kind of ["ask", "contact", "contactAgain", "failed"]) assert.ok(f.isFeedbackPrompt(f.PHRASES[lang][kind]), `${lang} ${kind}`);
+    assert.ok(f.isFeedbackPrompt(f.PHRASES[lang].confirm.replace("{t}", "something")), `${lang} confirm`);
+  }
+  assert.equal(f.isFeedbackPrompt("Here are three rooftop bars in Miami."), false);
+  assert.equal(f.isFeedbackPrompt(""), false);
 });
 
 test("feedback in one message goes straight to the read-back; other languages reply in that language", () => {
@@ -60,8 +104,8 @@ test("feedback in one message goes straight to the read-back; other languages re
 });
 
 test("5 sends per day, counted per UTC day; the state doc lives to the end of that day once used", () => {
-  const state = {day: "2026-12-13", sentCount: 5, draft: {stage: "confirm", text: "x y z", atMs: NOW}};
-  const blocked = f.step({prompt: "yes", state, lang: "en", nowMs: NOW + 1000});
+  const state = {day: "2026-12-13", sentCount: 5, draft: {stage: "contact", id: "d", text: "x y z", atMs: NOW}};
+  const blocked = f.step({prompt: "email", state, lang: "en", nowMs: NOW + 1000});
   assert.match(blocked.reply, /5 messages/);
   assert.equal(blocked.send, undefined);
   const nextDay = f.step({prompt: "feedback: new day, new idea", state, lang: "en", nowMs: Date.parse("2026-12-14T09:00:00Z")});
@@ -70,17 +114,23 @@ test("5 sends per day, counted per UTC day; the state doc lives to the end of th
   assert.equal(f.stateExpireAtMs({sentCount: 1}, NOW), Date.parse("2026-12-14T00:00:00Z") + f.DRAFT_TTL_MS);
 });
 
-test("the email goes to feedback@floqmedia.com with the words, language and uid — no name or email", () => {
-  const mail = f.email({text: "The map is slow", lang: "de", channel: "voice", uid: "u123", appVersion: "s3.4.045", nowMs: NOW, feedbackId: "fb1"});
-  assert.equal(mail.to, "feedback@floqmedia.com");
-  assert.equal(mail.from, "login@floqr.com");
-  assert.match(mail.textBody, /The map is slow/);
-  assert.match(mail.textBody, /Patron uid: u123/);
-  assert.match(mail.textBody, /Channel: voice call/);
-  assert.doesNotMatch(mail.textBody, /@(?!floqmedia)/, "no patron email address");
-  const row = f.sentRow({uid: "u123", text: "The map is slow", lang: "de", channel: "voice", nowMs: NOW, delivered: true});
+test("the email: words, language and uid always; account email/phone only with consent; the copy keeps only the choice", () => {
+  const without = f.email({text: "The map is slow", lang: "de", channel: "voice", uid: "u123", appVersion: "s3.4.045", nowMs: NOW, feedbackId: "fb1", plan: f.contactPlan("none", {email: "a@b.co"})});
+  assert.equal(without.to, "feedback@floqmedia.com");
+  assert.equal(without.from, "login@floqr.com");
+  assert.match(without.textBody, /The map is slow/);
+  assert.match(without.textBody, /Patron uid: u123/);
+  assert.match(without.textBody, /Channel: voice call/);
+  assert.match(without.textBody, /asked not to be contacted/);
+  assert.doesNotMatch(without.textBody, /a@b\.co/, "no address without consent");
+  const withEmail = f.email({text: "x", lang: "en", channel: "chat", uid: "u1", nowMs: NOW, feedbackId: "fb2", plan: f.contactPlan("email", {email: "a@b.co", phone: "+15550100"})});
+  assert.match(withEmail.textBody, /agreed to be contacted about this feedback by email/);
+  assert.match(withEmail.textBody, /Email: a@b\.co/);
+  assert.doesNotMatch(withEmail.textBody, /\+15550100/, "only the channel they chose");
+  const row = f.sentRow({uid: "u123", text: "The map is slow", lang: "de", channel: "voice", nowMs: NOW, delivered: true, contactConsent: "email"});
   assert.equal(row.expireAtMs, NOW + 365 * 24 * 60 * 60 * 1000);
-  assert.deepEqual(Object.keys(row).sort(), ["appVersion", "channel", "delivered", "expireAtMs", "lang", "mailLogId", "sentAtMs", "text", "uid"]);
+  assert.equal(row.contactConsent, "email");
+  assert.deepEqual(Object.keys(row).sort(), ["appVersion", "channel", "contactConsent", "delivered", "expireAtMs", "lang", "mailLogId", "sentAtMs", "text", "uid"]);
 });
 
 test("DSAR: export lists sent feedback and the open draft; erase deletes both (and the What's New log)", async () => {
@@ -142,8 +192,19 @@ test("wiring: chat branch, secret, voice routing, governance records", () => {
   assert.match(fns, /redactBody: true/);
   assert.match(fns, /styleCore\.styleInstruction\(\{history, prompt: userPrompt, lang\}\)/);
   assert.match(fns, /feedbackCore\.stateExpireAtMs\(stateWrite, nowMs\)/);
+  // Review on #270: claim the draft once in a transaction; copy before mail, removed if the mail fails;
+  // read the draft only when feedback is in play.
+  assert.match(fns, /async function claimFeedbackSend[\s\S]*?db\.runTransaction/);
+  assert.match(fns, /const claim = await claimFeedbackSend\(uid, turn\);\s*if \(!claim\.ok\)/);
+  assert.ok(fns.indexOf("await ref.set({...row, kind: \"sent\"") < fns.indexOf("result = await sendSystemMail("), "copy written before the mail");
+  assert.match(fns, /catch \(error\) \{\s*await ref\.delete\(\)\.catch/);
+  assert.match(fns, /feedbackCore\.isFeedbackPrompt\(lastBot && lastBot\.text\)\) return null;/);
+  assert.match(fns, /feedbackDecide\(\{uid, userPrompt, uiLanguage, history\}\)/);
+  // Owner Dec 12 2026: contact details come from the sign-in account, and only when the patron agreed.
+  assert.match(fns, /if \(!\["email", "phone", "both"\]\.includes\(choice\)\) return \{\};\s*try \{\s*const user = await admin\.auth\(\)\.getUser\(uid\)/);
   const voice = read("functions/botdee-voice-core.js");
   assert.match(voice, /give feedback.*call ask_botdee/);
+  assert.match(voice, /whether the team may contact them by email, phone, both or not/);
   assert.match(voice, /VOICE_STYLE_LINE/);
   assert.match(read("firestore.rules"), /match \/botDeePatronFeedback\/\{docId\} \{\s*allow read, write: if false;/);
   assert.match(read("functions/data-classification-core.js"), /\["botDeePatronFeedback", "secret", 1,/);
@@ -154,7 +215,7 @@ test("wiring: chat branch, secret, voice routing, governance records", () => {
   assert.match(rop, /botDeeWhatsNewSeen botDeePatronFeedback; do/);
   assert.match(read("docs/wiki/Data-Retention-Setup.md"), /botDeePatronFeedback/);
   assert.equal((read("floqr-i18n.js").match(/"pg\.privacy\.botDeeFeedback":/g) || []).length, 11);
-  assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.botDeeFeedback"/);
+  assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.botDeeFeedback">[^<]*asks whether the team may contact you[^<]*write to feedback@floqmedia\.com to have it deleted/);
   assert.ok(fs.existsSync(path.join(ROOT, "docs/adr/0008-botdee-feedback-and-style.md")));
   assert.match(read("docs/adr/README.md"), /0008-botdee-feedback-and-style\.md/);
 });

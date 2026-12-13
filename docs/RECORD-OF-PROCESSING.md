@@ -104,13 +104,13 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, pronunciation, founder bio) are owner-approved product copy with no patron data. Gemini proofreads and translates them; the owner approves every version in Master Admin before BOT DEE uses it.
 
 ### A10. BOT DEE patron feedback
-- **Purpose:** pass a patron's feedback, suggestion or bug report to the FloqR team, after BOT DEE reads it back and the patron says yes.
-- **Legal basis:** the patron's request (Art. 6(1)(b)); keeping a copy to follow up is legitimate interest (Art. 6(1)(f)). _Counsel to confirm._
+- **Purpose:** pass a patron's feedback, suggestion or bug report to the FloqR team, after BOT DEE reads it back and the patron says yes; and, only if the patron agrees, let the team contact them about it.
+- **Legal basis:** the patron's request (Art. 6(1)(b)); keeping a copy to follow up is legitimate interest (Art. 6(1)(f)); sharing their email or phone with the team is consent (Art. 6(1)(a)), asked each time. _Counsel to confirm._
 - **People:** signed-in patrons who give feedback through BOT DEE (chat or voice).
-- **Data:** `botDeePatronFeedback/{id}`: uid, their words, language, chat or voice, app version, time, mail log id. `botDeePatronFeedback/state_{uid}`: the open draft and today's send count. No name, email, phone or IP.
+- **Data:** `botDeePatronFeedback/{id}`: uid, their words, language, chat or voice, app version, time, mail log id, and their contact choice (email / phone / both / none — not the address). `botDeePatronFeedback/state_{uid}`: the open draft and today's send count. No name or IP stored. The email itself carries the account email and/or phone only when the patron chose to be contacted.
 - **Recipients:** the FloqR team at feedback@floqmedia.com (email by SendGrid; the mail log keeps no body). Google (Firebase) as processor. No AI call on the feedback text.
 - **Transfers:** to the US today (Firestore us-central1, SendGrid). Moves to EU Firestore with the rest of the patron's data before public launch.
-- **Retention:** sent copies 12 months after sending; the draft 1 hour after the last change (end of day once something was sent, for the daily limit). Firestore TTL on `expireAt`. Copies in the feedback mailbox follow FloqMedia's mailbox policy.
+- **Retention:** sent copies 12 months after sending; the draft 1 hour after the last change (end of day once something was sent, for the daily limit). Firestore TTL on `expireAt`. **Mailbox copy:** the email in feedback@floqmedia.com is outside FLOQR's erasure; the notice tells patrons to write to that address to have it deleted. _Owner: set a mailbox retention period (suggested 12 months) and who handles those requests._
 - **Limits:** 5 sends per patron per day; 2,000 characters.
 - **Security:** Functions-only (`firestore.rules`, `rules-tests/firestore-botdee-knowledge.test.js`).
 - **Rights:** export and erasure through My Privacy (`botdee-privacy.js`). Erasure does not recall an email already delivered to the feedback mailbox; the email carries only the uid.

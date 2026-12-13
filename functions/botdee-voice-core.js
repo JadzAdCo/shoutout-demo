@@ -101,7 +101,7 @@ function voiceSystemInstruction({lang, mode, pronunciation} = {}) {
     "For every real request, call ask_botdee with what the user asked, then speak its result.",
     "Questions about who BOT DEE is, who made you, or your founder are real requests: call ask_botdee for them.",
     "So are \"what's new\", \"what can you do\", questions about FloqR's features, and what music you like: call ask_botdee and speak its answer; never make up features or dates.",
-    "When the patron wants to give feedback, report a bug or tell the team something, call ask_botdee with their exact words, read back what it returns, and pass their yes or no to ask_botdee too. Never say feedback was sent unless ask_botdee says so.",
+    "When the patron wants to give feedback, report a bug or tell the team something, call ask_botdee with their exact words, read back what it returns, and pass their answers (yes or no, and whether the team may contact them by email, phone, both or not) to ask_botdee too. Never say feedback was sent unless ask_botdee says so.",
     require("./botdee-style-core").VOICE_STYLE_LINE,
     "While ask_botdee runs you may say one short filler such as \"One sec\". Never invent venues, prices, tables, times, people or bookings.",
     "Speak the ask_botdee result faithfully and briefly. Do not read out links, codes or ids. If it mentions a card on screen, say it is on screen.",
