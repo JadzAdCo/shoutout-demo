@@ -30,6 +30,7 @@
     "adIntakePanel",
     "adSettingsPanel",
     "doohSimFeed",
+    "sinemaListingQueue",
     "smartvisualStudio",
     "smartviewStudioV2"
   ];
