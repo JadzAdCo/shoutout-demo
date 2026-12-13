@@ -215,14 +215,15 @@ function sectionId(clubId, label, index) {
  * Build the floqr.vipFloorPlan/2 plan the VIP reserV viewer draws, and the server catalog that
  * prices bookings, from the draft and its checked sections. One area holds every section.
  */
-function buildVipPlan(draft, checked, {nowMs = Date.now()} = {}) {
+function buildVipPlan(draft, checked, {nowMs = Date.now(), keepIds = null, carry = null} = {}) {
   const clubId = draft.clubId;
+  const ids = assignSectionIds(clubId, checked.sections, keepIds);
   const {widthPx: W, heightPx: H} = svgSize(draft.svg, draft.widthM, draft.depthM);
   const areaId = `${clubId}-main`;
   const px = (rect) => [Math.round(rect.x * W), Math.round(rect.y * H), Math.max(Math.round(rect.x * W) + 1, Math.round((rect.x + rect.w) * W) - 1), Math.max(Math.round(rect.y * H) + 1, Math.round((rect.y + rect.h) * H) - 1)];
   const money = (cents) => ({amountCents: cents, currency: checked.currency, placeholder: false});
   const sections = checked.sections.map((row, i) => {
-    const id = sectionId(clubId, row.label, i);
+    const id = ids[i];
     const {x, y, w, h} = row.rect;
     return {
       id,
@@ -289,10 +290,77 @@ function buildVipPlan(draft, checked, {nowMs = Date.now()} = {}) {
       minimumAmount: s.minimumAmount,
       deposit: s.deposit,
       extraGuestFee: s.extraGuestFee
-    }))
+    })),
+    ...carriedNights(carry, sections, checked.currency)
   };
   const size = JSON.stringify(plan).length + JSON.stringify(catalog).length + String(draft.svg || "").length;
   return {plan, catalog, svg: draft.svg, tooLarge: size > MAX_LIVE_DOC_CHARS};
+}
+
+/**
+ * Section ids for the new map. A label that matches a table of the map in use (or of the venue's
+ * FloqR-made map) keeps that table's id, so its bookings, holds and event-night prices stay on it.
+ * keepIds: Map of lower-case label to id. Every other label gets a new id that no kept id uses.
+ */
+function assignSectionIds(clubId, sections, keepIds) {
+  const keep = keepIds instanceof Map ? keepIds : new Map();
+  const used = new Set();
+  const out = sections.map((row) => {
+    const id = keep.get(String(row.label).toLowerCase()) || "";
+    if (id && !used.has(id)) { used.add(id); return id; }
+    return "";
+  });
+  // A new table never takes an id an old table had: that id may still carry bookings.
+  const reserved = new Set(keep.values());
+  return out.map((id, i) => {
+    if (id) return id;
+    const base = sectionId(clubId, sections[i].label, i);
+    let next = base;
+    for (let n = 2; used.has(next) || reserved.has(next); n++) next = `${base.slice(0, 76)}-${n}`;
+    used.add(next);
+    return next;
+  });
+}
+
+/** Label → id of the map in use, then of the static map for any label the first lacks. */
+function keepIdsFrom(...catalogs) {
+  const keep = new Map();
+  catalogs.forEach((catalog) => {
+    (catalog?.sections || []).forEach((s) => {
+      const key = String(s?.label || "").trim().toLowerCase();
+      if (key && s.id && !keep.has(key)) keep.set(key, String(s.id));
+    });
+  });
+  return keep;
+}
+
+/**
+ * Event-night prices and extra open nights carried over from the map in use, for tables that remain.
+ * Only prices in the new map's currency carry, and never more guests than the admin just set.
+ */
+function carriedNights(carry, sections, currency) {
+  const byId = new Map((sections || []).map((s) => [s.id, s]));
+  if (!carry || typeof carry !== "object") return {};
+  const out = {};
+  const nights = Array.isArray(carry.extraNights) ? carry.extraNights.filter((n) => /^\d{4}-\d{2}-\d{2}$/.test(String(n))) : [];
+  if (nights.length) out.extraNights = nights.slice(0, 60);
+  const pricing = {};
+  Object.entries(carry.nightPricing && typeof carry.nightPricing === "object" ? carry.nightPricing : {}).forEach(([night, row]) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(night) || !row || typeof row !== "object") return;
+    const kept = {};
+    Object.entries(row.sections || {}).forEach(([id, price]) => {
+      const section = byId.get(id);
+      if (!section || !price || typeof price !== "object") return;
+      if (String(price.currency || row.currency || "").toUpperCase() !== currency) return;
+      const out = {...price};
+      if (out.maxCapacity != null) out.maxCapacity = Math.min(Number(out.maxCapacity) || section.maxCapacity, section.maxCapacity);
+      if (out.includedGuests != null) out.includedGuests = Math.min(Number(out.includedGuests) || section.includedGuests, out.maxCapacity ?? section.maxCapacity);
+      kept[id] = out;
+    });
+    if (Object.keys(kept).length) pricing[night] = {...row, sections: kept};
+  });
+  if (Object.keys(pricing).length) out.nightPricing = pricing;
+  return out;
 }
 
 /** The viewer's plan with its drawing as a data URL. */
@@ -327,5 +395,8 @@ module.exports = {
   buildVipPlan,
   servePlan,
   removedSectionIds,
+  assignSectionIds,
+  keepIdsFrom,
+  carriedNights,
   tableKey
 };

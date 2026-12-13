@@ -164,10 +164,123 @@ test("review fixes: label collisions, reserved table ids, removed sections, stat
   const removed = core.removedSectionIds({sections: [{id: "c-b1", label: "B1"}, {id: "c-b2", label: "B2"}]}, {sections: [{id: "c-b1"}]});
   assert.deepEqual(removed, [{id: "c-b2", label: "B2"}]);
   const fns = read("functions/venue-floormap-functions.js");
-  assert.match(fns, /BETA_VENUES\.some\(\(v\) => v\.id === clubId\)\) throw new HttpsError\("failed-precondition", "static_plan_venue"\)/);
+  assert.doesNotMatch(fns, /static_plan_venue/, "venues with a FloqR-made map can switch (s3.4.052)");
   assert.match(fns, /"section_has_bookings"/);
   assert.match(fns, /tooLarge\) throw new HttpsError\("invalid-argument", "map_too_large"\)/);
   assert.match(fns, /const batch = db\.batch\(\)/);
   assert.match(fns, /status: "off", turnedOffAt: [^\n]*expireAt/);
   assert.match(read("functions/vip-functions.js"), /encodeURIComponent\(String\(data\.svg/);
+});
+
+test("switching a FloqR-made map: matching labels keep table ids, event-night prices carry over", () => {
+  const betaCatalog = require("./vip-beta-catalog");
+  const shoko = betaCatalog["shoko-barcelona-spain"];
+  const t01 = shoko.sections.find((s) => s.id === "shoko-t01");
+  const t02 = shoko.sections.find((s) => s.id === "shoko-t02");
+  const draft = {clubId: "shoko-barcelona-spain", clubName: "Shôko Barcelona", svg, widthM: 32, depthM: 22, source: {}};
+  const checked = core.validateSections([
+    {...okSection, label: t01.label.toLowerCase()},
+    {...okSection, label: "New booth"}
+  ], {currency: "EUR", clubId: draft.clubId});
+  assert.equal(checked.ok, true);
+  const keepIds = core.keepIdsFrom(shoko);
+  const {catalog, plan} = core.buildVipPlan(draft, checked, {keepIds, carry: {nightPricing: shoko.nightPricing, extraNights: shoko.extraNights}});
+  assert.equal(catalog.sections[0].id, "shoko-t01", "same label (any case) keeps the table id");
+  assert.equal(plan.sections[0].id, "shoko-t01");
+  assert.deepEqual(plan.areas[0].sectionIds, catalog.sections.map((s) => s.id));
+  assert.notEqual(catalog.sections[1].id, "shoko-t01");
+  assert.ok(!keepIds.has("new booth"));
+  assert.deepEqual(catalog.extraNights, ["2026-12-31"]);
+  assert.equal(catalog.nightPricing["2026-12-31"].sections["shoko-t01"].minimumAmountCents, 150000);
+  assert.equal(catalog.nightPricing["2026-12-31"].sections[t02.id], undefined, "prices of removed tables are dropped");
+  assert.equal(catalog.nightPricing["2026-12-31"].eventName, shoko.nightPricing["2026-12-31"].eventName);
+  // The booking check sees every static table this map drops.
+  const removed = core.removedSectionIds(shoko, catalog).map((r) => r.id);
+  assert.ok(removed.includes(t02.id));
+  assert.ok(!removed.includes("shoko-t01"));
+});
+
+test("switching: a new table never takes an id an old table had", () => {
+  const keepIds = new Map([["b1", "c-b1"], ["old", "c-new"]]);
+  const ids = core.assignSectionIds("c", [{label: "B1"}, {label: "New"}, {label: "Other"}], keepIds);
+  assert.equal(ids[0], "c-b1");
+  assert.equal(ids[1], "c-new-2", "c-new belonged to the removed table Old");
+  assert.equal(ids[2], "c-other");
+  assert.equal(new Set(ids).size, 3);
+});
+
+test("switching: the server uses the map in use and refuses to strand bookings on turn off", () => {
+  const fns = read("functions/venue-floormap-functions.js");
+  assert.match(fns, /const inUse = previous\.exists && previous\.data\(\)\?\.status === "live" \? previous\.data\(\)\?\.catalog : staticCatalog/);
+  assert.match(fns, /core\.buildVipPlan\(draft, checked, \{keepIds, carry\}\)/);
+  assert.match(fns, /await assertNotBooked\(clubId, removed\)/);
+  assert.match(fns, /"off_has_bookings"/);
+  assert.match(fns, /inUseLabels:/);
+  const page = read("admin-venue-floormap.js");
+  assert.match(page, /off_has_bookings:/);
+  assert.match(page, /Tables guests book now/);
+  assert.doesNotMatch(page, /static_plan_venue/);
+});
+
+test("BOT DEE reads turned-on maps: venues, sections, plan and chat-card plan file", () => {
+  const live = require("./vip-live-plans");
+  const vip = require("./headless-vip-core");
+  const catalog = {clubLocationId: "studio-club-1", planFile: "live:studio-club-1", venueName: "Studio Club", live: true,
+    sections: [{id: "studio-club-1-b1", label: "B1", type: "booth", maxCapacity: 8, includedGuests: 6}]};
+  const plan = {areas: [{id: "studio-club-1-main", name: "Main floor", sectionIds: ["studio-club-1-b1"], rect: {x: 0, y: 0, w: 1, h: 1}}],
+    sections: [{id: "studio-club-1-b1", label: "B1", bookable: true, rect: {x: 0.1, y: 0.1, w: 0.2, h: 0.2}, maxCapacity: 8}],
+    image: {file: ""}};
+  const decades = {...require("./vip-beta-catalog")["decades-washington-dc"], planFile: "live:decades-washington-dc"};
+  live.__setCache({
+    catalogs: [["studio-club-1", catalog], ["decades-washington-dc", decades]],
+    venues: [["studio-club-1", {id: "studio-club-1", name: "Studio Club", planFile: "live:studio-club-1", city: "Paris"}]],
+    plans: [["studio-club-1", plan]]
+  });
+  try {
+    assert.equal(vip.resolveClubQuery("studio club"), "studio-club-1");
+    assert.equal(vip.clubDisplayName("studio-club-1"), "Studio Club");
+    assert.ok(vip.listBookableVenues().some((v) => v.id === "studio-club-1" && v.city === "Paris"));
+    assert.equal(vip.sectionCapacity("studio-club-1", "studio-club-1-b1"), 8);
+    assert.equal(vip.resolveSectionQuery("studio-club-1", "B1").ok, true);
+    const map = vip.mapLiteForClub("studio-club-1", {}, {full: true});
+    assert.equal(map.planFile, "live:studio-club-1");
+    assert.equal(map.imageUrl, "", "the chat card loads the drawing through getVipLivePlan");
+    assert.equal(map.tables.length, 1);
+    assert.equal(vip.planFileForClub("decades-washington-dc"), "live:decades-washington-dc", "a switched venue uses its live map");
+  } finally {
+    live.__setCache({});
+  }
+  assert.equal(vip.planFileForClub("decades-washington-dc"), "decades.json");
+  assert.match(read("functions/bot-dee-functions.js"), /require\("\.\/vip-live-plans"\)\.refresh\(db\)/);
+  const card = read("botdee-smartview.js");
+  assert.match(card, /function vipPlanFileForView\(view\)/);
+  assert.match(card, /functionsCallable\("getVipLivePlan"\)/);
+  assert.doesNotMatch(card, /vipPlanFileForClub\(clubId\) \|\| String\(view\?\.planFile/);
+});
+
+test("review fixes (s3.4.052): carried prices, venue names, popout, fresh map check, booking query", () => {
+  const sections = [{id: "x-t1", maxCapacity: 4, includedGuests: 3}];
+  const carry = {nightPricing: {"2026-12-31": {eventName: "NYE", currency: "EUR", sections: {"x-t1": {minimumAmountCents: 9000, maxCapacity: 10, includedGuests: 8, currency: "EUR"}}}}};
+  const eur = core.carriedNights(carry, sections, "EUR");
+  assert.equal(eur.nightPricing["2026-12-31"].sections["x-t1"].maxCapacity, 4, "never more guests than the admin set");
+  assert.equal(eur.nightPricing["2026-12-31"].sections["x-t1"].includedGuests, 4);
+  assert.deepEqual(core.carriedNights(carry, sections, "USD"), {}, "another currency drops the old event prices");
+  const live = require("./vip-live-plans");
+  const vip = require("./headless-vip-core");
+  live.__setCache({venues: [["v1", {id: "v1", name: "Lounge"}], ["v2", {id: "v2", name: "Moonlight Room"}]], catalogs: [["v1", {planFile: "live:v1", sections: [{id: "a"}]}], ["v2", {planFile: "live:v2", sections: [{id: "b"}]}]]});
+  try {
+    assert.equal(vip.resolveClubQuery("find a lounge near me"), "");
+    assert.equal(vip.resolveClubQuery("book a table at moonlight room tonight"), "v2");
+    assert.equal(vip.resolveClubQuery("moonlight"), "");
+  } finally {
+    live.__setCache({});
+  }
+  assert.match(read("botdee-vip-popout.html"), /\/\^live:\[\^\\s\/\]\+\$\/\.test\(named\)\) return named/);
+  const vf = read("functions/vip-functions.js");
+  assert.match(vf, /const mapSnap = await tx\.get\(db\.collection\(livePlans\.COLLECTION\)\.doc\(clubLocationId\)\)/);
+  const fns = read("functions/venue-floormap-functions.js");
+  assert.match(fns, /where\("sectionId", "in", chunk\)/);
+  assert.match(fns, /const ENDED = new Set\(\["cancelled", "refunded", "released", "expired", "converted"\]\)/);
+  assert.match(read("functions/vip-live-plans.js"), /\.select\("catalog", "plan", "city"\)/);
+  assert.match(read("botdee-smartview.js"), /planFile\.startsWith\("live:"\) && Date\.now\(\) - /);
 });

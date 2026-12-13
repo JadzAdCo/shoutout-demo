@@ -72,6 +72,8 @@ function buildVipSmartView(opts = {}) {
     mode,
     venueName: text(options.venueName || vip.clubDisplayName(draft.clubQuery) || draft.clubQuery, 80),
     clubLocationId: text(draft.clubQuery, 120),
+    // "live:<clubId>" when the venue admin's Spatial Studio map is on; the chat card loads it via getVipLivePlan.
+    planFile: vip.planFileForClub(draft.clubQuery),
     night: text(draft.night, 12),
     nightOpen: floor && typeof floor.nightOpen === "boolean" ? floor.nightOpen : true,
     sectionId: text(draft.sectionId, 80),

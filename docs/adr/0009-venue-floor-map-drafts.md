@@ -17,6 +17,13 @@ FloqMedia Spatial Studio turns a PDF or image of a floor plan into an editable p
 ## Turning a draft on (s3.4.051)
 Don, Dec 13 2026: "build it". On the Club Admin card, the admin draws each bookable section on the draft and fills in its name, type, most guests, guests included, minimum spend, deposit and fee per extra guest. All of these are required, and the server checks them again. The admin then ticks that prices and capacity are correct and turns the map on. `turnOnVenueFloorMap` builds a `floqr.vipFloorPlan/2` plan (one "Main floor" area) and a pricing catalog in `venueFloorMaps/{clubId}`.
 - VIP reserV (`vip-functions.js`) reads live maps through `vip-live-plans.js`, which refreshes at most every 15 s per instance, or right away after a turn on or turn off on that instance. The live map is used for the venue list, availability, holds and admin confirmation. The viewer loads it with `getVipLivePlan`, which builds the drawing's data URL from the raw SVG stored once in the document.
-- The four venues with a FloqR-made static map (Decades, Lima Twist, Aurelia, Shôko) cannot turn on a Spatial Studio map. Their bookings, event night prices and BOT DEE all use the static table ids, so live and static catalogs never compete. BOT DEE's headless flow reads only static maps, so live-only venues book through the app. Moving BOT DEE to live maps is a follow-up.
+- (Superseded in s3.4.052, below.) The four venues with a FloqR-made static map could not turn on a Spatial Studio map, and BOT DEE read only static maps.
 - Section names must stay unique after they become table ids. A turn-on that removes or renames a section that has bookings or holds from today on is refused.
 - Turn off keeps the document as "off" with `expireAt` 180 days out.
+
+## Static venues and BOT DEE (s3.4.052)
+Don, Dec 13 2026, asked "Can this be fixed?" about both limits above.
+- Decades, Lima Twist, Aurelia and Shôko can now switch. A section whose name matches a table on the map guests book now (the live map, else the static one), ignoring case, keeps that table's id. Bookings, holds, inventory and table numbers stay on it. A new table never takes an id that an old table had. The admin card lists the current table names to reuse.
+- Event-night prices (`nightPricing`) and extra open nights (`extraNights`) carry over from the map in use, for the tables that remain.
+- The bookings check now compares against the map in use, so dropping a static table that has bookings or holds from today on is refused. Turn off is refused too when it would drop a live-only table that has bookings (`off_has_bookings`).
+- BOT DEE: `executeBotSession` refreshes `vip-live-plans` (which now also keeps each live plan without its drawing), and `headless-vip-core` looks up live first, then static, for venues, sections, plans and capacity. The chat card gets `planFile` `live:<clubId>` and loads the drawing through `getVipLivePlan`.
