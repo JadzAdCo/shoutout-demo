@@ -1,11 +1,13 @@
 /* Headless VIP reserV from BOT DEE chat.
    Parses club / night / section / party size. Area names (Mezzanine) list
-   bookable tables instead of failing createVipHold. No Firebase. */
+   bookable tables instead of failing createVipHold. No Firebase: live maps a venue admin turned on
+   (vip-live-plans cache) win over the static catalog; the caller refreshes that cache first. */
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 const betaCatalog = require("./vip-beta-catalog");
+const livePlans = require("./vip-live-plans");
 const shout = require("./headless-shoutout-core");
 
 const SCHEMA_KIND = "botDeeVip";
@@ -40,10 +42,26 @@ function tonightIso(nowMs = Date.now()) {
   }).format(new Date(nowMs));
 }
 
+/** Live map first (same order as vip-functions catalogFor), then the static catalog. */
+function catalogFor(clubLocationId) {
+  const id = text(clubLocationId, 120);
+  if (!id) return null;
+  return livePlans.liveCatalog(id) || betaCatalog[id] || null;
+}
+
+function catalogIds() {
+  return [...new Set([...Object.keys(betaCatalog || {}), ...livePlans.liveVenues().map(row => row.id)])];
+}
+
+/** "live:<clubId>" for a turned-on map (served by getVipLivePlan), else the static plan file. */
+function planFileForClub(clubLocationId) {
+  return text(catalogFor(clubLocationId)?.planFile, 160);
+}
+
 function clubDisplayName(clubLocationId) {
   const id = text(clubLocationId, 120);
   if (!id) return "";
-  const named = text(betaCatalog[id]?.venueName, 80);
+  const named = text(catalogFor(id)?.venueName || livePlans.liveVenue(id)?.name, 80);
   if (named) return named.replace(/\s*\((?:Demo Club|demo)\)\s*$/i, "").trim() || named;
   return id;
 }
@@ -51,13 +69,13 @@ function clubDisplayName(clubLocationId) {
 function resolveClubQuery(raw) {
   const folded = fold(raw);
   if (!folded) return "";
-  if (betaCatalog[folded]) return folded;
+  if (catalogFor(folded)) return folded;
   const keys = Object.keys(CLUB_ALIASES).sort((a, b) => b.length - a.length);
   for (const key of keys) {
     if (folded === key || folded.includes(key)) return CLUB_ALIASES[key];
   }
-  const byName = Object.keys(betaCatalog).find(id => {
-    const venue = fold(betaCatalog[id]?.venueName || "");
+  const byName = catalogIds().find(id => {
+    const venue = fold(catalogFor(id)?.venueName || livePlans.liveVenue(id)?.name || "");
     return venue && (folded === venue || folded.includes(venue) || venue.includes(folded));
   });
   return byName || "";
@@ -73,8 +91,9 @@ function planPathCandidates(planFile) {
 }
 
 function loadPlan(clubLocationId) {
-  const catalog = betaCatalog[clubLocationId];
+  const catalog = catalogFor(clubLocationId);
   if (!catalog?.planFile) return null;
+  if (String(catalog.planFile).startsWith("live:")) return livePlans.livePlan(clubLocationId);
   for (const file of planPathCandidates(catalog.planFile)) {
     try {
       if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -84,7 +103,7 @@ function loadPlan(clubLocationId) {
 }
 
 function sectionsForClub(clubLocationId) {
-  const catalog = betaCatalog[clubLocationId];
+  const catalog = catalogFor(clubLocationId);
   return Array.isArray(catalog?.sections) ? catalog.sections : [];
 }
 
@@ -375,6 +394,8 @@ function mapLiteForClub(clubLocationId, draft, opts = {}) {
     })
     .filter(Boolean);
   return {
+    // A live map has no static image: the chat card loads it by planFile through getVipLivePlan.
+    planFile: planFileForClub(clubLocationId),
     imageUrl: file ? `./${file}` : "",
     selectedAreaId: text(selected?.id, 80),
     selectedAreaName: selected ? shortAreaName(selected.name || selected.defaultName) : "",
@@ -435,14 +456,14 @@ function isBareAffirmative(raw) {
 }
 
 function listBookableVenues() {
-  return Object.keys(betaCatalog || {}).filter(id => {
-    const row = betaCatalog[id] || {};
+  return catalogIds().filter(id => {
+    const row = catalogFor(id) || {};
     return row && row.planFile && row.pending !== true;
   }).map(id => ({
     id,
     name: clubDisplayName(id),
     prompt: `at ${clubDisplayName(id)}`,
-    city: text(betaCatalog[id]?.city, 80)
+    city: text(catalogFor(id)?.city || livePlans.liveVenue(id)?.city, 80)
   }));
 }
 
@@ -624,6 +645,8 @@ function applySectionMatch(draft, query) {
 }
 
 module.exports = {
+  catalogFor,
+  planFileForClub,
   SCHEMA_KIND,
   DEFAULT_PARTY,
   CLUB_ALIASES,

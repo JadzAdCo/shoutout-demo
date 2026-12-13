@@ -46,8 +46,8 @@
     confirm_required: "Tick the box to confirm prices and capacity.",
     label_invalid: "Use letters or numbers in the section name.",
     map_too_large: "This map is too large to turn on. Publish a simpler drawing from Spatial Studio.",
-    static_plan_venue: "This venue already has a VIP reserV map made by FloqR. Ask FloqR to switch it to the Spatial Studio map.",
-    section_has_bookings: "Some sections you removed or renamed have bookings from today on. Keep their names until those nights pass:"
+    section_has_bookings: "Some sections you removed or renamed have bookings from today on. Keep their names until those nights pass:",
+    off_has_bookings: "These tables are only on the Spatial Studio map and have bookings from today on. Keep the map on until those nights pass:"
   };
 
   const cents = (value) => {
@@ -238,6 +238,7 @@
     if (!body) return;
     const draft = data?.draft || null;
     live = data?.live || null;
+    const inUseLabels = Array.isArray(data?.inUseLabels) ? data.inUseLabels : [];
     if (!draft) {
       body.innerHTML = live ? `<p class="sub small">A Spatial Studio map is live on VIP reserV (${esc(live.sections)} sections).</p><div class="queue-actions"><button type="button" id="clubFloorMapTurnOff">Turn off the Spatial Studio map</button></div>` : "";
       byId("clubFloorMapTurnOff")?.addEventListener("click", turnOff);
@@ -253,6 +254,7 @@
     const when = draft.publishedAt ? new Date(draft.publishedAt).toLocaleString() : "";
     body.innerHTML = `
       <p class="sub small"><strong>${esc(draft.name)}</strong> · ${esc(draft.widthM)} m × ${esc(draft.depthM)} m · scale ${esc(draft.scale)} · from Spatial Studio ${esc(when)}${live ? " · <strong>live on VIP reserV</strong>" : " · draft"}</p>
+      ${inUseLabels.length ? `<p class="sub small">Tables guests book now: ${esc(inUseLabels.join(", "))}. Give a section the same name to keep that table's bookings and event-night prices.</p>` : ""}
       <ol id="clubFloorMapSteps" class="sub small" style="list-style:none;padding:0"></ol>
       <div id="clubFloorMapStage" style="position:relative;touch-action:none;user-select:none;max-width:100%;background:#fff;border-radius:8px;overflow:hidden">
         <img alt="Floor map draft: ${esc(draft.name)}" src="${src}" style="display:block;width:100%;height:auto" draggable="false"/>
@@ -312,8 +314,10 @@
       await callable("turnOffVenueFloorMap")({clubId});
       setStatus("The Spatial Studio map is off. VIP reserV uses the venue's previous map, if it has one.");
       await load({keepStatus: true});
-    } catch (_) {
-      setStatus("It did not turn off. Try again.");
+    } catch (err) {
+      const reason = String(err?.message || "");
+      const labels = Array.isArray(err?.details?.labels) ? ` ${err.details.labels.join(", ")}.` : "";
+      setStatus(`${REASONS[reason] || "It did not turn off. Try again."}${labels}`);
     }
   }
 
