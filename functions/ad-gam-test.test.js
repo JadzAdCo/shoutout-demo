@@ -134,3 +134,15 @@ test("app module: patrons (server says off), signed-out users and bad ad units g
   gone.gam.reset();
   assert.equal(gone.gam.chooseSplashAd(PACKAGED, "clubs"), null, "sign-out drops the slot");
 });
+
+test("confirmations: every ad switch save and the consent buttons show a Saved line and grey out for 3 seconds", () => {
+  const ui = read("../master-ad-management.js");
+  assert.match(ui, /const CONFIRM_MS = 3000;/);
+  assert.match(ui, /function confirmSaved\(/);
+  for (const selector of ["[data-gam-consent]", "[data-gam-save]"]) assert.ok(ui.includes(`selector: "${selector}"`), selector);
+  assert.match(ui, /confirmSaved\(box, "\[data-dooh-feed-save\]", saved\)/);
+  assert.match(ui, /role", "status"/, "screen readers hear the confirmation");
+  const app = read("../floqr-gam-test.js");
+  assert.match(app, /ad\.splash\.gamAllowed/);
+  assert.equal(read("../floqr-i18n.js").split('"ad.splash.gamAllowed":').length - 1, 11);
+});
