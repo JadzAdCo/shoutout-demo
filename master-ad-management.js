@@ -71,6 +71,35 @@
     el.dataset.tone = tone;
   }
 
+  /* Confirmation next to the button that was pressed: the button stays greyed out for 3 seconds and a
+   * "Saved" line stays beside it, so the result is visible without scrolling to the panel's status line. */
+  const CONFIRM_MS = 3000;
+
+  function busy(button, label) {
+    if (!button) return () => {};
+    const original = button.textContent;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = label;
+    return () => { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = original; };
+  }
+
+  function confirmSaved(box, selector, message) {
+    const button = box?.querySelector?.(selector);
+    if (!button) return;
+    button.disabled = true;
+    const row = button.closest(".row") || button.parentElement;
+    row.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
+    const note = root.document.createElement("p");
+    note.className = "ad-saved-note";
+    note.dataset.savedNote = "1";
+    note.setAttribute("role", "status");
+    note.setAttribute("aria-live", "polite");
+    note.textContent = `✓ ${message}`;
+    row.insertAdjacentElement("afterend", note);
+    setTimeout(() => { button.disabled = false; }, CONFIRM_MS);
+  }
+
   function askReason(label, min = 8) {
     const value = root.prompt(`${label}\n(at least ${min} characters, kept in the audit log)`) || "";
     if (value.trim().length < min) {
@@ -669,7 +698,7 @@
 
   /* App feed: sends test ads to the FLOQR app's venue search and ShoutOut splash. Paid in-app ads still win.
    * Strict: turning it on needs at least one surface and a reason (kept in the audit log). */
-  function renderAppFeed(host, state) {
+  function renderAppFeed(host, state, saved = "") {
     const box = host.querySelector("[data-dooh-app-feed]");
     if (!box || !state.catalog) return;
     const feed = state.feed || {enabled: false, surfaces: []};
@@ -683,6 +712,7 @@
         ${doohField("reason", "Reason for this change (at least 8 characters)", `<input name="reason" maxlength="300"/>`)}
       </form>
       <div class="row"><button type="button" data-dooh-feed-save>Save feed</button></div></article>`;
+    if (saved) confirmSaved(box, "[data-dooh-feed-save]", saved);
     box.querySelector("[data-dooh-feed-save]").addEventListener("click", async event => {
       const form = box.querySelector("[data-dooh-feed-form]");
       const enabled = form.querySelector('[name="enabled"]').value;
@@ -691,15 +721,17 @@
         surfaces: [...form.querySelectorAll('[name="surfaces"]:checked')].map(b => b.value),
         reason: form.querySelector('[name="reason"]').value.trim()
       };
-      event.target.disabled = true;
+      const done = busy(event.target, "Saving…");
       doohShowErrors(box);
+      box.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
       try {
         const res = await call("doohSimSetFeed", input);
         state.feed = res.feed;
-        renderAppFeed(host, state);
-        setStatus(host, res.feed.enabled ? "App feed is on. The packaged demo in these splashes is replaced by the test feed." : "App feed is off.", "ok");
+        const message = res.feed.enabled ? "Saved. App feed is on: the packaged demo in these splashes is replaced by the test feed." : "Saved. App feed is off.";
+        renderAppFeed(host, state, message);
+        setStatus(host, message, "ok");
       } catch (error) {
-        event.target.disabled = false;
+        done();
         const errors = error?.details?.errors || [];
         if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to save the feed.", "error"); }
         else setStatus(host, errorText(error), "error");
@@ -709,7 +741,7 @@
 
   /* Google Ad Manager test slot (staff only): Google's sample ad unit in the app splash for FLOQR staff.
    * Strict: on needs a surface and a valid ad unit path; every change needs a reason (audited). */
-  async function renderGamTest(host) {
+  async function renderGamTest(host, saved = null) {
     const box = host.querySelector("[data-gam-test]");
     if (!box) return;
     let cfg;
@@ -733,10 +765,16 @@
       </form>
       <div class="row"><button type="button" data-gam-save>Save slot</button>
         <button type="button" class="secondary" data-gam-consent>${consent ? "Withdraw Google ads on this device" : "Allow Google ads on this device"}</button></div></article>`;
-    box.querySelector("[data-gam-consent]").addEventListener("click", () => {
+    if (saved) confirmSaved(box, saved.selector, saved.message);
+    box.querySelector("[data-gam-consent]").addEventListener("click", async event => {
+      busy(event.target, "Saving…");
+      box.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
       root.FLOQRGamTest?.setConsent?.(consent ? "withdraw" : "allow");
-      setStatus(host, consent ? "Google ads withdrawn on this device. Reload any open FLOQR app tab so Google's script stops; clear this site's cookies to remove any Google set." : "Google ads allowed on this device. Open the app's venue search or ShoutOut to see the test slot.", "ok");
-      renderGamTest(host);
+      const message = consent
+        ? "Saved. Google ads are withdrawn on this device. Reload any open FLOQR app tab so Google's script stops; clear this site's cookies to remove any Google set."
+        : "Saved. Google ads are allowed on this device. Open the app's venue search or ShoutOut to see the test slot.";
+      setStatus(host, message, "ok");
+      await renderGamTest(host, {selector: "[data-gam-consent]", message});
     });
     box.querySelector("[data-gam-save]").addEventListener("click", async event => {
       const form = box.querySelector("[data-gam-form]");
@@ -747,14 +785,16 @@
         adUnitPath: form.querySelector('[name="adUnitPath"]').value.trim(),
         reason: form.querySelector('[name="reason"]').value.trim()
       };
-      event.target.disabled = true;
+      const done = busy(event.target, "Saving…");
       doohShowErrors(box);
+      box.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
       try {
         const res = await call("adGamTestSet", input);
-        setStatus(host, res.settings.enabled ? "Google Ad Manager test slot is on for staff." : "Google Ad Manager test slot is off.", "ok");
-        await renderGamTest(host);
+        const message = res.settings.enabled ? "Saved. The Google Ad Manager test slot is on for staff." : "Saved. The Google Ad Manager test slot is off.";
+        setStatus(host, message, "ok");
+        await renderGamTest(host, {selector: "[data-gam-save]", message});
       } catch (error) {
-        event.target.disabled = false;
+        done();
         const errors = error?.details?.errors || [];
         if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to save the slot.", "error"); }
         else setStatus(host, errorText(error), "error");

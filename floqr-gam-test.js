@@ -139,8 +139,9 @@
     root.googletag.cmd.push(() => root.googletag.destroySlots([old]));
   }
 
-  function showSlot(media, ad, t) {
-    media.innerHTML = `<div class="gam-test-slot"><div id="${SLOT_ID}" style="width:${Number(ad.size[0])}px;min-height:${Number(ad.size[1])}px"></div>
+  function showSlot(media, ad, t, justAllowed = false) {
+    const allowed = justAllowed ? `<p class="gam-test-allowed" role="status" aria-live="polite">✓ ${esc(t("ad.splash.gamAllowed", "Saved: Google ads are allowed on this device."))}</p>` : "";
+    media.innerHTML = `<div class="gam-test-slot">${allowed}<div id="${SLOT_ID}" style="width:${Number(ad.size[0])}px;min-height:${Number(ad.size[1])}px"></div>
       <p class="sub small" data-gam-test-note hidden>${esc(t("ad.splash.gamEmpty", "Google returned no test ad this time."))}</p></div>`;
     destroySlot();
     loadGpt().then((gt) => {
@@ -170,9 +171,10 @@
       <strong>${esc(t("ad.splash.gamConsentTitle", "Staff test: Google ad"))}</strong>
       <p>${esc(t("ad.splash.gamConsentBody", "This splash can show a Google Ad Manager test ad. Google will load its ad script on this device and may set cookies. Ads are non-personalized, and FLOQR sends Google no profile or location."))}</p>
       <div class="row"><button type="button" data-gam-allow>${esc(t("ad.splash.gamAllow", "Allow on this device"))}</button><button type="button" class="secondary" data-gam-not-now>${esc(t("ad.splash.gamNotNow", "Not now"))}</button></div></div>`;
-    media.querySelector("[data-gam-allow]").addEventListener("click", () => {
+    media.querySelector("[data-gam-allow]").addEventListener("click", (event) => {
+      event.currentTarget.disabled = true; // one tap only; the confirmation replaces the card
       setConsent("allow");
-      showSlot(media, { ...ad, needsConsent: false }, t);
+      showSlot(media, { ...ad, needsConsent: false }, t, true);
     });
     media.querySelector("[data-gam-not-now]").addEventListener("click", () => {
       setConsent("not_now");
