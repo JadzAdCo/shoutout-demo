@@ -204,6 +204,12 @@ exports.getVenueFloorMapDraft = onCall(CALL_OPTS, async (request) => {
     clubId,
     // Table names guests book now; the editor asks to reuse them so bookings and event prices stay.
     inUseLabels: (inUse?.sections || []).map((s) => String(s.label || "")).filter(Boolean).slice(0, 200),
+    // Event nights whose table prices carry over (same table name and same currency).
+    eventNights: Object.entries(inUse?.nightPricing || {}).slice(0, 30).map(([night, row]) => ({
+      night,
+      name: String(row?.eventName || "").slice(0, 80),
+      currency: String(row?.currency || inUse?.currency || "").slice(0, 3)
+    })),
     draft: snap.exists ? snap.data() : null,
     live: live.status === "live" ? {turnedOnAt: live.turnedOnAt || "", sections: (live.catalog?.sections || []).length} : null,
     sectionTypes: core.SECTION_TYPES,
@@ -238,25 +244,32 @@ exports.saveVenueFloorMapSections = onCall(CALL_OPTS, async (request) => {
   return {ok: true, saved: sections.length};
 });
 
-/** A removed or renamed table must not have bookings from today on, or they would point at nothing. */
+/** Reservation states that no longer hold a table. */
+const ENDED = new Set(["cancelled", "refunded", "released", "expired", "converted"]);
+
+/** A removed or renamed table must not have bookings from today on, or they would point at nothing.
+    Queried per removed table (equality filters only, 30 ids per query), so old bookings elsewhere cannot crowd them out. */
 async function assertNotBooked(clubId, removed, reason = "section_has_bookings") {
   if (!removed.length) return;
   const today = vipCore.localYmd(new Date());
-  const ids = new Set(removed.map((r) => r.id));
-  const [reservations, holds] = await Promise.all([
-    db.collection("vipReservations").where("clubLocationId", "==", clubId).limit(1000).get(),
-    db.collection("vipHolds").where("clubLocationId", "==", clubId).limit(1000).get()
-  ]);
+  const ids = [...new Set(removed.map((r) => r.id))];
   const now = Date.now();
   const busy = new Set();
-  reservations.docs.forEach((d) => {
-    const r = d.data() || {};
-    if (ids.has(r.sectionId) && String(r.night || "") >= today && r.status !== "cancelled") busy.add(r.sectionId);
-  });
-  holds.docs.forEach((d) => {
-    const h = d.data() || {};
-    if (ids.has(h.sectionId) && h.status === "held" && Number(h.expiresAtMs || 0) > now) busy.add(h.sectionId);
-  });
+  for (let i = 0; i < ids.length; i += 30) {
+    const chunk = ids.slice(i, i + 30);
+    const [reservations, holds] = await Promise.all([
+      db.collection("vipReservations").where("clubLocationId", "==", clubId).where("sectionId", "in", chunk).get(),
+      db.collection("vipHolds").where("clubLocationId", "==", clubId).where("sectionId", "in", chunk).where("status", "==", "held").get()
+    ]);
+    reservations.docs.forEach((d) => {
+      const r = d.data() || {};
+      if (String(r.night || "") >= today && !ENDED.has(String(r.status || ""))) busy.add(r.sectionId);
+    });
+    holds.docs.forEach((d) => {
+      const h = d.data() || {};
+      if (Number(h.expiresAtMs || 0) > now) busy.add(h.sectionId);
+    });
+  }
   if (busy.size) {
     const labels = removed.filter((r) => busy.has(r.id)).map((r) => r.label);
     throw new HttpsError("failed-precondition", reason, {labels});

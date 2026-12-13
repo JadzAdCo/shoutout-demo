@@ -239,6 +239,7 @@
     const draft = data?.draft || null;
     live = data?.live || null;
     const inUseLabels = Array.isArray(data?.inUseLabels) ? data.inUseLabels : [];
+    const eventNights = Array.isArray(data?.eventNights) ? data.eventNights : [];
     if (!draft) {
       body.innerHTML = live ? `<p class="sub small">A Spatial Studio map is live on VIP reserV (${esc(live.sections)} sections).</p><div class="queue-actions"><button type="button" id="clubFloorMapTurnOff">Turn off the Spatial Studio map</button></div>` : "";
       byId("clubFloorMapTurnOff")?.addEventListener("click", turnOff);
@@ -255,6 +256,7 @@
     body.innerHTML = `
       <p class="sub small"><strong>${esc(draft.name)}</strong> · ${esc(draft.widthM)} m × ${esc(draft.depthM)} m · scale ${esc(draft.scale)} · from Spatial Studio ${esc(when)}${live ? " · <strong>live on VIP reserV</strong>" : " · draft"}</p>
       ${inUseLabels.length ? `<p class="sub small">Tables guests book now: ${esc(inUseLabels.join(", "))}. Give a section the same name to keep that table's bookings and event-night prices.</p>` : ""}
+      ${eventNights.length ? `<p class="sub small">Event nights with their own table prices: ${esc(eventNights.map((e) => `${e.name || e.night} (${e.night}, ${e.currency})`).join("; "))}. Those prices carry over for tables with the same name if you keep the currency ${esc(eventNights[0].currency)}. Otherwise those nights use the prices you enter here.</p>` : ""}
       <ol id="clubFloorMapSteps" class="sub small" style="list-style:none;padding:0"></ol>
       <div id="clubFloorMapStage" style="position:relative;touch-action:none;user-select:none;max-width:100%;background:#fff;border-radius:8px;overflow:hidden">
         <img alt="Floor map draft: ${esc(draft.name)}" src="${src}" style="display:block;width:100%;height:auto" draggable="false"/>

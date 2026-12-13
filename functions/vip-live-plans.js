@@ -12,7 +12,8 @@ let cache = {loadedAt: 0, catalogs: new Map(), venues: new Map(), plans: new Map
 let inflight = null;
 
 async function load(db) {
-  const snap = await db.collection(COLLECTION).where("status", "==", "live").limit(200).get();
+  // Only what pricing and BOT DEE need: not the drawing (getVipLivePlan reads that per request).
+  const snap = await db.collection(COLLECTION).where("status", "==", "live").select("catalog", "plan", "city").limit(200).get();
   const catalogs = new Map();
   const venues = new Map();
   const plans = new Map();

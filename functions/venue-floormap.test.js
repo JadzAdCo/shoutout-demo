@@ -257,3 +257,30 @@ test("BOT DEE reads turned-on maps: venues, sections, plan and chat-card plan fi
   assert.match(card, /functionsCallable\("getVipLivePlan"\)/);
   assert.doesNotMatch(card, /vipPlanFileForClub\(clubId\) \|\| String\(view\?\.planFile/);
 });
+
+test("review fixes (s3.4.052): carried prices, venue names, popout, fresh map check, booking query", () => {
+  const sections = [{id: "x-t1", maxCapacity: 4, includedGuests: 3}];
+  const carry = {nightPricing: {"2026-12-31": {eventName: "NYE", currency: "EUR", sections: {"x-t1": {minimumAmountCents: 9000, maxCapacity: 10, includedGuests: 8, currency: "EUR"}}}}};
+  const eur = core.carriedNights(carry, sections, "EUR");
+  assert.equal(eur.nightPricing["2026-12-31"].sections["x-t1"].maxCapacity, 4, "never more guests than the admin set");
+  assert.equal(eur.nightPricing["2026-12-31"].sections["x-t1"].includedGuests, 4);
+  assert.deepEqual(core.carriedNights(carry, sections, "USD"), {}, "another currency drops the old event prices");
+  const live = require("./vip-live-plans");
+  const vip = require("./headless-vip-core");
+  live.__setCache({venues: [["v1", {id: "v1", name: "Lounge"}], ["v2", {id: "v2", name: "Moonlight Room"}]], catalogs: [["v1", {planFile: "live:v1", sections: [{id: "a"}]}], ["v2", {planFile: "live:v2", sections: [{id: "b"}]}]]});
+  try {
+    assert.equal(vip.resolveClubQuery("find a lounge near me"), "");
+    assert.equal(vip.resolveClubQuery("book a table at moonlight room tonight"), "v2");
+    assert.equal(vip.resolveClubQuery("moonlight"), "");
+  } finally {
+    live.__setCache({});
+  }
+  assert.match(read("botdee-vip-popout.html"), /\/\^live:\[\^\\s\/\]\+\$\/\.test\(named\)\) return named/);
+  const vf = read("functions/vip-functions.js");
+  assert.match(vf, /const mapSnap = await tx\.get\(db\.collection\(livePlans\.COLLECTION\)\.doc\(clubLocationId\)\)/);
+  const fns = read("functions/venue-floormap-functions.js");
+  assert.match(fns, /where\("sectionId", "in", chunk\)/);
+  assert.match(fns, /const ENDED = new Set\(\["cancelled", "refunded", "released", "expired", "converted"\]\)/);
+  assert.match(read("functions/vip-live-plans.js"), /\.select\("catalog", "plan", "city"\)/);
+  assert.match(read("botdee-smartview.js"), /planFile\.startsWith\("live:"\) && Date\.now\(\) - /);
+});

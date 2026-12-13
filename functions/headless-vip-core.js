@@ -66,6 +66,8 @@ function clubDisplayName(clubLocationId) {
   return id;
 }
 
+const GENERIC_VENUE_WORDS = new Set(["the club", "nightclub", "night club", "lounge", "the lounge", "the bar", "rooftop", "restaurant", "the venue", "venue"]);
+
 function resolveClubQuery(raw) {
   const folded = fold(raw);
   if (!folded) return "";
@@ -74,11 +76,21 @@ function resolveClubQuery(raw) {
   for (const key of keys) {
     if (folded === key || folded.includes(key)) return CLUB_ALIASES[key];
   }
-  const byName = catalogIds().find(id => {
-    const venue = fold(catalogFor(id)?.venueName || livePlans.liveVenue(id)?.name || "");
+  const byName = Object.keys(betaCatalog).find(id => {
+    const venue = fold(betaCatalog[id]?.venueName || "");
     return venue && (folded === venue || folded.includes(venue) || venue.includes(folded));
   });
-  return byName || "";
+  if (byName) return byName;
+  // Live venue names are typed by venue admins, so match only the whole name as whole words
+  // ("bar" must not turn "find a bar near me" into a VIP booking).
+  const live = livePlans.liveVenues().find(row => {
+    const venue = fold(row?.name || "");
+    if (!venue) return false;
+    if (folded === venue) return true;
+    if (venue.length < 5 || GENERIC_VENUE_WORDS.has(venue)) return false;
+    return ` ${folded} `.includes(` ${venue} `);
+  });
+  return live ? live.id : "";
 }
 
 function planPathCandidates(planFile) {

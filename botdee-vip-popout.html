@@ -205,6 +205,8 @@ function floqrVipPopoutStart() {
 
   function planFileFor(clubLocationId, explicit) {
     var named = String(explicit || "").trim().replace(/^.*\//, "");
+    // A venue admin's live Spatial Studio map (s3.4.052); vip-floor-viewer loads it via getVipLivePlan.
+    if (/^live:[^\s/]+$/.test(named)) return named;
     if (/\.json$/i.test(named)) return named;
     var id = String(clubLocationId || "").trim();
     if (PLAN_BY_ID[id]) return PLAN_BY_ID[id];

@@ -2738,9 +2738,24 @@
   let vipMapScope = "section";
   const vipPlanCache = new Map();
 
+  /** Live maps change when the venue admin turns one on again, so their copy is kept for a minute only. */
+  const vipPlanCachedAt = new Map();
+  function cachedVipPlan(planFile) {
+    if (!planFile || !vipPlanCache.has(planFile)) return null;
+    if (planFile.startsWith("live:") && Date.now() - (vipPlanCachedAt.get(planFile) || 0) > 60000) {
+      vipPlanCache.delete(planFile);
+      return null;
+    }
+    return vipPlanCache.get(planFile);
+  }
+  function rememberVipPlan(planFile, plan) {
+    vipPlanCache.set(planFile, plan);
+    vipPlanCachedAt.set(planFile, Date.now());
+  }
+
   function cachedFullMap(view) {
     const planFile = vipPlanFileForView(view);
-    const plan = planFile ? vipPlanCache.get(planFile) : null;
+    const plan = cachedVipPlan(planFile);
     if (!plan) return view?.mapFull || null;
     return mapLiteFromPlan(plan, view, {full: true, planFile}) || view?.mapFull || null;
   }
@@ -2748,10 +2763,11 @@
   function loadVipPlan(view) {
     const planFile = vipPlanFileForView(view);
     if (!planFile) return Promise.resolve(null);
-    if (vipPlanCache.has(planFile)) return Promise.resolve(vipPlanCache.get(planFile));
+    const cached = cachedVipPlan(planFile);
+    if (cached) return Promise.resolve(cached);
     return fetchVipPlanJson(planFile)
       .then(plan => {
-        if (plan) vipPlanCache.set(planFile, plan);
+        if (plan) rememberVipPlan(planFile, plan);
         return plan;
       })
       .catch(() => null);
@@ -2910,7 +2926,7 @@
     return fetchVipPlanJson(planFile)
       .then(plan => {
         if (!plan) return live;
-        if (planFile.startsWith("live:")) vipPlanCache.set(planFile, plan);
+        if (planFile.startsWith("live:")) rememberVipPlan(planFile, plan);
         const map = mapLiteFromPlan(plan, live, {planFile});
         const mapFull = mapLiteFromPlan(plan, live, {full: true, planFile});
         if (!map || !map.imageUrl) return live;

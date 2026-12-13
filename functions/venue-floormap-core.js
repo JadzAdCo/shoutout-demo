@@ -291,7 +291,7 @@ function buildVipPlan(draft, checked, {nowMs = Date.now(), keepIds = null, carry
       deposit: s.deposit,
       extraGuestFee: s.extraGuestFee
     })),
-    ...carriedNights(carry, new Set(sections.map((s) => s.id)))
+    ...carriedNights(carry, sections, checked.currency)
   };
   const size = JSON.stringify(plan).length + JSON.stringify(catalog).length + String(draft.svg || "").length;
   return {plan, catalog, svg: draft.svg, tooLarge: size > MAX_LIVE_DOC_CHARS};
@@ -334,8 +334,12 @@ function keepIdsFrom(...catalogs) {
   return keep;
 }
 
-/** Event-night prices and extra open nights carried over from the map in use, for tables that remain. */
-function carriedNights(carry, sectionIds) {
+/**
+ * Event-night prices and extra open nights carried over from the map in use, for tables that remain.
+ * Only prices in the new map's currency carry, and never more guests than the admin just set.
+ */
+function carriedNights(carry, sections, currency) {
+  const byId = new Map((sections || []).map((s) => [s.id, s]));
   if (!carry || typeof carry !== "object") return {};
   const out = {};
   const nights = Array.isArray(carry.extraNights) ? carry.extraNights.filter((n) => /^\d{4}-\d{2}-\d{2}$/.test(String(n))) : [];
@@ -344,7 +348,15 @@ function carriedNights(carry, sectionIds) {
   Object.entries(carry.nightPricing && typeof carry.nightPricing === "object" ? carry.nightPricing : {}).forEach(([night, row]) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(night) || !row || typeof row !== "object") return;
     const kept = {};
-    Object.entries(row.sections || {}).forEach(([id, price]) => { if (sectionIds.has(id)) kept[id] = price; });
+    Object.entries(row.sections || {}).forEach(([id, price]) => {
+      const section = byId.get(id);
+      if (!section || !price || typeof price !== "object") return;
+      if (String(price.currency || row.currency || "").toUpperCase() !== currency) return;
+      const out = {...price};
+      if (out.maxCapacity != null) out.maxCapacity = Math.min(Number(out.maxCapacity) || section.maxCapacity, section.maxCapacity);
+      if (out.includedGuests != null) out.includedGuests = Math.min(Number(out.includedGuests) || section.includedGuests, out.maxCapacity ?? section.maxCapacity);
+      kept[id] = out;
+    });
     if (Object.keys(kept).length) pricing[night] = {...row, sections: kept};
   });
   if (Object.keys(pricing).length) out.nightPricing = pricing;
