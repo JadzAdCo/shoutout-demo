@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.049 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.050 (stable)
 
+- s3.4.050: Publish to venue: a floor plan made in FloqMedia Spatial Studio can be sent to a FloqR venue as a draft. Master Admins pick any club, venue admins only their own venues. The draft waits on the venue admin page until sections, prices and capacity are added; guests keep seeing the current map.
 - s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear.
 - s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.
 - s3.4.047: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page.

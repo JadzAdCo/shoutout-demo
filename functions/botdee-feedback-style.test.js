@@ -212,7 +212,7 @@ test("wiring: chat branch, secret, voice routing, governance records", () => {
   assert.ok(require("./retention-settings-core").TTL_GROUPS.some(g => g.group === "botDeePatronFeedback"));
   const rop = read("docs/RECORD-OF-PROCESSING.md");
   assert.match(rop, /### A10\. BOT DEE patron feedback/);
-  assert.match(rop, /botDeeWhatsNewSeen botDeePatronFeedback; do/);
+  assert.match(rop, /botDeeWhatsNewSeen botDeePatronFeedback[\w ]*; do/);
   assert.match(read("docs/wiki/Data-Retention-Setup.md"), /botDeePatronFeedback/);
   assert.equal((read("floqr-i18n.js").match(/"pg\.privacy\.botDeeFeedback":/g) || []).length, 11);
   assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.botDeeFeedback">[^<]*asks whether the team may contact you[^<]*write to feedback@floqmedia\.com to have it deleted/);

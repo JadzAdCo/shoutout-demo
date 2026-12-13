@@ -131,6 +131,13 @@ The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, 
 
 Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the patron's recent messages in the current conversation to decide how to talk.
 
+### Venue floor-map drafts from Spatial Studio (s3.4.050)
+- **Purpose:** a venue admin or Master Admin publishes a floor plan made in FloqMedia Spatial Studio to a FloqR venue as a draft, to build the VIP reserV map from later (owner decision Dec 13 2026).
+- **Data:** `venueFloorMapDrafts/{clubId}`: plan SVG, size in metres, scale (measured or estimated), Studio project id and revision, and the publisher's role. **No uid, email or IP.** Venue business data, not patron personal data.
+- **Access:** Functions-only. Master Admin for any club; venue admins for clubs they manage.
+- **Retention:** one draft per venue, replaced on each publish and deleted on Discard; otherwise 180 days (Firestore TTL on `expireAt`, policy for `venueFloorMapDrafts` switched on by the owner).
+- **ADR:** `docs/adr/0009-venue-floor-map-drafts.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.
@@ -143,7 +150,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -153,6 +160,7 @@ gcloud firestore fields ttls list
 |---|---|
 | `translateRooms`, `translateRoomCodes`, `translateThrottle` | Translate-only collections |
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
+| `venueFloorMapDrafts` | Only Spatial Studio floor-map drafts; every draft carries `expireAt` (180 days) |
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |

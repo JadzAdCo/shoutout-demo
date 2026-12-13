@@ -105,6 +105,7 @@ module.exports = {
   ...require("./vip-pos-functions"),
   ...require("./floqr-oidc-functions"),
   ...require("./spatial-grant-functions"),
+  ...require("./venue-floormap-functions"),
   floqmediaPlanTrace: require("./floqmedia-plan-trace-functions").floqmediaPlanTrace,
   ...require("./sinema-functions"),
   sinemaStudioApi: require("./sinema-stencil-functions").sinemaStudioApi,
