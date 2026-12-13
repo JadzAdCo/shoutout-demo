@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.043 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.044 (stable)
 
+- s3.4.044: BOT DEE knows himself and FloqR: ask him about himself, what he can do, what FloqR can do, what is new since you last asked, or what music he likes, in 11 languages by text or voice. The owner writes the words in Master Admin, Gemini corrects and translates them, and patrons only see the approved version. FLOQR keeps only when you last asked what is new, deleted 12 months later and covered by Download My Data and account deletion.
 - s3.4.043: Sign-in no longer hangs when the address carries extra parts such as from=portal, embed=1 or returnTo. After sign-in you go straight back to the page you opened, and a page that keeps sending you back to sign-in stops after three tries.
 - s3.4.042: Ad switches in Master Admin now confirm every save: the button greys out for 3 seconds and a Saved line appears beside it. Allowing Google ads in the app splash shows a Saved confirmation too.
 - s3.4.041: FLOQR staff can test a Google Ad Manager ad slot in the app's venue search and ShoutOut splash. It is off until a Master Admin turns it on, patrons never see it, and Google's script loads only after the staff member allows it on their device.
