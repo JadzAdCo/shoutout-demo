@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="referrer" content="no-referrer"/>
+  <meta name="robots" content="noindex,nofollow"/>
+  <title>BOT DEE · Name consent | FLOQR</title>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.054"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.054"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+  <style>
+    .nc-card .status:empty{display:none}
+    .nc-statement{font-size:1.05rem;line-height:1.5;margin:12px 0}
+    .nc-verbal{font-size:1.15rem;line-height:1.5;padding:12px 14px;border-radius:12px;border:1px solid rgba(38,216,255,.35);margin:10px 0}
+    .nc-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+    .nc-qr{display:flex;justify-content:center;margin:14px 0}
+    .nc-link{word-break:break-all;font-size:.85rem;opacity:.85}
+    .nc-hidden{display:none!important}
+    [dir="rtl"] .nc-card{text-align:right}
+  </style>
+</head>
+<body>
+<a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=search" data-i18n="nav.backShort">&lt; Back</a>
+<main class="app admin-shell nc-shell">
+  <section class="page active">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">FLOQR · BOT DEE</p>
+        <h1 id="ncTitle">May BOT DEE remember your name?</h1>
+      </div>
+    </header>
+
+    <div class="card nc-card">
+      <div class="nc-row">
+        <label for="ncLang" id="ncLangLabel">Language</label>
+        <select id="ncLang"></select>
+      </div>
+      <p id="ncStatus" class="status" aria-live="polite"></p>
+
+      <!-- Friend: ?c=TOKEN -->
+      <div id="ncFriend" class="nc-hidden">
+        <p id="ncStatement" class="nc-statement"></p>
+        <label class="consent-checkbox"><input id="ncAdult" type="checkbox"/> <span id="ncAdultLabel">I am 18 or older</span></label>
+        <div class="nc-row">
+          <button id="ncAgree" class="primary" type="button">I agree</button>
+          <button id="ncDecline" class="ghost" type="button">No thanks</button>
+        </div>
+      </div>
+
+      <!-- After agreeing, or after a verbal yes on the patron's phone: the withdrawal link -->
+      <div id="ncWithdrawLink" class="nc-hidden">
+        <p id="ncWithdrawKeep"></p>
+        <div id="ncWithdrawQr" class="nc-qr"></div>
+        <p class="nc-link"><a id="ncWithdrawHref" href="#" rel="noopener"></a></p>
+      </div>
+
+      <!-- Friend: ?w=TOKEN -->
+      <div id="ncWithdraw" class="nc-hidden">
+        <div class="nc-row"><button id="ncWithdrawBtn" class="primary" type="button">Withdraw and delete my name</button></div>
+      </div>
+
+      <!-- Patron: ?manage=ID -->
+      <div id="ncManage" class="nc-hidden">
+        <p id="ncManageStatus" class="sub"></p>
+        <div id="ncManagePending">
+          <p id="ncScan"></p>
+          <div id="ncFriendQr" class="nc-qr"></div>
+          <p class="nc-link" id="ncFriendLink"></p>
+          <div class="nc-row">
+            <button id="ncCopy" type="button">Copy link</button>
+            <button id="ncShare" type="button">Share</button>
+          </div>
+          <h3 id="ncVerbalH">Or record them saying yes</h3>
+          <p id="ncVerbalHint" class="sub small"></p>
+          <p id="ncVerbal" class="nc-verbal"></p>
+          <div class="nc-row">
+            <button id="ncRecord" class="primary" type="button">Record</button>
+          </div>
+        </div>
+        <div class="nc-row"><button id="ncForget" class="ghost" type="button">Forget</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js?v=s3.4.054"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.054"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.054"></script>
+<script src="./floqr-i18n.js?v=s3.4.054"></script>
+<script src="./floqr-nav.js?v=s3.4.054"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.054"></script>
+<script src="./floqr-qr.js?v=s3.4.054"></script>
+<script src="./botdee-name-consent-app.js?v=s3.4.054"></script><script>
+  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
+</script>
+</body>
+</html>

@@ -138,6 +138,15 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   // s3.4.022 BOT DEE Vision: the patron's camera frame rides in the latest user turn. Never stored.
   const vision = visionFrame ? require("./botdee-vision-core") : null;
   if (vision) vision.attachFrame(contents, visionFrame);
+  // Release 2 C: first names of friends who personally agreed BOT DEE may remember them (ADR 0010).
+  let rememberedNames = [];
+  if (session?.userId) {
+    try {
+      rememberedNames = await require("./botdee-name-consent-functions").grantedNames(session.userId);
+    } catch (error) {
+      console.warn("BOT DEE remembered names failed", error?.message || error);
+    }
+  }
   const hints = routingHints || {};
   // s3.3.098: a turn that names a catalog place and is not a clear person lookup must not
   // reach lookupPublicProfiles — the tool is removed, not just discouraged in the prompt.
@@ -169,7 +178,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
           vision ? vision.visionInstruction() : "",
           // s3.4.046: Gen Z / Gen Alpha — understand the patron's slang and mirror how they talk (nothing stored).
-          styleCore.styleInstruction({history, prompt: userPrompt, lang})
+          styleCore.styleInstruction({history, prompt: userPrompt, lang}),
+          require("./botdee-name-consent-core").rememberedInstruction(rememberedNames)
         ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
@@ -1648,6 +1658,26 @@ async function feedbackOutcome({turn, uid, uiLanguage, voiceTurn}) {
   }
 }
 
+/* ---------- Release 2 C: remember a friend's name only with their consent (ADR 0010) ---------- */
+async function nameConsentOutcome({ask, uid, uiLanguage}) {
+  const core = require("./botdee-name-consent-core");
+  const fns = require("./botdee-name-consent-functions");
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const out = reply => ({reply, results: [], smartViews: [], provider: "local-name-consent", model: `name-${ask.kind}`, toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true});
+  if (ask.kind === "intro") return out(core.chat("intro", lang, {name: ask.name}));
+  if (ask.kind === "list") {
+    const names = await fns.grantedNames(uid);
+    return out(names.length ? core.chat("list", lang, {names: names.join(", ")}) : core.chat("none", lang));
+  }
+  if (ask.kind === "forget") {
+    const n = await fns.forgetByName(uid, ask.name);
+    return out(core.chat(n ? "forgot" : "unknown", lang, {name: ask.name}));
+  }
+  const result = await fns.createOrReuse({uid, name: ask.name, patronFirstName: await readProfileFirstName(uid)});
+  if (result.kind === "limit") return out(core.chat("limit", lang, {n: result.n}));
+  return out(core.chat(result.kind, lang, {name: result.name, url: result.url || ""}));
+}
+
 exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets, SENDGRID_API_KEY]}, async request => {
   try {
     if (!request.auth?.uid) {
@@ -1807,6 +1837,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       }
     }
     const knowledgeAsk = goodbyeKind || feedbackTurn ? null : knowledgeCore.classifyAsk(userPrompt);
+    // Release 2 C: "remember my friend Amara" / "forget Amara" / "who do you remember" (ADR 0010).
+    const nameAsk = goodbyeKind || feedbackTurn || knowledgeAsk ? null : require("./botdee-name-consent-core").classifyAsk(userPrompt);
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -2320,6 +2352,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       }
       outcome.vision = true;
       outcome.skipPlaceAttach = true;
+    } else if (nameAsk) {
+      outcome = await nameConsentOutcome({ask: nameAsk, uid, uiLanguage});
     } else if (knowledgeAsk) {
       // s3.4.044 knowledge (owner rules Dec 11 2026): About BOT DEE, BOT DEE / FloqR features and What's New from
       // owner-approved copy in Master Admin → Knowledge; music from the founder's own public profile.

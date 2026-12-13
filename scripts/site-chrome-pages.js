@@ -8,7 +8,7 @@
 
 // Patron, venue, staff and admin pages.
 exports.FULL = [
-  "ad-invoice.html", "ad-submit.html", "admin.html", "beta-invite.html", "botdee.html", "botdee-portrait.html", "club-profile.html",
+  "ad-invoice.html", "ad-submit.html", "admin.html", "beta-invite.html", "botdee.html", "botdee-name-consent.html", "botdee-portrait.html", "club-profile.html",
   "commerce.html", "features-smartview.html", "floqcast-preview.html", "floqcast-search.html",
   "floqr-oidc-authorize.html", "guest-list.html", "index.html", "master-admin.html", "mingl-chat.html",
   "legal.html", "mingl-gist.html", "pass.html", "patron-portal.html", "payment-return.html", "pickup.html", "privacy.html",
