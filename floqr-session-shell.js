@@ -21,18 +21,10 @@
     return COPY[key];
   }
 
-  function params() {
-    try {
-      return new URL(location.href).searchParams;
-    } catch (_error) {
-      return new URLSearchParams();
-    }
-  }
-
+  /* Embedded means really inside a frame. URL parts such as embed=1 or from=portal
+     are only hints copied into links and history: a top-level page that carries them
+     must still hand off to sign-in, or it waits forever for a parent that is not there. */
   function isEmbedded() {
-    const q = params();
-    if (q.get("embed") === "1" || q.get("embedded") === "1") return true;
-    if (String(q.get("from") || "") === "portal") return true;
     try {
       return root.self !== root.top;
     } catch (_error) {

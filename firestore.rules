@@ -798,7 +798,7 @@ service cloud.firestore {
  allow write: if false;
  }
 
- // Legal documents (ADR 0003). Drafts and the version history are Master Admin only.
+ // Legal documents (ADR 0007). Drafts and the version history are Master Admin only.
  // Published versions are immutable (create once, never update or delete) and carry the
  // publish reason. legalPublished holds only the live text and is world-readable.
  match /legalDocuments/{slug} {
@@ -1048,8 +1048,13 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // BOT DEE knowledge (BOT-DEE_whoamI founder bio). Functions-only; owner edits in the console.
+ // BOT DEE knowledge (founder bio, pronunciation, About, features). Functions-only; owner edits in Master Admin.
  match /botDeeKnowledge/{docId} {
+ allow read, write: if false;
+ }
+
+ // BOT DEE What's New log per patron (s3.4.044, ADR 0007). Functions-only; TTL on expireAt; DSAR export + erase.
+ match /botDeeWhatsNewSeen/{uid} {
  allow read, write: if false;
  }
 

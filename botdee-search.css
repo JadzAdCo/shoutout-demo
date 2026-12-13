@@ -605,6 +605,10 @@ html.floqr-auth-resolving #landingPage #signedInActions,
 html.floqr-auth-resolving #landingPage #authStatus{
   visibility:hidden;
 }
+/* Signed in and going back to the page that asked for sign-in (returnTo): no second provider tap */
+html.floqr-auth-returning #landingPage #loginActions{
+  visibility:hidden;
+}
 .login-card .help-popout-body{
   text-align:left;
 }

@@ -88,13 +88,28 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Access:** Functions-only collection; Master Admin through callables; changes need SOS2FA and are audited.
 - **ADR:** `docs/adr/0006-gam-test-slot.md`.
 
+### A9. BOT DEE "What's New" log (`waslastlyRequested`)
+- **Purpose:** when a patron asks BOT DEE "what's new", show only the features added since they last asked.
+- **Legal basis:** performance of the service the patron requests (Art. 6(1)(b)). _Counsel to confirm._
+- **People:** signed-in patrons who ask BOT DEE what's new.
+- **Data:** per uid, for BOT DEE and for FloqR separately: when the patron last asked and when BOT DEE answered (two timestamps each). Stored in `botDeeWhatsNewSeen/{uid}`.
+- **Not collected:** the question text (kept only by the normal chat history, if the patron turned it on), IP address, email, phone.
+- **Recipients:** nobody else; Google (Firebase) as processor. No AI call on this data.
+- **Transfers:** to the US today (Firestore us-central1). It is a two-timestamp record, so it can move to EU Firestore with the rest of the patron's data before public launch.
+- **Retention:** 12 months after the last ask, enforced by Firestore TTL on `expireAt`.
+- **Security:** Functions-only reads and writes (`firestore.rules`, tested in `rules-tests/firestore-botdee-knowledge.test.js`).
+- **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `botdee-privacy.js`).
+- **ADR:** `docs/adr/0007-botdee-knowledge.md`.
+
+The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, pronunciation, founder bio) are owner-approved product copy with no patron data. Gemini proofreads and translates them; the owner approves every version in Master Admin before BOT DEE uses it.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -107,6 +122,7 @@ gcloud firestore fields ttls list
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
+| `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 
 Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
