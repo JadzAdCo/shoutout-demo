@@ -8,7 +8,7 @@ Owner decision (12 Dec 2026): base retention on ISO/IEC 27001 and SOC 2 practice
 |---|---|---|---|
 | Tokenized receipts and ShoutOut status rows of deleted accounts | **7 years** from the paid date | Common financial-record baseline (tax/accounting); ISO 27001 A.5.33 | `expireAt` + Firestore TTL on `inboxNotifications` |
 | `privacyTokens` (token → account) | Until the last receipt it maps expires | Audit, dispute, chargeback only | `expireAt` + TTL on `privacyTokens` |
-| Translate rooms, turns, invites | 24 hours | Data minimization (A.5.34) | `expireAt` + TTL |
+| Translate rooms, turns, invites | 24 hours (a scheduled room: 24 hours after its start, max about 8 days) | Data minimization (A.5.34) | `expireAt` + TTL |
 | Deletion tickets (`privacyConsents`) | Keep as audit evidence; review yearly | SOC 2 evidence that requests were handled | Manual yearly review |
 | Security and audit logs | 12 months minimum | SOC 2 Type II observation window | Log retention setting |
 

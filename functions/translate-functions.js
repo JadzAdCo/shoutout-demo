@@ -485,6 +485,9 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   const gate = await store.friendGate(uid, targetUid);
   if (!gate.ok) throw new HttpsError("permission-denied", "not_mingl_friends");
   const me = room.members?.[uid] || {};
+  // s3.4.057: a scheduled room invites for its start time ("Schedule"); otherwise it is "Chat now" and the
+  // invite links straight into the room. A scheduled invite also shows as a Search SMARTnotification.
+  const scheduled = Number(room.scheduledStartMs || 0) > nowMs;
   // #242: the invite names the friend and the room, never the join code, so members can invite
   // friends without ever holding the code.
   await ref.update({invitedUids: admin.firestore.FieldValue.arrayUnion(targetUid)});
@@ -492,8 +495,11 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
     recipientUid: targetUid,
     createdByUid: uid,
     type: "translateInvite",
-    title: room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate",
-    body: tr.inviteBody(me.name),
+    title: scheduled
+      ? (room.mode === "meeting" ? "A Translate meeting room is scheduled" : "A Translate conversation is scheduled")
+      : (room.mode === "meeting" ? "You're invited to a Translate meeting room" : "You're invited to talk with Translate"),
+    body: scheduled ? tr.scheduledInviteBody(me.name) : tr.inviteBody(me.name),
+    ...(scheduled ? {scheduledStartMs: Number(room.scheduledStartMs)} : {}),
     link: `./translate.html?invite=${encodeURIComponent(ref.id)}`,
     read: false,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -501,6 +507,63 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   });
   return {ok: true};
+});
+
+// ---------------------------------------------------------------- Scheduling + Search SMARTnotification (s3.4.057)
+
+/** Host sets (or clears with startMs 0) the room's scheduled start. A schedule only ever extends how long the room lives. */
+exports.scheduleTranslateRoom = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  if (room.hostUid !== uid) throw new HttpsError("permission-denied", "host_only");
+  if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
+  const raw = request.data?.startMs;
+  if (raw === undefined || raw === null || raw === "") throw new HttpsError("invalid-argument", "bad_schedule");
+  const startMs = Math.round(Number(raw));
+  const block = tr.scheduleBlock(startMs, nowMs);
+  if (block) throw new HttpsError("invalid-argument", block);
+  if (startMs === 0) {
+    await ref.update({scheduledStartMs: 0});
+    return {ok: true, scheduledStartMs: 0, expiresAtMs: Number(room.expiresAtMs)};
+  }
+  // Never shorten what the room already promised its members; only push the end out to cover the start.
+  const expiresAtMs = Math.max(tr.scheduledExpiryMs(startMs, nowMs), Number(room.expiresAtMs || 0));
+  const expireAt = admin.firestore.Timestamp.fromMillis(expiresAtMs);
+  const code = tr.normalizeCode(await roomCode(ref, room));
+  const secretRef = hostSecretRef(ref);
+  const [secretSnap, codeSnap] = await Promise.all([
+    secretRef.get(),
+    code ? db().collection(tr.CODES).doc(code).get() : Promise.resolve(null)
+  ]);
+  const batch = db().batch();
+  batch.update(ref, {scheduledStartMs: startMs, expiresAtMs, expireAt});
+  if (secretSnap.exists) batch.update(secretRef, {expireAt});
+  if (codeSnap && codeSnap.exists && tr.codeBelongsTo(codeSnap.data(), ref.id)) {
+    batch.update(codeSnap.ref, {expiresAtMs, expireAt});
+  }
+  await batch.commit();
+  return {ok: true, scheduledStartMs: startMs, expiresAtMs};
+});
+
+/** Scheduled Translate rooms to show as the Search SMARTnotification: rooms the viewer hosts or was invited to. */
+exports.listTranslateNotifications = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  const [hosted, invited] = await Promise.all([
+    db().collection(tr.ROOMS).where("hostUid", "==", uid).limit(20).get(),
+    db().collection(tr.ROOMS).where("invitedUids", "array-contains", uid).limit(20).get()
+  ]);
+  const rooms = new Map();
+  for (const snap of [...hosted.docs, ...invited.docs]) if (!rooms.has(snap.id)) rooms.set(snap.id, snap.data());
+  const notifications = [];
+  for (const [id, room] of rooms) {
+    const note = tr.scheduledNotification(id, room, uid, nowMs);
+    if (note) notifications.push(note);
+  }
+  notifications.sort((a, b) => a.scheduledStartMs - b.scheduledStartMs);
+  return {ok: true, notifications: notifications.slice(0, 5)};
 });
 
 exports.__translateHelpers = {assertAccess, loadRoom, resetAnchorCache: () => { anchorCache = {at: 0, value: null}; }};

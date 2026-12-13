@@ -95,3 +95,39 @@
 .tr-cam-preview{width:100%;max-width:320px;align-self:center;border-radius:14px;transform:scaleX(-1);background:#000}
 .tr-cam-small{max-width:120px}
 .tr-ignored{margin:0;font-size:12px;opacity:.8;text-align:center}
+
+/* s3.4.057 rooms: room status (lobby) first, the active chat when the first friend joins */
+#trRoom[data-phase="chat"] .tr-lobby-only{display:none!important}
+#trRoom[data-phase="lobby"] .tr-chat-only{display:none!important}
+.tr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tr-wide{width:100%;box-sizing:border-box;text-transform:none;letter-spacing:normal;font-weight:400}
+.tr-when{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;align-items:center}
+.tr-pill{position:relative;display:inline-flex;cursor:pointer}
+.tr-pill input{position:absolute;opacity:0;width:1px;height:1px}
+.tr-pill span{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--tr-line);font-size:14px;font-weight:700}
+.tr-pill input:checked+span{border-color:var(--tr-right);background:rgba(0,184,230,.18)}
+.tr-pill input:focus-visible+span{outline:2px solid var(--tr-right);outline-offset:2px}
+.tr-when .tr-wide{flex:1 1 100%}
+.tr-results{flex-direction:column;flex-wrap:nowrap}
+.tr-results .tr-member{justify-content:space-between}
+.tr-send-row{display:flex;align-items:center;gap:12px;font-size:13px}
+.tr-send-row>span{flex:1}
+.tr-send{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;text-decoration:none}
+.tr-send-sms{background:#2f80ed}
+.tr-send-sms circle{fill:#2f80ed}
+.tr-send-wa{background:#25d366}
+.tr-send-wa path+path{fill:#25d366}
+.tr-send:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#trLobbyCard .tr-members{margin:0}
+#trRoom[data-phase="chat"] .tr-log{max-height:none;min-height:36vh;flex:1}
+#trRoom[data-phase="chat"] .tr-members{gap:6px}
+#trRoom[data-phase="chat"] .tr-member{padding:6px 10px}
+.tr-switch{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;position:relative}
+.tr-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.tr-switch-track{position:relative;width:52px;height:30px;border-radius:999px;background:rgba(127,127,127,.45);transition:background .15s}
+.tr-switch-thumb{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.tr-switch input:checked~.tr-switch-track{background:linear-gradient(90deg,var(--tr-right),var(--tr-left))}
+.tr-switch input:checked~.tr-switch-track .tr-switch-thumb{transform:translateX(22px)}
+.tr-switch input:focus-visible~.tr-switch-track{outline:2px solid var(--tr-right);outline-offset:2px}
+.tr-switch #trModeHands,.tr-switch #trModeHold{opacity:.55}
+.tr-switch:not(:has(input:checked)) #trModeHands,.tr-switch:has(input:checked) #trModeHold{opacity:1}

@@ -354,6 +354,48 @@
     </article>`;
   }
 
+  /**
+   * Search SMARTnotification for a scheduled Translate room (s3.4.057): the host sees their room, an invited
+   * friend sees the invite. "Chat now" invites never come here; they link straight into the room.
+   */
+  function renderTranslateNotification(payload) {
+    const host = payload.hostName || t("sv.host", "Host");
+    const mine = payload.viewerRole === "host";
+    const when = (() => {
+      try {
+        return new Date(payload.scheduledStartMs).toLocaleString(undefined, {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+      } catch (_) { return ""; }
+    })();
+    const line = mine
+      ? t("sv.translateMine", "You scheduled a Translate conversation.")
+      : t("sv.translateInvite", "{name} invited you to a Translate conversation.", {name: host});
+    const cta = payload.started
+      ? t("sv.translateJoinNow", "Join now")
+      : (mine ? t("sv.translateOpenRoom", "Open the room") : t("sv.translateView", "View invitation"));
+    return `<article class="sv-notify" data-sv="translate-notification">
+      <div class="sv-notify-head">
+        <div class="sv-kicker">
+          <span class="sv-people-mark" aria-hidden="true">
+            <img class="sv-icon" src="./smartvisuals/stencils/people.svg" alt=""/>
+          </span>
+          <div>
+            <div class="sv-kicker-title">${esc(t("sv.translateTitle", "Translate conversation"))}</div>
+            <span class="sv-kicker-sub">${esc(line)}</span>
+          </div>
+        </div>
+        <button type="button" class="sv-close" data-sv-dismiss aria-label="${esc(t("sv.dismiss", "Close"))}">×</button>
+      </div>
+      <div class="sv-meta">
+        <span class="sv-meta-item"><img src="./smartvisuals/stencils/calendar.svg" alt=""/><b>${esc(when)}</b></span>
+        <span class="sv-meta-item"><img src="./smartvisuals/stencils/people.svg" alt=""/><b>${esc(String(payload.participantCount || 1))} ${esc(t("sv.participants", "Participants"))}</b></span>
+      </div>
+      <div class="sv-actions">
+        <button type="button" class="sv-btn sv-btn-primary" data-sv-join>${esc(cta)} →</button>
+        <button type="button" class="sv-btn sv-btn-ghost" data-sv-later>${esc(t("sv.notNow", "Not Now"))}</button>
+      </div>
+    </article>`;
+  }
+
   function renderRoom(payload) {
     const visual = resolveVisual(payload);
     const host = payload.hostName || t("sv.host", "Host");
@@ -519,6 +561,30 @@
     }
   }
 
+  /** A scheduled Translate room (host or invited friend). Not in the Translate beta? The call is refused and nothing shows. */
+  function mountTranslateNotification(host, fns) {
+    const call = fns?.httpsCallable?.("listTranslateNotifications");
+    if (!call || dismissKey()) return;
+    call({}).then(res => {
+      const rows = Array.isArray(res?.data?.notifications) ? res.data.notifications : [];
+      const payload = rows.find(row => row && row.kind === "translate" && Number(row.smartNotification) === 1);
+      if (!payload || dismissKey()) return;
+      host.innerHTML = renderTranslateNotification(payload);
+      bindCard(host, payload, {
+        onDismiss() {
+          rememberDismiss();
+          host.hidden = true;
+          host.innerHTML = "";
+        },
+        onJoin(p) {
+          const href = String(p.joinHref || "");
+          if (/^\.\/translate\.html\?(room|invite)=[A-Za-z0-9_%-]+$/.test(href)) location.href = href;
+        }
+      });
+      host.hidden = false;
+    }).catch(() => { /* not in the beta, or offline: no card */ });
+  }
+
   function mountLiveNotifications(host) {
     if (!host || requestedDemo() || dismissKey()) return;
     const run = user => {
@@ -531,7 +597,10 @@
       call({}).then(res => {
         const rows = Array.isArray(res?.data?.notifications) ? res.data.notifications : [];
         const payload = rows.find(row => row && row.demo !== true && Number(row.smartNotification) === 1);
-        if (!payload || payload.demo === true) return;
+        if (!payload || payload.demo === true) {
+          mountTranslateNotification(host, fns); // nothing from BOT DEE: a scheduled Translate room may be next
+          return;
+        }
         if (dismissKey()) return;
         ensureCatalog().then(() => {
           mountNotification(host, payload, notificationHandlers(host, payload));
@@ -591,6 +660,7 @@
     adSlotHtml,
     renderAdSlot: adSlotHtml,
     renderNotification,
+    renderTranslateNotification,
     renderRoom,
     mountNotification,
     mountRoom,
