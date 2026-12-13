@@ -164,6 +164,8 @@ module.exports = {
   leaveTranslateRoom: require("./translate-functions").leaveTranslateRoom,
   listTranslateFriends: require("./translate-functions").listTranslateFriends,
   inviteTranslateFriend: require("./translate-functions").inviteTranslateFriend,
+  scheduleTranslateRoom: require("./translate-functions").scheduleTranslateRoom,
+  listTranslateNotifications: require("./translate-functions").listTranslateNotifications,
   ...require("./venue-geocode-functions"),
   ...require("./whatsapp-otp-functions"),
   ...require("./staff-marketing-consent-functions"),

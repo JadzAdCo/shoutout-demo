@@ -375,7 +375,9 @@ jobs:
               hostTranslateRoom \
               leaveTranslateRoom \
               listTranslateFriends \
-              inviteTranslateFriend
+              inviteTranslateFriend \
+              scheduleTranslateRoom \
+              listTranslateNotifications
             echo "Translate beta callables only"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then

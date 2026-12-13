@@ -20,10 +20,10 @@
       }
     }catch(_){}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.055"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.055"/>
-  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.055"/>
-  <link rel="stylesheet" href="./translate.css?v=s3.4.055"/></head>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.057"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.057"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.057"/>
+  <link rel="stylesheet" href="./translate.css?v=s3.4.057"/></head>
 <body class="translate-page" data-floqr-feature="translate">
 <main class="app admin-shell">
   <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./" data-i18n="nav.backShort">&lt; Back</a>
@@ -179,9 +179,23 @@
       </div>
     </div>
 
-    <!-- Modes 2 + 3 · rooms -->
-    <section id="trRoom" class="tr-view hidden">
-      <div id="trRoomInvite" class="tr-card hidden">
+    <!-- Modes 2 + 3 · rooms. Two phases of one screen: "lobby" = room status (code, invites, who is here),
+         "chat" = the active conversation. The room moves to chat by itself when the first friend joins. -->
+    <section id="trRoom" class="tr-view hidden" data-phase="lobby">
+      <div class="tr-card tr-lobby-only" id="trLobbyCard">
+        <div class="tr-room-head">
+          <strong id="trLobbyTitle"></strong>
+          <span id="trLobbyState" class="tr-chip"></span>
+        </div>
+        <p id="trLobbyLine" class="tr-lead"></p>
+        <ul id="trLobbyMembers" class="tr-members"></ul>
+        <div class="tr-row">
+          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-tr="translate.lobby.open">Open the room now</button>
+          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-tr="translate.lobby.back">Back to the chat</button>
+          <button type="button" id="trLobbyLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
+        </div>
+      </div>
+      <div id="trRoomInvite" class="tr-card tr-lobby-only hidden">
         <strong data-i18n="translate.room.inviteTitle">Invite with this code</strong>
         <div class="tr-code" id="trRoomCode">——————</div>
         <div id="trRoomQr" class="tr-qr"></div>
@@ -190,29 +204,51 @@
           <button type="button" id="trRoomCopy" class="buttonlike" data-i18n="translate.room.copy">Copy code</button>
         </div>
       </div>
-      <div id="trFriendsCard" class="tr-card hidden">
+      <div id="trFriendsCard" class="tr-card tr-lobby-only hidden">
         <strong data-i18n="translate.friends.title">Invite Mingl friends</strong>
-        <ul id="trFriends" class="tr-members"></ul>
+        <fieldset class="tr-when">
+          <legend class="tr-sr" data-tr="translate.when.legend">When</legend>
+          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenNow" value="now" checked/> <span data-tr="translate.when.now">Chat now</span></label>
+          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenLater" value="later"/> <span data-tr="translate.when.later">Schedule</span></label>
+          <input type="datetime-local" id="trWhenAt" class="tr-input tr-wide hidden" aria-label="Date and time" data-tr="translate.when.at" data-tr-attr="aria-label"/>
+        </fieldset>
+        <p id="trWhenNote" class="tr-fineprint"></p>
+        <input type="search" id="trFriendSearch" class="tr-input tr-wide" autocomplete="off" placeholder="Search your Mingl friends" data-tr="translate.friends.search" data-tr-attr="placeholder"/>
+        <ul id="trFriends" class="tr-members tr-results"></ul>
+        <p id="trFriendHint" class="tr-fineprint" data-tr="translate.friends.hint">Type a name to find a friend.</p>
+        <div id="trSendRow" class="tr-send-row hidden">
+          <span data-tr="translate.send.title">Or send the link</span>
+          <a id="trSendSms" class="tr-send tr-send-sms hidden" href="#" aria-label="Text message" data-tr="translate.send.sms" data-tr-attr="aria-label">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="11" r="1.3" fill="#0b1226"/><circle cx="12" cy="11" r="1.3" fill="#0b1226"/><circle cx="16" cy="11" r="1.3" fill="#0b1226"/></svg>
+          </a>
+          <a id="trSendWhatsApp" class="tr-send tr-send-wa" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-tr="translate.send.whatsapp" data-tr-attr="aria-label">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2z"/><path fill="#0b1226" d="M8.6 7.3c-.3 0-.7.1-.9.5-.4.6-.7 1.4-.2 2.5.9 1.9 2.4 3.5 4.4 4.4 1.2.5 1.9.3 2.5-.1.4-.3.6-.8.4-1.2l-.6-1.1c-.2-.3-.5-.4-.8-.3l-.8.3c-.2.1-.4 0-.6-.1-.7-.4-1.3-1-1.7-1.7-.1-.2-.1-.4 0-.6l.4-.6c.2-.3.2-.6 0-.9l-.6-1.1c-.1-.2-.3-.3-.5-.3z"/></svg>
+          </a>
+        </div>
       </div>
-      <div class="tr-room-head">
+
+      <div class="tr-room-head tr-chat-only">
         <strong id="trRoomTitle"></strong>
         <span id="trRoomHear" class="tr-chip"></span>
       </div>
-      <ul id="trMembers" class="tr-members"></ul>
+      <ul id="trMembers" class="tr-members tr-chat-only"></ul>
       <div id="trSpeaking" class="tr-speaking hidden"></div>
-      <ol id="trRoomLog" class="tr-log" aria-live="polite"></ol>
-      <p id="trRoomState" class="tr-state"></p>
-      <div class="tr-mic-modes" role="radiogroup" aria-label="Microphone" data-i18n-aria="pg.translate.micModes">
-        <label><input type="radio" name="trMicMode" value="hands" checked/> <span data-i18n="translate.room.handsFree">Hands-free</span></label>
-        <label><input type="radio" name="trMicMode" value="hold"/> <span data-i18n="translate.room.hold">Hold to talk</span></label>
-      </div>
-      <div class="tr-row tr-controls">
+      <ol id="trRoomLog" class="tr-log tr-chat-only" aria-live="polite"></ol>
+      <p id="trRoomState" class="tr-state tr-chat-only"></p>
+      <label class="tr-switch tr-chat-only" for="trHoldSwitch">
+        <span id="trModeHands" data-i18n="translate.room.handsFree">Hands-free</span>
+        <input type="checkbox" role="switch" id="trHoldSwitch"/>
+        <span class="tr-switch-track" aria-hidden="true"><span class="tr-switch-thumb"></span></span>
+        <span id="trModeHold" data-i18n="translate.room.hold">Hold to talk</span>
+      </label>
+      <div class="tr-row tr-controls tr-chat-only">
         <button type="button" id="trMicBtn" class="tr-mic" aria-pressed="false"><span data-i18n="translate.room.mic">Mic</span></button>
         <button type="button" id="trHandBtn" class="buttonlike hidden" data-i18n="translate.room.raiseHand">Raise hand</button>
         <button type="button" id="trHostBtn" class="buttonlike hidden" data-i18n="translate.host.title">Host controls</button>
+        <button type="button" id="trInviteMoreBtn" class="buttonlike hidden" data-tr="translate.lobby.invite">Invite</button>
         <button type="button" id="trLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
       </div>
-      <div id="trHostPanel" class="tr-card hidden">
+      <div id="trHostPanel" class="tr-card tr-chat-only hidden">
         <label class="tr-toggle"><input type="checkbox" id="trOneSpeaker" checked/> <span data-i18n="translate.host.oneSpeaker">One speaker at a time</span></label>
         <strong data-i18n="translate.host.hands">Hands raised</strong>
         <ul id="trHands" class="tr-members"></ul>
@@ -228,15 +264,16 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.055"></script>
-<script src="./floqr-i18n.js?v=s3.4.055"></script>
-<script src="./floqr-session-shell.js?v=s3.4.055"></script>
-<script src="./floqr-feature-services.js?v=s3.4.055"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.055"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.055"></script>
-<script src="./floqr-nav.js?v=s3.4.055"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.055"></script>
-<script src="./floqr-age-gate.js?v=s3.4.055"></script>
-<script src="./translate-audio.js?v=s3.4.055"></script>
-<script src="./translate-app.js?v=s3.4.055"></script></body>
+<script src="./firebase-config.js?v=s3.4.057"></script>
+<script src="./floqr-i18n.js?v=s3.4.057"></script>
+<script src="./floqr-session-shell.js?v=s3.4.057"></script>
+<script src="./floqr-feature-services.js?v=s3.4.057"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.057"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.057"></script>
+<script src="./floqr-nav.js?v=s3.4.057"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.057"></script>
+<script src="./floqr-age-gate.js?v=s3.4.057"></script>
+<script src="./translate-share.js?v=s3.4.057"></script>
+<script src="./translate-audio.js?v=s3.4.057"></script>
+<script src="./translate-app.js?v=s3.4.057"></script></body>
 </html>

@@ -59,6 +59,7 @@ async function exportTranslate(db, uid) {
       you: room.members?.[uid] || {},
       createdAtMs: room.createdAtMs || null,
       expiresAtMs: room.expiresAtMs || null,
+      scheduledStartMs: room.scheduledStartMs || null,
       whatYouSaid: said.map(t => {
         const row = t.data() || {};
         return {
@@ -106,6 +107,7 @@ async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
       await doc.ref.update({
         status: "ended",
         endedAtMs: nowMs,
+        scheduledStartMs: 0, // s3.4.057: no Search notification for an erased host's room
         memberUids: FieldValue.arrayRemove(uid),
         [`members.${uid}`]: FieldValue.delete(),
         ...(room.floorUid === uid ? {floorUid: ""} : {})

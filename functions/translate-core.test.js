@@ -154,7 +154,7 @@ test("every callable checks the translate feature gate", () => {
   const src = read("functions/translate-functions.js");
   const handlers = src.match(/exports\.\w+ = onCall\(/g) || [];
   const gates = src.match(/await assertAccess\(request\)/g) || [];
-  assert.equal(handlers.length, 12);
+  assert.equal(handlers.length, 14); // s3.4.057: + scheduleTranslateRoom, listTranslateNotifications
   assert.equal(gates.length, handlers.length);
   assert.match(src, /audit\.assertFeatureAccess\(request\.auth, tr\.FEATURE_KEY, request\)/);
 });
