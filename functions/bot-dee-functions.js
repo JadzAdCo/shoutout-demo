@@ -32,6 +32,8 @@ const {FieldValue} = admin.firestore;
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
+// s3.4.046: patron feedback mail (feedback@floqmedia.com) — on executeBotSession only.
+const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 
 const CALL_OPTS = {
   region: "us-central1",
@@ -165,7 +167,9 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           hints.whoamiMore ? whoami.moreInstruction() : "",
           hints.placeGuardInstruction || "",
           webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
-          vision ? vision.visionInstruction() : ""
+          vision ? vision.visionInstruction() : "",
+          // s3.4.046: Gen Z / Gen Alpha — understand the patron's slang and mirror how they talk (nothing stored).
+          styleCore.styleInstruction({history, prompt: userPrompt, lang})
         ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
@@ -1377,6 +1381,7 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
 }
 
 const knowledgeCore = require("./botdee-knowledge-core");
+const styleCore = require("./botdee-style-core");
 
 /* The founder's own account, found from his sign-in email (not from a display name anyone can copy). */
 const FOUNDER_EMAIL = String(process.env.FLOQR_FOUNDER_EMAIL || "bans.don@gmail.com").trim().toLowerCase();
@@ -1477,7 +1482,173 @@ async function knowledgeOutcome({ask, request, uid, userPrompt, uiLanguage, voic
   return {...base, reply: answer.reply, model: `knowledge-whatsNew-${answer.count}`};
 }
 
-exports.executeBotSession = onCall(CALL_OPTS, async request => {
+/* ---------- s3.4.046 patron feedback (ADR 0008, RoPA A10) ---------- */
+const feedbackCore = require("./botdee-feedback-core");
+
+function feedbackStateRef(uid) {
+  return db.collection(feedbackCore.COLLECTION).doc(feedbackCore.stateDocId(uid));
+}
+
+/**
+ * This turn's feedback step, or null. The draft is read only when the patron starts feedback or BOT DEE's last
+ * message was one of his feedback questions (review on #270: no extra read on ordinary turns).
+ * A draft the patron walked away from is dropped here.
+ */
+async function feedbackDecide({uid, userPrompt, uiLanguage, history}) {
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const lastBot = (Array.isArray(history) ? history : []).filter(h => h && h.role === "model").slice(-1)[0];
+  if (!feedbackCore.classifyStart(userPrompt) && !feedbackCore.isFeedbackPrompt(lastBot && lastBot.text)) return null;
+  const snap = await feedbackStateRef(uid).get();
+  const state = snap.exists ? snap.data() : null;
+  const nowMs = Date.now();
+  const turn = feedbackCore.step({prompt: userPrompt, state, lang, nowMs});
+  if (!turn) return null;
+  if (turn.dropDraft) {
+    await writeFeedbackState(uid, turn.stateWrite, nowMs);
+    return null;
+  }
+  return {...turn, lang, nowMs};
+}
+
+async function writeFeedbackState(uid, stateWrite, nowMs) {
+  // The state doc holds the open draft and today's count; it lapses an hour after the last change, or at the end
+  // of the day once something was sent (TTL on expireAt).
+  await feedbackStateRef(uid).set({
+    ...stateWrite,
+    uid,
+    kind: "state",
+    expireAt: admin.firestore.Timestamp.fromMillis(feedbackCore.stateExpireAtMs(stateWrite, nowMs)),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+}
+
+/**
+ * Claim the draft exactly once (review on #270): in a transaction, check it is still this draft and under the daily
+ * limit, then clear it and count the send. Two overlapping "yes" turns → only one wins.
+ */
+async function claimFeedbackSend(uid, turn) {
+  const ref = feedbackStateRef(uid);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const state = snap.exists ? snap.data() : {};
+    const draft = state.draft || {};
+    const sameDraft = draft.text === turn.send.text && String(draft.id || "") === String(turn.send.draftId || "") &&
+      ["contact", "retry", "sending"].includes(draft.stage);
+    const used = state.day === turn.stateWrite.day ? Number(state.sentCount) || 0 : 0;
+    if (!sameDraft) return {ok: false, reason: "gone"};
+    if (used >= feedbackCore.DAILY_LIMIT) return {ok: false, reason: "limit", used};
+    const next = {day: turn.stateWrite.day, sentCount: used + 1, updatedAtMs: turn.nowMs, draft: null};
+    tx.set(ref, {
+      ...next,
+      uid,
+      kind: "state",
+      expireAt: admin.firestore.Timestamp.fromMillis(feedbackCore.stateExpireAtMs(next, turn.nowMs)),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return {ok: true, used: used + 1};
+  });
+}
+
+/** The patron's own email / phone from their sign-in account — read only when they agreed to be contacted. */
+async function feedbackContactDetails(uid, choice) {
+  if (!["email", "phone", "both"].includes(choice)) return {};
+  try {
+    const user = await admin.auth().getUser(uid);
+    return {email: user.email || "", phone: user.phoneNumber || ""};
+  } catch (error) {
+    console.warn("BOT DEE feedback contact lookup failed", error?.code || error?.message || error);
+    return {};
+  }
+}
+
+async function sendPatronFeedback({uid, text, lang, channel, nowMs, plan, contactConsent}) {
+  const {sendSystemMail} = require("./mail-log");
+  const appVersion = (() => {
+    try {
+      return String(require("./botdee-version-changelog.json")[0].id || "");
+    } catch (_) {
+      return "";
+    }
+  })();
+  let apiKey = "";
+  try {
+    apiKey = String(SENDGRID_API_KEY.value() || "").trim();
+  } catch (_) {}
+  if (!apiKey) throw new Error("SENDGRID_API_KEY missing");
+  // Copy first (review on #270): if the mail then fails, the copy is removed; if it succeeds, it is marked delivered.
+  const ref = db.collection(feedbackCore.COLLECTION).doc();
+  const row = feedbackCore.sentRow({uid, text, lang, channel, appVersion, nowMs, delivered: false, contactConsent});
+  await ref.set({...row, kind: "sent", expireAt: admin.firestore.Timestamp.fromMillis(row.expireAtMs), createdAt: FieldValue.serverTimestamp()});
+  const mail = feedbackCore.email({text, lang, channel, uid, appVersion, nowMs, feedbackId: ref.id, plan});
+  let result;
+  try {
+    // redactBody: the words (and any contact details) are not kept in the mail log.
+    result = await sendSystemMail({
+      apiKey,
+      kind: "botdee-patron-feedback",
+      source: "executeBotSession",
+      trigger: "patron",
+      to: mail.to,
+      from: mail.from,
+      fromName: mail.fromName,
+      subject: mail.subject,
+      textBody: mail.textBody,
+      packageVersion: appVersion,
+      redactBody: true
+    });
+  } catch (error) {
+    await ref.delete().catch(() => {});
+    throw error;
+  }
+  try {
+    await ref.set({delivered: true, mailLogId: String(result?.mailLogId || "").slice(0, 80)}, {merge: true});
+  } catch (error) {
+    // The mail went out; never tell the patron it failed (that would invite a duplicate send).
+    console.warn("BOT DEE feedback copy update failed", error?.message || error);
+  }
+  return {feedbackId: ref.id, mailLogId: result?.mailLogId || ""};
+}
+
+async function feedbackOutcome({turn, uid, uiLanguage, voiceTurn}) {
+  const lang = turn.lang || bot.normalizeUiLanguage(uiLanguage);
+  const out = reply => ({reply, results: [], smartViews: [], provider: "local-feedback", model: "feedback", toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true});
+  if (!turn.send) {
+    try {
+      await writeFeedbackState(uid, turn.stateWrite, turn.nowMs);
+    } catch (error) {
+      console.warn("BOT DEE feedback state write failed", error?.message || error);
+    }
+    return out(turn.reply);
+  }
+  const claim = await claimFeedbackSend(uid, turn);
+  if (!claim.ok) {
+    return out(claim.reason === "limit"
+      ? feedbackCore.PHRASES[feedbackCore.LANGS.includes(lang) ? lang : "en"].limit.replace("{n}", String(claim.used))
+      : feedbackCore.sentReply(lang, {use: "none", note: ""})); // already sent by an overlapping turn
+  }
+  const contact = turn.send.contact || "none";
+  const plan = feedbackCore.contactPlan(contact, await feedbackContactDetails(uid, contact));
+  try {
+    const sent = await sendPatronFeedback({
+      uid, text: turn.send.text, lang: turn.send.lang || lang, channel: voiceTurn ? "voice" : "chat", nowMs: turn.nowMs,
+      plan, contactConsent: plan.use
+    });
+    const sentLog = {event: "botdee.feedback_sent", feedbackId: sent.feedbackId, mailLogId: sent.mailLogId, lang, contact: plan.use};
+    console.info(JSON.stringify(sentLog));
+    return {...out(feedbackCore.sentReply(lang, plan)), model: "feedback-sent"};
+  } catch (error) {
+    console.error("BOT DEE feedback send failed", error?.message || error);
+    // Give the send back and keep the words so "yes" can retry.
+    const restore = {day: turn.stateWrite.day, sentCount: Math.max(0, claim.used - 1), updatedAtMs: turn.nowMs,
+      draft: {stage: "retry", id: turn.send.draftId, text: turn.send.text, lang, contact, atMs: turn.nowMs}};
+    try {
+      await writeFeedbackState(uid, restore, turn.nowMs);
+    } catch (_) {}
+    return {...out(feedbackCore.PHRASES[feedbackCore.LANGS.includes(lang) ? lang : "en"].failed), model: "feedback-failed"};
+  }
+}
+
+exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets, SENDGRID_API_KEY]}, async request => {
   try {
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
@@ -1624,7 +1795,16 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     const goodbyeCore = require("./botdee-goodbye-core");
     const goodbyeKind = goodbyeCore.goodbyeKind(userPrompt);
     const voiceTurn = request.data?.inputChannel === "voice";
-    const knowledgeAsk = goodbyeKind ? null : knowledgeCore.classifyAsk(userPrompt);
+    // s3.4.046 feedback (owner request Dec 11 2026): read back, then send to feedback@floqmedia.com on "yes".
+    let feedbackTurn = null;
+    if (!goodbyeKind) {
+      try {
+        feedbackTurn = await feedbackDecide({uid, userPrompt, uiLanguage, history});
+      } catch (error) {
+        console.warn("BOT DEE feedback state failed", error?.message || error);
+      }
+    }
+    const knowledgeAsk = goodbyeKind || feedbackTurn ? null : knowledgeCore.classifyAsk(userPrompt);
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -2113,6 +2293,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         skipPlaceAttach: true,
         voiceAction: voiceTurn ? {type: "close", afterMs: goodbyeCore.CLOSE_AFTER_MS} : null
       };
+    } else if (feedbackTurn) {
+      outcome = await feedbackOutcome({turn: feedbackTurn, uid, uiLanguage, voiceTurn});
     } else if (visionTurn) {
       // Camera question: BOT DEE's own brain + the frame. No People lookup from a picture (owner rule).
       try {
