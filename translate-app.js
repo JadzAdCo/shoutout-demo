@@ -92,7 +92,8 @@
   }
 
   function showView(id) {
-    ["trJoinView", "trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    ["trInviteLanding", "trJoinView", "trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    document.body.classList.toggle("tr-landing", id === "trInviteLanding"); // the ad gets the top of the screen
     status("");
   }
 
@@ -1007,6 +1008,7 @@
       room.holdMode = $("trHoldSwitch").checked;
       stopRoomMic();
     });
+    $("trLetsTalk").addEventListener("click", letsTalk);
     $("trOpenRoomBtn").addEventListener("click", () => setPhase("chat"));
     $("trBackToChatBtn").addEventListener("click", () => { room.holdLobby = false; setPhase("chat"); });
     $("trInviteMoreBtn").addEventListener("click", () => { room.holdLobby = true; setPhase("lobby"); loadFriends(); });
@@ -1067,7 +1069,8 @@
     const invite = params.get("invite");
     if (invite && !join) {
       inviteRoomId = invite;
-      if (!$("trJoinView").classList.contains("hidden")) showJoinView("");
+      if (!$("trInviteLanding").classList.contains("hidden")) startLandingCountdown();
+      else if (!$("trJoinView").classList.contains("hidden")) showJoinView("");
     } else if (join) {
       $("trJoinCode").value = join;
       if (!$("trJoinView").classList.contains("hidden")) showJoinView(join);
@@ -1093,6 +1096,57 @@
   // A scanned room QR code, share link or invite opens straight on a Join card (code + language + Join),
   // not on the start page with the code hidden at the bottom. boot() shows it before sign-in finishes,
   // so the start page never flashes and can't be tapped in the meantime.
+  // ---- Invited friend: house ad for 10 seconds, then "Let's Talk" (s3.4.058) ----
+  let landing = {countdown: null, shown: false};
+
+  function showInviteLanding() {
+    showView("trInviteLanding");
+    const ad = global.FLOQRTranslateInviteAd.pick(Date.now());
+    $("trAdTitle").textContent = t(ad.titleKey, ad.title);
+    $("trAdBody").textContent = t(ad.bodyKey, ad.body);
+    $("trAdMark").dataset.mark = ad.mark;
+    fillLanguageSelect($("trLandLang"), hearLang);
+    paintCount(global.FLOQRTranslateInviteAd.COUNTDOWN_SECONDS);
+    landing.shown = true;
+  }
+
+  function paintCount(left) {
+    $("trCountdown").textContent = t("translate.landing.count", "Ready in {n}s", {n: left});
+  }
+
+  /** Start the wait once they are signed in and past the 18+ check, so the ten seconds are really on screen. */
+  function startLandingCountdown() {
+    if (!landing.shown || landing.countdown) return;
+    landing.countdown = global.FLOQRTranslateInviteAd.createCountdown({
+      onTick: paintCount,
+      onDone() {
+        show($("trCountdown"), false);
+        show($("trLetsTalk"), true);
+        $("trLandReady").textContent = t("translate.landing.ready", "Ready when you are");
+        $("trLetsTalk").focus({preventScroll: true});
+      }
+    });
+    landing.countdown.start();
+  }
+
+  async function letsTalk() {
+    const btn = $("trLetsTalk");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      setHear($("trLandLang").value || hearLang);
+      fillLanguageSelect($("trHearLang"), hearLang);
+      $("trJoinViewCode").value = "";
+      await A().unlock();
+      await joinRoom("");
+    } catch (err) {
+      showJoinView(""); // the plain join card, so a failed join is never an empty screen
+      status(errorText(err), "error");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function showJoinView(code) {
     showView("trJoinView");
     const clean = String(code || "").trim().toUpperCase();
@@ -1131,7 +1185,8 @@
     bind();
     const early = joinParams();
     if (early.invite && !early.join) inviteRoomId = early.invite;
-    if (early.join || early.invite) showJoinView(early.join);
+    if (early.join) showJoinView(early.join);
+    else if (early.invite) showInviteLanding();
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);

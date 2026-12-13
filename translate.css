@@ -131,3 +131,16 @@
 .tr-switch input:focus-visible~.tr-switch-track{outline:2px solid var(--tr-right);outline-offset:2px}
 .tr-switch #trModeHands,.tr-switch #trModeHold{opacity:.55}
 .tr-switch:not(:has(input:checked)) #trModeHands,.tr-switch:has(input:checked) #trModeHold{opacity:1}
+
+/* s3.4.058 invited friend: ad with a small countdown bottom right, then Let's Talk */
+.tr-ad{display:flex;flex-direction:column;gap:8px;min-height:230px;padding:18px;border-radius:20px;border:1px solid var(--tr-line);background:linear-gradient(135deg,rgba(0,200,255,.16),rgba(91,45,255,.18) 55%,rgba(255,46,184,.16))}
+.tr-ad strong{font-size:20px;line-height:1.25;max-width:90%}
+.tr-ad>span:not(.tr-ad-label):not(.tr-ad-mark):not(.tr-count){font-size:15px;line-height:1.45;max-width:92%}
+.tr-ad-label{align-self:flex-start;padding:2px 10px;border-radius:999px;border:1px solid currentColor;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.tr-ad-mark{width:56px;height:56px;border-radius:16px;background:#000 center/70% no-repeat;border:1px solid var(--tr-line)}
+.tr-ad-mark[data-mark="translate"]{background-image:url("./images/chrome/translate-nightlife.png")}
+.tr-ad-mark[data-mark="botdee"]{background-image:url("./images/botdee-chat-avatar.png")}
+.tr-count{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.45);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#trLetsTalk{min-height:52px;font-size:18px}
+.translate-page.tr-landing .tr-hero-logo{display:none}
+

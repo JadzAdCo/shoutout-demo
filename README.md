@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.057 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.058 (stable)
 
+- s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room.
 - s3.4.057: Translate rooms: the host sees a room status page and everyone moves to the chat when a friend joins, friends are found by search, a room can be scheduled (Search notification for the host and invited friends), text message and WhatsApp share buttons, and Hands-free / Hold to talk is one switch.
 - s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in.
 - s3.4.054: BOT DEE can remember your friends' first names, but only after each friend agrees in their own language: they scan a QR code or open a link on your phone and confirm they are 18 or older, or say yes out loud. Only first names are kept, never faces or voices, for 12 months; a friend can withdraw at any time and the name is deleted at once.
