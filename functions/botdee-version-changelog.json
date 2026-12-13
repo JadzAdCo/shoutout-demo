@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.058",
+    "text": "s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room."
+  },
+  {
     "id": "s3.4.057",
     "text": "s3.4.057: Translate rooms: the host sees a room status page and everyone moves to the chat when a friend joins, friends are found by search, a room can be scheduled (Search notification for the host and invited friends), text message and WhatsApp share buttons, and Hands-free / Hold to talk is one switch.",
     "audiences": [
