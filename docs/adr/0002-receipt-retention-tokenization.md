@@ -71,6 +71,6 @@ Per deleted account: one read per Inbox row plus the policy read, one write per 
 ## Open items
 | Item | Who |
 |---|---|
-| Confirm the retention period; fill `confirmedBy` / `confirmedAt` | Owner + accountant/counsel |
-| Switch on TTL for `privacyTokens` (inbox TTL is in the ADR 0001 commands) | Owner (setup guide) |
+| ~~Confirm the retention period; fill `confirmedBy` / `confirmedAt`~~ Done (owner, 13 Dec 2026); the value in force is in `privacySettings/retention` | Owner + accountant/counsel |
+| ~~Switch on TTL policies~~ Done (owner, 13 Dec 2026) | Owner (setup guide) |
 | Phase 2 | Claude, when scheduled |
