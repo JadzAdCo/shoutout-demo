@@ -48,7 +48,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};

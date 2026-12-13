@@ -51,14 +51,17 @@ test("built-in copy: About says he is an AI; every feature has a name, how it he
   }
 });
 
-test("patrons see only approved, unchanged copy; otherwise the built-in English", () => {
-  const row = {aboutBOTDEE_en: "Approved English about text for BOT DEE.", aboutBOTDEE_fr: "Texte approuvé.", processedHash: "h1", approvedHash: "h1"};
+test("patrons see the snapshot from the last approval; edits wait for the next approval (review on #257)", () => {
+  const working = {aboutBOTDEE_en: "Approved English about text for BOT DEE.", aboutBOTDEE_fr: "Texte approuvé."};
+  const row = {...working, approved: k.approvalSnapshot("about", working)};
   assert.deepEqual(k.published("about", row, "fr"), {value: "Texte approuvé.", approved: true, lang: "fr"});
   assert.equal(k.published("about", row, "de").lang, "en", "missing language falls back to approved English");
-  const edited = {...row, processedHash: "h2"};
-  assert.equal(k.published("about", edited, "fr").approved, false, "an edit after approval is not public");
-  assert.equal(k.published("about", edited, "fr").value, k.DEFAULT_ABOUT);
+  const reprocessed = {...row, aboutBOTDEE_fr: "Nouveau texte pas encore approuvé.", aboutBOTDEE_en: "Unapproved new English."};
+  assert.equal(k.published("about", reprocessed, "fr").value, "Texte approuvé.", "the approved French stays during re-processing");
+  assert.equal(k.published("about", reprocessed, "en").value, "Approved English about text for BOT DEE.");
+  assert.equal(k.published("about", {aboutBOTDEE_en: "Never approved text here."}, "en").value, k.DEFAULT_ABOUT);
   assert.equal(k.published("about", null, "en").value, k.DEFAULT_ABOUT);
+  assert.match(read("functions/botdee-knowledge-functions.js"), /approved: core\.approvalSnapshot\(docKey, prev\)/);
 });
 
 test("What's New: first ask shows recent items; later asks only what was added since; Testing never shows", () => {
@@ -95,14 +98,19 @@ test("waslastlyRequested keeps ask and answer times per subject and a 12-month e
   assert.equal(k.SEEN_RETENTION_MS, 365 * 24 * 60 * 60 * 1000);
 });
 
-test("founder music: one public match uses his shared music; none or several fall back to the Founder's Bio", () => {
-  const one = {profiles: [{kind: "user", displayName: "Don Banyong", music: ["Afrobeats", "House"]}, {kind: "club", displayName: "Club"}]};
-  assert.deepEqual(k.founderMusicFrom(one), ["Afrobeats", "House"]);
-  assert.equal(k.founderMusicFrom({profiles: [{kind: "user", music: ["A"]}, {kind: "user", music: ["B"]}]}), null);
-  assert.equal(k.founderMusicFrom({profiles: []}), null);
+test("founder music: only the founder's own account counts; a same-name profile never does (review on #257)", () => {
+  const impostor = {kind: "user", id: "someone-else", displayName: "Don Banyong", music: ["Polka"]};
+  const real = {kind: "user", id: "founder-uid", displayName: "Don Banyong", music: ["Afrobeats", "House"]};
+  assert.deepEqual(k.founderMusicFrom({profiles: [impostor, real]}, "founder-uid"), ["Afrobeats", "House"]);
+  assert.equal(k.founderMusicFrom({profiles: [impostor]}, "founder-uid"), null, "impostor alone → Founder's Bio");
+  assert.equal(k.founderMusicFrom({profiles: [real]}, ""), null, "no founder uid → Founder's Bio");
+  assert.equal(k.founderMusicFrom({profiles: [{...real, music: []}]}, "founder-uid"), null);
   assert.equal(k.musicReply({genres: ["Afrobeats", "House"], lang: "en"}), "As a DJ, I'm into what my creator loves: Afrobeats, House.");
   assert.match(k.musicReply({genres: null, lang: "en", bioFact: "He loves music and dancing."}), /He loves music and dancing\./);
   assert.equal(k.musicReply({genres: null, lang: "es"}), k.PHRASES.es.musicFallback);
+  const fns = read("functions/bot-dee-functions.js");
+  assert.match(fns, /admin\.auth\(\)\.getUserByEmail\(FOUNDER_EMAIL\)/);
+  assert.match(fns, /knowledgeCore\.founderMusicFrom\(result, uid\)/);
 });
 
 test("admin feature lines: four columns, valid date and phase; bad lines are reported", () => {
@@ -159,6 +167,8 @@ test("DSAR: export shows the What's New log; erase deletes it; both delete paths
   assert.match(dsar, /out\.botDee = await botDeePrivacy\.eraseBotDee\(db, uid\)/);
   assert.match(dsar, /bundles\.botDee = await botDeePrivacy\.exportBotDee\(db, uid\)/);
   assert.equal((dsar.match(/await eraseFeatureData\(/g) || []).length, 2, "self-delete and admin delete both erase it");
+  // Review on #257: a failed erase keeps the deletion ticket pending.
+  assert.match(dsar, /erased\.translate\?\.error \|\| erased\.botDee\?\.error/);
 });
 
 test("governance: TTL expireAt on write, classification, rules, record of processing, privacy notice, ADR", () => {
@@ -171,6 +181,8 @@ test("governance: TTL expireAt on write, classification, rules, record of proces
   assert.match(rop, /### A9\. BOT DEE "What's New" log/);
   assert.match(rop, / botDeeWhatsNewSeen; do/);
   assert.match(read("docs/wiki/Data-Retention-Setup.md"), /botDeeWhatsNewSeen/);
+  // Review on #257: Master Admin "Turn on automatic deletion" covers it.
+  assert.ok(require("./retention-settings-core").TTL_GROUPS.some(g => g.group === "botDeeWhatsNewSeen"));
   assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.botDeeWhatsNew"/);
   assert.equal((read("floqr-i18n.js").match(/"pg\.privacy\.botDeeWhatsNew":/g) || []).length, 11);
   assert.ok(fs.existsSync(path.join(ROOT, "docs/adr/0007-botdee-knowledge.md")));

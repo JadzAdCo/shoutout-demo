@@ -267,16 +267,31 @@ async function processSource(docKey, source, {apiKey, fetchImpl} = {}) {
   return {values, missing: missing.sort()};
 }
 
-/** What BOT DEE may say: approved and unchanged since approval, in the patron's language (else English). */
+/** The language fields as they stand, copied into `approved` when the owner approves. */
+function approvalSnapshot(docKey, raw) {
+  const doc = DOCS[docKey];
+  const row = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  LANGS.forEach(lang => {
+    const value = row[`${doc.prefix}${lang}`];
+    if (value) out[`${doc.prefix}${lang}`] = value;
+  });
+  return out;
+}
+
+/**
+ * What BOT DEE may say: the snapshot taken at the last approval, in the patron's language (else English).
+ * Edits and re-translations after that stay invisible until approved again (review on #257); never approved →
+ * the built-in English.
+ */
 function published(docKey, raw, lang) {
   const doc = DOCS[docKey];
-  const row = raw && typeof raw === "object" ? raw : null;
+  const snap = raw && typeof raw === "object" && raw.approved && typeof raw.approved === "object" ? raw.approved : null;
   const code = LANGS.includes(lang) ? lang : "en";
-  if (row && row.approvedHash && row.approvedHash === row.processedHash) {
-    const value = row[`${doc.prefix}${code}`] || row[`${doc.prefix}en`];
-    if (value && (doc.kind === "text" ? typeof value === "string" : Array.isArray(value) && value.length)) {
-      return {value, approved: true, lang: row[`${doc.prefix}${code}`] ? code : "en"};
-    }
+  const ok = value => value && (doc.kind === "text" ? typeof value === "string" : Array.isArray(value) && value.length);
+  if (snap) {
+    if (ok(snap[`${doc.prefix}${code}`])) return {value: snap[`${doc.prefix}${code}`], approved: true, lang: code};
+    if (ok(snap[`${doc.prefix}en`])) return {value: snap[`${doc.prefix}en`], approved: true, lang: "en"};
   }
   return {value: defaultSource(docKey), approved: false, lang: "en"};
 }
@@ -437,12 +452,17 @@ function musicReply({genres, lang, bioFact}) {
   return p.musicFallback;
 }
 
-/** lookupPublicProfiles result → music genres when exactly one public person matched, else null. */
-function founderMusicFrom(result) {
-  const people = (result && Array.isArray(result.profiles) ? result.profiles : [])
-    .filter(p => p && p.kind === "user");
-  if (people.length !== 1) return null;
-  const one = people[0];
+/**
+ * lookupPublicProfiles result → the founder's shared music genres, else null.
+ * Only the public profile whose id is the founder's own uid counts (review on #257: anyone can call themselves
+ * "Don Banyong"). No founder uid, profile not public, or nothing shared → null → Founder's Bio.
+ */
+function founderMusicFrom(result, founderUid) {
+  const uid = String(founderUid || "").trim();
+  if (!uid) return null;
+  const one = (result && Array.isArray(result.profiles) ? result.profiles : [])
+    .find(p => p && p.kind === "user" && String(p.id || "") === uid);
+  if (!one) return null;
   const music = one.music || (one.datapoints && one.datapoints.music) || [];
   return Array.isArray(music) && music.length ? music : null;
 }
@@ -486,6 +506,7 @@ module.exports = {
   translationPrompt,
   readModel,
   processSource,
+  approvalSnapshot,
   published,
   normalizeAsk,
   classifyAsk,

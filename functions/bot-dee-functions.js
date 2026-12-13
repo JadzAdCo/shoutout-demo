@@ -1378,15 +1378,35 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
 
 const knowledgeCore = require("./botdee-knowledge-core");
 
-/** Founder music: the founder's publicly shared music, looked up by name like any public profile. */
+/* The founder's own account, found from his sign-in email (not from a display name anyone can copy). */
+const FOUNDER_EMAIL = String(process.env.FLOQR_FOUNDER_EMAIL || "bans.don@gmail.com").trim().toLowerCase();
+let founderUidCache = {uid: "", atMs: 0};
+
+async function founderUid(nowMs = Date.now()) {
+  if (founderUidCache.atMs && nowMs - founderUidCache.atMs < 60 * 60 * 1000) return founderUidCache.uid;
+  let uid = "";
+  try {
+    uid = (await admin.auth().getUserByEmail(FOUNDER_EMAIL)).uid || "";
+  } catch (error) {
+    console.warn("BOT DEE founder account lookup failed", error?.code || error?.message || error);
+  }
+  founderUidCache = {uid, atMs: nowMs};
+  return uid;
+}
+
+/**
+ * Founder music: his publicly shared music, through the normal public-profile lookup (sharing toggles apply),
+ * counted only when the result is his own account. Otherwise null → Founder's Bio.
+ */
 async function founderMusic(request) {
+  const uid = await founderUid();
+  if (!uid) return null;
   const tools = require("./bot-dee-tools");
   for (const query of ["Don Banyong", "Donald Banyong"]) {
     try {
-      const result = await tools.lookupPublicProfiles({query, kind: "user", limit: 3}, request);
-      const people = (result?.profiles || []).filter(p => p && p.kind === "user");
-      if (people.length > 1) return null; // more than one match → Founder's Bio (owner rule)
-      if (people.length === 1) return knowledgeCore.founderMusicFrom(result);
+      const result = await tools.lookupPublicProfiles({query, kind: "user", limit: 10}, request);
+      const genres = knowledgeCore.founderMusicFrom(result, uid);
+      if (genres) return genres;
     } catch (error) {
       console.warn("BOT DEE founder music lookup failed", error?.message || error);
       return null;

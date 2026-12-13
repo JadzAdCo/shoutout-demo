@@ -245,6 +245,8 @@ exports.approveBotDeeKnowledge = onCall(ADMIN_CALL_OPTS, async request => {
     if (prev.approvedHash === prev.processedHash) throw new HttpsError("failed-precondition", "Already approved.");
     const nowMs = Date.now();
     await ref(db, docKey).set({
+      // Snapshot: patrons keep exactly this until the next approval, whatever is edited meanwhile.
+      approved: core.approvalSnapshot(docKey, prev),
       approvedHash: prev.processedHash,
       approvedAtMs: nowMs,
       approvedAtIso: new Date(nowMs).toISOString(),
