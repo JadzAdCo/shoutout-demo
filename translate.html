@@ -39,6 +39,18 @@
 
     <p id="trStatus" class="tr-status" role="status" aria-live="polite"></p>
 
+    <!-- Opened from a room QR code, share link or Mingl invite: join first, no start page in between -->
+    <section id="trJoinView" class="tr-view hidden">
+      <h2 data-i18n="translate.joinView.title">Join the conversation</h2>
+      <p class="tr-lead" data-i18n="translate.joinView.lead">You've been invited to a Translate conversation. Pick the language you want to hear, then tap Join.</p>
+      <p id="trJoinViewCode" class="tr-code"></p>
+      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
+        <select id="trJoinLang" class="tr-select"></select>
+      </label>
+      <button type="button" id="trJoinViewBtn" class="buttonlike tr-primary" data-i18n="translate.join.btn">Join</button>
+      <button type="button" id="trJoinViewOwn" class="tr-link" data-i18n="translate.joinView.own">Start my own instead</button>
+    </section>
+
     <!-- 0 · Choose a mode -->
     <section id="trModes" class="tr-view">
       <p class="tr-lead" data-i18n="translate.modes.ask">How are you talking today?</p>

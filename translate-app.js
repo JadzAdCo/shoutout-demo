@@ -86,7 +86,7 @@
   }
 
   function showView(id) {
-    ["trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    ["trJoinView", "trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
     status("");
   }
 
@@ -764,6 +764,14 @@
       }
     }));
 
+    $("trJoinViewBtn").addEventListener("click", () => joinFromView());
+    $("trJoinViewOwn").addEventListener("click", () => {
+      inviteRoomId = "";
+      $("trJoinCode").value = "";
+      try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
+      showView("trModes");
+    });
+
     $("trJoinForm").addEventListener("submit", async e => {
       e.preventDefault();
       try {
@@ -898,7 +906,7 @@
     // 18+ only. Asks the date of birth once; the server keeps only the band.
     const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
     if (!adult) {
-      document.querySelectorAll(".tr-mode-card, #trJoinForm button").forEach(b => { b.disabled = true; });
+      document.querySelectorAll(".tr-mode-card, #trJoinForm button, #trJoinViewBtn").forEach(b => { b.disabled = true; });
       status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
       return;
     }
@@ -908,10 +916,10 @@
     const invite = params.get("invite");
     if (invite && !join) {
       inviteRoomId = invite;
-      status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
+      showJoinView("");
     } else if (join) {
       $("trJoinCode").value = join;
-      status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
+      showJoinView(join);
     } else if (roomId) {
       try {
         const snap = await firebase.firestore().collection("translateRooms").doc(roomId).get();
@@ -928,6 +936,32 @@
           await enterRoom(roomId, snap.data().mode, code);
         }
       } catch (_) {}
+    }
+  }
+
+  // A scanned room QR code, share link or invite opens straight on a Join card (code + language + Join),
+  // not on the start page with the code hidden at the bottom.
+  function showJoinView(code) {
+    showView("trJoinView");
+    const clean = String(code || "").trim().toUpperCase();
+    $("trJoinViewCode").textContent = clean ? t("translate.joinView.code", "Code {code}", {code: clean}) : "";
+    show($("trJoinViewCode"), !!clean);
+    fillLanguageSelect($("trJoinLang"), hearLang);
+  }
+
+  async function joinFromView() {
+    const btn = $("trJoinViewBtn");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      setHear($("trJoinLang").value || hearLang);
+      fillLanguageSelect($("trHearLang"), hearLang);
+      await A().unlock();
+      await joinRoom($("trJoinCode").value);
+    } catch (err) {
+      status(errorText(err), "error");
+    } finally {
+      btn.disabled = false;
     }
   }
 

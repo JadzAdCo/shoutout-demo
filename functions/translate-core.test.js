@@ -391,3 +391,17 @@ test("Master Admin: Translate Anchors tab, privacy notice and records", () => {
     assert.equal((i18n.match(new RegExp(`"${key.replace(/\./g, "\\.")}":`, "g")) || []).length, 11, key);
   }
 });
+
+test("a scanned room QR code or invite opens a Join card, not the start page", () => {
+  const app = read("translate-app.js");
+  const html = read("translate.html");
+  assert.match(html, /<section id="trJoinView" class="tr-view hidden">/);
+  for (const id of ["trJoinViewCode", "trJoinLang", "trJoinViewBtn", "trJoinViewOwn"]) assert.match(html, new RegExp(`id="${id}"`));
+  assert.ok(html.indexOf('id="trJoinView"') < html.indexOf('id="trModes"'), "the Join card sits above the mode cards");
+  assert.match(app, /\["trJoinView", "trModes", "trPair", "trRoom"\]/);
+  // ?join=CODE (QR / share link) and ?invite=ROOM (Mingl invite) both open the Join card.
+  assert.match(app, /inviteRoomId = invite;\s*showJoinView\(""\);/);
+  assert.match(app, /\$\("trJoinCode"\)\.value = join;\s*showJoinView\(join\);/);
+  assert.match(app, /setHear\(\$\("trJoinLang"\)\.value \|\| hearLang\);[\s\S]{0,160}await joinRoom\(\$\("trJoinCode"\)\.value\);/);
+  assert.match(app, /new URL\("\.\/translate\.html\?join=" \+ encodeURIComponent\(code\), location\.href\)/, "QR link shape unchanged");
+});
