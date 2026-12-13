@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.041",
+    "text": "s3.4.041: FLOQR staff can test a Google Ad Manager ad slot in the app's venue search and ShoutOut splash. It is off until a Master Admin turns it on, patrons never see it, and Google's script loads only after the staff member allows it on their device.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.041: FLOQR staff can test a Google Ad Manager ad slot in the app's venue search and ShoutOut splash. It is off until a Master Admin turns it on, patrons never see it, and Google's script loads only after the staff member allows it on their device."
+  },
+  {
     "id": "s3.4.040",
     "text": "s3.4.040: Master Admin gets a DOOH test feed: set up a test screen in four required steps, ask a simulated out-of-home ad exchange for an ad the standard way (OpenRTB 2.6), confirm each play, and read the play log, before we connect a real exchange.",
     "audiences": [
