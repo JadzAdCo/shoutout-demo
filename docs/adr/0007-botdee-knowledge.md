@@ -24,6 +24,7 @@ Patrons ask BOT DEE "tell me about yourself", "what can you do", "what can FloqR
 One correction call, then 10 translation calls in parallel (`gemini-3.6-flash` via the existing help-text REST path, logged in `geminiApiAccessLogs`). Brand and person names are protected in every prompt. Dates and phases are always copied from the English source. A failed language is listed as missing; the owner can rerun or write it by hand.
 
 ### D3. Changes need Master Admin, SOS2FA and a reason
+The page is **Master Admin → Features Mgmt → BOT DEE → Knowledge** (next to Pronunciation; all BOT DEE administration lives under Features Mgmt → BOT DEE, owner rule Dec 13 2026).
 `processBotDeeKnowledge`, `saveBotDeeKnowledgeTranslation` and `approveBotDeeKnowledge` follow the founder-bio pattern. Firestore rules deny all client access to `botDeeKnowledge`.
 
 ### D4. What's New log — the only personal data in this feature

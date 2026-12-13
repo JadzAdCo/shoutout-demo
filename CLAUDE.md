@@ -41,6 +41,10 @@ Several Claude and Cursor sessions work in this repo at the same time and can't 
 4. **After merging**, comment on every open PR that now conflicts with `main` or depends on what you changed: what changed, what it must adapt, the next version number.
 5. **One owner per PR.** Don't push to another session's branch. If you take a PR over, say so in a comment first, then work on a new branch and close the old PR with a pointer.
 
+## BOT DEE administration (owner rule, Dec 13 2026)
+
+All BOT DEE administration lives under **Master Admin → Features Mgmt → BOT DEE** (subtabs such as Personalization, Pronunciation and Knowledge, in `master-admin.html` section `featuresBotDee`). Put new BOT DEE admin pages there, and always write the full path in docs, PRs and messages to the owner.
+
 ## Release basics
 - Versioning: `.cursor/rules/package-versioning.mdc` (PATCH 001–100, then the minor rolls; next number from `origin/main`).
 - Deploy tags go in the squash-merge title: `[firebase-deploy]` plus the subset tags (`[firebase-deploy-botdee]`, `[firebase-deploy-features]`, `[firebase-deploy-smartvisuals]`, …). New callables must be added to the subset lists in `.github/workflows/functions-ci.yml`.

@@ -1,7 +1,7 @@
 /* BOT DEE pronunciation list (s3.4.032, owner request Dec 11 2026).
    How BOT DEE SAYS names and words. Text on screen never changes: just before anything is spoken (owner's cloned
    Anam voice or the Gemini Live backup voice), each written form is swapped for a spelling the voice reads right.
-   Stored in botDeeKnowledge/BOT-DEE_pronunciation (Functions-only, edited in Master Admin → BOT DEE →
+   Stored in botDeeKnowledge/BOT-DEE_pronunciation (Functions-only, edited in Master Admin → Features Mgmt → BOT DEE →
    Pronunciation). Each patron can also set how their own name is said (My BOT DEE, personalization.namePronunciation).
    The browser copy of applyPronunciation lives in botdee-pronunciation.js; tests keep the two in step. */
 "use strict";
