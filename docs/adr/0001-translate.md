@@ -103,4 +103,5 @@ flowchart LR
 | Counsel review of the privacy notice; DPIA | Owner + counsel |
 | Confirm Mode 1 TTS model name against the live key | Claude, during testing |
 | Counsel review of Share earbuds biometric anchors (D8); BIPA-style written policy if Illinois patrons are allowed | Owner + counsel (flag in Master Admin → Translate Anchors) |
+| Before public launch: record consent server-side (timestamp / consent event) instead of trusting the client's `consent: true`; finish the DPIA | Claude + owner |
 | Device test of two-speaker isolation: two people, one iPhone, AirPods, noisy room | Owner |

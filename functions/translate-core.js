@@ -232,14 +232,15 @@ function normalizePairResult(reply, left, right) {
   // The earbud always follows the speaker; the model's target_earbud is never trusted on its own.
   const targetEarbud = speaker === "left" ? "right" : speaker === "right" ? "left" : "";
   const targetLanguage = speaker === "left" ? rightLang : speaker === "right" ? leftLang : "";
-  const ignored = speaker === "unknown" && !!transcript;
+  // Any UNKNOWN_IGNORE is dropped silently; "noise" marks one with no words at all (not counted on screen).
+  const ignored = speaker === "unknown";
   return {
     speaker, targetEarbud, sourceLanguage, targetLanguage,
     transcript: ignored ? "" : transcript,
     translation: ignored ? "" : translation,
-    confidence, ignored,
+    confidence, ignored, noise: ignored && !transcript,
     // One of the two spoke but nothing came back to play: "I didn't catch that", never counted as a bystander.
-    empty: !transcript || (!ignored && !translation)
+    empty: !ignored && (!transcript || !translation)
   };
 }
 

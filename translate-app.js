@@ -401,9 +401,12 @@
       if (session !== pair.session) return; // ended while waiting: keep nothing from this turn
       if (out.ignored && !forceSpeaker) {
         // A bystander, TV or music: drop it silently, keep only a count and this one clip for "That was one of us".
-        pair.ignored += 1;
-        pair.lastIgnored = clip;
-        paintIgnored();
+        // Pure noise (no words at all) isn't counted.
+        if (!out.noise) {
+          pair.ignored += 1;
+          pair.lastIgnored = clip;
+          paintIgnored();
+        }
         pairState(t("translate.ready", "Go ahead, either of you."));
       } else if (out.empty || out.ignored) {
         pairState(t("translate.notHeard", "I didn't catch that."));

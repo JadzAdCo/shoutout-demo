@@ -51,7 +51,7 @@ test("pair results route the translation to the other earbud", () => {
   const unsure = tr.normalizePairResult({speaker: "both", transcript: "ok"}, left, right);
   assert.equal(unsure.speaker, "unknown");
   assert.equal(unsure.targetEarbud, "");
-  assert.equal(tr.normalizePairResult({}, left, right).empty, true);
+  assert.equal(tr.normalizePairResult({}, left, right).noise, true);
   assert.equal(tr.normalizePairResult({speaker: "left", transcript: "x", confidence: 7}, left, right).confidence, 1);
 });
 
@@ -281,7 +281,10 @@ test("pair schema: SPEAKER_LEFT/RIGHT route to the other ear; UNKNOWN_IGNORE is 
   const noText = tr.normalizePairResult({speaker: "SPEAKER_LEFT", source_text: "hm", translated_text: ""}, left, right);
   assert.equal(noText.ignored, false, "one of the two is never counted as a bystander");
   assert.equal(noText.empty, true, "nothing to play → I didn't catch that");
-  assert.equal(tr.normalizePairResult({speaker: "UNKNOWN_IGNORE", source_text: ""}, left, right).empty, true);
+  const noise = tr.normalizePairResult({speaker: "UNKNOWN_IGNORE", source_text: ""}, left, right);
+  assert.equal(noise.ignored, true, "pure noise is dropped silently too");
+  assert.equal(noise.noise, true);
+  assert.equal(noise.empty, false, "no 'I didn't catch that' for background noise");
 });
 
 test("pair system instruction is strict: never by language alone, ignore bystanders, camera cue only when on", () => {
