@@ -1,4 +1,4 @@
-/* BOT DEE knowledge callables (s3.4.044). Master Admin → BOT DEE → Knowledge.
+/* BOT DEE knowledge callables (s3.4.044). Master Admin → Features Mgmt → BOT DEE → Knowledge.
    getBotDeeKnowledgeAdmin          read the three documents (any Master Admin)
    processBotDeeKnowledge           save the English original, Gemini corrects + translates (SOS2FA + reason)
    saveBotDeeKnowledgeTranslation   hand-edit one language before approving (SOS2FA + reason)

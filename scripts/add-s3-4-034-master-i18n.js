@@ -1,4 +1,4 @@
-/* s3.4.034 Master Admin → BOT DEE → Knowledge labels in all 11 FloqR languages (copy of the s3.4.033 script).
+/* s3.4.034 Master Admin → Features Mgmt → BOT DEE → Knowledge labels in all 11 FloqR languages (copy of the s3.4.033 script).
    (with its menus and status lines) and the VIP reserV pages in all 11 FloqR languages, the
    localized "Help:" pop-up labels, plus fixes for VIP reserV keys whose packs still held English.
    New keys are inserted after "portal.minglRequests.title" in each CHROME language block; fixes

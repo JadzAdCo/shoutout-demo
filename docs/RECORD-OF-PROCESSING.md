@@ -114,7 +114,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `botdee-privacy.js`).
 - **ADR:** `docs/adr/0007-botdee-knowledge.md`.
 
-The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, pronunciation, founder bio) are owner-approved product copy with no patron data. Gemini proofreads and translates them; the owner approves every version in Master Admin before BOT DEE uses it.
+The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, pronunciation, founder bio) are owner-approved product copy with no patron data. Gemini proofreads and translates them; the owner approves every version in Master Admin → Features Mgmt → BOT DEE → Knowledge before BOT DEE uses it.
 
 ### A10. BOT DEE patron feedback
 - **Purpose:** pass a patron's feedback, suggestion or bug report to the FloqR team, after BOT DEE reads it back and the patron says yes; and, only if the patron agrees, let the team contact them about it.

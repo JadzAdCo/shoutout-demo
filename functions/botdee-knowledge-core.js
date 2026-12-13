@@ -1,5 +1,5 @@
 /* BOT DEE knowledge (s3.4.044, owner requests Dec 11 2026). Pure module, no I/O.
-   Public text BOT DEE says about himself and FloqR, managed in Master Admin → BOT DEE → Knowledge:
+   Public text BOT DEE says about himself and FloqR, managed in Master Admin → Features Mgmt → BOT DEE → Knowledge:
      botDeeKnowledge/BOT-DEE_about     aboutBOTDEE_en … aboutBOTDEE_ar   (About BOT DEE)
      botDeeKnowledge/BOT-DEE_features  Features_en … Features_ar         (BOT DEE features + What's New)
      botDeeKnowledge/FloqR_features    Features_en … Features_ar         (FloqR features + What's New)
