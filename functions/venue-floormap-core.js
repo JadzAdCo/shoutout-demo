@@ -131,6 +131,8 @@ const SECTION_TYPES = Object.freeze({
 });
 const CURRENCIES = Object.freeze(["USD", "EUR", "GBP", "CAD", "AUD", "MXN", "BRL", "AED", "XAF", "XOF", "NGN", "ZAR"]);
 const MAX_SECTIONS = 200;
+/** Firestore documents are capped at 1 MiB; leave room for field names and the catalog. */
+const MAX_LIVE_DOC_CHARS = 900000;
 const PLAN_WIDTH_PX = 1600;
 
 function whole(value, min, max) {
@@ -153,12 +155,14 @@ function svgSize(svg, widthM, depthM) {
 }
 
 /** Validate the admin's sections. Returns {ok, sections} or {ok:false, reason, index}. */
-function validateSections(list, {currency} = {}) {
+function validateSections(list, {currency, clubId = "club"} = {}) {
   if (!Array.isArray(list) || list.length === 0) return {ok: false, reason: "sections_required", index: -1};
   if (list.length > MAX_SECTIONS) return {ok: false, reason: "too_many_sections", index: -1};
   const cur = CURRENCIES.includes(String(currency || "").toUpperCase()) ? String(currency).toUpperCase() : "";
   if (!cur) return {ok: false, reason: "currency_required", index: -1};
   const seen = new Set();
+  const seenIds = new Set();
+  const seenTables = new Set();
   const out = [];
   for (let i = 0; i < list.length; i++) {
     const row = list[i] && typeof list[i] === "object" ? list[i] : {};
@@ -168,6 +172,13 @@ function validateSections(list, {currency} = {}) {
     const key = label.toLowerCase();
     if (seen.has(key)) return fail("label_duplicate");
     seen.add(key);
+    // The booking engine keys tables and inventory by these; they must be unique and Firestore-safe.
+    const id = sectionId(clubId, label, i);
+    const table = tableKey(label);
+    if (!table || table === "." || table === ".." || /^__.*__$/.test(table)) return fail("label_invalid");
+    if (seenIds.has(id) || seenTables.has(table.toLowerCase())) return fail("label_duplicate");
+    seenIds.add(id);
+    seenTables.add(table.toLowerCase());
     const type = Object.prototype.hasOwnProperty.call(SECTION_TYPES, row.type) ? row.type : "";
     if (!type) return fail("type_required");
     const r = row.rect && typeof row.rect === "object" ? row.rect : {};
@@ -188,6 +199,11 @@ function validateSections(list, {currency} = {}) {
     out.push({label, type, rect, maxCapacity, includedGuests, minimumCents, depositCents, extraGuestFeeCents});
   }
   return {ok: true, sections: out, currency: cur};
+}
+
+/** Same as vip-core tableNumberFromSection for a label. */
+function tableKey(label) {
+  return String(label || "").trim().replace(/[\/\\#?[\]*]/g, "-").replace(/\s+/g, "-").slice(0, 40);
 }
 
 function sectionId(clubId, label, index) {
@@ -234,7 +250,8 @@ function buildVipPlan(draft, checked, {nowMs = Date.now()} = {}) {
     schemaVersion: "floqr.vipFloorPlan/2",
     status: "LIVE — published from FloqMedia Spatial Studio by the venue admin",
     venue: {name: draft.clubName, clubLocationIdHint: clubId, eventId: null},
-    image: {file: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(draft.svg)}`, widthPx: W, heightPx: H, source: `Spatial Studio project ${draft.source?.projectId || ""} revision ${draft.source?.revisionId ?? ""}`},
+    // The SVG is stored once, raw, beside the plan; getVipLivePlan turns it into a data URL when serving.
+    image: {file: "", widthPx: W, heightPx: H, source: `Spatial Studio project ${draft.source?.projectId || ""} revision ${draft.source?.revisionId ?? ""}`},
     legendRef: "legend.json",
     coordinateSystem: `Normalized 0–1 of the ${W}×${H} plan; origin top-left; rect = {x,y,w,h}.`,
     areas: [{
@@ -274,7 +291,21 @@ function buildVipPlan(draft, checked, {nowMs = Date.now()} = {}) {
       extraGuestFee: s.extraGuestFee
     }))
   };
-  return {plan, catalog};
+  const size = JSON.stringify(plan).length + JSON.stringify(catalog).length + String(draft.svg || "").length;
+  return {plan, catalog, svg: draft.svg, tooLarge: size > MAX_LIVE_DOC_CHARS};
+}
+
+/** The viewer's plan with its drawing as a data URL. */
+function servePlan(liveDoc) {
+  const plan = liveDoc?.plan;
+  if (!plan) return null;
+  return {...plan, image: {...plan.image, file: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(String(liveDoc.svg || ""))}`}};
+}
+
+/** Sections of the previous live map that this turn-on removes or renames (their ids disappear). */
+function removedSectionIds(previousCatalog, nextCatalog) {
+  const next = new Set((nextCatalog?.sections || []).map((s) => s.id));
+  return (previousCatalog?.sections || []).filter((s) => !next.has(s.id)).map((s) => ({id: s.id, label: s.label}));
 }
 
 module.exports = {
@@ -293,5 +324,8 @@ module.exports = {
   CURRENCIES,
   svgSize,
   validateSections,
-  buildVipPlan
+  buildVipPlan,
+  servePlan,
+  removedSectionIds,
+  tableKey
 };

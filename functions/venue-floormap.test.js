@@ -120,7 +120,8 @@ test("turn on: builds a vipFloorPlan/2 plan the viewer draws and a catalog that 
   assert.equal(plan.schemaVersion, "floqr.vipFloorPlan/2");
   assert.equal(plan.image.widthPx, 1600);
   assert.equal(plan.image.heightPx, 1280, "from the SVG viewBox 10×8");
-  assert.match(plan.image.file, /^data:image\/svg\+xml/);
+  assert.equal(plan.image.file, "", "the SVG is stored once, raw, beside the plan");
+  assert.match(core.servePlan({plan, svg: draft.svg}).image.file, /^data:image\/svg\+xml/);
   const s = plan.sections[0];
   assert.equal(s.id, "temp-democlub-1-b1");
   assert.deepEqual(s.pixelBox, [160, 128, 319, 255]);
@@ -152,4 +153,21 @@ test("VIP reserV uses a live map before the static plan, in pricing and in the a
   const ci = read(".github/workflows/functions-ci.yml");
   for (const fn of ["turnOnVenueFloorMap", "turnOffVenueFloorMap", "saveVenueFloorMapSections", "getVipLivePlan", "getVipAvailability", "createVipHold"]) assert.match(ci, new RegExp(fn));
   assert.match(read("functions/data-classification-core.js"), /"venueFloorMaps"/);
+});
+
+test("review fixes: label collisions, reserved table ids, removed sections, static venues", () => {
+  const two = (a, b) => core.validateSections([{...okSection, label: a}, {...okSection, label: b}], {currency: "USD", clubId: "c"});
+  assert.equal(two("VIP 1", "VIP-1").reason, "label_duplicate");
+  assert.equal(two("A/1", "A-1").reason, "label_duplicate");
+  assert.equal(core.validateSections([{...okSection, label: ".."}], {currency: "USD"}).reason, "label_invalid");
+  assert.equal(core.validateSections([{...okSection, label: "__x__"}], {currency: "USD"}).reason, "label_invalid");
+  const removed = core.removedSectionIds({sections: [{id: "c-b1", label: "B1"}, {id: "c-b2", label: "B2"}]}, {sections: [{id: "c-b1"}]});
+  assert.deepEqual(removed, [{id: "c-b2", label: "B2"}]);
+  const fns = read("functions/venue-floormap-functions.js");
+  assert.match(fns, /BETA_VENUES\.some\(\(v\) => v\.id === clubId\)\) throw new HttpsError\("failed-precondition", "static_plan_venue"\)/);
+  assert.match(fns, /"section_has_bookings"/);
+  assert.match(fns, /tooLarge\) throw new HttpsError\("invalid-argument", "map_too_large"\)/);
+  assert.match(fns, /const batch = db\.batch\(\)/);
+  assert.match(fns, /status: "off", turnedOffAt: [^\n]*expireAt/);
+  assert.match(read("functions/vip-functions.js"), /encodeURIComponent\(String\(data\.svg/);
 });

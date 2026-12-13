@@ -16,6 +16,7 @@ FloqMedia Spatial Studio turns a PDF or image of a floor plan into an editable p
 
 ## Turning a draft on (s3.4.051)
 Don, Dec 13 2026: "build it". On the Club Admin card, the admin draws each bookable section on the draft and fills in its name, type, most guests, guests included, minimum spend, deposit and fee per extra guest. All of these are required, and the server checks them again. The admin then ticks that prices and capacity are correct and turns the map on. `turnOnVenueFloorMap` builds a `floqr.vipFloorPlan/2` plan (one "Main floor" area) and a pricing catalog in `venueFloorMaps/{clubId}`.
-- VIP reserV (`vip-functions.js`) reads live maps through `vip-live-plans.js`, which refreshes at most once a minute per instance. A live map replaces the venue's static `vip-plans/` plan in the venue list, availability, holds and admin confirmation. The viewer loads it with `getVipLivePlan`.
-- BOT DEE's headless VIP flow still reads only the static catalog. Moving it to live maps is a follow-up.
-- Turn off sends the venue back to its static plan, if it has one.
+- VIP reserV (`vip-functions.js`) reads live maps through `vip-live-plans.js`, which refreshes at most every 15 s per instance, or right away after a turn on or turn off on that instance. The live map is used for the venue list, availability, holds and admin confirmation. The viewer loads it with `getVipLivePlan`, which builds the drawing's data URL from the raw SVG stored once in the document.
+- The four venues with a FloqR-made static map (Decades, Lima Twist, Aurelia, Shôko) cannot turn on a Spatial Studio map. Their bookings, event night prices and BOT DEE all use the static table ids, so live and static catalogs never compete. BOT DEE's headless flow reads only static maps, so live-only venues book through the app. Moving BOT DEE to live maps is a follow-up.
+- Section names must stay unique after they become table ids. A turn-on that removes or renames a section that has bookings or holds from today on is refused.
+- Turn off keeps the document as "off" with `expireAt` 180 days out.

@@ -10,6 +10,7 @@ const oidc = require("./floqr-oidc-core");
 const {isServerAdminAuth} = require("./admin-trust");
 const core = require("./venue-floormap-core");
 const livePlans = require("./vip-live-plans");
+const vipCore = require("./vip-core");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -163,6 +164,11 @@ async function handleVenueRequest(verified, req, res) {
       return;
     }
     const draft = core.buildDraft(input, {role: caller.isMasterAdmin ? "masterAdmin" : "venueAdmin", clubName: core.venueRow(club.id, club.data()).name});
+    // A new drawing keeps the admin's sections and currency so they are not redrawn from scratch.
+    const before = await db.collection(core.COLLECTION).doc(input.clubId).get();
+    const prior = before.exists ? before.data() || {} : {};
+    if (Array.isArray(prior.sections)) draft.sections = prior.sections;
+    if (prior.currency) draft.currency = prior.currency;
     await db.collection(core.COLLECTION).doc(input.clubId).set(draft);
     res.status(200).json({draft: {clubId: draft.clubId, clubName: draft.clubName, status: draft.status, publishedAt: draft.publishedAt}});
     return;
@@ -232,25 +238,57 @@ exports.saveVenueFloorMapSections = onCall(CALL_OPTS, async (request) => {
 exports.turnOnVenueFloorMap = onCall(CALL_OPTS, async (request) => {
   const clubId = await requireVenueAccess(request);
   if (request.data?.confirmed !== true) throw new HttpsError("failed-precondition", "confirm_required");
+  // Venues with a FloqR-made VIP map keep it: their bookings, event prices and BOT DEE use its table ids.
+  if (vipCore.BETA_VENUES.some((v) => v.id === clubId)) throw new HttpsError("failed-precondition", "static_plan_venue");
   const snap = await db.collection(core.COLLECTION).doc(clubId).get();
   if (!snap.exists) throw new HttpsError("not-found", "no_draft");
   const draft = snap.data() || {};
-  const checked = core.validateSections(request.data?.sections, {currency: request.data?.currency});
+  const checked = core.validateSections(request.data?.sections, {currency: request.data?.currency, clubId});
   if (!checked.ok) throw new HttpsError("invalid-argument", checked.reason, {index: checked.index});
-  const {plan, catalog} = core.buildVipPlan(draft, checked);
+  const {plan, catalog, svg, tooLarge} = core.buildVipPlan(draft, checked);
+  if (tooLarge) throw new HttpsError("invalid-argument", "map_too_large");
+  const liveRef = db.collection(livePlans.COLLECTION).doc(clubId);
+  const previous = await liveRef.get();
+  const removed = previous.exists ? core.removedSectionIds(previous.data()?.catalog, catalog) : [];
+  if (removed.length) {
+    // A removed or renamed table must not have bookings from today on, or they would point at nothing.
+    const today = vipCore.localYmd(new Date());
+    const ids = new Set(removed.map((r) => r.id));
+    const [reservations, holds] = await Promise.all([
+      db.collection("vipReservations").where("clubLocationId", "==", clubId).limit(1000).get(),
+      db.collection("vipHolds").where("clubLocationId", "==", clubId).limit(1000).get()
+    ]);
+    const now = Date.now();
+    const busy = new Set();
+    reservations.docs.forEach((d) => {
+      const r = d.data() || {};
+      if (ids.has(r.sectionId) && String(r.night || "") >= today && r.status !== "cancelled") busy.add(r.sectionId);
+    });
+    holds.docs.forEach((d) => {
+      const h = d.data() || {};
+      if (ids.has(h.sectionId) && h.status === "held" && Number(h.expiresAtMs || 0) > now) busy.add(h.sectionId);
+    });
+    if (busy.size) {
+      const labels = removed.filter((r) => busy.has(r.id)).map((r) => r.label);
+      throw new HttpsError("failed-precondition", "section_has_bookings", {labels});
+    }
+  }
   const club = await db.collection("clubLocations").doc(clubId).get();
   const isMasterAdmin = isServerAdminAuth(request.auth);
-  await db.collection(livePlans.COLLECTION).doc(clubId).set({
+  const batch = db.batch();
+  batch.set(liveRef, {
     status: "live",
     clubId,
     city: club.exists ? String((club.data() || {}).city || "").slice(0, 60) : "",
     plan,
+    svg,
     catalog,
     source: draft.source || null,
     turnedOnAt: new Date().toISOString(),
     turnedOnByRole: isMasterAdmin ? "masterAdmin" : "venueAdmin"
   });
-  await db.collection(core.COLLECTION).doc(clubId).set({status: "live", sections: request.data.sections, currency: checked.currency}, {merge: true});
+  batch.set(db.collection(core.COLLECTION).doc(clubId), {status: "live", sections: checked.sections, currency: checked.currency}, {merge: true});
+  await batch.commit();
   await livePlans.refresh(db, {force: true});
   return {ok: true, sections: catalog.sections.length};
 });
@@ -258,7 +296,9 @@ exports.turnOnVenueFloorMap = onCall(CALL_OPTS, async (request) => {
 /** Back to the venue's previous VIP reserV map (or none). The live copy is kept as "off". */
 exports.turnOffVenueFloorMap = onCall(CALL_OPTS, async (request) => {
   const clubId = await requireVenueAccess(request);
-  await db.collection(livePlans.COLLECTION).doc(clubId).set({status: "off", turnedOffAt: new Date().toISOString()}, {merge: true});
+  const now = Date.now();
+  // Retention: a map left off is deleted 180 days later (Firestore TTL on expireAt).
+  await db.collection(livePlans.COLLECTION).doc(clubId).set({status: "off", turnedOffAt: new Date(now).toISOString(), expireAt: new Date(now + core.DRAFT_TTL_MS)}, {merge: true});
   await livePlans.refresh(db, {force: true});
   return {ok: true};
 });

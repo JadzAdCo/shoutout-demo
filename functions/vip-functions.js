@@ -350,7 +350,11 @@ exports.getVipLivePlan = onCall(CALL_OPTS, async request => {
   const snap = await db.collection(livePlans.COLLECTION).doc(clubLocationId).get();
   const data = snap.exists ? snap.data() || {} : {};
   if (data.status !== "live" || !data.plan) throw new HttpsError("not-found", "This venue has no live floor map.");
-  return {plan: data.plan};
+  const club = await loadClubLocation(clubLocationId).catch(() => null);
+  if ((club?.featureGates || {}).vipReservations === false) throw new HttpsError("not-found", "This venue has no live floor map.");
+  // The drawing is stored once, raw; the viewer gets it as a data URL.
+  const file = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(String(data.svg || ""))}`;
+  return {plan: {...data.plan, image: {...data.plan.image, file}}};
 });
 
 /** Transactional inventory hold (30 min). */

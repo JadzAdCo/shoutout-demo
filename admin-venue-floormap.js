@@ -43,7 +43,11 @@
     minimum_required: "Enter the minimum spend (at least 1.00).",
     deposit_required: "Enter the deposit (at least 1.00, no more than the minimum spend).",
     extra_fee_invalid: "Enter the extra-guest fee, or 0.",
-    confirm_required: "Tick the box to confirm prices and capacity."
+    confirm_required: "Tick the box to confirm prices and capacity.",
+    label_invalid: "Use letters or numbers in the section name.",
+    map_too_large: "This map is too large to turn on. Publish a simpler drawing from Spatial Studio.",
+    static_plan_venue: "This venue already has a VIP reserV map made by FloqR. Ask FloqR to switch it to the Spatial Studio map.",
+    section_has_bookings: "Some sections you removed or renamed have bookings from today on. Keep their names until those nights pass:"
   };
 
   const cents = (value) => {
@@ -58,6 +62,9 @@
     if (!String(row.label || "").trim()) return "label_required";
     const key = String(row.label).trim().toLowerCase();
     if (sections.findIndex((r) => String(r.label || "").trim().toLowerCase() === key) !== i) return "label_duplicate";
+    const table = String(row.label).trim().replace(/[\/\\#?[\]*]/g, "-").replace(/\s+/g, "-");
+    if (!table || table === "." || table === ".." || /^__.*__$/.test(table)) return "label_invalid";
+    if (sections.findIndex((r) => String(r.label || "").trim().replace(/[\/\\#?[\]*]/g, "-").replace(/\s+/g, "-").toLowerCase() === table.toLowerCase()) !== i) return "label_duplicate";
     if (!types[row.type]) return "type_required";
     const r = row.rect;
     if (!r || !(r.w >= 0.005 && r.h >= 0.005)) return "place_required";
@@ -294,7 +301,8 @@
     } catch (err) {
       const reason = String(err?.message || "");
       const index = err?.details?.index;
-      setStatus(`${REASONS[reason] || "It did not turn on. Try again."}${Number.isInteger(index) && index >= 0 ? ` (section ${index + 1})` : ""}`);
+      const labels = Array.isArray(err?.details?.labels) ? ` ${err.details.labels.join(", ")}.` : "";
+      setStatus(`${REASONS[reason] || "It did not turn on. Try again."}${labels}${Number.isInteger(index) && index >= 0 ? ` (section ${index + 1})` : ""}`);
       renderSteps();
     }
   }

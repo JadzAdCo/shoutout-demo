@@ -1,11 +1,11 @@
 /* VIP reserV floor maps turned on by a venue admin from a Spatial Studio draft (s3.4.051).
    venueFloorMaps/{clubId} with status "live" holds the viewer plan and the pricing catalog.
-   A live map replaces that venue's static vip-plans/ file in the VIP reserV app and in pricing.
-   BOT DEE's headless VIP flow still reads only the static catalog. */
+   Only venues without a FloqR-made static plan can turn one on (turnOnVenueFloorMap refuses the
+   static ones), so live and static catalogs never compete. BOT DEE's headless flow reads only static. */
 "use strict";
 
 const COLLECTION = "venueFloorMaps";
-const CACHE_MS = 60 * 1000;
+const CACHE_MS = 15 * 1000;
 
 let cache = {loadedAt: 0, catalogs: new Map(), venues: new Map()};
 let inflight = null;
@@ -23,16 +23,23 @@ async function load(db) {
   return {loadedAt: Date.now(), catalogs, venues};
 }
 
-/** Reload live maps at most once a minute per instance. A failed read keeps the last good copy. */
+function start(db) {
+  inflight = load(db)
+    .then((next) => { cache = next; return cache; })
+    .catch((err) => { console.warn("vip live plans", err?.message || err); return cache; })
+    .finally(() => { inflight = null; });
+  return inflight;
+}
+
+/** Reload live maps at most every 15 s per instance. A failed read keeps the last good copy.
+    force: read again even if a reload is running (that one may have read before a write). */
 async function refresh(db, {force = false} = {}) {
   if (!force && Date.now() - cache.loadedAt < CACHE_MS) return cache;
-  if (!inflight) {
-    inflight = load(db)
-      .then((next) => { cache = next; return cache; })
-      .catch((err) => { console.warn("vip live plans", err?.message || err); return cache; })
-      .finally(() => { inflight = null; });
+  if (inflight) {
+    if (!force) return inflight;
+    await inflight.catch(() => null);
   }
-  return inflight;
+  return start(db);
 }
 
 function liveCatalog(clubLocationId) {
