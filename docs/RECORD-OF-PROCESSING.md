@@ -29,14 +29,14 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Purpose:** let patrons who don't share a language talk (shared earbuds, phone to phone, meeting rooms).
 - **Legal basis:** performance of the service the patron requests (Art. 6(1)(b)). _Counsel to confirm._
 - **People:** signed-in patrons aged 18+ who use Translate, and people they invite (Mingl friends).
-- **Data:** voice clips (processed in memory, **never stored**); first name; language heard; transcripts and translations (text); room membership and join time; hand/mute flags; per-uid call counters (translations, and room create/join `{uid}_rooms`; both exported and erased); invite (inviter first name, join link).
+- **Data:** voice clips (processed in memory, **never stored**); Share earbuds only: a reference voice clip and photo of each of the two people plus 1–3 camera frames per turn, used to tell them apart (biometric, Art. 9; explicit consent of both; browser memory only, sent with each turn, **never stored or logged**; switch in Master Admin → Translate Anchors); first name; language heard; transcripts and translations (text); room membership and join time; hand/mute flags; per-uid call counters (translations, and room create/join `{uid}_rooms`; both exported and erased); invite (inviter first name, join link).
 - **Not collected:** audio recordings, IP address, email, phone, birth date.
 - **Recipients:** other members of the same room (only what is said after they joined); Google (Firebase, Gemini) as processors.
 - **Transfers:** to the US today (beta only, testers). EU processing via Vertex AI EU and EU Firestore before public launch.
 - **Retention:** 24 hours (rooms, turns, codes, invites), 2 hours (counter), enforced by Firestore TTL on `expireAt`.
 - **Security:** Functions-only writes; member-only reads; feature gate; 18+ gate; rate limit. See ADR 0001 D4.
 - **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `translate-privacy.js`).
-- **DPIA:** advisable before public launch (voice processing at scale). _Owner + counsel._
+- **DPIA:** advisable before public launch (voice processing at scale; Share earbuds voice/face anchors are Art. 9 biometric data). _Owner + counsel._
 - **ADR:** `docs/adr/0001-translate.md`.
 
 ### A2. Age check (age gate)
@@ -109,7 +109,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -123,5 +123,6 @@ gcloud firestore fields ttls list
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
+| `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 
 Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.

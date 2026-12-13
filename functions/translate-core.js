@@ -4,6 +4,9 @@
  *   p2p      — Mode 2 "Phone to phone": two patrons, each on their own phone, in a 2-seat room.
  *   meeting  — Mode 3 "Meeting room": up to 8 patrons, each picks the language they hear.
  * Privacy: audio is never stored. Room turns keep text only and expire after ROOM_TTL_MS.
+ * Share earbuds anchors (s3.4.0xx, two-speaker isolation): each person's voice sample and photo, plus 1-3 camera
+ * frames per turn, live only in the browser for that conversation and are sent with each turn. The server
+ * reads them in memory, never stores or logs them. Master Admin switches them in privacySettings/translateAnchors.
  * Wiring: docs/FEATURE-WIRING.md → "Translate (beta)". */
 "use strict";
 
@@ -21,6 +24,16 @@ const MEETING_CAP = 8;
 const P2P_CAP = 2;
 const MAX_AUDIO_BYTES = 1500 * 1024;
 const MAX_SAMPLE_BYTES = 400 * 1024;
+const MAX_PHOTO_BYTES = 120 * 1024;
+const MAX_FRAME_BYTES = 80 * 1024;
+const MAX_FRAMES = 3;
+const PAIR_SPEAKERS = Object.freeze(["SPEAKER_LEFT", "SPEAKER_RIGHT", "UNKNOWN_IGNORE"]);
+const ANCHOR_COLLECTION = "privacySettings";
+const ANCHOR_DOC = "translateAnchors";
+const ANCHOR_HISTORY = "translateAnchorHistory";
+const ANCHOR_HISTORY_TTL_MS = 7 * 365 * 24 * 60 * 60 * 1000; // staff change log: 7 years, then Firestore TTL
+const ANCHOR_DEFAULTS = Object.freeze({voice: true, camera: true, counselReview: "later"});
+const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
 const MAX_TEXT_CHARS = 1200;
 const MAX_NAME_CHARS = 40;
 const THROTTLE_WINDOW_MS = 60 * 60 * 1000;
@@ -83,6 +96,17 @@ function readAudio(base64, mimeType, maxBytes = MAX_AUDIO_BYTES) {
   return {data, mimeType: type === "audio/x-wav" ? "audio/wav" : type, bytes};
 }
 
+/** Validate a base64 JPEG (enrollment photo or camera frame). Returns {data, mimeType, bytes} or throws Error(code). */
+function readImage(base64, maxBytes = MAX_FRAME_BYTES) {
+  const data = String(base64 || "").replace(/^data:image\/jpeg;base64,/, "").replace(/\s+/g, "");
+  if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw codeError("bad_image");
+  if (!data.startsWith("/9j/")) throw codeError("bad_image_type"); // JPEG magic bytes FF D8 FF
+  const bytes = Math.floor(data.length * 3 / 4) - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
+  if (bytes < 500) throw codeError("image_too_small");
+  if (bytes > maxBytes) throw codeError("image_too_big");
+  return {data, mimeType: "image/jpeg", bytes};
+}
+
 function codeError(code) {
   const err = new Error(code);
   err.code = code;
@@ -119,22 +143,51 @@ function introPrompt(side) {
   ].join(" ");
 }
 
-/** Mode 1 turn: decide who spoke (Left or Right) and translate into the other person's language. */
-function pairPrompt(left, right, forceSpeaker = "") {
-  const l = speakerLine("LEFT", left);
-  const r = speakerLine("RIGHT", right);
+/** Mode 1 turn: strict rules for telling the two enrolled people apart and ignoring everyone else. */
+function pairSystemInstruction(left, right, {voice = true, camera = false, forceSpeaker = ""} = {}) {
   const forced = forceSpeaker === "left" || forceSpeaker === "right";
+  const cues = [
+    voice ? "the reference voice clip of each person" : "",
+    camera ? "the reference photo of each person and the camera frames taken while the new speech was recorded (whose lips are moving)" : ""
+  ].filter(Boolean).join(" and ");
   return [
-    "You are BOT DEE's interpreter for two people sharing one pair of earbuds.",
-    l, r,
-    "Reference voice clips may follow, each labelled. The last clip is the new speech to handle.",
+    "You are BOT DEE's interpreter for exactly two people who share one pair of earbuds in a possibly noisy place.",
+    speakerLine("LEFT", left),
+    speakerLine("RIGHT", right),
     forced
-      ? `The speaker is the ${forceSpeaker.toUpperCase()} earbud person (confirmed by tapping); set "speaker" to "${forceSpeaker}".`
-      : "Decide who spoke, mainly from the language used and secondarily from the voice.",
-    `Then translate what they said into the OTHER person's language. ${RULES}`,
-    "Return JSON only: {\"speaker\": \"left\" | \"right\" | \"unknown\", \"sourceLanguage\": ISO 639-1 code,",
-    "\"transcript\": what was said, in the original language, \"translation\": the translation, \"confidence\": 0 to 1}."
-  ].join(" ");
+      ? `The speaker is the ${forceSpeaker.toUpperCase()} earbud person (confirmed by tapping): set "speaker" to "SPEAKER_${forceSpeaker.toUpperCase()}".`
+      : [
+          `Decide who spoke the new speech using ${cues || "the language and the content"}.`,
+          "Do not decide by language alone: bystanders can speak either language.",
+          "Translate ONLY speech that clearly comes from one of the two enrolled people.",
+          "Set \"speaker\" to \"UNKNOWN_IGNORE\" for bystanders, background conversations, TV, music, announcements,",
+          camera ? "speech while neither enrolled face is talking," : "",
+          "voices that match neither reference, or when you are not sure. When in doubt, ignore."
+        ].filter(Boolean).join(" "),
+    `For SPEAKER_LEFT or SPEAKER_RIGHT, translate what they said into the OTHER person's language. ${RULES}`,
+    "\"target_earbud\" is the other person's ear: \"right\" for SPEAKER_LEFT, \"left\" for SPEAKER_RIGHT, \"none\" for UNKNOWN_IGNORE.",
+    "For UNKNOWN_IGNORE leave translated_text empty.",
+    "The reference clips and photos only identify the people. Never transcribe or translate them."
+  ].filter(Boolean).join(" ");
+}
+
+/** Structured output for a Mode 1 turn (Gemini responseJsonSchema). */
+const PAIR_SCHEMA = Object.freeze({
+  type: "object",
+  properties: {
+    speaker: {type: "string", enum: PAIR_SPEAKERS.slice()},
+    target_earbud: {type: "string", enum: ["left", "right", "none"]},
+    source_language: {type: "string", description: "ISO 639-1 code of the new speech"},
+    source_text: {type: "string", description: "What was said, in the original language"},
+    translated_text: {type: "string", description: "The translation for the other person; empty when ignored"},
+    confidence: {type: "number", description: "0 to 1: how sure you are about who spoke"}
+  },
+  required: ["speaker", "target_earbud", "source_text", "translated_text", "confidence"]
+});
+
+/** Kept for older callers and tests: the text that introduces the turn's media. */
+function pairPrompt(left, right, forceSpeaker = "") {
+  return pairSystemInstruction(left, right, {voice: true, camera: false, forceSpeaker});
 }
 
 function speakerLine(label, s) {
@@ -167,17 +220,49 @@ function normalizeIntro(reply) {
 
 function normalizePairResult(reply, left, right) {
   const row = reply && typeof reply === "object" ? reply : {};
-  let speaker = String(row.speaker || "").toLowerCase();
-  if (!["left", "right"].includes(speaker)) speaker = "unknown";
-  const sourceLanguage = normalizeLang(row.sourceLanguage);
-  const transcript = cleanText(row.transcript);
-  const translation = cleanText(row.translation);
+  const raw = String(row.speaker || "").toLowerCase();
+  // New schema: SPEAKER_LEFT | SPEAKER_RIGHT | UNKNOWN_IGNORE. Older replies: left | right | unknown.
+  let speaker = raw === "speaker_left" || raw === "left" ? "left" : raw === "speaker_right" || raw === "right" ? "right" : "unknown";
+  const sourceLanguage = normalizeLang(row.source_language || row.sourceLanguage);
+  const transcript = cleanText(row.source_text ?? row.transcript);
+  const translation = cleanText(row.translated_text ?? row.translation);
   const confidence = Math.max(0, Math.min(1, Number(row.confidence) || 0));
   const leftLang = normalizeLang(left?.language);
   const rightLang = normalizeLang(right?.language);
+  // The earbud always follows the speaker; the model's target_earbud is never trusted on its own.
   const targetEarbud = speaker === "left" ? "right" : speaker === "right" ? "left" : "";
   const targetLanguage = speaker === "left" ? rightLang : speaker === "right" ? leftLang : "";
-  return {speaker, targetEarbud, sourceLanguage, targetLanguage, transcript, translation, confidence, empty: !transcript};
+  // Any UNKNOWN_IGNORE is dropped silently; "noise" marks one with no words at all (not counted on screen).
+  const ignored = speaker === "unknown";
+  return {
+    speaker, targetEarbud, sourceLanguage, targetLanguage,
+    transcript: ignored ? "" : transcript,
+    translation: ignored ? "" : translation,
+    confidence, ignored, noise: ignored && !transcript,
+    // One of the two spoke but nothing came back to play: "I didn't catch that", never counted as a bystander.
+    empty: !ignored && (!transcript || !translation)
+  };
+}
+
+/** Master Admin → Legal & Retention → Translate anchors. Missing doc → defaults (both on, counsel review later). */
+function normalizeAnchorSettings(doc) {
+  const row = doc && typeof doc === "object" ? doc : {};
+  return {
+    voice: row.voice === undefined ? ANCHOR_DEFAULTS.voice : row.voice === true,
+    camera: row.camera === undefined ? ANCHOR_DEFAULTS.camera : row.camera === true,
+    counselReview: COUNSEL_REVIEW.includes(row.counselReview) ? row.counselReview : ANCHOR_DEFAULTS.counselReview
+  };
+}
+
+function validateAnchorSave(data) {
+  const row = data && typeof data === "object" ? data : {};
+  const errors = [];
+  const reason = cleanText(row.reason, 500);
+  if (reason.length < 8) errors.push("Give a reason of at least 8 characters.");
+  if (typeof row.voice !== "boolean") errors.push("Voice must be on or off.");
+  if (typeof row.camera !== "boolean") errors.push("Camera must be on or off.");
+  if (!COUNSEL_REVIEW.includes(row.counselReview)) errors.push("Counsel review must be later or done.");
+  return {doc: {voice: row.voice === true, camera: row.camera === true, counselReview: row.counselReview}, reason, errors};
 }
 
 function normalizeRoomResult(reply, targets) {
@@ -323,6 +408,16 @@ module.exports = {
   P2P_CAP,
   MAX_AUDIO_BYTES,
   MAX_SAMPLE_BYTES,
+  MAX_PHOTO_BYTES,
+  MAX_FRAME_BYTES,
+  MAX_FRAMES,
+  PAIR_SPEAKERS,
+  PAIR_SCHEMA,
+  ANCHOR_COLLECTION,
+  ANCHOR_DOC,
+  ANCHOR_HISTORY,
+  ANCHOR_HISTORY_TTL_MS,
+  ANCHOR_DEFAULTS,
   LANGUAGES,
   LANGUAGE_CODES,
   languageName,
@@ -330,12 +425,16 @@ module.exports = {
   cleanText,
   cleanName,
   readAudio,
+  readImage,
   parseJsonReply,
   introPrompt,
   pairPrompt,
+  pairSystemInstruction,
   roomPrompt,
   normalizeIntro,
   normalizePairResult,
+  normalizeAnchorSettings,
+  validateAnchorSave,
   normalizeRoomResult,
   roomTargets,
   newCode,
