@@ -139,7 +139,7 @@ function loadShell({lang} = {}) {
   };
   win.window = win;
   win.self = win;
-  win.top = win;
+  win.top = {}; // inside the FloqAI iframe (embed=1 alone is only a hint)
   vm.runInNewContext(read("floqr-session-shell.js"), win);
   return {shell: win.FLOQRSessionShell, els};
 }

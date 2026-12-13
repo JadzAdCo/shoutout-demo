@@ -110,7 +110,7 @@ test("completed profiles skip the create-profile card after a server confirm", (
   assert.match(readFn, /source:\s*"server"/);
   assert.match(readFn, /profileAlreadySaved/);
   const after = src.slice(src.indexOf("async function afterLogin("), src.indexOf("const AUTH_REDIRECT_PENDING_KEY"));
-  assert.match(after, /if \(!profileAlreadySaved\(profile\)\)/);
+  assert.match(after, /if \(!profileAlreadySaved\(profile\)( \|\| profileStepRequired\(profile\))?\)/);
   assert.doesNotMatch(after, /if \(!profile \|\| !profile\.profileCompleted\)/);
   const save = src.slice(src.indexOf("async function saveProfile("), src.indexOf("async function continueToMainCategories("));
   assert.match(save, /existingProfile\.profileCompleted === true/);

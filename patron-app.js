@@ -1432,6 +1432,56 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       return target.toString();
     } catch (e) { return ""; }
   }
+
+  /* Sign-in return guard. If the page we return to sends the patron straight back here
+     (it still sees no session, or it wants a profile step this page already passed),
+     stop after a few bounces and stay on Search instead of looping, which looks like a hang. */
+  const RETURN_BOUNCE_KEY = "floqr.returnToBounces";
+  const RETURN_BOUNCE_WINDOW_MS = 60 * 1000;
+  const RETURN_BOUNCE_LIMIT = 2;
+  let returnLoopNotice = "";
+  function returnTargetKey(url) {
+    try {
+      const target = new URL(url, window.location.href);
+      return `${target.pathname}${target.search}${target.hash}`;
+    } catch (_) { return String(url || ""); }
+  }
+  function readReturnBounces(now = Date.now()) {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(RETURN_BOUNCE_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter(x => x && typeof x.k === "string" && now - Number(x.t) < RETURN_BOUNCE_WINDOW_MS) : [];
+    } catch (_) { return []; }
+  }
+  function returnBounceLimitReached(url) {
+    const key = returnTargetKey(url);
+    return readReturnBounces().filter(x => x.k === key).length >= RETURN_BOUNCE_LIMIT;
+  }
+  function recordReturnBounce(url) {
+    const now = Date.now();
+    const list = readReturnBounces(now);
+    list.push({k: returnTargetKey(url), t: now});
+    try { sessionStorage.setItem(RETURN_BOUNCE_KEY, JSON.stringify(list.slice(-10))); } catch (_) {}
+  }
+  /** Same-origin return URL to open now, or "" when there is none or it already bounced back too often. */
+  function takeReturnUrl() {
+    const returnUrl = safeReturnTo(pendingReturnTo);
+    if (!returnUrl) return "";
+    pendingReturnTo = "";
+    if (returnBounceLimitReached(returnUrl)) {
+      console.warn("FLOQR sign-in: returnTo keeps sending the patron back; staying on Search", returnTargetKey(returnUrl));
+      returnLoopNotice = tt("app.returnLoopStopped", null, "Signed in. The page you opened kept sending you back to sign-in, so you are on Search instead. Open it again from here.");
+      setStatus(returnLoopNotice);
+      return "";
+    }
+    recordReturnBounce(returnUrl);
+    return returnUrl;
+  }
+  /* The page that sent the patron here asked for a completed profile (profile-access-guard.js),
+     which accepts only profileCompleted === true. Use the same rule, or the two pages loop. */
+  function profileStepRequired(profile) {
+    if (qs("profileRequired", "") !== "create-profile" || !safeReturnTo(pendingReturnTo)) return false;
+    return !profile || profile.profileCompleted !== true;
+  }
   async function userLocationContext() {
     if (!window.FLOQRLocationAI) {
       return {uid:currentUser?.uid || "", locationSource:"unknown", preferredGenres:[], preferredVenueTypes:[], preferredCities:[], interests:[]};
@@ -2159,6 +2209,15 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     }
   }
 
+  /* A patron sent back to finish a half-saved profile keeps the handle and name they already have. */
+  function prefillSignupFromSavedProfile(profile) {
+    if (!profile || typeof profile !== "object") return;
+    const handle = String(profile.floqrHandle || profile.username || "").trim();
+    const name = String(profile.displayName || "").trim();
+    if (handle && byId("profileUsername")) byId("profileUsername").value = handle;
+    if (name && byId("profileDisplayName")) byId("profileDisplayName").value = name;
+  }
+
   function prefillSignupProfile() {
     if (!currentUser) return;
     const displayName = currentUser.displayName || "";
@@ -2374,10 +2433,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   }
 
   async function continueToMainCategories() {
-    const returnUrl = safeReturnTo(pendingReturnTo);
+    const returnUrl = takeReturnUrl();
     if (returnUrl) {
-      pendingReturnTo = "";
-      window.location.href = returnUrl;
+      window.location.replace(returnUrl);
       return;
     }
     try {
@@ -2393,7 +2451,8 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     } catch (e) {
       console.warn("Search feature visibility failed", e?.message || e);
     }
-    setStatus("");
+    setStatus(returnLoopNotice);
+    returnLoopNotice = "";
     if (isShoutoutDeepLink()) {
       byId("landingPage")?.classList.remove("active");
       await openDirectVenueShoutout();
@@ -2505,14 +2564,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   }
 
 
-  async function afterLogin() {
+  async function loadSearchCatalog() {
     await Promise.all([
       loadTemplates(),
       loadLocations(),
       loadEvents()
     ]);
     await loadTemplateVariants();
+  }
 
+  async function afterLogin() {
+    /* Read the profile first. A patron who signed in only to go back to another page
+       (returnTo) must not wait for every venue, event and template to load. */
     let profile = null;
     try {
       profile = await getUserProfile();
@@ -2527,7 +2590,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       showPage("landingPage");
       return;
     }
-    if (!profileAlreadySaved(profile)) {
+    if (!profileAlreadySaved(profile) || profileStepRequired(profile)) {
+      await loadSearchCatalog();
+      prefillSignupFromSavedProfile(profile);
       showSignupProfile();
       return;
     }
@@ -2538,7 +2603,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         return;
       }
     }
-
+    // Language and Site Chrome are saved for this browser first, so the page we return to opens in them too.
     try {
       await window.FLOQRI18n?.init?.(profile);
       window.FLOQRI18n?.applyDom?.();
@@ -2551,6 +2616,13 @@ var FLOQR_PATRON_L = function (key, en, vars) {
 
     // Capture public IP for this ShoutOut session (server x-forwarded-for).
     try { window.FLOQRClientIp?.ensure?.(); } catch (_) {}
+
+    const earlyReturn = takeReturnUrl();
+    if (earlyReturn) {
+      window.location.replace(earlyReturn);
+      return;
+    }
+    await loadSearchCatalog();
 
     await continueToMainCategories();
   }
@@ -6673,9 +6745,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       hadSignedInUser = true;
       if (byId("landingPage")?.classList.contains("active")) {
         if (isShoutoutDeepLink()) byId("landingPage").classList.remove("active");
+        else if (safeReturnTo(pendingReturnTo)) {
+          // Provider buttons stay hidden (botdee-search.css) so a second tap cannot start another sign-in.
+          document.documentElement.classList.add("floqr-auth-returning");
+          setStatus(tt("app.returningToPage", null, "Signed in. Taking you back to the page you opened…"));
+        }
         else showPage("categoryPage");
       }
-      await afterLogin();
+      try {
+        await afterLogin();
+      } finally {
+        document.documentElement.classList.remove("floqr-auth-returning");
+      }
         applyMenuFeatureLinks(currentUser);
     });
     bindCategoryBotDee();

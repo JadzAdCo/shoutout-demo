@@ -358,8 +358,10 @@ test("signed-out visitors on a forwarded page go to the general sign-in, then ba
     "invite token t must survive sign-in returnTo"
   );
 
-  const embedded = loadShell("https://example.test/staff-worksheet.html?embed=1");
+  const embedded = loadShell("https://example.test/staff-worksheet.html?embed=1", {top: {}});
   assert.equal(embedded.shell.redirectToLogin(), false, "iframes never navigate to sign-in");
+  const topLevelHint = loadShell("https://example.test/staff-worksheet.html?embed=1");
+  assert.equal(topLevelHint.shell.redirectToLogin(), true, "embed=1 on a top-level page is only a hint; it must still reach sign-in");
   const framed = loadShell("https://example.test/staff-worksheet.html", {top: {}});
   assert.equal(framed.shell.redirectToLogin(), false);
   ["index.html", "display.html", "display2.html", "privacy.html"].forEach(file => {
