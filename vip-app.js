@@ -496,9 +496,11 @@
       const subscribed = g ? g.venueMayUse("vipReservations", gatedClub) : !!mergedGates.vipReservations;
       if (!subscribed) return null;
       const beta = betaMeta[id] || {};
-      const plan = PLAN_BY_ID[id] || beta.planFile || null;
+      /* A live Spatial Studio map (planFile "live:<id>") replaces the static plan, as it does in pricing. */
+      const livePlan = String(beta.planFile || "").startsWith("live:") ? beta.planFile : null;
+      const plan = livePlan || PLAN_BY_ID[id] || beta.planFile || null;
       /* Static plan in PLAN_BY_ID wins over a stale Functions pending flag. */
-      const pending = plan == null || (!PLAN_BY_ID[id] && !!beta.pending);
+      const pending = plan == null || (!livePlan && !PLAN_BY_ID[id] && !!beta.pending);
       const base = FL()?.normalizeVenue?.(id, club) || {};
       return {
         ...base,

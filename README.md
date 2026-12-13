@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.050 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.051 (stable)
 
+- s3.4.051: VIP reserV maps from Spatial Studio: on the Club Admin page a venue admin draws each bookable section on the Spatial Studio draft, fills in its name, type, capacity, minimum spend, deposit and extra-guest fee (all required), confirms, and turns it on. VIP reserV then shows and prices that map. Turn off goes back to the previous map.
 - s3.4.050: Publish to venue: a floor plan made in FloqMedia Spatial Studio can be sent to a FloqR venue as a draft. Master Admins pick any club, venue admins only their own venues. The draft waits on the venue admin page until sections, prices and capacity are added; guests keep seeing the current map.
 - s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear.
 - s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.

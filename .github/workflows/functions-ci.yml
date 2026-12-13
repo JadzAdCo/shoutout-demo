@@ -244,6 +244,17 @@ jobs:
               floqrVenueFloorMap \
               getVenueFloorMapDraft \
               discardVenueFloorMapDraft \
+              saveVenueFloorMapSections \
+              turnOnVenueFloorMap \
+              turnOffVenueFloorMap \
+              getVipLivePlan \
+              getVipBetaVenues \
+              getVipAvailability \
+              createVipHold \
+              setVipSectionBlocked \
+              confirmVipReservationWithoutDeposit \
+              adminConfirmVipReservation \
+              ensureVipTables \
               floqmediaPlanTrace \
               createSinemaScene \
               saveSinemaScene \
