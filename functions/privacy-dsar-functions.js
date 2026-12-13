@@ -13,6 +13,7 @@ const auth = admin.auth();
 
 const {isServerAdminAuth} = require("./admin-trust");
 const translatePrivacy = require("./translate-privacy");
+const botDeePrivacy = require("./botdee-privacy");
 const privacyRetention = require("./privacy-retention");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
@@ -23,6 +24,13 @@ async function eraseFeatureData(uid) {
   } catch (err) {
     console.warn("eraseTranslate", err?.message || err);
     out.translate = {error: text(err?.message, 200)};
+  }
+  // s3.4.044: BOT DEE "what's new" log (ADR docs/adr/0007-botdee-knowledge.md).
+  try {
+    out.botDee = await botDeePrivacy.eraseBotDee(db, uid);
+  } catch (err) {
+    console.warn("eraseBotDee", err?.message || err);
+    out.botDee = {error: text(err?.message, 200)};
   }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
@@ -40,7 +48,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -107,6 +115,12 @@ exports.exportPatronData = onCall({
     bundles.translate = await translatePrivacy.exportTranslate(db, uid);
   } catch (err) {
     bundles.translate = {_queryError: text(err?.message, 200)};
+  }
+  // s3.4.044: when the patron last asked BOT DEE "what's new" (ADR docs/adr/0007-botdee-knowledge.md).
+  try {
+    bundles.botDee = await botDeePrivacy.exportBotDee(db, uid);
+  } catch (err) {
+    bundles.botDee = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({
