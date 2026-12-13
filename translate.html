@@ -190,8 +190,8 @@
         <p id="trLobbyLine" class="tr-lead"></p>
         <ul id="trLobbyMembers" class="tr-members"></ul>
         <div class="tr-row">
-          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-tr="translate.lobby.open">Open the room now</button>
-          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-tr="translate.lobby.back">Back to the chat</button>
+          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-i18n="translate.lobby.open">Open the room now</button>
+          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-i18n="translate.lobby.back">Back to the chat</button>
           <button type="button" id="trLobbyLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
         </div>
       </div>
@@ -207,21 +207,21 @@
       <div id="trFriendsCard" class="tr-card tr-lobby-only hidden">
         <strong data-i18n="translate.friends.title">Invite Mingl friends</strong>
         <fieldset class="tr-when">
-          <legend class="tr-sr" data-tr="translate.when.legend">When</legend>
-          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenNow" value="now" checked/> <span data-tr="translate.when.now">Chat now</span></label>
-          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenLater" value="later"/> <span data-tr="translate.when.later">Schedule</span></label>
-          <input type="datetime-local" id="trWhenAt" class="tr-input tr-wide hidden" aria-label="Date and time" data-tr="translate.when.at" data-tr-attr="aria-label"/>
+          <legend class="tr-sr" data-i18n="translate.when.legend">When</legend>
+          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenNow" value="now" checked/> <span data-i18n="translate.when.now">Chat now</span></label>
+          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenLater" value="later"/> <span data-i18n="translate.when.later">Schedule</span></label>
+          <input type="datetime-local" id="trWhenAt" class="tr-input tr-wide hidden" aria-label="Date and time" data-i18n-aria="translate.when.at"/>
         </fieldset>
         <p id="trWhenNote" class="tr-fineprint"></p>
-        <input type="search" id="trFriendSearch" class="tr-input tr-wide" autocomplete="off" placeholder="Search your Mingl friends" data-tr="translate.friends.search" data-tr-attr="placeholder"/>
+        <input type="search" id="trFriendSearch" class="tr-input tr-wide" autocomplete="off" placeholder="Search your Mingl friends" data-i18n-placeholder="translate.friends.search"/>
         <ul id="trFriends" class="tr-members tr-results"></ul>
-        <p id="trFriendHint" class="tr-fineprint" data-tr="translate.friends.hint">Type a name to find a friend.</p>
+        <p id="trFriendHint" class="tr-fineprint" data-i18n="translate.friends.hint">Type a name to find a friend.</p>
         <div id="trSendRow" class="tr-send-row hidden">
-          <span data-tr="translate.send.title">Or send the link</span>
-          <a id="trSendSms" class="tr-send tr-send-sms hidden" href="#" aria-label="Text message" data-tr="translate.send.sms" data-tr-attr="aria-label">
+          <span data-i18n="translate.send.title">Or send the link</span>
+          <a id="trSendSms" class="tr-send tr-send-sms hidden" href="#" aria-label="Text message" data-i18n-aria="translate.send.sms">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="11" r="1.3" fill="#0b1226"/><circle cx="12" cy="11" r="1.3" fill="#0b1226"/><circle cx="16" cy="11" r="1.3" fill="#0b1226"/></svg>
           </a>
-          <a id="trSendWhatsApp" class="tr-send tr-send-wa" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-tr="translate.send.whatsapp" data-tr-attr="aria-label">
+          <a id="trSendWhatsApp" class="tr-send tr-send-wa" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-i18n-aria="translate.send.whatsapp">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2z"/><path fill="#0b1226" d="M8.6 7.3c-.3 0-.7.1-.9.5-.4.6-.7 1.4-.2 2.5.9 1.9 2.4 3.5 4.4 4.4 1.2.5 1.9.3 2.5-.1.4-.3.6-.8.4-1.2l-.6-1.1c-.2-.3-.5-.4-.8-.3l-.8.3c-.2.1-.4 0-.6-.1-.7-.4-1.3-1-1.7-1.7-.1-.2-.1-.4 0-.6l.4-.6c.2-.3.2-.6 0-.9l-.6-1.1c-.1-.2-.3-.3-.5-.3z"/></svg>
           </a>
         </div>
@@ -245,7 +245,7 @@
         <button type="button" id="trMicBtn" class="tr-mic" aria-pressed="false"><span data-i18n="translate.room.mic">Mic</span></button>
         <button type="button" id="trHandBtn" class="buttonlike hidden" data-i18n="translate.room.raiseHand">Raise hand</button>
         <button type="button" id="trHostBtn" class="buttonlike hidden" data-i18n="translate.host.title">Host controls</button>
-        <button type="button" id="trInviteMoreBtn" class="buttonlike hidden" data-tr="translate.lobby.invite">Invite</button>
+        <button type="button" id="trInviteMoreBtn" class="buttonlike hidden" data-i18n="translate.lobby.invite">Invite</button>
         <button type="button" id="trLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
       </div>
       <div id="trHostPanel" class="tr-card tr-chat-only hidden">

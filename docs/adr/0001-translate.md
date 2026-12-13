@@ -99,7 +99,7 @@ flowchart LR
 - **Scheduling (new data):** a host can set a start time (5 minutes to 7 days ahead) stored as `scheduledStartMs` on the room. Purpose: show the host and invited Mingl friends a Search SMARTnotification. Minimal: one number, no extra identity data. Retention: the room lives until 24 hours after the start (max about 8 days), enforced by `expireAt` and the TTL policy; it never shortens existing retention. The notification feed (`listTranslateNotifications`) reads rooms only for the signed-in host or invited friend and returns no join code and no uid lists.
 - **Share links:** text message (US and Canada only) and WhatsApp buttons open the patron's own apps with a prefilled invite. FLOQR does not send, store or see the recipient. The join code leaves FLOQR only through the host's own action.
 - **Rights:** export includes `scheduledStartMs`; erasure of a host ends the room and clears it (tests in `translate-privacy.test.js`).
-- **Limits:** new page text is English-only until translated into the 11 languages. The 10-second ad countdown landing page for invited friends is not built.
+- **Limits:** the 10-second ad countdown landing page for invited friends is not built.
 
 ## Open items
 | Item | Who |

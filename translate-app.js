@@ -25,16 +25,6 @@
   const show = (el, on) => el && el.classList.toggle("hidden", !on);
   const S = () => global.FLOQRTranslateShare;
 
-  /** New page text has no dictionary entry yet (English until translated): fill it from the page's own wording. */
-  function applyOwnStrings() {
-    document.querySelectorAll("[data-tr]").forEach(el => {
-      const attr = el.dataset.trAttr;
-      const current = attr ? el.getAttribute(attr) : el.textContent;
-      const out = t(el.dataset.tr, current);
-      if (attr) el.setAttribute(attr, out);
-      else el.textContent = out;
-    });
-  }
 
   function fn(name) {
     return firebase.app().functions("us-central1").httpsCallable(name);
@@ -1138,7 +1128,6 @@
 
   function boot() {
     hearLang = initialHear();
-    applyOwnStrings();
     bind();
     const early = joinParams();
     if (early.invite && !early.join) inviteRoomId = early.invite;
