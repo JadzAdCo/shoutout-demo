@@ -13,3 +13,9 @@ FloqMedia Spatial Studio turns a PDF or image of a floor plan into an editable p
 
 ## Data
 `venueFloorMapDrafts/{clubId}` holds the plan SVG, its size, its scale, the Studio project id and revision, and the publisher's role. It holds no uid, email or IP. Access is Functions-only. A new publish replaces the draft, and Discard deletes it. Firestore TTL on `expireAt` removes it after 180 days. The owner switches the TTL policy on for this collection group. See `docs/RECORD-OF-PROCESSING.md`.
+
+## Turning a draft on (s3.4.051)
+Don, Dec 13 2026: "build it". On the Club Admin card, the admin draws each bookable section on the draft and fills in its name, type, most guests, guests included, minimum spend, deposit and fee per extra guest. All of these are required, and the server checks them again. The admin then ticks that prices and capacity are correct and turns the map on. `turnOnVenueFloorMap` builds a `floqr.vipFloorPlan/2` plan (one "Main floor" area) and a pricing catalog in `venueFloorMaps/{clubId}`.
+- VIP reserV (`vip-functions.js`) reads live maps through `vip-live-plans.js`, which refreshes at most once a minute per instance. A live map replaces the venue's static `vip-plans/` plan in the venue list, availability, holds and admin confirmation. The viewer loads it with `getVipLivePlan`.
+- BOT DEE's headless VIP flow still reads only the static catalog. Moving it to live maps is a follow-up.
+- Turn off sends the venue back to its static plan, if it has one.

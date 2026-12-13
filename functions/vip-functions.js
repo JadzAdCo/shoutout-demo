@@ -11,6 +11,10 @@ const {__featureServiceHelpers: featureAccess} = require("./feature-services-fun
 const assertFeatureAccess = (auth, key, req = null) => featureAccess.assertFeatureAccess(auth, key, req);
 const core = require("./vip-core");
 const betaCatalog = require("./vip-beta-catalog");
+const livePlans = require("./vip-live-plans");
+/** A venue admin's live map (from Spatial Studio) wins over the static beta plan. */
+const catalogFor = id => livePlans.liveCatalog(id) || betaCatalog[id];
+const vipVenue = id => livePlans.liveVenue(text(id, 120)) || betaVenue(id);
 const tableStatus = require("./vip-table-status");
 const vipPayments = require("./vip-payments-core");
 
@@ -140,7 +144,7 @@ function clientMeta(request) {
 
 function resolveSection(clubLocationId, sectionId) {
   const club = text(clubLocationId, 120);
-  const catalog = betaCatalog[club];
+  const catalog = catalogFor(club);
   if (!catalog) throw new HttpsError("failed-precondition", "This venue is not on VIP reserV beta yet.");
   const section = (catalog.sections || []).find(s => s.id === text(sectionId, 80));
   if (!section) throw new HttpsError("not-found", "That table section was not found.");
@@ -190,6 +194,7 @@ function publicReservation(id, row, {includePassToken = false, passToken = ""} =
 /** Phase 1+2: beta venue list (VIP reserV–subscribed clubs only when gate is set). */
 exports.getVipBetaVenues = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const venues = [];
   for (const v of BETA_VENUES) {
     let subscribed = true;
@@ -206,13 +211,21 @@ exports.getVipBetaVenues = onCall(CALL_OPTS, async request => {
       }
     } catch (_) { /* keep beta row */ }
     if (!subscribed) continue;
+    const live = livePlans.liveVenue(v.id);
     venues.push({
       id: v.id,
       name: v.name,
-      planFile: v.planFile,
+      planFile: live ? live.planFile : v.planFile,
       city: v.city,
-      pending: !!v.pending
+      pending: live ? false : !!v.pending
     });
+  }
+  // Venues whose admin turned on a map from Spatial Studio (unless their VIP gate is off).
+  for (const live of livePlans.liveVenues()) {
+    if (venues.some(row => row.id === live.id)) continue;
+    const club = await loadClubLocation(live.id).catch(() => null);
+    if ((club?.featureGates || {}).vipReservations === false) continue;
+    venues.push({id: live.id, name: live.name, planFile: live.planFile, city: live.city || text(club?.city, 60), pending: false});
   }
   return {
     phase: 2,
@@ -226,12 +239,13 @@ exports.getVipBetaVenues = onCall(CALL_OPTS, async request => {
 /** Sections + inventory status for a night. */
 async function runGetVipAvailability(request) {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const night = validateNight(request.data?.night);
   if (!clubLocationId || !night) throw new HttpsError("invalid-argument", "clubLocationId and night (YYYY-MM-DD) are required.");
-  const venue = betaVenue(clubLocationId);
+  const venue = vipVenue(clubLocationId);
   if (!venue || venue.pending) throw new HttpsError("failed-precondition", "This venue is not bookable on VIP reserV yet.");
-  const catalog = betaCatalog[clubLocationId];
+  const catalog = catalogFor(clubLocationId);
   if (!catalog) throw new HttpsError("failed-precondition", "Floor plan catalog missing for this venue.");
 
   const now = Date.now();
@@ -328,9 +342,21 @@ async function runGetVipAvailability(request) {
 
 exports.getVipAvailability = onCall(CALL_OPTS, runGetVipAvailability);
 
+/** The VIP reserV viewer's plan for a venue whose admin turned on a Spatial Studio map. */
+exports.getVipLivePlan = onCall(CALL_OPTS, async request => {
+  await assertFeatureAccess(request.auth, "vipReservations", request);
+  const clubLocationId = text(request.data?.clubLocationId, 120);
+  if (!clubLocationId || clubLocationId.includes("/")) throw new HttpsError("invalid-argument", "clubLocationId is required.");
+  const snap = await db.collection(livePlans.COLLECTION).doc(clubLocationId).get();
+  const data = snap.exists ? snap.data() || {} : {};
+  if (data.status !== "live" || !data.plan) throw new HttpsError("not-found", "This venue has no live floor map.");
+  return {plan: data.plan};
+});
+
 /** Transactional inventory hold (30 min). */
 async function runCreateVipHold(request) {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const night = validateNight(request.data?.night);
@@ -339,7 +365,7 @@ async function runCreateVipHold(request) {
   if (!clubLocationId || !night || !sectionId) {
     throw new HttpsError("invalid-argument", "clubLocationId, night, and sectionId are required.");
   }
-  const venue = betaVenue(clubLocationId);
+  const venue = vipVenue(clubLocationId);
   if (!venue || venue.pending) throw new HttpsError("failed-precondition", "This venue is not bookable on VIP reserV yet.");
   const {catalog, section} = resolveSection(clubLocationId, sectionId);
   const nightOverride = catalogNightOverride(catalog, night, sectionId);
@@ -492,6 +518,7 @@ exports.createVipHold = onCall(CALL_OPTS, runCreateVipHold);
 
 async function runReleaseVipHold(request) {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const holdId = text(request.data?.holdId, 120);
   if (!holdId) throw new HttpsError("invalid-argument", "holdId is required.");
@@ -527,6 +554,7 @@ exports.releaseVipHold = onCall(CALL_OPTS, runReleaseVipHold);
 
 async function runRecordVipConsent(request) {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const holdId = text(request.data?.holdId, 120);
   const checks = request.data?.checks && typeof request.data.checks === "object" ? request.data.checks : {};
@@ -574,6 +602,7 @@ exports.recordVipConsent = onCall(CALL_OPTS, runRecordVipConsent);
 
 exports.getMyVipReservations = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const snap = await db.collection("vipReservations")
     .where("patronUid", "==", uid)
@@ -598,6 +627,7 @@ async function voidReservationPasses(reservationId, opts) {
 
 exports.getVipReservationPass = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const reservationId = text(request.data?.reservationId, 120);
   if (!reservationId) throw new HttpsError("invalid-argument", "reservationId is required.");
@@ -643,6 +673,7 @@ exports.getVipReservationPass = onCall(CALL_OPTS, async request => {
 
 exports.checkInVipReservation = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const token = text(request.data?.token, 200);
@@ -693,6 +724,7 @@ exports.checkInVipReservation = onCall(CALL_OPTS, async request => {
 
 exports.markVipNoShow = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const reservationId = text(request.data?.reservationId, 120);
   if (!reservationId) throw new HttpsError("invalid-argument", "reservationId is required.");
@@ -723,6 +755,7 @@ exports.markVipNoShow = onCall(CALL_OPTS, async request => {
 
 exports.listVipReservations = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   requireAuth(request.auth);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const night = validateNight(request.data?.night);
@@ -833,6 +866,7 @@ async function fulfillVipReservationOrder(orderId, order = {}) {
 /** Club Admin: read VIP deposit / booking settings for this venue. */
 exports.getVipClubSettings = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   if (!clubLocationId) throw new HttpsError("invalid-argument", "clubLocationId is required.");
   await requireClubManager(request.auth, clubLocationId);
@@ -843,6 +877,7 @@ exports.getVipClubSettings = onCall(CALL_OPTS, async request => {
 /** Club Admin: save depositRequired + refund policy (cancel → clear isBooked; Stripe refund by policy). */
 exports.saveVipClubSettings = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   if (!clubLocationId) throw new HttpsError("invalid-argument", "clubLocationId is required.");
   await requireClubManager(request.auth, clubLocationId);
@@ -943,6 +978,7 @@ exports.saveReservationCardImage = onCall(CALL_OPTS, async request => {
 /** Club Admin: block or reopen a section for a night (shows closed on the map). */
 exports.setVipSectionBlocked = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const night = validateNight(request.data?.night);
   const sectionId = text(request.data?.sectionId, 80);
@@ -985,6 +1021,7 @@ exports.setVipSectionBlocked = onCall(CALL_OPTS, async request => {
  */
 async function runConfirmVipReservationWithoutDeposit(request) {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const holdId = text(request.data?.holdId, 120);
   const consentId = text(request.data?.consentId, 120);
@@ -1080,6 +1117,7 @@ exports.confirmVipReservationWithoutDeposit = onCall(CALL_OPTS, runConfirmVipRes
  */
 exports.adminConfirmVipReservation = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const night = validateNight(request.data?.night);
@@ -1200,6 +1238,7 @@ exports.adminConfirmVipReservation = onCall(CALL_OPTS, async request => {
  */
 exports.cancelVipReservation = onCall(CALL_OPTS_STRIPE, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const uid = requireAuth(request.auth);
   const reservationId = text(request.data?.reservationId, 120);
   const reason = text(request.data?.reason, 300);
@@ -1408,6 +1447,7 @@ exports.cancelVipReservation = onCall(CALL_OPTS_STRIPE, async request => {
  */
 exports.listVipTables = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   const night = validateNight(request.data?.night);
   if (!clubLocationId || !night) {
@@ -1424,14 +1464,15 @@ exports.listVipTables = onCall(CALL_OPTS, async request => {
  */
 exports.ensureVipTables = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "vipReservations", request);
+  await livePlans.refresh(db);
   const clubLocationId = text(request.data?.clubLocationId, 120);
   if (!clubLocationId) throw new HttpsError("invalid-argument", "clubLocationId is required.");
   await requireClubManager(request.auth, clubLocationId);
-  const venue = betaVenue(clubLocationId);
+  const venue = vipVenue(clubLocationId);
   if (!venue || venue.pending) {
     throw new HttpsError("failed-precondition", "Club is not VIP-onboarded / bookable yet.");
   }
-  const catalog = betaCatalog[clubLocationId];
+  const catalog = catalogFor(clubLocationId);
   if (!catalog?.sections?.length) {
     throw new HttpsError("failed-precondition", "No floor-plan sections for this club.");
   }

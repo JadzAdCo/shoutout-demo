@@ -136,6 +136,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Data:** `venueFloorMapDrafts/{clubId}`: plan SVG, size in metres, scale (measured or estimated), Studio project id and revision, and the publisher's role. **No uid, email or IP.** Venue business data, not patron personal data.
 - **Access:** Functions-only. Master Admin for any club; venue admins for clubs they manage.
 - **Retention:** one draft per venue, replaced on each publish and deleted on Discard; otherwise 180 days (Firestore TTL on `expireAt`, policy for `venueFloorMapDrafts` switched on by the owner).
+- **Turned on (s3.4.051):** the venue admin draws each bookable section on the draft and fills in name, type, most guests, guests included, minimum spend, deposit and extra-guest fee (all required), confirms, and turns it on. `venueFloorMaps/{clubId}` then holds the VIP reserV plan and pricing catalog (publisher role only, no uid, email or IP). It stays while the map is in use; Turn off sets it to "off". Business data, not personal data.
 - **ADR:** `docs/adr/0009-venue-floor-map-drafts.md`.
 
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)

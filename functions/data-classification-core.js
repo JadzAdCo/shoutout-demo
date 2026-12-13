@@ -203,6 +203,7 @@
     ["sinemaAdListings", "ownMaster", 1, "Si-nema ad network listings (business or advertiser name, description, stencil or creative refs, scene rules, licence signer name and role, quote, status, review checklist); Functions-only read and write; expireAt TTL"],
     ["sinemaAdListingPrivate", "ownMaster", 1, "Si-nema ad network listing private record (owner uid, contact email, Stripe customer / subscription / checkout ids); Functions-only; expireAt TTL"],
     ["sinemaScenes", "ownMaster", 0,"Si-nema scene pins (projectId + pinRevisionId + 48h clock); no geometry copy; Functions-write"],
+    ["venueFloorMaps", "public", 0, "VIP reserV floor maps a venue admin turned on from a Spatial Studio draft (plan SVG, sections, capacity, prices, publisher role only; no uid, email or IP); Functions-only; read by VIP reserV through getVipLivePlan"],
     ["venueFloorMapDrafts", "ownClubAdmin", 0, "Venue floor-map drafts published from FloqMedia Spatial Studio (plan SVG, size, Studio project id and revision, publisher role only; no uid, email or IP); Functions-only; replaced on each publish, deleted on Discard"],
     ["spatialGrantRefs", "ownMaster", 0, "FloqMedia Spatial Studio grant references only (no files, no tokens); Functions-write"],
     ["shoutoutAudit", "clubAdmin", 0, "ShoutOut moderation history"],

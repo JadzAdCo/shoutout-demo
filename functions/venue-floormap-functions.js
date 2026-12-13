@@ -9,6 +9,7 @@ const {defineSecret} = require("firebase-functions/params");
 const oidc = require("./floqr-oidc-core");
 const {isServerAdminAuth} = require("./admin-trust");
 const core = require("./venue-floormap-core");
+const livePlans = require("./vip-live-plans");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -186,8 +187,80 @@ async function requireVenueAccess(request) {
 
 exports.getVenueFloorMapDraft = onCall(CALL_OPTS, async (request) => {
   const clubId = await requireVenueAccess(request);
+  const [snap, liveSnap] = await Promise.all([
+    db.collection(core.COLLECTION).doc(clubId).get(),
+    db.collection(livePlans.COLLECTION).doc(clubId).get()
+  ]);
+  const live = liveSnap.exists ? liveSnap.data() || {} : {};
+  return {
+    clubId,
+    draft: snap.exists ? snap.data() : null,
+    live: live.status === "live" ? {turnedOnAt: live.turnedOnAt || "", sections: (live.catalog?.sections || []).length} : null,
+    sectionTypes: core.SECTION_TYPES,
+    currencies: core.CURRENCIES
+  };
+});
+
+/** Keep the admin's work on the sections while they fill them in (not checked until Turn on). */
+exports.saveVenueFloorMapSections = onCall(CALL_OPTS, async (request) => {
+  const clubId = await requireVenueAccess(request);
+  const ref = db.collection(core.COLLECTION).doc(clubId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "no_draft");
+  const rows = Array.isArray(request.data?.sections) ? request.data.sections.slice(0, 200) : [];
+  const keep = ["label", "type", "rect", "maxCapacity", "includedGuests", "minimumCents", "depositCents", "extraGuestFeeCents"];
+  const sections = rows.map((row) => {
+    const out = {};
+    for (const key of keep) {
+      const value = row?.[key];
+      if (key === "rect") {
+        if (value && typeof value === "object") out.rect = {x: Number(value.x) || 0, y: Number(value.y) || 0, w: Number(value.w) || 0, h: Number(value.h) || 0};
+      } else if (key === "label" || key === "type") {
+        out[key] = String(value || "").slice(0, 24);
+      } else if (value !== undefined && value !== null && value !== "") {
+        out[key] = Number(value);
+      }
+    }
+    return out;
+  });
+  const currency = String(request.data?.currency || "").toUpperCase().slice(0, 3);
+  await ref.set({sections, currency, sectionsSavedAt: new Date().toISOString()}, {merge: true});
+  return {ok: true, saved: sections.length};
+});
+
+/** Strict: every section complete and the admin confirms prices and capacity, then VIP reserV uses it. */
+exports.turnOnVenueFloorMap = onCall(CALL_OPTS, async (request) => {
+  const clubId = await requireVenueAccess(request);
+  if (request.data?.confirmed !== true) throw new HttpsError("failed-precondition", "confirm_required");
   const snap = await db.collection(core.COLLECTION).doc(clubId).get();
-  return {draft: snap.exists ? snap.data() : null};
+  if (!snap.exists) throw new HttpsError("not-found", "no_draft");
+  const draft = snap.data() || {};
+  const checked = core.validateSections(request.data?.sections, {currency: request.data?.currency});
+  if (!checked.ok) throw new HttpsError("invalid-argument", checked.reason, {index: checked.index});
+  const {plan, catalog} = core.buildVipPlan(draft, checked);
+  const club = await db.collection("clubLocations").doc(clubId).get();
+  const isMasterAdmin = isServerAdminAuth(request.auth);
+  await db.collection(livePlans.COLLECTION).doc(clubId).set({
+    status: "live",
+    clubId,
+    city: club.exists ? String((club.data() || {}).city || "").slice(0, 60) : "",
+    plan,
+    catalog,
+    source: draft.source || null,
+    turnedOnAt: new Date().toISOString(),
+    turnedOnByRole: isMasterAdmin ? "masterAdmin" : "venueAdmin"
+  });
+  await db.collection(core.COLLECTION).doc(clubId).set({status: "live", sections: request.data.sections, currency: checked.currency}, {merge: true});
+  await livePlans.refresh(db, {force: true});
+  return {ok: true, sections: catalog.sections.length};
+});
+
+/** Back to the venue's previous VIP reserV map (or none). The live copy is kept as "off". */
+exports.turnOffVenueFloorMap = onCall(CALL_OPTS, async (request) => {
+  const clubId = await requireVenueAccess(request);
+  await db.collection(livePlans.COLLECTION).doc(clubId).set({status: "off", turnedOffAt: new Date().toISOString()}, {merge: true});
+  await livePlans.refresh(db, {force: true});
+  return {ok: true};
 });
 
 exports.discardVenueFloorMapDraft = onCall(CALL_OPTS, async (request) => {

@@ -87,3 +87,69 @@ test("club ids are lowercased and Firestore-reserved ids refused; drafts expire"
   assert.equal(draft.expireAt.getTime(), core.DRAFT_TTL_MS);
   assert.ok(core.searchVariants("zebbies garden").includes("Zebbies Garden"));
 });
+
+const okSection = {label: "B1", type: "booth", rect: {x: 0.1, y: 0.1, w: 0.1, h: 0.1}, maxCapacity: 8, includedGuests: 6, minimumCents: 100000, depositCents: 25000, extraGuestFeeCents: 5000};
+
+test("turn on: every field is required and checked, like the admin page", () => {
+  assert.equal(core.validateSections([], {currency: "USD"}).reason, "sections_required");
+  assert.equal(core.validateSections([okSection], {currency: "XYZ"}).reason, "currency_required");
+  const cases = [
+    [{label: ""}, "label_required"],
+    [{type: "sofa"}, "type_required"],
+    [{rect: {x: 0.9, y: 0.1, w: 0.2, h: 0.1}}, "place_required"],
+    [{rect: null}, "place_required"],
+    [{maxCapacity: 0}, "capacity_required"],
+    [{includedGuests: 9}, "included_required"],
+    [{minimumCents: 50}, "minimum_required"],
+    [{depositCents: 200000}, "deposit_required"],
+    [{extraGuestFeeCents: -1}, "extra_fee_invalid"]
+  ];
+  for (const [patch, reason] of cases) {
+    const out = core.validateSections([{...okSection, ...patch}], {currency: "USD"});
+    assert.equal(out.reason, reason, JSON.stringify(patch));
+    assert.equal(out.index, 0);
+  }
+  assert.equal(core.validateSections([okSection, {...okSection, label: "b1"}], {currency: "USD"}).reason, "label_duplicate");
+  assert.equal(core.validateSections([okSection], {currency: "eur"}).ok, true);
+});
+
+test("turn on: builds a vipFloorPlan/2 plan the viewer draws and a catalog that prices bookings", () => {
+  const draft = core.buildDraft(core.validatePublishInput(good).input, {role: "venueAdmin", clubName: "Aurelia", nowMs: 0});
+  const checked = core.validateSections([okSection], {currency: "USD"});
+  const {plan, catalog} = core.buildVipPlan(draft, checked, {nowMs: 0});
+  assert.equal(plan.schemaVersion, "floqr.vipFloorPlan/2");
+  assert.equal(plan.image.widthPx, 1600);
+  assert.equal(plan.image.heightPx, 1280, "from the SVG viewBox 10×8");
+  assert.match(plan.image.file, /^data:image\/svg\+xml/);
+  const s = plan.sections[0];
+  assert.equal(s.id, "temp-democlub-1-b1");
+  assert.deepEqual(s.pixelBox, [160, 128, 319, 255]);
+  assert.deepEqual(plan.areas[0].sectionIds, [s.id]);
+  assert.equal(catalog.planFile, "live:temp-democlub-1");
+  // vip-core prices from the catalog, not demo values.
+  const vip = require("./vip-core");
+  const amounts = vip.computePartyAmounts(catalog.sections[0], 8, {currency: catalog.currency});
+  assert.equal(amounts.minimumAmountCents, 100000);
+  assert.equal(amounts.depositCents, 25000);
+  assert.equal(amounts.extraGuestFeeTotalCents, 10000);
+});
+
+test("VIP reserV uses a live map before the static plan, in pricing and in the app", () => {
+  const live = require("./vip-live-plans");
+  live.__setCache({catalogs: [["temp-democlub-1", {planFile: "live:temp-democlub-1", sections: []}]], venues: [["temp-democlub-1", {id: "temp-democlub-1", planFile: "live:temp-democlub-1"}]]});
+  assert.equal(live.liveCatalog("temp-democlub-1").planFile, "live:temp-democlub-1");
+  assert.equal(live.liveCatalog("decades-washington-dc"), null);
+  live.__setCache({});
+  const vf = read("functions/vip-functions.js");
+  assert.match(vf, /const catalogFor = id => livePlans\.liveCatalog\(id\) \|\| betaCatalog\[id\]/);
+  assert.doesNotMatch(vf, /betaCatalog\[club(LocationId)?\]/, "every lookup goes through catalogFor");
+  assert.match(vf, /exports\.getVipLivePlan = onCall/);
+  assert.match(read("vip-floor-viewer.js"), /startsWith\("live:"\)[\s\S]*getVipLivePlan/);
+  assert.match(read("vip-app.js"), /const plan = livePlan \|\| PLAN_BY_ID\[id\]/);
+  const fns = read("functions/venue-floormap-functions.js");
+  assert.match(fns, /request\.data\?\.confirmed !== true/, "turn on needs the admin's confirmation");
+  assert.match(fns, /core\.validateSections\(request\.data\?\.sections/);
+  const ci = read(".github/workflows/functions-ci.yml");
+  for (const fn of ["turnOnVenueFloorMap", "turnOffVenueFloorMap", "saveVenueFloorMapSections", "getVipLivePlan", "getVipAvailability", "createVipHold"]) assert.match(ci, new RegExp(fn));
+  assert.match(read("functions/data-classification-core.js"), /"venueFloorMaps"/);
+});
