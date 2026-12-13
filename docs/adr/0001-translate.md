@@ -99,7 +99,12 @@ flowchart LR
 - **Scheduling (new data):** a host can set a start time (5 minutes to 7 days ahead) stored as `scheduledStartMs` on the room. Purpose: show the host and invited Mingl friends a Search SMARTnotification. Minimal: one number, no extra identity data. Retention: the room lives until 24 hours after the start (max about 8 days), enforced by `expireAt` and the TTL policy; it never shortens existing retention. The notification feed (`listTranslateNotifications`) reads rooms only for the signed-in host or invited friend and returns no join code and no uid lists.
 - **Share links:** text message (US and Canada only) and WhatsApp buttons open the patron's own apps with a prefilled invite. FLOQR does not send, store or see the recipient. The join code leaves FLOQR only through the host's own action.
 - **Rights:** export includes `scheduledStartMs`; erasure of a host ends the room and clears it (tests in `translate-privacy.test.js`).
-- **Limits:** the 10-second ad countdown landing page for invited friends is not built.
+- **Limits:** none open from the owner's Dec 12 UX list except the host-side presence note below.
+
+## Update s3.4.058: invite landing with a house ad
+- **Flow:** a friend who opens a Mingl invite (`?invite=`) first sees an ad and a small countdown pinned bottom right for 10 seconds, then a "Let's Talk" button that joins the room. Code and QR links (`?join=`) keep the plain Join card. The wait is a client-side courtesy and is not a security control: `joinTranslateRoom` does not check it.
+- **Ads:** FLOQR house ads only, labelled "Ad", text from the 11-language dictionary. No third-party scripts, no cookies, no storage, no impression or click tracking, no new data. Paid ads wait for Si-nema ad network phase 2 and the owner's sign-off (`docs/SINEMA-AD-NETWORK.md`); `pick()` in `translate-invite-ad.js` is the only place that would change, and a paid ad would need its own data-governance review.
+- **Not decided here:** whether the host should be told their friend is "on the landing page" (needs a new presence field, so a new data item).
 
 ## Open items
 | Item | Who |

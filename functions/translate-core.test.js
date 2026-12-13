@@ -399,9 +399,10 @@ test("a scanned room QR code or invite opens a Join card, not the start page", (
   for (const id of ["trJoinViewCode", "trJoinViewCodeRow", "trJoinLang", "trJoinViewBtn", "trJoinViewOwn"]) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /<input id="trJoinViewCode" class="tr-input"/, "a wrong or stale code can be fixed on the card");
   assert.ok(html.indexOf('id="trJoinView"') < html.indexOf('id="trModes"'), "the Join card sits above the mode cards");
-  assert.match(app, /\["trJoinView", "trModes", "trPair", "trRoom"\]/);
+  assert.match(app, /\["trInviteLanding", "trJoinView", "trModes", "trPair", "trRoom"\]/);
   // Shown in boot(), before sign-in and the age check finish, so the start page can't be tapped meanwhile.
-  assert.match(app, /bind\(\);\s*const early = joinParams\(\);[\s\S]{0,140}if \(early\.join \|\| early\.invite\) showJoinView\(early\.join\);/);
+  // s3.4.058: a code link keeps the Join card; a Mingl invite opens the ad landing first (translate-invite-ad.test.js).
+  assert.match(app, /bind\(\);\s*const early = joinParams\(\);[\s\S]{0,140}if \(early\.join\) showJoinView\(early\.join\);\s*else if \(early\.invite\) showInviteLanding\(\);/);
   // onSignedIn never yanks the user off a view they already moved to.
   assert.match(app, /if \(!\$\("trJoinView"\)\.classList\.contains\("hidden"\)\) showJoinView\(join\);/);
   assert.match(app, /fillLanguageSelect\(sel, sel\.value \|\| hearLang\); \/\/ keep a language they already picked/);
