@@ -56,7 +56,7 @@ Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI 
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeePatronFeedback; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -72,6 +72,7 @@ gcloud firestore fields ttls list
 | `privacyTokens` | Token → account links for deleted accounts | With the account's last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed: ad requests and plays; test ads shown in the app (no uid); test screen setups | Plays 90 days; screens 1 year after the last change |
 | `botDeeWhatsNewSeen` | When a patron last asked BOT DEE "what's new" | 12 months after their last ask |
+| `botDeePatronFeedback` | Feedback patrons sent through BOT DEE, and open drafts | 12 months after sending; drafts 1 hour |
 
 Only documents that have an `expireAt` field are affected. Other Inbox messages and BOT DEE room turns have no `expireAt` and are never touched.
 

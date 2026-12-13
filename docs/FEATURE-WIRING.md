@@ -1418,6 +1418,21 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
+## BOT DEE feedback and Gen Z / Gen Alpha style (s3.4.045)
+
+Owner requests Dec 11 2026 (Release 2 B). ADR `docs/adr/0008-botdee-feedback-and-style.md`; record of processing A10.
+
+| Piece | Where |
+|---|---|
+| Feedback logic: start phrases, yes/no and replies in 11 languages, read-back draft, 5 per day, email text, stored row | `functions/botdee-feedback-core.js` |
+| Chat branch `feedbackTurn` → `feedbackOutcome` (after goodbye, before vision); SendGrid secret on `executeBotSession` only | `functions/bot-dee-functions.js` (`[firebase-deploy-botdee]`) |
+| Firestore | `botDeePatronFeedback/{id}` (sent copy, 12 months) and `botDeePatronFeedback/state_{uid}` (draft + daily count) — Functions-only, TTL on `expireAt` |
+| Mail | to feedback@floqmedia.com from `login@floqr.com`, kind `botdee-patron-feedback`, body not stored in `systemMailLogs` |
+| DSAR | `functions/botdee-privacy.js` (`feedbackSent`, `feedbackDraft`; erase deletes both) |
+| Style packs + detection (nothing stored) | `functions/botdee-style-core.js` → Gemini system instruction in `runGeminiSession`; `VOICE_STYLE_LINE` in `functions/botdee-voice-core.js` |
+| Notice | `privacy.html` `pg.privacy.botDeeFeedback` (11 languages) |
+| Tests | `functions/botdee-feedback-style.test.js`, `rules-tests/firestore-botdee-knowledge.test.js` |
+
 ## BOT DEE knowledge — About, features, What's New, founder music (s3.4.044)
 
 Owner requests Dec 11 2026 (Release 2 A). ADR `docs/adr/0007-botdee-knowledge.md`; record of processing A9.
