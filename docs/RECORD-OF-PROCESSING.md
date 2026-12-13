@@ -79,13 +79,22 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Access:** Functions-only collections. Master Admin works through callables, and staff writes need SOS2FA. Any signed-in patron's app can fetch a test ad and report it shown (`doohFeedSplashAd`, `doohFeedSplashPlayed`); these write only an app play with no uid, only for the surface's current house ad, capped at 60 a minute across all users.
 - **ADR:** `docs/adr/0005-dooh-simulated-feed.md`.
 
+### A8. Google Ad Manager test slot (staff only, test only)
+- **Purpose:** let FLOQR staff see a Google Ad Manager (GPT) ad in the app's venue search and ShoutOut splash before any patron rollout.
+- **People:** FLOQR staff with Master Admin access. Patrons never get the slot.
+- **Data FLOQR stores:** the switch (`adGamSettings/test`: on or off, surfaces, ad unit path, time, staff uid). The staff member's consent choice stays in their own browser (local storage).
+- **Data Google receives:** the ad request from the staff device (IP address, user agent, page URL, cookies Google may set), only after the staff member allows it. FLOQR sends no profile, uid or location; ads are non-personalized.
+- **Retention:** 1 year after the last change (Firestore TTL on `expireAt`); when it expires the slot is off.
+- **Access:** Functions-only collection; Master Admin through callables; changes need SOS2FA and are audited.
+- **ADR:** `docs/adr/0006-gam-test-slot.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list

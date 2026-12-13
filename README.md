@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.040 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.041 (stable)
 
+- s3.4.041: FLOQR staff can test a Google Ad Manager ad slot in the app's venue search and ShoutOut splash. It is off until a Master Admin turns it on, patrons never see it, and Google's script loads only after the staff member allows it on their device.
 - s3.4.040: Master Admin gets a DOOH test feed: set up a test screen in four required steps, ask a simulated out-of-home ad exchange for an ad the standard way (OpenRTB 2.6), confirm each play, and read the play log, before we connect a real exchange.
 - s3.4.039: The FloqR Beta Test & Prerelease Agreement on the beta invite page is now shown in all 11 languages, with a notice in each language that the English text governs if a translation differs
 - s3.4.038: Every patron, venue and admin page (including the new Legal and My AI portrait pages) now wears the shared site chrome and shows its labels, hints, help pop-ups and status lines in all 11 languages: Club Admin, SMS consent, translation policy, the BOT DEE and FloqCAST pop-outs and about 20 smaller pages are translated, older help names buttons in your language, the VIP reserV page no longer mixes languages, seven pages no longer show garbled characters, and links now point to floqr.app
