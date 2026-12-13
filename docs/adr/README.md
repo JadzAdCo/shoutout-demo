@@ -10,3 +10,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0005](0005-dooh-simulated-feed.md) | DOOH test feed: simulated OpenRTB 2.6 exchange before a real SSP | Accepted (test only) | — |
 | [0006](0006-gam-test-slot.md) | Google Ad Manager test slot in the app splash (staff only) | Accepted (test only) | — |
 | [0007](0007-botdee-knowledge.md) | BOT DEE knowledge: About, features, What's New and founder music | Accepted (s3.4.044) | [Lucidchart](https://lucid.app/lucidchart/31e66d41-9ace-4d27-9ab7-4f33e9b7086f/edit) |
+| [0008](0008-botdee-feedback-and-style.md) | BOT DEE patron feedback and Gen Z / Gen Alpha style | Accepted (s3.4.046) | [Lucidchart](https://lucid.app/lucidchart/0b4ee992-1109-4557-a99f-d685702fe7d8/edit) |
