@@ -331,6 +331,9 @@ jobs:
               translateIntro \
               translatePairTurn \
               translateSpeech \
+              getTranslatePairConfig \
+              getTranslateAnchorSettings \
+              saveTranslateAnchorSettings \
               createTranslateRoom \
               joinTranslateRoom \
               translateRoomTurn \
