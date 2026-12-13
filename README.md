@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.053 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.054 (stable)
 
+- s3.4.054: BOT DEE can remember your friends' first names, but only after each friend agrees in their own language: they scan a QR code or open a link on your phone and confirm they are 18 or older, or say yes out loud. Only first names are kept, never faces or voices, for 12 months; a friend can withdraw at any time and the name is deleted at once.
 - s3.4.053: Master Admin: card titles stay readable on phones. A long status label next to a title (like the DOOH test feed's app feed) no longer squeezes the title into a one-letter column; the label moves to its own line, and the app feed now says how many surfaces are on.
 - s3.4.052: VIP reserV: Decades, Lima Twist, Aurelia and Shôko can switch to a Spatial Studio map. Tables with the same name keep their bookings, event-night prices carry over, and a switch that would drop a booked table is refused. BOT DEE now finds and books tables on maps a venue admin turned on.
 - s3.4.051: VIP reserV maps from Spatial Studio: on the Club Admin page a venue admin draws each bookable section on the Spatial Studio draft, fills in its name, type, capacity, minimum spend, deposit and extra-guest fee (all required), confirms, and turns it on. VIP reserV then shows and prices that map. Turn off goes back to the previous map.
