@@ -1,4 +1,4 @@
-/* s3.4.034 Master Admin → BOT DEE → Knowledge labels.
+/* s3.4.034 Master Admin → Features Mgmt → BOT DEE → Knowledge labels.
    Each value list follows ORDER: en, fr, de, es, nl, ru, it, pt, el, pl, ar. */
 "use strict";
 
