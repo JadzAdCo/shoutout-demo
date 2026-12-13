@@ -103,13 +103,28 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 
 The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, pronunciation, founder bio) are owner-approved product copy with no patron data. Gemini proofreads and translates them; the owner approves every version in Master Admin before BOT DEE uses it.
 
+### A10. BOT DEE patron feedback
+- **Purpose:** pass a patron's feedback, suggestion or bug report to the FloqR team, after BOT DEE reads it back and the patron says yes; and, only if the patron agrees, let the team contact them about it.
+- **Legal basis:** the patron's request (Art. 6(1)(b)); keeping a copy to follow up is legitimate interest (Art. 6(1)(f)); sharing their email or phone with the team is consent (Art. 6(1)(a)), asked each time. _Counsel to confirm._
+- **People:** signed-in patrons who give feedback through BOT DEE (chat or voice).
+- **Data:** `botDeePatronFeedback/{id}`: uid, their words, language, chat or voice, app version, time, mail log id, and their contact choice (email / phone / both / none — not the address). `botDeePatronFeedback/state_{uid}`: the open draft and today's send count. No name or IP stored. The email itself carries the account email and/or phone only when the patron chose to be contacted.
+- **Recipients:** the FloqR team at feedback@floqmedia.com (email by SendGrid; the mail log keeps no body). Google (Firebase) as processor. No AI call on the feedback text.
+- **Transfers:** to the US today (Firestore us-central1, SendGrid). Moves to EU Firestore with the rest of the patron's data before public launch.
+- **Retention:** sent copies 12 months after sending; the draft 1 hour after the last change (end of day once something was sent, for the daily limit). Firestore TTL on `expireAt`. **Mailbox copy:** the email in feedback@floqmedia.com is outside FLOQR's erasure; the notice tells patrons to write to that address to have it deleted. _Owner: set a mailbox retention period (suggested 12 months) and who handles those requests._
+- **Limits:** 5 sends per patron per day; 2,000 characters.
+- **Security:** Functions-only (`firestore.rules`, `rules-tests/firestore-botdee-knowledge.test.js`).
+- **Rights:** export and erasure through My Privacy (`botdee-privacy.js`). Erasure does not recall an email already delivered to the feedback mailbox; the email carries only the uid.
+- **ADR:** `docs/adr/0008-botdee-feedback-and-style.md`.
+
+Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the patron's recent messages in the current conversation to decide how to talk.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -124,5 +139,6 @@ gcloud firestore fields ttls list
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
+| `botDeePatronFeedback` | BOT DEE feedback copies (12 months after sending) and drafts (1 hour) |
 
 Status: **not yet on** (11 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.

@@ -20,7 +20,9 @@ beforeEach(async () => {
   await env.clearFirestore();
   await seed(env, {
     "botDeeKnowledge/BOT-DEE_about": { source_en: "About BOT DEE", aboutBOTDEE_en: "About BOT DEE" },
-    "botDeeWhatsNewSeen/alice": { waslastlyRequested: { botdee: { askedAtMs: 1, answeredAtMs: 2 } }, expireAtMs: 9e15 }
+    "botDeeWhatsNewSeen/alice": { waslastlyRequested: { botdee: { askedAtMs: 1, answeredAtMs: 2 } }, expireAtMs: 9e15 },
+    "botDeePatronFeedback/fb1": { uid: "alice", kind: "sent", text: "The map is slow", lang: "en" },
+    "botDeePatronFeedback/state_alice": { uid: "alice", kind: "state", draft: { stage: "confirm", text: "x" } }
   });
 });
 
@@ -42,5 +44,18 @@ describe("botDeeWhatsNewSeen", () => {
   });
   test("nobody can write it from the client", async () => {
     await assertFails(setDoc(doc(who.alice.firestore(), "botDeeWhatsNewSeen/alice"), { expireAtMs: 1 }));
+  });
+});
+
+describe("botDeePatronFeedback (s3.4.046)", () => {
+  test("the patron cannot read their own sent feedback (Functions-only; DSAR export gives it to them)", async () => {
+    await assertFails(getDoc(doc(who.alice.firestore(), "botDeePatronFeedback/fb1")));
+  });
+  test("another patron cannot read it", async () => {
+    await assertFails(getDoc(doc(who.bob.firestore(), "botDeePatronFeedback/fb1")));
+  });
+  test("nobody can write feedback or a draft from the client", async () => {
+    await assertFails(setDoc(doc(who.alice.firestore(), "botDeePatronFeedback/state_alice"), { draft: null }));
+    await assertFails(setDoc(doc(who.alice.firestore(), "botDeePatronFeedback/new"), { uid: "alice", text: "spam" }));
   });
 });

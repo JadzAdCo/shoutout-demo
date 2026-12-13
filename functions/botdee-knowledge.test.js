@@ -159,8 +159,8 @@ test("DSAR: export shows the What's New log; erase deletes it; both delete paths
   const db = fakeDb({"botDeeWhatsNewSeen/ana": {waslastlyRequested: {botdee: {askedAtMs: 1, answeredAtMs: 2}}, expireAtMs: 9}});
   const exported = await exportBotDee(db, "ana");
   assert.deepEqual(exported.whatsNewLastAsked, {botdee: {askedAtMs: 1, answeredAtMs: 2}});
-  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 1});
-  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 0});
+  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 1, feedbackDeleted: 0});
+  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 0, feedbackDeleted: 0});
   assert.equal((await exportBotDee(db, "ana")).whatsNewLastAsked, null);
   const dsar = read("functions/privacy-dsar-functions.js");
   assert.match(dsar, /require\("\.\/botdee-privacy"\)/);
@@ -179,7 +179,7 @@ test("governance: TTL expireAt on write, classification, rules, record of proces
   assert.match(read("firestore.rules"), /match \/botDeeWhatsNewSeen\/\{uid\} \{\s*allow read, write: if false;/);
   const rop = read("docs/RECORD-OF-PROCESSING.md");
   assert.match(rop, /### A9\. BOT DEE "What's New" log/);
-  assert.match(rop, / botDeeWhatsNewSeen; do/);
+  assert.match(rop, / botDeeWhatsNewSeen(?: \w+)*; do/);
   assert.match(read("docs/wiki/Data-Retention-Setup.md"), /botDeeWhatsNewSeen/);
   // Review on #257: Master Admin "Turn on automatic deletion" covers it.
   assert.ok(require("./retention-settings-core").TTL_GROUPS.some(g => g.group === "botDeeWhatsNewSeen"));
