@@ -26,7 +26,8 @@ const TTL_GROUPS = Object.freeze([
   // s3.4.049: Si-nema ad network listings (ADR docs/adr/0004-sinema-ad-network-listings.md).
   {group: "sinemaAdListings", what: "Si-nema ad network listings", period: "Drafts 90 days; open listings 3 years after the last change; closed listings 2 years"},
   {group: "sinemaAdListingPrivate", what: "Si-nema listing contact email and Stripe references", period: "With its listing"},
-  {group: "venueFloorMapDrafts", what: "Floor-map drafts published from Spatial Studio to a venue", period: "180 days, or until replaced or discarded"}
+  {group: "venueFloorMapDrafts", what: "Floor-map drafts published from Spatial Studio to a venue", period: "180 days, or until replaced or discarded"},
+  {group: "venueFloorMaps", what: "VIP reserV maps a venue admin turned off", period: "180 days after Turn off; live maps stay"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
