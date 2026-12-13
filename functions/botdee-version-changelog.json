@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.046",
+    "text": "s3.4.046: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.046: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page."
+  },
+  {
     "id": "s3.4.045",
     "text": "s3.4.045: Translate Share earbuds tells the two of you apart and ignores everyone else: both people agree, pick a language, say hello and take a photo, then bystanders, TV and music are skipped silently. The camera helps see whose lips are moving. Voice clips and photos stay on your phone for that conversation only and are never stored. Master Admin can switch voice or camera off under Legal & Retention, Translate Anchors.",
     "audiences": [
