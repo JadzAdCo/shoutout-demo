@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.048",
+    "text": "s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice."
+  },
+  {
     "id": "s3.4.047",
     "text": "s3.4.047: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page.",
     "audiences": [
