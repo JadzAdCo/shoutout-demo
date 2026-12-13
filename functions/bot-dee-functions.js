@@ -1654,6 +1654,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
     }
     await audit.assertFeatureAccess(request.auth, "botDee", request);
+    // VIP reserV maps a venue admin turned on (s3.4.052): headless-vip-core reads this cache synchronously.
+    await require("./vip-live-plans").refresh(db).catch(() => null);
 
     const rawMessage = request.data?.message || request.data?.prompt || "";
     const storedUserText = bot.clipStoredText(rawMessage, bot.MAX_MESSAGE_CHARS);

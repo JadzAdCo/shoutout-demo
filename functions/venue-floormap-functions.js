@@ -11,6 +11,7 @@ const {isServerAdminAuth} = require("./admin-trust");
 const core = require("./venue-floormap-core");
 const livePlans = require("./vip-live-plans");
 const vipCore = require("./vip-core");
+const betaCatalog = require("./vip-beta-catalog");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -198,8 +199,17 @@ exports.getVenueFloorMapDraft = onCall(CALL_OPTS, async (request) => {
     db.collection(livePlans.COLLECTION).doc(clubId).get()
   ]);
   const live = liveSnap.exists ? liveSnap.data() || {} : {};
+  const inUse = live.status === "live" ? live.catalog : betaCatalog[clubId] || null;
   return {
     clubId,
+    // Table names guests book now; the editor asks to reuse them so bookings and event prices stay.
+    inUseLabels: (inUse?.sections || []).map((s) => String(s.label || "")).filter(Boolean).slice(0, 200),
+    // Event nights whose table prices carry over (same table name and same currency).
+    eventNights: Object.entries(inUse?.nightPricing || {}).slice(0, 30).map(([night, row]) => ({
+      night,
+      name: String(row?.eventName || "").slice(0, 80),
+      currency: String(row?.currency || inUse?.currency || "").slice(0, 3)
+    })),
     draft: snap.exists ? snap.data() : null,
     live: live.status === "live" ? {turnedOnAt: live.turnedOnAt || "", sections: (live.catalog?.sections || []).length} : null,
     sectionTypes: core.SECTION_TYPES,
@@ -234,45 +244,59 @@ exports.saveVenueFloorMapSections = onCall(CALL_OPTS, async (request) => {
   return {ok: true, saved: sections.length};
 });
 
+/** Reservation states that no longer hold a table. */
+const ENDED = new Set(["cancelled", "refunded", "released", "expired", "converted"]);
+
+/** A removed or renamed table must not have bookings from today on, or they would point at nothing.
+    Queried per removed table (equality filters only, 30 ids per query), so old bookings elsewhere cannot crowd them out. */
+async function assertNotBooked(clubId, removed, reason = "section_has_bookings") {
+  if (!removed.length) return;
+  const today = vipCore.localYmd(new Date());
+  const ids = [...new Set(removed.map((r) => r.id))];
+  const now = Date.now();
+  const busy = new Set();
+  for (let i = 0; i < ids.length; i += 30) {
+    const chunk = ids.slice(i, i + 30);
+    const [reservations, holds] = await Promise.all([
+      db.collection("vipReservations").where("clubLocationId", "==", clubId).where("sectionId", "in", chunk).get(),
+      db.collection("vipHolds").where("clubLocationId", "==", clubId).where("sectionId", "in", chunk).where("status", "==", "held").get()
+    ]);
+    reservations.docs.forEach((d) => {
+      const r = d.data() || {};
+      if (String(r.night || "") >= today && !ENDED.has(String(r.status || ""))) busy.add(r.sectionId);
+    });
+    holds.docs.forEach((d) => {
+      const h = d.data() || {};
+      if (Number(h.expiresAtMs || 0) > now) busy.add(h.sectionId);
+    });
+  }
+  if (busy.size) {
+    const labels = removed.filter((r) => busy.has(r.id)).map((r) => r.label);
+    throw new HttpsError("failed-precondition", reason, {labels});
+  }
+}
+
 /** Strict: every section complete and the admin confirms prices and capacity, then VIP reserV uses it. */
 exports.turnOnVenueFloorMap = onCall(CALL_OPTS, async (request) => {
   const clubId = await requireVenueAccess(request);
   if (request.data?.confirmed !== true) throw new HttpsError("failed-precondition", "confirm_required");
-  // Venues with a FloqR-made VIP map keep it: their bookings, event prices and BOT DEE use its table ids.
-  if (vipCore.BETA_VENUES.some((v) => v.id === clubId)) throw new HttpsError("failed-precondition", "static_plan_venue");
   const snap = await db.collection(core.COLLECTION).doc(clubId).get();
   if (!snap.exists) throw new HttpsError("not-found", "no_draft");
   const draft = snap.data() || {};
   const checked = core.validateSections(request.data?.sections, {currency: request.data?.currency, clubId});
   if (!checked.ok) throw new HttpsError("invalid-argument", checked.reason, {index: checked.index});
-  const {plan, catalog, svg, tooLarge} = core.buildVipPlan(draft, checked);
-  if (tooLarge) throw new HttpsError("invalid-argument", "map_too_large");
   const liveRef = db.collection(livePlans.COLLECTION).doc(clubId);
   const previous = await liveRef.get();
-  const removed = previous.exists ? core.removedSectionIds(previous.data()?.catalog, catalog) : [];
-  if (removed.length) {
-    // A removed or renamed table must not have bookings from today on, or they would point at nothing.
-    const today = vipCore.localYmd(new Date());
-    const ids = new Set(removed.map((r) => r.id));
-    const [reservations, holds] = await Promise.all([
-      db.collection("vipReservations").where("clubLocationId", "==", clubId).limit(1000).get(),
-      db.collection("vipHolds").where("clubLocationId", "==", clubId).limit(1000).get()
-    ]);
-    const now = Date.now();
-    const busy = new Set();
-    reservations.docs.forEach((d) => {
-      const r = d.data() || {};
-      if (ids.has(r.sectionId) && String(r.night || "") >= today && r.status !== "cancelled") busy.add(r.sectionId);
-    });
-    holds.docs.forEach((d) => {
-      const h = d.data() || {};
-      if (ids.has(h.sectionId) && h.status === "held" && Number(h.expiresAtMs || 0) > now) busy.add(h.sectionId);
-    });
-    if (busy.size) {
-      const labels = removed.filter((r) => busy.has(r.id)).map((r) => r.label);
-      throw new HttpsError("failed-precondition", "section_has_bookings", {labels});
-    }
-  }
+  // The map guests book on right now: this venue's live map, else its FloqR-made map (s3.4.052).
+  const staticCatalog = betaCatalog[clubId] || null;
+  const inUse = previous.exists && previous.data()?.status === "live" ? previous.data()?.catalog : staticCatalog;
+  // Tables whose label matches keep their id (bookings, holds, table numbers); event-night prices carry over.
+  const keepIds = core.keepIdsFrom(inUse, staticCatalog, previous.exists ? previous.data()?.catalog : null);
+  const carry = {nightPricing: inUse?.nightPricing, extraNights: inUse?.extraNights};
+  const {plan, catalog, svg, tooLarge} = core.buildVipPlan(draft, checked, {keepIds, carry});
+  if (tooLarge) throw new HttpsError("invalid-argument", "map_too_large");
+  const removed = core.removedSectionIds(inUse, catalog);
+  await assertNotBooked(clubId, removed);
   const club = await db.collection("clubLocations").doc(clubId).get();
   const isMasterAdmin = isServerAdminAuth(request.auth);
   const batch = db.batch();
@@ -296,9 +320,15 @@ exports.turnOnVenueFloorMap = onCall(CALL_OPTS, async (request) => {
 /** Back to the venue's previous VIP reserV map (or none). The live copy is kept as "off". */
 exports.turnOffVenueFloorMap = onCall(CALL_OPTS, async (request) => {
   const clubId = await requireVenueAccess(request);
+  const liveRef = db.collection(livePlans.COLLECTION).doc(clubId);
+  const current = await liveRef.get();
+  if (current.exists && current.data()?.status === "live") {
+    // Going back to the FloqR-made map (or none) drops the tables only the live map has.
+    await assertNotBooked(clubId, core.removedSectionIds(current.data()?.catalog, betaCatalog[clubId] || null), "off_has_bookings");
+  }
   const now = Date.now();
   // Retention: a map left off is deleted 180 days later (Firestore TTL on expireAt).
-  await db.collection(livePlans.COLLECTION).doc(clubId).set({status: "off", turnedOffAt: new Date(now).toISOString(), expireAt: new Date(now + core.DRAFT_TTL_MS)}, {merge: true});
+  await liveRef.set({status: "off", turnedOffAt: new Date(now).toISOString(), expireAt: new Date(now + core.DRAFT_TTL_MS)}, {merge: true});
   await livePlans.refresh(db, {force: true});
   return {ok: true};
 });

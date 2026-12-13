@@ -14,6 +14,8 @@ const betaCatalog = require("./vip-beta-catalog");
 const livePlans = require("./vip-live-plans");
 /** A venue admin's live map (from Spatial Studio) wins over the static beta plan. */
 const catalogFor = id => livePlans.liveCatalog(id) || betaCatalog[id];
+/** The FloqR-made catalog only: for the fresh map check inside a hold, after reading venueFloorMaps itself. */
+const staticCatalogFor = id => betaCatalog[id] || null;
 const vipVenue = id => livePlans.liveVenue(text(id, 120)) || betaVenue(id);
 const tableStatus = require("./vip-table-status");
 const vipPayments = require("./vip-payments-core");
@@ -417,6 +419,13 @@ async function runCreateVipHold(request) {
   const pointerRef = db.collection("vipActiveHolds").doc(`${uid}_${night}`);
 
   await db.runTransaction(async tx => {
+    // The venue's map may have just been switched on another instance (cache up to 15 s old): read it here,
+    // so a table the new map dropped cannot be held (s3.4.052). Turning a map on writes this doc, so it conflicts.
+    const mapSnap = await tx.get(db.collection(livePlans.COLLECTION).doc(clubLocationId));
+    const mapNow = mapSnap.exists && mapSnap.data()?.status === "live" ? mapSnap.data()?.catalog : staticCatalogFor(clubLocationId);
+    if (!(mapNow?.sections || []).some(row => row && row.id === sectionId)) {
+      throw new HttpsError("failed-precondition", "This venue's map just changed. Reload it and pick a table again.");
+    }
     const tableSnap = await tx.get(tableRef);
     if (tableSnap.exists && isTableBookedValue(tableSnap.data()?.isBooked)) {
       throw new HttpsError("failed-precondition", "That table is already reserved for this night.");
