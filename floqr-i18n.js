@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "floqr.uiLanguage";
   const PROMPT_KEY = "floqr.uiLanguagePromptDone";
-  const VERSION = "s3.4.046";
+  const VERSION = "s3.4.047";
   const SUPPORTED = [
     {code: "en", label: "English", native: "English", dir: "ltr"},
     {code: "de", label: "German", native: "Deutsch", dir: "ltr"},
@@ -453,6 +453,10 @@
 
   const CHROME = {
     en: {
+      "translate.joinView.title": "Join the conversation",
+      "translate.joinView.lead": "You've been invited to a Translate conversation. Pick the language you want to hear, then tap Join.",
+      "translate.joinView.code": "Code",
+      "translate.joinView.own": "Start my own instead",
       "translate.names.sameMenu": "You both picked {lang}. Translate works best with two different languages; change it in the language menu if that's wrong.",
       "translate.pair.check5": "Sit side by side facing the phone, or prop it at the end of the table, so its front camera sees both faces.",
       "translate.consent.title": "Before we start",
@@ -4773,7 +4777,6 @@
       "translate.host.title": "Host controls",
       "translate.join.btn": "Join",
       "translate.join.label": "Got a code?",
-      "translate.join.tap": "Pick the language you want to hear, then tap Join.",
       "translate.left": "Left",
       "translate.leftEar": "LEFT EAR",
       "translate.leftWord": "left",
@@ -5292,6 +5295,10 @@
       "cat.settings": "Settings"
     },
     fr: {
+      "translate.joinView.title": "Rejoindre la conversation",
+      "translate.joinView.lead": "Vous êtes invité à une conversation Translate. Choisissez la langue que vous voulez entendre, puis touchez Rejoindre.",
+      "translate.joinView.code": "Code",
+      "translate.joinView.own": "Lancer la mienne à la place",
       "translate.names.sameMenu": "Vous avez tous les deux choisi {lang}. Translate fonctionne mieux avec deux langues différentes ; changez-la dans le menu des langues si c'est une erreur.",
       "translate.pair.check5": "Asseyez-vous côte à côte face au téléphone, ou posez-le au bout de la table, pour que la caméra avant voie vos deux visages.",
       "translate.consent.title": "Avant de commencer",
@@ -9903,7 +9910,6 @@
       "translate.host.title": "Contrôles de l'hôte",
       "translate.join.btn": "Rejoindre",
       "translate.join.label": "Vous avez un code ?",
-      "translate.join.tap": "Choisissez la langue que vous voulez entendre, puis touchez Rejoindre.",
       "translate.left": "Gauche",
       "translate.leftEar": "OREILLE GAUCHE",
       "translate.leftWord": "gauche",
@@ -10131,6 +10137,10 @@
       "cat.settings": "Réglages"
     },
     de: {
+      "translate.joinView.title": "Dem Gespräch beitreten",
+      "translate.joinView.lead": "Du wurdest zu einem Translate-Gespräch eingeladen. Wähle die Sprache, die du hören möchtest, und tippe auf Beitreten.",
+      "translate.joinView.code": "Code",
+      "translate.joinView.own": "Lieber selbst eins starten",
       "translate.names.sameMenu": "Ihr habt beide {lang} gewählt. Translate funktioniert am besten mit zwei verschiedenen Sprachen; ändere es im Sprachmenü, falls das falsch ist.",
       "translate.pair.check5": "Setzt euch nebeneinander mit Blick zum Handy oder stellt es am Tischende auf, damit die Frontkamera beide Gesichter sieht.",
       "translate.consent.title": "Bevor wir anfangen",
@@ -14742,7 +14752,6 @@
       "translate.host.title": "Gastgeber-Steuerung",
       "translate.join.btn": "Beitreten",
       "translate.join.label": "Haben Sie einen Code?",
-      "translate.join.tap": "Wählen Sie die Sprache, die Sie hören möchten, und tippen Sie dann auf Beitreten.",
       "translate.left": "Links",
       "translate.leftEar": "LINKES OHR",
       "translate.leftWord": "linken",
@@ -14970,6 +14979,10 @@
       "cat.settings": "Einstellungen"
     },
     es: {
+      "translate.joinView.title": "Unirse a la conversación",
+      "translate.joinView.lead": "Te han invitado a una conversación de Translate. Elige el idioma que quieres oír y toca Unirse.",
+      "translate.joinView.code": "Código",
+      "translate.joinView.own": "Empezar la mía en su lugar",
       "translate.names.sameMenu": "Los dos habéis elegido {lang}. Translate funciona mejor con dos idiomas distintos; cámbialo en el menú de idiomas si no es correcto.",
       "translate.pair.check5": "Sentaos uno al lado del otro mirando al teléfono, o apoyadlo al final de la mesa, para que la cámara frontal vea las dos caras.",
       "translate.consent.title": "Antes de empezar",
@@ -19581,7 +19594,6 @@
       "translate.host.title": "Controles del anfitrión",
       "translate.join.btn": "Unirse",
       "translate.join.label": "¿Tienes un código?",
-      "translate.join.tap": "Elige el idioma que quieres oír y toca Unirse.",
       "translate.left": "Izquierda",
       "translate.leftEar": "OÍDO IZQUIERDO",
       "translate.leftWord": "izquierdo",
@@ -19809,6 +19821,10 @@
       "cat.settings": "Ajustes"
     },
     nl: {
+      "translate.joinView.title": "Doe mee aan het gesprek",
+      "translate.joinView.lead": "Je bent uitgenodigd voor een Translate-gesprek. Kies de taal die je wilt horen en tik op Deelnemen.",
+      "translate.joinView.code": "Code",
+      "translate.joinView.own": "Zelf een starten",
       "translate.names.sameMenu": "Jullie kozen allebei {lang}. Translate werkt het best met twee verschillende talen; pas het aan in het taalmenu als dat niet klopt.",
       "translate.pair.check5": "Ga naast elkaar zitten met de telefoon voor je, of zet hem aan het eind van de tafel, zodat de voorcamera beide gezichten ziet.",
       "translate.consent.title": "Voordat we beginnen",
@@ -24420,7 +24436,6 @@
       "translate.host.title": "Hostbediening",
       "translate.join.btn": "Deelnemen",
       "translate.join.label": "Heb je een code?",
-      "translate.join.tap": "Kies de taal die je wilt horen en tik dan op Deelnemen.",
       "translate.left": "Links",
       "translate.leftEar": "LINKER OOR",
       "translate.leftWord": "linker",
@@ -24648,6 +24663,10 @@
       "cat.settings": "Instellingen"
     },
     ru: {
+      "translate.joinView.title": "Присоединиться к разговору",
+      "translate.joinView.lead": "Вас пригласили в разговор Translate. Выберите язык, который хотите слышать, и нажмите «Войти».",
+      "translate.joinView.code": "Код",
+      "translate.joinView.own": "Начать свой разговор",
       "translate.names.sameMenu": "Вы оба выбрали {lang}. Translate лучше работает с двумя разными языками; измените его в меню языков, если это ошибка.",
       "translate.pair.check5": "Сядьте рядом лицом к телефону или поставьте его в конце стола, чтобы фронтальная камера видела оба лица.",
       "translate.consent.title": "Перед началом",
@@ -29259,7 +29278,6 @@
       "translate.host.title": "Управление ведущего",
       "translate.join.btn": "Войти",
       "translate.join.label": "Есть код?",
-      "translate.join.tap": "Выберите язык, на котором хотите слышать, и нажмите «Войти».",
       "translate.left": "Слева",
       "translate.leftEar": "ЛЕВОЕ УХО",
       "translate.leftWord": "левом",
@@ -29487,6 +29505,10 @@
       "cat.settings": "Настройки"
     },
     it: {
+      "translate.joinView.title": "Unisciti alla conversazione",
+      "translate.joinView.lead": "Sei stato invitato a una conversazione Translate. Scegli la lingua che vuoi ascoltare, poi tocca Entra.",
+      "translate.joinView.code": "Codice",
+      "translate.joinView.own": "Avviane una mia",
       "translate.names.sameMenu": "Avete scelto entrambi {lang}. Translate funziona meglio con due lingue diverse; cambiala nel menu delle lingue se è sbagliata.",
       "translate.pair.check5": "Sedetevi fianco a fianco davanti al telefono, o appoggiatelo in fondo al tavolo, così la fotocamera frontale vede entrambi i volti.",
       "translate.consent.title": "Prima di iniziare",
@@ -34098,7 +34120,6 @@
       "translate.host.title": "Controlli dell'host",
       "translate.join.btn": "Entra",
       "translate.join.label": "Hai un codice?",
-      "translate.join.tap": "Scegli la lingua che vuoi sentire, poi tocca Entra.",
       "translate.left": "Sinistra",
       "translate.leftEar": "ORECCHIO SINISTRO",
       "translate.leftWord": "sinistro",
@@ -34326,6 +34347,10 @@
       "cat.settings": "Impostazioni"
     },
     pt: {
+      "translate.joinView.title": "Entrar na conversa",
+      "translate.joinView.lead": "Você foi convidado para uma conversa no Translate. Escolha o idioma que quer ouvir e toque em Entrar.",
+      "translate.joinView.code": "Código",
+      "translate.joinView.own": "Começar a minha",
       "translate.names.sameMenu": "Vocês dois escolheram {lang}. O Translate funciona melhor com dois idiomas diferentes; troque no menu de idiomas se estiver errado.",
       "translate.pair.check5": "Sentem-se lado a lado de frente para o telefone, ou apoiem-no na ponta da mesa, para a câmera frontal ver os dois rostos.",
       "translate.consent.title": "Antes de começar",
@@ -38937,7 +38962,6 @@
       "translate.host.title": "Controles do anfitrião",
       "translate.join.btn": "Entrar",
       "translate.join.label": "Tem um código?",
-      "translate.join.tap": "Escolha o idioma que quer ouvir e toque em Entrar.",
       "translate.left": "Esquerda",
       "translate.leftEar": "OUVIDO ESQUERDO",
       "translate.leftWord": "esquerdo",
@@ -39165,6 +39189,10 @@
       "cat.settings": "Definições"
     },
     el: {
+      "translate.joinView.title": "Συμμετοχή στη συνομιλία",
+      "translate.joinView.lead": "Σας προσκάλεσαν σε μια συνομιλία Translate. Διαλέξτε τη γλώσσα που θέλετε να ακούτε και πατήστε Συμμετοχή.",
+      "translate.joinView.code": "Κωδικός",
+      "translate.joinView.own": "Ξεκινήστε τη δική μου",
       "translate.names.sameMenu": "Διαλέξατε και οι δύο {lang}. Το Translate λειτουργεί καλύτερα με δύο διαφορετικές γλώσσες· αλλάξτε τη στο μενού γλωσσών αν είναι λάθος.",
       "translate.pair.check5": "Καθίστε δίπλα δίπλα απέναντι στο τηλέφωνο ή στηρίξτε το στην άκρη του τραπεζιού, ώστε η μπροστινή κάμερα να βλέπει και τα δύο πρόσωπα.",
       "translate.consent.title": "Πριν ξεκινήσουμε",
@@ -43776,7 +43804,6 @@
       "translate.host.title": "Χειριστήρια οικοδεσπότη",
       "translate.join.btn": "Συμμετοχή",
       "translate.join.label": "Έχετε κωδικό;",
-      "translate.join.tap": "Διαλέξτε τη γλώσσα που θέλετε να ακούτε και πατήστε Συμμετοχή.",
       "translate.left": "Αριστερά",
       "translate.leftEar": "ΑΡΙΣΤΕΡΟ ΑΥΤΙ",
       "translate.leftWord": "αριστερό",
@@ -44004,6 +44031,10 @@
       "cat.settings": "Ρυθμίσεις"
     },
     pl: {
+      "translate.joinView.title": "Dołącz do rozmowy",
+      "translate.joinView.lead": "Zaproszono cię do rozmowy w Translate. Wybierz język, który chcesz słyszeć, i dotknij Dołącz.",
+      "translate.joinView.code": "Kod",
+      "translate.joinView.own": "Zacznij własną",
       "translate.names.sameMenu": "Oboje wybraliście {lang}. Translate działa najlepiej z dwoma różnymi językami; zmień to w menu języków, jeśli to pomyłka.",
       "translate.pair.check5": "Usiądźcie obok siebie przodem do telefonu albo oprzyjcie go na końcu stołu, aby przednia kamera widziała obie twarze.",
       "translate.consent.title": "Zanim zaczniemy",
@@ -48615,7 +48646,6 @@
       "translate.host.title": "Sterowanie gospodarza",
       "translate.join.btn": "Dołącz",
       "translate.join.label": "Masz kod?",
-      "translate.join.tap": "Wybierz język, w którym chcesz słyszeć, i dotknij Dołącz.",
       "translate.left": "Lewa",
       "translate.leftEar": "LEWE UCHO",
       "translate.leftWord": "lewym",
@@ -48843,6 +48873,10 @@
       "cat.settings": "Ustawienia"
     },
     ar: {
+      "translate.joinView.title": "انضم إلى المحادثة",
+      "translate.joinView.lead": "تمت دعوتك إلى محادثة Translate. اختر اللغة التي تريد سماعها، ثم اضغط انضمام.",
+      "translate.joinView.code": "الرمز",
+      "translate.joinView.own": "ابدأ محادثتي بدلًا من ذلك",
       "translate.names.sameMenu": "اخترتما كلاكما {lang}. يعمل Translate بشكل أفضل مع لغتين مختلفتين؛ غيّرها من قائمة اللغات إذا كان ذلك خطأ.",
       "translate.pair.check5": "اجلسا جنبًا إلى جنب أمام الهاتف، أو أسنداه في طرف الطاولة، لكي ترى الكاميرا الأمامية وجهيكما.",
       "translate.consent.title": "قبل أن نبدأ",
@@ -53454,7 +53488,6 @@
       "translate.host.title": "أدوات المضيف",
       "translate.join.btn": "انضمام",
       "translate.join.label": "لديك رمز؟",
-      "translate.join.tap": "اختر اللغة التي تريد أن تسمعها، ثم اضغط «انضمام».",
       "translate.left": "يسار",
       "translate.leftEar": "الأذن اليسرى",
       "translate.leftWord": "اليسرى",
