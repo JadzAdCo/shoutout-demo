@@ -131,6 +131,12 @@ The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, 
 
 Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the patron's recent messages in the current conversation to decide how to talk.
 
+### Venue floor-map drafts from Spatial Studio (s3.4.050)
+- **Purpose:** a venue admin or Master Admin publishes a floor plan made in FloqMedia Spatial Studio to a FloqR venue as a draft, to build the VIP reserV map from later (owner decision Dec 13 2026).
+- **Data:** `venueFloorMapDrafts/{clubId}`: plan SVG, size in metres, scale (measured or estimated), Studio project id and revision, and the publisher's role. **No uid, email or IP.** Venue business data, not patron personal data.
+- **Access:** Functions-only. Master Admin for any club; venue admins for clubs they manage.
+- **Retention:** one draft per venue, replaced on each publish and deleted on Discard.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.

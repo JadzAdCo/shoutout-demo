@@ -241,6 +241,9 @@ jobs:
               revokeSpatialGrantRef \
               attachGuestDraftToSubject \
               floqrSpatialGrant \
+              floqrVenueFloorMap \
+              getVenueFloorMapDraft \
+              discardVenueFloorMapDraft \
               floqmediaPlanTrace \
               createSinemaScene \
               saveSinemaScene \
