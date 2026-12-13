@@ -235,6 +235,12 @@ function checkRenderable(shot, ctx = {}) {
     const usable = castUsable(profile);
     if (!usable.ok) return fail(`${usable.reason}:${tag}`);
   }
+  // Placement slots saved before these steps were required still have to finish them.
+  for (const slot of shot.placementSlots || []) {
+    if (!Array.isArray(slot.categoryAllow) || slot.categoryAllow.length === 0) return fail(`placement_category_required:${slot.slotId}`);
+    if (typeof slot.patronOptIn !== "boolean") return fail(`placement_optin_required:${slot.slotId}`);
+    if (!slot.description || !Array.isArray(slot.tags) || slot.tags.length === 0) return fail(`placement_labels_required:${slot.slotId}`);
+  }
   const attempts = Array.isArray(shot.attempts) ? shot.attempts.length : 0;
   if (attempts >= (ctx.maxAttemptsPerShot ?? LIMITS.maxAttemptsPerShot)) return fail("too_many_attempts");
   const guide = shot.guide || {};

@@ -146,6 +146,13 @@ test("render gate: cast likeness never renders without a verified age", () => {
   assert.match(gate.reason, /^age_not_verified:patron2\.profile$/);
   assert.equal(render.checkRenderable(shot(), { castUsable: stencilCore.castUsable }).ok, true);
   assert.equal(render.checkRenderable(shot({ guide: {} }), { castUsable: stencilCore.castUsable }).reason, "guide_missing");
+  // Slots saved before category, opt-in and labels were required cannot skip them at render.
+  const ready = { slotId: "slt_1", kind: "screen", categoryAllow: ["beverage"], patronOptIn: false, description: "Truck pull-up", tags: ["led_truck"] };
+  const slotGate = (slot) => render.checkRenderable(shot({ placementSlots: [slot] }), { castUsable: stencilCore.castUsable });
+  assert.equal(slotGate(ready).ok, true);
+  assert.equal(slotGate({ ...ready, categoryAllow: [] }).reason, "placement_category_required:slt_1");
+  assert.equal(slotGate({ ...ready, patronOptIn: null }).reason, "placement_optin_required:slt_1");
+  assert.equal(slotGate({ ...ready, tags: [] }).reason, "placement_labels_required:slt_1");
   const busy = shot({ attempts: Array.from({ length: 6 }, () => ({})) });
   assert.equal(render.checkRenderable(busy, { castUsable: stencilCore.castUsable }).reason, "too_many_attempts");
 });
