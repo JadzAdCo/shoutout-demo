@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.048 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.049 (stable)
 
+- s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear.
 - s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.
 - s3.4.047: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page.
 - s3.4.046: Tell BOT DEE your feedback and he passes it to the FloqR team: he reads it back, sends it only when you say yes, and asks whether the team may contact you by email, phone, both or not at all. He also understands Gen Z and Gen Alpha slang in 11 languages and matches how you talk, without storing anything about it. FLOQR keeps a copy of sent feedback for 12 months, covered by Download My Data and account deletion.

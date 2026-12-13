@@ -8,6 +8,7 @@
   let composer = null;
   let groups = null;
   let loading = null;
+  let sinema = null;
 
   function byId(id) { return document.getElementById(id); }
 
@@ -38,12 +39,23 @@
     }
   }
 
+  /** Si-nema ad listings card: shown only when the server opens the Si-nema feature to this account. */
+  function mountSinemaListings() {
+    const card = byId("sinemaListingCard");
+    if (!card || sinema || !global.FLOQRSinemaListing) return;
+    sinema = global.FLOQRSinemaListing.createListingManager(byId("sinemaListingHost"));
+    sinema.load()
+      .then(open => card.classList.toggle("hidden", !open))
+      .catch(() => card.classList.add("hidden"));
+  }
+
   async function ensureMounted(profile) {
     const host = byId("adComposerHost");
     if (!host || !global.FLOQRAdComposer) return [];
     if (!composer) {
       composer = global.FLOQRAdComposer.createComposer(host, {prefix: "portalAd"});
       groups = global.FLOQRAdComposer.mountPromotionGroups(byId("adGroupsHost"), {canCreate: hasPromoterRole(profile)});
+      mountSinemaListings();
     }
     return composer.load();
   }
@@ -69,6 +81,7 @@
   function refreshMine() {
     composer?.refreshMine?.();
     groups?.refresh?.();
+    sinema?.refresh?.().catch(() => {});
   }
 
   function bind() {}

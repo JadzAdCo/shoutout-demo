@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.049",
+    "text": "s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear."
+  },
+  {
     "id": "s3.4.048",
     "text": "s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.",
     "audiences": [
