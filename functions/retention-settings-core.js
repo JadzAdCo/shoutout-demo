@@ -22,7 +22,10 @@ const TTL_GROUPS = Object.freeze([
   {group: "adGamSettings", what: "Google Ad Manager test slot switch (staff only)", period: "1 year after the last change"},
   {group: "botDeeWhatsNewSeen", what: "When a patron last asked BOT DEE what's new", period: "12 months after their last ask"},
   {group: "translateAnchorHistory", what: "Translate Anchors change log (staff uid + reason, no patron data)", period: "7 years after the change"},
-  {group: "botDeePatronFeedback", what: "Feedback patrons sent through BOT DEE, and their open draft", period: "12 months after sending; a draft 1 hour after the last change"}
+  {group: "botDeePatronFeedback", what: "Feedback patrons sent through BOT DEE, and their open draft", period: "12 months after sending; a draft 1 hour after the last change"},
+  // s3.4.049: Si-nema ad network listings (ADR docs/adr/0004-sinema-ad-network-listings.md).
+  {group: "sinemaAdListings", what: "Si-nema ad network listings", period: "Drafts 90 days; open listings 3 years after the last change; closed listings 2 years"},
+  {group: "sinemaAdListingPrivate", what: "Si-nema listing contact email and Stripe references", period: "With its listing"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);
