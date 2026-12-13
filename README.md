@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.047 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.048 (stable)
 
+- s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.
 - s3.4.047: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page.
 - s3.4.046: Tell BOT DEE your feedback and he passes it to the FloqR team: he reads it back, sends it only when you say yes, and asks whether the team may contact you by email, phone, both or not at all. He also understands Gen Z and Gen Alpha slang in 11 languages and matches how you talk, without storing anything about it. FLOQR keeps a copy of sent feedback for 12 months, covered by Download My Data and account deletion.
 - s3.4.045: Translate Share earbuds tells the two of you apart and ignores everyone else: both people agree, pick a language, say hello and take a photo, then bystanders, TV and music are skipped silently. The camera helps see whose lips are moving. Voice clips and photos stay on your phone for that conversation only and are never stored. Master Admin can switch voice or camera off under Legal & Retention, Translate Anchors.

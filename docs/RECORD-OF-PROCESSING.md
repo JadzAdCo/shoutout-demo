@@ -118,6 +118,12 @@ The BOT DEE knowledge documents themselves (`botDeeKnowledge`: About, features, 
 
 Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the patron's recent messages in the current conversation to decide how to talk.
 
+### Device storage: Spatial Studio sign-in consent (s3.4.048)
+- **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
+- **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.
+- **Retention:** 90 days, or until the patron presses Cancel on that page. Clearing site data removes it.
+- **Legal basis:** strictly necessary for the sign-in the patron asked for. _Counsel to confirm; privacy.html wording waits on counsel (Master Admin legal page)._
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
