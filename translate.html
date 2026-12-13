@@ -43,7 +43,9 @@
     <section id="trJoinView" class="tr-view hidden">
       <h2 data-i18n="translate.joinView.title">Join the conversation</h2>
       <p class="tr-lead" data-i18n="translate.joinView.lead">You've been invited to a Translate conversation. Pick the language you want to hear, then tap Join.</p>
-      <p id="trJoinViewCode" class="tr-code"></p>
+      <label class="tr-hear-row" id="trJoinViewCodeRow"><span data-i18n="translate.joinView.code">Code</span>
+        <input id="trJoinViewCode" class="tr-input" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="ABC234"/>
+      </label>
       <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
         <select id="trJoinLang" class="tr-select"></select>
       </label>
