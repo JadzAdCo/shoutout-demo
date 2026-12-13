@@ -54,6 +54,13 @@ The TTL policies are switched on by the owner (CI deliberately doesn't deploy Fi
 ### D7. Truthful notice
 Invites and `privacy.html` (11 languages) say: audio is never recorded; room text and invites are deleted after 24 hours; late joiners see only what is said after they join; Gemini is the processor and EU processing moves to Vertex AI EU before public launch.
 
+### D8. Two-speaker isolation in Share earbuds uses transient biometric anchors (Dec 2026)
+- **Why:** in noisy places a bystander speaking either language was translated as if they were one of the two people, and an unsure turn opened a "Who said that?" sheet. Gemini now gets a strict `systemInstruction`, a structured schema with `UNKNOWN_IGNORE`, and anchors for each person, and anything that isn't one of the two enrolled people is dropped silently.
+- **Anchors:** a 2–5 s voice clip and one 320 px JPEG of each person, plus 1–3 small frames per utterance. They are kept only in the browser's memory for that conversation, sent with each `translatePairTurn`, read in memory by the function, and never written to Firestore, Storage or logs. Wiped on End and on page hide. No embeddings or templates are derived or kept.
+- **Biometric data:** using a voice or face to tell people apart is special-category / biometric processing (GDPR Art. 9(1), Illinois BIPA, Texas CUBI). Basis for the beta: explicit consent of **both** people in the setup step (Art. 9(2)(a)); the server ignores anchors unless `consent: true` is sent.
+- **Counsel:** no attorney yet (owner rule): shipped with the consent step and a **Counsel review: Review later** flag, plus voice/camera switches, in Master Admin → Legal & Retention → Translate Anchors (`privacySettings/translateAnchors`). Not blocking for the tester beta; part of the D6 public-launch gate.
+- **Limit:** iOS Safari still mixes page audio to mono while the mic is open (WebKit 311451), so Share earbuds stays half-duplex. True full duplex needs a native app.
+
 ## Data flow
 
 ```mermaid
@@ -95,3 +102,5 @@ flowchart LR
 | Controller legal entity, contact/DPO for the processing record and notice | Owner |
 | Counsel review of the privacy notice; DPIA | Owner + counsel |
 | Confirm Mode 1 TTS model name against the live key | Claude, during testing |
+| Counsel review of Share earbuds biometric anchors (D8); BIPA-style written policy if Illinois patrons are allowed | Owner + counsel (flag in Master Admin → Translate Anchors) |
+| Device test of two-speaker isolation: two people, one iPhone, AirPods, noisy room | Owner |

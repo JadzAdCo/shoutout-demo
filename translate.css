@@ -87,3 +87,11 @@
 .floqr-age-gate-label input{min-height:44px;border-radius:10px;padding:0 10px;font:inherit;color:#111}
 .floqr-age-gate-row{display:flex;gap:10px}
 .floqr-age-gate-row>*{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center}
+
+/* Two-speaker isolation: enrollment steps, camera preview, ignored-speech counter */
+.tr-enroll-steps{flex-wrap:wrap;gap:8px;width:100%}
+.tr-enroll-lang{flex:1 1 160px}
+.tr-done-mark{color:#3c3}
+.tr-cam-preview{width:100%;max-width:320px;align-self:center;border-radius:14px;transform:scaleX(-1);background:#000}
+.tr-cam-small{max-width:120px}
+.tr-ignored{margin:0;font-size:12px;opacity:.8;text-align:center}

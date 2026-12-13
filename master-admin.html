@@ -129,6 +129,7 @@
           <div class="admin-subtabs hidden" id="legalRetentionSubtabs" role="group" aria-label="Legal and retention pages">
             <button class="admin-subtab" data-panel="legalDocuments" type="button" data-i18n="master.legalDocuments">Legal Documents</button>
             <button class="admin-subtab" data-panel="dataRetention" type="button" data-i18n="master.dataRetention">Data Retention</button>
+            <button class="admin-subtab" data-panel="translateAnchors" type="button" data-i18n="master.translateAnchors">Translate Anchors</button>
           </div>
         </div>
         <button class="admin-tab" data-panel="promoterNetwork" type="button" data-i18n="master.promoters">Promoters</button>
@@ -416,6 +417,35 @@
           <div id="retentionTtl" class="report-block"></div>
           <h3>Change history</h3>
           <div id="retentionHistory" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="translateAnchors" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-translate-anchors"
+            data-floqr-help-title="Translate Anchors"
+            data-floqr-help-body="Translate Share earbuds tells the two people apart with a short voice clip and a photo of each person, plus small camera snapshots while they talk, so bystanders and background voices are ignored. These are biometric. They stay in the patron's browser for that conversation only, are sent to Google Gemini with each turn, and are never stored or logged. Switch voice or camera anchors off here; the change reaches patrons within a minute. Counsel review can stay Review later and does not block anything. Every change asks for a reason and is kept in the change history."
+            data-floqr-help-search="translate anchors|biometric|voice sample|face photo|camera|two speaker|share earbuds|bystander|counsel review">Translate Anchors</h2>
+          <p class="sub small">Share earbuds uses each person's voice clip and photo to ignore bystanders. Nothing is stored; both people tap I agree before setup. Voice or face used to identify someone is biometric data (GDPR Art. 9, Illinois BIPA, Texas CUBI), so counsel review is tracked here.</p>
+          <div id="anchorsSummary" class="report-block"></div>
+          <div class="profile-grid">
+            <label class="tr-toggle"><input id="anchorsVoice" type="checkbox"/> Voice anchors (voice clip of each person)</label>
+            <label class="tr-toggle"><input id="anchorsCamera" type="checkbox"/> Camera anchors (photo of each person and frames while talking)</label>
+            <label>Counsel review
+              <select id="anchorsCounselReview">
+                <option value="later">Review later</option>
+                <option value="done">Reviewed</option>
+              </select>
+            </label>
+          </div>
+          <div class="queue-actions">
+            <button id="anchorsSaveBtn" class="primary" type="button">Save and apply</button>
+            <button id="anchorsRefreshBtn" type="button">Refresh</button>
+          </div>
+          <p id="anchorsStatus" class="status"></p>
+          <h3>Change history</h3>
+          <div id="anchorsHistory" class="report-block"></div>
         </div>
       </section>
 
@@ -2777,6 +2807,7 @@
 <script src="./floqr-legal-docs.js?v=s3.4.042"></script>
 <script src="./master-legal-documents.js?v=s3.4.042"></script>
 <script src="./master-data-retention.js?v=s3.4.042"></script>
+<script src="./master-translate-anchors.js?v=s3.4.042"></script>
 <script src="./floqr-feature-services.js?v=s3.4.042"></script>
 <script src="./floqr-reason-prompt.js?v=s3.4.042"></script>
 <script src="./botdee-smartview.js?v=s3.4.042"></script>

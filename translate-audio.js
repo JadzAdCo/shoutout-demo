@@ -2,6 +2,8 @@
  *   Mic       : microphone → voice activity detection → one 16 kHz mono WAV clip per utterance (base64).
  *   Ears      : plays 16-bit PCM into the LEFT (channel 0), RIGHT (channel 1) or BOTH earbuds via a ChannelMerger.
  *   speak()   : standard on-device voice (speechSynthesis) for Phone to phone and Meeting room.
+ *   Camera    : front camera → small JPEG snapshots (enrollment photo + 1–3 frames per turn) for Share earbuds.
+ *               Snapshots stay in page memory only; the stream is closed on stop().
  * iOS notes (research Dec 11 2026): Safari mixes page audio to mono while the mic is open (WebKit 311451), so
  * Share earbuds runs half-duplex: the mic closes while a translation plays, and navigator.audioSession is set to
  * "playback" when supported, then back to "play-and-record" before listening again. */
@@ -17,6 +19,8 @@
     minUtteranceMs: 450,
     maxUtteranceMs: 25000
   });
+  // Share earbuds in a loud place: louder than the room for longer before a turn starts, so chatter is skipped.
+  const VAD_NOISY = Object.freeze({...VAD, noiseFactor: 4.2, startMs: 220, minUtteranceMs: 700});
 
   let sharedCtx = null;
   function ctx() {
@@ -142,6 +146,7 @@
     const node = c.createScriptProcessor(4096, 1, 1);
     const sink = c.createGain();
     sink.gain.value = 0;
+    const vad = {...VAD, ...(this.opts.vad || {})};
     const st = {noise: 0.01, loudMs: 0, quietMs: 0, inSpeech: false, chunks: [], speechMs: 0, pre: [], flush: false};
     this.state = st;
     const frameMs = 4096 / c.sampleRate * 1000;
@@ -153,14 +158,14 @@
       const rms = Math.sqrt(sum / data.length);
       this.opts.onLevel?.(Math.min(1, rms * 8));
       const copy = new Float32Array(data);
-      const threshold = Math.max(VAD.minRms, st.noise * VAD.noiseFactor);
+      const threshold = Math.max(vad.minRms, st.noise * vad.noiseFactor);
       const loud = rms > threshold;
       if (!st.inSpeech) {
         st.noise = st.noise * 0.95 + rms * 0.05;
         st.pre.push(copy);
         if (st.pre.length > 3) st.pre.shift();
         st.loudMs = loud ? st.loudMs + frameMs : 0;
-        if (st.loudMs >= VAD.startMs) {
+        if (st.loudMs >= vad.startMs) {
           st.inSpeech = true;
           st.chunks = st.pre.slice();
           st.pre = [];
@@ -173,7 +178,7 @@
       st.chunks.push(copy);
       st.speechMs += frameMs;
       st.quietMs = loud ? 0 : st.quietMs + frameMs;
-      if (st.flush || st.quietMs >= VAD.endSilenceMs || st.speechMs >= VAD.maxUtteranceMs) {
+      if (st.flush || st.quietMs >= vad.endSilenceMs || st.speechMs >= vad.maxUtteranceMs) {
         st.flush = false;
         const chunks = st.chunks;
         const dur = st.speechMs;
@@ -182,7 +187,7 @@
         st.loudMs = 0;
         st.quietMs = 0;
         st.speechMs = 0;
-        if (dur >= VAD.minUtteranceMs) {
+        if (dur >= vad.minUtteranceMs) {
           const wav = wavBytes(downsample(chunks, c.sampleRate));
           this.opts.onUtterance?.({audio: bytesToBase64(wav), mimeType: "audio/wav", durationMs: Math.round(dur)});
         }
@@ -214,11 +219,12 @@
   };
 
   /** Record exactly one utterance (used for name introductions). Resolves with the clip or null on timeout. */
-  function recordOnce({preferBuiltIn = false, timeoutMs = 12000, onLevel, onSpeechStart} = {}) {
+  function recordOnce({preferBuiltIn = false, timeoutMs = 12000, onLevel, onSpeechStart, vad} = {}) {
     return new Promise((resolve, reject) => {
       let done = false;
       const mic = new Mic({
         preferBuiltIn,
+        vad,
         onLevel,
         onSpeechStart,
         onUtterance: clip => {
@@ -237,6 +243,45 @@
       }, timeoutMs);
     });
   }
+
+  /** Front camera for Share earbuds. Video only (the mic stays the phone's own). */
+  function Camera() {
+    this.stream = null;
+    this.video = null;
+  }
+
+  Camera.prototype.start = async function (videoEl) {
+    if (this.stream) return this;
+    this.stream = await global.navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}}
+    });
+    this.video = videoEl || global.document.createElement("video");
+    this.video.setAttribute("playsinline", "");
+    this.video.muted = true;
+    this.video.srcObject = this.stream;
+    try { await this.video.play(); } catch (_) {}
+    return this;
+  };
+
+  /** One small JPEG as bare base64 (no data: prefix), or "" if the camera isn't ready. */
+  Camera.prototype.snapshot = function (maxWidth = 320, quality = 0.6) {
+    const v = this.video;
+    if (!v || !v.videoWidth) return "";
+    const scale = Math.min(1, maxWidth / v.videoWidth);
+    const canvas = global.document.createElement("canvas");
+    canvas.width = Math.round(v.videoWidth * scale);
+    canvas.height = Math.round(v.videoHeight * scale);
+    canvas.getContext("2d").drawImage(v, 0, 0, canvas.width, canvas.height);
+    const url = canvas.toDataURL("image/jpeg", quality);
+    return url.startsWith("data:image/jpeg;base64,") ? url.slice("data:image/jpeg;base64,".length) : "";
+  };
+
+  Camera.prototype.stop = function () {
+    try { this.stream?.getTracks().forEach(t => t.stop()); } catch (_) {}
+    if (this.video) this.video.srcObject = null;
+    this.stream = null;
+  };
 
   /** Earbud router: channel 0 = Left, channel 1 = Right. */
   let merger = null;
@@ -331,8 +376,10 @@
 
   global.FLOQRTranslateAudio = {
     VAD,
+    VAD_NOISY,
     unlock,
     Mic,
+    Camera,
     recordOnce,
     playPcm16,
     tone,

@@ -215,7 +215,8 @@
     networkDashboard: "Network Dashboard",
     translationOverrides: "Translation Overrides",
     legalDocuments: "Legal & Retention · Legal Documents",
-    dataRetention: "Legal & Retention · Data Retention"
+    dataRetention: "Legal & Retention · Data Retention",
+    translateAnchors: "Legal & Retention · Translate Anchors"
   };
 
   function hashPanelId() {
@@ -412,6 +413,9 @@
       }
       if (panelId === "dataRetention") {
         window.FLOQRMasterDataRetention?.mount?.();
+      }
+      if (panelId === "translateAnchors") {
+        window.FLOQRMasterTranslateAnchors?.mount?.();
       }
       if (FEATURES_MGMT_PANEL_IDS.includes(panelId)) {
         window.FLOQRMasterFeatureServices?.mount?.(panelId);

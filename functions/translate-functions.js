@@ -1,5 +1,6 @@
 /* Translate (beta, feature key "translate") — callables for the three modes.
  *   translateIntro / translatePairTurn / translateSpeech  → Mode 1 "Share earbuds" (stateless, nothing stored)
+ *   getTranslatePairConfig                                → Mode 1 voice/camera anchor switches (Master Admin)
  *   createTranslateRoom / joinTranslateRoom / translateRoomTurn / updateTranslateMember /
  *   hostTranslateRoom / leaveTranslateRoom                → Modes 2 "Phone to phone" and 3 "Meeting room"
  * Gates: Auth + Features & Services "translate" (test feature: Master Admins + granted beta testers only).
@@ -91,14 +92,17 @@ function aiClient() {
   return new GoogleGenAI({apiKey: key});
 }
 
-async function askJson(parts) {
+async function askJson(parts, {systemInstruction = "", schema = null} = {}) {
   const ai = aiClient();
+  const config = {temperature: 0.2, responseMimeType: "application/json"};
+  if (systemInstruction) config.systemInstruction = systemInstruction;
+  if (schema) config.responseJsonSchema = schema;
   let response;
   try {
     response = await ai.models.generateContent({
       model: TEXT_MODEL,
       contents: [{role: "user", parts}],
-      config: {temperature: 0.2, responseMimeType: "application/json"}
+      config
     });
   } catch (err) {
     console.error("Translate Gemini call failed", err?.message || err);
@@ -124,6 +128,36 @@ exports.translateIntro = onCall(AI_OPTS, async request => {
   return tr.normalizeIntro(reply);
 });
 
+// Voice and camera anchors are biometric: in memory only, never stored, never logged (not even their size).
+let anchorCache = {at: 0, value: null};
+async function anchorSettings(nowMs = Date.now()) {
+  if (anchorCache.value && nowMs - anchorCache.at < 60 * 1000) return anchorCache.value;
+  let doc = null;
+  try {
+    const snap = await db().collection(tr.ANCHOR_COLLECTION).doc(tr.ANCHOR_DOC).get();
+    doc = snap.exists ? snap.data() : null;
+  } catch (_) {
+    doc = null; // fall back to the defaults
+  }
+  anchorCache = {at: nowMs, value: tr.normalizeAnchorSettings(doc)};
+  return anchorCache.value;
+}
+
+exports.getTranslatePairConfig = onCall(ROOM_OPTS, async request => {
+  await assertAccess(request);
+  const s = await anchorSettings();
+  return {voice: s.voice, camera: s.camera, maxFrames: tr.MAX_FRAMES};
+});
+
+function optionalImage(base64, maxBytes) {
+  if (!base64) return null;
+  try {
+    return tr.readImage(base64, maxBytes);
+  } catch (_) {
+    return null; // a bad photo or frame only weakens matching
+  }
+}
+
 exports.translatePairTurn = onCall(AI_OPTS, async request => {
   const uid = await assertAccess(request);
   await consumeThrottle(uid, Date.now());
@@ -133,22 +167,47 @@ exports.translatePairTurn = onCall(AI_OPTS, async request => {
   if (!tr.normalizeLang(left.language) || !tr.normalizeLang(right.language)) {
     throw new HttpsError("invalid-argument", "languages_required");
   }
+  const settings = await anchorSettings();
+  const consent = request.data?.consent === true;
   const force = ["left", "right"].includes(request.data?.forceSpeaker) ? request.data.forceSpeaker : "";
-  const parts = [{text: tr.pairPrompt(left, right, force)}];
+  const parts = [];
+  let voiceUsed = false;
+  let cameraUsed = false;
   for (const [label, s] of [["LEFT", left], ["RIGHT", right]]) {
-    if (!s.sample) continue;
-    try {
-      const ref = tr.readAudio(s.sample, s.sampleType || "audio/wav", tr.MAX_SAMPLE_BYTES);
-      parts.push({text: `Reference voice: ${label} earbud (${tr.cleanName(s.name) || label}).`});
-      parts.push({inlineData: {mimeType: ref.mimeType, data: ref.data}});
-    } catch (_) {
-      // A bad reference clip only weakens voice matching; language still decides.
+    const name = tr.cleanName(s.name) || label;
+    if (consent && settings.voice && s.sample) {
+      try {
+        const ref = tr.readAudio(s.sample, s.sampleType || "audio/wav", tr.MAX_SAMPLE_BYTES);
+        parts.push({text: `Reference voice: ${label} earbud (${name}).`});
+        parts.push({inlineData: {mimeType: ref.mimeType, data: ref.data}});
+        voiceUsed = true;
+      } catch (_) {
+        // A bad reference clip only weakens voice matching.
+      }
     }
+    const photo = consent && settings.camera ? optionalImage(s.photo, tr.MAX_PHOTO_BYTES) : null;
+    if (photo) {
+      parts.push({text: `Reference photo: ${label} earbud (${name}).`});
+      parts.push({inlineData: {mimeType: photo.mimeType, data: photo.data}});
+      cameraUsed = true;
+    }
+  }
+  const frames = consent && settings.camera && Array.isArray(request.data?.frames)
+    ? request.data.frames.slice(0, tr.MAX_FRAMES).map(f => optionalImage(f, tr.MAX_FRAME_BYTES)).filter(Boolean)
+    : [];
+  if (frames.length) {
+    parts.push({text: `Camera frames taken while the new speech was recorded (${frames.length}, in order):`});
+    for (const f of frames) parts.push({inlineData: {mimeType: f.mimeType, data: f.data}});
   }
   parts.push({text: "New speech to handle:"});
   parts.push({inlineData: {mimeType: clip.mimeType, data: clip.data}});
-  const reply = await askJson(parts);
-  if (force) reply.speaker = force;
+  const systemInstruction = tr.pairSystemInstruction(left, right, {
+    voice: voiceUsed,
+    camera: cameraUsed || frames.length > 0,
+    forceSpeaker: force
+  });
+  const reply = await askJson(parts, {systemInstruction, schema: tr.PAIR_SCHEMA});
+  if (force) reply.speaker = `SPEAKER_${force.toUpperCase()}`;
   return tr.normalizePairResult(reply, left, right);
 });
 
@@ -444,4 +503,4 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   return {ok: true};
 });
 
-exports.__translateHelpers = {assertAccess, loadRoom};
+exports.__translateHelpers = {assertAccess, loadRoom, resetAnchorCache: () => { anchorCache = {at: 0, value: null}; }};

@@ -509,7 +509,8 @@ test("s3.4.028: repaired older keys no longer show English in other languages", 
 // L()/T()/t("key", "English") and add the key to scripts/i18n-data/s3-4-038-*.js.
 const S038_SCRIPTS = ["legal-app.js", "botdee-portrait-app.js", "translate-audio.js", "floqr-age-gate.js"];
 // translate-app.js keeps its language menu in each language's own name and the product name.
-const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate"])};
+// translate-audio.js: the JPEG data-URL prefix is a format marker, not text.
+const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate"]), "translate-audio.js": new Set(["data:image/jpeg;base64,"])};
 
 test("s3.4.038: new patron scripts write no English without a translation key", () => {
   const found = {};

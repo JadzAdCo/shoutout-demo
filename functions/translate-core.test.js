@@ -142,7 +142,7 @@ test("Firestore rules: rooms and turns member-read, everything Functions-write",
 test("callables are exported and in the [firebase-deploy-translate] subset", () => {
   const index = read("functions/index.js");
   const ci = read(".github/workflows/functions-ci.yml");
-  for (const name of ["translateIntro", "translatePairTurn", "translateSpeech", "createTranslateRoom", "joinTranslateRoom", "translateRoomTurn", "updateTranslateMember", "hostTranslateRoom", "leaveTranslateRoom", "listTranslateFriends", "inviteTranslateFriend", "getAgeBand", "setAgeBand"]) {
+  for (const name of ["translateIntro", "translatePairTurn", "translateSpeech", "getTranslatePairConfig", "createTranslateRoom", "joinTranslateRoom", "translateRoomTurn", "updateTranslateMember", "hostTranslateRoom", "leaveTranslateRoom", "listTranslateFriends", "inviteTranslateFriend", "getAgeBand", "setAgeBand"]) {
     const mod = name.endsWith("AgeBand") ? "age-gate-functions" : "translate-functions";
     assert.match(index, new RegExp(`${name}: require\\("./${mod}"\\)\\.${name}`));
     assert.match(ci, new RegExp(`\\b${name}\\b`));
@@ -154,7 +154,7 @@ test("every callable checks the translate feature gate", () => {
   const src = read("functions/translate-functions.js");
   const handlers = src.match(/exports\.\w+ = onCall\(/g) || [];
   const gates = src.match(/await assertAccess\(request\)/g) || [];
-  assert.equal(handlers.length, 11);
+  assert.equal(handlers.length, 12);
   assert.equal(gates.length, handlers.length);
   assert.match(src, /audit\.assertFeatureAccess\(request\.auth, tr\.FEATURE_KEY, request\)/);
 });
@@ -252,4 +252,133 @@ test("#252 review: the page lets pre-s3.4.031 members back in, like the rules", 
   const app = read("translate-app.js");
   assert.match(app, /if \(!row \|\| !\(data\?\.memberUids \|\| \[\]\)\.includes\(user\.uid\)\) return -1;/);
   assert.match(app, /if \(room\.joinedAtMs < 0\) throw new Error\("not_a_member"\)/);
+});
+
+// ---------------------------------------------------------------- two-speaker isolation (Share earbuds)
+
+function jpegBase64(bytes = 4000) {
+  const buf = Buffer.alloc(bytes, 9);
+  buf[0] = 0xff; buf[1] = 0xd8; buf[2] = 0xff;
+  return buf.toString("base64");
+}
+
+test("pair schema: SPEAKER_LEFT/RIGHT route to the other ear; UNKNOWN_IGNORE is dropped with no text", () => {
+  const left = {name: "Marcus", language: "en"};
+  const right = {name: "Sofía", language: "es"};
+  const l = tr.normalizePairResult({speaker: "SPEAKER_LEFT", target_earbud: "left", source_language: "en", source_text: "Hi", translated_text: "Hola", confidence: 0.8}, left, right);
+  assert.equal(l.speaker, "left");
+  assert.equal(l.targetEarbud, "right", "the earbud follows the speaker, never the model's target_earbud");
+  assert.equal(l.targetLanguage, "es");
+  assert.equal(l.translation, "Hola");
+  assert.equal(l.ignored, false);
+  const r = tr.normalizePairResult({speaker: "SPEAKER_RIGHT", source_text: "Hola", translated_text: "Hello", confidence: 0.9}, left, right);
+  assert.equal(r.targetEarbud, "left");
+  const ign = tr.normalizePairResult({speaker: "UNKNOWN_IGNORE", target_earbud: "none", source_text: "two beers please", translated_text: "dos cervezas"}, left, right);
+  assert.equal(ign.ignored, true);
+  assert.equal(ign.targetEarbud, "");
+  assert.equal(ign.transcript, "", "a bystander's words are not sent back to the phone");
+  assert.equal(ign.translation, "");
+  const noText = tr.normalizePairResult({speaker: "SPEAKER_LEFT", source_text: "hm", translated_text: ""}, left, right);
+  assert.equal(noText.ignored, true, "a named speaker with nothing to play is not played");
+  assert.equal(tr.normalizePairResult({speaker: "UNKNOWN_IGNORE", source_text: ""}, left, right).empty, true);
+});
+
+test("pair system instruction is strict: never by language alone, ignore bystanders, camera cue only when on", () => {
+  const left = {name: "Marcus", language: "en"};
+  const right = {name: "Sofía", language: "es"};
+  const s = tr.pairSystemInstruction(left, right, {voice: true, camera: true});
+  assert.match(s, /LEFT earbud: Marcus, speaks English/);
+  assert.match(s, /Do not decide by language alone/);
+  assert.match(s, /UNKNOWN_IGNORE/);
+  assert.match(s, /whose lips are moving/);
+  assert.doesNotMatch(s, /,  /);
+  assert.match(s, /Never transcribe or translate them/);
+  assert.match(s, /Never reply to the speaker yourself/);
+  assert.doesNotMatch(tr.pairSystemInstruction(left, right, {voice: true, camera: false}), /lips are moving|enrolled face/);
+  assert.match(tr.pairSystemInstruction(left, right, {forceSpeaker: "right"}), /SPEAKER_RIGHT/);
+  assert.deepEqual(tr.PAIR_SCHEMA.properties.speaker.enum, ["SPEAKER_LEFT", "SPEAKER_RIGHT", "UNKNOWN_IGNORE"]);
+  assert.ok(tr.PAIR_SCHEMA.required.includes("translated_text"));
+});
+
+test("anchor images must be small JPEGs", () => {
+  assert.equal(tr.readImage(jpegBase64()).mimeType, "image/jpeg");
+  assert.equal(tr.readImage("data:image/jpeg;base64," + jpegBase64()).bytes, 4000);
+  assert.throws(() => tr.readImage(Buffer.alloc(4000, 1).toString("base64")), /bad_image_type/);
+  assert.throws(() => tr.readImage("%%%"), /bad_image/);
+  assert.throws(() => tr.readImage(jpegBase64(200)), /image_too_small/);
+  assert.throws(() => tr.readImage(jpegBase64(tr.MAX_FRAME_BYTES + 10)), /image_too_big/);
+  assert.equal(tr.readImage(jpegBase64(100 * 1024), tr.MAX_PHOTO_BYTES).bytes, 100 * 1024);
+  assert.equal(tr.MAX_FRAMES, 3);
+});
+
+test("anchor settings default on with counsel review later; saves need a reason", () => {
+  assert.deepEqual(tr.normalizeAnchorSettings(null), {voice: true, camera: true, counselReview: "later"});
+  assert.deepEqual(tr.normalizeAnchorSettings({voice: false, camera: "yes", counselReview: "nope"}), {voice: false, camera: false, counselReview: "later"});
+  const ok = tr.validateAnchorSave({voice: true, camera: false, counselReview: "done", reason: "Camera off until counsel review"});
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.doc, {voice: true, camera: false, counselReview: "done"});
+  assert.ok(tr.validateAnchorSave({voice: true, camera: true, counselReview: "later", reason: "short"}).errors.length);
+  assert.ok(tr.validateAnchorSave({voice: "on", camera: true, counselReview: "later", reason: "long enough reason"}).errors.length);
+});
+
+test("server: anchors need consent + the switch, are capped, and are never logged or stored", () => {
+  const src = read("functions/translate-functions.js");
+  const turn = src.slice(src.indexOf("exports.translatePairTurn"), src.indexOf("/** Speech for one earbud."));
+  assert.match(turn, /consent && settings\.voice && s\.sample/);
+  assert.match(turn, /consent && settings\.camera \? optionalImage\(s\.photo, tr\.MAX_PHOTO_BYTES\)/);
+  assert.match(turn, /consent && settings\.camera && Array\.isArray\(request\.data\?\.frames\)/);
+  assert.match(turn, /\.slice\(0, tr\.MAX_FRAMES\)/);
+  assert.match(turn, /systemInstruction, schema: tr\.PAIR_SCHEMA/);
+  assert.doesNotMatch(turn, /console\./, "nothing in the pair turn is logged");
+  assert.doesNotMatch(turn, /\.set\(|\.add\(|\.update\(|bucket\(|storage\(/, "nothing in the pair turn is written");
+  for (const m of src.match(/console\.\w+\([^)]*\)/g) || []) {
+    assert.doesNotMatch(m, /request|data|sample|photo|frame/i, `log line leaks input: ${m}`);
+  }
+  assert.match(src, /config\.responseJsonSchema = schema/);
+  const admin = read("functions/translate-anchor-functions.js");
+  assert.equal((admin.match(/exports\.\w+ = onCall\(/g) || []).length, (admin.match(/^\s+(?:const actor = )?requireMaster\(request\);/gm) || []).length);
+  assert.doesNotMatch(admin, /\.sample\b|\.photo\b|\.frames\b/);
+  const index = read("functions/index.js");
+  const ci = read(".github/workflows/functions-ci.yml");
+  for (const name of ["getTranslateAnchorSettings", "saveTranslateAnchorSettings"]) {
+    assert.match(index, new RegExp(`${name}: require\\("./translate-anchor-functions"\\)\\.${name}`));
+    assert.match(ci, new RegExp(`\\b${name}\\b`));
+  }
+});
+
+test("client: strict setup order, consent sent, anchors wiped on End and page hide", () => {
+  const app = read("translate-app.js");
+  const html = read("translate.html");
+  for (const id of ["trPairConsent", "trConsentLeft", "trConsentRight", "trConsentNext", "trEnrollVideo", "trLiveVideo", "trIgnoredRow", "trIgnoredClaim"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /id="trConsentNext"[^>]*disabled/);
+  assert.match(html, /id="trNamesNext"[^>]*disabled/);
+  assert.match(app, /\["trPairStart", "trPairConsent", "trPairEars", "trPairNames", "trPairLive"\]/);
+  assert.match(app, /if \(!pair\.consent \|\| !personReady\(pair\.people\.left\) \|\| !personReady\(pair\.people\.right\)\) return;/);
+  assert.match(app, /p && p\.language && p\.voiceDone && \(!pair\.config\.camera \|\| p\.photoDone\)/);
+  assert.match(app, /consent: pair\.consent/);
+  assert.match(app, /out\.ignored && !forceSpeaker/);
+  assert.match(app, /wipePair\(\); \/\/ voice clips, photos and frames are gone/);
+  assert.match(app, /addEventListener\("pagehide", \(\) => \{\s*wipePair\(\);/);
+  assert.doesNotMatch(app, /localStorage\.setItem\([^)]*(sample|photo|frame)/i, "anchors never go to storage");
+  const audio = read("translate-audio.js");
+  assert.match(audio, /VAD_NOISY/);
+  assert.match(audio, /facingMode: "user"/);
+  assert.match(audio, /audio: false,\s*video:/, "the camera never opens the earbud mic");
+});
+
+test("Master Admin: Translate Anchors tab, privacy notice and records", () => {
+  const html = read("master-admin.html");
+  assert.match(html, /data-panel="translateAnchors"/);
+  assert.match(html, /<section id="translateAnchors" class="admin-panel-section">/);
+  assert.match(html, /master-translate-anchors\.js\?v=/);
+  assert.match(read("master-admin-app.js"), /panelId === "translateAnchors"[\s\S]{0,80}FLOQRMasterTranslateAnchors\?\.mount/);
+  assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.translateAnchors"/);
+  assert.match(read("docs/adr/0001-translate.md"), /D8\. Two-speaker isolation/);
+  assert.match(read("docs/RECORD-OF-PROCESSING.md"), /Translate Anchors/);
+  const i18n = read("floqr-i18n.js");
+  for (const key of ["translate.consent.text", "translate.ignored.count", "master.translateAnchors", "pg.privacy.translateAnchors"]) {
+    assert.equal((i18n.match(new RegExp(`"${key.replace(/\./g, "\\.")}":`, "g")) || []).length, 11, key);
+  }
 });

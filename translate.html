@@ -74,8 +74,19 @@
           <li data-i18n="translate.pair.check2">Lay this phone between you, screen up. Its mic does the listening.</li>
           <li data-i18n="translate.pair.check3">Mono Audio must be off: Settings › Accessibility › Audio &amp; Visual.</li>
           <li data-i18n="translate.pair.check4">Just the two of you, speaking two different languages.</li>
+          <li data-i18n="translate.pair.check5">Sit side by side facing the phone, or prop it at the end of the table, so its front camera sees both faces.</li>
         </ol>
         <button type="button" id="trPairBegin" class="buttonlike tr-primary" data-i18n="translate.pair.start">Start</button>
+      </div>
+
+      <div id="trPairConsent" class="tr-step hidden">
+        <h2 data-i18n="translate.consent.title">Before we start</h2>
+        <p class="tr-lead" id="trConsentText" data-i18n="translate.consent.text">To tell you two apart, Translate uses a short voice clip and, if the camera is on, a photo of each of you, plus small camera snapshots while you talk. They stay on this phone for this conversation only, are sent to our AI (Google Gemini) to translate, and are never saved. Both of you need to agree.</p>
+        <label class="tr-toggle"><input type="checkbox" id="trConsentLeft"/> <span data-i18n="translate.consent.left">Left earbud person: I agree</span></label>
+        <label class="tr-toggle"><input type="checkbox" id="trConsentRight"/> <span data-i18n="translate.consent.right">Right earbud person: I agree</span></label>
+        <div class="tr-row">
+          <button type="button" id="trConsentNext" class="buttonlike tr-primary" disabled data-i18n="translate.next">Continue</button>
+        </div>
       </div>
 
       <div id="trPairEars" class="tr-step hidden">
@@ -95,16 +106,27 @@
 
       <div id="trPairNames" class="tr-step hidden">
         <h2 data-i18n="translate.names.title">Introductions</h2>
-        <p id="trNamesPrompt" class="tr-lead"></p>
-        <div class="tr-name-card tr-side-left" id="trNameLeft">
+        <p id="trNamesPrompt" class="tr-lead" data-i18n="translate.enroll.lead">Each of you: pick your language, say hello and your name, then take a photo. Every step is needed.</p>
+        <video id="trEnrollVideo" class="tr-cam-preview hidden" playsinline muted></video>
+        <div class="tr-name-card tr-side-left" id="trNameLeft" data-side="left">
           <span class="tr-side-label" data-i18n="translate.leftEar">LEFT EAR</span>
-          <strong class="tr-name">—</strong><span class="tr-lang"></span>
-          <button type="button" class="tr-link" data-fix="left" data-i18n="translate.fix">Fix</button>
+          <strong class="tr-name">—</strong>
+          <select class="tr-select tr-enroll-lang" data-lang="left" aria-label="Choose your language" data-i18n-aria="translate.enroll.pickLang"></select>
+          <div class="tr-row tr-enroll-steps">
+            <button type="button" class="buttonlike" data-voice="left" disabled><span data-i18n="translate.enroll.voice">Say hello</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="buttonlike tr-photo-step" data-photo="left" disabled><span data-i18n="translate.enroll.photo">Take photo</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="tr-link" data-fix="left" data-i18n="translate.fix">Fix</button>
+          </div>
         </div>
-        <div class="tr-name-card tr-side-right" id="trNameRight">
+        <div class="tr-name-card tr-side-right" id="trNameRight" data-side="right">
           <span class="tr-side-label" data-i18n="translate.rightEar">RIGHT EAR</span>
-          <strong class="tr-name">—</strong><span class="tr-lang"></span>
-          <button type="button" class="tr-link" data-fix="right" data-i18n="translate.fix">Fix</button>
+          <strong class="tr-name">—</strong>
+          <select class="tr-select tr-enroll-lang" data-lang="right" aria-label="Choose your language" data-i18n-aria="translate.enroll.pickLang"></select>
+          <div class="tr-row tr-enroll-steps">
+            <button type="button" class="buttonlike" data-voice="right" disabled><span data-i18n="translate.enroll.voice">Say hello</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="buttonlike tr-photo-step" data-photo="right" disabled><span data-i18n="translate.enroll.photo">Take photo</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="tr-link" data-fix="right" data-i18n="translate.fix">Fix</button>
+          </div>
         </div>
         <div class="tr-row">
           <button type="button" id="trNamesRedo" class="buttonlike" data-i18n="translate.names.redo">Ask again</button>
@@ -117,8 +139,11 @@
           <span class="tr-chip tr-side-left" id="trChipLeft"></span>
           <span class="tr-chip tr-side-right" id="trChipRight"></span>
         </div>
+        <video id="trLiveVideo" class="tr-cam-preview tr-cam-small hidden" playsinline muted></video>
         <ol id="trPairLog" class="tr-log" aria-live="polite"></ol>
         <p id="trPairState" class="tr-state"></p>
+        <p class="tr-ignored hidden" id="trIgnoredRow"><span id="trIgnoredCount"></span>
+          <button type="button" id="trIgnoredClaim" class="tr-link" data-i18n="translate.ignored.claim">That was one of us</button></p>
         <div class="tr-row">
           <button type="button" id="trPairPause" class="buttonlike" data-i18n="translate.pause">Pause</button>
           <button type="button" id="trPairRepeat" class="buttonlike" data-i18n="translate.repeat">Repeat last</button>
