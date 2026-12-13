@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.050",
+    "text": "s3.4.050: Publish to venue: a floor plan made in FloqMedia Spatial Studio can be sent to a FloqR venue as a draft. Master Admins pick any club, venue admins only their own venues. The draft waits on the venue admin page until sections, prices and capacity are added; guests keep seeing the current map.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.050: Publish to venue: a floor plan made in FloqMedia Spatial Studio can be sent to a FloqR venue as a draft. Master Admins pick any club, venue admins only their own venues. The draft waits on the venue admin page until sections, prices and capacity are added; guests keep seeing the current map."
+  },
+  {
     "id": "s3.4.049",
     "text": "s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear.",
     "audiences": [
