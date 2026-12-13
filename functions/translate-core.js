@@ -19,6 +19,12 @@ const TURNS = "turns";
 const THROTTLE = "translateThrottle";
 
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
+// s3.4.057: a host can schedule a room. The room (and its code, invites and text) then lives until the
+// scheduled start + ROOM_TTL_MS, so a schedule can never keep data longer than 7 days + 24 hours.
+const SCHEDULE_MIN_LEAD_MS = 5 * 60 * 1000;
+const SCHEDULE_MAX_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
+// The Search SMARTnotification for a scheduled room stays for an hour after the start time.
+const NOTIFY_AFTER_START_MS = 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MEETING_CAP = 8;
 const P2P_CAP = 2;
@@ -378,6 +384,55 @@ function inviteBody(inviterName) {
   return `${cleanName(inviterName) || "A Mingl friend"} invited you to FLOQR Translate. You'll hear everyone in your own language. Audio is never recorded; the room's text is deleted after 24 hours.`;
 }
 
+/** "" when startMs is a valid schedule (5 minutes to 7 days ahead), else why not. 0 clears a schedule. */
+function scheduleBlock(startMs, nowMs) {
+  const start = Number(startMs);
+  if (!Number.isFinite(start)) return "bad_schedule";
+  if (start === 0) return "";
+  if (start < nowMs + SCHEDULE_MIN_LEAD_MS) return "schedule_too_soon";
+  if (start > nowMs + SCHEDULE_MAX_LEAD_MS) return "schedule_too_far";
+  return "";
+}
+
+/** When a scheduled room's data expires: 24 hours after it starts (never earlier than the normal 24 hours). */
+function scheduledExpiryMs(startMs, nowMs) {
+  return Math.max(Number(startMs) || 0, nowMs) + ROOM_TTL_MS;
+}
+
+/** Invite text for a scheduled room. The time itself shows on the invitee's search screen in their own time zone. */
+function scheduledInviteBody(inviterName) {
+  return `${cleanName(inviterName) || "A Mingl friend"} scheduled a FLOQR Translate conversation and invited you. The time shows on your search screen. Audio is never recorded; the room's text is deleted 24 hours after it starts.`;
+}
+
+/**
+ * The Search SMARTnotification payload for a scheduled Translate room, or null when this viewer shouldn't see one
+ * (not scheduled, ended, expired, long past its start, or the viewer is neither the host, a member nor invited).
+ */
+function scheduledNotification(roomId, room, uid, nowMs) {
+  if (!room || room.status !== "open") return null;
+  const start = Number(room.scheduledStartMs || 0);
+  if (!(start > 0)) return null;
+  if (Number(room.expiresAtMs || 0) <= nowMs || nowMs > start + NOTIFY_AFTER_START_MS) return null;
+  const isHost = room.hostUid === uid;
+  const isMember = (room.memberUids || []).includes(uid);
+  const isInvited = (room.invitedUids || []).includes(uid);
+  if (!isHost && !isMember && !isInvited) return null;
+  const hostName = cleanName(room.members?.[room.hostUid]?.name) || "A Mingl friend";
+  const id = encodeURIComponent(roomId);
+  return {
+    kind: "translate",
+    roomId,
+    mode: room.mode,
+    hostName,
+    viewerRole: isHost ? "host" : "invitee",
+    scheduledStartMs: start,
+    started: start <= nowMs,
+    participantCount: (room.memberUids || []).length,
+    smartNotification: 1,
+    joinHref: isHost || isMember ? `./translate.html?room=${id}` : `./translate.html?invite=${id}`
+  };
+}
+
 /** What the browser may see of a room (no codes for non-hosts). */
 function publicRoom(room, uid) {
   const out = {
@@ -390,7 +445,8 @@ function publicRoom(room, uid) {
     floorUid: room.floorUid || "",
     memberUids: room.memberUids || [],
     members: room.members || {},
-    expiresAtMs: room.expiresAtMs
+    expiresAtMs: room.expiresAtMs,
+    scheduledStartMs: Number(room.scheduledStartMs || 0)
   };
   if (room.hostUid === uid) out.code = room.code;
   return out;
@@ -403,6 +459,9 @@ module.exports = {
   TURNS,
   THROTTLE,
   ROOM_TTL_MS,
+  SCHEDULE_MIN_LEAD_MS,
+  SCHEDULE_MAX_LEAD_MS,
+  NOTIFY_AFTER_START_MS,
   CODE_TTL_MS,
   MEETING_CAP,
   P2P_CAP,
@@ -448,5 +507,9 @@ module.exports = {
   nextThrottle,
   codeBelongsTo,
   inviteBody,
+  scheduleBlock,
+  scheduledExpiryMs,
+  scheduledInviteBody,
+  scheduledNotification,
   publicRoom
 };

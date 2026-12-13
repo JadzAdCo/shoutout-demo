@@ -123,3 +123,14 @@ test("the room create/join counter ({uid}_rooms) is exported and erased too (s3.
   assert.equal(db.docs.has("translateThrottle/ana_rooms"), false);
   assert.equal(db.docs.has("translateThrottle/ben_rooms"), true, "other patrons' counters stay");
 });
+
+test("a scheduled room's start time is exported, and erasing its host clears it (s3.4.057)", async () => {
+  const seed = {...SEED, "translateRooms/r2": {...SEED["translateRooms/r2"], scheduledStartMs: 123456, invitedUids: ["cy"]}};
+  const exported = await exportTranslate(fakeDb(seed), "ana");
+  assert.equal(exported.rooms.find(r => r.roomId === "r2").scheduledStartMs, 123456);
+  const db = fakeDb(seed);
+  await eraseTranslate(db, FV, "ana", 50);
+  const r2 = db.docs.get("translateRooms/r2");
+  assert.equal(r2.status, "ended");
+  assert.equal(r2.scheduledStartMs, 0, "an ended room never shows as a scheduled notification");
+});
