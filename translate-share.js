@@ -74,5 +74,38 @@
     }
   }
 
-  return {SMS_REGIONS, smsHref, whatsAppHref, localeRegion, smsAllowed, filterFriends, localInputValue, parseLocalInput, whenLabel};
+  const onlyDigits = value => String(value || "").replace(/\D/g, "");
+
+  /** US or Canadian number typed as the patron likes -> "+1XXXXXXXXXX", or "" when it isn't one. */
+  function usCaNumber(input) {
+    let d = onlyDigits(input);
+    if (d.length === 11 && d[0] === "1") d = d.slice(1);
+    return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? "+1" + d : "";
+  }
+
+  /** Any other country: must start with "+" and a country code, 8 to 15 digits, no leading 0 -> "+<digits>" or "". */
+  function worldNumber(input) {
+    const raw = String(input || "").trim();
+    const d = onlyDigits(raw);
+    return raw.startsWith("+") && /^[1-9]\d{7,14}$/.test(d) ? "+" + d : "";
+  }
+
+  function isEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || "").trim());
+  }
+
+  /** Links to the patron's own Messages, WhatsApp or Mail app with the invite filled in. FLOQR sends nothing. */
+  function smsHrefTo(number, text, url) {
+    return "sms:" + number + "?&body=" + encodeURIComponent(body(text, url));
+  }
+
+  function whatsAppHrefTo(number, text, url) {
+    return "https://wa.me/" + onlyDigits(number) + "?text=" + encodeURIComponent(body(text, url));
+  }
+
+  function mailHref(address, subject, text, url) {
+    return "mailto:" + String(address || "").trim() + "?subject=" + encodeURIComponent(subject || "") + "&body=" + encodeURIComponent(body(text, url));
+  }
+
+  return {usCaNumber, worldNumber, isEmail, smsHrefTo, whatsAppHrefTo, mailHref, SMS_REGIONS, smsHref, whatsAppHref, localeRegion, smsAllowed, filterFriends, localInputValue, parseLocalInput, whenLabel};
 });

@@ -1,19 +1,11 @@
 [
   {
-    "id": "s3.4.061",
-    "text": "s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all.",
+    "id": "s3.4.062",
+    "text": "s3.4.062: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all."
-  },
-  {
-    "id": "s3.4.060",
-    "text": "s3.4.060: Translate: the room status shows the code and QR first; you can change the language you hear inside the room; people show by name, not an initial.",
-    "audiences": [
-      "botDee"
-    ],
-    "whatsNewText": "s3.4.060: Translate: the room status shows the code and QR first; you can change the language you hear inside the room; people show by name, not an initial."
+    "whatsNewText": "s3.4.062: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X."
   },
   {
     "id": "s3.4.059",

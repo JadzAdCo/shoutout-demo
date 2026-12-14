@@ -1,7 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.061 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.062 (stable)
 
-- s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all.
-- s3.4.060: Translate: the room status shows the code and QR first; you can change the language you hear inside the room; people show by name, not an initial.
+- s3.4.062: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X.
 - s3.4.059: Search: when you have more than one SMARTnotification they become Mini cards that share the free space above the feature icons, with +N more when there are many.
 - s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room.
 - s3.4.057: Translate rooms: the host sees a room status page and everyone moves to the chat when a friend joins, friends are found by search, a room can be scheduled (Search notification for the host and invited friends), text message and WhatsApp share buttons, and Hands-free / Hold to talk is one switch.
