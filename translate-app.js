@@ -1241,7 +1241,7 @@
     const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
     if (!adult) {
       document.querySelectorAll(".tr-mode-card, #trJoinForm button, #trJoinViewBtn").forEach(b => { b.disabled = true; });
-      status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
+      status(global.FLOQRAgeGate?.blockedText?.() || t("ageGate.under18", "This feature is for people 18 and over."), "error");
       return;
     }
     const params = new URLSearchParams(location.search);

@@ -45,14 +45,17 @@
     return el;
   }
 
+  let lastMinAge = 18;
+
   function blockedText(minAge) {
-    const n = Number(minAge) || 18;
+    const n = Number(minAge) || lastMinAge || 18;
     return n === 18
       ? t("ageGate.under18", "This feature is for people 18 and over.")
       : t("ageGate.underMin", "This feature is for people {age} and over in your country.", {age: n});
   }
 
   function blocked(el, minAge) {
+    lastMinAge = Number(minAge) || lastMinAge;
     el.querySelector(".floqr-age-gate-label")?.remove();
     el.querySelector(".floqr-age-gate-ok")?.remove();
     el.querySelector(".floqr-age-gate-sub").textContent = blockedText(minAge);
