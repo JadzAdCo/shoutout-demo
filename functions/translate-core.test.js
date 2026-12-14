@@ -449,3 +449,17 @@ test("the language you hear can change inside the room (s3.4.060, board T2)", ()
   const server = read("functions/translate-functions.js");
   assert.match(server, /patch\[`members\.\$\{uid\}\.hearLanguage`\] = lang/);
 });
+
+test("room turns: another phone replaying your own words is dropped, real replies are kept (s3.4.062, board T4)", () => {
+  const now = 1_000_000;
+  const mine = [{speakerUid: "a", transcript: "Hello, how are you?", translations: {es: "Hola, ¿cómo estás?"}, createdAtMs: now - 3000}];
+  assert.equal(tr.isEchoTurn("Hola, cómo estás", mine, now), true, "B's speaker played my turn in Spanish");
+  assert.equal(tr.isEchoTurn("hello how are you", mine, now), true, "exact repeat of my own words");
+  assert.equal(tr.isEchoTurn("Where is the club?", mine, now), false, "new words");
+  assert.equal(tr.isEchoTurn("Hola, cómo estás", mine, now + 20000), false, "outside the 10 s window");
+  assert.equal(tr.isEchoTurn("", mine, now), false);
+  assert.equal(tr.echoKey("¿Cómo   ESTÁS?"), "como estas");
+  const src = read("functions/translate-functions.js");
+  assert.match(src, /filter\(t => t\.speakerUid === uid\)/, "only the speaker's own turns are compared");
+  assert.match(src, /return \{empty: true, echo: true\}/);
+});

@@ -154,7 +154,7 @@ test("saveBotDeePersonalization is wired and last-used is persisted on send", ()
   assert.match(read("functions/bot-dee-core.js"), /Hello sir|sir\|ma/);
   assert.match(read("bot-dee-chat.js"), /sir\|ma/);
   assert.doesNotMatch(read("botdee.html"), /placeholder="Ask BOT DEE… Enter sends/);
-  assert.match(read("botdee.html"), /placeholder="Ask BOT DEE…"/);
+  assert.match(read("botdee.html"), /placeholder="Ask BOT DEE \(AI\)…"/); // s3.4.062 AI disclosure
   assert.match(read("botdee.html"), /botdee-personalization-ui\.js/);
   assert.doesNotMatch(read("botdee.html"), /id="botDeePrefsOpen"/);
   assert.match(read("botdee.html"), /id="botDeePersonalizationDialog"/);
