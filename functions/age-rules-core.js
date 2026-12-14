@@ -1,8 +1,8 @@
 /* Country age rules (s3.4.066, owner 14 Dec 2026): the minimum ages FLOQR uses per launch market, kept as a setting
  * in Master Admin → Legal & Retention → Age Rules so they can be set before each launch.
  * Stored at privacySettings/ageRules {rules: {CC: {app, bookings}}, updatedAt}, history in .../history (reason + uid).
- * Not enforced yet: the age gate (age-gate-core.js) still uses 18 / 21 everywhere until the patron's market is known
- * at sign-up (a follow-up in the owner's "Things to do" list). Defaults are starting points to confirm with counsel. */
+ * Enforced since s3.4.072 (board L5) by age-gate-functions.js: assertAdult uses the patron's country, assertBookingAge
+ * (VIP reserV holds) the venue's country. Defaults are starting points to confirm with counsel. */
 "use strict";
 
 const DOC = "ageRules";

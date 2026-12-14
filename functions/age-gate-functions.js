@@ -1,37 +1,91 @@
-/* Age gate callables (s3.4.026). setAgeBand stores only users/{uid}.ageBand (+ ageBandSetAtMs), never the date.
- * assertAdult is shared by Translate (and next by BOT DEE / My Likeness). Pure logic: ./age-gate-core.js. */
+/* Age gate callables (s3.4.026; country rules s3.4.072, board L5).
+ *   getAgeBand   the patron's band, and whether they meet the minimum age to use FLOQR in their country
+ *   setAgeBand   stores users/{uid}.ageBand + ageYears (whole years, capped at 25) + ageBandSetAtMs, never the date
+ * Shared helpers: assertAdult (Translate, BOT DEE portrait) and assertBookingAge (VIP reserV holds).
+ * Minimum ages come from Master Admin → Legal & Retention → Age Rules (privacySettings/ageRules, s3.4.066),
+ * cached for 60 s. Pure logic: ./age-gate-core.js and ./age-rules-core.js. */
 "use strict";
 
 const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const age = require("./age-gate-core");
+const rulesCore = require("./age-rules-core");
 
 if (!admin.apps.length) admin.initializeApp();
 
 const OPTS = {region: "us-central1", timeoutSeconds: 15, memory: "256MiB"};
+const RULES_TTL_MS = 60 * 1000;
 
 function db() {
   return admin.firestore();
 }
 
-async function readBand(uid) {
-  const snap = await db().collection("users").doc(uid).get();
-  const row = snap.exists ? snap.data() : {};
-  return {ageBand: age.BANDS.includes(row.ageBand) ? row.ageBand : "", ageBandSetAtMs: Number(row.ageBandSetAtMs || 0)};
+let rulesCache = {at: 0, rules: null};
+
+/** The age rules in force (saved, else defaults). A failed read keeps the last rules, else the defaults. */
+async function loadRules(nowMs = Date.now()) {
+  if (rulesCache.rules && nowMs - rulesCache.at < RULES_TTL_MS) return rulesCache.rules;
+  try {
+    const snap = await db().collection("privacySettings").doc(rulesCore.DOC).get();
+    rulesCache = {at: nowMs, rules: rulesCore.resolve(snap.exists ? snap.data() : null).rules};
+  } catch (err) {
+    console.warn("Age rules read failed; using last known or defaults", err?.message || err);
+    if (!rulesCache.rules) rulesCache = {at: nowMs, rules: rulesCore.resolve(null).rules};
+  }
+  return rulesCache.rules;
 }
 
-/** Throws failed-precondition "age_required" (not answered yet) or permission-denied "age_restricted" (under 18). */
+async function readProfile(uid) {
+  const snap = await db().collection("users").doc(uid).get();
+  const row = snap.exists ? snap.data() : {};
+  return {
+    ageBand: age.BANDS.includes(row.ageBand) ? row.ageBand : "",
+    ageYears: Number.isInteger(row.ageYears) ? row.ageYears : null,
+    ageBandSetAtMs: Number(row.ageBandSetAtMs || 0),
+    countryCode: age.countryOf(row)
+  };
+}
+
+/** Where the patron stands against their own country's minimum age to use FLOQR. */
+async function appStatus(uid, nowMs = Date.now()) {
+  const profile = await readProfile(uid);
+  const rules = await loadRules(nowMs);
+  const minAge = rulesCore.agesFor(rules, profile.countryCode).app;
+  return {profile, ...age.check(profile, minAge, nowMs)};
+}
+
+/** Throws failed-precondition "age_required" (not answered yet) or permission-denied "age_restricted" (too young). */
 async function assertAdult(uid) {
-  const {ageBand} = await readBand(uid);
-  if (!ageBand) throw new HttpsError("failed-precondition", "age_required");
-  if (!age.isAdult(ageBand)) throw new HttpsError("permission-denied", "age_restricted");
-  return ageBand;
+  const status = await appStatus(uid);
+  if (!status.profile.ageBand) throw new HttpsError("failed-precondition", "age_required");
+  if (!status.allowed) throw new HttpsError("permission-denied", "age_restricted", {minAge: status.minAge});
+  return status.profile.ageBand;
+}
+
+/**
+ * Bookings (venue, alcohol, nightlife): the venue's country decides the minimum, else the patron's country.
+ * Blocks only a patron whose recorded age is known to be under it. An unknown age is let through, because door ID
+ * checks stay the real proof and asking every booker for a date of birth is a separate decision for the owner.
+ */
+async function assertBookingAge(uid, venueRow, nowMs = Date.now()) {
+  const profile = await readProfile(uid);
+  const rules = await loadRules(nowMs);
+  const country = age.countryOf(venueRow) || profile.countryCode;
+  const minAge = rulesCore.agesFor(rules, country).bookings;
+  // Profiles saved before s3.4.072 hold only a band, and no screen asks them again before a booking:
+  // count them as unknown here, so the door check decides rather than a floor of 18 or 21.
+  const result = Number.isInteger(profile.ageYears) ? age.check(profile, minAge, nowMs) : {known: false, allowed: false};
+  if (result.known && !result.allowed) {
+    throw new HttpsError("permission-denied", `This booking is for people ${minAge} and over in this country.`,
+      {code: "age_restricted_booking", minAge});
+  }
+  return {minAge, known: result.known};
 }
 
 exports.getAgeBand = onCall(OPTS, async request => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in first.");
-  const {ageBand} = await readBand(request.auth.uid);
-  return {ageBand};
+  const status = await appStatus(request.auth.uid);
+  return {ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge};
 });
 
 exports.setAgeBand = onCall(OPTS, async request => {
@@ -41,17 +95,25 @@ exports.setAgeBand = onCall(OPTS, async request => {
   const years = age.ageOn(request.data?.birthDate, new Date(nowMs));
   const band = age.bandFor(years);
   if (!band) throw new HttpsError("invalid-argument", "bad_birth_date");
+  const ageYears = age.cappedYears(years);
   const ref = db().collection("users").doc(uid);
   await db().runTransaction(async tx => {
     const snap = await tx.get(ref);
     const existing = snap.exists ? snap.data() : null;
-    // Same band: keep the original stamp. Re-stamping would reopen (or keep extending) the
-    // 15-minute change window and let a locked band be switched later.
-    if (existing && existing.ageBand === band) return;
+    if (existing && existing.ageBand === band) {
+      // Same band: keep the original stamp, so the 15-minute window is never reopened. A profile saved before
+      // s3.4.072 has no ageYears yet: record it once, counted back to the original stamp (which stays as it is).
+      if (!Number.isInteger(existing.ageYears)) {
+        tx.set(ref, {ageYears: age.yearsAtStamp(years, existing.ageBandSetAtMs, nowMs)}, {merge: true});
+      }
+      return;
+    }
     if (!age.mayChange(existing, nowMs)) throw new HttpsError("failed-precondition", "age_locked");
-    tx.set(ref, {ageBand: band, ageBandSetAtMs: nowMs}, {merge: true});
+    tx.set(ref, {ageBand: band, ageYears, ageBandSetAtMs: nowMs}, {merge: true});
   });
-  return {ageBand: band};
+  const status = await appStatus(uid, nowMs);
+  return {ageBand: band, allowed: status.allowed, minAge: status.minAge};
 });
 
-exports.__ageGateHelpers = {assertAdult, readBand};
+exports.__ageGateHelpers = {assertAdult, assertBookingAge, readProfile, readBand: readProfile, loadRules,
+  resetRulesCache: () => { rulesCache = {at: 0, rules: null}; }};

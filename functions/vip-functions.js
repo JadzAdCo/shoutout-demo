@@ -382,6 +382,8 @@ async function runCreateVipHold(request) {
     throw new HttpsError("invalid-argument", `Party size must be between 1 and ${maxCap}.`);
   }
   const clubRow = await loadClubLocation(clubLocationId);
+  // s3.4.072 (board L5): the venue country's bookings age from Master Admin → Legal & Retention → Age Rules.
+  await require("./age-gate-functions").__ageGateHelpers.assertBookingAge(uid, {...(venue || {}), ...(clubRow || {})});
   if (!clubNightBookable(clubRow, catalog, night)) {
     throw new HttpsError("failed-precondition", "That night the club is closed. Pick an open night from the calendar.");
   }
