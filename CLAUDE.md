@@ -25,6 +25,10 @@ Every storage decision must account for GDPR and other data-governance and compl
 - In the same PR, update: the data classification, `docs/RECORD-OF-PROCESSING.md`, `privacy.html` (11 languages), DSAR export and erasure (with tests), the feature's ADR in `docs/adr/`.
 - In the release report, say what is in place and what waits on the owner. Never just "compliant".
 
+## Version numbers and merge order (owner rule, Dec 14 2026)
+
+Claim the number on GitHub when you open the PR, not at merge time. Run `node scripts/next-version.js`, put the number first in the PR title (`s3.4.065: ...`), open the PR as a draft, and re-check with `--claim` before review. Merge in order of claimed number, lowest first. Full process: `docs/agents/COORDINATION.md`.
+
 ## Working alongside other sessions (owner rule, Dec 11 2026)
 
 Several Claude and Cursor sessions work in this repo at the same time and can't message each other. GitHub PRs are the only shared channel. Use them.
