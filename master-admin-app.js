@@ -218,6 +218,7 @@
     translationOverrides: "Translation Overrides",
     legalDocuments: "Legal & Retention · Legal Documents",
     dataRetention: "Legal & Retention · Data Retention",
+    ageRules: "Legal & Retention · Age Rules",
     translateAnchors: "Legal & Retention · Translate Anchors"
   };
 
@@ -415,6 +416,9 @@
       }
       if (panelId === "dataRetention") {
         window.FLOQRMasterDataRetention?.mount?.();
+      }
+      if (panelId === "ageRules") {
+        window.FLOQRMasterAgeRules?.mount?.();
       }
       if (panelId === "translateAnchors") {
         window.FLOQRMasterTranslateAnchors?.mount?.();

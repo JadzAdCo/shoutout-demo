@@ -71,6 +71,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Data:** period values, `confirmedBy` (name), `confirmedAt`, `counselReview` (`later` | `done`), reason, staff uid. Stored in `privacySettings/retention` and `privacySettings/retention/history` (server-only).
 - **Counsel review:** a "review later" flag; it does not block the settings from taking effect.
 - **Retention:** 7 years after the change. No TTL: no patron data. Owner-approved 12 Dec 2026.
+- **Age Rules (s3.4.066):** the same pattern for per-country minimum ages: `privacySettings/ageRules` and `privacySettings/ageRules/history` (reason, staff uid). No patron data.
 
 ### A6. Si-nema ad network listings (beta, s3.4.047)
 - **Purpose:** let businesses and advertisers pay FloqMedia to appear in patrons' Si-nema films (their place or brand as a stencil, or their creative on FloqMedia ad surfaces), and let FloqMedia check their rights before a listing is offered to films.
