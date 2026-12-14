@@ -52,7 +52,21 @@
     if (snap.empty) { byId("legalBody").innerHTML = `<p>${esc(T("pg.legal.noneYet", "No documents are published yet."))}</p>`; return; }
     const rows = snap.docs.map(d => d.data()).sort((a, b) => String(a.title).localeCompare(String(b.title)));
     byId("legalBody").innerHTML = `<nav class="legal-list">${rows.map(r =>
-      `<a href="./legal.html?doc=${encodeURIComponent(r.slug)}">${L.esc(r.title)}</a>`).join("")}</nav>`;
+      `<a href="./legal.html?doc=${encodeURIComponent(r.slug)}">${L.esc(r.title)}</a>`).join("")}</nav>`
+      + `<p class="legal-download"><button type="button" id="legalDownloadAll" class="buttonlike">${esc(T("pg.legal.downloadAll", "Download all documents"))}</button></p>`;
+    // One Markdown file with every published document (owner request, 13 Dec 2026). Built in the browser from the
+    // public copies already loaded; nothing is sent anywhere.
+    byId("legalDownloadAll").addEventListener("click", () => {
+      const stamp = new Date().toISOString();
+      const url = URL.createObjectURL(new Blob([L.bundleToMarkdown(rows, stamp)], {type: "text/markdown"}));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "floqr-legal-documents-" + stamp.slice(0, 10) + ".md";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
   }
 
   async function start() {

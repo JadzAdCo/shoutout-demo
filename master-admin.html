@@ -343,7 +343,7 @@
           <h2
             data-floqr-help-id="help-master-legal-documents"
             data-floqr-help-title="Legal Documents"
-            data-floqr-help-body="Create and edit FLOQR policies and contracts. Save draft keeps your edits private to Master Admins. Publish asks for a reason, stores an unchangeable copy of that version (date, reason, who published, SHA-256 fingerprint) and puts the text live at legal.html?doc=link-name. Archive takes the public page offline but keeps every past version. Text uses simple formatting: # heading, ## subheading, - bullet, 1. numbered item, **bold**. Have counsel review a document before you publish it."
+            data-floqr-help-body="Create and edit FLOQR policies and contracts. Save draft keeps your edits private to Master Admins. Publish asks for a reason, stores an unchangeable copy of that version (date, reason, who published, SHA-256 fingerprint) and puts the text live at legal.html?doc=link-name. Archive takes the public page offline but keeps every past version. Add missing starter drafts creates a draft of every document the launch needs that you don't have yet. Download all saves every document as one file; Upload all reads that file back and only ever saves drafts. Text uses simple formatting: # heading, ## subheading, - bullet, 1. numbered item, **bold**. Have counsel review a document before you publish it."
             data-floqr-help-search="legal documents|contracts|policies|privacy policy|data retention policy|terms|publish policy|legal">Legal Documents</h2>
           <p class="sub small">Policies, contracts, terms and notices. Drafts are visible only to Master Admins. Publishing makes the text public at <code>legal.html?doc=&lt;link name&gt;</code> and keeps every published version for audit.</p>
           <div class="queue-actions">
@@ -352,6 +352,12 @@
             </label>
             <button id="legalDocNewBtn" type="button">New document</button>
             <button id="legalDocRefreshBtn" type="button">Refresh</button>
+          </div>
+          <div class="queue-actions" aria-label="All legal documents">
+            <button id="legalDocAddMissingBtn" type="button" title="Create a draft for every starter document the launch needs that isn't in the register yet. Nothing is published.">Add missing starter drafts</button>
+            <button id="legalDocDownloadAllBtn" type="button" title="Download every document's working text as one JSON file.">Download all</button>
+            <button id="legalDocUploadBtn" type="button" title="Upload a file made by Download all. New documents are created as drafts; existing ones get the uploaded text as unpublished edits. Nothing is published.">Upload all…</button>
+            <input id="legalDocUploadFile" type="file" accept="application/json,.json" class="hidden"/>
           </div>
           <p id="legalDocStatus" class="status"></p>
           <div id="legalDocList" class="report-block"></div>
