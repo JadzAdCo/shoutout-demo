@@ -273,14 +273,16 @@ async function roomCode(roomRef, room) {
 }
 
 async function profileName(uid, fallback) {
+  // A name the client sends wins, unless it is a lone initial and the profile has a real first name (board T3).
   const given = tr.cleanName(fallback);
-  if (given) return given;
+  if (given.length >= 2) return given;
+  const given1 = given;
   try {
     const snap = await db().collection("users").doc(uid).get();
     const u = snap.exists ? snap.data() : {};
-    return tr.cleanName(u.firstName || u.displayName || u.name || "") || "Guest";
+    return tr.pickName(u) || given1 || "Guest";
   } catch (_) {
-    return "Guest";
+    return given1 || "Guest";
   }
 }
 

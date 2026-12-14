@@ -411,3 +411,41 @@ test("a scanned room QR code or invite opens a Join card, not the start page", (
   assert.match(app, /new URL\("\.\/translate\.html\?join=" \+ encodeURIComponent\(code\), location\.href\)/, "QR link shape unchanged");
   assert.doesNotMatch(read("floqr-i18n.js"), /"translate\.join\.tap"/, "the old status line is gone");
 });
+
+test("room names prefer a real first name over a lone initial (s3.4.060, board T3)", () => {
+  assert.equal(tr.pickName({firstName: "D", displayName: "Don Bans"}), "Don Bans");
+  assert.equal(tr.pickName({firstName: "Don", displayName: "Donald Banyong"}), "Don");
+  assert.equal(tr.pickName({displayName: "Anna Feline"}), "Anna Feline");
+  assert.equal(tr.pickName({firstName: "D"}), "D");
+  assert.equal(tr.pickName({name: "  Mr Grey "}), "Mr Grey");
+  assert.equal(tr.pickName({}), "");
+  assert.equal(tr.pickName(null), "");
+  assert.equal(tr.pickName({firstName: "<b>"}), "b");
+});
+
+test("profileName passes the stored profile through pickName", () => {
+  const src = read("functions/translate-functions.js");
+  assert.match(src, /tr\.pickName\(u\)/);
+  assert.match(src, /given\.length >= 2/);
+});
+
+test("room status shows code + QR first and the status card below (s3.4.060, board T1)", () => {
+  const html = read("translate.html");
+  const invite = html.indexOf('id="trRoomInvite"');
+  const friends = html.indexOf('id="trFriendsCard"');
+  const status = html.indexOf('id="trLobbyCard"');
+  assert.ok(invite > 0 && friends > invite && status > friends, "order: invite, friends, status card");
+  const app = read("translate-app.js");
+  assert.match(app, /show\(\$\("trLobbyMembers"\), !alone\)/);
+  assert.doesNotMatch(app, /translate\.lobby\.waitingLine/);
+});
+
+test("the language you hear can change inside the room (s3.4.060, board T2)", () => {
+  const html = read("translate.html");
+  assert.match(html, /<select id="trRoomHear"/);
+  const app = read("translate-app.js");
+  assert.match(app, /call\("updateTranslateMember", \{roomId: room\.id, hearLanguage: code\}\)/);
+  assert.match(app, /addEventListener\("change", e => changeRoomHear\(e\.target\.value\)\)/);
+  const server = read("functions/translate-functions.js");
+  assert.match(server, /patch\[`members\.\$\{uid\}\.hearLanguage`\] = lang/);
+});
