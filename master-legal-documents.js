@@ -319,6 +319,89 @@
     }
   }
 
+  /** Create a draft of every launch starter document that isn't in the register yet (owner request, 13 Dec 2026). */
+  async function addMissingStarters() {
+    const missing = L().missingTemplates(docs.map(d => d.slug));
+    if (!missing.length) { setStatus("Every starter document is already in the register."); return; }
+    busy = true; renderEditorMeta();
+    let made = 0;
+    try {
+      for (const tpl of missing) {
+        const ref = db().collection(COL).doc(tpl.slug);
+        const created = await db().runTransaction(async tx => {
+          const snap = await tx.get(ref);
+          if (snap.exists) return false;
+          tx.set(ref, {...tpl, effectiveDate: "", status: "draft", publishedVersion: 0, createdAt: ts(), createdBy: uid(), updatedAt: ts(), updatedBy: uid()});
+          return true;
+        });
+        if (created) made += 1;
+      }
+      await refresh();
+      setStatus(`Added ${made} starter draft${made === 1 ? "" : "s"}. Fill in the [bracketed] details and have counsel review before you publish.`);
+    } catch (error) {
+      setStatus(errorText(error), true);
+    } finally {
+      busy = false; renderEditorMeta();
+    }
+  }
+
+  function saveFile(name, text, type) {
+    const url = URL.createObjectURL(new Blob([text], {type}));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /** One JSON file with every document's working text (no uids, reasons or version history). */
+  function downloadAll() {
+    if (!docs.length) { setStatus("No documents to download yet."); return; }
+    const stamp = new Date().toISOString();
+    const bundle = L().exportBundle(docs, stamp);
+    saveFile(`floqr-legal-documents-${stamp.slice(0, 10)}.json`, JSON.stringify(bundle, null, 2), "application/json");
+    setStatus(`Downloaded ${bundle.documents.length} document${bundle.documents.length === 1 ? "" : "s"}.`);
+  }
+
+  /**
+   * Read a Download-all file back. New link names become drafts; existing documents get the uploaded text as
+   * unpublished edits. Publishing still needs Publish (reason + version record), so upload can't change the live site.
+   */
+  async function uploadAll(file) {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { setStatus("That file is larger than 5 MB.", true); return; }
+    const {documents, errors} = L().parseBundle(await file.text());
+    if (!documents.length) { setStatus(errors.join(" ") || "No documents in that file.", true); return; }
+    const existing = new Set(docs.map(d => d.slug));
+    const fresh = documents.filter(d => !existing.has(d.slug)).length;
+    const changed = documents.length - fresh;
+    const ok = root.confirm(`Upload ${documents.length} document${documents.length === 1 ? "" : "s"}: ${fresh} new draft${fresh === 1 ? "" : "s"}, ${changed} existing document${changed === 1 ? "" : "s"} updated as unpublished edits.${errors.length ? ` ${errors.length} skipped.` : ""} Nothing is published.`);
+    if (!ok) { setStatus("Upload cancelled. Nothing changed."); return; }
+    busy = true; renderEditorMeta();
+    try {
+      for (const d of documents) {
+        const ref = db().collection(COL).doc(d.slug);
+        await db().runTransaction(async tx => {
+          const snap = await tx.get(ref);
+          if (snap.exists) {
+            const status = snap.data()?.status || "draft";
+            tx.set(ref, {...d, status, updatedAt: ts(), updatedBy: uid()}, {merge: true});
+          } else {
+            tx.set(ref, {...d, status: "draft", publishedVersion: 0, createdAt: ts(), createdBy: uid(), updatedAt: ts(), updatedBy: uid()});
+          }
+        });
+      }
+      await refresh();
+      setStatus(`Uploaded ${documents.length} document${documents.length === 1 ? "" : "s"}.${errors.length ? " Skipped: " + errors.join(" ") : ""} Publish each one when it's ready.`, Boolean(errors.length));
+    } catch (error) {
+      setStatus(errorText(error), true);
+    } finally {
+      busy = false; renderEditorMeta();
+    }
+  }
+
   function bindOnce() {
     if (bound) return;
     bound = true;
@@ -328,6 +411,14 @@
     if (kind) kind.innerHTML = L().KINDS.map(k => `<option value="${k}">${k[0].toUpperCase()}${k.slice(1)}</option>`).join("");
     byId("legalDocNewBtn")?.addEventListener("click", newFromTemplate);
     byId("legalDocRefreshBtn")?.addEventListener("click", () => refresh());
+    byId("legalDocAddMissingBtn")?.addEventListener("click", () => addMissingStarters());
+    byId("legalDocDownloadAllBtn")?.addEventListener("click", downloadAll);
+    byId("legalDocUploadBtn")?.addEventListener("click", () => byId("legalDocUploadFile")?.click());
+    byId("legalDocUploadFile")?.addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      uploadAll(file);
+    });
     byId("legalDocSaveBtn")?.addEventListener("click", () => saveDraft());
     byId("legalDocPublishBtn")?.addEventListener("click", () => publish());
     byId("legalDocArchiveBtn")?.addEventListener("click", () => archive());

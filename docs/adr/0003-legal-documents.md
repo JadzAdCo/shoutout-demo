@@ -43,3 +43,11 @@ Policies and contracts lived only in code (`privacy.html`, `vip-terms.html`) or 
 
 - Policies can be edited and republished without a deploy. `privacy.html` and `vip-terms.html` remain hard-coded for now; moving them onto this register is a follow-up.
 - The Data Retention page needs the `[firebase-deploy-privacy]` functions to be deployed.
+
+## Update s3.4.061: launch starter documents, download all, upload all (owner request, 13 Dec 2026)
+
+- **Ten new starter drafts** in `floqr-legal-docs.js`: Terms of Service, Acceptable Use and Community Guidelines, Biometric Data Policy, AI and Synthetic Voice Disclosure, Cookie Policy, Refund and Cancellation Policy, Accessibility Statement, Copyright and DMCA Policy, Data Processing Addendum (venues), Subprocessor List. Each says "Draft for counsel review" and marks facts the owner must fill in with [square brackets]. Master Admin → Legal & Retention → Legal Documents → **Add missing starter drafts** creates a draft of each one not in the register yet. Nothing is published; Publish still asks for a reason and writes a version.
+- **Download all** (Master Admin) saves one JSON file with every document's working text, type, summary, effective date, status and version number. It carries no staff uids, reasons or version history.
+- **Upload all** (Master Admin) reads that file back. New link names become drafts; existing documents get the uploaded text as unpublished edits. Upload never writes `legalPublished` and never creates a version, so it can't change the live site. Invalid rows are skipped and listed.
+- **Public download:** `legal.html` (list view) has **Download all documents**: one Markdown file built in the browser from the public copies already loaded.
+- **Data governance:** document text only; no patron data, no new field or collection, no new processor. Retention is unchanged (A4 in the record of processing).
