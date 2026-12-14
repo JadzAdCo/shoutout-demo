@@ -148,7 +148,7 @@ test("BOT DEE page is a guarded satellite with chat only (no Quick intent search
   assert.match(read("bot-dee-chat.js"), /Local chatbot first only when durable threads are off/);
   assert.match(read("bot-dee-chat.js"), /Shift\+Enter|shiftKey/);
   assert.match(read("bot-dee-chat.js"), /event\.key !== "Enter"/);
-  assert.match(read("botdee.html"), /placeholder="Ask BOT DEE…"/);
+  assert.match(read("botdee.html"), /placeholder="Ask BOT DEE (AI)…"/);
   assert.doesNotMatch(read("botdee.html"), /placeholder="Ask BOT DEE… Enter sends/);
   assert.match(read("botdee.html"), /botDeeComposerHint/);
   assert.match(read("botdee.html"), /Press Enter to send a message/);
@@ -183,7 +183,7 @@ test("BOT DEE page chrome is localized", () => {
   ["page.botdee.title", "botdee.prompt", "botdee.chatSend", "botdee.chatsPanelTitle", "botdee.chatsSavedHint", "botdee.chatsRenameTitle"]
     .forEach(key => assert.match(html, new RegExp(`data-i18n="${key.replace(/\./g, "\\.")}"`)));
   assert.doesNotMatch(html, /botdee\.helpIntro|botdee\.intentFallback|botdee\.hint|botdee\.placeholder|botdee\.scope/);
-  assert.match(html, /data-i18n-placeholder="botdee\.chatPlaceholder"/);
+  assert.match(html, /data-i18n-placeholder="botdee\.chatPlaceholderAi"/); // s3.4.062: the chat box says BOT DEE is an AI
   const helpRepo = read("botdee-help-repository.js");
   assert.match(helpRepo, /id: "help-botdee-page"/);
   assert.match(helpRepo, /Press Enter to send a message/);

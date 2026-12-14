@@ -43,7 +43,7 @@
       <div class="botdee-chat-header-main">
         <img data-floqr-chrome-icon="botDee" src="./images/chrome/botdee-nightlife.jpg" alt="" class="botdee-chat-icon" width="56" height="56"/>
         <div class="botdee-title-row feature-landing-title-row">
-          <h1 class="botdee-chat-title floqr-page-title"><span data-i18n="page.botdee.title">BOT DEE</span> <a class="botdee-ai-badge" href="./legal.html?doc=ai-disclosure" aria-label="BOT DEE is an AI assistant" data-i18n-aria="botdee.aiBadgeTitle">AI</a></h1>
+          <h1 class="botdee-chat-title floqr-page-title" data-i18n="page.botdee.title">BOT DEE</h1>
         </div>
         <button id="botDeeChatsToggle" class="botdee-chats-toggle" type="button" aria-expanded="false" aria-controls="botDeeChatsPanel" data-i18n-aria="botdee.chatsPlus" aria-label="Saved chats">
           <span class="botdee-chats-toggle-mark" aria-hidden="true">+</span>
@@ -88,7 +88,7 @@
     <form id="botDeeChatForm" class="botdee-chat-form" autocomplete="off">
       <label class="botdee-chat-label" for="botDeeChatInput">
         <span class="visually-hidden" data-i18n="botdee.prompt">Tell me what you want to do</span>
-        <textarea id="botDeeChatInput" rows="1" maxlength="2000" data-i18n-placeholder="botdee.chatPlaceholder" placeholder="Ask BOT DEE…" aria-describedby="botDeeChatStatus botDeeComposerHint"></textarea>
+        <textarea id="botDeeChatInput" rows="1" maxlength="2000" data-i18n-placeholder="botdee.chatPlaceholderAi" placeholder="Ask BOT DEE (AI)…" aria-describedby="botDeeChatStatus botDeeComposerHint"></textarea>
       </label>
       <!-- BOT DEE Voice beta (botDeeVoice): small mic Enable toggle; hidden unless Master Admin or a granted beta tester. -->
       <button id="botDeeVoiceBtn" class="botdee-voice-btn" type="button" hidden aria-pressed="false" aria-label="Enable microphone">
@@ -101,7 +101,7 @@
       </button>
       <button id="botDeeChatSend" class="buttonlike botdee-chat-send" type="submit" data-i18n="botdee.chatSend">Send</button>
     </form>
-    <p id="botDeeComposerHint" class="visually-hidden"><span data-i18n="pg.botdee.composerHint">Press Enter to send a message. Shift+Enter starts a new line. Type help or privacy for more.</span></p>
+    <p id="botDeeComposerHint" class="visually-hidden"><span data-i18n="botdee.aiBadgeTitle">BOT DEE is an AI assistant</span>. <span data-i18n="pg.botdee.composerHint">Press Enter to send a message. Shift+Enter starts a new line. Type help or privacy for more.</span></p>
     <div id="botDeePersonalizationDialog" class="botdee-pref-dialog" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="botDeePrefTitle">
       <div class="botdee-pref-card">
         <h2 id="botDeePrefTitle" class="botdee-pref-title" data-i18n="botdee.prefsTitle">BOT DEE settings</h2>

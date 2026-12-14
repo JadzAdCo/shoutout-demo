@@ -4,8 +4,6 @@
 const keep = (why, ...texts) => texts.map(text => ({text, why}));
 
 exports.KEEP = [
-  ...keep("AI disclosure badge (s3.4.062): the abbreviation is the label in every language; the translated meaning is in aria-label",
-    "AI"),
   ...keep("brand, product or service name",
     "Instagram", "TikTok", "Facebook", "SMS", "WhatsApp", "SMS + WhatsApp", "VIP reserV", "Room SMARTreservation", "Room SMARTview",
     "BOT DEE", "FloqR", "FLOQR", "Mingl", "ShoutOut", "BartR", "DJ", "REP", "VIP", "Firestore", "FLOQR Ads", "FLOQR Payments",

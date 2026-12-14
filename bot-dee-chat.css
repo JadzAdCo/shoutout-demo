@@ -1952,21 +1952,3 @@ html.botdee-web-pop-open body {
   max-width: 220px;
   opacity: 0.8;
 }
-
-/* EU AI Act Art. 50 / California bot disclosure: a small "AI" badge next to the BOT DEE title (board L3).
-   Links to the AI and Synthetic Voice Disclosure in the legal register. */
-.botdee-ai-badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  font-size: 0.6em;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.4;
-  vertical-align: middle;
-  text-decoration: none;
-  color: inherit;
-  opacity: 0.85;
-}
