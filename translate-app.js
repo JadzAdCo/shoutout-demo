@@ -517,7 +517,7 @@
     code: "",           // join code, host only
     friends: [],
     invited: new Set(),
-    whenTouched: false,
+    acted: false,
     hearSaving: false   // board T2: true while a new "you hear" language is being saved
   };
 
@@ -555,8 +555,8 @@
   function setPhase(phase) {
     room.phase = phase;
     $("trRoom").dataset.phase = phase;
-    show($("trBackToChatBtn"), phase === "lobby" && room.holdLobby);
-    show($("trOpenRoomBtn"), phase === "lobby" && !room.holdLobby && room.data?.hostUid === user.uid);
+    closeSheet();
+    paintStatusBtn();
     if (phase === "chat") {
       status(""); // the invite confirmation belongs to the room status, not the chat
       const log = $("trRoomLog");
@@ -576,8 +576,9 @@
     room.holdLobby = false;
     room.friends = [];
     room.invited = new Set();
-    room.whenTouched = false;
+    room.acted = false;
     room.data = null;
+    closeSheet();
     $("trFriendSearch").value = "";
     await A().unlock();
     const db = firebase.firestore();
@@ -590,9 +591,8 @@
     showView("trRoom");
     const label = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
     $("trRoomTitle").textContent = label;
-    $("trLobbyTitle").textContent = label;
-    show($("trRoomInvite"), !!room.code);
     if (room.code) paintInvite(room.code);
+    paintSlotAd();
     room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
       .onSnapshot(snap => {
@@ -608,17 +608,13 @@
   }
 
   async function loadFriends() {
-    const card = $("trFriendsCard");
     try {
       const out = await call("listTranslateFriends", {roomId: room.id});
       room.friends = (out.friends || []).filter(f => !f.inRoom);
-      show(card, room.friends.length > 0 && out.seatsLeft > 0);
-      show($("trWhenNow").closest(".tr-when"), room.data?.hostUid === user.uid); // only the host schedules
-      renderFriends();
-      paintWhen();
     } catch (_) {
-      show(card, false);
+      room.friends = [];
     }
+    renderFriends();
   }
 
   /** Patron search: nothing is listed until you type; at most six matches. */
@@ -634,42 +630,14 @@
     else hint.textContent = hits.length ? "" : t("translate.friends.none", "No Mingl friend matches that.");
   }
 
-  function paintWhen() {
-    const later = $("trWhenLater").checked;
-    const input = $("trWhenAt");
-    show(input, later);
-    if (later) {
-      const now = Date.now();
-      input.min = S().localInputValue(now + 6 * 60 * 1000);
-      input.max = S().localInputValue(now + 7 * 24 * 60 * 60 * 1000);
-      if (!input.value) input.value = S().localInputValue(Math.ceil((now + 60 * 60 * 1000) / 900000) * 900000);
-    }
-    $("trWhenNote").textContent = later
-      ? t("translate.when.laterNote", "Your friends get a notification on their search screen with this time.")
-      : t("translate.when.nowNote", "Your friends get an invite that opens the room right away.");
-  }
-
-  /** Make the room's schedule match what the host picked before an invite goes out. */
-  async function ensureSchedule() {
-    if (room.data?.hostUid !== user.uid) return; // members just invite into whatever the host set
-    const current = Number(room.data?.scheduledStartMs || 0);
-    if (!$("trWhenLater").checked) {
-      if (current > Date.now()) await call("scheduleTranslateRoom", {roomId: room.id, startMs: 0});
-      return;
-    }
-    const ms = S().parseLocalInput($("trWhenAt").value);
-    if (!Number.isFinite(ms)) throw new Error("bad_schedule");
-    if (ms !== current) await call("scheduleTranslateRoom", {roomId: room.id, startMs: ms});
-  }
-
   async function inviteFriend(btn) {
     btn.disabled = true;
     try {
-      await ensureSchedule();
       await call("inviteTranslateFriend", {roomId: room.id, targetUid: btn.dataset.invite});
       room.invited.add(btn.dataset.invite);
       btn.textContent = t("translate.friends.sent", "Invited");
-      status(room.data?.scheduledStartMs > Date.now() || ($("trWhenLater").checked && room.data?.hostUid === user.uid)
+      markActed();
+      status(Number(room.data?.scheduledStartMs || 0) > Date.now()
         ? t("translate.friends.sentLater", "Invited. They'll see it on their search screen.")
         : t("translate.friends.sentNow", "Invited. When they join you'll move to the chat."));
     } catch (err) {
@@ -698,29 +666,16 @@
         if (navigator.share) await navigator.share({title: "FLOQR Translate", text, url});
         else await navigator.clipboard.writeText(url);
         status(t("translate.room.shared", "Link ready to send."));
+        markActed();
       } catch (_) {}
     };
     $("trRoomCopy").onclick = async () => {
       try {
         await navigator.clipboard.writeText(code);
         status(t("translate.room.copied", "Code copied."));
+        markActed();
       } catch (_) {}
     };
-    paintSend(code);
-  }
-
-  /**
-   * Text message (US and Canada) and WhatsApp (everywhere) buttons. They open the patron's own Messages or
-   * WhatsApp with the invite text filled in; FLOQR sends nothing and never sees who they send it to.
-   */
-  function paintSend(code) {
-    const text = t("translate.room.shareText", "Join me in FLOQR Translate. Code {code}", {code});
-    const url = joinUrl(code);
-    $("trSendWhatsApp").href = S().whatsAppHref(text, url);
-    const sms = S().smsAllowed({phone: user?.phoneNumber, locale: global.navigator?.language});
-    show($("trSendSms"), sms);
-    if (sms) $("trSendSms").href = S().smsHref(text, url);
-    show($("trSendRow"), true);
   }
 
   /** Board T2: the language you hear is a menu in the room. Repainted from the room data unless you're using it. */
@@ -793,29 +748,178 @@
     }
   }
 
-  /** The room status: who is here, whether it is scheduled, and what happens next. */
+  /** The room status: who is here, whether it is scheduled, and what the one status button does next. */
   function paintLobby(data, isHost, uids) {
     const start = Number(data.scheduledStartMs || 0);
     const scheduled = start > Date.now();
     const when = scheduled ? S().whenLabel(start, global.navigator?.language) : "";
-    $("trLobbyState").textContent = scheduled
-      ? t("translate.lobby.scheduled", "Scheduled")
-      : (uids.length < 2 ? t("translate.lobby.waiting", "Waiting") : t("translate.lobby.here", "{n} here", {n: uids.length}));
-    // Board T1 (owner markup, 13 Dec): while the host waits alone, the "Waiting" chip says it all, so the long
-    // sentence and the lone "(you) · host" chip are hidden. They come back once someone joins or a time is set.
+    // Owner markup (13 Dec) and canvas (14 Dec): no long "Waiting for your friend…" sentence and no lone
+    // "(you) · host" chip while the host waits alone; they come back once someone joins or a time is set.
     const alone = uids.length < 2;
     $("trLobbyLine").textContent = scheduled
       ? t("translate.lobby.scheduledLine", "Set for {when}. Friends you invite see it on their search screen.", {when})
       : (alone ? "" : t("translate.lobby.hereLine", "Everyone who joined is listed here."));
     show($("trLobbyLine"), scheduled || !alone);
     show($("trLobbyMembers"), !alone);
-    show($("trOpenRoomBtn"), room.phase === "lobby" && !room.holdLobby && isHost);
-    show($("trBackToChatBtn"), room.phase === "lobby" && room.holdLobby);
-    if (scheduled && !room.whenTouched && isHost) {
-      $("trWhenLater").checked = true;
-      $("trWhenAt").value = S().localInputValue(start);
-      paintWhen();
+    paintStatusBtn();
+  }
+
+  // ---- One bottom sheet for QR, invites, scheduling and chat settings (s3.4.060) ----
+  function sheetTitle(name) {
+    switch (name) {
+      case "qr": return t("translate.r.qrTitle", "QR code and join code");
+      case "sms": return t("translate.r.smsTitle", "SMS (US and Canada)");
+      case "wa": return t("translate.r.waTitle", "WhatsApp (rest of the world)");
+      case "mail": return t("translate.r.mail", "Email");
+      case "mingl": return t("translate.r.minglTitle", "Invite a Mingl friend");
+      case "when": return t("translate.r.whenTitle", "When do you want to talk?");
+      case "sched": return t("translate.r.scheduleSession", "Schedule Chat Session");
+      case "settings": return t("translate.r.settingsBtn", "Chat settings");
+      default: return t("translate.r.inviteBtn", "Invite a friend");
     }
+  }
+
+  function openSheet(name) {
+    document.querySelectorAll("#trRoomSheet [data-rs]").forEach(el => show(el, el.dataset.rs === name));
+    $("trRsTitle").textContent = sheetTitle(name);
+    $("trRoomSheet").dataset.sheet = name;
+    show($("trRoomSheet"), true);
+    if (name === "mingl") loadFriends();
+    if (name === "sched") prepareSchedule();
+    const first = document.querySelector(`#trRoomSheet [data-rs="${name}"] input:not([type=radio]):not([type=checkbox])`);
+    if (first) setTimeout(() => first.focus({preventScroll: true}), 50);
+  }
+
+  function closeSheet() {
+    const sheet = $("trRoomSheet");
+    if (sheet) show(sheet, false);
+  }
+
+  /** Any share, copy or invite counts: the status button then asks the host to connect or schedule. */
+  function markActed() {
+    room.acted = true;
+    paintStatusBtn();
+  }
+
+  /** The one multi-role button: Getting ready (nothing to press) -> Click to Schedule (flashes) -> Connect Now / Schedule. */
+  function paintStatusBtn() {
+    const btn = $("trStatusBtn");
+    if (!btn) return;
+    const isHost = room.data?.hostUid === user?.uid;
+    btn.classList.remove("tr-flash");
+    btn.disabled = false;
+    btn.dataset.mode = "ready";
+    if (room.holdLobby) {
+      btn.dataset.mode = "back";
+      btn.textContent = t("translate.lobby.back", "Back to the chat");
+    } else if (isHost && room.acted) {
+      btn.dataset.mode = "schedule";
+      btn.textContent = t("translate.r.schedule", "Click to Schedule");
+      btn.classList.add("tr-flash");
+    } else {
+      btn.disabled = true;
+      btn.textContent = t("translate.r.getting", "Getting ready");
+    }
+  }
+
+  function prepareSchedule() {
+    const input = $("trWhenAt");
+    const now = Date.now();
+    input.min = S().localInputValue(now + 6 * 60 * 1000);
+    input.max = S().localInputValue(now + 7 * 24 * 60 * 60 * 1000);
+    const start = Number(room.data?.scheduledStartMs || 0);
+    input.value = S().localInputValue(start > now ? start : Math.ceil((now + 60 * 60 * 1000) / 900000) * 900000);
+    show($("trSchedErr"), false);
+  }
+
+  async function scheduleRoom() {
+    const ms = S().parseLocalInput($("trWhenAt").value);
+    if (!Number.isFinite(ms) || ms < Date.now() + 5 * 60 * 1000) {
+      $("trSchedErr").textContent = t("translate.r.badWhen", "Pick a time at least 6 minutes from now.");
+      show($("trSchedErr"), true);
+      return;
+    }
+    try {
+      await call("scheduleTranslateRoom", {roomId: room.id, startMs: ms});
+      closeSheet();
+      status(t("translate.r.scheduled", "Scheduled. You and your friend will see it on your search screen."));
+    } catch (err) {
+      $("trSchedErr").textContent = errorText(err);
+      show($("trSchedErr"), true);
+    }
+  }
+
+  function inviteText() {
+    return t("translate.room.shareText", "Join me in FLOQR Translate. Code {code}", {code: room.code});
+  }
+
+  /** SMS (US/Canada), WhatsApp (any country, +code) and email open the patron's own app. FLOQR keeps no number or address. */
+  function sendInvite(kind) {
+    const text = inviteText();
+    const url = joinUrl(room.code);
+    let href = "";
+    const fail = (id, text) => { $(id).textContent = text; show($(id), true); };
+    if (kind === "sms") {
+      const num = S().usCaNumber($("trSmsNum").value);
+      if (!num) return fail("trSmsErr", t("translate.r.badSms", "Enter a US or Canadian number: area code, then 7 digits."));
+      href = S().smsHrefTo(num, text, url);
+    } else if (kind === "wa") {
+      const num = S().worldNumber($("trWaNum").value);
+      if (!num) return fail("trWaErr", t("translate.r.badWa", "Start with + and the country code, then the number."));
+      href = S().whatsAppHrefTo(num, text, url);
+    } else {
+      const addr = $("trMailAddr").value.trim();
+      if (!S().isEmail(addr)) return fail("trMailErr", t("translate.r.badMail", "Enter a valid email address."));
+      href = S().mailHref(addr, "FLOQR Translate", text, url);
+    }
+    ["trSmsErr", "trWaErr", "trMailErr"].forEach(id => show($(id), false));
+    markActed();
+    closeSheet();
+    if (kind === "wa") global.open(href, "_blank", WINDOW_FLAGS);
+    else location.href = href;
+  }
+
+  // ---- Chat settings: how the translation comes back, and whether your own words show ----
+  const WINDOW_FLAGS = ["noopener", "noreferrer"].join(",");
+  const OUT_KEY = "floqr.translate.out";
+  const MINE_KEY = "floqr.translate.showMine";
+
+  function loadChatSettings() {
+    let out = "both", mine = true;
+    try {
+      const o = localStorage.getItem(OUT_KEY);
+      if (["text", "voice", "both"].includes(o)) out = o;
+      mine = localStorage.getItem(MINE_KEY) !== "0";
+    } catch (_) {}
+    room.out = out;
+    room.showMine = mine;
+    document.querySelectorAll("input[name=trOut]").forEach(r => { r.checked = r.value === out; });
+    $("trShowMine").checked = mine;
+    $("trRoomLog").classList.toggle("tr-hide-mine", !mine);
+    $("trRoomLog").classList.toggle("tr-voice-only", out === "voice");
+  }
+
+  function saveChatSettings() {
+    const picked = document.querySelector("input[name=trOut]:checked")?.value || "both";
+    room.out = picked;
+    room.showMine = $("trShowMine").checked;
+    try {
+      localStorage.setItem(OUT_KEY, picked);
+      localStorage.setItem(MINE_KEY, room.showMine ? "1" : "0");
+    } catch (_) {}
+    $("trRoomLog").classList.toggle("tr-hide-mine", !room.showMine);
+    $("trRoomLog").classList.toggle("tr-voice-only", picked === "voice");
+    if (picked === "text") { room.queue.length = 0; A().stopSpeaking(); }
+  }
+
+  /** The ad slot uses the same packaged house ads as the invite landing. Google ads for patrons wait on a consent platform (ADR 0006). */
+  function paintSlotAd() {
+    const ads = global.FLOQRTranslateInviteAd;
+    if (!ads || !$("trSlotTitle")) return;
+    const ad = ads.pick(Date.now());
+    $("trSlotTitle").textContent = t(ad.titleKey, ad.title);
+    $("trSlotBody").textContent = t(ad.bodyKey, ad.body);
+    $("trSlotMark").dataset.mark = ad.mark;
   }
 
   function onTurn(turn) {
@@ -829,7 +933,7 @@
       + (mine || text === turn.transcript ? "" : `<span class="tr-heard">${esc(turn.transcript)}</span>`);
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
-    if (!mine) {
+    if (!mine && room.out !== "text") {
       room.queue.push({text, lang: myLang});
       drainSpeech();
     }
@@ -905,11 +1009,7 @@
     try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
     $("trRoomLog").innerHTML = "";
     $("trMicBtn").disabled = false;
-    show($("trRoomInvite"), false);
-    show($("trFriendsCard"), false);
-    show($("trSendRow"), false);
-    $("trWhenNow").checked = true;
-    $("trWhenAt").value = "";
+    closeSheet();
     showView("trModes");
   }
 
@@ -1042,13 +1142,28 @@
       stopRoomMic();
     });
     $("trLetsTalk").addEventListener("click", letsTalk);
-    $("trOpenRoomBtn").addEventListener("click", () => setPhase("chat"));
-    $("trBackToChatBtn").addEventListener("click", () => { room.holdLobby = false; setPhase("chat"); });
-    $("trInviteMoreBtn").addEventListener("click", () => { room.holdLobby = true; setPhase("lobby"); loadFriends(); });
-    $("trLobbyLeaveBtn").addEventListener("click", () => leaveRoom());
+    $("trStatusBtn").addEventListener("click", () => {
+      const mode = $("trStatusBtn").dataset.mode;
+      if (mode === "back") { room.holdLobby = false; setPhase("chat"); }
+      else if (mode === "schedule") openSheet("when");
+    });
+    $("trInviteMoreBtn").addEventListener("click", () => { room.holdLobby = true; setPhase("lobby"); openSheet("invite"); });
+    $("trInviteBtn").addEventListener("click", () => openSheet("invite"));
+    $("trQrBtn").addEventListener("click", () => openSheet("qr"));
+    $("trSettingsBtn").addEventListener("click", () => openSheet("settings"));
+    $("trRsClose").addEventListener("click", closeSheet);
+    $("trRoomSheet").addEventListener("click", e => { if (e.target === $("trRoomSheet")) closeSheet(); });
+    document.querySelectorAll("#trRoomSheet [data-rs-go]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.rsGo)));
+    $("trSmsSend").addEventListener("click", () => sendInvite("sms"));
+    $("trWaSend").addEventListener("click", () => sendInvite("wa"));
+    $("trMailSend").addEventListener("click", () => sendInvite("mail"));
+    $("trConnectNow").addEventListener("click", () => { closeSheet(); setPhase("chat"); });
+    $("trSchedPick").addEventListener("click", () => openSheet("sched"));
+    $("trSchedGo").addEventListener("click", scheduleRoom);
+    document.querySelectorAll("input[name=trOut]").forEach(r => r.addEventListener("change", saveChatSettings));
+    $("trShowMine").addEventListener("change", saveChatSettings);
+    loadChatSettings();
     $("trFriendSearch").addEventListener("input", renderFriends);
-    document.querySelectorAll("input[name=trWhen]").forEach(r => r.addEventListener("change", () => { room.whenTouched = true; paintWhen(); }));
-    $("trWhenAt").addEventListener("input", () => { room.whenTouched = true; });
     const mic = $("trMicBtn");
     mic.addEventListener("click", () => {
       if (room.holdMode) return;

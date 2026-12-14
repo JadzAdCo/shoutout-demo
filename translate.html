@@ -20,10 +20,10 @@
       }
     }catch(_){}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.059"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.059"/>
-  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.059"/>
-  <link rel="stylesheet" href="./translate.css?v=s3.4.059"/></head>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.062"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.062"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.062"/>
+  <link rel="stylesheet" href="./translate.css?v=s3.4.062"/></head>
 <body class="translate-page" data-floqr-feature="translate">
 <main class="app admin-shell">
   <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./" data-i18n="nav.backShort">&lt; Back</a>
@@ -197,62 +197,40 @@
       </div>
     </div>
 
-    <!-- Modes 2 + 3 · rooms. Two phases of one screen: "lobby" = room status (code + QR first, then invites, then
-         the status card with Open / Leave below them, per the owner's markup of 13 Dec, board T1),
-         "chat" = the active conversation. The room moves to chat by itself when the first friend joins. -->
+    <!-- Modes 2 + 3 · rooms (s3.4.060 redesign, owner canvas 14 Dec). One screen, two phases: "lobby" = room status
+         (header, one "Invite a friend" button, the free space for an ad, one status button) and "chat" = the active
+         conversation. Code/QR, invites, scheduling and chat settings open in one bottom sheet, so no action appears
+         twice on a screen. The room moves to chat by itself when the first friend joins. -->
     <section id="trRoom" class="tr-view hidden" data-phase="lobby">
-      <div id="trRoomInvite" class="tr-card tr-lobby-only hidden">
-        <strong data-i18n="translate.room.inviteTitle">Invite with this code</strong>
-        <div class="tr-code" id="trRoomCode">——————</div>
-        <div id="trRoomQr" class="tr-qr"></div>
-        <div class="tr-row">
-          <button type="button" id="trRoomShare" class="buttonlike" data-i18n="translate.room.share">Share link</button>
-          <button type="button" id="trRoomCopy" class="buttonlike" data-i18n="translate.room.copy">Copy code</button>
+      <header class="tr-bar">
+        <div class="tr-brand">
+          <span class="tr-brand-top"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M12 5c-1 4-4 7-8 8M13 20l4-9 4 9M14.5 17h5"/></svg><span data-i18n="translate.r.brand">Translate</span></span>
+          <strong id="trRoomTitle"></strong>
         </div>
-      </div>
-      <div id="trFriendsCard" class="tr-card tr-lobby-only hidden">
-        <strong data-i18n="translate.friends.title">Invite Mingl friends</strong>
-        <fieldset class="tr-when">
-          <legend class="tr-sr" data-i18n="translate.when.legend">When</legend>
-          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenNow" value="now" checked/> <span data-i18n="translate.when.now">Chat now</span></label>
-          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenLater" value="later"/> <span data-i18n="translate.when.later">Schedule</span></label>
-          <input type="datetime-local" id="trWhenAt" class="tr-input tr-wide hidden" aria-label="Date and time" data-i18n-aria="translate.when.at"/>
-        </fieldset>
-        <p id="trWhenNote" class="tr-fineprint"></p>
-        <input type="search" id="trFriendSearch" class="tr-input tr-wide" autocomplete="off" placeholder="Search your Mingl friends" data-i18n-placeholder="translate.friends.search"/>
-        <ul id="trFriends" class="tr-members tr-results"></ul>
-        <p id="trFriendHint" class="tr-fineprint" data-i18n="translate.friends.hint">Type a name to find a friend.</p>
-        <div id="trSendRow" class="tr-send-row hidden">
-          <span data-i18n="translate.send.title">Or send the link</span>
-          <a id="trSendSms" class="tr-send tr-send-sms hidden" href="#" aria-label="Text message" data-i18n-aria="translate.send.sms">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="11" r="1.3" fill="#0b1226"/><circle cx="12" cy="11" r="1.3" fill="#0b1226"/><circle cx="16" cy="11" r="1.3" fill="#0b1226"/></svg>
-          </a>
-          <a id="trSendWhatsApp" class="tr-send tr-send-wa" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-i18n-aria="translate.send.whatsapp">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2z"/><path fill="#0b1226" d="M8.6 7.3c-.3 0-.7.1-.9.5-.4.6-.7 1.4-.2 2.5.9 1.9 2.4 3.5 4.4 4.4 1.2.5 1.9.3 2.5-.1.4-.3.6-.8.4-1.2l-.6-1.1c-.2-.3-.5-.4-.8-.3l-.8.3c-.2.1-.4 0-.6-.1-.7-.4-1.3-1-1.7-1.7-.1-.2-.1-.4 0-.6l.4-.6c.2-.3.2-.6 0-.9l-.6-1.1c-.1-.2-.3-.3-.5-.3z"/></svg>
-          </a>
-        </div>
-      </div>
+        <button type="button" id="trQrBtn" class="tr-icon-btn tr-lobby-only" data-i18n-aria="translate.r.qrBtn" aria-label="Show QR code"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 19h1v1h-1zM17 20h1M20 14v2"/></svg></button>
+        <button type="button" id="trInviteMoreBtn" class="tr-icon-btn tr-chat-only hidden" data-i18n-aria="translate.r.inviteBtn" aria-label="Invite a friend"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c0-4 3-6 7-6M18 8v6M15 11h6"/></svg></button>
+        <button type="button" id="trSettingsBtn" class="tr-icon-btn tr-chat-only" data-i18n-aria="translate.r.settingsBtn" aria-label="Chat settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+        <button type="button" id="trLeaveBtn" class="tr-icon-btn tr-x tr-chat-only" data-i18n-aria="translate.r.closeRoom" aria-label="Close room">✕</button>
+      </header>
 
-      <div class="tr-card tr-lobby-only" id="trLobbyCard">
-        <div class="tr-room-head">
-          <strong id="trLobbyTitle"></strong>
-          <span id="trLobbyState" class="tr-chip"></span>
-        </div>
-        <p id="trLobbyLine" class="tr-lead"></p>
-        <ul id="trLobbyMembers" class="tr-members"></ul>
-        <div class="tr-row">
-          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-i18n="translate.lobby.open">Open the room now</button>
-          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-i18n="translate.lobby.back">Back to the chat</button>
-          <button type="button" id="trLobbyLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
-        </div>
+      <div class="tr-lobby-only tr-lobby-actions">
+        <button type="button" id="trInviteBtn" class="tr-pill-btn"><span class="tr-dot" aria-hidden="true"></span><span data-i18n="translate.r.inviteBtn">Invite a friend</span><span aria-hidden="true">▾</span></button>
       </div>
+      <ul id="trLobbyMembers" class="tr-members tr-lobby-only"></ul>
+      <p id="trLobbyLine" class="tr-lead tr-lobby-only"></p>
+      <aside id="trAdSlot" class="tr-ad tr-ad-slot tr-lobby-only" aria-label="Ad" data-i18n-aria="translate.landing.adLabel">
+        <span class="tr-ad-label" data-i18n="translate.landing.adLabel">Ad</span>
+        <span id="trSlotMark" class="tr-ad-mark" aria-hidden="true"></span>
+        <strong id="trSlotTitle"></strong>
+        <span id="trSlotBody"></span>
+      </aside>
+      <button type="button" id="trStatusBtn" class="tr-status-btn tr-lobby-only"></button>
 
-      <div class="tr-room-head tr-chat-only">
-        <strong id="trRoomTitle"></strong>
+      <div class="tr-subbar tr-chat-only">
+        <ul id="trMembers" class="tr-members"></ul>
         <label class="tr-hear-pick"><span data-i18n="translate.room.hearLabel">You hear</span>
           <select id="trRoomHear" class="tr-select tr-select-chip" aria-label="Language you hear" data-i18n-aria="translate.room.hearAria"></select></label>
       </div>
-      <ul id="trMembers" class="tr-members tr-chat-only"></ul>
       <div id="trSpeaking" class="tr-speaking hidden"></div>
       <ol id="trRoomLog" class="tr-log tr-chat-only" aria-live="polite"></ol>
       <p id="trRoomState" class="tr-state tr-chat-only"></p>
@@ -266,8 +244,6 @@
         <button type="button" id="trMicBtn" class="tr-mic" aria-pressed="false"><span data-i18n="translate.room.mic">Mic</span></button>
         <button type="button" id="trHandBtn" class="buttonlike hidden" data-i18n="translate.room.raiseHand">Raise hand</button>
         <button type="button" id="trHostBtn" class="buttonlike hidden" data-i18n="translate.host.title">Host controls</button>
-        <button type="button" id="trInviteMoreBtn" class="buttonlike hidden" data-i18n="translate.lobby.invite">Invite</button>
-        <button type="button" id="trLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
       </div>
       <div id="trHostPanel" class="tr-card tr-chat-only hidden">
         <label class="tr-toggle"><input type="checkbox" id="trOneSpeaker" checked/> <span data-i18n="translate.host.oneSpeaker">One speaker at a time</span></label>
@@ -278,6 +254,84 @@
           <button type="button" id="trEndRoom" class="buttonlike tr-danger" data-i18n="translate.host.end">End for everyone</button>
         </div>
       </div>
+      <div id="trRoomSheet" class="tr-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="trRsTitle">
+        <div class="tr-sheet-body">
+          <div class="tr-rs-head"><strong id="trRsTitle"></strong><button type="button" id="trRsClose" class="tr-icon-btn" data-i18n-aria="translate.r.close" aria-label="Close">✕</button></div>
+
+          <div data-rs="qr" class="tr-rs-panel hidden">
+            <div class="tr-rs-qr"><div id="trRoomQr" class="tr-qr"></div>
+              <div><span class="tr-fineprint" data-i18n="translate.r.codeLabel">Join code</span><div class="tr-code" id="trRoomCode">——————</div></div></div>
+            <div class="tr-row">
+              <button type="button" id="trRoomCopy" class="buttonlike" data-i18n="translate.r.copyQr">Copy join code</button>
+              <button type="button" id="trRoomShare" class="buttonlike" data-i18n="translate.r.shareQr">Share join link</button>
+            </div>
+          </div>
+
+          <div data-rs="invite" class="tr-rs-panel hidden">
+            <p class="tr-lead" data-i18n="translate.r.pick">Send your invite link with:</p>
+            <div class="tr-tiles">
+              <button type="button" class="tr-tile tr-tile-sms" data-rs-go="sms" aria-label="SMS (US and Canada)" data-i18n-aria="translate.r.smsAria"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg><span>SMS</span></button>
+              <button type="button" class="tr-tile tr-tile-wa" data-rs-go="wa" aria-label="WhatsApp (rest of the world)" data-i18n-aria="translate.r.waAria"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M9 9c0 3 3 6 6 6"/></svg><span>WhatsApp</span></button>
+              <button type="button" class="tr-tile tr-tile-mail" data-rs-go="mail" aria-label="Email" data-i18n-aria="translate.r.mailAria"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span data-i18n="translate.r.mail">Email</span></button>
+              <button type="button" class="tr-tile tr-tile-mingl" data-rs-go="mingl" aria-label="Mingl" data-i18n-aria="translate.r.minglAria"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="4"/><circle cx="17" cy="14" r="3"/><path d="M2 20c0-3 3-5 7-5"/></svg><span>Mingl</span></button>
+            </div>
+            <p class="tr-fineprint" data-i18n="translate.r.pickNote">SMS is for US and Canada. WhatsApp is for the rest of the world.</p>
+          </div>
+
+          <div data-rs="sms" class="tr-rs-panel hidden">
+            <label for="trSmsNum" data-i18n="translate.r.smsLabel">US or Canadian mobile number</label>
+            <div class="tr-numrow"><span class="tr-prefix">+1</span><input id="trSmsNum" type="tel" inputmode="tel" autocomplete="off" class="tr-field" placeholder="(555) 234-5678"/></div>
+            <p class="tr-fineprint" data-i18n="translate.r.smsHelp">Area code first, then the 7 digit number. We add +1 for you.</p>
+            <p id="trSmsErr" class="tr-field-err hidden" role="alert"></p>
+            <button type="button" id="trSmsSend" class="buttonlike tr-primary" data-i18n="translate.r.smsSend">Send SMS invite</button>
+          </div>
+
+          <div data-rs="wa" class="tr-rs-panel hidden">
+            <label for="trWaNum" data-i18n="translate.r.waLabel">WhatsApp number with country code</label>
+            <input id="trWaNum" type="tel" inputmode="tel" autocomplete="off" class="tr-field" placeholder="+44 20 7946 0958"/>
+            <p class="tr-fineprint" data-i18n="translate.r.waHelp">Start with + and the country code (+44 UK, +52 Mexico, +971 UAE), then the number. Leave out the 0 at the start of the local number.</p>
+            <p id="trWaErr" class="tr-field-err hidden" role="alert"></p>
+            <button type="button" id="trWaSend" class="buttonlike tr-primary" data-i18n="translate.r.waSend">Send WhatsApp invite</button>
+          </div>
+
+          <div data-rs="mail" class="tr-rs-panel hidden">
+            <label for="trMailAddr" data-i18n="translate.r.mailLabel">Friend's email</label>
+            <input id="trMailAddr" type="email" autocomplete="off" class="tr-field" placeholder="friend@example.com"/>
+            <p id="trMailErr" class="tr-field-err hidden" role="alert"></p>
+            <button type="button" id="trMailSend" class="buttonlike tr-primary" data-i18n="translate.r.mailSend">Send email invite</button>
+          </div>
+
+          <div data-rs="mingl" class="tr-rs-panel hidden">
+            <label for="trFriendSearch" data-i18n="translate.r.minglLabel">Search by name or Mingl handle</label>
+            <input type="search" id="trFriendSearch" class="tr-field" autocomplete="off" placeholder="Search your Mingl friends" data-i18n-placeholder="translate.friends.search"/>
+            <ul id="trFriends" class="tr-members tr-results"></ul>
+            <p id="trFriendHint" class="tr-fineprint" data-i18n="translate.friends.hint">Type a name to find a friend.</p>
+            <p class="tr-fineprint" data-i18n="translate.r.minglNote">You only see people you are connected to, plus anyone who chose to be public.</p>
+          </div>
+
+          <div data-rs="when" class="tr-rs-panel hidden">
+            <button type="button" id="trConnectNow" class="buttonlike tr-primary" data-i18n="translate.r.connectNow">Connect Now</button>
+            <button type="button" id="trSchedPick" class="buttonlike" data-i18n="translate.r.scheduleSession">Schedule Chat Session</button>
+          </div>
+
+          <div data-rs="sched" class="tr-rs-panel hidden">
+            <label for="trWhenAt" data-i18n="translate.r.whenLabel">Date and time</label>
+            <input type="datetime-local" id="trWhenAt" class="tr-field"/>
+            <p class="tr-fineprint" data-i18n="translate.r.schedNote">Both of you get a SMARTnotification on your FloqR search screen.</p>
+            <p id="trSchedErr" class="tr-field-err hidden" role="alert"></p>
+            <button type="button" id="trSchedGo" class="buttonlike tr-primary" data-i18n="translate.r.schedGo">Schedule</button>
+          </div>
+
+          <div data-rs="settings" class="tr-rs-panel hidden">
+            <fieldset class="tr-out"><legend data-i18n="translate.r.outLabel">Translation comes back as</legend>
+              <label class="tr-pill"><input type="radio" name="trOut" value="text"/> <span data-i18n="translate.r.outText">Text</span></label>
+              <label class="tr-pill"><input type="radio" name="trOut" value="voice"/> <span data-i18n="translate.r.outVoice">Voice</span></label>
+              <label class="tr-pill"><input type="radio" name="trOut" value="both" checked/> <span data-i18n="translate.r.outBoth">Both</span></label>
+            </fieldset>
+            <label class="tr-toggle"><input type="checkbox" id="trShowMine" checked/> <span data-i18n="translate.r.showMine">Show what I said (my transcript)</span></label>
+          </div>
+        </div>
+      </div>
     </section>
   </section>
 </main>
@@ -285,17 +339,17 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.4.059"></script>
-<script src="./floqr-i18n.js?v=s3.4.059"></script>
-<script src="./floqr-session-shell.js?v=s3.4.059"></script>
-<script src="./floqr-feature-services.js?v=s3.4.059"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.059"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.059"></script>
-<script src="./floqr-nav.js?v=s3.4.059"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.4.059"></script>
-<script src="./floqr-age-gate.js?v=s3.4.059"></script>
-<script src="./translate-share.js?v=s3.4.059"></script>
-  <script src="./translate-invite-ad.js?v=s3.4.059"></script>
-<script src="./translate-audio.js?v=s3.4.059"></script>
-<script src="./translate-app.js?v=s3.4.059"></script></body>
+<script src="./firebase-config.js?v=s3.4.062"></script>
+<script src="./floqr-i18n.js?v=s3.4.062"></script>
+<script src="./floqr-session-shell.js?v=s3.4.062"></script>
+<script src="./floqr-feature-services.js?v=s3.4.062"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.062"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.062"></script>
+<script src="./floqr-nav.js?v=s3.4.062"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.062"></script>
+<script src="./floqr-age-gate.js?v=s3.4.062"></script>
+<script src="./translate-share.js?v=s3.4.062"></script>
+  <script src="./translate-invite-ad.js?v=s3.4.062"></script>
+<script src="./translate-audio.js?v=s3.4.062"></script>
+<script src="./translate-app.js?v=s3.4.062"></script></body>
 </html>

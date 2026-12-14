@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.062",
+    "text": "s3.4.062: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.062: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X."
+  },
+  {
     "id": "s3.4.059",
     "text": "s3.4.059: Search: when you have more than one SMARTnotification they become Mini cards that share the free space above the feature icons, with +N more when there are many.",
     "audiences": [

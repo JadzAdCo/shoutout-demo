@@ -142,7 +142,7 @@ test("a scheduled invite says so and keeps the room's expiry on the notification
 test("the room page: status lobby first, active chat when the friend joins, one mic switch, patron search", () => {
   const html = read("translate.html");
   assert.match(html, /id="trRoom" class="tr-view hidden" data-phase="lobby"/);
-  for (const id of ["trLobbyState", "trOpenRoomBtn", "trInviteMoreBtn", "trFriendSearch", "trSendSms", "trSendWhatsApp", "trWhenNow", "trWhenLater", "trWhenAt", "trHoldSwitch"]) {
+  for (const id of ["trQrBtn", "trInviteBtn", "trInviteMoreBtn", "trStatusBtn", "trRoomSheet", "trFriendSearch", "trSmsSend", "trWaSend", "trMailSend", "trConnectNow", "trSchedPick", "trWhenAt", "trSchedGo", "trSettingsBtn", "trHoldSwitch"]) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} is on the page`);
   }
   assert.ok(!/name="trMicMode"/.test(html), "the two radio buttons are gone");
@@ -157,4 +157,32 @@ test("the Search SMARTnotification handles a Translate room", () => {
   const sv = read("smartvisuals-view.js");
   assert.match(sv, /listTranslateNotifications/);
   assert.match(sv, /renderTranslateNotification/);
+});
+
+test("s3.4.060 US/Canada numbers: +1 added for you, area code first, ten digits", () => {
+  assert.equal(share.usCaNumber("(555) 234-5678"), "+15552345678");
+  assert.equal(share.usCaNumber("1 555 234 5678"), "+15552345678");
+  assert.equal(share.usCaNumber("+1 555 234 5678"), "+15552345678");
+  assert.equal(share.usCaNumber("123-456-7890"), "");
+  assert.equal(share.usCaNumber("555234567"), "");
+  assert.equal(share.usCaNumber(""), "");
+});
+
+test("s3.4.060 world numbers must start with + and a country code", () => {
+  assert.equal(share.worldNumber("+44 20 7946 0958"), "+442079460958");
+  assert.equal(share.worldNumber("+971 50 123 4567"), "+971501234567");
+  assert.equal(share.worldNumber("020 7946 0958"), "");
+  assert.equal(share.worldNumber("+0123456789"), "");
+  assert.equal(share.worldNumber("+12345"), "");
+});
+
+test("s3.4.060 invite links open the patron's own app, with the number or address filled in", () => {
+  const sms = share.smsHrefTo("+15552345678", "Join me", "https://x.test/?join=ABC");
+  assert.match(sms, /^sms:\+15552345678\?&body=/);
+  assert.match(decodeURIComponent(sms), /Join me\nhttps:\/\/x\.test/);
+  assert.match(share.whatsAppHrefTo("+442079460958", "Hi", "https://x.test/"), /^https:\/\/wa\.me\/442079460958\?text=/);
+  const mail = share.mailHref("friend@example.com", "Translate", "Hi", "https://x.test/");
+  assert.match(mail, /^mailto:friend@example\.com\?subject=Translate&body=/);
+  assert.equal(share.isEmail("friend@example.com"), true);
+  assert.equal(share.isEmail("friend@"), false);
 });
