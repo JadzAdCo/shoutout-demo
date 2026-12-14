@@ -873,6 +873,21 @@
     byId("botDeeKnowledgeProcess")?.addEventListener("click", () => processBotDeeKnowledge());
     byId("botDeeKnowledgeSaveLang")?.addEventListener("click", () => saveBotDeeKnowledgeLang());
     byId("botDeeKnowledgeApprove")?.addEventListener("click", () => approveBotDeeKnowledge());
+    byId("botDeeSkillPick")?.addEventListener("change", () => renderSkill());
+    byId("botDeeSkillNew")?.addEventListener("click", () => newSkill());
+    byId("botDeeSkillSourceKind")?.addEventListener("change", () => renderSkillSourceKind());
+    byId("botDeeSkillLang")?.addEventListener("change", () => renderSkillLang());
+    byId("botDeeSkillResult")?.addEventListener("input", () => renderSkillCount());
+    byId("botDeeSkillText")?.addEventListener("input", () => renderSkillCount());
+    byId("botDeeSkillSave")?.addEventListener("click", () => saveSkill());
+    byId("botDeeSkillProcess")?.addEventListener("click", () => skillAction("processBotDeeSkill", "Read and translate", "Reading and translating… (up to a few minutes)"));
+    byId("botDeeSkillPause")?.addEventListener("click", () => toggleSkillPause());
+    byId("botDeeSkillDelete")?.addEventListener("click", () => deleteSkill());
+    byId("botDeeSkillSaveLang")?.addEventListener("click", () => saveSkillLang());
+    byId("botDeeSkillApprove")?.addEventListener("click", () => skillAction("approveBotDeeSkill", "Approve and push live", "Pushing live…"));
+    byId("botDeeSkillCapSave")?.addEventListener("click", () => saveSkillCap());
+    byId("botDeeSkillWebhook")?.addEventListener("click", () => rotateSkillWebhook());
+    byId("botDeeSkillNotify")?.addEventListener("change", event => setSkillNotify(event.target));
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
@@ -994,6 +1009,7 @@
     if (key === "gemini") loadBotDeeGeminiSettings();
     if (key === "pronunciation") loadBotDeePronunciation();
     if (key === "knowledge") loadBotDeeKnowledge();
+    if (key === "skills") loadBotDeeSkills();
   }
 
   /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
@@ -1567,6 +1583,279 @@
     } catch (error) {
       setStatus("botDeeKnowledgeStatus", errorText(error));
     }
+  }
+
+  /* ---------- BOT DEE Skills, Phase 1 (ADR 0012): Master Admin → Features Mgmt → BOT DEE → Skills ---------- */
+  const SKILL_STATUS = {
+    live: "Live",
+    "live-update-waiting": "Live; a new version waits for approval",
+    "awaiting-approval": "Waiting for approval",
+    "live-built-in": "Live with its built-in text; not yet approved",
+    draft: "Draft; not used by BOT DEE",
+    paused: "Paused; BOT DEE does not use it"
+  };
+  let skillsState = {skills: [], settings: {charCap: 1500}};
+  let skillDraftNew = false;
+
+  function currentSkill() {
+    if (skillDraftNew) return null;
+    const id = byId("botDeeSkillPick")?.value;
+    return skillsState.skills.find(s => s.id === id) || null;
+  }
+
+  function storeSkill(skill) {
+    if (!skill) return;
+    const list = skillsState.skills.filter(s => s.id !== skill.id);
+    list.push(skill);
+    skillsState.skills = list;
+    skillDraftNew = false;
+    renderSkillPick(skill.id);
+  }
+
+  function renderSkillPick(selectId) {
+    const pick = byId("botDeeSkillPick");
+    if (!pick) return;
+    const keep = selectId || pick.value;
+    pick.textContent = "";
+    skillsState.skills
+      .slice()
+      .sort((a, b) => (a.house === b.house ? a.title.localeCompare(b.title) : a.house ? -1 : 1))
+      .forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.title}${s.house ? " (house)" : ""} · ${SKILL_STATUS[s.status] || s.status}`;
+        pick.appendChild(opt);
+      });
+    if (keep && skillsState.skills.some(s => s.id === keep)) pick.value = keep;
+    renderSkill();
+  }
+
+  function renderSkillSourceKind() {
+    const kind = byId("botDeeSkillSourceKind")?.value || "text";
+    const web = byId("botDeeSkillWebsiteBox");
+    const text = byId("botDeeSkillTextBox");
+    if (web) web.hidden = kind !== "website";
+    if (text) text.hidden = kind !== "text";
+  }
+
+  function renderSkill() {
+    const skill = currentSkill();
+    const langSel = byId("botDeeSkillLang");
+    if (langSel && !langSel.options.length) {
+      Object.keys(KNOWLEDGE_LANG_NAMES).forEach(code => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = `${KNOWLEDGE_LANG_NAMES[code]} (${code})`;
+        langSel.appendChild(opt);
+      });
+    }
+    const set = (id, value) => { const el = byId(id); if (el) el.value = value; };
+    set("botDeeSkillTitle", skill ? skill.title : "");
+    set("botDeeSkillKeywords", skill ? (skill.keywords || []).join(", ") : "");
+    set("botDeeSkillSourceKind", skill ? skill.sourceKind : "text");
+    set("botDeeSkillWebsite", skill ? skill.website : "");
+    set("botDeeSkillPaths", skill ? (skill.paths || []).join(", ") : "/");
+    set("botDeeSkillText", skill && skill.sourceKind === "text" ? skill.sourceText : "");
+    const title = byId("botDeeSkillTitle");
+    if (title) title.disabled = !!(skill && skill.house);
+    const kindSel = byId("botDeeSkillSourceKind");
+    if (kindSel) kindSel.disabled = !!(skill && skill.house);
+    renderSkillSourceKind();
+    const meta = byId("botDeeSkillMeta");
+    if (meta) {
+      const bits = [];
+      if (skill) {
+        bits.push(SKILL_STATUS[skill.status] || skill.status);
+        bits.push(skill.house ? "House skill" : "Partner skill (introduced as partner info)");
+        bits.push(`This month: ${skill.usageThisMonth?.chat || 0} chat and ${skill.usageThisMonth?.voice || 0} voice answers`);
+        if (skill.missing?.length) bits.push(`Not translated yet: ${skill.missing.join(", ")}`);
+        if (skill.approvedAtIso) bits.push(`Approved ${skill.approvedAtIso}${skill.approvedByEmail ? ` by ${skill.approvedByEmail}` : ""}`);
+        if (skill.siteFetchedAtIso) bits.push(`Read from ${(skill.siteUrls || []).join(", ")} on ${skill.siteFetchedAtIso} (${skill.refreshedBy || "refresh"})`);
+      } else {
+        bits.push("New skill: fill in the fields and press Save.");
+      }
+      meta.textContent = bits.join(" · ");
+    }
+    const pause = byId("botDeeSkillPause");
+    if (pause) {
+      pause.hidden = !skill;
+      pause.textContent = skill && skill.paused ? "Resume" : "Pause";
+    }
+    const del = byId("botDeeSkillDelete");
+    if (del) del.hidden = !skill || skill.house;
+    ["botDeeSkillProcess", "botDeeSkillSaveLang", "botDeeSkillApprove"].forEach(id => {
+      const el = byId(id);
+      if (el) el.disabled = !skill;
+    });
+    renderSkillLang();
+  }
+
+  function renderSkillLang() {
+    const skill = currentSkill();
+    const lang = byId("botDeeSkillLang")?.value || "en";
+    const box = byId("botDeeSkillResult");
+    if (box) {
+      box.value = skill ? (skill.values?.[lang] || (lang === "en" ? skill.approvedEn : "") || "") : "";
+      box.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    }
+    const approve = byId("botDeeSkillApprove");
+    if (approve && skill) approve.disabled = !["awaiting-approval", "live-update-waiting"].includes(skill.status);
+    renderSkillCount();
+  }
+
+  function renderSkillCount() {
+    const out = byId("botDeeSkillCount");
+    if (!out) return;
+    const cap = Number(skillsState.settings.charCap) || 1500;
+    const lang = byId("botDeeSkillLang")?.value || "en";
+    const limit = lang === "en" ? cap : Math.ceil(cap * 1.25);
+    const n = (byId("botDeeSkillResult")?.value || "").length;
+    out.textContent = `${n} / ${limit} characters${n > limit ? " — too long" : ""}`;
+  }
+
+  function renderSkillSettings() {
+    const st = skillsState.settings || {};
+    const cap = byId("botDeeSkillCap");
+    if (cap) cap.value = st.charCap || 1500;
+    const notify = byId("botDeeSkillNotify");
+    if (notify) notify.checked = !!st.notifyOn;
+    const run = byId("botDeeSkillsRun");
+    if (run) {
+      const bits = [`Website skills are re-read ${st.schedule || "every Monday"}.`];
+      if (st.lastRunIso) bits.push(`Last run ${st.lastRunIso} (${st.lastTrigger}).`);
+      bits.push(st.webhookConfigured ? "Webhook key set." : "No webhook key yet.");
+      run.textContent = bits.join(" ");
+    }
+  }
+
+  async function loadBotDeeSkills() {
+    if (!isUnlocked()) {
+      setStatus("botDeeSkillsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeSkillsStatus", "Loading…");
+    try {
+      const data = await call("getBotDeeSkillsAdmin", {});
+      skillsState = {skills: data.skills || [], settings: data.settings || {}};
+      skillDraftNew = false;
+      renderSkillPick();
+      renderSkillSettings();
+      setStatus("botDeeSkillsStatus", "");
+    } catch (error) {
+      setStatus("botDeeSkillsStatus", errorText(error));
+    }
+  }
+
+  function newSkill() {
+    skillDraftNew = true;
+    renderSkill();
+    byId("botDeeSkillTitle")?.focus();
+  }
+
+  function skillForm() {
+    return {
+      title: byId("botDeeSkillTitle")?.value || "",
+      keywords: byId("botDeeSkillKeywords")?.value || "",
+      sourceKind: byId("botDeeSkillSourceKind")?.value || "text",
+      website: byId("botDeeSkillWebsite")?.value || "",
+      paths: byId("botDeeSkillPaths")?.value || "",
+      sourceText: byId("botDeeSkillText")?.value || "",
+      kind: "partner"
+    };
+  }
+
+  async function guardedSkillCall(name, payload, summary, busy) {
+    if (!isUnlocked()) {
+      setStatus("botDeeSkillsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return null;
+    }
+    const reason = await knowledgeReason(summary);
+    if (reason === null) return null;
+    setStatus("botDeeSkillsStatus", busy);
+    try {
+      const data = await call(name, {...payload, reason});
+      setStatus("botDeeSkillsStatus", "Done.");
+      return data;
+    } catch (error) {
+      setStatus("botDeeSkillsStatus", errorText(error));
+      return null;
+    }
+  }
+
+  async function saveSkill() {
+    const skill = currentSkill();
+    const data = await guardedSkillCall("saveBotDeeSkill", {skillId: skill ? skill.id : "", skill: skillForm()},
+      `BOT DEE skills: save ${skill ? skill.title : "a new skill"}`, "Saving…");
+    if (data?.skill) storeSkill(data.skill);
+  }
+
+  async function skillAction(name, label, busy) {
+    const skill = currentSkill();
+    if (!skill) return;
+    const data = await guardedSkillCall(name, {skillId: skill.id}, `BOT DEE skills: ${label} — ${skill.title}`, busy);
+    if (data?.skill) storeSkill(data.skill);
+    if (data?.missing?.length) setStatus("botDeeSkillsStatus", `Done. Not translated: ${data.missing.join(", ")} — run it again or write them by hand.`);
+  }
+
+  async function toggleSkillPause() {
+    const skill = currentSkill();
+    if (!skill) return;
+    const paused = !skill.paused;
+    const data = await guardedSkillCall("setBotDeeSkillPaused", {skillId: skill.id, paused},
+      `BOT DEE skills: ${paused ? "pause" : "resume"} ${skill.title}`, paused ? "Pausing…" : "Resuming…");
+    if (data?.skill) storeSkill(data.skill);
+  }
+
+  async function deleteSkill() {
+    const skill = currentSkill();
+    if (!skill || skill.house) return;
+    const data = await guardedSkillCall("deleteBotDeeSkill", {skillId: skill.id},
+      `BOT DEE skills: delete ${skill.title} and its usage counts`, "Deleting…");
+    if (data?.ok) {
+      skillsState.skills = skillsState.skills.filter(s => s.id !== skill.id);
+      renderSkillPick();
+    }
+  }
+
+  async function saveSkillLang() {
+    const skill = currentSkill();
+    if (!skill) return;
+    const lang = byId("botDeeSkillLang")?.value || "en";
+    const data = await guardedSkillCall("saveBotDeeSkillTranslation", {skillId: skill.id, lang, text: byId("botDeeSkillResult")?.value || ""},
+      `BOT DEE skills: edit the ${KNOWLEDGE_LANG_NAMES[lang] || lang} text of ${skill.title}`, "Saving…");
+    if (data?.skill) storeSkill(data.skill);
+  }
+
+  async function saveSkillCap() {
+    const data = await guardedSkillCall("setBotDeeSkillSettings", {charCap: Number(byId("botDeeSkillCap")?.value)},
+      "BOT DEE skills: change the character cap per skill", "Saving…");
+    if (data?.ok) {
+      skillsState.settings.charCap = data.charCap;
+      renderSkillSettings();
+      renderSkillCount();
+    }
+  }
+
+  async function rotateSkillWebhook() {
+    const data = await guardedSkillCall("rotateBotDeeSkillsWebhookKey", {},
+      "BOT DEE skills: new webhook key for the website refresh (the old key stops working)", "Making a new key…");
+    if (data?.key) {
+      setStatus("botDeeSkillWebhookOut", `Copy now — shown once. POST ${data.url} with header ${data.header}: ${data.key}`);
+      skillsState.settings.webhookConfigured = true;
+      renderSkillSettings();
+    }
+  }
+
+  async function setSkillNotify(box) {
+    const on = !!box.checked;
+    const data = await guardedSkillCall("setBotDeeSkillsNotify", {on},
+      on ? "BOT DEE skills: email me when new text waits for approval" : "BOT DEE skills: stop approval emails", "Saving…");
+    if (!data) {
+      box.checked = !on;
+      return;
+    }
+    skillsState.settings.notifyOn = data.on;
+    setStatus("botDeeSkillsStatus", data.on ? `Approval emails go to ${data.notifyEmail}.` : "Approval emails are off.");
   }
 
   async function knowledgeReason(summary) {
