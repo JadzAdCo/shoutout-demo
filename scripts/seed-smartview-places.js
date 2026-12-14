@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 "use strict";
+// On cloud agents: complete Firebase MCP firebase_login first (writes ~/.config/configstore/firebase-tools.json), then run with NODE_PATH=./functions/node_modules
 /* Seed smartViewPlaces/{canonicalId} for BOT DEE Place SMARTview.
    Sources (Dec 2026 operator research, patron-facing summaries only):
    - Paris: france.fr/en/paris, parisinfo.com (safety / metro), official tourism summaries.
    - Milan: yesmilano.it/en (Duomo, Navigli, Brera), tourism security guidance.
    Dry run by default; --apply --confirm-project <id> writes via Admin SDK. */
 
-const admin = require("firebase-admin");
+const {firestoreFromCli} = require("./firestore-adc");
 const core = require("../functions/smartview-places-core");
 
 const PLACES = [
@@ -94,23 +95,24 @@ async function main() {
     console.error("Use --apply --confirm-project <firebase-project-id>");
     process.exit(1);
   }
-  if (!admin.apps.length) {
-    admin.initializeApp({projectId: args.project});
-  }
-  const db = admin.firestore();
-  const nowMs = Date.now();
-  for (const row of rows) {
-    await db.collection(core.COLLECTION).doc(row.canonicalId).set({
-      ...row,
-      revision: 1,
-      published: 1,
-      publishedAtMs: nowMs,
-      publishedAtIso: new Date(nowMs).toISOString(),
-      updatedAtMs: nowMs,
-      updatedAtIso: new Date(nowMs).toISOString(),
-      seededBy: "scripts/seed-smartview-places.js"
-    }, {merge: true});
-    console.log("seeded", row.canonicalId);
+  const {db, cleanup} = await firestoreFromCli(args.project, {appName: `smartview-places-${process.pid}`});
+  try {
+    const nowMs = Date.now();
+    for (const row of rows) {
+      await db.collection(core.COLLECTION).doc(row.canonicalId).set({
+        ...row,
+        revision: 1,
+        published: 1,
+        publishedAtMs: nowMs,
+        publishedAtIso: new Date(nowMs).toISOString(),
+        updatedAtMs: nowMs,
+        updatedAtIso: new Date(nowMs).toISOString(),
+        seededBy: "scripts/seed-smartview-places.js"
+      }, {merge: true});
+      console.log("seeded", row.canonicalId);
+    }
+  } finally {
+    await cleanup();
   }
 }
 
