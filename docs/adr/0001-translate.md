@@ -113,6 +113,12 @@ flowchart LR
 - **Data governance:** no new data item, field, retention period or processor. `hearLanguage` already lives on the member row, which expires with the room (`expireAt` + TTL); the name comes from fields already on the patron's profile. The record of processing, `privacy.html` and DSAR export/erasure need no change.
 - **Diagram:** the room phases and per-listener language fan-out should be drawn in Lucidchart (owner rule); not drawn in this PR.
 
+## Update s3.4.062: echo filter, AI disclosure, biometric policy link
+- **Echo filter (board T4):** when two phones share a room, one phone's loudspeaker can replay the other person's words and that phone's mic sends them again. `translateRoomTurn` now compares a new turn with the same speaker's own turns from the last 10 seconds (`tr.isEchoTurn`): if the text equals one of them or one of its translations, the turn is dropped (`{empty: true, echo: true}`). Other people's turns are never compared, so a real reply is never dropped. It reads only turns already stored in the room; nothing new is stored. The query uses the single-field `createdAtMs` index (no new composite index).
+- **AI disclosure (board L3, EU AI Act Art. 50):** the Translate start screen says translations and voices are made by AI, with a link to the AI and Synthetic Voice Disclosure (`legal.html?doc=ai-disclosure`). BOT DEE's chat box reads "Ask BOT DEE (AI)…" in every language (the header stays title only, an owner rule), and the screen-reader hint starts with "BOT DEE is an AI assistant".
+- **Biometric consent (board L2):** the Share earbuds consent screen links to the Biometric Data Policy (`legal.html?doc=biometric-data-policy`), the public retention and destruction schedule BIPA requires. Both links show "not published" until the owner publishes those drafts.
+- **Data governance:** no new data item, field, retention period or processor.
+
 ## Open items
 | Item | Who |
 |---|---|

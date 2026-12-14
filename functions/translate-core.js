@@ -100,6 +100,32 @@ function pickName(profile) {
   return candidates.find(n => n.length >= 2) || candidates.find(Boolean) || "";
 }
 
+/**
+ * Board T4 (s3.4.062): drop a turn that is only another phone's loudspeaker playing your own words back.
+ * When two phones share a room, phone B plays your turn (translated) aloud and your mic hears it, so a "new" turn
+ * arrives under YOUR uid whose text equals your own recent turn or one of its translations. Real replies come from
+ * the other person's uid, so they are never compared. Same-person exact repeats inside the window are dropped too.
+ */
+const ECHO_WINDOW_MS = 10000;
+function echoKey(text) {
+  return String(text || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function isEchoTurn(transcript, ownRecentTurns, nowMs) {
+  const key = echoKey(transcript);
+  if (!key) return false;
+  for (const turn of ownRecentTurns || []) {
+    const age = Number(nowMs) - Number(turn?.createdAtMs || 0);
+    if (!(age >= 0 && age <= ECHO_WINDOW_MS)) continue;
+    const texts = [turn.transcript, ...Object.values(turn.translations || {})].map(echoKey).filter(Boolean);
+    for (const t of texts) {
+      if (t === key) return true;
+      if (key.length >= 12 && t.length >= 12 && (t.includes(key) || key.includes(t))) return true;
+    }
+  }
+  return false;
+}
+
 /** Validate a base64 audio clip. Returns {data, mimeType, bytes} or throws Error(code). */
 function readAudio(base64, mimeType, maxBytes = MAX_AUDIO_BYTES) {
   const type = String(mimeType || "").toLowerCase().split(";")[0].trim();
@@ -494,6 +520,9 @@ module.exports = {
   cleanText,
   cleanName,
   pickName,
+  ECHO_WINDOW_MS,
+  echoKey,
+  isEchoTurn,
   readAudio,
   readImage,
   parseJsonReply,

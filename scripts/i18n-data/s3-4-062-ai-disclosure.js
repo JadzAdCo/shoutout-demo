@@ -1,0 +1,9 @@
+/* s3.4.062: AI disclosure and biometric policy links (board L2, L3).
+   key -> [en, fr, de, es, nl, ru, it, pt, el, pl, ar]. */
+"use strict";
+module.exports = {
+  "translate.aiVoices": ["Translations and the voices you hear are made by AI.", "Les traductions et les voix que vous entendez sont produites par une IA.", "Übersetzungen und die Stimmen, die du hörst, stammen von einer KI.", "Las traducciones y las voces que escuchas las genera una IA.", "Vertalingen en de stemmen die je hoort zijn gemaakt door AI.", "Переводы и голоса, которые вы слышите, созданы ИИ.", "Le traduzioni e le voci che ascolti sono generate dall'IA.", "As traduções e as vozes que você ouve são feitas por IA.", "Οι μεταφράσεις και οι φωνές που ακούτε δημιουργούνται από ΤΝ.", "Tłumaczenia i głosy, które słyszysz, tworzy SI.", "الترجمات والأصوات التي تسمعها من إنتاج الذكاء الاصطناعي."],
+  "translate.aiMore": ["Learn more", "En savoir plus", "Mehr erfahren", "Más información", "Meer informatie", "Подробнее", "Scopri di più", "Saiba mais", "Μάθετε περισσότερα", "Dowiedz się więcej", "اعرف المزيد"],
+  "translate.consent.policy": ["Biometric Data Policy", "Politique relative aux données biométriques", "Richtlinie zu biometrischen Daten", "Política de datos biométricos", "Beleid voor biometrische gegevens", "Политика в отношении биометрических данных", "Informativa sui dati biometrici", "Política de dados biométricos", "Πολιτική βιομετρικών δεδομένων", "Polityka danych biometrycznych", "سياسة البيانات البيومترية"],
+  "botdee.aiBadgeTitle": ["BOT DEE is an AI assistant", "BOT DEE est un assistant IA", "BOT DEE ist ein KI-Assistent", "BOT DEE es un asistente de IA", "BOT DEE is een AI-assistent", "BOT DEE — ИИ-ассистент", "BOT DEE è un assistente IA", "BOT DEE é um assistente de IA", "Ο BOT DEE είναι βοηθός ΤΝ", "BOT DEE to asystent SI", "BOT DEE مساعد بالذكاء الاصطناعي"]
+};

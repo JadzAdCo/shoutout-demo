@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.061 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.062 (stable)
 
+- s3.4.062: Translate drops turns that are only another phone's speaker replaying your words; BOT DEE and Translate now say they are AI, with links to the AI disclosure and the Biometric Data Policy.
 - s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all.
 - s3.4.060: Translate: the room status shows the code and QR first; you can change the language you hear inside the room; people show by name, not an initial.
 - s3.4.059: Search: when you have more than one SMARTnotification they become Mini cards that share the free space above the feature icons, with +N more when there are many.

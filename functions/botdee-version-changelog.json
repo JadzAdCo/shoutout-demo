@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.062",
+    "text": "s3.4.062: Translate drops turns that are only another phone's speaker replaying your words; BOT DEE and Translate now say they are AI, with links to the AI disclosure and the Biometric Data Policy.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.062: Translate drops turns that are only another phone's speaker replaying your words; BOT DEE and Translate now say they are AI, with links to the AI disclosure and the Biometric Data Policy."
+  },
+  {
     "id": "s3.4.061",
     "text": "s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all.",
     "audiences": [

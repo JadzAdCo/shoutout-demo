@@ -376,6 +376,15 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   ]);
   const result = tr.normalizeRoomResult(reply, targets);
   if (result.empty) return {empty: true};
+  // Board T4: skip another phone's loudspeaker replaying this speaker's own words (and exact double sends).
+  try {
+    // Newest few turns by time (single-field index only), then this speaker's own.
+    const recent = await ref.collection(tr.TURNS).orderBy("createdAtMs", "desc").limit(8).get();
+    const own = recent.docs.map(d => d.data()).filter(t => t.speakerUid === uid);
+    if (tr.isEchoTurn(result.transcript, own, nowMs)) return {empty: true, echo: true};
+  } catch (err) {
+    console.warn("translateRoomTurn echo check skipped", err?.code || "");
+  }
   const turnRef = ref.collection(tr.TURNS).doc();
   await turnRef.set({
     speakerUid: uid,
