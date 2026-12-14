@@ -90,6 +90,16 @@ function cleanName(value) {
   return name;
 }
 
+/**
+ * The name a room shows for a member (s3.4.060, board T3). A one-letter first name ("D") is usually an initial, so
+ * the full display name wins over it; a one-letter name is still used when nothing longer exists.
+ */
+function pickName(profile) {
+  const p = profile || {};
+  const candidates = [cleanName(p.firstName), cleanName(p.displayName), cleanName(p.name)];
+  return candidates.find(n => n.length >= 2) || candidates.find(Boolean) || "";
+}
+
 /** Validate a base64 audio clip. Returns {data, mimeType, bytes} or throws Error(code). */
 function readAudio(base64, mimeType, maxBytes = MAX_AUDIO_BYTES) {
   const type = String(mimeType || "").toLowerCase().split(";")[0].trim();
@@ -483,6 +493,7 @@ module.exports = {
   normalizeLang,
   cleanText,
   cleanName,
+  pickName,
   readAudio,
   readImage,
   parseJsonReply,

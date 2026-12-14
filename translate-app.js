@@ -517,7 +517,8 @@
     code: "",           // join code, host only
     friends: [],
     invited: new Set(),
-    whenTouched: false
+    whenTouched: false,
+    hearSaving: false   // board T2: true while a new "you hear" language is being saved
   };
 
   async function createRoom(mode) {
@@ -722,12 +723,39 @@
     show($("trSendRow"), true);
   }
 
+  /** Board T2: the language you hear is a menu in the room. Repainted from the room data unless you're using it. */
+  function paintHearPick(code) {
+    const sel = $("trRoomHear");
+    if (!sel || document.activeElement === sel || room.hearSaving) return;
+    if (!sel.options.length) fillLanguageSelect(sel, code);
+    if (sel.value !== code) sel.value = code;
+  }
+
+  /** Save a new "you hear" language: on the member row (new turns are translated into it) and in this browser. */
+  async function changeRoomHear(code) {
+    if (!room.id || !LANGS.some(l => l[0] === code)) return;
+    const before = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
+    if (code === before) return;
+    room.hearSaving = true;
+    setHear(code);
+    try {
+      await call("updateTranslateMember", {roomId: room.id, hearLanguage: code});
+      $("trRoomState").textContent = t("translate.room.hearChanged", "New messages will be in {lang}.", {lang: langName(code)});
+    } catch (err) {
+      setHear(before);
+      $("trRoomHear").value = before;
+      status(errorText(err), "error");
+    } finally {
+      room.hearSaving = false;
+    }
+  }
+
   function paintRoom(data) {
     if (!data) return;
     room.data = data;
     const me = data.members?.[user.uid] || {};
     const isHost = data.hostUid === user.uid;
-    $("trRoomHear").textContent = t("translate.room.youHear", "You hear {lang}", {lang: langName(me.hearLanguage || hearLang)});
+    paintHearPick(me.hearLanguage || hearLang);
     const uids = data.memberUids || [];
     const chips = uids.map(uid => {
       const m = data.members?.[uid] || {};
@@ -773,11 +801,14 @@
     $("trLobbyState").textContent = scheduled
       ? t("translate.lobby.scheduled", "Scheduled")
       : (uids.length < 2 ? t("translate.lobby.waiting", "Waiting") : t("translate.lobby.here", "{n} here", {n: uids.length}));
+    // Board T1 (owner markup, 13 Dec): while the host waits alone, the "Waiting" chip says it all, so the long
+    // sentence and the lone "(you) · host" chip are hidden. They come back once someone joins or a time is set.
+    const alone = uids.length < 2;
     $("trLobbyLine").textContent = scheduled
       ? t("translate.lobby.scheduledLine", "Set for {when}. Friends you invite see it on their search screen.", {when})
-      : (uids.length < 2
-        ? t("translate.lobby.waitingLine", "Waiting for your friend. Share the code, or invite a Mingl friend below. You'll move to the chat as soon as they join.")
-        : t("translate.lobby.hereLine", "Everyone who joined is listed here."));
+      : (alone ? "" : t("translate.lobby.hereLine", "Everyone who joined is listed here."));
+    show($("trLobbyLine"), scheduled || !alone);
+    show($("trLobbyMembers"), !alone);
     show($("trOpenRoomBtn"), room.phase === "lobby" && !room.holdLobby && isHost);
     show($("trBackToChatBtn"), room.phase === "lobby" && room.holdLobby);
     if (scheduled && !room.whenTouched && isHost) {
@@ -891,6 +922,8 @@
   function bind() {
     fillLanguageSelect($("trHearLang"), hearLang);
     $("trHearLang").addEventListener("change", e => setHear(e.target.value));
+    fillLanguageSelect($("trRoomHear"), hearLang);
+    $("trRoomHear").addEventListener("change", e => changeRoomHear(e.target.value));
 
     document.querySelectorAll(".tr-mode-card").forEach(btn => btn.addEventListener("click", async () => {
       const mode = btn.dataset.mode;

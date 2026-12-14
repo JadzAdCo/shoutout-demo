@@ -197,22 +197,10 @@
       </div>
     </div>
 
-    <!-- Modes 2 + 3 · rooms. Two phases of one screen: "lobby" = room status (code, invites, who is here),
+    <!-- Modes 2 + 3 · rooms. Two phases of one screen: "lobby" = room status (code + QR first, then invites, then
+         the status card with Open / Leave below them, per the owner's markup of 13 Dec, board T1),
          "chat" = the active conversation. The room moves to chat by itself when the first friend joins. -->
     <section id="trRoom" class="tr-view hidden" data-phase="lobby">
-      <div class="tr-card tr-lobby-only" id="trLobbyCard">
-        <div class="tr-room-head">
-          <strong id="trLobbyTitle"></strong>
-          <span id="trLobbyState" class="tr-chip"></span>
-        </div>
-        <p id="trLobbyLine" class="tr-lead"></p>
-        <ul id="trLobbyMembers" class="tr-members"></ul>
-        <div class="tr-row">
-          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-i18n="translate.lobby.open">Open the room now</button>
-          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-i18n="translate.lobby.back">Back to the chat</button>
-          <button type="button" id="trLobbyLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
-        </div>
-      </div>
       <div id="trRoomInvite" class="tr-card tr-lobby-only hidden">
         <strong data-i18n="translate.room.inviteTitle">Invite with this code</strong>
         <div class="tr-code" id="trRoomCode">——————</div>
@@ -245,9 +233,24 @@
         </div>
       </div>
 
+      <div class="tr-card tr-lobby-only" id="trLobbyCard">
+        <div class="tr-room-head">
+          <strong id="trLobbyTitle"></strong>
+          <span id="trLobbyState" class="tr-chip"></span>
+        </div>
+        <p id="trLobbyLine" class="tr-lead"></p>
+        <ul id="trLobbyMembers" class="tr-members"></ul>
+        <div class="tr-row">
+          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-i18n="translate.lobby.open">Open the room now</button>
+          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-i18n="translate.lobby.back">Back to the chat</button>
+          <button type="button" id="trLobbyLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
+        </div>
+      </div>
+
       <div class="tr-room-head tr-chat-only">
         <strong id="trRoomTitle"></strong>
-        <span id="trRoomHear" class="tr-chip"></span>
+        <label class="tr-hear-pick"><span data-i18n="translate.room.hearLabel">You hear</span>
+          <select id="trRoomHear" class="tr-select tr-select-chip" aria-label="Language you hear" data-i18n-aria="translate.room.hearAria"></select></label>
       </div>
       <ul id="trMembers" class="tr-members tr-chat-only"></ul>
       <div id="trSpeaking" class="tr-speaking hidden"></div>
