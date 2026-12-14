@@ -130,10 +130,15 @@
     return true;
   }
 
+  /** Switch on, Super Admin, or a beta tester granted this feature (owner, 14 Dec 2026: don't block beta testers). */
   function patronMayUse(featureKey, userOrEmail, profile = null) {
     if (isSuperAdmin(userOrEmail, profile)) return true;
     const key = PATRON_GATE_ALIASES[featureKey] || featureKey;
-    return cachedPatronGates[key] !== false;
+    if (cachedPatronGates[key] !== false) return true;
+    let grants = {};
+    try { grants = root.FLOQRFeatureServices?.getViewer?.()?.betaFeatures || {}; } catch (_) { grants = {}; }
+    const g = grants[key];
+    return g === 1 || g === true || g === "1";
   }
 
   function venueMayUse(featureKey, clubRow = {}) {

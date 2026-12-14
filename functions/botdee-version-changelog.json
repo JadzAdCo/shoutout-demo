@@ -1,11 +1,11 @@
 [
   {
     "id": "s3.4.071",
-    "text": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for everyone except Super Admin (live and test); saving needs the loaded settings (replaces #202).",
+    "text": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202).",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for everyone except Super Admin (live and test); saving needs the loaded settings (replaces #202)."
+    "whatsNewText": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202)."
   },
   {
     "id": "s3.4.070",

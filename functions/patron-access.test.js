@@ -17,6 +17,24 @@ function loadClientGates() {
   return sandbox.window.FLOQRFeatureGates || sandbox.FLOQRFeatureGates;
 }
 
+function loadClientGatesWithViewer(betaFeatures) {
+  const sandbox = {console, window: {}, document: {getElementById: () => null, querySelectorAll: () => []}};
+  sandbox.globalThis = sandbox;
+  sandbox.self = sandbox.window;
+  sandbox.FLOQRFeatureServices = {getViewer: () => ({betaFeatures})};
+  sandbox.window.FLOQRFeatureServices = sandbox.FLOQRFeatureServices;
+  vm.createContext(sandbox);
+  vm.runInContext(read("feature-gates.js"), sandbox, {filename: "feature-gates.js"});
+  return sandbox.window.FLOQRFeatureGates || sandbox.FLOQRFeatureGates;
+}
+
+test("website patronMayUse: a beta tester granted the feature passes a switch that is off", () => {
+  const g = loadClientGatesWithViewer({mingl: 1});
+  g.setCachedPatronGates({mingl: false, bartr: false});
+  assert.equal(g.patronMayUse("mingl", null, null), true, "granted Mingl");
+  assert.equal(g.patronMayUse("bartr", null, null), false, "not granted BartR");
+});
+
 test("every catalog feature has a switch, on by default", () => {
   assert.equal(core.PATRON_GATE_KEYS.length, core.FEATURE_KEYS.length);
   const gates = core.normalizePatronGates({});
@@ -31,10 +49,21 @@ test("normalize keeps legacy aliases but the canonical key wins", () => {
   assert.equal(Object.prototype.hasOwnProperty.call(core.normalizePatronGates({junk: false}), "junk"), false);
 });
 
-test("patronGateOpen: off is off for everyone except Super Admin", () => {
+test("patronGateOpen: off for everyone except Super Admin and beta testers granted the feature", () => {
   assert.equal(core.patronGateOpen({translate: false}, "translate"), false);
   assert.equal(core.patronGateOpen({translate: false}, "translate", {superAdmin: true}), true);
+  assert.equal(core.patronGateOpen({translate: false}, "translate", {betaGranted: true}), true);
   assert.equal(core.patronGateOpen({}, "vipReservations"), true);
+  const tester = {isBetaTester: true, betaFeatures: {translate: 1}};
+  assert.equal(core.patronGateOpen({translate: false}, "translate", {betaGranted: core.hasBetaGrant(tester, "translate")}), true);
+  assert.equal(core.patronGateOpen({mingl: false}, "mingl", {betaGranted: core.hasBetaGrant(tester, "mingl")}), false, "a grant for another feature doesn't count");
+});
+
+test("website patronMayUse: switch off blocks a patron but not a tester granted that feature", () => {
+  const g = loadClientGates();
+  g.setCachedPatronGates({mingl: false});
+  assert.equal(g.patronMayUse("mingl", null, null), false, "ordinary patron blocked");
+  assert.equal(g.patronMayUse("bartr", null, null), true, "switch on");
 });
 
 test("a save must name every switch as a boolean", () => {
@@ -75,9 +104,10 @@ test("server: save checks every switch and the loaded version; every feature cal
   assert.match(gateFns, /loadedUpdatedAtMs/);
   assert.match(gateFns, /updatedAtMs: nowMs/);
   assert.match(gateFns, /featureCore\.patronGateOpen\(gates, featureKey\)/);
+  assert.match(gateFns, /featureCore\.betaGrantsFrom\(beta\.data\(\)\)/, "assertPatronFeature lets granted testers through");
   const svc = read("functions/feature-services-functions.js");
   const fn = svc.slice(svc.indexOf("async function assertFeatureAccess("), svc.indexOf("function featureDoc("));
-  assert.match(fn, /core\.patronGateOpen\(gates, key\)/);
+  assert.match(fn, /core\.patronGateOpen\(gates, key, \{betaGranted: core\.hasBetaGrant\(viewer, key\)\}\)/);
   assert.match(fn, /isServerAdminAuth\(auth\)/);
   assert.match(fn, /patronOpen && core\.canAccessFeature/);
 });

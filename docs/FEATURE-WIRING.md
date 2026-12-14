@@ -20,8 +20,8 @@ Agents: update this file in the same iteration as feature work (see `.cursor/rul
 `functions/patron-access.test.js`). Stored in `platformSettings/patronFeatureGates` (missing key = on).
 
 - **Off** hides the feature's Search tile, profile links and tabs (`floqr-feature-services.js` `patronGateAllows`)
-  and refuses its server calls (`assertFeatureAccess`, `assertPatronFeature`) for everyone except Super Admin,
-  live and test features alike. A beta grant does not override it.
+  and refuses its server calls (`assertFeatureAccess`, `assertPatronFeature`) for everyone except Super Admin and
+  beta testers granted that feature (owner, 14 Dec 2026), live and test features alike.
 - **Release Control** still decides live / test / off. A feature shows only when both allow it.
 - **Save** (`setPatronFeatureGates`, SOS2FA) must send every switch and the `updatedAtMs` it loaded; the form draws
   no switches and keeps Save off until the saved settings load, so a form of defaults can't re-enable features.

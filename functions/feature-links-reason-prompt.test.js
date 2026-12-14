@@ -107,7 +107,7 @@ test("linkState matrix: off / test granted / test non-tester / test master / liv
   assert.equal(client.linkState("nope", {who: who.master, rows: {}}).show, false);
 });
 
-test("s3.4.071: the Patron Access switch beats a beta grant on Search; other granted tiles still show", async () => {
+test("s3.4.071: a granted beta tester still sees Mingl on Search when its Patron Access switch is off", async () => {
   const classList = (initial = ["hidden"]) => {
     const set = new Set(initial);
     return {
@@ -165,11 +165,12 @@ test("s3.4.071: the Patron Access switch beats a beta grant on Search; other gra
   };
   await client.load({db, user: {uid: "lorna-signed-in", email: "lorna@gmail.com"}, profile: {}});
   client.applySearchUi(doc);
-  assert.equal(minglEl.classList.contains("hidden"), true, "Mingl switch is off: hidden even for a granted tester");
+  assert.equal(minglEl.classList.contains("hidden"), false, "Mingl switch off, but this tester is granted Mingl");
+  assert.equal(minglEl.disabled, false);
   assert.equal(vipEl.classList.contains("hidden"), false, "VIP switch on + grant: shows");
 });
 
-test("s3.4.071: applyFeatureLinks hides the Mingl profile-menu link when its Patron Access switch is off, grant or not", async () => {
+test("s3.4.071: a granted beta tester keeps the Mingl profile-menu link when its Patron Access switch is off", async () => {
   const classList = (initial = ["hidden"]) => {
     const set = new Set(initial);
     return {
@@ -232,8 +233,9 @@ test("s3.4.071: applyFeatureLinks hides the Mingl profile-menu link when its Pat
   };
   await client.load({db, user: {uid: "lorna-signed-in", email: "lorna@gmail.com"}, profile: {}});
   const out = client.applyFeatureLinks(scope);
-  assert.equal(minglLink.classList.contains("hidden"), true, "Mingl switch off: link hidden");
-  assert.equal(out[0]?.visible, false);
+  assert.equal(minglLink.classList.contains("hidden"), false, "Mingl switch off, but this tester is granted Mingl");
+  assert.equal(minglLink.hidden, false);
+  assert.equal(out[0]?.visible, true);
 });
 
 test("Search tile visibility is per signed-in betaTesters uid, not another Lorna account", async () => {
@@ -288,7 +290,7 @@ test("every feature link surface goes through linkState", () => {
   const guard = read("floqr-feature-services.js");
   assert.match(guard, /linkState\(base\.key, \{surface: "search"\}\)/, "Search tiles use linkState with search semantics");
   assert.match(guard, /gates\.patronMayUse\(base\.patronGate \|\| base\.key,/, "s3.4.071: every feature (live and test) goes through its Patron Access switch");
-  assert.doesNotMatch(guard, /=== "test"\) return true;\s*return gates\.patronMayUse/, "test tiles no longer skip the switch");
+  assert.match(guard, /viewer\.betaFeatures\?\.\[canonicalizeFeatureKey\(base\.key\)\]\) === 1\) return true/, "a granted beta tester passes a switch that is off");
   assert.match(guard, /function featureLinkAllowed\(/, "Search tiles and profile links share one F&S helper");
   assert.match(guard, /function applyFeatureLinks\(/);
   assert.match(guard, /root\.FLOQRTabGates|gates\.apply\(/, "hidden via FLOQRTabGates");

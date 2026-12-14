@@ -259,10 +259,11 @@
   }
 
   /* s3.4.071 Patron Access: every catalog feature has a switch (Master Admin → Features Mgmt → Patron Access).
-     Off hides the feature for everyone except Super Admin, live and test alike; a beta grant does not override it. */
+     Off hides the feature for everyone except Super Admin and beta testers granted it (owner, 14 Dec 2026). */
   function patronGateAllows(base) {
     const gates = root.FLOQRFeatureGates;
     if (!gates?.patronMayUse) return true;
+    if (flag(viewer.betaFeatures?.[canonicalizeFeatureKey(base.key)]) === 1) return true;
     return gates.patronMayUse(base.patronGate || base.key, viewerUser, viewerProfile);
   }
 

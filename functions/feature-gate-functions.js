@@ -413,7 +413,13 @@ exports.__featureGateHelpers = {
   async assertPatronFeature(authContext, featureKey) {
     if (isSuperAdminAuth(authContext)) return true;
     const gates = await loadPatronGatesCached();
-    if (!featureCore.patronGateOpen(gates, featureKey)) {
+    if (featureCore.patronGateOpen(gates, featureKey)) return true;
+    // Switch off: a beta tester granted this feature still gets through (owner, 14 Dec 2026).
+    const key = featureCore.canonicalizeFeatureKey(featureKey);
+    const uid = String(authContext?.uid || "");
+    const beta = uid ? await db.collection(featureCore.COLLECTIONS.betaTesters).doc(uid).get().catch(() => null) : null;
+    const grants = beta && beta.exists ? featureCore.betaGrantsFrom(beta.data()) : {};
+    if (featureCore.flag(grants[key]) !== 1) {
       throw new HttpsError("failed-precondition", `${featureKey} is currently disabled for patrons.`);
     }
     return true;

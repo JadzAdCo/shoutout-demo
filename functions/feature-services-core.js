@@ -47,8 +47,8 @@ const FEATURE_KEY_ALIASES = Object.freeze({
 });
 
 /* s3.4.071 Patron access switches (Master Admin → Features Mgmt → Patron Access). One switch per catalog feature,
- * stored in platformSettings/patronFeatureGates. Off = hidden and refused for everyone except Super Admin, for live
- * and test features alike. A missing key means on, so a new catalog feature starts on. */
+ * stored in platformSettings/patronFeatureGates. Off = hidden and refused for everyone except Super Admin and beta
+ * testers granted that feature, for live and test features alike. A missing key means on, so a new feature starts on. */
 const PATRON_GATE_KEYS = FEATURE_KEYS;
 
 function normalizePatronGates(raw = {}) {
@@ -65,9 +65,10 @@ function normalizePatronGates(raw = {}) {
   return out;
 }
 
-/** True when the patron switch for this feature is on (or the viewer is Super Admin). */
-function patronGateOpen(gates, featureKey, {superAdmin = false} = {}) {
-  if (superAdmin) return true;
+/** True when the patron switch for this feature is on, the viewer is Super Admin, or the viewer is a beta tester
+ * granted this feature (owner, 14 Dec 2026: the switch must not block beta testers). */
+function patronGateOpen(gates, featureKey, {superAdmin = false, betaGranted = false} = {}) {
+  if (superAdmin || betaGranted) return true;
   const key = FEATURE_KEY_ALIASES[featureKey] || featureKey;
   return normalizePatronGates(gates)[key] !== false;
 }
