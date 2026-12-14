@@ -168,13 +168,13 @@ test("BOT DEE retrieval cites catalog records and admits uncertainty", () => {
   assert.equal(mingl.smartViews[0].kind, "featuresSmartView");
   assert.equal(mingl.smartViews[0].productName, "Mingl");
   assert.equal(mingl.smartViews[0].admitUncertainty, true);
-  assert.match(mingl.reply, /Mingl is Beta/);
-  assert.match(mingl.reply, /Dates are not verified/);
-  assert.match(mingl.reply, /will not treat a plan as shipped/i);
+  // s3.4.011: friendly wording; still says the status and that dates are unconfirmed.
+  assert.match(mingl.reply, /^Here's what Mingl can do\. It's in beta right now\./);
+  assert.match(mingl.reply, /Release dates aren't confirmed yet\./);
   assert.ok(mingl.smartViews[0].citations.every(row => String(row.href).includes("features-smartview.html")));
   const shoutOut = core.buildSmartView(catalog, "What can ShoutOut do?", {role: "patron"});
   assert.equal(shoutOut.handled, true);
-  assert.match(shoutOut.reply, /ShoutOut is Production/);
+  assert.match(shoutOut.reply, /Here's what ShoutOut can do\. It's live now\./);
   const shout = core.retrieve(catalog, "What changed in ShoutOut?", {});
   assert.equal(shout.view, "whatsNew");
   assert.equal(shout.features.length, 0);
@@ -191,11 +191,11 @@ test("BOT DEE retrieval cites catalog records and admits uncertainty", () => {
   const rydr = core.buildSmartView(catalog, "What can RydR do?", {role: "patron"});
   assert.equal(rydr.handled, true);
   assert.equal(rydr.smartViews[0].productName, "RydR");
-  assert.match(rydr.reply, /RydR is Beta/);
+  assert.match(rydr.reply, /Here's what RydR can do\. It's in beta right now\./);
   const floq = core.buildSmartView(catalog, "What can floqCast do?", {role: "patron"});
   assert.equal(floq.handled, true);
   assert.equal(floq.smartViews[0].productName, "floqCast");
-  assert.match(floq.reply, /floqCast is Beta/);
+  assert.match(floq.reply, /Here's what floqCast can do\. It's in beta right now\./);
   assert.equal(core.detectProductId("What can floqCast do?"), "floqcast");
   assert.equal(core.detectProductId("What can RydR do?"), "rydr");
   assert.equal(core.isFeaturesSmartViewPrompt("Ver"), false);
@@ -212,7 +212,7 @@ test("catalog-wide Features replies do not invent a FLOQR platform status", () =
     assert.doesNotMatch(pack.reply, /\b\w+ is (Production|Testing|Beta|In development)\./);
   });
   const mingl = core.buildSmartView(catalog, "What can Mingl do?", {role: "patron"});
-  assert.match(mingl.reply, /Mingl is Beta/);
+  assert.match(mingl.reply, /Here's what Mingl can do\. It's in beta right now\./);
 });
 
 test("Coming Soon, Beta filter, and journey columns follow flag badges", () => {

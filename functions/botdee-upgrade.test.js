@@ -185,7 +185,7 @@ test("Phase 6 actions: existing FLOQR tools, no card data, mock partners", () =>
   const vip = actions.actionPlan({kind: "vip_hold", userApproved: true});
   assert.equal(vip.path, "existing_floqr_tool");
   assert.equal(vip.pciCardInFloqr, false);
-  const hotel = actions.actionPlan({kind: "hotel_referral", providerId: "hotels_flights", userApproved: true});
+  const hotel = actions.actionPlan({kind: "hotel_referral", providerId: "liteapi_hotels", userApproved: true});
   assert.equal(hotel.path, "mock_only");
   assert.equal(hotel.bookingGuarantee, false);
   const denied = actions.confirmPayload({uid: "u1", kind: "vip_hold", userApproved: false});

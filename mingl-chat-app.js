@@ -5,6 +5,16 @@
   const byId = id => document.getElementById(id);
   const setText = (id, value) => { const el = byId(id); if (el) el.textContent = value; };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+  // UI text in the visitor's language; English until floqr-i18n.js has loaded.
+  const T = (key, fallback, vars) => {
+    const fn = window.FLOQRI18n?.t;
+    let text = typeof fn === "function" ? fn(key, vars) : key;
+    if (!text || text === key) {
+      text = String(fallback);
+      Object.entries(vars || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
+    }
+    return text;
+  };
   const qs = name => new URL(window.location.href).searchParams.get(name) || "";
 
   if (!window.firebaseConfig) { setText("minglChatStatus", "firebase-config.js missing window.firebaseConfig."); return; }
@@ -145,34 +155,34 @@
     const menu = document.createElement("details");
     menu.id = "minglStandaloneActionMenu";
     menu.className = "mingl-compose-menu";
-    menu.innerHTML = `<summary aria-label="Mingl message actions">+</summary>
+    menu.innerHTML = `<summary aria-label="${esc(T("minglChat.messageActions", "Mingl message actions"))}">+</summary>
       <div class="mingl-compose-menu-panel">
-        <strong>Emoji Actions</strong>
-        <div class="emoji-row compact-emoji-row" aria-label="Mingl emoji shortcuts">
-          <button type="button" data-mingl-emoji-code="128522" data-mingl-emoji-effect="smile">Smile</button>
-          <button type="button" data-mingl-emoji-code="128293" data-mingl-emoji-effect="fire">Fire</button>
-          <button type="button" data-mingl-emoji-code="127881" data-mingl-emoji-effect="confetti">Party</button>
-          <button type="button" data-mingl-emoji-code="10084" data-mingl-emoji-effect="heart">Heart</button>
-          <button type="button" data-mingl-emoji-code="128514" data-mingl-emoji-effect="laugh">Laugh</button>
+        <strong>${esc(T("pg.minglChat.emojiActions", "Emoji Actions"))}</strong>
+        <div class="emoji-row compact-emoji-row" aria-label="${esc(T("minglChat.emojiShortcuts", "Mingl emoji shortcuts"))}">
+          <button type="button" data-mingl-emoji-code="128522" data-mingl-emoji-effect="smile">${esc(T("pg.minglChat.smile", "Smile"))}</button>
+          <button type="button" data-mingl-emoji-code="128293" data-mingl-emoji-effect="fire">${esc(T("pg.minglChat.fire", "Fire"))}</button>
+          <button type="button" data-mingl-emoji-code="127881" data-mingl-emoji-effect="confetti">${esc(T("minglChat.party", "Party"))}</button>
+          <button type="button" data-mingl-emoji-code="10084" data-mingl-emoji-effect="heart">${esc(T("pg.minglChat.heart", "Heart"))}</button>
+          <button type="button" data-mingl-emoji-code="128514" data-mingl-emoji-effect="laugh">${esc(T("pg.minglChat.laugh", "Laugh"))}</button>
           <button type="button" id="minglMoreEmojiActionsBtn" class="emoji-more-btn">+</button>
         </div>
-        <div id="minglAdvancedEmojiActions" class="emoji-row compact-emoji-row hidden" aria-label="More Mingl emoji actions">
-          <button type="button" data-mingl-emoji-value="💙" data-mingl-emoji-effect="heart-blue">Blue heart</button>
-          <button type="button" data-mingl-emoji-value="❤️" data-mingl-emoji-effect="heart-red">Red heart</button>
-          <button type="button" data-mingl-emoji-value="💗" data-mingl-emoji-effect="heart-pink">Pink heart</button>
-          <button type="button" data-mingl-emoji-value="💔" data-mingl-emoji-effect="broken-heart">Broken heart</button>
-          <button type="button" data-mingl-emoji-value="🌹" data-mingl-emoji-effect="rose-red">Red rose</button>
-          <button type="button" data-mingl-emoji-value="🤍🌹" data-mingl-emoji-effect="rose-white">White rose</button>
-          <button type="button" data-mingl-emoji-value="💙🌹" data-mingl-emoji-effect="rose-blue">Blue rose</button>
-          <button type="button" data-mingl-emoji-human="middle-finger" data-mingl-emoji-effect="middle-finger">Middle finger</button>
+        <div id="minglAdvancedEmojiActions" class="emoji-row compact-emoji-row hidden" aria-label="${esc(T("pg.minglChat.moreMinglEmojiActions", "More Mingl emoji actions"))}">
+          <button type="button" data-mingl-emoji-value="💙" data-mingl-emoji-effect="heart-blue">${esc(T("pg.minglChat.blueHeart", "Blue heart"))}</button>
+          <button type="button" data-mingl-emoji-value="❤️" data-mingl-emoji-effect="heart-red">${esc(T("pg.minglChat.redHeart", "Red heart"))}</button>
+          <button type="button" data-mingl-emoji-value="💗" data-mingl-emoji-effect="heart-pink">${esc(T("pg.minglChat.pinkHeart", "Pink heart"))}</button>
+          <button type="button" data-mingl-emoji-value="💔" data-mingl-emoji-effect="broken-heart">${esc(T("pg.minglChat.brokenHeart", "Broken heart"))}</button>
+          <button type="button" data-mingl-emoji-value="🌹" data-mingl-emoji-effect="rose-red">${esc(T("pg.minglChat.redRose", "Red rose"))}</button>
+          <button type="button" data-mingl-emoji-value="🤍🌹" data-mingl-emoji-effect="rose-white">${esc(T("pg.minglChat.whiteRose", "White rose"))}</button>
+          <button type="button" data-mingl-emoji-value="💙🌹" data-mingl-emoji-effect="rose-blue">${esc(T("pg.minglChat.blueRose", "Blue rose"))}</button>
+          <button type="button" data-mingl-emoji-human="middle-finger" data-mingl-emoji-effect="middle-finger">${esc(T("pg.minglChat.middleFinger", "Middle finger"))}</button>
         </div>
-        <strong>Add Photo/Video</strong>
-        <label class="chat-file-button" for="minglStandaloneImageInput">Choose Photo/Video</label>
-        <button id="minglStandaloneClearImageBtn" type="button">Remove Photo/Video</button>
-        <strong>Edit</strong>
-        <button id="minglStandaloneImproveBtn" type="button">Correct Grammar/Spelling</button>
-        <strong>Chat Background</strong>
-        <label class="chat-file-button" for="minglStandaloneBackgroundInput">Change Background</label>
+        <strong>${esc(T("pg.minglChat.addPhotoVideo", "Add Photo/Video"))}</strong>
+        <label class="chat-file-button" for="minglStandaloneImageInput">${esc(T("pg.minglChat.choosePhotoVideo", "Choose Photo/Video"))}</label>
+        <button id="minglStandaloneClearImageBtn" type="button">${esc(T("pg.minglChat.removePhotoVideo", "Remove Photo/Video"))}</button>
+        <strong>${esc(T("minglChat.edit", "Edit"))}</strong>
+        <button id="minglStandaloneImproveBtn" type="button">${esc(T("pg.minglChat.correctGrammarSpelling", "Correct Grammar/Spelling"))}</button>
+        <strong>${esc(T("minglChat.chatBackground", "Chat Background"))}</strong>
+        <label class="chat-file-button" for="minglStandaloneBackgroundInput">${esc(T("pg.minglChat.changeBackground", "Change Background"))}</label>
       </div>`;
     composer.appendChild(menu);
     composer.dataset.floqrCleanComposer = "1";
@@ -191,7 +201,7 @@
       const emoji = emojiForButton(button, code);
       if (emoji) {
         button.textContent = emoji;
-        button.title = button.getAttribute("aria-label") || button.dataset.minglEmojiEffect || "Emoji action";
+        button.title = button.getAttribute("aria-label") || button.dataset.minglEmojiEffect || T("minglChat.emojiAction", "Emoji action");
       }
       button.addEventListener("click", () => {
         sendEmojiAction(emojiForButton(button, code), button.dataset.minglEmojiEffect || "emoji");
@@ -255,7 +265,7 @@
 
   function mediaHtml(msg = {}) {
     if (!msg.mediaUrl || msg.unsent) return "";
-    const fileName = esc(msg.mediaFileName || (msg.mediaType === "video" ? "Shared video" : "Shared picture"));
+    const fileName = esc(msg.mediaFileName || (msg.mediaType === "video" ? T("minglChat.sharedVideo", "Shared video") : T("minglChat.sharedPicture", "Shared picture")));
     const media = msg.mediaType === "video"
       ? `<video src="${esc(msg.mediaUrl)}" controls playsinline preload="metadata"></video>`
       : `<img src="${esc(msg.mediaUrl)}" alt="${fileName}" loading="lazy">`;
@@ -266,7 +276,7 @@
     if (!mine || msg.senderUid === "system") return "";
     const readBy = msg.readBy || {};
     const otherRead = Object.keys(readBy).some(uid => uid !== currentUser.uid && readBy[uid]);
-    return otherRead ? " - Read" : "";
+    return otherRead ? ` - ${T("minglChat.read", "Read")}` : "";
   }
 
   function renderMessages(rows = []) {
@@ -278,16 +288,16 @@
       const mine = msg.senderUid === currentUser.uid;
       const system = msg.senderUid === "system" || msg.messageType === "system";
       const backgroundConsent = msg.messageType === "backgroundConsent";
-      const label = system ? "System Message" : (mine ? "" : (msg.senderName || "Member"));
+      const label = system ? T("minglChat.systemMessage", "System Message") : (mine ? "" : (msg.senderName || T("minglChat.member", "Member")));
       const emojiClass = shouldAnimateEmoji(msg) ? emojiEffectClass(msg.emojiEffect) : "";
       return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${messageAnimationClass(msg.animationType)} ${emojiClass} ${msg.unsent ? "unsent" : ""} ${msg.doNotForward ? "no-forward" : ""}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'data-own-message="1"' : ""}>
         ${label ? `<strong>${esc(label)}</strong>` : ""}
         <p>${esc(msg.body || "")}</p>
         ${mediaHtml(msg)}
         ${backgroundConsent ? backgroundConsentHtml(msg) : ""}
-        <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? " - edited" : ""}${msg.doNotForward ? " - do not forward" : ""}${msg.deleteAfterRead ? " - disappearing" : ""}${readReceiptHtml(msg, mine)}${mine && !system && !msg.unsent ? " - tap for actions" : ""}</small>
+        <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? ` - ${esc(T("minglChat.edited", "edited"))}` : ""}${msg.doNotForward ? ` - ${esc(T("minglChat.doNotForwardTag", "do not forward"))}` : ""}${msg.deleteAfterRead ? ` - ${esc(T("minglChat.disappearing", "disappearing"))}` : ""}${esc(readReceiptHtml(msg, mine))}${mine && !system && !msg.unsent ? ` - ${esc(T("minglChat.tapForActions", "tap for actions"))}` : ""}</small>
       </div>`;
-    }).join("") : "<p class='mingl-empty-state'>Start the conversation.</p>";
+    }).join("") : `<p class='mingl-empty-state'>${esc(T("minglChat.startConversation", "Start the conversation."))}</p>`;
     wrap.querySelectorAll("[data-own-message='1']").forEach(node => {
       node.addEventListener("click", () => showMessageActions(node.dataset.messageId, node));
     });
@@ -333,12 +343,12 @@
 
   function backgroundConsentHtml(msg = {}) {
     const status = msg.backgroundConsentStatus || "pending";
-    if (status !== "pending") return `<div class="mingl-consent-status">Background ${esc(status)}.</div>`;
-    if (msg.backgroundTargetUid !== currentUser.uid) return `<div class="mingl-consent-status">Waiting for the other patron to approve the shared background. They will see Approve Background or Keep Mine Private inside this system message.</div>`;
+    if (status !== "pending") return `<div class="mingl-consent-status">${esc(status === "approved" ? T("minglChat.bgApproved", "Background approved.") : status === "declined" ? T("minglChat.bgDeclined", "Background declined.") : T("minglChat.bgStatus", "Background {status}.", {status}))}</div>`;
+    if (msg.backgroundTargetUid !== currentUser.uid) return `<div class="mingl-consent-status">${esc(T("minglChat.bgWaiting", "Waiting for the other patron to approve the shared background. They will see Approve Background or Keep Mine Private inside this system message."))}</div>`;
     return `<div class="mingl-consent-actions">
-      <p>Tap Approve Background to share this chat background, or keep your current background private.</p>
-      <button type="button" class="primary" data-background-consent="${esc(msg.id || "")}" data-response="approved">Approve Background</button>
-      <button type="button" data-background-consent="${esc(msg.id || "")}" data-response="declined">Keep Mine Private</button>
+      <p>${esc(T("minglChat.bgAsk", "Tap Approve Background to share this chat background, or keep your current background private."))}</p>
+      <button type="button" class="primary" data-background-consent="${esc(msg.id || "")}" data-response="approved">${esc(T("minglChat.bgApprove", "Approve Background"))}</button>
+      <button type="button" data-background-consent="${esc(msg.id || "")}" data-response="declined">${esc(T("minglChat.bgKeep", "Keep Mine Private"))}</button>
     </div>`;
   }
 
@@ -348,7 +358,7 @@
     if (!snap.exists) return;
     const msg = {id:snap.id, ...snap.data()};
     if (msg.backgroundTargetUid !== currentUser.uid) {
-      setText("minglChatStatus", "Only the requested patron can answer this background request.");
+      setText("minglChatStatus", T("minglChat.onlyTarget", "Only the requested patron can answer this background request."));
       return;
     }
     await db.collection("chatMessages").doc(messageId).set({
@@ -373,7 +383,7 @@
         updatedAt:firebase.firestore.FieldValue.serverTimestamp()
       }, {merge:true});
     }
-    setText("minglChatStatus", response === "approved" ? "Shared background approved." : "Shared background declined. The other patron keeps it locally.");
+    setText("minglChatStatus", response === "approved" ? T("minglChat.bgSharedApproved", "Shared background approved.") : T("minglChat.bgSharedDeclined", "Shared background declined. The other patron keeps it locally."));
   }
 
   function subscribeMessages() {
@@ -415,13 +425,13 @@
     if (!wrap) return;
     const unread = rooms.reduce((sum, room) => sum + Number(room.unreadCounts?.[currentUser.uid] || 0), 0);
     setText("minglStandaloneCount", `(${unread}/${rooms.length})`);
-    wrap.innerHTML = rooms.length ? "" : "<p class='sub'>No Mingl chats yet. Use the Mingl page to find people and send a Mingl request.</p>";
+    wrap.innerHTML = rooms.length ? "" : `<p class='sub'>${esc(T("minglChat.noChats", "No Mingl chats yet. Use the Mingl page to find people and send a Mingl request."))}</p>`;
     rooms.forEach(room => {
       const other = otherSummary(room);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `queue-item mingl-chat-item ${room.id === activeRoomId ? "selected" : ""}`;
-      btn.innerHTML = `<strong>${esc(other.displayName || room.title || "Mingl Chat")}</strong><span>${esc(room.lastMessage || "Open chat history")}</span><small>Unread: ${esc(room.unreadCounts?.[currentUser.uid] || 0)}</small>`;
+      btn.innerHTML = `<strong>${esc(other.displayName || room.title || T("minglChat.title", "Mingl Chat"))}</strong><span>${esc(room.lastMessage || T("minglChat.openHistory", "Open chat history"))}</span><small>${esc(T("minglChat.unread", "Unread: {n}", {n: room.unreadCounts?.[currentUser.uid] || 0}))}</small>`;
       btn.addEventListener("click", () => openRoom(room.id));
       wrap.appendChild(btn);
     });
@@ -437,9 +447,9 @@
       chatCard.setAttribute("aria-hidden", "false");
     }
     const other = otherSummary(room);
-    const title = other.displayName || room.title || "Mingl Chat";
+    const title = other.displayName || room.title || T("minglChat.title", "Mingl Chat");
     setText("minglStandaloneTitle", title);
-    setText("minglStandaloneRoomStatus", "Mutual Mingl chat");
+    setText("minglStandaloneRoomStatus", T("minglChat.mutual", "Mutual Mingl chat"));
     const avatar = byId("minglStandaloneAvatar");
     if (avatar) {
       avatar.innerHTML = other.photoURL || other.profilePhotoUrl
@@ -466,8 +476,8 @@
     const wrap = byId("minglStandaloneMessages");
     if (wrap) wrap.innerHTML = "";
     clearAttachment();
-    setText("minglStandaloneTitle", "Select a Mingl Chat");
-    setText("minglStandaloneRoomStatus", "Choose a mutual chat from the list.");
+    setText("minglStandaloneTitle", T("minglChat.selectChat", "Select a Mingl Chat"));
+    setText("minglStandaloneRoomStatus", T("minglChat.chooseChat", "Choose a mutual chat from the list."));
     renderRooms();
   }
 
@@ -511,7 +521,7 @@
   }
 
   async function loadRooms() {
-    setText("minglChatStatus", "Loading Mingl chats...");
+    setText("minglChatStatus", T("minglChat.loading", "Loading Mingl chats..."));
     if (window.FLOQRBlocks?.loadActiveBlocks && currentUser) {
       const blocks = await window.FLOQRBlocks.loadActiveBlocks(db, currentUser.uid);
       blockedUids = window.FLOQRBlocks.blockedUidSet(blocks, currentUser.uid);
@@ -529,7 +539,7 @@
     }
     rooms = existingRooms;
     renderRooms();
-    setText("minglChatStatus", existingRooms.length ? "Mingl chats loaded. Checking older connections..." : "Checking older Mingl connections...");
+    setText("minglChatStatus", existingRooms.length ? T("minglChat.loadedChecking", "Mingl chats loaded. Checking older connections...") : T("minglChat.checkingOlder", "Checking older Mingl connections..."));
     const connections = await loadConnections();
     const createdRooms = [];
     for (const connection of connections) {
@@ -552,9 +562,9 @@
     const requested = qs("room");
     if (requested && rooms.some(room => room.id === requested)) openRoom(requested);
     else if (requested && !rooms.some(room => room.id === requested)) {
-      setText("minglChatStatus", "That Mingl Chat is closed or UnMingl-blocked.");
+      setText("minglChatStatus", T("minglChat.closedBlocked", "That Mingl Chat is closed or UnMingl-blocked."));
     }
-    setText("minglChatStatus", rooms.length ? "Mingl chats ready." : "No mutual Mingl chats found yet.");
+    setText("minglChatStatus", rooms.length ? T("minglChat.ready", "Mingl chats ready.") : T("minglChat.noneFound", "No mutual Mingl chats found yet."));
   }
 
   function clearAttachment() {
@@ -575,7 +585,7 @@
     if (!preview) return;
     if (!attachmentFile) return clearAttachment();
     if (!/^(image|video)\//.test(attachmentFile.type)) {
-      setText("minglChatStatus", "Mingl chat media accepts image or video files only.");
+      setText("minglChatStatus", T("minglChat.mediaTypes", "Mingl chat media accepts image or video files only."));
       return clearAttachment();
     }
     const url = URL.createObjectURL(attachmentFile);
@@ -590,18 +600,18 @@
 
   function uploadErrorMessage(error) {
     const code = error?.code || "";
-    const message = error?.message || String(error || "Unknown error");
+    const message = error?.message || String(error || T("minglChat.unknownError", "Unknown error"));
     if (code === "storage/unauthorized" || /unauthorized|permission|storage rules/i.test(message)) {
-      return "Mingl media upload failed because Firebase Storage rules are blocking mingl-chat/{uid}/{roomId}. Publish this package's storage.rules, then try again.";
+      return T("minglChat.uploadRules", "Mingl media upload failed because Firebase Storage rules are blocking mingl-chat/{path}. Publish this package's storage.rules, then try again.", {path: "{uid}/{roomId}"});
     }
     return message;
   }
 
   async function uploadMedia(roomId, file) {
     if (!file) return {};
-    if (!/^(image|video)\//.test(file.type)) throw new Error("Mingl chat media accepts image or video files only.");
+    if (!/^(image|video)\//.test(file.type)) throw new Error(T("minglChat.mediaTypes", "Mingl chat media accepts image or video files only."));
     const max = file.type.startsWith("video/") ? 30 * 1024 * 1024 : 8 * 1024 * 1024;
-    if (file.size > max) throw new Error(file.type.startsWith("video/") ? "Mingl chat videos must be 30MB or smaller." : "Mingl chat pictures must be 8MB or smaller.");
+    if (file.size > max) throw new Error(file.type.startsWith("video/") ? T("minglChat.videoSize", "Mingl chat videos must be 30MB or smaller.") : T("minglChat.pictureSize", "Mingl chat pictures must be 8MB or smaller."));
     const path = `mingl-chat/${currentUser.uid}/${roomId}/${Date.now()}-${safeStorageFileName(file.name)}`;
     const snap = await storage.ref().child(path).put(file, {contentType:file.type, customMetadata:{uploadedBy:currentUser.uid, roomId}});
     return {
@@ -620,14 +630,14 @@
     if (!activeRoomId || (!body && !file)) return;
     try {
       const roomSnap = await db.collection("chatRooms").doc(activeRoomId).get();
-      if (!roomSnap.exists) throw new Error("Mingl chat room was not found.");
+      if (!roomSnap.exists) throw new Error(T("minglChat.roomNotFound", "Mingl chat room was not found."));
       const room = roomSnap.data();
-      if (!(room.participants || []).includes(currentUser.uid)) throw new Error("Mingl chat is available only to approved participants.");
+      if (!(room.participants || []).includes(currentUser.uid)) throw new Error(T("minglChat.participantsOnly", "Mingl chat is available only to approved participants."));
       if (room.blocked || String(room.status || "").toLowerCase() === "closed") {
-        throw new Error("This Mingl Chat is closed after UnMingl.");
+        throw new Error(T("minglChat.closedUnmingl", "This Mingl Chat is closed after UnMingl."));
       }
       const peer = (room.participants || []).find(uid => uid !== currentUser.uid);
-      if (peer && blockedUids.has(peer)) throw new Error("UnMingl block is active. Chat is unavailable.");
+      if (peer && blockedUids.has(peer)) throw new Error(T("minglChat.blockActive", "UnMingl block is active. Chat is unavailable."));
       const mediaPayload = file ? await uploadMedia(activeRoomId, file) : {};
       const unreadCounts = {...(room.unreadCounts || {})};
       (room.participants || []).forEach(uid => { if (uid !== currentUser.uid) unreadCounts[uid] = Number(unreadCounts[uid] || 0) + 1; });
@@ -660,7 +670,7 @@
   async function updateOwnMessage(messageId, patch) {
     if (!messageId) return;
     const snap = await db.collection("chatMessages").doc(messageId).get();
-    if (!snap.exists || snap.data().senderUid !== currentUser.uid) throw new Error("Only your own Mingl messages can be edited.");
+    if (!snap.exists || snap.data().senderUid !== currentUser.uid) throw new Error(T("minglChat.ownEdit", "Only your own Mingl messages can be edited."));
     await db.collection("chatMessages").doc(messageId).set({
       ...patch,
       edited:true,
@@ -672,7 +682,7 @@
   async function patchOwnMessage(messageId, patch) {
     if (!messageId) return;
     const snap = await db.collection("chatMessages").doc(messageId).get();
-    if (!snap.exists || snap.data().senderUid !== currentUser.uid) throw new Error("Only your own Mingl messages can be changed.");
+    if (!snap.exists || snap.data().senderUid !== currentUser.uid) throw new Error(T("minglChat.ownChange", "Only your own Mingl messages can be changed."));
     await db.collection("chatMessages").doc(messageId).set({
       ...patch,
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
@@ -743,7 +753,7 @@
       personalCorrections:settings.personalCorrections || []
     });
     const suggestion = result.correctedText || body;
-    if (suggestion !== body && confirm(`Use this correction?\n\n${suggestion}`)) {
+    if (suggestion !== body && confirm(`${T("minglChat.useCorrection", "Use this correction?")}\n\n${suggestion}`)) {
       await updateOwnMessage(messageId, {body:suggestion});
     }
   }
@@ -794,7 +804,7 @@
     if (!snap.exists) return;
     const msg = snap.data();
     if (msg.doNotForward) {
-      setText("minglChatStatus", "This message is marked do not forward.");
+      setText("minglChatStatus", T("minglChat.markedNoForward", "This message is marked do not forward."));
       return;
     }
     const roomSnap = await db.collection("chatRooms").doc(targetRoomId).get();
@@ -813,7 +823,7 @@
       forwardedFrom:messageId,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    setText("minglChatStatus", "Message forwarded.");
+    setText("minglChatStatus", T("minglChat.forwarded", "Message forwarded."));
   }
 
   function showForwardBubble(messageId, anchor) {
@@ -822,11 +832,11 @@
     popout.className = "mingl-forward-popout";
     const choices = rooms.filter(room => room.id !== activeRoomId).slice(0, 8);
     popout.innerHTML = `<div class="mingl-forward-card">
-      <strong>Forward To</strong>
+      <strong>${esc(T("minglChat.forwardTo", "Forward To"))}</strong>
       ${choices.length ? choices.map(room => {
         const other = otherSummary(room);
-        return `<button type="button" data-forward-room="${esc(room.id)}">${esc(other.displayName || room.title || "Mingl Chat")}</button>`;
-      }).join("") : "<p class='sub small'>No other Mingl chats available.</p>"}
+        return `<button type="button" data-forward-room="${esc(room.id)}">${esc(other.displayName || room.title || T("minglChat.title", "Mingl Chat"))}</button>`;
+      }).join("") : `<p class='sub small'>${esc(T("minglChat.noOtherChats", "No other Mingl chats available."))}</p>`}
     </div>`;
     document.body.appendChild(popout);
     placeFloatingPopout(popout, anchor || byId("minglStandaloneChatCard") || document.body, 320);
@@ -843,19 +853,19 @@
     const popout = document.createElement("div");
     popout.className = "mingl-message-action-popout";
     placeFloatingPopout(popout, anchor, 292);
-    popout.innerHTML = `<div class="mingl-message-action-menu" role="menu" aria-label="Mingl message actions">
-      <strong>Edit</strong>
-      <button type="button" data-action="unsend">Unsend</button>
-      <button type="button" data-action="correct">AutoFix</button>
-      <button type="button" data-action="edit">Edit</button>
-      <button type="button" data-action="no-forward">Do Not Forward</button>
-      <button type="button" data-action="forward">Forward</button>
-      <strong>Text Animation</strong>
-      <button type="button" data-action="bounce">Bounce</button>
-      <button type="button" data-action="explode">Explode</button>
-      <button type="button" data-action="scroll">Scroll</button>
-      <button type="button" data-action="disappear">Disappear</button>
-      <button type="button" data-action="disappear-now">Make Disappearing Immediately</button>
+    popout.innerHTML = `<div class="mingl-message-action-menu" role="menu" aria-label="${esc(T("minglChat.messageActions", "Mingl message actions"))}">
+      <strong>${esc(T("minglChat.edit", "Edit"))}</strong>
+      <button type="button" data-action="unsend">${esc(T("minglChat.unsend", "Unsend"))}</button>
+      <button type="button" data-action="correct">${esc(T("minglChat.autofix", "AutoFix"))}</button>
+      <button type="button" data-action="edit">${esc(T("minglChat.edit", "Edit"))}</button>
+      <button type="button" data-action="no-forward">${esc(T("minglChat.doNotForward", "Do Not Forward"))}</button>
+      <button type="button" data-action="forward">${esc(T("minglChat.forward", "Forward"))}</button>
+      <strong>${esc(T("minglChat.textAnimation", "Text Animation"))}</strong>
+      <button type="button" data-action="bounce">${esc(T("minglChat.bounce", "Bounce"))}</button>
+      <button type="button" data-action="explode">${esc(T("minglChat.explode", "Explode"))}</button>
+      <button type="button" data-action="scroll">${esc(T("minglChat.scroll", "Scroll"))}</button>
+      <button type="button" data-action="disappear">${esc(T("minglChat.disappear", "Disappear"))}</button>
+      <button type="button" data-action="disappear-now">${esc(T("minglChat.disappearNow", "Make Disappearing Immediately"))}</button>
     </div>`;
     document.body.appendChild(popout);
     popout.addEventListener("click", async event => {
@@ -890,10 +900,10 @@
     const draft = input?.value.trim();
     if (!input || !draft) return;
     if (!window.FLOQRGrammar?.suggestGrammarCorrection) {
-      setText("minglChatStatus", "AI grammar correction is not available yet.");
+      setText("minglChatStatus", T("minglChat.grammarUnavailable", "AI grammar correction is not available yet."));
       return;
     }
-    setText("minglChatStatus", "Checking draft grammar...");
+    setText("minglChatStatus", T("minglChat.checkingGrammar", "Checking draft grammar..."));
     const settings = currentProfile.languageSettings || {};
     const result = await window.FLOQRGrammar.suggestGrammarCorrection(draft, {
       uid:currentUser.uid,
@@ -907,14 +917,14 @@
     });
     const suggestion = result.correctedText || draft;
     if (suggestion === draft) {
-      setText("minglChatStatus", "No grammar change suggested.");
+      setText("minglChatStatus", T("minglChat.noGrammarChange", "No grammar change suggested."));
       return;
     }
-    if (confirm(`Use this correction?\n\n${suggestion}`)) {
+    if (confirm(`${T("minglChat.useCorrection", "Use this correction?")}\n\n${suggestion}`)) {
       input.value = suggestion;
-      setText("minglChatStatus", "Grammar suggestion applied. Tap Send when ready.");
+      setText("minglChatStatus", T("minglChat.grammarApplied", "Grammar suggestion applied. Tap Send when ready."));
     } else {
-      setText("minglChatStatus", "Kept original draft.");
+      setText("minglChatStatus", T("minglChat.keptDraft", "Kept original draft."));
     }
   }
 
@@ -930,7 +940,7 @@
     const file = byId("minglStandaloneBackgroundInput")?.files?.[0];
     if (!file || !activeRoomId) return;
     try {
-      if (!/^image\//.test(file.type)) throw new Error("Chat background accepts image files only.");
+      if (!/^image\//.test(file.type)) throw new Error(T("minglChat.bgImageOnly", "Chat background accepts image files only."));
       const path = `mingl-chat-backgrounds/${currentUser.uid}/${activeRoomId}/${Date.now()}-${safeStorageFileName(file.name)}`;
       const snap = await storage.ref().child(path).put(file, {contentType:file.type, customMetadata:{uploadedBy:currentUser.uid, roomId:activeRoomId}});
       const url = await snap.ref.getDownloadURL();
@@ -957,7 +967,7 @@
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
       applyBackground(url);
-      setText("minglChatStatus", "Your chat background was updated. The other patron was asked to consent before it becomes shared.");
+      setText("minglChatStatus", T("minglChat.bgUpdated", "Your chat background was updated. The other patron was asked to consent before it becomes shared."));
     } catch(e) {
       setText("minglChatStatus", uploadErrorMessage(e));
     }

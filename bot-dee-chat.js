@@ -190,13 +190,13 @@
   function isAckPrompt(raw) {
     const q = normalizeChat(raw);
     if (!q || q.length > 80) return false;
-    return new RegExp(`^(?:thanks|thank you|thx|ty|ok|okay|k|kk|cool|nice|great|awesome|perfect|sweet|lit|bet|fire|dope|solid|rad|alright|all right|got it|sounds good|sounds cool|that s cool|thats cool|that is cool|makes sense|copy|roger|yes|yeah|yep|yup|sure|absolutely|for sure|no problem|np|bye|goodbye|see ya|see you|later|peace)${CHITCHAT_TAIL}$`).test(q);
+    return new RegExp(`^(?:thanks|thank you|thx|ty|ok|okay|k|kk|cool|nice|great|awesome|perfect|sweet|lit|bet|fire|dope|solid|rad|alright|all right|got it|sounds good|sounds cool|that s cool|thats cool|that is cool|makes sense|copy|roger|yes|yeah|yep|yup|sure|absolutely|for sure|no problem|np|bye|goodbye|see ya|see you|peace)${CHITCHAT_TAIL}$`).test(q);
   }
 
   function isFarewellPrompt(raw) {
     const q = normalizeChat(raw);
     if (!q || q.length > 80) return false;
-    return new RegExp(`^(?:bye|goodbye|see ya|see you|later|peace)${CHITCHAT_TAIL}$`).test(q);
+    return new RegExp(`^(?:bye|goodbye|see ya|see you|peace)${CHITCHAT_TAIL}$`).test(q);
   }
 
   function isMoodPrompt(raw) {
@@ -240,12 +240,14 @@
 
   /** Keep in sync with functions/botdee-smartcard-core.js classifyPeopleSearchIntent. */
   const PEOPLE_SELF_QUERY = /^(me|myself|my profile|my account|my info|my information|about me|who am i|what(?:'s| is| do you) know (?:about|of) (?:me|myself)|tell me about (?:me|myself)|describe (?:me|myself)|what can you tell me about (?:me|myself))$/i;
-  const PEOPLE_WHO_IS = /^(?:who(?:'s| is| s))\s+/i;
-  const PEOPLE_DO_YOU_KNOW = /^(?:do you know|did you meet)\s+/i;
-  const PEOPLE_KNOW_OF = /^(?:what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe)\s+/i;
-  const PEOPLE_WHAT_ABOUT = /^(?:and\s+)?(?:what|how) about\s+/i;
-  const PEOPLE_PROFILE_OF = /^(?:what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|look up|lookup)\s+/i;
-  const PEOPLE_PREFIX = /^(?:who(?:'s| is| s)|do you know|did you meet|look up|lookup|find|search for|what(?:'s| is) (?:on )?(?:the )?profile (?:of|for)|what(?:'s| is| do you) know (?:of|about)|what can you tell me about|tell me about|describe|(?:and\s+)?(?:what|how) about)\s+/i;
+  /** 11-lang phrase strip — keep in sync with botdee-lookup-phrases-pack.js + functions/botdee-lookup-phrases.js */
+  const lookupPhrases = typeof globalThis !== "undefined" && globalThis.BOTDEELookupPhrases
+    ? globalThis.BOTDEELookupPhrases
+    : null;
+  if (!lookupPhrases && typeof console !== "undefined") {
+    // s3.3.098: botdee.html must load botdee-lookup-phrases-pack.js BEFORE this file.
+    console.error("[BOT DEE] BOTDEELookupPhrases missing — client People/Place guards degraded");
+  }
   const PEOPLE_SUFFIX = /\s+(?:on floqr|on mingl|on here|(?:['’]s)?\s*(?:public )?profile)\s*$/i;
   const PEOPLE_STOP_AFTER = /^(working|on (?:duty|tonight)|the (?:dj|club)|playing|singing|available)\b/i;
   const PEOPLE_GENERIC = /^(this person|that person|them|him|her|someone|anybody|anyone)$/i;
@@ -255,10 +257,118 @@
   const PEOPLE_NAME_STOP = /^(my|mine|our|your|their|his|her|this|that|these|those|who|what|where|when|how|the|a|an|you|me|us|it|we|they)$/;
   const PEOPLE_NAME_ROLE = /^(djs?|clubs?|venues?|events?|shoutouts?|vips?|tables?|reservations?|bookings?|bottle|service|composer)$/;
 
+  /** Packaged fallback only. s3.3.098: replaced at runtime by the server's live catalog
+      (executeBotSession → outcome.cityCatalog), so Master Admin cities and disabled cities match the server. */
+  let BOTDEE_PLACE_CATALOG_REVISION = -1;
+  let BOTDEE_PLACE_CATALOG = [{"e":1,"c":["washington","dc"],"m":["washington","washington dc","washington d.c.","washington, dc","dc","district of columbia","d.c.","вашингтон","вашингтон окр","ουάσινγκτον","waszyngton","واشنطن"]},{"e":1,"c":["chinatown"],"m":["chinatown","barrio chino","bairro chinês","чайна-таун","τσάιναταουν","تشايناتاون"]},{"e":1,"c":["dupont"],"m":["dupont","dupont circle","дюпон","ντιπόν","دوبونت"]},{"e":1,"c":["new york","nyc","manhattan"],"m":["new york","nyc","manhattan","new york city","nueva york","nova york","нью-йорк","манхэттен","νέα υόρκη","μανχάταν","nowy jork","نيويورك","مانهاتن"]},{"e":1,"c":["miami"],"m":["miami","майами","μαϊάμι","ميامي"]},{"e":1,"c":["miami","miami beach"],"m":["miami beach","south beach","sobe","майами-бич","μάιαμι μπιτς","ميامي بيتش"]},{"e":1,"c":["paris"],"m":["paris","parís","parigi","париж","παρίσι","paryż","parijs","باريس"]},{"e":1,"c":["ibiza"],"m":["ibiza","ибица","ίμπιζα","إيبيزا"]},{"e":1,"c":["london"],"m":["london","londres","londra","лондон","λονδίνο","londyn","londen","لندن"]},{"e":1,"c":["atlanta"],"m":["atlanta","атланта","ατλάντα","أتلانتا"]},{"e":1,"c":["vegas","las vegas"],"m":["las vegas","vegas","лас-вегас","λας βέγκας","لاس فيغاس"]},{"e":1,"c":["cancun"],"m":["cancun","cancún","канкун","κανκούν","كانكون"]},{"e":1,"c":["mykonos"],"m":["mykonos","miconos","micono","миконос","μύκονος","ميكونوس"]},{"e":1,"c":["bali"],"m":["bali","бали","μπαλί","بالي"]},{"e":1,"c":["monaco","monte carlo"],"m":["monaco","monte carlo","monte-carlo","monaco-ville","mónaco","montecarlo","mônaco","монако","монте-карло","μονακό","μοντε καρλο","monako","موناكو","مونت كارلو"]},{"e":1,"c":["milan"],"m":["milan","milano","mailand","milán","milão","милан","μιλάνο","mediolan","milaan","ميلانو"]},{"e":1,"c":["barcelona"],"m":["barcelona","barcelone","barcellona","барселона","βαρκελώνη","برشلونة"]},{"e":1,"c":["madrid"],"m":["madrid","мадрид","μαδρίτη","madryt","مدريد"]},{"e":1,"c":["lisbon"],"m":["lisbon","lisboa","lissabon","lisbonne","lisbona","лиссабон","λισαβόνα","lizbona","لشبونة"]},{"e":1,"c":["seattle"],"m":["seattle","сиэтл","σιάτλ","سياتل"]},{"e":1,"c":["thailand"],"m":["thailand","thaïlande","tailandia","thailandia","tailândia","таиланд","ταϊλάνδη","tajlandia","تايلاند"]}];
+
+  function applyServerCityCatalog(payload) {
+    if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return;
+    BOTDEE_PLACE_CATALOG = payload.rows.map(row => ({e: row.e === 0 ? 0 : 1, c: row.c || [], m: row.m || []}));
+    BOTDEE_PLACE_CATALOG_REVISION = Number(payload.revision || 0);
+  }
+
+  function foldShared(value) {
+    if (lookupPhrases && lookupPhrases.foldText) return lookupPhrases.foldText(value);
+    return String(value || "").normalize("NFD").replace(/\p{M}+/gu, "");
+  }
+
+  function normalizePlaceNeedleClient(value) {
+    return foldShared(value)
+      .toLowerCase()
+      .replace(/^@+/, "")
+      .replace(/['"]/g, "")
+      .replace(/[^\p{L}\p{N}@\s._/-]+/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  const ARABIC_RE_CLIENT = /[؀-ۿ]/;
+  const ARABIC_PROCLITIC_CLIENT = "(?:[وف]?(?:[بلك])?(?:ال)?)";
+
+  function escapeReClient(value) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  /** Mirrors functions/botdee-city-tokens.js placePhraseHit. */
+  function placePhraseHitClient(hay, alias) {
+    const a = normalizePlaceNeedleClient(alias);
+    if (!a) return false;
+    const pre = ARABIC_RE_CLIENT.test(a) ? ARABIC_PROCLITIC_CLIENT : "";
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${pre}${escapeReClient(a)}(?:$|[^\\p{L}\\p{N}])`, "iu");
+    return re.test(` ${hay} `);
+  }
+
+  /** Mirrors functions/botdee-city-tokens.js placeWholeHit. */
+  function placeWholeHitClient(needle, alias) {
+    const a = normalizePlaceNeedleClient(alias);
+    const n = normalizePlaceNeedleClient(needle);
+    if (!a || !n) return false;
+    if (n === a) return true;
+    if (!ARABIC_RE_CLIENT.test(a)) return false;
+    return new RegExp(`^${ARABIC_PROCLITIC_CLIENT}${escapeReClient(a)}$`, "u").test(n);
+  }
+
+  function catalogHits(hay) {
+    const hits = [];
+    BOTDEE_PLACE_CATALOG.forEach(row => {
+      if (!row.e) return;
+      (row.m || []).forEach(alias => {
+        if (placePhraseHitClient(hay, alias)) hits.push(normalizePlaceNeedleClient(alias));
+      });
+    });
+    return hits;
+  }
+
+  function needleIsWholeCatalogPlace(needle) {
+    return BOTDEE_PLACE_CATALOG.some(row => row.e && (row.m || []).some(alias => placeWholeHitClient(needle, alias)));
+  }
+
+  function destinationVariants(raw) {
+    if (lookupPhrases && lookupPhrases.stripDestinationLookupPrefixVariants) {
+      return lookupPhrases.stripDestinationLookupPrefixVariants(raw);
+    }
+    return [];
+  }
+
+  /** Mirrors functions/botdee-place-needle.js hasClearDestinationPhrasing. */
+  function hasClearDestinationPhrasing(raw) {
+    return destinationVariants(raw).some(inner => needleResolvesToCatalogPlace(inner));
+  }
+
+  /** Mirrors functions/botdee-smartcard-core.js isAmbiguousCityOrPersonNeedle. */
+  function isAmbiguousCityOrPersonNeedle(needle, raw) {
+    if (!needleIsWholeCatalogPlace(needle)) return false;
+    if (hasClearDestinationPhrasing(raw)) return false;
+    return isPeopleNameNeedle(needle);
+  }
+
+  /** Mirrors functions/botdee-place-needle.js needleResolvesToCatalogPlace:
+      whole alias, or alias + destination-context words only ("paris nightlife").
+      "Paris Hilton" is NOT a place. */
+  function needleResolvesToCatalogPlace(needle) {
+    const hay = normalizePlaceNeedleClient(needle);
+    if (!hay || hay.length < 2) return false;
+    if (needleIsWholeCatalogPlace(hay)) return true;
+    const hits = catalogHits(hay);
+    if (!hits.length) return false;
+    let rest = ` ${hay} `;
+    hits.slice().sort((a, b) => b.length - a.length).forEach(alias => {
+      rest = rest.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escapeReClient(alias)}(?=$|[^\\p{L}\\p{N}])`, "gu"), "$1 ");
+    });
+    const leftover = rest.split(/\s+/).filter(Boolean);
+    return leftover.every(token => lookupPhrases && lookupPhrases.isDestinationContextWord
+      && lookupPhrases.isDestinationContextWord(token));
+  }
+
+  function hasPlaceSmartView(views) {
+    return (Array.isArray(views) ? views : []).some(row => (
+      row && (row.category === "Places" || row.placeId || row.floqrPublicData?.place)
+    ));
+  }
+
   function foldPeopleNameChars(value) {
-    return String(value || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
+    return foldShared(value)
       .replace(/[\u2018\u2019\u201B\u2032`´]/g, "'")
       .replace(/[\u201C\u201D]/g, '"');
   }
@@ -268,15 +378,23 @@
   }
 
   function normalizePeopleQuery(raw) {
-    return peoplePromptText(raw).toLowerCase().replace(/[?!.,]+/g, " ").replace(/\s+/g, " ").trim();
+    return peoplePromptText(raw).toLowerCase().replace(/[?!.,؟¿¡،]+/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function extractPeopleNeedle(raw) {
     const original = peoplePromptText(raw);
     const n = normalizePeopleQuery(original);
     if (!n || PEOPLE_SELF_QUERY.test(n)) return "";
-    let rest = original.replace(PEOPLE_PREFIX, "").replace(PEOPLE_SUFFIX, "").trim();
-    rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,]+$/g, "").trim();
+    if (lookupPhrases && lookupPhrases.isSelfQuery && lookupPhrases.isSelfQuery(original)) return "";
+    let rest = lookupPhrases ? lookupPhrases.stripPeopleLookupPrefix(original) : "";
+    if (!rest && lookupPhrases && lookupPhrases.matchFindSuffix) {
+      rest = lookupPhrases.matchFindSuffix(original) || "";
+    }
+    if (!rest) rest = original;
+    rest = String(rest).replace(PEOPLE_SUFFIX, "").trim();
+    rest = rest.replace(/^(?:ο|η|οι|τον|την|τη|του|της)\s+/iu, "").trim();
+    rest = rest.replace(/['’]s$/i, "").trim();
+    rest = rest.replace(/^[@]+/, "").replace(/["']/g, "").replace(/[?!.,؟¿¡،]+$/g, "").trim();
     const needle = normalizePeopleQuery(rest);
     if (!needle || needle.length < 2) return "";
     if (PEOPLE_STOP_AFTER.test(needle) || PEOPLE_GENERIC.test(needle)) return "";
@@ -285,7 +403,7 @@
   }
 
   function isPeopleNameNeedle(rest) {
-    const trimmed = foldPeopleNameChars(String(rest || "")).replace(/[?!]+$/g, "").trim();
+    const trimmed = foldPeopleNameChars(String(rest || "")).replace(/[?!؟¡]+$/g, "").trim();
     if (!trimmed) return false;
     if (/^@[\w.-]+$/.test(trimmed.replace(/^@+/, "@"))) return true;
     const needle = normalizePeopleQuery(trimmed);
@@ -294,20 +412,22 @@
     if (PEOPLE_VENUE.test(needle) || PEOPLE_PRODUCT.test(needle) || PEOPLE_OPS.test(needle)) return false;
     const tokens = needle.split(" ").filter(Boolean);
     if (!tokens.length || tokens.length > 4) return false;
-    return tokens.every(token => /^@?[\w.'-]+$/.test(token)
+    // Unicode names (Arabic, Cyrillic, Greek …) — mirrors botdee-smartcard-core isPersonNameNeedle.
+    const nameToken = lookupPhrases && lookupPhrases.isNameToken
+      ? lookupPhrases.isNameToken
+      : (token => /^@?[\p{L}\p{N}][\p{L}\p{N}.'_-]*$/u.test(token));
+    return tokens.every(token => nameToken(token)
       && !PEOPLE_NAME_STOP.test(token)
       && !PEOPLE_NAME_ROLE.test(token));
   }
 
   function remainderAfterPeoplePrefix(raw) {
-    return peoplePromptText(raw)
-      .replace(PEOPLE_WHO_IS, "")
-      .replace(PEOPLE_DO_YOU_KNOW, "")
-      .replace(PEOPLE_KNOW_OF, "")
-      .replace(PEOPLE_WHAT_ABOUT, "")
-      .replace(PEOPLE_PROFILE_OF, "")
-      .replace(PEOPLE_SUFFIX, "")
-      .trim();
+    const original = peoplePromptText(raw);
+    let rest = lookupPhrases ? lookupPhrases.stripPeopleLookupPrefix(original) : "";
+    if (!rest && lookupPhrases && lookupPhrases.matchFindSuffix) {
+      rest = lookupPhrases.matchFindSuffix(original);
+    }
+    return String(rest || "").replace(PEOPLE_SUFFIX, "").trim();
   }
 
   function isNamedPeopleProfileSuffix(raw) {
@@ -324,14 +444,20 @@
 
   function isPeopleLookupPrompt(raw) {
     const original = peoplePromptText(raw);
-    if (PEOPLE_WHO_IS.test(original) || PEOPLE_DO_YOU_KNOW.test(original)
-      || PEOPLE_KNOW_OF.test(original) || PEOPLE_WHAT_ABOUT.test(original)
-      || PEOPLE_PROFILE_OF.test(original)) {
+    if (lookupPhrases && (
+      lookupPhrases.testsWhoIs(original)
+      || lookupPhrases.testsDoYouKnow(original)
+      || lookupPhrases.testsKnowOf(original)
+      || lookupPhrases.testsWhatAbout(original)
+      || lookupPhrases.testsProfileOf(original)
+    )) {
       const rest = remainderAfterPeoplePrefix(original);
       return isPeopleNameNeedle(rest) || PEOPLE_GENERIC.test(normalizePeopleQuery(rest));
     }
-    const findMatch = original.match(/^(?:find|search for)\s+(.+)$/i);
-    return (findMatch && isPeopleNameNeedle(findMatch[1]))
+    const findSuffix = lookupPhrases && lookupPhrases.matchFindSuffix
+      ? lookupPhrases.matchFindSuffix(original)
+      : "";
+    return (findSuffix && isPeopleNameNeedle(findSuffix))
       || isNamedPeopleProfileSuffix(original)
       || isNamedPeopleNetworkSuffix(original);
   }
@@ -340,11 +466,18 @@
     const original = peoplePromptText(raw);
     const n = normalizePeopleQuery(original);
     if (!n || n.length < 2) return {intent: "none", needle: "", self: false};
-    if (PEOPLE_SELF_QUERY.test(n) || /^(what do you know (?:about|of) me|tell me about my (?:public )?profile|what can you tell me about me)$/.test(n)) {
+    if (PEOPLE_SELF_QUERY.test(n) || /^(what do you know (?:about|of) me|tell me about my (?:public )?profile|what can you tell me about me)$/.test(n)
+      || (lookupPhrases && lookupPhrases.isSelfQuery && lookupPhrases.isSelfQuery(original))) {
       return {intent: "self", needle: "me", self: true};
     }
     if (!isPeopleLookupPrompt(original)) return {intent: "none", needle: "", self: false};
     const needle = extractPeopleNeedle(raw);
+    if (needle && hasClearDestinationPhrasing(raw)) {
+      return {intent: "none", needle: "", self: false};
+    }
+    if (needle && isAmbiguousCityOrPersonNeedle(needle, raw)) {
+      return {intent: "place_ambiguous", needle, self: false};
+    }
     if (needle && isPeopleNameNeedle(needle)) return {intent: "person", needle, self: false};
     const rest = normalizePeopleQuery(remainderAfterPeoplePrefix(original));
     if (PEOPLE_GENERIC.test(rest)) return {intent: "empty", needle: "", self: false};
@@ -355,7 +488,7 @@
     if (!classified || classified.intent === "none") return "";
     if (classified.intent === "self") return "Who am I?";
     if (classified.intent === "empty") return "Who is this person?";
-    const needle = String(classified.needle || "").replace(/[?!.,]+$/g, "").trim();
+    const needle = String(classified.needle || "").replace(/[?!.,؟¿¡،]+$/g, "").trim();
     if (!needle) return "Who is this person?";
     return `Who is ${needle}?`;
   }
@@ -391,7 +524,8 @@
 
   function stripPeopleFieldDump(session, classified) {
     const row = session && typeof session === "object" ? session : {};
-    if (!classified || classified.intent === "none") return row;
+    if (!classified || classified.intent === "none" || classified.intent === "place_ambiguous") return row;
+    if (needleResolvesToCatalogPlace(classified.needle)) return row;
     const cardsOn = hasPeopleSmartView(row.smartViews);
     const dump = looksLikeProfileFieldDump(row.reply);
     const helpDump = Array.isArray(row.results) && row.results.length;
@@ -409,7 +543,14 @@
     /* People matches come from searchPeopleSmartCards (identity fields only). Never haystack bios. */
     const classified = classifyPeopleSearchIntent(text);
     const session = data && typeof data === "object" ? data : {};
-    if (classified.intent === "none") return session;
+    if (classified.intent === "none" || classified.intent === "place_ambiguous") return session;
+    if (hasPlaceSmartView(session.smartViews) || session.provider === "floqr-venues"
+      || session.model === "placeSearch" || session.model === "placeAmbiguous") {
+      return session;
+    }
+    if (classified.intent !== "none" && needleResolvesToCatalogPlace(classified.needle)) {
+      return session;
+    }
     if (peopleSearchAlreadyHandled(session)) return stripPeopleFieldDump(session, classified);
     const searchFn = callable("searchPeopleSmartCards");
     if (searchFn) {
@@ -509,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.3.093";
+    return "s3.4.058";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -842,7 +983,6 @@
   }
 
   // Dedicated robot-head mark for bubble origin (not Site-chrome pack JPG).
-  const BOT_AVATAR_SRC = "./images/botdee-chat-avatar.png";
 
   function hostEndsWith(host, suffix) {
     return host === suffix || host.endsWith(`.${suffix}`);
@@ -1125,6 +1265,46 @@
     article.appendChild(gallery);
   }
 
+  /* s3.4.011: rough patron location for "closest venues" (Room SMARTreservation with no venue named).
+     Same order as venue search: GPS (only when the patron already allowed it, so the chat never prompts),
+     then the IP estimate. Sent with each turn; the server rounds it and does not store it. */
+  let chatGeo = null;
+  let chatGeoPending = null;
+
+  async function gpsAlreadyAllowed() {
+    try {
+      const status = await global.navigator?.permissions?.query?.({name: "geolocation"});
+      return !!status && status.state === "granted";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function warmChatGeo() {
+    const Geo = global.FLOQRGeoSearch;
+    if (chatGeo || chatGeoPending || !Geo?.resolveUserLocation) return chatGeoPending;
+    chatGeoPending = (async () => {
+      try {
+        const allowed = await gpsAlreadyAllowed();
+        const where = await Geo.resolveUserLocation({
+          geolocation: allowed ? global.navigator?.geolocation : null,
+          onLateGps: () => { chatGeo = null; chatGeoPending = null; warmChatGeo(); }
+        });
+        if (where && Number.isFinite(where.latitude) && Number.isFinite(where.longitude)) {
+          chatGeo = {lat: where.latitude, lng: where.longitude, source: where.source};
+        }
+      } catch (_) { /* location is optional */ }
+      chatGeoPending = null;
+      return chatGeo;
+    })();
+    return chatGeoPending;
+  }
+
+  function chatGeoForTurn() {
+    if (!chatGeo) warmChatGeo();
+    return chatGeo || undefined;
+  }
+
   function appendBubble(role, text, results, media, smartViews, peopleSearch, extra) {
     const log = byId("botDeeTranscript");
     if (!log) return;
@@ -1133,21 +1313,12 @@
     const row = document.createElement("div");
     row.className = `botdee-msg botdee-msg-${isUser ? "user" : "bot"}`;
 
-    if (!isUser) {
-      const avatar = document.createElement("img");
-      avatar.className = "botdee-msg-avatar";
-      avatar.src = BOT_AVATAR_SRC;
-      avatar.alt = "BOT DEE";
-      avatar.width = 36;
-      avatar.height = 36;
-      avatar.decoding = "async";
-      row.appendChild(avatar);
-    }
-
+    /* s3.4.011: no repeated BOT DEE icon per reply. Bot bubbles sit on the left with a speech tail. */
     const article = document.createElement("article");
     article.className = `botdee-bubble botdee-bubble-${isUser ? "user" : "bot"}`;
     article.setAttribute("data-role", isUser ? "user" : "bot");
     if (!isUser) {
+      article.setAttribute("aria-label", "BOT DEE");
       const tail = document.createElement("span");
       tail.className = "botdee-bubble-tail";
       tail.setAttribute("aria-hidden", "true");
@@ -1182,6 +1353,10 @@
     if (cardsFirst) mountCards();
     else appendText();
     if (!isUser) appendPhotoGallery(article, media);
+    // Web answers beta: a fixed placeholder; the full Gemini answer opens in a pop-out layer.
+    if (!isUser && opts.webAnswerId) {
+      global.FLOQRBotDeeWebAnswer?.appendPlaceholder?.(article, opts.webAnswerId, opts.webAnswer || null);
+    }
     if (Array.isArray(results) && results.length) {
       const list = document.createElement("ul");
       list.className = "botdee-result-links";
@@ -1237,8 +1412,8 @@
     if (el) el.textContent = message || "";
   }
 
-  function pushHistory(role, text) {
-    history.push({role, text});
+  function pushHistory(role, text, quiet) {
+    history.push(quiet ? {role, text, quiet: true} : {role, text});
     while (history.length > MAX_HISTORY) history.shift();
   }
 
@@ -1254,6 +1429,8 @@
     if (phase === "ended") return;
     const recapTurns = history.slice();
     phase = "ended";
+    // SMARTview minis beta: used minis are recallable only for this BOT DEE session.
+    try { global.dispatchEvent(new CustomEvent("floqr-botdee-session-ended", {detail: {reason}})); } catch (_) {}
     // Guests stay ephemeral. Signed-in durable retrieve is server-side; keep local
     // turns so in-tab recap can skip the post-pause hello.
     if (!durableEnabled) history.length = 0;
@@ -1266,9 +1443,13 @@
 
   function hasOpenWorkflow() {
     const shout = byId("botDeeShoutOutPreviewDock");
-    if (shout && !shout.hidden && shout.querySelector(".botdee-sv-shoutout")) return true;
+    if (shout && !shout.hidden && (shout.querySelector(".botdee-sv-shoutout") || shout.querySelector("[data-dock-link]"))) return true;
     const vip = byId("botDeeVipPreviewDock");
-    if (vip && !vip.hidden && vip.querySelector(".botdee-sv-vip")) return true;
+    // s3.4.012: the dock is a one-line "VIP reserV · Tap to open" link while the card sits in its layer.
+    // A live dock of either shape is an open reservation — do not pause the chat under the patron.
+    if (vip && !vip.hidden && (vip.querySelector(".botdee-sv-vip") || vip.querySelector("[data-dock-link]"))) return true;
+    if (global.FLOQRBotDeeSmartView?.sessionPopoutOpen?.()) return true;
+    if (document.querySelector(".botdee-card-pop")) return true;
     try {
       if (document.querySelector(".botdee-sv-room[data-rs-active='1']")) return true;
     } catch (_) {}
@@ -1327,8 +1508,14 @@
     return null;
   }
 
-  async function sendMessage(raw) {
-    if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return;
+  async function sendMessage(raw, opts) {
+    // BOT DEE Voice beta: Gemini Live's ask_botdee tool sends the spoken request here so voice and typing
+    // share one pipeline (gates, cards, rooms, durable thread). Returns {reply} for Live to speak.
+    const voiceTurn = !!(opts && opts.source === "voice");
+    // s3.4.013: VIP reserV card selections (night, area, table, party) run quietly: no value-only bubble,
+    // no per-step reply. BOT DEE posts one key/value summary once night, table and party are all set.
+    const quietTurn = !!(opts && opts.quiet === true && !voiceTurn);
+    if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return {reply: "", busy: true};
     // Keep intentional Shift+Enter newlines; collapse runs of spaces/tabs only.
     const text = String(raw || "")
       .replace(/[ \t]+\n/g, "\n")
@@ -1336,14 +1523,14 @@
       .replace(/[ \t]{2,}/g, " ")
       .trim()
       .slice(0, 2000);
-    if (!text) return;
+    if (!text) return {reply: ""};
     if (global.FLOQRBotDeePersonalization?.interceptSend?.(text)) {
       const inputEl = byId("botDeeChatInput");
       if (inputEl) inputEl.value = "";
-      return;
+      return {reply: ""};
     }
     const input = byId("botDeeChatInput");
-    if (input) input.value = "";
+    if (input && !voiceTurn) input.value = "";
 
     const resuming = phase === "ended";
     if (resuming) {
@@ -1354,9 +1541,9 @@
       liveConversationId = storedConversationId || mintConversationId();
     }
 
-    appendBubble("user", text);
-    pushHistory("user", text);
-    visitLiveTurns.push({role: "user", text, conversationId: liveConversationId});
+    if (!quietTurn) appendBubble("user", text);
+    pushHistory("user", text, quietTurn);
+    if (!quietTurn) visitLiveTurns.push({role: "user", text, conversationId: liveConversationId});
     setChatsOpen(false);
     renderChatsList();
 
@@ -1364,7 +1551,10 @@
     // Durable path always hits executeBotSession so refresh / another phone can resume.
     // Version always uses executeBotSession — localVersionPayload is Degraded by design
     // (Functions/Gemini not in that request) and would lie next to a live ShoutOut draft.
-    if (!durableEnabled && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
+    // A goodbye on a voice call goes to the server, which answers with the close action (s3.4.032 #250 fix).
+    // "Good night" is a goodbye there too, though the local path reads it as a greeting.
+    const voiceGoodbye = voiceTurn && (isFarewellPrompt(text) || /^(?:good ?night|night night|nighty night)\b/.test(normalizeChat(text)));
+    if (!durableEnabled && !voiceGoodbye && classifyPeopleSearchIntent(text).intent === "none" && (isPrivilegeAskPrompt(text) || isAckPrompt(text) || isChitchatPrompt(text) || isIdentityPrompt(text) || isFeaturesSmartViewPrompt(text) || isHelpPrompt(text) || isPrivacyPrompt(text) || isRoomSmartViewPrompt(text))) {
       const roomSession = !isFeaturesSmartViewPrompt(text) && !isHelpPrompt(text) && !isPrivacyPrompt(text)
         ? buildLocalRoomSession(text)
         : null;
@@ -1391,8 +1581,8 @@
       } else {
         markActive();
       }
-      focusComposerUnlessPopout();
-      return;
+      if (!voiceTurn) focusComposerUnlessPopout();
+      return {reply};
     }
 
     // Substantive restart after idle (memory-only): one short welcome-back, then answer.
@@ -1412,9 +1602,10 @@
       setStatus("");
       const fallback = t("botdee.chatOffline", "Chat is unavailable right now. Try again in a moment.");
       appendBubble("bot", fallback);
-      return;
+      return {reply: fallback, error: true};
     }
 
+    let result = {reply: ""};
     try {
       const payload = {
         message: text,
@@ -1424,9 +1615,16 @@
         uiLanguage: currentUiLanguage(),
         roomSmartViewDeclined: loadRoomDeclined(),
         joinToken: pendingJoinToken || undefined,
-        roomId: pendingJoinRoomId || undefined
+        roomId: pendingJoinRoomId || undefined,
+        cityCatalogRevision: BOTDEE_PLACE_CATALOG_REVISION,
+        geo: chatGeoForTurn(),
+        inputChannel: voiceTurn ? "voice" : undefined,
+        // s3.4.021 BOT DEE Vision: one camera snapshot (raw base64 JPEG) on a cloned-voice turn. Never stored.
+        visionFrame: voiceTurn && typeof opts?.visionFrame === "string" && opts.visionFrame ? opts.visionFrame : undefined,
+        quiet: quietTurn || undefined
       };
       const rawData = (await fn(payload))?.data || {};
+      applyServerCityCatalog(rawData.cityCatalog);
       pendingJoinToken = "";
       pendingJoinRoomId = "";
       applyHasUsed(rawData, 1);
@@ -1446,29 +1644,55 @@
       const versionCardOnly = isVersionSmartViewAlias(text)
         && views.some(row => row && row.kind === "botDeeVersion");
       const peopleCard = hasPeopleSmartView(views);
+      const replyVarsOk = data.replyVars && typeof data.replyVars === "object" && !Array.isArray(data.replyVars)
+        && Object.keys(data.replyVars).length > 0;
+      const plainReply = displayReply(data.reply);
       const reply = versionCardOnly
         ? ""
         : peopleSearch?.replyKey
-          ? t(peopleSearch.replyKey, displayReply(data.reply))
-          : (data.replyKey && data.replyVars && typeof data.replyVars === "object")
-            ? t(data.replyKey, data.replyVars)
-          : (data.replyKey || roomView?.replyKey)
-            ? t(data.replyKey || roomView.replyKey, displayReply(data.reply))
-            : (peopleCard && looksLikeProfileFieldDump(data.reply)
-              ? t("botdee.sc.oneResult", "Here is their SMARTview.")
-              : displayReply(data.reply));
+          ? t(peopleSearch.replyKey, plainReply)
+          : plainReply
+            ? plainReply
+            : (data.replyKey && replyVarsOk)
+              ? t(data.replyKey, data.replyVars)
+              : (data.replyKey || roomView?.replyKey)
+                ? t(data.replyKey || roomView.replyKey, plainReply)
+                : (peopleCard && looksLikeProfileFieldDump(data.reply)
+                  ? t("botdee.sc.oneResult", "Here is their SMARTview.")
+                  : plainReply);
       if (data.shoutOutPreview === "closed") {
         global.FLOQRBotDeeSmartView?.clearShoutOutPreviewDock?.();
       }
       if (global.FLOQRHelpLoader && typeof global.FLOQRHelpLoader.ensure === "function" && currentUiLanguage() !== "en") {
         try { await global.FLOQRHelpLoader.ensure(); } catch (error) {}
       }
-      appendBubble("bot", reply, localizeResults(peopleCard ? [] : data.results), media, views, peopleSearch, {
-        replyAfterCards: data.replyAfterCards === true
-      });
+      const webAnswer = data.webAnswer && typeof data.webAnswer === "object" ? data.webAnswer : null;
+      const quietVip = quietTurn ? global.FLOQRBotDeeSmartView?.vipViewFromViews?.(views) : null;
+      if (quietVip) {
+        // The card itself shows the new state; the chat only gets the summary line once all choices are made.
+        global.FLOQRBotDeeSmartView?.applyVipPreviewFromViews?.(views);
+        postVipSummary(quietVip);
+        result = {reply, quiet: true};
+      } else {
+        appendBubble("bot", reply, localizeResults(peopleCard ? [] : data.results), media, views, peopleSearch, {
+          replyAfterCards: data.replyAfterCards === true,
+          webAnswerId: webAnswer ? webAnswer.answerId : "",
+          webAnswer
+        });
+        result = {
+          reply,
+          cards: views.length + (Array.isArray(data.results) ? data.results.length : 0),
+          // s3.4.032: a voice goodbye asks the voice layer to end the call after a few seconds of silence.
+          voiceAction: voiceTurn && data.voiceAction && data.voiceAction.type === "close" ? data.voiceAction : null
+        };
+      }
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
-      pushHistory("model", reply);
-      if (reply) visitLiveTurns.push({role: "model", text: reply, conversationId: liveConversationId});
+      pushHistory("model", reply, !!quietVip);
+      if (reply && !quietVip) {
+        const liveTurn = {role: "model", text: reply, conversationId: liveConversationId};
+        if (webAnswer && webAnswer.answerId) liveTurn.webAnswerId = webAnswer.answerId;
+        visitLiveTurns.push(liveTurn);
+      }
       if (data.conversationId && /^cv_[0-9a-f]{32}$/.test(String(data.conversationId))) {
         liveConversationId = String(data.conversationId);
         visitLiveTurns.forEach(row => {
@@ -1496,10 +1720,24 @@
       appendBubble("bot", msg);
       setStatus("");
       console.warn("BOT DEE chat failed", code || error?.message || error);
+      result = {reply: msg, error: true};
     } finally {
       setBusy(false);
-      focusComposerUnlessPopout();
+      if (!voiceTurn) focusComposerUnlessPopout();
     }
+    return result;
+  }
+
+  let lastVipSummaryKey = "";
+
+  /** One "Night: … · Table: … · Party: …" line for the patron's VIP reserV choices (not repeated). */
+  function postVipSummary(vipView) {
+    const summary = global.FLOQRBotDeeSmartView?.vipSelectionSummary?.(vipView);
+    if (!summary || summary.key === lastVipSummaryKey) return false;
+    lastVipSummaryKey = summary.key;
+    appendBubble("user", summary.text);
+    visitLiveTurns.push({role: "user", text: summary.text, conversationId: liveConversationId});
+    return true;
   }
 
   function focusComposerUnlessPopout() {
@@ -1570,7 +1808,15 @@
       if (fromPrefs) return fromPrefs;
       return t("botdee.chatHello", "Good afternoon. How can I help?");
     }
-    return scrubGatedBrands(stripBackendLinks(text));
+    return stripMarkdownEmphasis(scrubGatedBrands(stripBackendLinks(text)));
+  }
+
+  /** Chat bubbles are plain text: drop Gemini's **bold** / __bold__ markers instead of showing asterisks. */
+  function stripMarkdownEmphasis(value) {
+    return String(value || "")
+      .replace(/\*\*([^*\n]+?)\*\*/g, "$1")
+      .replace(/__([^_\n]+?)__/g, "$1")
+      .replace(/^#{1,6}\s+/gm, "");
   }
 
   function modelBubbleText(role, raw, media) {
@@ -1590,6 +1836,8 @@
           seq: row?.seq,
           atMs: row?.atMs
         };
+        if (/^wa_[0-9a-f]{24}$/.test(String(row?.webAnswerId || ""))) item.webAnswerId = String(row.webAnswerId);
+        if (row?.quiet === true) item.quiet = true;
         const conversationId = clipConversationId(row?.conversationId);
         if (conversationId) item.conversationId = conversationId;
         return item;
@@ -1726,7 +1974,14 @@
       const media = row.role === "model" ? mergeMedia(row.media, harvestMediaFromText(row.text)) : [];
       const text = modelBubbleText(row.role, row.text, media);
       if (!text && !media.length) return;
-      appendBubble(row.role === "user" ? "user" : "bot", text, null, media);
+      // s3.4.013: quiet VIP reserV card selections stay in context, not on screen.
+      if (row.quiet) {
+        pushHistory(row.role, text, true);
+        return;
+      }
+      appendBubble(row.role === "user" ? "user" : "bot", text, null, media, null, null, {
+        webAnswerId: row.role === "model" ? row.webAnswerId || "" : ""
+      });
       if (text) pushHistory(row.role, text);
     });
   }
@@ -1734,7 +1989,8 @@
   function recapStatusLine(turns) {
     const prefs = global.FLOQRBotDeePersonalization;
     if (!prefs || prefs.get?.().remindWhereLeftOff === 0) return "";
-    return String(prefs.recapFromTurns?.(turns) || "").trim();
+    const shown = (Array.isArray(turns) ? turns : []).filter(row => !(row && row.quiet));
+    return String(prefs.recapFromTurns?.(shown) || "").trim();
   }
 
   function landCollapsed(data) {
@@ -1840,6 +2096,7 @@
     phase = "fresh";
     setStatus("");
     liveConversationId = mintConversationId();
+    lastVipSummaryKey = "";
     welcome();
     byId("botDeeChatInput")?.focus();
   }
@@ -2134,6 +2391,10 @@
       await loadIdleSettings();
       const user = await waitForAuthUser(8000);
       signedInForChats = !!user;
+      // s3.4.016: a VIP reserV card that is still live (hold clock, pass night, or a 30-minute draft) comes back as its dock link.
+      if (user) {
+        try { global.FLOQRBotDeeSmartView?.restoreVipCard?.(user.uid); } catch (_) { /* optional */ }
+      }
       const getThread = callable("getBotDeeThread");
       if (user && getThread) {
         try {
@@ -2276,6 +2537,7 @@
     pinComposerToViewport();
     global.FLOQRBotDeePersonalization?.bind?.();
     captureJoinToken();
+    try { global.setTimeout(warmChatGeo, 1200); } catch (_) { /* optional */ }
     const q = opts.q || new URL(location.href).searchParams.get("q");
     if (q) {
       const input = byId("botDeeChatInput");
@@ -2304,6 +2566,13 @@
   global.FLOQRBotDeeChat = {
     bind,
     sendMessage,
+    /** BOT DEE Voice beta (Gemini Live ask_botdee) → same pipeline as typing; resolves {reply}. */
+    askFromVoice: (text, extra) => sendMessage(text, {
+      source: "voice",
+      visionFrame: extra && typeof extra.visionFrame === "string" ? extra.visionFrame : undefined
+    }),
+    /** Joined Room SMARTview / Room SMARTreservation id, or "" in private chat. */
+    getGroupRoomId: () => String(groupRoomId || global.__floqrActiveBotDeeRoomId || ""),
     attachRoomSession,
     startGroupSessionPoll,
     getConversationId,

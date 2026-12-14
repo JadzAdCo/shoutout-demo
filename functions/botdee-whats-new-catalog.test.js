@@ -17,6 +17,11 @@ function byId(id) {
 
 test("screenshot mixed bullets: BOT DEE/Gemini stay, Master Admin / Save / Features SMARTview drop", () => {
   const stay = {
+    "s3.3.100": true,
+    "s3.3.099": true,
+    "s3.3.098": true,
+    "s3.3.097": true,
+    "s3.3.096": true,
     "s3.3.093": true,
     "s3.3.092": true,
     "s3.3.091": true,
@@ -59,9 +64,16 @@ test("screenshot mixed bullets: BOT DEE/Gemini stay, Master Admin / Save / Featu
     assert.equal(catalog.classifyItem(row).keep, false, id);
   });
   const shown = new Set(whatsNew.map(row => row.id));
-  ["s3.3.093", "s3.3.092", "s3.3.091", "s3.3.090", "s3.3.089", "s3.3.088", "s3.3.087", "s3.3.085", "s3.3.083", "s3.3.082"].forEach(id => {
+  // Sliding window of WHATS_NEW_LIMIT kept rows: by s3.4.016 every s3.3 row has slid out;
+  // the newest BOT DEE releases are what the window shows. s3.4.046: check the two newest kept rows from the
+  // changelog instead of fixed ids, which slide out as releases land (s3.4.014 left the window by s3.4.046).
+  const keptNewest = require("./botdee-version-changelog.json").filter(row => catalog.classifyItem(row).keep).slice(0, 2).map(row => row.id);
+  assert.equal(keptNewest.length, 2);
+  keptNewest.forEach(id => {
     assert.equal(shown.has(id), true, `shown ${id}`);
   });
+  assert.ok(whatsNew.length <= catalog.WHATS_NEW_LIMIT);
+  assert.equal(shown.has("s3.3.100"), false, "every s3.3 row has slid out");
   Object.keys(drop).forEach(id => assert.equal(shown.has(id), false, `hidden ${id}`));
   const blob = JSON.stringify(whatsNew);
   assert.doesNotMatch(blob, /Find patron/i);

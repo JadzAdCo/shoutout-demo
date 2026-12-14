@@ -97,6 +97,19 @@ function looksLikeReservedComposerText(raw) {
   return false;
 }
 
+/* s3.4.022: what BOT DEE Voice does if the owner's cloned voice cannot start or drops.
+   "captions" (default) = BOT DEE goes quiet and keeps answering in the chat; "google" = Google's backup voice. */
+const VOICE_FALLBACKS = Object.freeze(["captions", "google"]);
+function normalizeVoiceFallback(raw) {
+  const value = String(raw || "").trim();
+  return VOICE_FALLBACKS.includes(value) ? value : "captions";
+}
+
+/* s3.4.032: how the patron wants BOT DEE to SAY their name (spelled as it sounds, e.g. "Ban-nyong"). Spoken only. */
+function clipPronunciation(raw) {
+  return String(raw || "").replace(/[^\p{L}\p{M}\s'’-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
 function normalizePersonalization(raw, extras) {
   const src = raw && typeof raw === "object" ? raw : {};
   const extra = extras && typeof extras === "object" ? extras : {};
@@ -106,6 +119,8 @@ function normalizePersonalization(raw, extras) {
     preferredAddressName: name,
     demeanor: normalizeDemeanor(src.demeanor),
     remindWhereLeftOff: flag01(src.remindWhereLeftOff, 1),
+    voiceFallback: normalizeVoiceFallback(src.voiceFallback),
+    namePronunciation: clipPronunciation(src.namePronunciation),
     botDeePersonalizationVersion: version,
     profileFirstName: clipName(extra.profileFirstName || src.profileFirstName),
     [LAST_USED_FIELD]: Number(extra[LAST_USED_FIELD] || src[LAST_USED_FIELD]) || 0
@@ -238,6 +253,8 @@ function writePayload(input) {
     preferredAddressName: row.preferredAddressName,
     demeanor: row.demeanor,
     remindWhereLeftOff: row.remindWhereLeftOff,
+    voiceFallback: row.voiceFallback,
+    namePronunciation: row.namePronunciation,
     botDeePersonalizationVersion: CURRENT_VERSION
   };
 }
@@ -249,6 +266,9 @@ module.exports = {
   needsSessionReset,
   sessionResetVersionOf,
   DEMEANORS,
+  VOICE_FALLBACKS,
+  normalizeVoiceFallback,
+  clipPronunciation,
   clipName,
   firstNameFromDisplayName,
   normalizeDemeanor,

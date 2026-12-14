@@ -218,6 +218,8 @@ test("SMARTbackground raster JPEG/PNG/WebP is accepted; stencils stay SVG", () =
   assert.doesNotMatch(html, /id="svStudioLicense"/);
   assert.doesNotMatch(read("functions/smartvisuals-functions.js"), /Rights \/ source is required/);
   assert.match(read("smartvisuals-studio.js"), /readUpload/);
+  assert.match(read("smartvisuals-studio.js"), /MAX_SMARTBACKGROUND_RASTER_BYTES/);
+  assert.match(read("smartvisuals-studio.js"), /uploadRejectMessage/);
   assert.match(read("smartvisuals-studio.js"), /imageBase64/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /SVG rejected:/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /svStudioLicense/);
@@ -466,6 +468,11 @@ test("Place SMARTview uses published SMARTbackground, not a photo well", () => {
   assert.match(read("smartvisuals-studio.js"), /function collapsePlaceKitDuplicates/);
   assert.match(read("smartvisuals-studio.js"), /function applyAssetToPlaceForm/);
   assert.match(read("smartvisuals-studio.js"), /smartVisualPublished/);
+  assert.match(read("smartvisuals-studio.js"), /resolvePlaceCard/);
+  assert.match(read("smartvisuals-studio.js"), /roomKeyForAsset/);
+  assert.doesNotMatch(read("smartvisuals-studio.js"), /placeSmartView:venue/);
+  assert.doesNotMatch(read("smartvisuals-studio.js"), /temp-democlub-1/);
+  assert.doesNotMatch(read("smartvisuals-studio.js"), /kind === "venue" \? "Aurelia"/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /fillPlaceOverride/);
   assert.match(read("master-admin.html"), /id="svStudioPlaceAssign"/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /SPAAVS_SAMPLE/);

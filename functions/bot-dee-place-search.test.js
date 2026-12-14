@@ -75,6 +75,66 @@ test("sushi in Washington DC is a dining place intent, not people", () => {
   assert.equal(cards.classifyPeopleSearchIntent("Sushi restaurants in Washington DC").intent, "none");
 });
 
+test("multilingual tell-about paris routes to place venue (s3.3.097)", () => {
+  for (const q of [
+    "Parle-moi de Paris",
+    "Dime sobre París",
+    "Erzähl mir von Mailand",
+    "Расскажи про Париж",
+    "حدثني عن باريس"
+  ]) {
+    assert.equal(cards.classifyPeopleSearchIntent(q).intent, "none", q);
+    const pl = tools.classifyPlaceSearchIntent(q);
+    assert.equal(pl.intent, "venue", q);
+    assert.ok(pl.placeTokens.includes("paris") || pl.placeTokens.includes("milan"), q);
+  }
+});
+
+test("tell me about paris → place not people", () => {
+  const p = cards.classifyPeopleSearchIntent("Tell me about paris");
+  assert.equal(p.intent, "none");
+  const pl = tools.classifyPlaceSearchIntent("Tell me about paris");
+  assert.equal(pl.intent, "venue");
+  assert.deepEqual(pl.placeTokens, ["paris"]);
+  const needle = require("./botdee-place-needle");
+  assert.equal(needle.hasClearDestinationPhrasing("Tell me about paris"), true);
+  const dest = tools.destinationSmartView(pl);
+  assert.equal(dest.kind, "travel");
+  assert.equal(dest.canonicalFloqrPageId, "");
+});
+
+test("city-only Tell me about Paris attaches one travel Place card, not venue club cards", () => {
+  const q = "Tell me about Paris";
+  const classified = tools.classifyPlaceSearchIntent(q);
+  const places = require("./smartview-places-core");
+  assert.equal(places.isCityOnlyPlaceExplore(classified, q), true);
+  const dest = tools.destinationSmartView(classified);
+  assert.equal(dest.kind, "travel");
+  assert.match(dest.title, /Paris/i);
+  const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
+  assert.ok(local.handled !== false || local.smartViews?.length);
+  const placeViews = (local.smartViews || []).filter(row => row && (row.kind === "travel" || row.kind === "venue"));
+  assert.equal(placeViews.length, 1, "Paris city-only should attach exactly one place card");
+  assert.equal(placeViews[0].kind, "travel");
+  assert.ok(!placeViews[0].canonicalFloqrPageId);
+  const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
+  assert.match(attach, /const overrideKind = cityOnly \? "travel" : "venue"/);
+});
+
+test("tell me about milan → place venue", () => {
+  assert.equal(cards.classifyPeopleSearchIntent("Tell me about milan").intent, "none");
+  const pl = tools.classifyPlaceSearchIntent("tell me about milan");
+  assert.equal(pl.intent, "venue");
+  assert.ok(pl.placeTokens.includes("milan"));
+});
+
+test("tell me about Don Papi → people person, place none", () => {
+  const p = cards.classifyPeopleSearchIntent("tell me about Don Papi");
+  assert.equal(p.intent, "person");
+  assert.match(p.needle, /Don Papi/i);
+  assert.equal(tools.classifyPlaceSearchIntent("tell me about Don Papi").intent, "none");
+});
+
 test("clubs in DC is a venue intent; who-is stays people-only", () => {
   assert.equal(tools.classifyPlaceSearchIntent("clubs in Washington DC").intent, "venue");
   assert.equal(tools.classifyPlaceSearchIntent("Who is Lorna?").intent, "none");
@@ -211,7 +271,7 @@ test("venue search returns SMARTviews only, not duplicate result links", () => {
   const session = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
   assert.match(session, /else if \(venueAttached && venueAttached\.handled\)[\s\S]*?results: \[\]/);
   const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");
-  assert.match(attach, /applyPlaceVisualOverride\(clubSmartView\(card\), overrideVisual\)/);
+  assert.match(attach, /applyPlaceVisualOverride\(clubSmartView\(card\), ownLook \|\| overrideVisual\)/);
   assert.match(attach, /catalogPlaceIdFromTokens\(classified\.placeTokens\)/);
   assert.match(attach, /attachPublishedBackgroundUrl/);
   assert.match(session, /attachPlaceWithRoom/);
@@ -251,7 +311,7 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   assert.equal(ranked[0].id, "liv-miami-fl");
 
   const dest = tools.destinationSmartView(classified);
-  assert.equal(dest.kind, "venue");
+  assert.equal(dest.kind, "travel");
   assert.match(dest.title, /Miami/i);
   assert.equal(dest.floqrPublicData.smartBackgroundId, "bg-miami");
   assert.ok(dest.floqrPublicData.smartTags.includes("miami"));
@@ -262,7 +322,7 @@ test("room smart card for reservations in Miami keeps Miami place tokens and Pla
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
   assert.equal(local.provider, "local-reservation-room");
   assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
-  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!local.smartViews.some(row => row && (row.kind === "venue" || row.kind === "travel")));
   assert.ok(!local.smartViews.some(row => row && row.kind === "botDeeRoom"));
 });
 
@@ -283,7 +343,7 @@ test("VIP reservations in Miami opens Room SMARTreservation without Place attach
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
   assert.equal(local.provider, "local-reservation-room");
   assert.ok(local.smartViews.some(row => row && row.kind === "botDeeReservationRoom"));
-  assert.ok(!local.smartViews.some(row => row && row.kind === "venue"));
+  assert.ok(!local.smartViews.some(row => row && (row.kind === "venue" || row.kind === "travel")));
 });
 
 test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
@@ -303,7 +363,7 @@ test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
   assert.ok(dateFollow.placeTokens.includes("miami"));
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", "at Aurelia", {history});
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
+  assert.ok(local.smartViews.some(row => row && row.kind === "travel" && /miami/i.test(row.title || "")));
 
   const helpers = require("./bot-dee-functions").__botDeeHelpers;
   const vipOnly = {
@@ -316,13 +376,13 @@ test("VIP follow-up keeps Miami Place SMARTview from earlier turns", () => {
     venueSearch: {intent: "venue", count: 1}
   });
   assert.equal(merged.smartViews[0].kind, "botDeeVip");
-  assert.equal(merged.smartViews[1].kind, "venue");
+  assert.equal(merged.smartViews[1].kind, "travel");
   assert.equal(merged.smartViews[1].floqrPublicData.smartBackgroundId, "bg-miami");
   const again = helpers.mergePlaceSmartViews(merged, {
     handled: true,
     smartViews: [tools.destinationSmartView(follow)]
   });
-  assert.equal(again.smartViews.filter(row => row.kind === "venue").length, 1);
+  assert.equal(again.smartViews.filter(row => row.kind === "travel").length, 1);
 });
 
 test("Milan Fashion Week tags pick published bg-milan-fashion-week, not leftover night SVG", () => {
@@ -524,8 +584,8 @@ test("Let's plan for Bali is a Bali Place SMARTview, not leftover Miami", () => 
   assert.match(tools.placeAttachQuery(follow, q), /bali/i);
 
   const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q, {history});
-  assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /bali/i.test(row.title || "")));
-  assert.ok(!local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")));
+  assert.ok(local.smartViews.some(row => row && row.kind === "travel" && /bali/i.test(row.title || "")));
+  assert.ok(!local.smartViews.some(row => row && row.kind === "travel" && /miami/i.test(row.title || "")));
   assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-bali"));
 });
 
@@ -546,7 +606,7 @@ test("Hey is not a venue search even after Miami in history", () => {
   assert.ok(!Array.isArray(local.smartViews) || !local.smartViews.length);
   const session = fs.readFileSync(path.join(__dirname, "bot-dee-functions.js"), "utf8");
   assert.match(session, /skipPlaceSearchPrompt\(userPrompt\)/);
-  assert.match(session, /!skipPlaceSearch && !outcome && !shoutExecute/);
+  assert.match(session, /!skipPlaceSearch && !shoutExecute/);
 });
 
 test("Miami and let's talk Miami attach Place SMARTview", () => {
@@ -560,10 +620,10 @@ test("Miami and let's talk Miami attach Place SMARTview", () => {
     const dest = tools.destinationSmartView(classified);
     assert.match(dest.title, /Miami/i);
     assert.equal(dest.floqrPublicData.smartBackgroundId, "bg-miami");
-    assert.equal(dest.kind, "venue");
+    assert.equal(dest.kind, "travel");
     assert.doesNotMatch(String(dest.summary || ""), /Place SMARTview for/i);
     const local = require("./bot-dee-functions").__botDeeHelpers.localSession("patron", q);
-    assert.ok(local.smartViews.some(row => row && row.kind === "venue" && /miami/i.test(row.title || "")), q);
+    assert.ok(local.smartViews.some(row => row && row.kind === "travel" && /miami/i.test(row.title || "")), q);
     assert.ok(local.smartViews.some(row => row && row.floqrPublicData?.smartBackgroundId === "bg-miami"), q);
   }
   const attach = fs.readFileSync(path.join(__dirname, "bot-dee-tools.js"), "utf8");

@@ -3,6 +3,7 @@
 
 const admin = require("firebase-admin");
 const core = require("./botdee-session-core");
+const hostPay = require("./botdee-room-host-pay-core");
 const dc = require("./data-classification-core");
 
 const JOB = "botDeeSession";
@@ -582,7 +583,7 @@ async function leaveRoom({uid, roomId, actorEmail, actorRole}) {
   const patch = {
     memberUids: exit.memberUids,
     hostUid: exit.hostUid,
-    hostBallot: exit.hostBallot,
+    hostRequest: exit.hostRequest || null,
     updatedAtMs: Date.now()
   };
   if (exit.sharedTransaction) patch.sharedTransaction = exit.sharedTransaction;
@@ -615,7 +616,7 @@ async function kickMember({hostUid, roomId, targetUid, actorEmail, actorRole}) {
   const exit = core.applyMemberExit(live.data, target);
   const patch = {
     memberUids: exit.memberUids,
-    hostBallot: exit.hostBallot,
+    hostRequest: exit.hostRequest || null,
     updatedAtMs: Date.now()
   };
   if (exit.sharedTransaction) patch.sharedTransaction = exit.sharedTransaction;
@@ -1335,6 +1336,13 @@ function collabDeny(reason) {
   throw err;
 }
 
+const COLLAB_DENY = new Set([
+  "not_found", "closed", "not_member", "not_host", "no_choice", "stale_choice", "choice_not_ready",
+  "already_host", "payment_in_progress", "no_request", "pick_section", "amount_required", "shares_mismatch",
+  "not_collecting", "no_line", "bad_link", "already_paid", "covered_by_host", "host_pays_last", "has_payments",
+  "feature_off", "failed"
+]);
+
 function collabDenyResult(error) {
   const reason = core.text((error && (error.code || error.message)) || "", 40);
   if (COLLAB_DENY.has(reason)) return {ok: false, error: reason};
@@ -1401,127 +1409,157 @@ async function proposeSharedTransaction({uid, roomId, kind, snapshot, actorEmail
   };
 }
 
-async function voteSharedTransaction({uid, roomId, ballot, choiceId, actorEmail, actorRole}) {
+async function collabMutation({uid, roomId, apply, audit, actorEmail, actorRole}) {
   let result;
   try {
-    result = await mutateRoom(roomId, room => {
-      const voted = core.voteSharedTransaction({
-        room,
-        actorUid: uid,
-        ballot,
-        choiceId
-      });
-      if (!voted.ok) return voted;
-      return {
-        ok: true,
-        ...voted,
-        patch: {sharedTransaction: voted.sharedTransaction}
-      };
-    });
+    result = await mutateRoom(roomId, room => apply(room));
   } catch (error) {
     const denied = collabDenyResult(error);
     if (denied) return denied;
     throw error;
   }
-  await writeAudit({
-    eventType: "botdee.choice_voted",
-    actorUid: uid,
-    actorEmail,
-    actorRole,
-    targetId: result.roomId,
-    reason: result.tally.passed ? "passed" : "vote",
-    detail: {choiceId: result.sharedTransaction.choiceId, ballot: core.text(ballot, 8), yes: result.tally.yes}
-  });
+  if (audit) {
+    await writeAudit({
+      actorUid: uid,
+      actorEmail,
+      actorRole,
+      targetId: result.roomId,
+      ...audit(result)
+    });
+  }
   return {
     ok: true,
-    tally: result.tally,
+    result,
     room: core.publicRoom(result.roomId, result.room, {viewerUid: uid}),
     collab: core.publicCollab(result.room, uid)
   };
 }
 
-async function nominateHost({uid, roomId, candidateUid, actorEmail, actorRole}) {
-  let result;
-  try {
-    result = await mutateRoom(roomId, room => {
-      const named = core.nominateHost({
-        room,
-        actorUid: uid,
-        candidateUid,
-        nowMs: Date.now()
-      });
-      if (!named.ok) return named;
-      return {
-        ok: true,
-        ...named,
-        prevHost: core.text(room.hostUid, 80),
-        patch: {hostUid: named.hostUid, hostBallot: named.hostBallot}
-      };
-    });
-  } catch (error) {
-    const denied = collabDenyResult(error);
-    if (denied) return denied;
-    throw error;
-  }
-  if (result.elected) await syncHostRole(result.roomId, result.prevHost, result.hostUid);
-  await writeAudit({
-    eventType: result.elected ? "botdee.host_elected" : "botdee.host_nominated",
-    actorUid: uid,
-    actorEmail,
-    actorRole,
-    targetId: result.roomId,
-    reason: result.elected ? "elected" : "nominate",
-    detail: {candidateUid: core.text(candidateUid || uid, 80), yes: result.tally.yes, needed: result.tally.needed}
+/** A guest asks to become host. The current host accepts or declines. No voting. */
+async function requestHost({uid, roomId, actorEmail, actorRole}) {
+  return collabMutation({
+    uid, roomId, actorEmail, actorRole,
+    apply: room => {
+      const asked = hostPay.requestHost({room, actorUid: uid, nowMs: Date.now()});
+      if (!asked.ok) return asked;
+      return {ok: true, ...asked, patch: {hostRequest: asked.hostRequest}};
+    },
+    audit: () => ({eventType: "botdee.host_requested", reason: "request"})
   });
-  return {
-    ok: true,
-    elected: result.elected,
-    tally: result.tally,
-    room: core.publicRoom(result.roomId, result.room, {viewerUid: uid}),
-    collab: core.publicCollab(result.room, uid)
-  };
 }
 
-async function voteHost({uid, roomId, ballot, actorEmail, actorRole}) {
-  let result;
-  try {
-    result = await mutateRoom(roomId, room => {
-      const voted = core.voteHost({
-        room,
-        actorUid: uid,
-        ballot
-      });
-      if (!voted.ok) return voted;
-      return {
-        ok: true,
-        ...voted,
-        prevHost: core.text(room.hostUid, 80),
-        candidateUid: core.text(room.hostBallot?.candidateUid, 80),
-        patch: {hostUid: voted.hostUid, hostBallot: voted.hostBallot}
-      };
-    });
-  } catch (error) {
-    const denied = collabDenyResult(error);
-    if (denied) return denied;
-    throw error;
-  }
-  if (result.elected) await syncHostRole(result.roomId, result.prevHost, result.hostUid);
-  await writeAudit({
-    eventType: result.elected ? "botdee.host_elected" : "botdee.host_voted",
-    actorUid: uid,
-    actorEmail,
-    actorRole,
-    targetId: result.roomId,
-    reason: result.elected ? "elected" : "vote",
-    detail: {candidateUid: result.candidateUid, yes: result.tally.yes}
+async function respondHostRequest({uid, roomId, accept, actorEmail, actorRole}) {
+  const out = await collabMutation({
+    uid, roomId, actorEmail, actorRole,
+    apply: room => {
+      const answered = hostPay.respondHostRequest({room, actorUid: uid, accept: accept === true});
+      if (!answered.ok) return answered;
+      const patch = {hostRequest: null};
+      if (answered.transferred) patch.hostUid = answered.hostUid;
+      return {ok: true, ...answered, patch};
+    },
+    audit: r => ({
+      eventType: r.transferred ? "botdee.host_transferred" : "botdee.host_request_declined",
+      reason: r.transferred ? "accept" : "decline",
+      detail: r.transferred ? {fromUid: r.prevHostUid, toUid: r.hostUid} : {}
+    })
   });
-  return {
-    ok: true,
-    elected: result.elected,
-    tally: result.tally,
-    room: core.publicRoom(result.roomId, result.room, {viewerUid: uid}),
-    collab: core.publicCollab(result.room, uid)
-  };
+  if (out.ok && out.result.transferred) await syncHostRole(out.result.roomId, out.result.prevHostUid, out.result.hostUid);
+  if (out.ok) out.transferred = out.result.transferred === true;
+  return out;
+}
+
+/** FloorPlan SMARTview: host-only writes; every joined member's Room listener opens / updates the same plan. */
+async function setFloorPlan({uid, roomId, patch, actorEmail, actorRole}) {
+  return collabMutation({
+    uid, roomId, actorEmail, actorRole,
+    apply: room => {
+      const set = hostPay.setFloorPlan({room, actorUid: uid, patch, nowMs: Date.now()});
+      if (!set.ok) return set;
+      const out = {floorPlan: set.floorPlan};
+      const snap = hostPay.floorPlanToSharedSnapshot(set.floorPlan);
+      if (snap) {
+        const proposed = core.proposeSharedTransaction({room, actorUid: uid, kind: "vip", snapshot: snap, nowMs: Date.now()});
+        if (proposed.ok) out.sharedTransaction = proposed.sharedTransaction;
+      }
+      return {ok: true, ...set, patch: out};
+    },
+    audit: r => ({
+      eventType: r.floorPlan.confirmed ? "botdee.floorplan_confirmed" : (r.floorPlan.open ? "botdee.floorplan_updated" : "botdee.floorplan_closed"),
+      reason: "floorplan",
+      detail: {night: r.floorPlan.night, time: r.floorPlan.time, sectionId: r.floorPlan.sectionId}
+    })
+  });
+}
+
+/** SharedPayment SMARTview. Beta: MOCK payments (no card charged). Amounts in major units. */
+async function startSharedPayment({uid, roomId, subtotal, serviceFee, currency, kind, title, shares, actorEmail, actorRole}) {
+  return collabMutation({
+    uid, roomId, actorEmail, actorRole,
+    apply: room => {
+      const started = hostPay.startSharedPayment({room, actorUid: uid, subtotal, serviceFee, currency, kind, title, shares, nowMs: Date.now()});
+      if (!started.ok) return started;
+      return {ok: true, ...started, patch: {sharedPayment: started.sharedPayment, hostRequest: null}};
+    },
+    audit: r => ({
+      eventType: "botdee.shared_payment_started",
+      reason: "start",
+      detail: {subtotalCents: r.sharedPayment.subtotalCents, serviceFeeCents: r.sharedPayment.serviceFeeCents, payers: r.sharedPayment.lines.length, mock: true}
+    })
+  });
+}
+
+/** Stripe Checkout start check (commerce-functions botDeeRoomShare). Read-only. */
+async function prepareShareCheckout({uid, roomId, payToken}) {
+  const live = await loadRoom(roomId);
+  if (!live) return {ok: false, error: "not_found"};
+  const ready = hostPay.prepareShareCheckout({room: live.data, actorUid: uid, payToken, nowMs: Date.now()});
+  if (!ready.ok) return {ok: false, error: ready.reason};
+  return {ok: true, roomId: live.id, ...ready};
+}
+
+/** Called from finalizePaidOrder when Stripe confirms a botDeeRoomShare order. Idempotent per payment ref. */
+async function fulfillSharePayment({order}) {
+  const payload = order && order.payload && typeof order.payload === "object" ? order.payload : {};
+  const roomId = core.text(payload.roomId, 80);
+  const payerUid = core.text(payload.payerUid || order.ownerUid, 80);
+  const paymentRef = core.text(order.stripePaymentIntentId || order.stripeCheckoutSessionId || order.id, 80);
+  // What Stripe actually charged (amount_total), not what the line totals now.
+  const charged = Number(order.stripeAmountTotalCents);
+  const paidCents = Number.isFinite(charged) && charged > 0 ? Math.floor(charged) : Math.floor(Number(order.amountCents || 0));
+  let outcome = {ok: false, reason: "not_found"};
+  try {
+    const res = await mutateRoom(roomId, room => {
+      const paid = hostPay.payShare({room, actorUid: payerUid, payToken: core.text(payload.payToken, 40), nowMs: Date.now(), paymentRef, paidCents});
+      if (!paid.ok) return paid;
+      return {ok: true, ...paid, patch: {sharedPayment: paid.sharedPayment}};
+    });
+    outcome = {ok: true, status: res.sharedPayment.status, duplicate: res.duplicate === true, partial: res.partial === true, dueCents: res.dueCents || 0};
+  } catch (error) {
+    outcome = {ok: false, reason: core.text(error?.code || error?.message, 40) || "failed"};
+  }
+  await writeAudit({
+    eventType: outcome.ok ? "botdee.shared_payment_paid" : "botdee.shared_payment_unmatched",
+    actorUid: payerUid,
+    actorEmail: "",
+    actorRole: "patron",
+    targetId: roomId,
+    reason: outcome.ok ? "stripe" : outcome.reason,
+    detail: {orderId: core.text(order.id, 120), paidCents, dueCents: outcome.dueCents || 0, partial: outcome.partial === true, paymentRef}
+  });
+  return outcome;
+}
+
+async function cancelSharedPayment({uid, roomId, actorEmail, actorRole}) {
+  return collabMutation({
+    uid, roomId, actorEmail, actorRole,
+    apply: room => {
+      const cancelled = hostPay.cancelSharedPayment({room, actorUid: uid});
+      if (!cancelled.ok) return cancelled;
+      return {ok: true, ...cancelled, patch: {sharedPayment: cancelled.sharedPayment}};
+    },
+    audit: () => ({eventType: "botdee.shared_payment_cancelled", reason: "cancel"})
+  });
 }
 
 module.exports = {
@@ -1575,7 +1613,11 @@ module.exports = {
   setGuestCanInvite,
   syncHostRole,
   proposeSharedTransaction,
-  voteSharedTransaction,
-  nominateHost,
-  voteHost
+  requestHost,
+  respondHostRequest,
+  setFloorPlan,
+  startSharedPayment,
+  prepareShareCheckout,
+  fulfillSharePayment,
+  cancelSharedPayment
 };

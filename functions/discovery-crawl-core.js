@@ -14,7 +14,7 @@
 
 const crypto = require("crypto");
 
-const CRAWL_USER_AGENT = "FLOQR public discovery bot/1.0 (+https://floqr.com)";
+const CRAWL_USER_AGENT = "FLOQR public discovery bot/1.0 (+https://floqr.app)";
 const PLACES_JOB_CONCURRENCY = 3;
 const HOST_MIN_DELAY_MS = 350;
 const HOST_JITTER_MS = 250;

@@ -763,7 +763,6 @@ body.oidc-page #oidcContinueBtn[aria-busy="true"]{
 body.oidc-page .status.is-error{
   color:#fecaca;
 }
-}
 @media (max-width:700px){
   .ai-crawl-last-run-when,.ai-crawl-last-run-id{white-space:normal}
 }
@@ -1357,6 +1356,11 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 .beta-feat-cell{text-align:center!important;width:3.25rem;padding-left:4px;padding-right:4px}
 .beta-feat-check{display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:44px;min-width:44px;cursor:pointer}
 .beta-feat-check input{width:18px;height:18px;margin:0}
+.beta-tester-who small.beta-tester-email{opacity:.9}
+.beta-feat-col.is-off{opacity:.55}
+.beta-feat-cell.is-off .beta-feat-check{cursor:not-allowed}
+.beta-feat-off-badge{display:block;margin:2px auto 0;width:max-content;padding:0 6px;border-radius:999px;font-size:0.62rem;letter-spacing:0.04em;line-height:1.5;background:rgba(255,255,255,.14);text-transform:uppercase}
+.beta-off-note .beta-feat-off-badge{display:inline-block;margin:0 2px;vertical-align:middle}
 .beta-tester-actions{white-space:nowrap}
 .beta-tester-actions .primary,
 .beta-tester-actions .ghost{min-height:36px;padding:6px 12px;margin:0 4px 0 0}
@@ -1473,3 +1477,43 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 .shoutout-page-trail{margin:8px 0 0;padding-left:1.2rem}
 .shoutout-page-trail li{margin:4px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
 .shoutout-page-trail li span{opacity:.75;font-size:.9em}
+
+/* s3.4.014: Room SMARTreservation card image preview (Venue Admin VIP reserV + Master SMARTview Studio). */
+.vip-card-image-preview {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 92px;
+  max-width: 360px;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 212, 254, 0.35);
+  background: #0b1418 center / cover no-repeat;
+  overflow: hidden;
+}
+.vip-card-image-preview::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.65));
+}
+.vip-card-image-preview span {
+  position: relative;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.vip-card-image-preview.is-empty {
+  background-image: none;
+}
+/* Master Admin → Legal Documents (s3.4 legal docs) */
+#legalDocuments table,#dataRetention table{width:100%;border-collapse:collapse}
+#legalDocuments th,#legalDocuments td,#dataRetention th,#dataRetention td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#legalDocuments .legal-doc-field,#dataRetention .legal-doc-field{display:grid;gap:7px;margin-top:14px}
+#legalDocuments .legal-doc-field input,#dataRetention .legal-doc-field input,#legalDocuments .legal-doc-field textarea{width:100%}
+#legalDocuments textarea#legalDocBody{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.45;min-height:420px}
+#legalDocuments .legal-doc-split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#legalDocuments .legal-doc-preview{border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:rgba(0,0,0,.18);max-height:520px;overflow:auto;line-height:1.5}
+#legalDocuments .status.is-error,#dataRetention .status.is-error{color:#ff8a8a}
+@media(max-width:900px){#legalDocuments .legal-doc-split{grid-template-columns:1fr}}

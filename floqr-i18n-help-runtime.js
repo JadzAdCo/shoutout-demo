@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.3.093";
+  const VERSION = "s3.4.058";
   const packs = {};
 
   function mergePacks(extra) {
@@ -41,6 +41,13 @@
     }
   }
 
+  function helpAriaLabel(title) {
+    if (global.FLOQRHelpAttach && typeof global.FLOQRHelpAttach.helpAriaLabel === "function") {
+      return global.FLOQRHelpAttach.helpAriaLabel(title);
+    }
+    return title ? `Help: ${title}` : "Help";
+  }
+
   function applyHelpDom(root) {
     const doc = root && typeof root.querySelectorAll === "function" ? root : global.document;
     if (!doc || typeof doc.querySelectorAll !== "function") return;
@@ -53,6 +60,7 @@
       const id = String(
         node.dataset?.helpId
         || node.getAttribute?.("data-help-id")
+        || node.getAttribute?.("data-floqr-help-id")
         || node.dataset?.botdeeHelpId || node.dataset?.floqaiHelpId
         || node.getAttribute?.("data-botdee-help-id")
         || node.getAttribute?.("data-floqai-help-id")
@@ -71,7 +79,7 @@
         const bodyEl = node.querySelector?.(".help-popout-body, .botdee-help-body, div:not(summary)");
         entry = {
           id,
-          title: String(summary?.getAttribute("aria-label") || "").replace(/^Help:\s*/i, "") || id,
+          title: String(node.dataset?.helpTitle || summary?.getAttribute("aria-label") || "").replace(/^Help:\s*/i, "") || id,
           body: String(bodyEl?.textContent || "")
         };
       }
@@ -81,7 +89,7 @@
       const title = localized.title || entry.title;
       const body = localized.body || entry.body;
       const summary = node.querySelector?.("summary");
-      if (summary) summary.setAttribute("aria-label", title ? `Help: ${title}` : "Help");
+      if (summary) summary.setAttribute("aria-label", helpAriaLabel(title));
       const bodyEl = node.querySelector?.(".help-popout-body, .botdee-help-body");
       if (bodyEl && body != null && body !== "") {
         if (!bodyEl.querySelector?.("a,button,ul,ol")) bodyEl.textContent = body;

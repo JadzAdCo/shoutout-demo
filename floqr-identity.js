@@ -120,14 +120,14 @@
       const target = host?.classList?.contains("help-label") ? host : anchor;
       global.FLOQRHelpAttach.attach({
         target,
-        title: anchor.getAttribute("aria-label") || "Help",
+        title: anchor.getAttribute("aria-label") || global.FLOQRI18n?.t?.("nav.help") || "Help",
         body: text,
         source: "floqr-identity-attachHelpPopout"
       });
       return;
     }
     anchor.setAttribute("type", "button");
-    anchor.setAttribute("aria-label", "Help");
+    anchor.setAttribute("aria-label", global.FLOQRI18n?.t?.("nav.help") || "Help");
     anchor.classList.add("floqr-help-popout");
     anchor.textContent = anchor.textContent || "?";
     const panel = document.createElement("span");

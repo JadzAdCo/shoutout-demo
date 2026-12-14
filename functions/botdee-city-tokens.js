@@ -245,12 +245,13 @@ function allowedLang(value) {
   return ALLOWED_LANGS.includes(code) ? code : "";
 }
 
+const lookupPack = require("./botdee-lookup-phrases-pack");
+const {INFLECTED_ALIASES} = require("./botdee-city-inflections");
+
+/* Single shared fold (accents, all combining marks, Arabic hamza/ta-marbuta/alef-maqsura,
+   Polish ł, curly quotes) — identical on server and client. */
 function foldChars(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[\u2018\u2019\u201B\u2032`´]/g, "'")
-    .replace(/[\u201C\u201D]/g, '"');
+  return lookupPack.foldText(value);
 }
 
 function normalizePlaceNeedle(value) {
@@ -267,11 +268,27 @@ function escapeRe(value) {
   return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const ARABIC_RE = /[\u0600-\u06FF]/;
+/* Arabic attaches prepositions/conjunction/article to the next word:
+   بباريس (in Paris), وباريس (and Paris), لباريس, فباريس, كباريس, والباريس … */
+const ARABIC_PROCLITIC = "(?:[\u0648\u0641]?(?:[\u0628\u0644\u0643])?(?:\u0627\u0644)?)";
+
 function placePhraseHit(hay, alias) {
   const a = normalizePlaceNeedle(alias);
   if (!a) return false;
-  const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escapeRe(a)}(?:$|[^\\p{L}\\p{N}])`, "iu");
+  const proclitic = ARABIC_RE.test(a) ? ARABIC_PROCLITIC : "";
+  const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${proclitic}${escapeRe(a)}(?:$|[^\\p{L}\\p{N}])`, "iu");
   return re.test(` ${hay} `);
+}
+
+/** True when the WHOLE needle is this alias (Arabic proclitic allowed). */
+function placeWholeHit(needle, alias) {
+  const a = normalizePlaceNeedle(alias);
+  const n = normalizePlaceNeedle(needle);
+  if (!a || !n) return false;
+  if (n === a) return true;
+  if (!ARABIC_RE.test(a)) return false;
+  return new RegExp(`^${ARABIC_PROCLITIC}${escapeRe(a)}$`, "u").test(n);
 }
 
 function unique(list) {
@@ -367,8 +384,15 @@ function flattenAliases(aliasesByLang) {
   return unique(out);
 }
 
+function inflectionsFor(placeId) {
+  return INFLECTED_ALIASES[placeId] || {};
+}
+
 function catalogRowFromPackaged(row, overlay) {
-  const aliases = mergeAliasMap(row.aliasesByLang, overlay && overlay.aliasesByLang || {});
+  const aliases = mergeAliasMap(
+    mergeAliasMap(row.aliasesByLang, inflectionsFor(row.placeId)),
+    overlay && overlay.aliasesByLang || {}
+  );
   const enabled = overlay && overlay.enabled === 0 ? 0 : 1;
   return {
     placeId: row.placeId,
@@ -418,14 +442,48 @@ function matchPlacesWithCatalog(needle, catalog) {
   const hay = normalizePlaceNeedle(needle);
   const tokens = [];
   const consumed = [];
+  const placeIds = [];
+  const hitAliases = [];
   (catalog || []).forEach(row => {
     if (row.enabled === 0) return;
-    const hit = (row.matchAliases || []).some(alias => placePhraseHit(hay, alias));
-    if (!hit) return;
+    const hits = (row.matchAliases || []).filter(alias => placePhraseHit(hay, alias));
+    if (!hits.length) return;
+    placeIds.push(row.placeId);
+    hitAliases.push(...hits.map(alias => normalizePlaceNeedle(alias)));
     tokens.push(...(row.canonicalTokens || []));
     consumed.push(...(row.consumed || []), ...(row.matchAliases || []).map(alias => normalizePlaceNeedle(alias)));
   });
-  return {tokens: unique(tokens), consumed: unique(consumed.map(item => item.replace(/\s+/g, " ")))};
+  return {
+    tokens: unique(tokens),
+    consumed: unique(consumed.map(item => item.replace(/\s+/g, " "))),
+    placeIds: unique(placeIds),
+    hitAliases: unique(hitAliases)
+  };
+}
+
+/** Catalog rows whose alias IS the whole needle ("paris", "Париже", "بباريس").
+    "paris hilton" → none. Disabled rows never match. */
+function matchWholeNeedle(needle, catalog) {
+  const rows = [];
+  (catalog || []).forEach(row => {
+    if (row.enabled === 0) return;
+    if ((row.matchAliases || []).some(alias => placeWholeHit(needle, alias))) rows.push(row);
+  });
+  return {
+    placeIds: rows.map(row => row.placeId),
+    tokens: unique(rows.flatMap(row => row.canonicalTokens || []))
+  };
+}
+
+/** Compact catalog for the browser classifier (same shape as the old hard-coded list). */
+function clientCatalog(catalog) {
+  return (catalog || []).map(row => ({
+    id: row.placeId,
+    e: row.enabled === 0 ? 0 : 1,
+    c: row.canonicalTokens || [],
+    m: row.matchAliases || [],
+    r: Number(row.revision || 0)
+  }));
 }
 
 function publicTokenRow(row) {
@@ -476,6 +534,9 @@ module.exports = {
   autocompleteAliases,
   mergeCatalog,
   matchPlacesWithCatalog,
+  matchWholeNeedle,
+  placeWholeHit,
+  clientCatalog,
   publicTokenRow,
   sanitizeWrite,
   findPackagedByAlias

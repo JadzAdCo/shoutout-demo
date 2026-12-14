@@ -38,12 +38,13 @@ test("email sign-in matches the Facebook color and exposes a selected confirmati
   assert.match(css, /\.signin\.email\.email-selected/);
   assert.match(css, /\.signin\.email\.email-selected::before\{content:"✓"/);
   assert.match(app, /button\.classList\.toggle\("email-selected", willOpen\)/);
-  assert.match(app, /button\.textContent = willOpen \? "Email sign-in selected" : "Continue with your own Email"/);
+  assert.match(app, /button\.textContent = willOpen \? L\("pa\.emailSignInSelected", "Email sign-in selected"\) : L\("pa\.continueWithYourOwnEmail", "Continue with your own Email"\)/);
 });
 
 test("email verification explicitly prompts for the eight-character code", () => {
   const html = readReleaseFile("index.html");
-  assert.match(html, /<label>Enter 8-character code\s*<input id="emailOtpCode" maxlength="8"/);
+  assert.match(html, /<label[^>]*>Enter 8-character code\s*<input id="emailOtpCode" maxlength="8"/);
+  assert.match(html, /<label data-i18n="pg\.index\.enter8CharacterCode">/);
   assert.match(html, /id="emailOtpStatus"[^>]+aria-live="polite"/);
 });
 

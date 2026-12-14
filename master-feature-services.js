@@ -19,6 +19,8 @@
   const REASON_MIN = 8;
   const LOAD_TIMEOUT_MS = 20000;
   const AUDIT_JSON_MAX = 1200;
+  /** Tester name lookup budget; well under LOAD_TIMEOUT_MS so a slow read falls back to emails instead of failing the panel. */
+  const NAME_LOOKUP_TIMEOUT_MS = 6000;
 
   let bound = false;
   let seededOnce = false;
@@ -98,7 +100,9 @@
       const key = canon(doc.id);
       const row = root.FLOQRFeatureServices.normalize(key, doc.data());
       if (!row) return;
-      if (doc.id === "traditionalTheme" && next.siteChrome?.persisted) return;
+      // A legacy alias doc (supRstar → floqCast, floqAi → botDee, traditionalTheme → siteChrome) never
+      // overrides the real doc. Saves write the real doc, so letting the alias win made those saves look lost.
+      if (doc.id !== key && snap.docs.some(other => other.id === key)) return;
       next[key] = row;
     });
     features = next;
@@ -170,10 +174,36 @@
         <td data-label="Enable Feature" class="feature-flag-cell">${flagToggle(base.key, "IsFeatureEnabled", row.IsFeatureEnabled)}</td>
         <td data-label="Enable Beta Feature" class="feature-flag-cell">${flagToggle(base.key, "IsTestFeature", row.IsTestFeature)}</td>
         <td data-label="Last change" class="feature-last-cell">${last}</td>
-        <td class="feature-save-cell"><button type="button" data-feature-save="${esc(base.key)}">Save</button></td>
       </tr>`;
     }).join("");
     renderInviteFeatures();
+    syncSaveAllState();
+  }
+
+  /** Rows whose ticked switches differ from the saved flags. */
+  function pendingFeatureChanges() {
+    return catalog().map(base => {
+      const inputs = document.querySelectorAll(`#featureServicesRows input[data-feature-key="${CSS.escape(base.key)}"]`);
+      if (!inputs.length) return null;
+      const payload = {featureKey: base.key};
+      inputs.forEach(input => { payload[input.dataset.featureField] = input.checked ? 1 : 0; });
+      const row = features[base.key] || {};
+      const changed = Object.keys(FIELD_LABEL).some(field => Object.prototype.hasOwnProperty.call(payload, field) && Number(row[field]) !== payload[field]);
+      return changed ? payload : null;
+    }).filter(Boolean);
+  }
+
+  /** True while a Save all is running, so a tick mid-save cannot re-enable the button (double submit). */
+  let savingFeatures = false;
+  let savingTesters = false;
+
+  function syncSaveAllState() {
+    const btn = byId("featureServicesSaveAllBtn");
+    if (!btn || savingFeatures) return;
+    const count = pendingFeatureChanges().length;
+    btn.textContent = count ? `Save all changes (${count})` : "Save all changes";
+    btn.disabled = !count;
+    btn.setAttribute("aria-disabled", count ? "false" : "true");
   }
 
   function featureCheckboxes(attrs, granted = {}) {
@@ -195,16 +225,48 @@
       botDee: "BOT DEE",
       vipReservations: "VIP",
       siteChrome: "Chrome",
+      botDeeVoice: "Voice",
+      botDeeFace: "Face",
+      botDeePortrait: "Portrait",
+      roomTravel: "Travel",
+      smartViewMinis: "Minis",
+      roomFloorPay: "Room pay",
+      botDeeWebSearch: "Web",
       traditionalTheme: "Chrome"
     };
     return map[key] || featureLabel(key);
+  }
+
+  const OFF_COLUMN_HINT = "Off for everyone, so it can't be granted. Set it to Beta or Live in Release Control first.";
+
+  /** FloqR profile name for a beta tester (users/{uid}); empty when the profile has none. */
+  function profileName(profile) {
+    const p = profile || {};
+    const full = [p.firstName, p.lastName].map(v => String(v || "").trim()).filter(Boolean).join(" ");
+    const handle = String(p.floqrHandle || "").trim();
+    return String(p.displayName || p.fullName || full || (handle ? `@${handle.replace(/^@/, "")}` : "")).trim();
+  }
+
+  /** Reads each tester's own users/{uid} doc (Master Admin may read; no collection scan). */
+  async function loadTesterNames(uids) {
+    const names = {};
+    const results = await Promise.allSettled(uids.map(uid => db().collection("users").doc(uid).get()));
+    results.forEach((result, i) => {
+      if (result.status !== "fulfilled" || !result.value?.exists) return;
+      const name = profileName(result.value.data());
+      if (name) names[uids[i]] = name;
+    });
+    return names;
   }
 
   function featureTableHeaders() {
     return betaKeys().map(key => {
       const state = stateOf(features[key]);
       const hint = STATE_TEXT[state] ? ` (${state})` : "";
-      return `<th scope="col" class="beta-feat-col" title="${esc(featureLabel(key))}${esc(hint)}">${esc(shortFeatureLabel(key))}</th>`;
+      const off = state === "off";
+      const title = off ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}` : `${featureLabel(key)}${hint}`;
+      const badge = off ? "<span class=\"beta-feat-off-badge\">Off</span>" : "";
+      return `<th scope="col" class="beta-feat-col${off ? " is-off" : ""}" title="${esc(title)}">${esc(shortFeatureLabel(key))}${badge}</th>`;
     }).join("");
   }
 
@@ -213,8 +275,10 @@
       const state = stateOf(features[key]);
       const checked = Number(granted[key]) === 1 && state !== "off" ? " checked" : "";
       const disabled = state === "off" ? " disabled" : "";
-      const title = `${featureLabel(key)}${STATE_TEXT[state] ? ` (${state})` : ""}`;
-      return `<td class="beta-feat-cell"><label class="beta-feat-check" title="${esc(title)}"><input type="checkbox" data-tester-feature="${esc(uid)}" data-feature-key="${esc(key)}"${checked}${disabled}/><span class="visually-hidden">${esc(title)}</span></label></td>`;
+      const title = state === "off"
+        ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}`
+        : `${featureLabel(key)}${STATE_TEXT[state] ? ` (${state})` : ""}`;
+      return `<td class="beta-feat-cell${state === "off" ? " is-off" : ""}"><label class="beta-feat-check" title="${esc(title)}"><input type="checkbox" data-tester-feature="${esc(uid)}" data-feature-key="${esc(key)}"${checked}${disabled}/><span class="visually-hidden">${esc(title)}</span></label></td>`;
     }).join("");
   }
 
@@ -275,25 +339,49 @@
     return `${featureLabel(key)}: ${changes.join(", ") || "no change"}`;
   }
 
-  async function saveFeature(key) {
-    const inputs = document.querySelectorAll(`#featureServicesRows input[data-feature-key="${CSS.escape(key)}"]`);
-    const payload = {featureKey: key};
-    inputs.forEach(input => { payload[input.dataset.featureField] = input.checked ? 1 : 0; });
-    const row = features[key] || {};
-    if (Object.keys(FIELD_LABEL).every(field => Number(row[field]) === payload[field])) {
-      setStatus("featureServicesStatus", `Nothing changed for ${featureLabel(key)} — tick or untick a switch first.`);
+  /** One Save for every changed row: one reason, one callable per feature (each keeps its own audit record). */
+  /** Holds a Save all button disabled for the whole batch (reason prompt, every callable, reload). */
+  function lockSaveAll(id, locked) {
+    const btn = byId(id);
+    if (!btn) return;
+    btn.disabled = locked;
+    btn.setAttribute("aria-disabled", locked ? "true" : "false");
+    btn.setAttribute("aria-busy", locked ? "true" : "false");
+    if (locked) btn.textContent = "Saving…";
+  }
+
+  async function saveAllFeatures() {
+    if (savingFeatures) return;
+    const changes = pendingFeatureChanges();
+    if (!changes.length) {
+      setStatus("featureServicesStatus", "Nothing changed — tick or untick a switch first.");
       return;
     }
-    const reason = await askReason(flagChangeSummary(key, payload), "featureServicesStatus");
-    if (!reason) return;
-    payload.reason = reason;
-    setStatus("featureServicesStatus", `Saving ${featureLabel(key)}…`);
+    savingFeatures = true;
+    lockSaveAll("featureServicesSaveAllBtn", true);
     try {
-      const result = await call("setFeatureServiceFlags", payload);
-      setStatus("featureServicesStatus", `Saved ${featureLabel(key)}: ${result.eventType || "updated"} (audit ${String(result.eventId || "").slice(0, 8)}).`);
+      const summary = changes.map(payload => flagChangeSummary(payload.featureKey, payload)).join("; ");
+      const reason = await askReason(summary, "featureServicesStatus");
+      if (!reason) return;
+      const saved = [];
+      const failed = [];
+      for (const payload of changes) {
+        setStatus("featureServicesStatus", `Saving ${featureLabel(payload.featureKey)} (${saved.length + failed.length + 1} of ${changes.length})…`);
+        try {
+          await call("setFeatureServiceFlags", {...payload, reason});
+          saved.push(featureLabel(payload.featureKey));
+        } catch (error) {
+          failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
+        }
+      }
       await refreshFeatures();
-    } catch (error) {
-      setStatus("featureServicesStatus", errorText(error));
+      const parts = [];
+      if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
+      if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
+      setStatus("featureServicesStatus", parts.join(" "));
+    } finally {
+      savingFeatures = false;
+      syncSaveAllState();
     }
   }
 
@@ -341,8 +429,15 @@
   function renderPatronHits(hits) {
     return hits.map(user => {
       const already = user.isActiveBetaTester ? " <small>Already a beta tester — use Save in the table below.</small>" : "";
-      return `<label class="queue-item beta-patron-pick"><input type="radio" name="betaInvitePick" value="${esc(user.uid)}"/> <span><strong>${esc(userLabel(user))}</strong> <small>${esc(user.email || "")}</small>${already}</span></label>`;
+      const handle = user.floqrHandle && userLabel(user) !== user.floqrHandle ? ` <small>@${esc(user.floqrHandle.replace(/^@+/, ""))}</small>` : "";
+      return `<label class="queue-item beta-patron-pick"><input type="radio" name="betaInvitePick" value="${esc(user.uid)}"/> <span><strong>${esc(userLabel(user))}</strong>${handle} <small>${esc(user.email || "")}</small>${already}</span></label>`;
     }).join("");
+  }
+
+  function patronHitsHeader(count) {
+    if (count < 2) return "";
+    const more = count >= RESULT_LIMIT ? ` (showing the first ${RESULT_LIMIT}; type more of the name to narrow it)` : "";
+    return `<p class="sub small">${count} patrons match. Pick one${more}.</p>`;
   }
 
   async function searchPatronsByEmailFallback(raw) {
@@ -382,8 +477,8 @@
         hits = await withTimeout(searchPatronsByEmailFallback(raw), "Patron search");
       }
       out.innerHTML = hits.length
-        ? renderPatronHits(hits)
-        : "<p class=\"sub small\">No patrons match that email or FLOQR handle. Paste the full sign-in email.</p>";
+        ? patronHitsHeader(hits.length) + renderPatronHits(hits)
+        : "<p class=\"sub small\">No patrons match that name, FLOQR handle or email. Try part of the name or the sign-in email.</p>";
     } catch (error) {
       out.innerHTML = `<p class="sub small">${esc(errorText(error))}</p>`;
     }
@@ -451,16 +546,20 @@
         if (testers.empty) {
           testersEl.innerHTML = "<p class=\"sub small\">No active beta testers.</p>";
         } else {
+          const names = await withTimeout(loadTesterNames(testers.docs.map(doc => doc.id)), "Tester names", NAME_LOOKUP_TIMEOUT_MS).catch(() => ({}));
           const body = testers.docs.map(doc => {
             const row = doc.data();
             const uid = esc(doc.id);
-            const who = esc(row.emailMasked || doc.id);
+            const name = names[doc.id] || "";
+            const email = row.emailMasked || "";
+            const who = esc(name || email || doc.id);
+            const emailLine = name && email ? `<small class="beta-tester-email">${esc(email)}</small>` : "";
             const meta = `since ${esc(formatWhen(row.acceptedAtMs))} · by ${esc(row.invitedByEmail || "—")}`;
+            const tip = esc([name, email].filter(Boolean).join(" · ") || doc.id);
             return `<tr data-tester-uid="${uid}">
-              <td class="beta-tester-who"><strong>${who}</strong><small>${meta}</small></td>
+              <td class="beta-tester-who" title="${tip}"><strong>${who}</strong>${emailLine}<small>${meta}</small></td>
               ${featureTableCells(uid, row.features || {})}
               <td class="beta-tester-actions">
-                <button type="button" class="primary" data-beta-features-save="${uid}">Save</button>
                 <button type="button" class="ghost" data-beta-revoke="${uid}">Revoke</button>
               </td>
             </tr>`;
@@ -470,7 +569,8 @@
               <thead><tr><th scope="col">Tester</th>${featureTableHeaders()}<th scope="col">Actions</th></tr></thead>
               <tbody>${body}</tbody>
             </table>
-          </div>`;
+          </div>
+          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" data-floqr-save="skip" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
         }
       }
     }
@@ -506,20 +606,70 @@
     }
   }
 
-  async function saveTesterFeatures(uid) {
-    const featureKeys = checkedKeys(`#betaTesterList input[data-tester-feature="${CSS.escape(uid)}"]`);
-    if (!featureKeys.length) {
-      setStatus("betaInviteStatus", "A beta tester needs at least one feature. To remove all access, use Revoke.");
+  /** Testers whose ticks differ from what was loaded (checked vs defaultChecked). */
+  function pendingTesterChanges() {
+    const byUid = new Map();
+    document.querySelectorAll("#betaTesterList input[data-tester-feature]").forEach(input => {
+      const uid = input.dataset.testerFeature;
+      if (!byUid.has(uid)) byUid.set(uid, {uid, changed: false, featureKeys: []});
+      const row = byUid.get(uid);
+      if (input.checked !== input.defaultChecked) row.changed = true;
+      if (input.checked && !input.disabled) row.featureKeys.push(input.dataset.featureKey);
+    });
+    return [...byUid.values()].filter(row => row.changed);
+  }
+
+  function syncTesterSaveAllState() {
+    const btn = byId("betaTestersSaveAllBtn");
+    if (!btn || savingTesters) return;
+    const count = pendingTesterChanges().length;
+    btn.textContent = count ? `Save all tester changes (${count})` : "Save all tester changes";
+    btn.disabled = !count;
+    btn.setAttribute("aria-disabled", count ? "false" : "true");
+  }
+
+  /** One Save for every changed tester: one reason, one setBetaTesterFeatures call per tester (each audited). */
+  async function saveAllTesterFeatures() {
+    if (savingTesters) return;
+    const changes = pendingTesterChanges();
+    if (!changes.length) {
+      setStatus("betaInviteStatus", "Nothing changed — tick or untick a tester's feature first.");
       return;
     }
-    const reason = await askReason(`${testerLabel(uid)}: beta features → ${featureKeys.map(featureLabel).join(", ")}`, "betaInviteStatus");
-    if (!reason) return;
+    const empty = changes.filter(row => !row.featureKeys.length);
+    const ready = changes.filter(row => row.featureKeys.length);
+    if (!ready.length) {
+      setStatus("betaInviteStatus", `${empty.map(row => testerLabel(row.uid)).join(", ")}: a beta tester needs at least one feature. To remove all access, use Revoke.`);
+      return;
+    }
+    savingTesters = true;
+    lockSaveAll("betaTestersSaveAllBtn", true);
     try {
-      await call("setBetaTesterFeatures", {targetUid: uid, featureKeys, reason});
-      setStatus("betaInviteStatus", "Beta feature access saved.");
-      loadBeta({keepVisible: true}).catch(error => setStatus("betaInviteStatus", errorText(error)));
-    } catch (error) {
-      setStatus("betaInviteStatus", errorText(error));
+      const summary = ready.map(row => `${testerLabel(row.uid)} → ${row.featureKeys.map(featureLabel).join(", ")}`).join("; ");
+      const reason = await askReason(`Beta features: ${summary}`, "betaInviteStatus");
+      if (!reason) return;
+      const saved = [];
+      const failed = empty.map(row => `${testerLabel(row.uid)}: needs at least one feature (use Revoke to remove all)`);
+      for (const row of ready) {
+        const label = testerLabel(row.uid);
+        setStatus("betaInviteStatus", `Saving ${label} (${saved.length + 1} of ${ready.length})…`);
+        try {
+          await call("setBetaTesterFeatures", {targetUid: row.uid, featureKeys: row.featureKeys, reason});
+          saved.push(label);
+        } catch (error) {
+          failed.push(`${label}: ${errorText(error)}`);
+        }
+      }
+      const parts = [];
+      if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
+      if (failed.length) parts.push(`Not saved — ${failed.join("; ")}`);
+      const message = parts.join(" ");
+      setStatus("betaInviteStatus", message);
+      await loadBeta({keepVisible: true}).catch(error => setStatus("betaInviteStatus", errorText(error)));
+      setStatus("betaInviteStatus", message);
+    } finally {
+      savingTesters = false;
+      syncTesterSaveAllState();
     }
   }
 
@@ -691,8 +841,8 @@
     const target = event.target.closest("button");
     if (!target) return;
     if (target.id === "betaInviteSubmitBtn") invite(selectedInviteUid);
-    else if (target.dataset.featureSave) saveFeature(target.dataset.featureSave);
-    else if (target.dataset.betaFeaturesSave) saveTesterFeatures(target.dataset.betaFeaturesSave);
+    else if (target.id === "featureServicesSaveAllBtn") saveAllFeatures();
+    else if (target.id === "betaTestersSaveAllBtn") saveAllTesterFeatures();
     else if (target.dataset.betaRevoke) revokeTester(target.dataset.betaRevoke);
     else if (target.dataset.inviteRevoke) revokeInvite(target.dataset.inviteRevoke);
   }
@@ -702,6 +852,8 @@
     bound = true;
     PANEL_IDS.forEach(id => byId(id)?.addEventListener("click", onPanelClick));
     byId("featureServicesReloadBtn")?.addEventListener("click", () => refreshFeatures());
+    byId("featureServicesRows")?.addEventListener("change", () => syncSaveAllState());
+    byId("betaTesterList")?.addEventListener("change", () => syncTesterSaveAllState());
     byId("betaPatronSearchBtn")?.addEventListener("click", () => searchPatrons());
     byId("betaPatronSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") searchPatrons(); });
     byId("betaInviteNote")?.addEventListener("input", () => syncInviteSubmitState());
@@ -712,8 +864,20 @@
     byId("botDeeSettingsReload")?.addEventListener("click", () => loadBotDeeSettings());
     byId("botDeeCitySave")?.addEventListener("click", () => saveBotDeeCityToken());
     byId("botDeeCityReload")?.addEventListener("click", () => loadBotDeeCityTokens());
+    byId("botDeeFounderSave")?.addEventListener("click", () => saveBotDeeFounderBio());
+    byId("botDeePronunciationSave")?.addEventListener("click", () => saveBotDeePronunciation());
+    byId("botDeePronunciationReload")?.addEventListener("click", () => loadBotDeePronunciation());
+    byId("botDeeKnowledgeDoc")?.addEventListener("change", () => renderKnowledge());
+    byId("botDeeKnowledgeLang")?.addEventListener("change", () => renderKnowledgeLang());
+    byId("botDeeKnowledgeReload")?.addEventListener("click", () => loadBotDeeKnowledge());
+    byId("botDeeKnowledgeProcess")?.addEventListener("click", () => processBotDeeKnowledge());
+    byId("botDeeKnowledgeSaveLang")?.addEventListener("click", () => saveBotDeeKnowledgeLang());
+    byId("botDeeKnowledgeApprove")?.addEventListener("click", () => approveBotDeeKnowledge());
+    byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
+    byId("botDeeGeminiSave")?.addEventListener("click", () => saveBotDeeGeminiSettings());
+    byId("botDeeGeminiReload")?.addEventListener("click", () => loadBotDeeGeminiSettings());
     byId("botDeeMgmtSubtabs")?.addEventListener("click", event => {
       const btn = event.target?.closest?.("[data-botdee-page]");
       if (!btn) return;
@@ -826,6 +990,137 @@
     }
     if (key === "pause") loadBotDeeSettings();
     if (key === "cities") loadBotDeeCityTokens();
+    if (key === "personalization") loadBotDeeFounderBio();
+    if (key === "gemini") loadBotDeeGeminiSettings();
+    if (key === "pronunciation") loadBotDeePronunciation();
+    if (key === "knowledge") loadBotDeeKnowledge();
+  }
+
+  /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
+  const BOT_DEE_GEMINI_DOC = "botDeeSettings/geminiWeb";
+  const GEMINI_TOPICS = [
+    {id: "politics", label: "Political debate and elections"},
+    {id: "sexual", label: "Sexual or adult content"},
+    {id: "religion", label: "Religious debate"},
+    {id: "violence", label: "Graphic violence and extremism"},
+    {id: "hate", label: "Hate and harassment"},
+    {id: "weapons_drugs", label: "Weapons and illegal drugs"},
+    {id: "self_harm", label: "Suicide and self-harm"},
+    {id: "conspiracy", label: "Conspiracy theories and culture-war controversy"}
+  ];
+  const GEMINI_DEFAULTS = {
+    enabled: 1,
+    imageSearch: 1,
+    maxImages: 6,
+    timeoutMs: 15000,
+    safetyThreshold: "BLOCK_LOW_AND_ABOVE",
+    blockedTopics: GEMINI_TOPICS.map(row => row.id),
+    extraBlockedTerms: []
+  };
+
+  function geminiSettingsFrom(data) {
+    const src = data && typeof data === "object" ? data : {};
+    const pick01 = (value, fallback) => (value === 0 || value === 1 ? value : fallback);
+    return {
+      enabled: pick01(src.enabled, GEMINI_DEFAULTS.enabled),
+      imageSearch: pick01(src.imageSearch, GEMINI_DEFAULTS.imageSearch),
+      maxImages: Number.isFinite(Number(src.maxImages)) ? Number(src.maxImages) : GEMINI_DEFAULTS.maxImages,
+      timeoutMs: Number.isFinite(Number(src.timeoutMs)) ? Number(src.timeoutMs) : GEMINI_DEFAULTS.timeoutMs,
+      safetyThreshold: src.safetyThreshold || GEMINI_DEFAULTS.safetyThreshold,
+      blockedTopics: Array.isArray(src.blockedTopics) ? src.blockedTopics : GEMINI_DEFAULTS.blockedTopics.slice(),
+      extraBlockedTerms: Array.isArray(src.extraBlockedTerms) ? src.extraBlockedTerms : []
+    };
+  }
+
+  function renderGeminiForm(settings) {
+    const row = geminiSettingsFrom(settings);
+    const set = (id, fn) => { const el = byId(id); if (el) fn(el); };
+    set("botDeeGeminiEnabled", el => { el.checked = row.enabled === 1; });
+    set("botDeeGeminiImages", el => { el.checked = row.imageSearch === 1; });
+    set("botDeeGeminiMaxImages", el => { el.value = String(row.maxImages); });
+    set("botDeeGeminiTimeout", el => { el.value = String(Math.round(row.timeoutMs / 1000)); });
+    set("botDeeGeminiSafety", el => { el.value = row.safetyThreshold; });
+    set("botDeeGeminiTerms", el => { el.value = row.extraBlockedTerms.join("\n"); });
+    const host = byId("botDeeGeminiTopics");
+    if (host) {
+      host.innerHTML = GEMINI_TOPICS.map(topic => `<label><input type="checkbox" data-gemini-topic="${esc(topic.id)}"${
+        row.blockedTopics.includes(topic.id) ? " checked" : ""}/> ${esc(topic.label)}</label>`).join("");
+    }
+  }
+
+  function readGeminiForm() {
+    const num = (id, fallback) => {
+      const n = Math.round(Number(byId(id)?.value));
+      return Number.isFinite(n) ? n : fallback;
+    };
+    return {
+      enabled: byId("botDeeGeminiEnabled")?.checked ? 1 : 0,
+      imageSearch: byId("botDeeGeminiImages")?.checked ? 1 : 0,
+      maxImages: Math.min(12, Math.max(0, num("botDeeGeminiMaxImages", GEMINI_DEFAULTS.maxImages))),
+      timeoutMs: Math.min(45, Math.max(5, num("botDeeGeminiTimeout", 15))) * 1000,
+      safetyThreshold: byId("botDeeGeminiSafety")?.value || GEMINI_DEFAULTS.safetyThreshold,
+      blockedTopics: [...document.querySelectorAll("#botDeeGeminiTopics [data-gemini-topic]")]
+        .filter(el => el.checked).map(el => el.dataset.geminiTopic),
+      extraBlockedTerms: String(byId("botDeeGeminiTerms")?.value || "")
+        .split("\n").map(line => line.trim()).filter(Boolean)
+    };
+  }
+
+  function renderGeminiMeta(data) {
+    const meta = byId("botDeeGeminiMeta");
+    if (!meta) return;
+    if (!data || !data.updatedAtIso) {
+      meta.textContent = "Not saved yet — defaults apply (on, images on, strictest safety, every topic blocked).";
+      return;
+    }
+    meta.textContent = `Revision ${data.revision || 0} · ${data.updatedAtIso} · ${data.updatedByEmail || data.updatedByUid || ""} · ${data.lastChangeReason || ""}`;
+  }
+
+  async function loadBotDeeGeminiSettings() {
+    if (!isUnlocked()) {
+      setStatus("botDeeGeminiStatus", "Unlock with SOS2FA to manage BOT DEE web answers.");
+      return;
+    }
+    setStatus("botDeeGeminiStatus", "Loading Gemini settings…");
+    try {
+      const snap = await db().doc(BOT_DEE_GEMINI_DOC).get();
+      const data = snap.exists ? snap.data() || {} : null;
+      renderGeminiForm(data);
+      renderGeminiMeta(data);
+      setStatus("botDeeGeminiStatus", "");
+    } catch (error) {
+      setStatus("botDeeGeminiStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeGeminiSettings() {
+    if (!isUnlocked()) {
+      setStatus("botDeeGeminiStatus", "Unlock with SOS2FA to manage BOT DEE web answers.");
+      return;
+    }
+    const next = readGeminiForm();
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeGeminiStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const reason = await promptApi.ask({
+      summary: `BOT DEE web answers: ${next.enabled ? "on" : "off"}, ${next.blockedTopics.length} blocked topics, ${next.extraBlockedTerms.length} extra words`,
+      minLength: REASON_MIN
+    });
+    if (reason === null) {
+      setStatus("botDeeGeminiStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeeGeminiStatus", "Saving…");
+    try {
+      const data = await call("setBotDeeGeminiWebSettings", {settings: next, reason});
+      renderGeminiForm(data.settings);
+      await loadBotDeeGeminiSettings();
+      setStatus("botDeeGeminiStatus", `Saved — web answers ${data.settings?.enabled === 1 ? "on" : "off"}.`);
+    } catch (error) {
+      setStatus("botDeeGeminiStatus", errorText(error));
+    }
   }
 
   function renderBotDeeMeta(row) {
@@ -1064,6 +1359,298 @@
     }
   }
 
+  /* Founder's Bio (botDeeKnowledge/BOT-DEE_whoamI) — read and written through Functions only. */
+  let founderLoaded = null;
+
+  function founderFactsFromInput() {
+    return String(byId("botDeeFounderFacts")?.value || "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  }
+
+  function renderFounderMeta(data) {
+    const meta = byId("botDeeFounderMeta");
+    if (!meta) return;
+    meta.textContent = data && !data.isDefault && data.updatedAtIso
+      ? `Revision ${data.revision || 0} · saved ${data.updatedAtIso}${data.updatedByEmail ? ` by ${data.updatedByEmail}` : ""}`
+      : "Built-in text (not edited yet).";
+  }
+
+  async function loadBotDeeFounderBio() {
+    if (!isUnlocked()) {
+      setStatus("botDeeFounderStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeFounderStatus", "Loading founder's bio…");
+    try {
+      const data = await call("getBotDeeFounderBio", {});
+      founderLoaded = {bio: String(data.bio || ""), facts: Array.isArray(data.facts) ? data.facts : []};
+      const bio = byId("botDeeFounderBio");
+      const facts = byId("botDeeFounderFacts");
+      if (bio) bio.value = founderLoaded.bio;
+      if (facts) facts.value = founderLoaded.facts.join("\n");
+      renderFounderMeta(data);
+      setStatus("botDeeFounderStatus", "");
+    } catch (error) {
+      setStatus("botDeeFounderStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeFounderBio() {
+    if (!isUnlocked()) {
+      setStatus("botDeeFounderStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const bio = String(byId("botDeeFounderBio")?.value || "").trim();
+    const facts = founderFactsFromInput();
+    if (founderLoaded && founderLoaded.bio === bio && JSON.stringify(founderLoaded.facts) === JSON.stringify(facts)) {
+      setStatus("botDeeFounderStatus", "Nothing changed.");
+      return;
+    }
+    if (facts.length < 3) {
+      setStatus("botDeeFounderStatus", "Add at least 3 highlights, one per line.");
+      return;
+    }
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeFounderStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const reason = await promptApi.ask({
+      summary: `BOT DEE founder's bio: ${bio.length} characters, ${facts.length} highlights`,
+      minLength: REASON_MIN
+    });
+    if (reason === null) {
+      setStatus("botDeeFounderStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeeFounderStatus", "Saving…");
+    try {
+      const data = await call("setBotDeeFounderBio", {bio, facts, reason});
+      founderLoaded = {bio: data.bio, facts: data.facts};
+      renderFounderMeta(data);
+      setStatus("botDeeFounderStatus", "Saved. BOT DEE uses the new bio within 5 minutes.");
+    } catch (error) {
+      setStatus("botDeeFounderStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE pronunciation (botDeeKnowledge/BOT-DEE_pronunciation, s3.4.032) — Functions only, SOS2FA + reason. */
+  let pronunciationLoaded = null;
+
+  function renderPronunciationMeta(data) {
+    const meta = byId("botDeePronunciationMeta");
+    if (!meta) return;
+    meta.textContent = data && !data.isDefault && data.updatedAtIso
+      ? `Revision ${data.revision || 0} · ${Array.isArray(data.entries) ? data.entries.length : 0} lines · saved ${data.updatedAtIso}${data.updatedByEmail ? ` by ${data.updatedByEmail}` : ""}`
+      : "Built-in list (not edited yet).";
+  }
+
+  async function loadBotDeePronunciation() {
+    if (!isUnlocked()) {
+      setStatus("botDeePronunciationStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeePronunciationStatus", "Loading pronunciation list…");
+    try {
+      const data = await call("getBotDeePronunciationAdmin", {});
+      pronunciationLoaded = String(data.text || "");
+      const box = byId("botDeePronunciationText");
+      if (box) box.value = pronunciationLoaded;
+      renderPronunciationMeta(data);
+      setStatus("botDeePronunciationStatus", "");
+    } catch (error) {
+      setStatus("botDeePronunciationStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeePronunciation() {
+    if (!isUnlocked()) {
+      setStatus("botDeePronunciationStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const text = String(byId("botDeePronunciationText")?.value || "").trim();
+    if (pronunciationLoaded !== null && pronunciationLoaded.trim() === text) {
+      setStatus("botDeePronunciationStatus", "Nothing changed.");
+      return;
+    }
+    if (!text) {
+      setStatus("botDeePronunciationStatus", "Add at least one line, like: FloqR = Flocker");
+      return;
+    }
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeePronunciationStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const lines = text.split(/\n+/).filter(line => line.trim()).length;
+    const reason = await promptApi.ask({summary: `BOT DEE pronunciation list: ${lines} lines`, minLength: REASON_MIN});
+    if (reason === null) {
+      setStatus("botDeePronunciationStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeePronunciationStatus", "Saving…");
+    try {
+      const data = await call("setBotDeePronunciationAdmin", {text, reason});
+      pronunciationLoaded = String(data.text || text);
+      const box = byId("botDeePronunciationText");
+      if (box) box.value = pronunciationLoaded;
+      renderPronunciationMeta(data);
+      setStatus("botDeePronunciationStatus", "Saved. BOT DEE uses it on the next call (within 10 minutes for calls already open).");
+    } catch (error) {
+      setStatus("botDeePronunciationStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE knowledge (botDeeKnowledge About / features, s3.4.034) — owner writes English, Gemini corrects and
+     translates, owner approves. Functions only, SOS2FA + reason for every change. */
+  const KNOWLEDGE_LANG_NAMES = {en: "English", de: "Deutsch", fr: "Français", es: "Español", it: "Italiano", pt: "Português", ru: "Русский", el: "Ελληνικά", pl: "Polski", nl: "Nederlands", ar: "العربية"};
+  const KNOWLEDGE_STATUS = {
+    "built-in": "Built-in English — not edited yet. BOT DEE uses it until you approve your own.",
+    "not-processed": "Saved but not corrected and translated yet.",
+    "awaiting-approval": "Corrected and translated — waiting for your approval. Patrons still see the last approved version.",
+    approved: "Approved — this is what patrons see."
+  };
+  let knowledgeDocs = null;
+
+  function knowledgeKey() {
+    return String(byId("botDeeKnowledgeDoc")?.value || "about");
+  }
+
+  function renderKnowledgeLang() {
+    const doc = knowledgeDocs?.[knowledgeKey()];
+    const lang = String(byId("botDeeKnowledgeLang")?.value || "en");
+    const box = byId("botDeeKnowledgeResult");
+    if (box) box.value = doc ? String(doc.languages?.[lang] || "") : "";
+    const dir = lang === "ar" ? "rtl" : "ltr";
+    if (box) box.setAttribute("dir", dir);
+  }
+
+  function renderKnowledge() {
+    const doc = knowledgeDocs?.[knowledgeKey()];
+    if (!doc) return;
+    const source = byId("botDeeKnowledgeSource");
+    if (source) source.value = doc.sourceText || "";
+    const fmt = byId("botDeeKnowledgeFormat");
+    if (fmt) fmt.hidden = doc.kind !== "features";
+    const langSel = byId("botDeeKnowledgeLang");
+    if (langSel && !langSel.options.length) {
+      Object.keys(KNOWLEDGE_LANG_NAMES).forEach(code => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = `${KNOWLEDGE_LANG_NAMES[code]} (${code})`;
+        langSel.appendChild(opt);
+      });
+    }
+    const meta = byId("botDeeKnowledgeMeta");
+    if (meta) {
+      const bits = [KNOWLEDGE_STATUS[doc.status] || ""];
+      if (doc.missing?.length) bits.push(`Not translated yet: ${doc.missing.join(", ")} — run it again or write them by hand.`);
+      if (doc.processedAtIso) bits.push(`Revision ${doc.revision} · processed ${doc.processedAtIso}${doc.updatedByEmail ? ` by ${doc.updatedByEmail}` : ""}`);
+      if (doc.approvedAtIso) bits.push(`Last approved ${doc.approvedAtIso}${doc.approvedByEmail ? ` by ${doc.approvedByEmail}` : ""}`);
+      meta.textContent = bits.filter(Boolean).join(" · ");
+    }
+    const approve = byId("botDeeKnowledgeApprove");
+    if (approve) approve.disabled = doc.status !== "awaiting-approval";
+    renderKnowledgeLang();
+  }
+
+  async function loadBotDeeKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeKnowledgeStatus", "Loading…");
+    try {
+      const data = await call("getBotDeeKnowledgeAdmin", {});
+      knowledgeDocs = data.docs || {};
+      renderKnowledge();
+      setStatus("botDeeKnowledgeStatus", "");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function knowledgeReason(summary) {
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeKnowledgeStatus", "Reason prompt is unavailable — nothing was saved.");
+      return null;
+    }
+    const reason = await promptApi.ask({summary, minLength: REASON_MIN});
+    if (reason === null) setStatus("botDeeKnowledgeStatus", "Cancelled — nothing was saved.");
+    return reason;
+  }
+
+  function storeKnowledgeDoc(doc) {
+    if (!doc) return;
+    knowledgeDocs = {...(knowledgeDocs || {}), [doc.docKey]: doc};
+    renderKnowledge();
+  }
+
+  async function processBotDeeKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const docKey = knowledgeKey();
+    const sourceText = String(byId("botDeeKnowledgeSource")?.value || "").trim();
+    if (!sourceText) {
+      setStatus("botDeeKnowledgeStatus", "Write the English original first.");
+      return;
+    }
+    const reason = await knowledgeReason(`BOT DEE knowledge: correct and translate ${knowledgeDocs?.[docKey]?.label || docKey}`);
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Gemini is correcting and translating into 11 languages… (up to a minute)");
+    try {
+      const data = await call("processBotDeeKnowledge", {docKey, sourceText, reason});
+      storeKnowledgeDoc(data.doc);
+      setStatus("botDeeKnowledgeStatus", "Done. Check each language, edit any by hand, then Approve for patrons.");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeKnowledgeLang() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const docKey = knowledgeKey();
+    const lang = String(byId("botDeeKnowledgeLang")?.value || "en");
+    const text = String(byId("botDeeKnowledgeResult")?.value || "").trim();
+    if (!text) {
+      setStatus("botDeeKnowledgeStatus", "This language is empty.");
+      return;
+    }
+    const reason = await knowledgeReason(`BOT DEE knowledge: edit ${lang} of ${knowledgeDocs?.[docKey]?.label || docKey}`);
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Saving…");
+    try {
+      const data = await call("saveBotDeeKnowledgeTranslation", {docKey, lang, text, reason});
+      storeKnowledgeDoc(data.doc);
+      setStatus("botDeeKnowledgeStatus", "Saved. Approve for patrons when every language looks right.");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
+  async function approveBotDeeKnowledge() {
+    if (!isUnlocked()) {
+      setStatus("botDeeKnowledgeStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const docKey = knowledgeKey();
+    const reason = await knowledgeReason(`BOT DEE knowledge: approve ${knowledgeDocs?.[docKey]?.label || docKey} for patrons`);
+    if (reason === null) return;
+    setStatus("botDeeKnowledgeStatus", "Approving…");
+    try {
+      const data = await call("approveBotDeeKnowledge", {docKey, reason});
+      storeKnowledgeDoc(data.doc);
+      setStatus("botDeeKnowledgeStatus", "Approved. BOT DEE uses it within 5 minutes.");
+    } catch (error) {
+      setStatus("botDeeKnowledgeStatus", errorText(error));
+    }
+  }
+
   let citySuggestTimer = 0;
   let lastCityPreview = null;
 
@@ -1222,6 +1809,8 @@
     auditRowHtml,
     featureCell,
     flagChangeSummary,
+    pendingFeatureChanges,
+    pendingTesterChanges,
     showBotDeeMgmtPage,
     PANEL_IDS,
     activePanelId: () => activePanelId

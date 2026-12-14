@@ -52,11 +52,11 @@ test("feed honours Public page controls and publish flag", () => {
 });
 
 test("profile reads the fields Club Admin actually saves", () => {
-  const view = feed.profileView({locationName: "Aurelia", officialWebsite: "https://aurelia.example", telephone: "+1 202 555 0100", socialMediaHandles: {instagram: "@aurelia"}}, "aurelia", "https://www.floqr.com/");
+  const view = feed.profileView({locationName: "Aurelia", officialWebsite: "https://aurelia.example", telephone: "+1 202 555 0100", socialMediaHandles: {instagram: "@aurelia"}}, "aurelia", "https://www.floqr.app/");
   assert.equal(view.website, "https://aurelia.example");
   assert.equal(view.phone, "+1 202 555 0100");
   assert.equal(view.socials.instagram, "@aurelia");
-  assert.equal(view.publicPageUrl, "https://www.floqr.com/club-profile.html?location=aurelia");
+  assert.equal(view.publicPageUrl, "https://www.floqr.app/club-profile.html?location=aurelia");
   assert.equal(feed.profileView({website: "javascript:alert(1)"}).website, "");
 });
 
@@ -69,7 +69,7 @@ test("events: upcoming only, sorted, hidden statuses dropped, RSS escapes", () =
     {id: "gone", eventName: "Gone", eventDate: "2026-10-15", status: "deleted"}
   ], now);
   assert.deepEqual(events.map(e => e.id), ["soon", "late"]);
-  const rss = feed.buildEventsRss({venueName: "Aurelia", pageUrl: "https://www.floqr.com/club-profile.html?location=a", events});
+  const rss = feed.buildEventsRss({venueName: "Aurelia", pageUrl: "https://www.floqr.app/club-profile.html?location=a", events});
   assert.match(rss, /<rss version="2.0">/);
   assert.match(rss, /Soon &lt;b&gt;/);
   assert.match(rss, /<link>https:\/\/t\.example<\/link>/);

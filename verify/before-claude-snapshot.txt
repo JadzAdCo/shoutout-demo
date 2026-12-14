@@ -1,0 +1,28 @@
+code: PR #200 (pre-fix)
+PASS  Tell me about paris                expected place:paris  got place:paris
+PASS  Parle-moi de Paris                 expected place:paris  got place:paris
+FAIL  Parle-moi d'Ibiza                  expected place:ibiza  got gemini
+FAIL  Cuéntame de París                  expected place:paris  got gemini
+FAIL  Erzähl mir über Paris              expected place:paris  got gemini
+FAIL  Расскажи мне о Париже              expected place:paris  got gemini
+FAIL  Opowiedz mi o Paryżu               expected place:paris  got people
+FAIL  اخبرني عن ايبيزا                   expected place:ibiza  got gemini
+FAIL  حدثني عن اتلانتا                   expected place:atlanta got gemini
+FAIL  Who is Paris                       expected ambiguous    got place:paris
+FAIL  Who is Bali                        expected ambiguous    got place:bali
+FAIL  من هو باريس                        expected ambiguous    got place:paris
+FAIL  من هو باريس؟                       expected ambiguous    got place:paris
+FAIL  Кто такой Париж                    expected ambiguous    got gemini
+FAIL  Ποιος είναι ο Παρίσι               expected ambiguous    got gemini
+PASS  Qui est Paris                      expected ambiguous    got ambiguous
+FAIL  Tell me about Paris Hilton         expected people       got gemini
+FAIL  Tell me about Milan Kundera        expected people       got gemini
+FAIL  Tell me about Denzel Washington    expected people       got gemini
+FAIL  من هو أحمد                         expected people       got gemini
+FAIL  Кто такой Иван Петров              expected people       got gemini
+PASS  tell me about Don Papi             expected people       got people
+FAIL  Parle-moi de moi                   expected self         got people
+FAIL  Háblame de mí                      expected self         got people
+FAIL  Qui suis-je ?                      expected self         got gemini
+
+4/25 pass

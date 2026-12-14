@@ -1,0 +1,77 @@
+# FLOQR frontend on Azure Static Web Apps (s3.4.026). Runbook: docs/AZURE-MIGRATION.md.
+#   main → production environment
+#   test → named environment "test" (stable URL <default-host>-test.<region>.azurestaticapps.net),
+#          so test code finally runs on its own site.
+# Needs repo secret AZURE_STATIC_WEB_APPS_API_TOKEN (Azure portal → the Static Web App → Manage deployment token).
+# Until that secret exists this workflow only stages and checks the site, and skips the upload.
+# GitHub Pages keeps publishing main until the DNS cutover (runbook step 6); then disable publish-github-pages.yml.
+name: Azure Static Web Apps
+
+on:
+  push:
+    branches: [main, test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-swa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Stage and deploy to Azure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Stage public site (no server source, scripts, CI, docs)
+        run: |
+          node scripts/sync-botdee-shared.js --check
+          node scripts/stage-azure-site.js "$GITHUB_WORKSPACE/_azure_site"
+          test -f "$GITHUB_WORKSPACE/_azure_site/index.html"
+          test -f "$GITHUB_WORKSPACE/_azure_site/translate.html"
+          test ! -e "$GITHUB_WORKSPACE/_azure_site/functions"
+          test ! -e "$GITHUB_WORKSPACE/_azure_site/.github"
+
+      - name: Check for the deployment token
+        id: token
+        env:
+          SWA_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+        run: |
+          if [ -z "$SWA_TOKEN" ]; then
+            echo "::notice::AZURE_STATIC_WEB_APPS_API_TOKEN is not set yet; site staged and checked, upload skipped (docs/AZURE-MIGRATION.md step 2)."
+            echo "ready=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy production (main)
+        if: steps.token.outputs.ready == '1' && github.ref == 'refs/heads/main'
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: _azure_site
+          output_location: ""
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Deploy test environment (test)
+        if: steps.token.outputs.ready == '1' && github.ref == 'refs/heads/test'
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: _azure_site
+          output_location: ""
+          skip_app_build: true
+          skip_api_build: true
+          deployment_environment: test

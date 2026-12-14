@@ -49,3 +49,27 @@
   background:color-mix(in srgb, var(--accent,#00d4fe) 22%, transparent)
 }
 @media (max-width:800px){.sv-studio-layout{grid-template-columns:1fr}}
+/* SMARTview Studio β (s3.4.002): list · editor · live full + mini preview. */
+.svs-types{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.svs-layout{display:grid;gap:14px;grid-template-columns:minmax(200px,260px) minmax(0,1fr) minmax(300px,420px);align-items:start}
+@media (max-width:1100px){.svs-layout{grid-template-columns:1fr}}
+.svs-col{min-width:0}
+.svs-list{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow-y:auto}
+.svs-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2b505a);background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px}
+.svs-item small{opacity:.75}
+.svs-item.is-selected{outline:2px solid var(--accent,#00d4fe);background:color-mix(in srgb,var(--accent,#00d4fe) 12%,transparent)}
+.svs-new{display:flex;gap:6px;flex-wrap:wrap}
+.svs-new input{flex:1 1 140px}
+.svs-fieldset{border:1px solid var(--line,#2b505a);border-radius:12px;padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}
+.svs-fieldset legend{font-weight:800;padding:0 6px}
+.svs-fieldset label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.svs-pill{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;background:color-mix(in srgb,#3DDC97 25%,transparent);color:#3DDC97}
+.svs-pill.is-draft{background:color-mix(in srgb,#FFB547 25%,transparent);color:#FFB547}
+.svs-facts{display:grid;gap:6px;margin:0}
+.svs-facts div{display:grid;grid-template-columns:80px 1fr;gap:8px}
+.svs-facts dt{opacity:.7}
+.svs-facts dd{margin:0}
+.svs-pre{margin:0;white-space:pre-wrap;font:inherit}
+.svs-preview h3{font-size:13px;margin:0 0 6px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
+.svs-preview-host{margin:0 0 14px;pointer-events:none}
+.svs-radio{flex-direction:row!important;align-items:center;gap:8px!important;min-height:36px}

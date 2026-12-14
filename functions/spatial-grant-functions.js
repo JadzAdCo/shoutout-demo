@@ -90,7 +90,7 @@ function applyCors(req, res) {
     res.set("Access-Control-Allow-Origin", origin);
     res.set("Vary", "Origin");
     res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.set("Access-Control-Allow-Headers", oidc.STUDIO_ALLOWED_HEADERS);
   }
   return origin;
 }
@@ -105,9 +105,8 @@ exports.floqrSpatialGrant = onRequest(HTTP_OPTS, async (req, res) => {
     res.status(405).json({ error: "invalid_request" });
     return;
   }
-  const header = String(req.get("authorization") || "");
-  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  const verified = oidc.verifyJwt(token, jwtSecret(), { issuer: oidc.DEFAULT_ISSUER });
+  const token = oidc.bearerFromHeaders((name) => req.get(name));
+  const verified = oidc.verifyJwt(token, jwtSecret(), { issuer: oidc.DEFAULT_ISSUER, audience: oidc.CLIENT_ID });
   if (!verified.ok) {
     res.status(401).json({ error: "invalid_token", reason: verified.reason });
     return;

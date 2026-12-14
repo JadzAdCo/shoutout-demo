@@ -4,7 +4,8 @@
    Master Admin: setBotDeeSettings (idle pause) under SOS2FA.
    s3.3.047: Mingl session invites + shared tab.
    s3.3.063: Place SMARTview attachVenueSearch SMARTbackground stamp.
-   s3.3.087: stampPublishedPlaceViews after workflow (Milan Fashion Week published photo). */
+   s3.3.087: stampPublishedPlaceViews after workflow (Milan Fashion Week published photo).
+   s3.3.098–100: Place vs People routing + parser-first (BOTDEE_INTENT_PARSER). */
 "use strict";
 
 const admin = require("firebase-admin");
@@ -19,6 +20,7 @@ const memory = require("./botdee-memory");
 const smart = require("./botdee-smartview-core");
 const peopleCards = require("./botdee-smartcard-functions");
 const execution = require("./botdee-execution");
+const whoami = require("./botdee-whoami-core");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {__botDeeHelpers} = require("./data-classification-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
@@ -30,6 +32,8 @@ const {FieldValue} = admin.firestore;
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
+// s3.4.046: patron feedback mail (feedback@floqmedia.com) — on executeBotSession only.
+const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 
 const CALL_OPTS = {
   region: "us-central1",
@@ -93,18 +97,68 @@ async function loadAllowedFeatures(auth) {
   return {keys, labels, viewer, featureFlags};
 }
 
-async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext}) {
+/** botDeeKnowledge/BOT-DEE_whoamI, cached 5 min per instance; built-in bio when missing or unreadable. */
+let whoamiCache = {row: null, atMs: 0};
+/* BOT DEE Vision switch (botDeeFaceSettings/default.vision; on unless the owner sets false). Cached 60 s. */
+let visionSwitchCache = {atMs: 0, on: false};
+async function visionEnabled(nowMs = Date.now()) {
+  if (nowMs - visionSwitchCache.atMs < 60 * 1000) return visionSwitchCache.on;
+  let on = false;
+  try {
+    const faceCore = require("./botdee-face-core");
+    const snap = await db.collection(faceCore.SETTINGS_COLLECTION).doc(faceCore.SETTINGS_DOC).get();
+    on = faceCore.normalizeFaceSettings(snap.exists ? snap.data() : {}).vision === true;
+  } catch (err) {
+    console.warn("BOT DEE vision switch load failed", err?.message || err);
+  }
+  visionSwitchCache = {atMs: nowMs, on};
+  return on;
+}
+
+async function loadWhoami(nowMs = Date.now()) {
+  if (whoamiCache.atMs && nowMs - whoamiCache.atMs < 5 * 60 * 1000) return whoamiCache.row;
+  let row = null;
+  try {
+    const snap = await db.collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    row = snap.exists ? snap.data() : null;
+  } catch (err) {
+    console.warn("BOT DEE whoami load failed", err?.message || err);
+  }
+  whoamiCache = {row, atMs: nowMs};
+  return row;
+}
+
+async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch, visionFrame}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
   const ai = new GoogleGenAI({apiKey});
   const contents = modelContext
     ? bot.contextToContents(modelContext, userPrompt)
     : bot.historyToContents(history, userPrompt);
-  const tools = [{
-    functionDeclarations: bot.toolDeclarations(allowed, {
-      omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
-    })
-  }];
+  // s3.4.022 BOT DEE Vision: the patron's camera frame rides in the latest user turn. Never stored.
+  const vision = visionFrame ? require("./botdee-vision-core") : null;
+  if (vision) vision.attachFrame(contents, visionFrame);
+  // Release 2 C: first names of friends who personally agreed BOT DEE may remember them (ADR 0010).
+  let rememberedNames = [];
+  if (session?.userId) {
+    try {
+      rememberedNames = await require("./botdee-name-consent-functions").grantedNames(session.userId);
+    } catch (error) {
+      console.warn("BOT DEE remembered names failed", error?.message || error);
+    }
+  }
+  const hints = routingHints || {};
+  // s3.3.098: a turn that names a catalog place and is not a clear person lookup must not
+  // reach lookupPublicProfiles — the tool is removed, not just discouraged in the prompt.
+  const declarations = (bot.toolDeclarations(allowed, {
+    omitContextualSearch: bot.omitContextualSearchForPrompt(userPrompt, allowed)
+  }) || []).filter(decl => !(hints.blockProfileLookup && decl && decl.name === "lookupPublicProfiles"));
+  // Web answers beta (botDeeWebSearch): FloqR tools first; searchTheWeb is the fallback tool.
+  const webCore = require("./botdee-web-core");
+  if (webSearch) declarations.push(webCore.webToolDeclaration());
+  const tools = [{functionDeclarations: declarations}];
+  const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
+  let floqrActed = false;
   let lastSearch = null;
   const actionLinks = [];
   const mediaItems = [];
@@ -116,7 +170,17 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
       model: bot.TEXT_MODEL,
       contents,
       config: {
-        systemInstruction: bot.systemInstruction(role, lang, allowed, personalization),
+        systemInstruction: [
+          bot.systemInstruction(role, lang, allowed, personalization),
+          whoamiLine,
+          hints.whoamiMore ? whoami.moreInstruction() : "",
+          hints.placeGuardInstruction || "",
+          webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
+          vision ? vision.visionInstruction() : "",
+          // s3.4.046: Gen Z / Gen Alpha — understand the patron's slang and mirror how they talk (nothing stored).
+          styleCore.styleInstruction({history, prompt: userPrompt, lang}),
+          require("./botdee-name-consent-core").rememberedInstruction(rememberedNames)
+        ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
         // "Please set allowed_function_names only when function calling mode is ANY"
@@ -165,9 +229,39 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     };
     contents.push(modelContent);
 
+    const webCall = webSearch ? calls.find(call => call && call.name === webCore.WEB_TOOL_NAME) : null;
+    // FloqR first: the web call ends the session only when it is the sole call this round and FloqR has
+    // neither acted nor found anything this turn. Otherwise the FloqR tools run and the web call is
+    // answered "skipped", so Gemini replies from FloqR results (Bugbot #225).
+    const floqrFound = bot.resultsForClient(lastSearch, lang).length > 0;
+    const webAlone = !!webCall && calls.every(call => call && call.name === webCore.WEB_TOOL_NAME);
+    if (webCall && webAlone && !floqrActed && !floqrFound) {
+      // Stop here: the web answer is a separate grounded call made by executeBotSession.
+      return {
+        webRequest: {
+          query: String(webCall.args?.query || userPrompt || "").slice(0, 400),
+          floqrActed
+        },
+        reply: "",
+        results: [...bot.resultsForClient(lastSearch, lang), ...actionLinks],
+        media: mediaItems.slice(0, 8),
+        provider: "gemini",
+        model: bot.TEXT_MODEL,
+        toolRounds: rounds,
+        uiLanguage: lang
+      };
+    }
+
     const responseParts = [];
     for (const call of calls) {
       const args = call.args && typeof call.args === "object" ? call.args : {};
+      if (webSearch && call.name === webCore.WEB_TOOL_NAME) {
+        responseParts.push(functionResponsePart(call, {
+          ok: false,
+          skipped: "FloqR tools ran or found results this turn. Answer from the FloqR results; no web search."
+        }));
+        continue;
+      }
       const result = await bot.runTool(call.name, args, session);
       if (session?.userId && execution.isConsequentialTool(call.name)) {
         try {
@@ -177,6 +271,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
         }
       }
       if (call.name === "contextualSearch") lastSearch = result;
+      else if (execution.isConsequentialTool(call.name) && result && result.ok !== false) floqrActed = true;
       bot.linksFromToolResult(result, lang).forEach(link => actionLinks.push(link));
       bot.mediaFromToolResult(result).forEach(item => {
         if (!mediaItems.some(existing => existing.url === item.url)) mediaItems.push(item);
@@ -443,12 +538,13 @@ function vipSmartOutcome(reply, lang, extra = {}) {
 
 function mergePlaceSmartViews(outcome, venueAttached) {
   if (!outcome || !venueAttached || !venueAttached.handled) return outcome;
+  const isPlaceSmartView = row => row && (row.kind === "venue" || row.kind === "travel");
   const placeViews = (venueAttached.smartViews || [])
-    .filter(row => row && row.kind === "venue")
+    .filter(isPlaceSmartView)
     .slice(0, 4);
   if (!placeViews.length) return outcome;
   const existing = Array.isArray(outcome.smartViews) ? outcome.smartViews.slice() : [];
-  if (existing.some(row => row && row.kind === "venue")) return outcome;
+  if (existing.some(isPlaceSmartView)) return outcome;
   return {
     ...outcome,
     smartViews: [...existing, ...placeViews],
@@ -482,13 +578,12 @@ function snapshotFromShoutView(view) {
   };
 }
 
+/* Room chat commands (s3.4.002): host = originator, no voting. A guest can ask to be host; the host accepts. */
 function parseCollabUtterance(prompt) {
   const p = String(prompt || "").trim().toLowerCase();
-  if (/^(yes|vote yes|i vote yes)$/.test(p)) return {op: "vote_choice", ballot: "yes"};
-  if (/^(no|vote no|i vote no)$/.test(p)) return {op: "vote_choice", ballot: "no"};
-  if (/^(make me host|nominate me|i(?:'ll| will) host|elect me)$/.test(p)) return {op: "nominate", self: true};
-  if (/^(vote host yes|elect host)$/.test(p)) return {op: "vote_host", ballot: "yes"};
-  if (/^vote host no$/.test(p)) return {op: "vote_host", ballot: "no"};
+  if (/^(make me host|can i (?:be|become) (?:the )?host|i(?:'ll| will) host|request host)$/.test(p)) return {op: "request_host"};
+  if (/^(accept host request|transfer host|yes,? transfer host)$/.test(p)) return {op: "respond_host", accept: true};
+  if (/^(decline host request|keep host|no,? keep host)$/.test(p)) return {op: "respond_host", accept: false};
   return null;
 }
 
@@ -496,14 +591,9 @@ async function handleCollabUtterance(uid, roomId, parsed, lang) {
   const store = require("./botdee-session-store");
   const sessionCore = require("./botdee-session-core");
   const actor = {actorEmail: "", actorRole: "patron"};
-  let result;
-  if (parsed.op === "vote_choice") {
-    result = await store.voteSharedTransaction({uid, roomId, ballot: parsed.ballot, ...actor});
-  } else if (parsed.op === "nominate") {
-    result = await store.nominateHost({uid, roomId, candidateUid: uid, ...actor});
-  } else {
-    result = await store.voteHost({uid, roomId, ballot: parsed.ballot, ...actor});
-  }
+  const result = parsed.op === "request_host"
+    ? await store.requestHost({uid, roomId, ...actor})
+    : await store.respondHostRequest({uid, roomId, accept: parsed.accept === true, ...actor});
   if (!result || !result.ok) {
     return {
       reply: sessionCore.denialMessage(result?.error || "not_found"),
@@ -531,20 +621,11 @@ async function handleCollabUtterance(uid, roomId, parsed, lang) {
       views.push(view);
     }
   }
-  const collab = result.collab;
-  let reply = "Vote recorded.";
-  if (parsed.op === "nominate") {
-    reply = result.elected
-      ? "You're the host now. Shared picks and Hold it are yours until the group elects someone else."
-      : "Nomination opened. 60% of currently joined members elects the host.";
-  } else if (parsed.op === "vote_host") {
-    reply = result.elected
-      ? "New host elected. They can share VIP reserV and ShoutOut picks for the group to vote."
-      : `Host vote: ${collab?.hostTally?.yes || 0} of ${collab?.hostTally?.needed || 0} needed.`;
-  } else {
-    reply = collab?.canCommit
-      ? "The group reached 60% yes. The host can Hold it."
-      : `Vote recorded: ${collab?.choiceTally?.yes || 0} of ${collab?.choiceTally?.needed || 0} yes needed.`;
+  let reply = "Host request sent. The current host can accept or decline.";
+  if (parsed.op === "respond_host") {
+    reply = result.transferred
+      ? "Host transferred. The new host now carries all host responsibility for this Room."
+      : "Host request declined. You stay the host.";
   }
   return {
     reply,
@@ -681,13 +762,105 @@ function stripPlaceSmartViews(views) {
     if (!row || typeof row !== "object") return false;
     if (row.kind === "botDeeReservationRoom") return true;
     if (row.kind === "botDeeVip" || row.kind === "botDeeShoutOut" || row.kind === "botDeeRoom") return true;
-    if (row.kind === "venue" || row.kind === "place" || row.kind === "botDeePlace") return false;
+    if (row.kind === "venue" || row.kind === "place" || row.kind === "travel" || row.kind === "botDeePlace" || row.kind === "botDeePlaceMini") return false;
     if (row.floqrPublicData && (row.floqrPublicData.smartBackgroundId || row.floqrPublicData.placeTabs)) return false;
     return true;
   });
 }
 
-async function mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs) {
+/**
+ * s3.4.011 Room SMARTreservation venue step (see botdee-reservation-venue.js). Returns null to keep the room
+ * as built, or {views, reply, replyKey, draftPatch, facts}.
+ */
+async function reservationVenueStep({reservMod, attached, previousDraft, userPrompt, uiLanguage, personalization, request, receivedAtMs}) {
+  const venueMod = require("./botdee-reservation-venue");
+  const headless = require("./headless-vip-core");
+  const tools = require("./bot-dee-tools");
+  const prev = previousDraft && typeof previousDraft === "object" ? previousDraft : null;
+  const facts = attached.facts || {};
+  // A booking-mode reply ("headless") or a reopen keeps the venue already chosen in the draft.
+  if (!facts.clubLocationId && !attached.venueQuery && prev && prev.clubLocationId && !prev.awaitingVenue) return null;
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const name = (personalization && (personalization.preferredAddressName || personalization.profileFirstName)) || "";
+  const decision = await venueMod.decideReservationVenue({
+    facts,
+    raw: userPrompt,
+    previousDraft: prev,
+    lang,
+    name,
+    voice: request.data?.inputChannel === "voice",
+    geo: request.data?.geo,
+    deps: {
+      bookableIds: () => headless.listBookableVenues().map(row => row.id),
+      lookupClub: query => headless.resolveClubQuery(query) || tools.resolveClubLocationId(query),
+      loadClubs: async ids => {
+        if (!ids.length) return [];
+        const refs = ids.map(id => db.collection("clubLocations").doc(id));
+        const snaps = await db.getAll(...refs);
+        return snaps.map((snap, i) => ({id: ids[i], name: headless.clubDisplayName(ids[i]), data: snap.exists ? snap.data() || {} : {}}));
+      },
+      venueView: row => {
+        const view = tools.clubSmartView(tools.publicClubCard(row.id, row.data || {}));
+        if (view && row.km != null) view.floqrPublicData.distanceKm = Math.round(row.km * 10) / 10;
+        return view;
+      }
+    }
+  });
+  if (decision.kind === "proceed") {
+    if (!decision.clubLocationId || decision.clubLocationId === facts.clubLocationId) {
+      return {draftPatch: decision.draftPatch || {}};
+    }
+    // Found by the FloqR venue lookup (not the alias list): rebuild the room for that club.
+    const nextFacts = Object.assign({}, facts, {
+      clubQuery: decision.clubLocationId,
+      clubLocationId: decision.clubLocationId,
+      venueName: headless.clubDisplayName(decision.clubLocationId)
+    });
+    const view = reservMod.buildReservationRoomView({
+      utterance: userPrompt,
+      facts: nextFacts,
+      bookingMode: attached.bookingMode,
+      needsBookingMode: !attached.bookingMode,
+      nowMs: receivedAtMs
+    });
+    const out = {views: [view], facts: nextFacts, draftPatch: decision.draftPatch || {}};
+    if (decision.reply) {
+      // s3.4.012: near-miss venue ("Aurelius" → Aurelia) — say which venue BOT DEE took, then the room line.
+      const roomLine = view.needsBookingMode
+        ? reservMod.bookingModeAskText()
+        : (attached.reply || "");
+      out.reply = [decision.reply, roomLine].filter(Boolean).join(" ");
+      out.replyKey = "";
+    }
+    return out;
+  }
+  const room = (attached.smartViews || []).filter(row => row && row.kind === "botDeeReservationRoom");
+  return {
+    views: [...(decision.keepRoom ? room : []), ...(decision.smartViews || [])],
+    reply: decision.reply,
+    replyKey: decision.replyKey,
+    draftPatch: decision.draftPatch || {}
+  };
+}
+
+/** Room facts follow the live VIP card for the values the card owns (night, party, venue). */
+function syncRoomFactsFromVip(roomDraft, vipView) {
+  const facts = Object.assign({}, roomDraft || {});
+  const vip = vipView && typeof vipView === "object" ? vipView : null;
+  if (!vip) return roomDraft;
+  let changed = false;
+  const party = Math.floor(Number(vip.partySize) || 0);
+  if (party > 0 && party !== Math.floor(Number(facts.partySize) || 0)) { facts.partySize = party; changed = true; }
+  const night = String(vip.night || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(night) && night !== facts.night) { facts.night = night; facts.nightInvalid = false; changed = true; }
+  const club = String(vip.clubLocationId || "").trim();
+  if (club && club !== facts.clubLocationId) { facts.clubLocationId = club; changed = true; }
+  const venue = String(vip.venueName || "").trim();
+  if (venue && !facts.venueName) { facts.venueName = venue; changed = true; }
+  return changed ? facts : roomDraft;
+}
+
+async function mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs, uid) {
   if (!stored.reservationRoomDraft) return outcome;
   const reservMod = require("./botdee-reservation-room");
   const next = outcome && typeof outcome === "object" ? {...outcome} : {reply: "", smartViews: []};
@@ -700,7 +873,15 @@ async function mergeReservationRoomWithVip(outcome, stored, userPrompt, received
   } else if (next.reservationVipView) {
     vipNested = next.reservationVipView;
   }
-  const facts = Object.assign({}, stored.reservationRoomDraft);
+  // s3.4.016: one source of truth. Once the VIP reserV card is live, its night, party and venue are what
+  // the patron picked (+/- updates the card first), so the room facts and every reply read them from there.
+  const facts = syncRoomFactsFromVip(stored.reservationRoomDraft, vipNested);
+  if (facts !== stored.reservationRoomDraft) {
+    stored.reservationRoomDraft = facts;
+    try {
+      if (uid) await threads.persistReservationRoomDraft(uid, facts);
+    } catch (_) { /* best effort; the next turn re-syncs */ }
+  }
   const view = reservMod.buildReservationRoomView({
     utterance: userPrompt,
     facts,
@@ -709,6 +890,9 @@ async function mergeReservationRoomWithVip(outcome, stored, userPrompt, received
     nowMs: receivedAtMs
   });
   if (vipNested) view.vip = vipNested;
+  // s3.4.012: a VIP reserV follow-up (night, table, party, Hold it, I agree) updates the room the patron
+  // already has. The chat page refreshes the docked card and does not post another Room SMARTreservation mini.
+  view.refresh = true;
   const enriched = await reservMod.enrichReservationRoomView(view);
   next.smartViews = [enriched].concat(stripPlaceSmartViews(next.smartViews));
   next.skipPlaceAttach = true;
@@ -1206,12 +1390,302 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
   };
 }
 
-exports.executeBotSession = onCall(CALL_OPTS, async request => {
+const knowledgeCore = require("./botdee-knowledge-core");
+const styleCore = require("./botdee-style-core");
+
+/* The founder's own account, found from his sign-in email (not from a display name anyone can copy). */
+const FOUNDER_EMAIL = String(process.env.FLOQR_FOUNDER_EMAIL || "bans.don@gmail.com").trim().toLowerCase();
+let founderUidCache = {uid: "", atMs: 0};
+
+async function founderUid(nowMs = Date.now()) {
+  if (founderUidCache.atMs && nowMs - founderUidCache.atMs < 60 * 60 * 1000) return founderUidCache.uid;
+  let uid = "";
+  try {
+    uid = (await admin.auth().getUserByEmail(FOUNDER_EMAIL)).uid || "";
+  } catch (error) {
+    console.warn("BOT DEE founder account lookup failed", error?.code || error?.message || error);
+  }
+  founderUidCache = {uid, atMs: nowMs};
+  return uid;
+}
+
+/**
+ * Founder music: his publicly shared music, through the normal public-profile lookup (sharing toggles apply),
+ * counted only when the result is his own account. Otherwise null → Founder's Bio.
+ */
+async function founderMusic(request) {
+  const uid = await founderUid();
+  if (!uid) return null;
+  const tools = require("./bot-dee-tools");
+  for (const query of ["Don Banyong", "Donald Banyong"]) {
+    try {
+      const result = await tools.lookupPublicProfiles({query, kind: "user", limit: 10}, request);
+      const genres = knowledgeCore.founderMusicFrom(result, uid);
+      if (genres) return genres;
+    } catch (error) {
+      console.warn("BOT DEE founder music lookup failed", error?.message || error);
+      return null;
+    }
+  }
+  return null;
+}
+
+async function knowledgeOutcome({ask, request, uid, userPrompt, uiLanguage, voiceTurn, receivedAtMs, role, allowedFeatures, featureFlags}) {
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const base = {results: [], smartViews: [], provider: "local-knowledge", model: `knowledge-${ask.kind}`, toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true};
+  if (ask.kind === "music") {
+    const genres = await founderMusic(request);
+    let bioFact = "";
+    if (!genres) {
+      try {
+        const row = await loadWhoami();
+        bioFact = (row?.facts || []).find(f => /\bmusic\b/i.test(String(f))) || "";
+      } catch (_) {}
+    }
+    return {...base, reply: knowledgeCore.musicReply({genres, lang, bioFact}), model: genres ? "knowledge-music-profile" : "knowledge-music-bio"};
+  }
+  const rows = await require("./botdee-knowledge-functions").loadPublishedKnowledge(db);
+  if (ask.kind === "about") {
+    const about = knowledgeCore.published("about", rows.about, lang);
+    return {...base, reply: about.value};
+  }
+  const docKey = ask.subject === "floqr" ? "floqrFeatures" : "botdeeFeatures";
+  const features = knowledgeCore.published(docKey, rows[docKey], lang);
+  // Keep the product cards under the answer (Features SMARTview).
+  try {
+    const fsv = require("./features-smartview-core");
+    const catalog = require("./features-smartview/catalog.json");
+    const canAccessKeys = {};
+    (Array.isArray(allowedFeatures) ? allowedFeatures : []).forEach(key => { canAccessKeys[key] = true; });
+    const pack = fsv.buildSmartView(catalog, userPrompt, {role, canAccessKeys, featureFlags: featureFlags || {}});
+    if (pack && Array.isArray(pack.smartViews)) base.smartViews = pack.smartViews;
+  } catch (error) {
+    console.warn("BOT DEE knowledge cards failed", error?.message || error);
+  }
+  if (ask.kind === "features") {
+    return {...base, reply: knowledgeCore.featuresReply({items: features.value, subject: ask.subject, lang, spoken: voiceTurn})};
+  }
+  // What's New: only what was added since this patron last asked (waslastlyRequested), then log this ask.
+  const seenRef = db.collection(knowledgeCore.SEEN_COLLECTION).doc(uid);
+  let prev = null;
+  try {
+    const snap = await seenRef.get();
+    prev = snap.exists ? snap.data() : null;
+  } catch (error) {
+    console.warn("BOT DEE what's new read failed", error?.message || error);
+  }
+  const answer = knowledgeCore.whatsNewReply({
+    items: features.value,
+    subject: ask.subject,
+    lang,
+    sinceMs: knowledgeCore.lastAnsweredMs(prev, ask.subject),
+    nowMs: receivedAtMs,
+    spoken: voiceTurn
+  });
+  try {
+    const update = knowledgeCore.seenUpdate(prev, ask.subject, {askedAtMs: receivedAtMs, answeredAtMs: Date.now()});
+    // Retention: 12 months after the last ask (Firestore TTL on expireAt — ADR 0007).
+    await seenRef.set({...update, expireAt: admin.firestore.Timestamp.fromMillis(update.expireAtMs), updatedAt: FieldValue.serverTimestamp()});
+  } catch (error) {
+    console.warn("BOT DEE what's new log failed", error?.message || error);
+  }
+  return {...base, reply: answer.reply, model: `knowledge-whatsNew-${answer.count}`};
+}
+
+/* ---------- s3.4.046 patron feedback (ADR 0008, RoPA A10) ---------- */
+const feedbackCore = require("./botdee-feedback-core");
+
+function feedbackStateRef(uid) {
+  return db.collection(feedbackCore.COLLECTION).doc(feedbackCore.stateDocId(uid));
+}
+
+/**
+ * This turn's feedback step, or null. The draft is read only when the patron starts feedback or BOT DEE's last
+ * message was one of his feedback questions (review on #270: no extra read on ordinary turns).
+ * A draft the patron walked away from is dropped here.
+ */
+async function feedbackDecide({uid, userPrompt, uiLanguage, history}) {
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const lastBot = (Array.isArray(history) ? history : []).filter(h => h && h.role === "model").slice(-1)[0];
+  if (!feedbackCore.classifyStart(userPrompt) && !feedbackCore.isFeedbackPrompt(lastBot && lastBot.text)) return null;
+  const snap = await feedbackStateRef(uid).get();
+  const state = snap.exists ? snap.data() : null;
+  const nowMs = Date.now();
+  const turn = feedbackCore.step({prompt: userPrompt, state, lang, nowMs});
+  if (!turn) return null;
+  if (turn.dropDraft) {
+    await writeFeedbackState(uid, turn.stateWrite, nowMs);
+    return null;
+  }
+  return {...turn, lang, nowMs};
+}
+
+async function writeFeedbackState(uid, stateWrite, nowMs) {
+  // The state doc holds the open draft and today's count; it lapses an hour after the last change, or at the end
+  // of the day once something was sent (TTL on expireAt).
+  await feedbackStateRef(uid).set({
+    ...stateWrite,
+    uid,
+    kind: "state",
+    expireAt: admin.firestore.Timestamp.fromMillis(feedbackCore.stateExpireAtMs(stateWrite, nowMs)),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+}
+
+/**
+ * Claim the draft exactly once (review on #270): in a transaction, check it is still this draft and under the daily
+ * limit, then clear it and count the send. Two overlapping "yes" turns → only one wins.
+ */
+async function claimFeedbackSend(uid, turn) {
+  const ref = feedbackStateRef(uid);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const state = snap.exists ? snap.data() : {};
+    const draft = state.draft || {};
+    const sameDraft = draft.text === turn.send.text && String(draft.id || "") === String(turn.send.draftId || "") &&
+      ["contact", "retry", "sending"].includes(draft.stage);
+    const used = state.day === turn.stateWrite.day ? Number(state.sentCount) || 0 : 0;
+    if (!sameDraft) return {ok: false, reason: "gone"};
+    if (used >= feedbackCore.DAILY_LIMIT) return {ok: false, reason: "limit", used};
+    const next = {day: turn.stateWrite.day, sentCount: used + 1, updatedAtMs: turn.nowMs, draft: null};
+    tx.set(ref, {
+      ...next,
+      uid,
+      kind: "state",
+      expireAt: admin.firestore.Timestamp.fromMillis(feedbackCore.stateExpireAtMs(next, turn.nowMs)),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return {ok: true, used: used + 1};
+  });
+}
+
+/** The patron's own email / phone from their sign-in account — read only when they agreed to be contacted. */
+async function feedbackContactDetails(uid, choice) {
+  if (!["email", "phone", "both"].includes(choice)) return {};
+  try {
+    const user = await admin.auth().getUser(uid);
+    return {email: user.email || "", phone: user.phoneNumber || ""};
+  } catch (error) {
+    console.warn("BOT DEE feedback contact lookup failed", error?.code || error?.message || error);
+    return {};
+  }
+}
+
+async function sendPatronFeedback({uid, text, lang, channel, nowMs, plan, contactConsent}) {
+  const {sendSystemMail} = require("./mail-log");
+  const appVersion = (() => {
+    try {
+      return String(require("./botdee-version-changelog.json")[0].id || "");
+    } catch (_) {
+      return "";
+    }
+  })();
+  let apiKey = "";
+  try {
+    apiKey = String(SENDGRID_API_KEY.value() || "").trim();
+  } catch (_) {}
+  if (!apiKey) throw new Error("SENDGRID_API_KEY missing");
+  // Copy first (review on #270): if the mail then fails, the copy is removed; if it succeeds, it is marked delivered.
+  const ref = db.collection(feedbackCore.COLLECTION).doc();
+  const row = feedbackCore.sentRow({uid, text, lang, channel, appVersion, nowMs, delivered: false, contactConsent});
+  await ref.set({...row, kind: "sent", expireAt: admin.firestore.Timestamp.fromMillis(row.expireAtMs), createdAt: FieldValue.serverTimestamp()});
+  const mail = feedbackCore.email({text, lang, channel, uid, appVersion, nowMs, feedbackId: ref.id, plan});
+  let result;
+  try {
+    // redactBody: the words (and any contact details) are not kept in the mail log.
+    result = await sendSystemMail({
+      apiKey,
+      kind: "botdee-patron-feedback",
+      source: "executeBotSession",
+      trigger: "patron",
+      to: mail.to,
+      from: mail.from,
+      fromName: mail.fromName,
+      subject: mail.subject,
+      textBody: mail.textBody,
+      packageVersion: appVersion,
+      redactBody: true
+    });
+  } catch (error) {
+    await ref.delete().catch(() => {});
+    throw error;
+  }
+  try {
+    await ref.set({delivered: true, mailLogId: String(result?.mailLogId || "").slice(0, 80)}, {merge: true});
+  } catch (error) {
+    // The mail went out; never tell the patron it failed (that would invite a duplicate send).
+    console.warn("BOT DEE feedback copy update failed", error?.message || error);
+  }
+  return {feedbackId: ref.id, mailLogId: result?.mailLogId || ""};
+}
+
+async function feedbackOutcome({turn, uid, uiLanguage, voiceTurn}) {
+  const lang = turn.lang || bot.normalizeUiLanguage(uiLanguage);
+  const out = reply => ({reply, results: [], smartViews: [], provider: "local-feedback", model: "feedback", toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true});
+  if (!turn.send) {
+    try {
+      await writeFeedbackState(uid, turn.stateWrite, turn.nowMs);
+    } catch (error) {
+      console.warn("BOT DEE feedback state write failed", error?.message || error);
+    }
+    return out(turn.reply);
+  }
+  const claim = await claimFeedbackSend(uid, turn);
+  if (!claim.ok) {
+    return out(claim.reason === "limit"
+      ? feedbackCore.PHRASES[feedbackCore.LANGS.includes(lang) ? lang : "en"].limit.replace("{n}", String(claim.used))
+      : feedbackCore.sentReply(lang, {use: "none", note: ""})); // already sent by an overlapping turn
+  }
+  const contact = turn.send.contact || "none";
+  const plan = feedbackCore.contactPlan(contact, await feedbackContactDetails(uid, contact));
+  try {
+    const sent = await sendPatronFeedback({
+      uid, text: turn.send.text, lang: turn.send.lang || lang, channel: voiceTurn ? "voice" : "chat", nowMs: turn.nowMs,
+      plan, contactConsent: plan.use
+    });
+    const sentLog = {event: "botdee.feedback_sent", feedbackId: sent.feedbackId, mailLogId: sent.mailLogId, lang, contact: plan.use};
+    console.info(JSON.stringify(sentLog));
+    return {...out(feedbackCore.sentReply(lang, plan)), model: "feedback-sent"};
+  } catch (error) {
+    console.error("BOT DEE feedback send failed", error?.message || error);
+    // Give the send back and keep the words so "yes" can retry.
+    const restore = {day: turn.stateWrite.day, sentCount: Math.max(0, claim.used - 1), updatedAtMs: turn.nowMs,
+      draft: {stage: "retry", id: turn.send.draftId, text: turn.send.text, lang, contact, atMs: turn.nowMs}};
+    try {
+      await writeFeedbackState(uid, restore, turn.nowMs);
+    } catch (_) {}
+    return {...out(feedbackCore.PHRASES[feedbackCore.LANGS.includes(lang) ? lang : "en"].failed), model: "feedback-failed"};
+  }
+}
+
+/* ---------- Release 2 C: remember a friend's name only with their consent (ADR 0010) ---------- */
+async function nameConsentOutcome({ask, uid, uiLanguage}) {
+  const core = require("./botdee-name-consent-core");
+  const fns = require("./botdee-name-consent-functions");
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const out = reply => ({reply, results: [], smartViews: [], provider: "local-name-consent", model: `name-${ask.kind}`, toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true});
+  if (ask.kind === "intro") return out(core.chat("intro", lang, {name: ask.name}));
+  if (ask.kind === "list") {
+    const names = await fns.grantedNames(uid);
+    return out(names.length ? core.chat("list", lang, {names: names.join(", ")}) : core.chat("none", lang));
+  }
+  if (ask.kind === "forget") {
+    const n = await fns.forgetByName(uid, ask.name);
+    return out(core.chat(n ? "forgot" : "unknown", lang, {name: ask.name}));
+  }
+  const result = await fns.createOrReuse({uid, name: ask.name, patronFirstName: await readProfileFirstName(uid)});
+  if (result.kind === "limit") return out(core.chat("limit", lang, {n: result.n}));
+  return out(core.chat(result.kind, lang, {name: result.name, url: result.url || ""}));
+}
+
+exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets, SENDGRID_API_KEY]}, async request => {
   try {
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
     }
     await audit.assertFeatureAccess(request.auth, "botDee", request);
+    // VIP reserV maps a venue admin turned on (s3.4.052): headless-vip-core reads this cache synchronously.
+    await require("./vip-live-plans").refresh(db).catch(() => null);
 
     const rawMessage = request.data?.message || request.data?.prompt || "";
     const storedUserText = bot.clipStoredText(rawMessage, bot.MAX_MESSAGE_CHARS);
@@ -1336,13 +1810,45 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     });
 
     const apiKey = geminiKey();
+    // s3.4.022 BOT DEE Vision (owner-approved Dec 10 2026): one camera snapshot on a cloned-voice turn, private
+    // chat only, and only when the caller has BOT DEE Voice and the owner has not turned vision off.
+    const visionCore = require("./botdee-vision-core");
+    let visionFrame = "";
+    if (request.data?.inputChannel === "voice" && request.data?.visionFrame && !stored.joinedRoomId) {
+      visionFrame = visionCore.cleanVisionFrame(request.data.visionFrame);
+      if (visionFrame && !(Array.isArray(allowedFeatures) && allowedFeatures.includes("botDeeVoice")
+        && await visionEnabled())) {
+        visionFrame = "";
+      }
+    }
+    const visionTurn = !!(visionFrame && apiKey && visionCore.isVisualPrompt(userPrompt));
+    // s3.4.032 goodbyes (owner rule Dec 11 2026): any language, "bye bye", "I'm out", "hang up"… On a voice call the
+    // reply ends "…bye now, unless you change your mind" and the browser closes the call after 4 s of silence.
+    const goodbyeCore = require("./botdee-goodbye-core");
+    const goodbyeKind = goodbyeCore.goodbyeKind(userPrompt);
+    const voiceTurn = request.data?.inputChannel === "voice";
+    // s3.4.046 feedback (owner request Dec 11 2026): read back, then send to feedback@floqmedia.com on "yes".
+    let feedbackTurn = null;
+    if (!goodbyeKind) {
+      try {
+        feedbackTurn = await feedbackDecide({uid, userPrompt, uiLanguage, history});
+      } catch (error) {
+        console.warn("BOT DEE feedback state failed", error?.message || error);
+      }
+    }
+    const knowledgeAsk = goodbyeKind || feedbackTurn ? null : knowledgeCore.classifyAsk(userPrompt);
+    // Release 2 C: "remember my friend Amara" / "forget Amara" / "who do you remember" (ADR 0010).
+    const nameAsk = goodbyeKind || feedbackTurn || knowledgeAsk ? null : require("./botdee-name-consent-core").classifyAsk(userPrompt);
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
         const persistedUser = await threads.persistUserTurn(uid, settings, storedUserText, {
           receivedAtMs,
           consent,
-          conversationId: request.data?.conversationId
+          conversationId: request.data?.conversationId,
+          // BOT DEE Voice beta: the browser marks turns that came from Gemini Live (ask_botdee).
+          channel: request.data?.inputChannel === "voice" ? "voice" : "",
+          quiet: request.data?.quiet === true
         });
         if (persistedUser && persistedUser.conversationId) {
           persistedConversationId = persistedUser.conversationId;
@@ -1464,6 +1970,58 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         outcome = joinFailureOutcome("not_found", uiLanguage);
       }
     }
+    const parserRouter = require("./botdee-parser-router");
+    let parserForceRoom = false;
+    let parserForceVip = false;
+    let parserForceShout = false;
+  if (!outcome) {
+    const placeToolsParser = require("./bot-dee-tools");
+    try {
+      await placeToolsParser.primeCityCatalog();
+    } catch (error) {
+      console.warn("BOT DEE city catalog prime failed (parser-first)", error?.message || error);
+    }
+    try {
+      const parserPlan = await parserRouter.planParserRoute({
+        settings, apiKey, userPrompt, history, uiLanguage, localPeople: {intent: "none"}, skip: false
+      });
+      if (parserPlan && parserPlan.execute) {
+        const parserResult = await parserRouter.executeParserPlan(parserPlan, {
+          apiKey,
+          role,
+          history,
+          userPrompt,
+          session,
+          uiLanguage,
+          allowedFeatures,
+          personalization,
+          modelContext,
+          sessionWorkflow,
+          request,
+          uid,
+          placeTools: placeToolsParser,
+          runGeminiSession,
+          localSession,
+          reservationDraft: stored.reservationRoomDraft || null,
+          localSessionOpts: {
+            active, uiLanguage, allowedFeatures, featureFlags, personalization,
+            roomSmartViewDeclined: roomDeclined, functionsReachable: true, geminiConfigured: !!apiKey, history
+          }
+        });
+        if (parserResult.kind === "reservation") {
+          outcome = null;
+        } else if (parserResult.kind === "outcome") {
+          outcome = parserResult.outcome;
+        } else if (parserResult.kind === "force" && parserResult.flags) {
+          parserForceRoom = !!parserResult.flags.parserForceRoom;
+          parserForceVip = !!parserResult.flags.parserForceVip;
+          parserForceShout = !!parserResult.flags.parserForceShout;
+        }
+      }
+    } catch (error) {
+      console.warn("BOT DEE parser-first failed; local routing kept", error?.message || error);
+    }
+  }
     const reservMod = require("./botdee-reservation-room");
     const previousResDraft = stored.reservationRoomDraft || null;
     const reservationAttached = reservMod.buildReservationRoomSession(userPrompt, {
@@ -1472,17 +2030,24 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       nowMs: receivedAtMs
     });
     const reservationRoomAsk = reservMod.isReservationRoomUtterance(userPrompt, {workflow: turnWorkflow});
+    if (outcome && reservMod.shouldOpenReservationSession(userPrompt, {workflow: turnWorkflow, previousDraft: previousResDraft})) {
+      const alreadyRoom = Array.isArray(outcome.smartViews)
+        && outcome.smartViews.some(row => row && row.kind === "botDeeReservationRoom");
+      if (!alreadyRoom) outcome = null;
+    }
     const skipPlaceForReservation = !!(
       (reservationAttached.handled && reservationAttached.skipPlaceAttach)
       || (previousResDraft && (previousResDraft.roomOpen || previousResDraft.bookingMode))
     );
     const roomAttached = reservationRoomAsk
       ? {handled: false, classified: {}}
-      : roomMod.buildRoomSession(userPrompt, {
-        hasActiveRoom: !!stored.joinedRoomId,
-        declinedKeys: roomDeclined,
-        roomId: stored.joinedRoomId || ""
-      });
+      : (parserForceRoom || !outcome)
+        ? roomMod.buildRoomSession(userPrompt, {
+          hasActiveRoom: !!stored.joinedRoomId,
+          declinedKeys: roomDeclined,
+          roomId: stored.joinedRoomId || ""
+        })
+        : {handled: false, classified: {}};
     const headlessShout = require("./headless-shoutout-core");
     let previousShoutDraft = stored.headlessShoutOutDraft || null;
     if (previousShoutDraft) {
@@ -1514,11 +2079,11 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !chatLike
       && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
     const placeQuoted = intentCore.isBotPlaceSelfQuote(userPrompt);
-    const shoutExecute = !placeQuoted && !chatLike && (
+    const shoutExecute = parserForceShout || (!placeQuoted && !chatLike && (
       bot.isShoutOutExecutePrompt(userPrompt)
       || shoutFollowUp
       || headlessShout.isListTemplatesPrompt(userPrompt)
-    );
+    ));
     const previousVipDraft = stored.headlessVipDraft || null;
     const vipFollowUp = !!(previousVipDraft
       && !chatLike
@@ -1536,16 +2101,16 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       && !(sessionWorkflow.intents || []).includes("shoutout"));
     const talkNow = !!turnWorkflow.talkOnly;
     const headlessVipMod = require("./headless-vip-core");
-    const vipExecute = !placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow
-      && !reservationRoomAsk && !reservationAttached.handled && (
+    const vipExecute = !reservationRoomAsk && !reservationAttached.handled && (
+      parserForceVip || (!placeQuoted && !chatLike && !roomTakesPriority && !talkNow && !askIntentNow && (
         bot.isVipExecutePrompt(userPrompt)
         || vipFollowUp
         || (
           (sessionWorkflow.intents || []).includes("reserve")
           && headlessVipMod.resolveClubQuery(userPrompt)
-          && !reservationRoomAsk
         )
-      );
+      ))
+    );
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;
     if (!outcome && collabUtterance) {
@@ -1556,17 +2121,31 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     }
     let peopleAttached = null;
-    const peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
+    let ambiguousPlaceAttached = null;
     const placeTools = require("./bot-dee-tools");
-    const skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
-    const allowHistoryPlace = !!(vipFollowUp
+    let peopleIntent = {intent: "none", needle: "", self: false};
+    let skipPlaceSearch = false;
+    let allowHistoryPlace = false;
+    let placeClassified = {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []};
+    let attachPlaceWithRoom = false;
+    let placeQuery = "";
+    let peopleQueryOverride = "";
+    if (!outcome) {
+    try {
+      await placeTools.primeCityCatalog();
+    } catch (error) {
+      console.warn("BOT DEE city catalog prime failed", error?.message || error);
+    }
+    peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
+    skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
+    allowHistoryPlace = !!(vipFollowUp
       || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft)));
-    const placeClassified = skipPlaceSearch
+    placeClassified = skipPlaceSearch
       ? {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []}
       : placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {allowHistoryPlace});
-    const attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
-    const placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
-    if (!outcome && talkNow) {
+    attachPlaceWithRoom = placeTools.placeSearchAlongsideRoom(placeClassified);
+    placeQuery = placeTools.placeAttachQuery(placeClassified, userPrompt);
+    if (talkNow) {
       outcome = {
         reply: intentCore.talkJoke(),
         results: [],
@@ -1579,7 +2158,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         geminiOnView: false
       };
     }
-    if (!outcome && askIntentNow) {
+    if (askIntentNow) {
       const views = await placeTools.stampPublishedPlaceViews(
         placeTools.destinationPlaceViews(placeQuery, null, sessionWorkflow),
         sessionWorkflow
@@ -1603,7 +2182,30 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         geminiOnView: false
       };
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !skipPlaceForReservation
+    // s3.3.098: ambiguous city-or-person runs FIRST and blocks the full-card venue attach.
+    if (!skipPlaceSearch && !shoutExecute && !vipExecute && !roomAttached.handled
+      && peopleIntent.intent === "place_ambiguous") {
+      try {
+        ambiguousPlaceAttached = await placeTools.attachAmbiguousPlaceResponse({
+          query: userPrompt,
+          needle: peopleIntent.needle,
+          workflow: sessionWorkflow,
+          viewerUid: uid,
+          uiLanguage,
+          request
+        });
+        if (ambiguousPlaceAttached && Array.isArray(ambiguousPlaceAttached.smartViews)) {
+          ambiguousPlaceAttached.smartViews = await placeTools.stampPublishedPlaceViews(
+            ambiguousPlaceAttached.smartViews,
+            sessionWorkflow
+          );
+        }
+      } catch (error) {
+        console.warn("BOT DEE ambiguous place attach failed", error?.message || error);
+      }
+    }
+    if (!skipPlaceSearch && !shoutExecute && !skipPlaceForReservation
+      && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)
       && (!vipExecute || attachPlaceWithRoom) && (!roomAttached.handled || attachPlaceWithRoom)) {
       try {
         venueAttached = await placeTools.attachVenueSearch({
@@ -1618,11 +2220,16 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE venue search attach failed", error?.message || error);
       }
     }
-    if (!skipPlaceSearch && !outcome && !shoutExecute && !vipExecute && !skipPlaceForReservation
-      && !roomAttached.handled && !(venueAttached && venueAttached.handled)) {
+    // s3.4.012: a reservation draft left in the thread (yesterday's VIP reserV) must not swallow an explicit
+    // people lookup ("who is Lorna"). It used to skip People search and reply "could not finish".
+    const explicitPeopleLookup = peopleIntent.intent === "person" || peopleIntent.intent === "self";
+    if (!skipPlaceSearch && !shoutExecute && !vipExecute
+      && (!skipPlaceForReservation || explicitPeopleLookup)
+      && !roomAttached.handled && !(venueAttached && venueAttached.handled)
+      && peopleIntent.intent !== "place_ambiguous" && !(ambiguousPlaceAttached && ambiguousPlaceAttached.handled)) {
       try {
         peopleAttached = await peopleCards.attachPeopleSearch({
-          query: userPrompt,
+          query: peopleQueryOverride || userPrompt,
           viewerUid: uid,
           uiLanguage,
           request,
@@ -1632,9 +2239,127 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE people SMARTcard attach failed", error?.message || error);
       }
     }
+    // s3.3.098 safety net: a People lookup that found nobody, whose needle MENTIONS a catalog
+    // city ("Paris Hilton" with no such patron, "Paris arrondissements"), asks city-or-person
+    // with a mini Place card instead of "No eligible public profile matched."
+    const peopleFoundNobody = !!(peopleAttached && peopleAttached.handled
+      && peopleAttached.peopleSearch && peopleAttached.peopleSearch.mode === "none");
+    if (peopleFoundNobody && peopleIntent.intent === "person"
+      && require("./botdee-place-needle").needleMentionsCatalogPlace(peopleIntent.needle || "")) {
+      try {
+        const cityNet = await placeTools.attachAmbiguousPlaceResponse({
+          query: userPrompt,
+          needle: peopleIntent.needle,
+          workflow: sessionWorkflow,
+          viewerUid: null, // People already searched and found nobody — no second probe
+          uiLanguage,
+          request
+        });
+        if (cityNet && cityNet.handled) {
+          cityNet.smartViews = await placeTools.stampPublishedPlaceViews(cityNet.smartViews || [], sessionWorkflow);
+          ambiguousPlaceAttached = cityNet;
+          peopleAttached = null;
+        }
+      } catch (error) {
+        console.warn("BOT DEE people→city safety net failed", error?.message || error);
+      }
+    }
+    }
+    // Founder / who-is-BOT-DEE (BOT-DEE_whoamI): before ack ("yes"), identity and people lookups ("who is Don Papi").
+    const founder = outcome ? null : whoami.founderRoute(userPrompt, history);
+    if (founder && founder.kind !== "more") {
+      outcome = {
+        reply: founder.kind === "who" ? whoami.whoReply() : whoami.highlightsReply(await loadWhoami()),
+        results: [],
+        provider: "local-whoami",
+        model: founder.kind === "who" ? "whoami-who" : "whoami-highlights",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder && !apiKey) {
+      outcome = {
+        reply: whoami.moreFallbackReply(await loadWhoami()),
+        results: [],
+        provider: "local-whoami",
+        model: "whoami-more",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder) {
+      try {
+        outcome = await runGeminiSession({
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: {whoamiMore: true}
+        });
+      } catch (error) {
+        console.warn("BOT DEE whoami more failed", error?.message || error);
+        outcome = {
+          reply: whoami.moreFallbackReply(await loadWhoami()),
+          results: [],
+          provider: "local-whoami",
+          model: "whoami-more",
+          toolRounds: 0,
+          uiLanguage,
+          geminiOnView: false
+        };
+      }
+    }
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
       /* join already handled */
+    } else if (goodbyeKind) {
+      const lang = goodbyeCore.replyLang(userPrompt, uiLanguage);
+      outcome = {
+        reply: goodbyeCore.goodbyeReply({
+          lang,
+          name: personalization?.preferredAddressName || personalization?.profileFirstName || "",
+          voice: voiceTurn,
+          pick: Math.floor(Date.now() / 1000)
+        }),
+        results: [],
+        smartViews: [],
+        provider: "local-chitchat",
+        model: `goodbye-${goodbyeKind}`,
+        toolRounds: 0,
+        uiLanguage,
+        skipPlaceAttach: true,
+        voiceAction: voiceTurn ? {type: "close", afterMs: goodbyeCore.CLOSE_AFTER_MS} : null
+      };
+    } else if (feedbackTurn) {
+      outcome = await feedbackOutcome({turn: feedbackTurn, uid, uiLanguage, voiceTurn});
+    } else if (visionTurn) {
+      // Camera question: BOT DEE's own brain + the frame. No People lookup from a picture (owner rule).
+      try {
+        outcome = await runGeminiSession({
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: {blockProfileLookup: true},
+          visionFrame
+        });
+      } catch (error) {
+        console.warn("BOT DEE vision turn failed", error?.message || error);
+        outcome = {
+          reply: visionCore.unavailableReply(uiLanguage),
+          results: [],
+          smartViews: [],
+          provider: "gemini",
+          model: "visionFallback",
+          toolRounds: 0,
+          uiLanguage,
+          geminiOnView: false
+        };
+      }
+      outcome.vision = true;
+      outcome.skipPlaceAttach = true;
+    } else if (nameAsk) {
+      outcome = await nameConsentOutcome({ask: nameAsk, uid, uiLanguage});
+    } else if (knowledgeAsk) {
+      // s3.4.044 knowledge (owner rules Dec 11 2026): About BOT DEE, BOT DEE / FloqR features and What's New from
+      // owner-approved copy in Master Admin → Knowledge; music from the founder's own public profile.
+      outcome = await knowledgeOutcome({
+        ask: knowledgeAsk, request, uid, userPrompt, uiLanguage, voiceTurn, receivedAtMs, role, allowedFeatures, featureFlags
+      });
     } else if (shoutExecute) {
       try {
         outcome = await tryHeadlessShoutOut(
@@ -1654,11 +2379,29 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     } else if (!outcome && reservationAttached.handled) {
       let views = Array.isArray(reservationAttached.smartViews) ? reservationAttached.smartViews.slice() : [];
-      if (views[0]) views[0] = await reservMod.enrichReservationRoomView(views[0]);
+      // s3.4.011 venue step: unsupported venue → "Sorry {name}…", unknown → spell / type it, none → 3 nearest.
+      let venueStep = null;
+      try {
+        venueStep = await reservationVenueStep({
+          reservMod,
+          attached: reservationAttached,
+          previousDraft: previousResDraft,
+          userPrompt,
+          uiLanguage,
+          personalization,
+          request,
+          receivedAtMs
+        });
+      } catch (error) {
+        console.warn("BOT DEE reservation venue step failed", error?.message || error);
+      }
+      if (venueStep && venueStep.views) views = venueStep.views;
+      if (views[0] && views[0].kind === "botDeeReservationRoom") views[0] = await reservMod.enrichReservationRoomView(views[0]);
       const draft = Object.assign({}, reservationAttached.facts || {}, {
         needsBookingMode: !!reservationAttached.needsBookingMode,
         bookingMode: reservationAttached.bookingMode || ""
-      });
+      }, venueStep ? venueStep.draftPatch || {} : {});
+      if (venueStep && venueStep.facts) Object.assign(draft, venueStep.facts);
       try {
         await threads.persistReservationRoomDraft(uid, draft);
         await threads.persistHeadlessVipDraft(uid, reservMod.buildVipDraftFromFacts(draft));
@@ -1667,8 +2410,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         console.warn("BOT DEE reservation room persist failed", error?.message || error);
       }
       outcome = {
-        reply: reservationAttached.reply,
-        replyKey: reservationAttached.replyKey,
+        reply: venueStep && venueStep.reply ? venueStep.reply : reservationAttached.reply,
+        replyKey: venueStep && venueStep.reply ? venueStep.replyKey : reservationAttached.replyKey,
         results: [],
         provider: reservationAttached.provider,
         model: reservationAttached.model,
@@ -1685,7 +2428,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           userPrompt, session, uiLanguage, allowedFeatures, previousVipDraft, stored.joinedRoomId
         );
         if (outcome && stored.reservationRoomDraft) {
-          outcome = await mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs);
+          outcome = await mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs, uid);
         }
       } catch (error) {
         console.warn("BOT DEE headless VIP failed", error?.message || error);
@@ -2008,6 +2751,21 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           geminiOnView: false
         };
       }
+    } else if (ambiguousPlaceAttached && ambiguousPlaceAttached.handled) {
+      outcome = {
+        reply: ambiguousPlaceAttached.reply,
+        results: [],
+        media: ambiguousPlaceAttached.media || [],
+        provider: "floqr-venues",
+        model: "placeAmbiguous",
+        toolRounds: 0,
+        uiLanguage,
+        smartViews: ambiguousPlaceAttached.smartViews || [],
+        replyKey: ambiguousPlaceAttached.replyKey,
+        replyVars: ambiguousPlaceAttached.replyVars,
+        venueSearch: ambiguousPlaceAttached.venueSearch,
+        geminiOnView: false
+      };
     } else if (venueAttached && venueAttached.handled) {
       outcome = {
         reply: venueAttached.reply,
@@ -2019,6 +2777,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         uiLanguage,
         smartViews: venueAttached.smartViews || [],
         replyKey: venueAttached.replyKey,
+        replyVars: venueAttached.replyVars,
         venueSearch: venueAttached.venueSearch,
         geminiOnView: false
       };
@@ -2034,25 +2793,30 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         peopleSearch: peopleAttached.peopleSearch,
         geminiOnView: false
       };
-    } else if (peopleIntent.intent !== "none") {
+    } else if (peopleIntent.intent !== "none" && peopleIntent.intent !== "place_ambiguous") {
       const peopleCore = require("./botdee-smartcard-core");
-      outcome = {
-        reply: peopleCore.fallbackReply("error"),
-        results: [],
-        provider: "people-smartcard",
-        model: "peopleSearch",
-        toolRounds: 0,
-        uiLanguage,
-        smartViews: [],
-        peopleSearch: {
-          schemaVersion: peopleCore.SCHEMA_VERSION,
-          mode: "error",
-          intent: peopleIntent.intent,
-          geminiOnView: false,
-          replyKey: peopleCore.replyKeyForMode("error")
-        },
-        geminiOnView: false
-      };
+      const placeNeedle = require("./botdee-place-needle");
+      if (placeNeedle.needleResolvesToCatalogPlace(peopleIntent.needle || "")) {
+        outcome = null;
+      } else {
+        outcome = {
+          reply: peopleCore.fallbackReply("error"),
+          results: [],
+          provider: "people-smartcard",
+          model: "peopleSearch",
+          toolRounds: 0,
+          uiLanguage,
+          smartViews: [],
+          peopleSearch: {
+            schemaVersion: peopleCore.SCHEMA_VERSION,
+            mode: "error",
+            intent: peopleIntent.intent,
+            geminiOnView: false,
+            replyKey: peopleCore.replyKeyForMode("error")
+          },
+          geminiOnView: false
+        };
+      }
     } else if (
       bot.isPrivilegeAskPrompt(userPrompt)
       || bot.isAckPrompt(userPrompt)
@@ -2087,10 +2851,64 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           console.warn("BOT DEE room turns load failed", error?.message || error);
         }
       }
+      // Web answers beta: FloqR first, Gemini web search only when the FloqR session asks for it.
+      // Private chat only — a Room SMARTview shares turns with friends, web answers stay off there.
+      const webCore = require("./botdee-web-core");
+      const webFeature = !stored.joinedRoomId
+        && Array.isArray(allowedFeatures) && allowedFeatures.includes(webCore.FEATURE_KEY);
+      const webHelpers = webFeature ? require("./botdee-web-functions").__webHelpers : null;
+      const webSettings = webHelpers ? await webHelpers.loadWebSettings() : null;
+      const webOn = !!(webSettings && webSettings.enabled === 1);
       try {
         outcome = await runGeminiSession({
-          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext
+          apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
+          routingHints: placeTools.geminiRoutingHints(userPrompt, peopleIntent),
+          webSearch: webOn,
+          // Follow-ups ("how much is it?") still see the camera; the no-identify rule rides along.
+          visionFrame: stored.joinedRoomId ? "" : visionFrame
         });
+        if (outcome && outcome.webRequest) {
+          const decision = webCore.decideWebFallback({
+            featureAllowed: webFeature,
+            settings: webSettings,
+            apiKey,
+            webRequested: true,
+            floqrActed: outcome.webRequest.floqrActed,
+            query: outcome.webRequest.query
+          });
+          if (decision.fallback) {
+            outcome = await webHelpers.webFallbackOutcome({
+              apiKey,
+              uid,
+              query: decision.query,
+              userPrompt,
+              uiLanguage,
+              patronName: (personalization && (personalization.preferredAddressName || personalization.profileFirstName)) || "",
+              conversationId: persistedConversationId,
+              settings: webSettings,
+              persist: !!settings.durableThreads
+            });
+          } else if (decision.blocked) {
+            outcome = {
+              reply: webCore.statusReply("blocked", uiLanguage),
+              results: [],
+              smartViews: [],
+              provider: "gemini-web",
+              model: "topicGate",
+              toolRounds: outcome.toolRounds || 0,
+              uiLanguage,
+              geminiOnView: false
+            };
+          } else {
+            // Gate closed (beta off / FloqR already acted): answer from FloqR search, no web.
+            outcome = localSession(role, userPrompt, {
+              active, uiLanguage, allowedFeatures, featureFlags, personalization, roomSmartViewDeclined: roomDeclined,
+              functionsReachable: true,
+              geminiConfigured: !!apiKey,
+              history
+            });
+          }
+        }
       } catch (error) {
         console.warn("BOT DEE Gemini failed; using contextualSearch fallback", error?.message || error);
         outcome = localSession(role, userPrompt, {
@@ -2120,7 +2938,26 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         outcome.smartViews = await placeTools.stampPublishedPlaceViews(outcome.smartViews, sessionWorkflow);
       }
     }
+    // s3.4.002 SMARTview minis beta: one full SMARTview OR minis per reply, never both.
+    if (outcome && Array.isArray(outcome.smartViews)) {
+      try {
+        const miniPolicy = require("./botdee-mini-policy");
+        outcome.smartViews = miniPolicy.applyMiniPolicy(outcome.smartViews, {
+          enabled: Array.isArray(allowedFeatures) && allowedFeatures.includes(miniPolicy.FEATURE_KEY),
+          peopleSearch: !!outcome.peopleSearch
+        });
+      } catch (error) {
+        console.warn("BOT DEE mini policy skipped", error?.message || error);
+      }
+    }
     outcome.sessionWorkflow = sessionWorkflow;
+    // s3.3.098: keep the browser classifier on the same live city catalog as the server.
+    try {
+      const catalogMod = require("./botdee-city-catalog");
+      const payload = catalogMod.clientPayload();
+      const clientRev = Number(request.data && request.data.cityCatalogRevision);
+      if (!Number.isFinite(clientRev) || clientRev !== payload.revision) outcome.cityCatalog = payload;
+    } catch (_) { /* packaged client fallback */ }
     const versionCardOnly = Array.isArray(outcome.smartViews)
       && outcome.smartViews.some(row => row && row.kind === "botDeeVersion")
       && !String(outcome.reply || "").trim();
@@ -2131,11 +2968,13 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
         await threads.persistModelTurn(uid, settings, outcome.reply, {
           receivedAtMs,
           media: outcome.media,
+          webAnswerId: outcome.webAnswerSaved ? outcome.webAnswerId : "",
           consent,
           allowEmpty: versionCardOnly,
+          quiet: request.data?.quiet === true,
           conversationId: persistedConversationId
         });
-        if (bot.isFarewellPrompt(userPrompt)) {
+        if (goodbyeKind || bot.isFarewellPrompt(userPrompt)) {
           await threads.markIdleEnded(uid, settings);
         }
       } catch (err) {
@@ -2236,7 +3075,13 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       replyKey: outcome.replyKey || outcome.peopleSearch?.replyKey || "",
       replyVars: outcome.replyVars && typeof outcome.replyVars === "object" ? outcome.replyVars : null,
       replyAfterCards: outcome.replyAfterCards === true,
-      geminiOnView: outcome.geminiOnView === true
+      geminiOnView: outcome.geminiOnView === true,
+      // s3.4.032: {type: "close", afterMs} on a voice goodbye — the browser ends the call after that much silence.
+      voiceAction: outcome.voiceAction && outcome.voiceAction.type === "close" ? outcome.voiceAction : null,
+      // Web answers beta: the inline placeholder + the same record the overlay re-renders on reopen.
+      webAnswer: outcome.webAnswer && outcome.webAnswerId
+        ? {...outcome.webAnswer, saved: outcome.webAnswerSaved === true}
+        : null
     };
   } catch (error) {
     throw asHttps(error);
@@ -2293,6 +3138,193 @@ exports.setBotDeeSettings = onCall(ADMIN_CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, settings: bot.normalizeBotDeeSettings(after), before, after};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/** Master Admin → Features Mgmt → BOT DEE → Personalization → Founder's Bio (botDeeKnowledge/BOT-DEE_whoamI). */
+exports.getBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const row = whoami.normalizeWhoami(raw);
+    return {
+      ok: true,
+      bio: row.bio,
+      facts: row.facts,
+      isDefault: !raw,
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      limits: {maxBioChars: whoami.MAX_BIO_CHARS, maxFacts: whoami.MAX_FACTS, maxFactChars: whoami.MAX_FACT_CHARS}
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+const FOUNDER_BIO_ERRORS = {
+  bio_too_short: "The bio needs at least 40 characters.",
+  bio_too_long: `The bio can be at most ${whoami.MAX_BIO_CHARS} characters.`,
+  facts_too_few: "Add at least 3 highlights, one per line.",
+  facts_too_many: `Use at most ${whoami.MAX_FACTS} highlights.`,
+  fact_too_long: `Each highlight can be at most ${whoami.MAX_FACT_CHARS} characters.`
+};
+
+exports.setBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const checked = whoami.validateEdit({bio: request.data?.bio, facts: request.data?.facts});
+    if (!checked.ok) throw new HttpsError("invalid-argument", FOUNDER_BIO_ERRORS[checked.error] || "Invalid founder bio.");
+    const ref = db.collection(whoami.COLLECTION).doc(whoami.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    const before = whoami.normalizeWhoami(snap.exists ? prev : null);
+    if (before.bio === checked.bio && JSON.stringify(before.facts) === JSON.stringify(checked.facts)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      bio: checked.bio,
+      facts: checked.facts,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    whoamiCache = {row: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.founder_bio_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      bioChars: after.bio.length,
+      facts: after.facts.length,
+      reason: after.lastChangeReason
+    }));
+    return {ok: true, bio: after.bio, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/* ---- BOT DEE pronunciation (s3.4.032, owner request Dec 11 2026) ----
+   How BOT DEE says names when he speaks. botDeeKnowledge/BOT-DEE_pronunciation, Functions-only.
+   getBotDeePronunciation: any signed-in patron (brand words only, no personal data) — read when a call starts.
+   get/setBotDeePronunciationAdmin: Master Admin, SOS2FA + reason, audit log line. */
+const pronunciation = require("./botdee-pronunciation-core");
+let pronunciationCache = {raw: null, atMs: 0};
+
+async function loadPronunciationDoc(nowMs = Date.now()) {
+  if (pronunciationCache.atMs && nowMs - pronunciationCache.atMs < 5 * 60 * 1000) return pronunciationCache.raw;
+  const snap = await db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID).get();
+  pronunciationCache = {raw: snap.exists ? snap.data() || {} : null, atMs: nowMs};
+  return pronunciationCache.raw;
+}
+
+exports.getBotDeePronunciation = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to talk to BOT DEE.");
+    let raw = null;
+    try {
+      raw = await loadPronunciationDoc();
+    } catch (err) {
+      console.warn("BOT DEE pronunciation load failed; built-in list", err?.message || err);
+    }
+    return {ok: true, entries: pronunciation.entriesFromDoc(raw).filter(e => e.enabled)};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.getBotDeePronunciationAdmin = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const entries = pronunciation.entriesFromDoc(raw);
+    return {
+      ok: true,
+      entries,
+      text: pronunciation.formatLines(entries),
+      isDefault: !raw,
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      maxEntries: pronunciation.MAX_ENTRIES
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.setBotDeePronunciationAdmin = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const parsed = pronunciation.parseLines(request.data?.text);
+    if (parsed.errors.length) {
+      throw new HttpsError("invalid-argument", `Line ${parsed.errors.slice(0, 5).join(", ")}: write it as  Written, Other spelling = How to say it`);
+    }
+    if (!parsed.entries.length) throw new HttpsError("invalid-argument", "Add at least one line.");
+    const ref = db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    if (JSON.stringify(pronunciation.entriesFromDoc(snap.exists ? prev : null)) === JSON.stringify(parsed.entries)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      entries: parsed.entries,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    pronunciationCache = {raw: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.pronunciation_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      entries: after.entries.length,
+      reason: after.lastChangeReason
+    }));
+    return {
+      ok: true,
+      entries: after.entries,
+      text: pronunciation.formatLines(after.entries),
+      revision: after.revision,
+      updatedAtIso: after.updatedAtIso,
+      updatedByEmail: after.updatedByEmail
+    };
   } catch (error) {
     throw asHttps(error);
   }
@@ -2556,6 +3588,7 @@ exports.__botDeeHelpers = {
   tryHeadlessShoutOut,
   tryHeadlessVip,
   mergePlaceSmartViews,
+  syncRoomFactsFromVip,
   geminiKey,
   BOT_DEE_SETTINGS_DOC
 };

@@ -3,7 +3,7 @@
 
 const crypto = require("crypto");
 
-const DEFAULT_ORIGIN = "https://jadzadco.github.io/shoutout-demo";
+const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 const DEFAULT_API = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/venuePublicFeed";
 
 function text(value = "", max = 500) {

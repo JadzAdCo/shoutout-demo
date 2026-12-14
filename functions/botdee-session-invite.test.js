@@ -261,12 +261,12 @@ test("client join captures room=&t= and Inbox is not a ShoutOut CTA", () => {
   assert.match(read("functions/commerce-functions.js"), /assertFeatureAccess\(request\.auth, "mingl"/);
 });
 
-test("collab votes and host election are Functions-write", () => {
-  assert.match(read("functions/botdee-session-core.js"), /HOST_ELECTION_RATIO = 0\.6/);
+test("host picks and host transfer are Functions-write (no voting, s3.4.002)", () => {
+  assert.doesNotMatch(read("functions/botdee-session-core.js"), /HOST_ELECTION_RATIO/);
   assert.match(read("functions/botdee-session-store.js"), /proposeSharedTransaction/);
-  assert.match(read("functions/botdee-session-store.js"), /nominateHost/);
-  assert.match(read("functions/index.js"), /voteBotDeeRoomHost/);
-  assert.match(read("botdee-smartview.js"), /Make me host/);
+  assert.match(read("functions/botdee-session-store.js"), /async function requestHost\(/);
+  assert.match(read("functions/index.js"), /respondBotDeeRoomHostRequest/);
+  assert.match(read("botdee-smartview.js"), /Ask to be host/);
 });
 
 test("callables re-check botDee + mingl; guests cannot end", () => {

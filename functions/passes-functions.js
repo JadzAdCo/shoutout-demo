@@ -26,8 +26,21 @@ const CALL_OPTS_MSG = {
 
 const {
   text, newPassId, newQrToken, hashToken, passPublicUrl, publicPass,
-  normalizeChannel, normalizeKind
+  normalizeChannel, normalizeKind, passLifecycle, passExpiresAtMs
 } = core;
+
+/** s3.4.015: refuse a pass that is Revoked or Expired, with the words the patron sees. */
+function assertPassLive(row, {allowUsed = true} = {}) {
+  const life = passLifecycle(row);
+  if (life.state === "revoked") {
+    throw new HttpsError("failed-precondition", life.reason === "cancelledRefunded"
+      ? "This table was cancelled and refunded."
+      : "This pass was revoked.");
+  }
+  if (life.state === "expired") throw new HttpsError("failed-precondition", "This pass has expired.");
+  if (!allowUsed && life.state === "used") throw new HttpsError("failed-precondition", "This pass was already used.");
+  return life;
+}
 
 function requireAuth(auth) {
   if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
@@ -102,16 +115,20 @@ async function requireClubIssuer(authContext, clubId, {promoterOk = true} = {}) 
 function pagesOrigin(request) {
   const h = request.rawRequest?.headers || {};
   const origin = text(h.origin || h.referer, 300);
-  if (origin.includes("jadzadco.github.io")) return "https://jadzadco.github.io/shoutout-demo";
+  const site = require("./public-origin");
+  if (origin.includes("jadzadco.github.io")) return site.LEGACY_PAGES_ORIGIN;
+  const known = site.matchKnownBase(origin);
+  if (known) return known;
   if (origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
     try { return new URL(origin).origin; } catch (_) { /* ignore */ }
   }
-  return "https://jadzadco.github.io/shoutout-demo";
+  return site.publicOrigin();
 }
 
 async function writePass({
   kind, clubLocationId, venueName, night, label, guestName, guestPhone, guestEmail,
-  patronUid, issuedByUid, issuedByRole, promoterId, sourceReservationId, passToken
+  patronUid, issuedByUid, issuedByRole, promoterId, sourceReservationId, passToken,
+  ownerName, partySize, parentPassId
 }) {
   const id = newPassId();
   const token = passToken || newQrToken();
@@ -131,6 +148,10 @@ async function writePass({
     issuedByRole: text(issuedByRole, 40),
     promoterId: text(promoterId, 120),
     sourceReservationId: text(sourceReservationId, 120),
+    ownerName: text(ownerName, 120),
+    partySize: Math.max(0, Math.min(40, Math.floor(Number(partySize) || 0))),
+    parentPassId: text(parentPassId, 120),
+    expiresAtMs: passExpiresAtMs(night),
     qrTokenHash: hashToken(token),
     createdAtMs: now,
     updatedAtMs: now,
@@ -152,11 +173,19 @@ async function upsertPassFromVipReservation(reservationId, reservation = {}, pas
     .get();
   const token = passToken || newQrToken();
   const now = Date.now();
+  const ownerName = text(reservation.leadGuestName || reservation.ownerName || reservation.contactName, 120);
   if (!existing.empty) {
     const doc = existing.docs[0];
+    const prev = doc.data() || {};
+    // A revoked (void) or expired pass stays that way; a new QR never brings it back.
+    const keep = ["void", "expired"].includes(text(prev.status, 40));
+    const night = text(reservation.night, 40) || text(prev.night, 40);
     await doc.ref.set({
       qrTokenHash: hashToken(token),
-      status: text(reservation.status, 40) === "checkedIn" ? "checkedIn" : "active",
+      status: keep ? text(prev.status, 40) : (text(reservation.status, 40) === "checkedIn" ? "checkedIn" : "active"),
+      ownerName: ownerName || text(prev.ownerName, 120),
+      partySize: Math.floor(Number(reservation.partySize) || 0) || Math.floor(Number(prev.partySize) || 0),
+      expiresAtMs: passExpiresAtMs(night),
       updatedAtMs: now,
       venueName: text(reservation.venueName, 160) || text(doc.data()?.venueName, 160),
       night: text(reservation.night, 40) || text(doc.data()?.night, 40),
@@ -177,8 +206,55 @@ async function upsertPassFromVipReservation(reservationId, reservation = {}, pas
     issuedByUid: reservation.patronUid,
     issuedByRole: "system",
     sourceReservationId,
-    passToken: token
+    passToken: token,
+    ownerName,
+    partySize: reservation.partySize
   });
+}
+
+/**
+ * #230: when a VIP table is cancelled, refunded or marked no-show, its table pass and every guest
+ * pass sent from it stop working. reason "cancelledRefunded" shows "Cancelled and Refunded" (Red);
+ * anything else shows "Revoked" (Red). Passes already used at the door keep their record.
+ */
+async function voidPassesForReservation(reservationId, {reason = "revoked", byUid = "", note = ""} = {}) {
+  const id = text(reservationId, 120);
+  if (!id) return {tablePass: 0, guestPasses: 0};
+  const voidReason = core.VOID_REASONS[reason] ? reason : "revoked";
+  const now = Date.now();
+  const patch = {
+    status: "void",
+    voidReason,
+    revokedAtMs: now,
+    revokedByUid: text(byUid, 120),
+    revokeReason: text(note, 300),
+    updatedAtMs: now
+  };
+  const found = await db.collection("passes").where("sourceReservationId", "==", id).limit(5).get();
+  let tablePass = 0;
+  let guestPasses = 0;
+  for (const doc of found.docs) {
+    if (text(doc.data()?.status, 40) === "active") {
+      await doc.ref.set(patch, {merge: true});
+      tablePass += 1;
+    }
+    const kids = await db.collection("passes").where("parentPassId", "==", doc.id).limit(40).get();
+    for (const kid of kids.docs) {
+      if (text(kid.data()?.status, 40) === "active") {
+        await kid.ref.set(patch, {merge: true});
+        guestPasses += 1;
+      }
+    }
+  }
+  return {tablePass, guestPasses};
+}
+
+/** The Passes row mirrored from a VIP reservation, or null. */
+async function findPassForReservation(reservationId) {
+  const id = text(reservationId, 120);
+  if (!id) return null;
+  const found = await db.collection("passes").where("sourceReservationId", "==", id).limit(1).get();
+  return found.empty ? null : {id: found.docs[0].id, row: found.docs[0].data() || {}};
 }
 
 /** Public resolve for pass.html — token holders see venue/night/status (no PII dump). */
@@ -189,9 +265,7 @@ exports.resolvePassToken = onCall(CALL_OPTS, async request => {
   if (found.empty) throw new HttpsError("not-found", "Pass not recognized.");
   const doc = found.docs[0];
   const row = doc.data() || {};
-  if (!["active", "checkedIn"].includes(text(row.status, 40))) {
-    throw new HttpsError("failed-precondition", "This pass is not active.");
-  }
+  // s3.4.015: every state resolves so the pass page can show Unused / Used / Revoked / Expired.
   return {
     passId: doc.id,
     kind: text(row.kind, 40),
@@ -200,6 +274,9 @@ exports.resolvePassToken = onCall(CALL_OPTS, async request => {
     night: text(row.night, 40),
     label: text(row.label, 160),
     guestName: text(row.guestName, 120),
+    ownerName: text(row.ownerName, 120),
+    partySize: Math.floor(Number(row.partySize) || 0),
+    lifecycle: passLifecycle(row),
     beta: true
   };
 });
@@ -207,10 +284,13 @@ exports.resolvePassToken = onCall(CALL_OPTS, async request => {
 exports.listMyPasses = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "passes", request);
   const uid = requireAuth(request.auth);
-  const snap = await db.collection("passes").where("patronUid", "==", uid).limit(80).get();
-  const rows = snap.docs
-    .map(d => publicPass(d.id, d.data() || {}))
-    .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+  const [mine, sent] = await Promise.all([
+    db.collection("passes").where("patronUid", "==", uid).limit(80).get(),
+    db.collection("passes").where("issuedByUid", "==", uid).limit(80).get()
+  ]);
+  const byId = new Map();
+  mine.docs.concat(sent.docs).forEach(d => byId.set(d.id, publicPass(d.id, d.data() || {})));
+  const rows = Array.from(byId.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
   return {passes: rows};
 });
 
@@ -272,9 +352,7 @@ exports.revealPass = onCall(CALL_OPTS, async request => {
   if (!isOwner && !isIssuer && !clubOk && !isMasterAdminAuth(request.auth)) {
     throw new HttpsError("permission-denied", "Not allowed to reveal this pass.");
   }
-  if (!["active", "checkedIn"].includes(text(row.status, 40))) {
-    throw new HttpsError("failed-precondition", "This pass cannot be shown.");
-  }
+  assertPassLive(row);
   const token = newQrToken();
   await snap.ref.set({qrTokenHash: hashToken(token), updatedAtMs: Date.now()}, {merge: true});
   // Keep VIP reservation hash in sync when linked
@@ -313,8 +391,25 @@ exports.checkInPass = onCall(CALL_OPTS, async request => {
   if (text(row.status, 40) === "checkedIn") {
     return publicPass(snap.id, row);
   }
-  if (text(row.status, 40) !== "active") {
-    throw new HttpsError("failed-precondition", `Pass status is ${row.status || "unknown"}.`);
+  assertPassLive(row, {allowUsed: false});
+  // #230: a guest pass is only as good as the table pass it came from.
+  const parentId = text(row.parentPassId, 120);
+  let tableReservationId = text(row.sourceReservationId, 120);
+  if (parentId) {
+    const parent = await db.collection("passes").doc(parentId).get();
+    if (!parent.exists) throw new HttpsError("failed-precondition", "This pass was revoked.");
+    assertPassLive(parent.data() || {});
+    tableReservationId = tableReservationId || text(parent.data()?.sourceReservationId, 120);
+  }
+  // Backstop if the void on cancel did not land: a cancelled, refunded or no-show table admits no one.
+  if (tableReservationId) {
+    const res = await db.collection("vipReservations").doc(tableReservationId).get();
+    const resRow = res.exists ? res.data() || {} : {};
+    const resStatus = text(resRow.status, 40);
+    if (["cancelled", "refunded", "noShow"].includes(resStatus)) {
+      const refunded = resStatus === "refunded" || text(resRow.paymentStatus, 40) === "refunded";
+      throw new HttpsError("failed-precondition", refunded ? "This table was cancelled and refunded." : "This pass was revoked.");
+    }
   }
   const now = Date.now();
   await snap.ref.set({status: "checkedIn", checkedInAtMs: now, updatedAtMs: now, IsCheckedIn: 1}, {merge: true});
@@ -346,13 +441,16 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
   if (!clubOk && !issuerOk && !ownerOk && !isMasterAdminAuth(request.auth)) {
     throw new HttpsError("permission-denied", "Not allowed to share this pass.");
   }
+  assertPassLive(row, {allowUsed: false});
   const token = newQrToken();
   await snap.ref.set({qrTokenHash: hashToken(token), updatedAtMs: Date.now()}, {merge: true});
   const origin = pagesOrigin(request);
   const passUrl = passPublicUrl(token, origin);
   const venue = text(row.venueName || row.clubLocationId, 160) || "the venue";
   const night = text(row.night, 40);
-  const body = `Your FLOQR door pass for ${venue}${night ? ` (${night})` : ""}: ${passUrl}`;
+  const owner = text(row.ownerName, 120);
+  const table = text(row.label, 160);
+  const body = `Your FLOQR door pass for ${venue}${night ? ` on ${night}` : ""}${table ? `, ${table}` : ""}${owner ? ` (table of ${owner})` : ""}. Show the QR at the door with ID 21+: ${passUrl}`;
   const toPhone = text(request.data?.toPhone || row.guestPhone, 40);
   const toEmail = text(request.data?.toEmail || row.guestEmail, 160);
   const toUid = text(request.data?.toUid || row.patronUid, 120);
@@ -435,9 +533,94 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
   };
 });
 
+/** s3.4.015: Club Admin, the issuer, or the table owner revokes a pass. Revoking a table pass revokes the guest passes made from it. */
+exports.revokePass = onCall(CALL_OPTS, async request => {
+  await assertFeatureAccess(request.auth, "passes", request);
+  const uid = requireAuth(request.auth);
+  const passId = text(request.data?.passId, 120);
+  if (!passId) throw new HttpsError("invalid-argument", "passId is required.");
+  const snap = await db.collection("passes").doc(passId).get();
+  if (!snap.exists) throw new HttpsError("not-found", "Pass not found.");
+  const row = snap.data() || {};
+  const clubOk = await isClubManagerAuth(request.auth, text(row.clubLocationId, 120));
+  const issuerOk = text(row.issuedByUid, 120) === uid && text(row.issuedByRole, 40) !== "system";
+  let ownerOk = false;
+  const parentId = text(row.parentPassId, 120);
+  if (parentId) {
+    const parent = await db.collection("passes").doc(parentId).get();
+    ownerOk = parent.exists && text(parent.data()?.patronUid, 120) === uid;
+  }
+  if (!clubOk && !issuerOk && !ownerOk && !isMasterAdminAuth(request.auth)) {
+    throw new HttpsError("permission-denied", "Not allowed to revoke this pass.");
+  }
+  const life = passLifecycle(row);
+  if (life.state === "revoked") return publicPass(passId, row);
+  if (life.state === "used") throw new HttpsError("failed-precondition", "This pass was already used at the door.");
+  const now = Date.now();
+  const patch = {status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: text(request.data?.reason, 300), updatedAtMs: now};
+  await snap.ref.set(patch, {merge: true});
+  let children = 0;
+  const kids = await db.collection("passes").where("parentPassId", "==", passId).limit(40).get();
+  for (const kid of kids.docs) {
+    if (text(kid.data()?.status, 40) === "active") {
+      await kid.ref.set({...patch, revokeReason: "Table pass revoked"}, {merge: true});
+      children += 1;
+    }
+  }
+  return {...publicPass(passId, {...row, ...patch}), revokedGuestPasses: children};
+});
+
+/** s3.4.015: the table owner sends guest passes from their VIP table pass (one per party seat after their own). */
+exports.distributePass = onCall(CALL_OPTS, async request => {
+  await assertFeatureAccess(request.auth, "passes", request);
+  const uid = requireAuth(request.auth);
+  const parentPassId = text(request.data?.passId, 120);
+  const reservationId = text(request.data?.reservationId, 120);
+  let parent = null;
+  if (parentPassId) {
+    const snap = await db.collection("passes").doc(parentPassId).get();
+    if (snap.exists) parent = {id: snap.id, row: snap.data() || {}};
+  } else if (reservationId) {
+    parent = await findPassForReservation(reservationId);
+  }
+  if (!parent) throw new HttpsError("not-found", "Open your table pass first, then send guest passes.");
+  const row = parent.row;
+  if (text(row.patronUid, 120) !== uid) throw new HttpsError("permission-denied", "Only the table owner can send guest passes.");
+  if (text(row.kind, 40) !== "vipReservation") throw new HttpsError("failed-precondition", "Guest passes come from a VIP table pass.");
+  assertPassLive(row);
+  const guestName = text(request.data?.guestName, 120);
+  if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
+  const party = Math.floor(Number(row.partySize) || 0);
+  const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(40).get();
+  const live = sent.docs.filter(d => text(d.data()?.status, 40) !== "void").length;
+  if (party > 0 && live >= party - 1) {
+    throw new HttpsError("failed-precondition", `Your party is ${party}; you have already sent ${live} guest pass${live === 1 ? "" : "es"}. Revoke one to send another.`);
+  }
+  const {id, token, row: child} = await writePass({
+    kind: "vipGuest",
+    clubLocationId: row.clubLocationId,
+    venueName: row.venueName,
+    night: row.night,
+    label: row.label,
+    guestName,
+    guestPhone: request.data?.guestPhone,
+    guestEmail: request.data?.guestEmail,
+    patronUid: text(request.data?.guestUid, 120),
+    issuedByUid: uid,
+    issuedByRole: "tableOwner",
+    ownerName: row.ownerName,
+    partySize: party,
+    parentPassId: parent.id
+  });
+  return publicPass(id, child, {includePassToken: true, passToken: token, origin: pagesOrigin(request)});
+});
+
 /** Internal helper for VIP fulfillment / getVipReservationPass. */
 exports.__passesHelpers = {
   upsertPassFromVipReservation,
+  findPassForReservation,
+  voidPassesForReservation,
+  assertPassLive,
   writePass,
   publicPass,
   hashToken,

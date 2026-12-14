@@ -1,0 +1,18 @@
+---
+description: FLOQR package version numbering (sMAJOR.MINOR.PATCH) — patch runs 001–100, then the minor rolls
+alwaysApply: true
+---
+
+# Package versioning (owner rule, Dec 9 2026)
+
+Format: **`s3.M.PPP`** — `functions/package.json` holds `3.M.PPP` (no `s`). PATCH is always **three digits**.
+
+1. Each release adds 1 to PATCH: `s3.4.001` → `s3.4.002` → … → `s3.4.100`.
+2. **PATCH never goes past 100.** After `s3.M.100` the next release is `s3.(M+1).001`. Example: `s3.4.100` → **`s3.5.001`**.
+3. There is **no `.000`**. The first release of a minor is `.001`.
+4. Before you bump, read `functions/package.json` on **`origin/main`** (not your branch) and take the next number from it. If your PR is behind main, rebase and re-bump; two PRs must never ship the same number.
+5. Bump with a `scripts/bump-s3-M-PPP.js` copied from the newest bump script (it updates `functions/package.json`, `floqr-nav.js` APP_V, asset `?v=`, i18n VERSION, diagnostics, `bot-dee-chat.js`, changelog, README).
+
+History note: `s3.3.101` and `s3.3.102` shipped past the cap by mistake. The correct sequence resumes at **`s3.4.001`** (Room travel beta, PR #212). Open PR #202 used `s3.4.000` and must re-bump to the next number on main before merging.
+
+Enforced by `functions/app-version-sync.test.js` → "package version follows the s3.M.PPP rule".

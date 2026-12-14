@@ -68,8 +68,39 @@
     }
   }
 
+  const SIGNIN_CONFLICT_KEY = "floqr.signInConflict";
+
+  /* After any sign-in: if this email or mobile is already on another (older) patron profile,
+     sign out and keep the masked hint for the login screen. Fails open if the check is unreachable. */
+  async function checkSignInConflict() {
+    let result;
+    try {
+      result = (await callable("checkSignInConflict")({}))?.data || {};
+    } catch (error) {
+      console.warn("checkSignInConflict unavailable", error?.code || error?.message || error);
+      return {ok: true, conflict: false};
+    }
+    if (!result.conflict) return {ok: true, conflict: false};
+    const message = String(result.message || t("auth.alreadyHaveAccount", "You already have a FLOQR account. Sign in with that instead."));
+    try { root.sessionStorage.setItem(SIGNIN_CONFLICT_KEY, message); } catch (_) {}
+    try { await root.firebase.auth().signOut(); } catch (_) {}
+    return {ok: false, conflict: true, message, maskedIdentifier: String(result.maskedIdentifier || "")};
+  }
+
+  function takeSignInConflictMessage() {
+    try {
+      const message = root.sessionStorage.getItem(SIGNIN_CONFLICT_KEY) || "";
+      if (message) root.sessionStorage.removeItem(SIGNIN_CONFLICT_KEY);
+      return message;
+    } catch (_) {
+      return "";
+    }
+  }
+
   root.FLOQRAccountUnifier = {
     claimRequiredPhone,
+    checkSignInConflict,
+    takeSignInConflictMessage,
     isMergedAccount,
     signInHref
   };

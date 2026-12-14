@@ -186,10 +186,12 @@ exports.exportBotDeeData = onCall(CALL_OPTS, async request => {
     const uid = await requireBotDee(request);
     const snap = await threadRef(uid).get();
     const consent = consentFromThread(snap.exists ? snap.data() : {});
-    const [archiveSnap, memSnap, researchSnap] = await Promise.all([
+    const [archiveSnap, memSnap, researchSnap, webSnap] = await Promise.all([
       threadRef(uid).collection("archive").limit(200).get(),
       threadRef(uid).collection("memories").limit(50).get(),
-      threadRef(uid).collection("research").limit(50).get()
+      threadRef(uid).collection("research").limit(50).get(),
+      // s3.4.011 web answers beta: saved Gemini web answers are the patron's chat data too.
+      threadRef(uid).collection("webAnswers").orderBy("createdAtMs", "desc").limit(100).get()
     ]);
     const payload = memory.exportPayload({
       uid,
@@ -197,6 +199,11 @@ exports.exportBotDeeData = onCall(CALL_OPTS, async request => {
       archive: archiveSnap.docs.map(doc => doc.data()),
       memories: memSnap.docs.map(doc => doc.data()),
       research: researchSnap.docs.map(doc => doc.data())
+    });
+    payload.webAnswers = webSnap.docs.map(doc => {
+      const row = doc.data() || {};
+      delete row.createdAt;
+      return row;
     });
     return {ok: true, export: payload};
   } catch (error) {

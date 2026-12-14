@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title data-i18n="translate.pageTitle">Translate | FLOQR</title>
+  <script>
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite"; /* old uiChrome blackDarkGreen meant purple (s3.4.038) */
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.058"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.058"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.058"/>
+  <link rel="stylesheet" href="./translate.css?v=s3.4.058"/></head>
+<body class="translate-page" data-floqr-feature="translate">
+<main class="app admin-shell">
+  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./" data-i18n="nav.backShort">&lt; Back</a>
+  <section class="page active product-page feature-landing-page" data-feature-landing="1">
+    <header class="topbar">
+      <div class="product-brand-stack">
+        <img data-floqr-chrome-icon="translate" src="./images/chrome/translate-nightlife.png" alt="Translate" class="product-logo feature-landing-hero-logo tr-hero-logo"/>
+      </div>
+      <div class="floqr-page-title-row feature-landing-title-row">
+        <h1 class="floqr-page-title"><span data-i18n="translate.title">Translate</span> <span class="tr-beta" data-i18n="cat.betaPill">Beta</span></h1>
+      </div>
+    </header>
+
+    <p id="trStatus" class="tr-status" role="status" aria-live="polite"></p>
+
+    <!-- Opened from a room QR code, share link or Mingl invite: join first, no start page in between -->
+    <!-- Invited friend: ad and countdown, then "Let's Talk" (s3.4.058) -->
+    <section id="trInviteLanding" class="tr-view hidden">
+      <h2 data-i18n="translate.landing.title">You're invited to talk</h2>
+      <p class="tr-lead" data-i18n="translate.landing.lead">Pick the language you want to hear. Your friend is waiting.</p>
+      <aside id="trAd" class="tr-ad" aria-label="Ad" data-i18n-aria="translate.landing.adLabel">
+        <span class="tr-ad-label" data-i18n="translate.landing.adLabel">Ad</span>
+        <span id="trAdMark" class="tr-ad-mark" aria-hidden="true"></span>
+        <strong id="trAdTitle"></strong>
+        <span id="trAdBody"></span>
+        <span id="trCountdown" class="tr-count" role="timer" aria-live="off"></span>
+      </aside>
+      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
+        <select id="trLandLang" class="tr-select"></select>
+      </label>
+      <button type="button" id="trLetsTalk" class="buttonlike tr-primary hidden" data-i18n="translate.landing.go">Let's Talk</button>
+      <p id="trLandReady" class="tr-sr" aria-live="polite"></p>
+    </section>
+
+    <section id="trJoinView" class="tr-view hidden">
+      <h2 data-i18n="translate.joinView.title">Join the conversation</h2>
+      <p class="tr-lead" data-i18n="translate.joinView.lead">You've been invited to a Translate conversation. Pick the language you want to hear, then tap Join.</p>
+      <label class="tr-hear-row" id="trJoinViewCodeRow"><span data-i18n="translate.joinView.code">Code</span>
+        <input id="trJoinViewCode" class="tr-input" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="ABC234"/>
+      </label>
+      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
+        <select id="trJoinLang" class="tr-select"></select>
+      </label>
+      <button type="button" id="trJoinViewBtn" class="buttonlike tr-primary" data-i18n="translate.join.btn">Join</button>
+      <button type="button" id="trJoinViewOwn" class="tr-link" data-i18n="translate.joinView.own">Start my own instead</button>
+    </section>
+
+    <!-- 0 · Choose a mode -->
+    <section id="trModes" class="tr-view">
+      <p class="tr-lead" data-i18n="translate.modes.ask">How are you talking today?</p>
+      <button type="button" class="tr-mode-card" data-mode="pair">
+        <span class="tr-mode-icon tr-mode-icon-pair" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.pair">Share earbuds</strong><span data-i18n="translate.modes.pairSub">2 people, 1 phone, 1 pair. Left ear and right ear each hear their own language.</span><em data-i18n="translate.modes.pairNote">iPhone first · Android in testing</em></span>
+      </button>
+      <button type="button" class="tr-mode-card" data-mode="p2p">
+        <span class="tr-mode-icon tr-mode-icon-p2p" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.p2p">Phone to phone</strong><span data-i18n="translate.modes.p2pSub">Each of you on your own phone and earbuds, any brand. Connect with a code or a link.</span></span>
+      </button>
+      <button type="button" class="tr-mode-card" data-mode="meeting">
+        <span class="tr-mode-icon tr-mode-icon-meeting" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.meeting">Meeting room</strong><span data-i18n="translate.modes.meetingSub">Up to 8 people. Everyone picks the language they hear and gets every speaker translated.</span></span>
+      </button>
+      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
+        <select id="trHearLang" class="tr-select"></select>
+      </label>
+      <form id="trJoinForm" class="tr-join-row">
+        <label for="trJoinCode" data-i18n="translate.join.label">Got a code?</label>
+        <input id="trJoinCode" class="tr-input" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="ABC234"/>
+        <button type="submit" class="buttonlike" data-i18n="translate.join.btn">Join</button>
+      </form>
+      <p class="tr-fineprint" data-i18n="translate.privacy">Nothing you say is recorded. Translations are kept as text for 24 hours, only for the people in your room.</p>
+    </section>
+
+    <!-- Mode 1 · Share earbuds -->
+    <section id="trPair" class="tr-view hidden">
+      <div id="trPairStart" class="tr-step">
+        <h2 data-i18n="translate.modes.pair">Share earbuds</h2>
+        <ol class="tr-checklist">
+          <li data-i18n="translate.pair.check1">One earbud each: Left for one person, Right for the other.</li>
+          <li data-i18n="translate.pair.check2">Lay this phone between you, screen up. Its mic does the listening.</li>
+          <li data-i18n="translate.pair.check3">Mono Audio must be off: Settings › Accessibility › Audio &amp; Visual.</li>
+          <li data-i18n="translate.pair.check4">Just the two of you, speaking two different languages.</li>
+          <li data-i18n="translate.pair.check5">Sit side by side facing the phone, or prop it at the end of the table, so its front camera sees both faces.</li>
+        </ol>
+        <button type="button" id="trPairBegin" class="buttonlike tr-primary" data-i18n="translate.pair.start">Start</button>
+      </div>
+
+      <div id="trPairConsent" class="tr-step hidden">
+        <h2 data-i18n="translate.consent.title">Before we start</h2>
+        <p class="tr-lead" id="trConsentText" data-i18n="translate.consent.text">To tell you two apart, Translate uses a short voice clip and, if the camera is on, a photo of each of you, plus small camera snapshots while you talk. They stay on this phone for this conversation only, are sent to our AI (Google Gemini) to translate, and are never saved. Both of you need to agree.</p>
+        <label class="tr-toggle"><input type="checkbox" id="trConsentLeft"/> <span data-i18n="translate.consent.left">Left earbud person: I agree</span></label>
+        <label class="tr-toggle"><input type="checkbox" id="trConsentRight"/> <span data-i18n="translate.consent.right">Right earbud person: I agree</span></label>
+        <div class="tr-row">
+          <button type="button" id="trConsentNext" class="buttonlike tr-primary" disabled data-i18n="translate.next">Continue</button>
+        </div>
+      </div>
+
+      <div id="trPairEars" class="tr-step hidden">
+        <h2 data-i18n="translate.ears.title">Ear check</h2>
+        <p id="trEarsPrompt" class="tr-lead"></p>
+        <div class="tr-ear-grid">
+          <button type="button" class="tr-ear tr-ear-left" data-ear="left"><span data-i18n="translate.left">Left</span><strong id="trEarLeftState">—</strong></button>
+          <button type="button" class="tr-ear tr-ear-right" data-ear="right"><span data-i18n="translate.right">Right</span><strong id="trEarRightState">—</strong></button>
+        </div>
+        <button type="button" id="trEarsBoth" class="buttonlike" data-i18n="translate.ears.both">We both heard it</button>
+        <p id="trMonoWarn" class="tr-warn hidden" data-i18n="translate.ears.mono">Both of you heard the same sound, so the phone is playing mono. Turn Mono Audio off, then try again.</p>
+        <div class="tr-row">
+          <button type="button" id="trEarsAgain" class="buttonlike" data-i18n="translate.ears.again">Play again</button>
+          <button type="button" id="trEarsNext" class="buttonlike tr-primary" disabled data-i18n="translate.next">Continue</button>
+        </div>
+      </div>
+
+      <div id="trPairNames" class="tr-step hidden">
+        <h2 data-i18n="translate.names.title">Introductions</h2>
+        <p id="trNamesPrompt" class="tr-lead" data-i18n="translate.enroll.lead">Each of you: pick your language, say hello and your name, then take a photo. Every step is needed.</p>
+        <video id="trEnrollVideo" class="tr-cam-preview hidden" playsinline muted></video>
+        <div class="tr-name-card tr-side-left" id="trNameLeft" data-side="left">
+          <span class="tr-side-label" data-i18n="translate.leftEar">LEFT EAR</span>
+          <strong class="tr-name">—</strong>
+          <select class="tr-select tr-enroll-lang" data-lang="left" aria-label="Choose your language" data-i18n-aria="translate.enroll.pickLang"></select>
+          <div class="tr-row tr-enroll-steps">
+            <button type="button" class="buttonlike" data-voice="left" disabled><span data-i18n="translate.enroll.voice">Say hello</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="buttonlike tr-photo-step" data-photo="left" disabled><span data-i18n="translate.enroll.photo">Take photo</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="tr-link" data-fix="left" data-i18n="translate.fix">Fix</button>
+          </div>
+        </div>
+        <div class="tr-name-card tr-side-right" id="trNameRight" data-side="right">
+          <span class="tr-side-label" data-i18n="translate.rightEar">RIGHT EAR</span>
+          <strong class="tr-name">—</strong>
+          <select class="tr-select tr-enroll-lang" data-lang="right" aria-label="Choose your language" data-i18n-aria="translate.enroll.pickLang"></select>
+          <div class="tr-row tr-enroll-steps">
+            <button type="button" class="buttonlike" data-voice="right" disabled><span data-i18n="translate.enroll.voice">Say hello</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="buttonlike tr-photo-step" data-photo="right" disabled><span data-i18n="translate.enroll.photo">Take photo</span> <b class="tr-done-mark"></b></button>
+            <button type="button" class="tr-link" data-fix="right" data-i18n="translate.fix">Fix</button>
+          </div>
+        </div>
+        <div class="tr-row">
+          <button type="button" id="trNamesRedo" class="buttonlike" data-i18n="translate.names.redo">Ask again</button>
+          <button type="button" id="trNamesNext" class="buttonlike tr-primary" disabled data-i18n="translate.names.go">Start talking</button>
+        </div>
+      </div>
+
+      <div id="trPairLive" class="tr-step hidden">
+        <div class="tr-pair-chips">
+          <span class="tr-chip tr-side-left" id="trChipLeft"></span>
+          <span class="tr-chip tr-side-right" id="trChipRight"></span>
+        </div>
+        <video id="trLiveVideo" class="tr-cam-preview tr-cam-small hidden" playsinline muted></video>
+        <ol id="trPairLog" class="tr-log" aria-live="polite"></ol>
+        <p id="trPairState" class="tr-state"></p>
+        <p class="tr-ignored hidden" id="trIgnoredRow"><span id="trIgnoredCount"></span>
+          <button type="button" id="trIgnoredClaim" class="tr-link" data-i18n="translate.ignored.claim">That was one of us</button></p>
+        <div class="tr-row">
+          <button type="button" id="trPairPause" class="buttonlike" data-i18n="translate.pause">Pause</button>
+          <button type="button" id="trPairRepeat" class="buttonlike" data-i18n="translate.repeat">Repeat last</button>
+          <button type="button" id="trPairEnd" class="buttonlike tr-danger" data-i18n="translate.end">End</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Who spoke? (Mode 1) -->
+    <div id="trWhoSheet" class="tr-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="trWhoTitle">
+      <div class="tr-sheet-body">
+        <h2 id="trWhoTitle" data-i18n="translate.who.title">Who said that?</h2>
+        <p id="trWhoText" class="tr-lead"></p>
+        <div class="tr-ear-grid">
+          <button type="button" class="tr-ear tr-ear-left" data-who="left"></button>
+          <button type="button" class="tr-ear tr-ear-right" data-who="right"></button>
+        </div>
+        <button type="button" class="buttonlike" data-who="skip" data-i18n="translate.who.skip">Skip this one</button>
+      </div>
+    </div>
+
+    <!-- Modes 2 + 3 · rooms. Two phases of one screen: "lobby" = room status (code, invites, who is here),
+         "chat" = the active conversation. The room moves to chat by itself when the first friend joins. -->
+    <section id="trRoom" class="tr-view hidden" data-phase="lobby">
+      <div class="tr-card tr-lobby-only" id="trLobbyCard">
+        <div class="tr-room-head">
+          <strong id="trLobbyTitle"></strong>
+          <span id="trLobbyState" class="tr-chip"></span>
+        </div>
+        <p id="trLobbyLine" class="tr-lead"></p>
+        <ul id="trLobbyMembers" class="tr-members"></ul>
+        <div class="tr-row">
+          <button type="button" id="trOpenRoomBtn" class="buttonlike tr-primary" data-i18n="translate.lobby.open">Open the room now</button>
+          <button type="button" id="trBackToChatBtn" class="buttonlike hidden" data-i18n="translate.lobby.back">Back to the chat</button>
+          <button type="button" id="trLobbyLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
+        </div>
+      </div>
+      <div id="trRoomInvite" class="tr-card tr-lobby-only hidden">
+        <strong data-i18n="translate.room.inviteTitle">Invite with this code</strong>
+        <div class="tr-code" id="trRoomCode">——————</div>
+        <div id="trRoomQr" class="tr-qr"></div>
+        <div class="tr-row">
+          <button type="button" id="trRoomShare" class="buttonlike" data-i18n="translate.room.share">Share link</button>
+          <button type="button" id="trRoomCopy" class="buttonlike" data-i18n="translate.room.copy">Copy code</button>
+        </div>
+      </div>
+      <div id="trFriendsCard" class="tr-card tr-lobby-only hidden">
+        <strong data-i18n="translate.friends.title">Invite Mingl friends</strong>
+        <fieldset class="tr-when">
+          <legend class="tr-sr" data-i18n="translate.when.legend">When</legend>
+          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenNow" value="now" checked/> <span data-i18n="translate.when.now">Chat now</span></label>
+          <label class="tr-pill"><input type="radio" name="trWhen" id="trWhenLater" value="later"/> <span data-i18n="translate.when.later">Schedule</span></label>
+          <input type="datetime-local" id="trWhenAt" class="tr-input tr-wide hidden" aria-label="Date and time" data-i18n-aria="translate.when.at"/>
+        </fieldset>
+        <p id="trWhenNote" class="tr-fineprint"></p>
+        <input type="search" id="trFriendSearch" class="tr-input tr-wide" autocomplete="off" placeholder="Search your Mingl friends" data-i18n-placeholder="translate.friends.search"/>
+        <ul id="trFriends" class="tr-members tr-results"></ul>
+        <p id="trFriendHint" class="tr-fineprint" data-i18n="translate.friends.hint">Type a name to find a friend.</p>
+        <div id="trSendRow" class="tr-send-row hidden">
+          <span data-i18n="translate.send.title">Or send the link</span>
+          <a id="trSendSms" class="tr-send tr-send-sms hidden" href="#" aria-label="Text message" data-i18n-aria="translate.send.sms">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="11" r="1.3" fill="#0b1226"/><circle cx="12" cy="11" r="1.3" fill="#0b1226"/><circle cx="16" cy="11" r="1.3" fill="#0b1226"/></svg>
+          </a>
+          <a id="trSendWhatsApp" class="tr-send tr-send-wa" href="#" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" data-i18n-aria="translate.send.whatsapp">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2z"/><path fill="#0b1226" d="M8.6 7.3c-.3 0-.7.1-.9.5-.4.6-.7 1.4-.2 2.5.9 1.9 2.4 3.5 4.4 4.4 1.2.5 1.9.3 2.5-.1.4-.3.6-.8.4-1.2l-.6-1.1c-.2-.3-.5-.4-.8-.3l-.8.3c-.2.1-.4 0-.6-.1-.7-.4-1.3-1-1.7-1.7-.1-.2-.1-.4 0-.6l.4-.6c.2-.3.2-.6 0-.9l-.6-1.1c-.1-.2-.3-.3-.5-.3z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="tr-room-head tr-chat-only">
+        <strong id="trRoomTitle"></strong>
+        <span id="trRoomHear" class="tr-chip"></span>
+      </div>
+      <ul id="trMembers" class="tr-members tr-chat-only"></ul>
+      <div id="trSpeaking" class="tr-speaking hidden"></div>
+      <ol id="trRoomLog" class="tr-log tr-chat-only" aria-live="polite"></ol>
+      <p id="trRoomState" class="tr-state tr-chat-only"></p>
+      <label class="tr-switch tr-chat-only" for="trHoldSwitch">
+        <span id="trModeHands" data-i18n="translate.room.handsFree">Hands-free</span>
+        <input type="checkbox" role="switch" id="trHoldSwitch"/>
+        <span class="tr-switch-track" aria-hidden="true"><span class="tr-switch-thumb"></span></span>
+        <span id="trModeHold" data-i18n="translate.room.hold">Hold to talk</span>
+      </label>
+      <div class="tr-row tr-controls tr-chat-only">
+        <button type="button" id="trMicBtn" class="tr-mic" aria-pressed="false"><span data-i18n="translate.room.mic">Mic</span></button>
+        <button type="button" id="trHandBtn" class="buttonlike hidden" data-i18n="translate.room.raiseHand">Raise hand</button>
+        <button type="button" id="trHostBtn" class="buttonlike hidden" data-i18n="translate.host.title">Host controls</button>
+        <button type="button" id="trInviteMoreBtn" class="buttonlike hidden" data-i18n="translate.lobby.invite">Invite</button>
+        <button type="button" id="trLeaveBtn" class="buttonlike tr-danger" data-i18n="translate.room.leave">Leave</button>
+      </div>
+      <div id="trHostPanel" class="tr-card tr-chat-only hidden">
+        <label class="tr-toggle"><input type="checkbox" id="trOneSpeaker" checked/> <span data-i18n="translate.host.oneSpeaker">One speaker at a time</span></label>
+        <strong data-i18n="translate.host.hands">Hands raised</strong>
+        <ul id="trHands" class="tr-members"></ul>
+        <div class="tr-row">
+          <button type="button" id="trMuteAll" class="buttonlike" data-i18n="translate.host.muteAll">Mute everyone</button>
+          <button type="button" id="trEndRoom" class="buttonlike tr-danger" data-i18n="translate.host.end">End for everyone</button>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js?v=s3.4.058"></script>
+<script src="./floqr-i18n.js?v=s3.4.058"></script>
+<script src="./floqr-session-shell.js?v=s3.4.058"></script>
+<script src="./floqr-feature-services.js?v=s3.4.058"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.058"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.058"></script>
+<script src="./floqr-nav.js?v=s3.4.058"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.4.058"></script>
+<script src="./floqr-age-gate.js?v=s3.4.058"></script>
+<script src="./translate-share.js?v=s3.4.058"></script>
+  <script src="./translate-invite-ad.js?v=s3.4.058"></script>
+<script src="./translate-audio.js?v=s3.4.058"></script>
+<script src="./translate-app.js?v=s3.4.058"></script></body>
+</html>

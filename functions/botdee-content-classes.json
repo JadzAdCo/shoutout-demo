@@ -510,8 +510,41 @@
     "help-shoutout-recommendations": [
       "patron"
     ],
+    "help-sinema-ad-screens": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
+    "help-sinema-ads-placements": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
+    "help-sinema-cast-profile": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
+    "help-sinema-render": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
+    "help-sinema-stencils": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
     "help-sinema-virtual-set": [
-      "patron"
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
     ],
     "help-smartview-place-content": [
       "masterAdmin",

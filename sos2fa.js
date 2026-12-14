@@ -29,7 +29,10 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
-    "smartvisualStudio"
+    "doohSimFeed",
+    "sinemaListingQueue",
+    "smartvisualStudio",
+    "smartviewStudioV2"
   ];
 
   let uiBound = false;

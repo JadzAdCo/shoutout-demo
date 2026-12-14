@@ -27,7 +27,7 @@ test("each recommendation card has exactly one declarative help and no legacy in
 test("recommendation status paragraphs opt out of helper-popout conversion", () => {
   const app = read("patron-app.js");
   assert.match(app, /data-keep-visible='true'>\$\{esc\(emptyText\)\}/);
-  assert.match(app, /data-keep-visible='true'>Building personalized ShoutOut ideas/);
+  assert.match(app, /data-keep-visible='true'>\$\{esc\(L\("pa\.buildingPersonalizedIdeas", "Building personalized ShoutOut ideas/);
   assert.doesNotMatch(app, /How recommendations work/);
   const section = recommendationsSection(read("index.html"));
   for (const para of section.match(/<p class="sub small"[^>]*>/g) || []) {

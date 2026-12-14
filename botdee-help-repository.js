@@ -939,7 +939,62 @@
         {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
       ],
       source: "help-repository-seed",
-      audiences: ["patron"]
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-stencils",
+      title: "Si-nema stencils",
+      body: "A Si-nema stencil is a place you measured in Spatial Studio, saved with named cameras such as apt_bedroom.cam_bedside. Publish a Si-nema grant for the project, then choose Save as Si-nema stencil on the FloqR tab. Si-nema keeps only the stencil tag, the camera names, and the pinned revision. Your plan, photos, and 3D stay in Spatial Studio. A room with an estimated size stays labeled estimated until you add measurements. Si-nema is in beta.",
+      searchPhrases: ["si-nema stencil", "sinema stencil", "save as si-nema stencil", "camera preset", "apt_bedroom.cam_bedside", "stencil tag", "spatial studio cameras"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-cast-profile",
+      title: "Your Si-nema cast profile",
+      body: "A cast profile is your own likeness for your Si-nema films. Only you can create yours. Reference photos must show fitted clothing. Nude or underwear photos are refused. Add your height and any body measurements you want, accept the likeness consent, and confirm you are 18 or older. Your profile can be filmed only after an ID age check. You can withdraw consent at any time, and the profile stops being used.",
+      searchPhrases: ["cast profile", "si-nema cast", "my likeness", "reference photos", "fitted clothing", "body measurements", "age check", "withdraw consent", "likeness consent"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-ads-placements",
+      title: "Ad breaks and product placement in Si-nema",
+      body: "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a disclosure at the start and after each break.",
+      searchPhrases: ["ad break", "mid-roll", "product placement", "placement slot", "billboard", "paid brand", "fictional brand", "paid placement disclosure"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-ad-screens",
+      title: "Screens in your Si-nema film",
+      body: "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as the brand approved it. A digital billboard can rotate up to three brands in a scene. Other screens show one brand per scene. A screen you refuse, or one that is not sold, shows a fictional brand.",
+      searchPhrases: ["led screen", "billboard ad", "led truck", "coffee trailer", "windowads in film", "shoutout display", "led poster", "screen ad", "rotating billboard", "composited ad"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
+    },
+    {
+      id: "help-sinema-render",
+      title: "Rendering a Si-nema shot",
+      body: "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide clip. Gemini Omni works from the start and end frames and is used for close-ups. Each try is counted on the shot with its estimated cost, and there is a daily spending limit. Screens stay on a plain pattern until the brand's approved creative is added. Shots with a cast member cannot be rendered until that person's age check is done.",
+      searchPhrases: ["render shot", "guide clip", "guide frame", "luma", "gemini omni", "video model", "render cost", "daily render limit", "retake"],
+      links: [
+        {label: "Open Si-nema", href: pageUrl("./sinema.html", {from: "botdee"})}
+      ],
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"]
     },
     {
       id: "help-floqr-oidc-floqmedia",
@@ -1072,7 +1127,7 @@
     {
       id: "help-smartvisuals-studio",
       title: "SMARTvisual Studio",
-      body: "SMARTvisual Studio is the Master Admin library for SMARTstencils and SMARTbackgrounds. Search and preview packaged art as images. Saved Place SMARTview cards are listed on the right — click one to edit packaged assignment or open Place SMARTview content (aliases, things to do, security). Published SMARTbackgrounds appear in the library list. Drafts need a name, sanitizer, SOS2FA, and a reason before review. Review / Publish: select a queued draft so Asset detail shows that file, then Publish (SOS2FA + reason). SMARTbackgrounds accept SVG, JPEG, PNG, or WebP; SMARTstencils stay SVG. Patrons only see published registry assets until Pages ships the file. Ads stay a separate labeled slot.",
+      body: "SMARTvisual Studio is the Master Admin library for SMARTstencils and SMARTbackgrounds. Search and preview packaged art as images. Saved Place SMARTview cards are listed on the right — click one to edit packaged assignment or open Place SMARTview content (aliases, things to do, security). Published SMARTbackgrounds appear in the library list. Drafts need a name, sanitizer and SOS2FA to queue for review; the reason is asked once, at Publish. Review / Publish: select a queued draft so Asset detail shows that file, then Publish (SOS2FA + reason). SMARTbackgrounds accept SVG, JPEG, PNG, or WebP; SMARTstencils stay SVG. Patrons only see published registry assets until Pages ships the file. Ads stay a separate labeled slot.",
       searchPhrases: ["smartvisual studio", "smartstencils", "smartbackgrounds", "place smartview content", "master admin smartvisuals"],
       links: [{label: "SMARTvisual Studio", href: pageUrl("./master-admin.html", {hash: "smartvisualStudio"})}],
       audiences: ["venueAdmin", "masterAdmin"],

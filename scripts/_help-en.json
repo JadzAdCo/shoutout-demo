@@ -546,5 +546,61 @@
   "help-smartview-place-content": {
     "title": "Place SMARTview content",
     "body": "Edit Firestore smartViewPlaces for a canonical city (paris, milan, miami, monaco, washington-dc). Aliases: one per line — Monaco and Monte Carlo map to the same place; Washington DC accepts DC, D.C., and District of Columbia. Things to do: three to five lines shown on the BOT DEE Place Things tab. Security tab copy is patron-facing safety guidance. Save with SOS2FA + reason; Publish makes rows live for BOT DEE (city-only chat shows Things and Security when published). Seed script scripts/seed-smartview-places.js can merge defaults — run with --apply only when appropriate."
+  },
+  "help-sinema-stencils": {
+    "title": "Si-nema stencils",
+    "body": "A Si-nema stencil is a place you measured in Spatial Studio, saved with named cameras such as apt_bedroom.cam_bedside. Publish a Si-nema grant for the project, then choose Save as Si-nema stencil on the FloqR tab. Si-nema keeps only the stencil tag, the camera names, and the pinned revision. Your plan, photos, and 3D stay in Spatial Studio. A room with an estimated size stays labeled estimated until you add measurements. Si-nema is in beta."
+  },
+  "help-sinema-cast-profile": {
+    "title": "Your Si-nema cast profile",
+    "body": "A cast profile is your own likeness for your Si-nema films. Only you can create yours. Reference photos must show fitted clothing. Nude or underwear photos are refused. Add your height and any body measurements you want, accept the likeness consent, and confirm you are 18 or older. Your profile can be filmed only after an ID age check. You can withdraw consent at any time, and the profile stops being used."
+  },
+  "help-sinema-ads-placements": {
+    "title": "Ad breaks and product placement in Si-nema",
+    "body": "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a disclosure at the start and after each break."
+  },
+  "help-sinema-ad-screens": {
+    "title": "Screens in your Si-nema film",
+    "body": "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as the brand approved it. A digital billboard can rotate up to three brands in a scene. Other screens show one brand per scene. A screen you refuse, or one that is not sold, shows a fictional brand."
+  },
+  "help-sinema-render": {
+    "title": "Rendering a Si-nema shot",
+    "body": "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide clip. Gemini Omni works from the start and end frames and is used for close-ups. Each try is counted on the shot with its estimated cost, and there is a daily spending limit. Screens stay on a plain pattern until the brand's approved creative is added. Shots with a cast member cannot be rendered until that person's age check is done."
+  },
+  "help-vip-club-admin": {
+    "title": "Club Admin VIP reserV management",
+    "body": "Club Admin → Feature Mgmt → VIP reserV manages tonight’s reservations: check in, no-show, cancel, block/unblock sections, and walk-in book. Feature Mgmt also holds ShoutOut (Queue / Display / Template Mgmt) and FloqCAST. Firestore isBooked controls map booked status — set to 1 only after deposit pay (FloqMedia/Club Stripe), Club POS confirm, or admin-recorded payment. Cancel always clears isBooked to 0. For FloqMedia / Club Stripe, Cancel can also refund the deposit per the club’s refund policy (full by default, or hours-based partial/none). Club POS voids stay on Toast/SpotOn. Holds never set isBooked. Door staff can also use VIP reserV Door."
+  },
+  "help-vip-deposit-settings": {
+    "title": "VIP reserV deposit before booked",
+    "body": "Clubs set Require deposit before table is marked booked in Club Admin → VIP reserV. When required, holding a table only shows amber; the floor map turns red (booked/unavailable) after FloqR Stripe deposit payment — or after Club Admin records payment on a walk-in. If deposit is not required, confirming Terms marks the table booked without checkout."
+  },
+  "help-staff-scheduling-admin": {
+    "title": "Calendar & Scheduler",
+    "body": "Internal Calendar shows Draft (purple), Pending (amber), Confirmed (green), and Open/unfilled cards — each with a written status. Website ingest returns Confirmed assignments only. staffSchedulingPaid 1 unlocks both panes."
+  },
+  "help-staff-schedule-grid": {
+    "title": "Scheduler",
+    "body": "People × days week grid. Save shift closes the editor and shows Schedule card successfully saved. Create drafts, Publish schedule so workers confirm pending→confirmed. Select shifts to multi-delete (day header + chips). Website ingest publishes JSON, RSS, or iframe with a one-time secret. Drafts never appear on the club site."
+  },
+  "help-staff-calendar-week": {
+    "title": "Calendar",
+    "body": "Week view of confirmed service-member shifts, using the same week as Scheduler. Tap a day header for that day's confirmed roster. Drafts and pending stay on Scheduler until workers confirm."
+  },
+  "help-schedule-shift-audit": {
+    "title": "Schedule log",
+    "body": "Each create, publish, notify, and worker confirm/decline is written to scheduleShiftAudit. Use this log when testing Publish schedule and notification channels: who created, who published, which staff confirmed after the Inbox / Email / SMS / WhatsApp message."
+  },
+  "help-floqcast-go-live": {
+    "title": "Go live as a FloqCAST",
+    "body": "Be a superstar — pick a venue, preview yourself privately, pay $20, get Club Admin approval, then go live on the FloqCAST board."
+  },
+  "help-floqcast-preview": {
+    "title": "Private preview",
+    "body": "This page is private — it is not on the club board yet. Pay $20, wait for Club Admin approval, then go live."
+  },
+  "help-sinema-ad-listings": {
+    "title": "Si-nema ad listings",
+    "body": "List your business or an ad surface (LED truck, coffee trailer, billboard, ShoutOut display, WindowAds and more) so directors can place it in Si-nema movies. The steps go in order and none can be skipped: business, stencil or creative, scene rules, licences, then pricing. Pay the monthly listing fee plus appearance packs or a CPM budget. FloqMedia reviews every paid listing and refunds it if it is not approved. Movies that show your brand carry a paid-placement disclosure."
   }
 }

@@ -1,5 +1,486 @@
 [
   {
+    "id": "s3.4.058",
+    "text": "s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room."
+  },
+  {
+    "id": "s3.4.057",
+    "text": "s3.4.057: Translate rooms: the host sees a room status page and everyone moves to the chat when a friend joins, friends are found by search, a room can be scheduled (Search notification for the host and invited friends), text message and WhatsApp share buttons, and Hands-free / Hold to talk is one switch.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.057: Translate rooms: the host sees a room status page and everyone moves to the chat when a friend joins, friends are found by search, a room can be scheduled (Search notification for the host and invited friends), text message and WhatsApp share buttons, and Hands-free / Hold to talk is one switch."
+  },
+  {
+    "id": "s3.4.055",
+    "text": "s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.055: Si-nema ad slots can no longer skip steps: every slot needs at least one allowed brand category and a yes or no from the patron on selling it, description and tags are filled in by the Director when left blank, rendering refuses unfinished slots, and a sold slot keeps its opt-in."
+  },
+  {
+    "id": "s3.4.054",
+    "text": "s3.4.054: BOT DEE can remember your friends' first names, but only after each friend agrees in their own language: they scan a QR code or open a link on your phone and confirm they are 18 or older, or say yes out loud. Only first names are kept, never faces or voices, for 12 months; a friend can withdraw at any time and the name is deleted at once.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.054: BOT DEE can remember your friends' first names, but only after each friend agrees in their own language: they scan a QR code or open a link on your phone and confirm they are 18 or older, or say yes out loud. Only first names are kept, never faces or voices, for 12 months; a friend can withdraw at any time and the name is deleted at once."
+  },
+  {
+    "id": "s3.4.053",
+    "text": "s3.4.053: Master Admin: card titles stay readable on phones. A long status label next to a title (like the DOOH test feed's app feed) no longer squeezes the title into a one-letter column; the label moves to its own line, and the app feed now says how many surfaces are on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.053: Master Admin: card titles stay readable on phones. A long status label next to a title (like the DOOH test feed's app feed) no longer squeezes the title into a one-letter column; the label moves to its own line, and the app feed now says how many surfaces are on."
+  },
+  {
+    "id": "s3.4.052",
+    "text": "s3.4.052: VIP reserV: Decades, Lima Twist, Aurelia and Shôko can switch to a Spatial Studio map. Tables with the same name keep their bookings, event-night prices carry over, and a switch that would drop a booked table is refused. BOT DEE now finds and books tables on maps a venue admin turned on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.052: VIP reserV: Decades, Lima Twist, Aurelia and Shôko can switch to a Spatial Studio map. Tables with the same name keep their bookings, event-night prices carry over, and a switch that would drop a booked table is refused. BOT DEE now finds and books tables on maps a venue admin turned on."
+  },
+  {
+    "id": "s3.4.051",
+    "text": "s3.4.051: VIP reserV maps from Spatial Studio: on the Club Admin page a venue admin draws each bookable section on the Spatial Studio draft, fills in its name, type, capacity, minimum spend, deposit and extra-guest fee (all required), confirms, and turns it on. VIP reserV then shows and prices that map. Turn off goes back to the previous map.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.051: VIP reserV maps from Spatial Studio: on the Club Admin page a venue admin draws each bookable section on the Spatial Studio draft, fills in its name, type, capacity, minimum spend, deposit and extra-guest fee (all required), confirms, and turns it on. VIP reserV then shows and prices that map. Turn off goes back to the previous map."
+  },
+  {
+    "id": "s3.4.050",
+    "text": "s3.4.050: Publish to venue: a floor plan made in FloqMedia Spatial Studio can be sent to a FloqR venue as a draft. Master Admins pick any club, venue admins only their own venues. The draft waits on the venue admin page until sections, prices and capacity are added; guests keep seeing the current map.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.050: Publish to venue: a floor plan made in FloqMedia Spatial Studio can be sent to a FloqR venue as a draft. Master Admins pick any club, venue admins only their own venues. The draft waits on the venue admin page until sections, prices and capacity are added; guests keep seeing the current map."
+  },
+  {
+    "id": "s3.4.049",
+    "text": "s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.049: Si-nema ad network, phase 1 (beta): businesses and ad-surface owners can list a paid stencil or creative for Si-nema movies in strict steps (nothing mandatory can be skipped), pay by Stripe, and FloqMedia reviews each listing before it can appear."
+  },
+  {
+    "id": "s3.4.048",
+    "text": "s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.048: Spatial Studio stays signed in like FloqR: after you press Continue once on a device, Studio renews your sign-in quietly until you sign out. Attaching a guest draft still asks first, and Cancel forgets the choice."
+  },
+  {
+    "id": "s3.4.047",
+    "text": "s3.4.047: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.047: Translate: scanning a room QR code, opening a share link or tapping a Mingl invite now opens a Join card with the code and your language, one tap to join, instead of the Translate start page."
+  },
+  {
+    "id": "s3.4.046",
+    "text": "s3.4.046: Tell BOT DEE your feedback and he passes it to the FloqR team: he reads it back, sends it only when you say yes, and asks whether the team may contact you by email, phone, both or not at all. He also understands Gen Z and Gen Alpha slang in 11 languages and matches how you talk, without storing anything about it. FLOQR keeps a copy of sent feedback for 12 months, covered by Download My Data and account deletion.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.046: Tell BOT DEE your feedback and he passes it to the FloqR team: he reads it back, sends it only when you say yes, and asks whether the team may contact you by email, phone, both or not at all. He also understands Gen Z and Gen Alpha slang in 11 languages and matches how you talk, without storing anything about it. FLOQR keeps a copy of sent feedback for 12 months, covered by Download My Data and account deletion."
+  },
+  {
+    "id": "s3.4.045",
+    "text": "s3.4.045: Translate Share earbuds tells the two of you apart and ignores everyone else: both people agree, pick a language, say hello and take a photo, then bystanders, TV and music are skipped silently. The camera helps see whose lips are moving. Voice clips and photos stay on your phone for that conversation only and are never stored. Master Admin can switch voice or camera off under Legal & Retention, Translate Anchors.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.045: Translate Share earbuds tells the two of you apart and ignores everyone else: both people agree, pick a language, say hello and take a photo, then bystanders, TV and music are skipped silently. The camera helps see whose lips are moving. Voice clips and photos stay on your phone for that conversation only and are never stored. Master Admin can switch voice or camera off under Legal & Retention, Translate Anchors."
+  },
+  {
+    "id": "s3.4.044",
+    "text": "s3.4.044: BOT DEE knows himself and FloqR: ask him about himself, what he can do, what FloqR can do, what is new since you last asked, or what music he likes, in 11 languages by text or voice. The owner writes the words in Master Admin, Gemini corrects and translates them, and patrons only see the approved version. FLOQR keeps only when you last asked what is new, deleted 12 months later and covered by Download My Data and account deletion.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.044: BOT DEE knows himself and FloqR: ask him about himself, what he can do, what FloqR can do, what is new since you last asked, or what music he likes, in 11 languages by text or voice. The owner writes the words in Master Admin, Gemini corrects and translates them, and patrons only see the approved version. FLOQR keeps only when you last asked what is new, deleted 12 months later and covered by Download My Data and account deletion."
+  },
+  {
+    "id": "s3.4.043",
+    "text": "s3.4.043: Sign-in no longer hangs when the address carries extra parts such as from=portal, embed=1 or returnTo. After sign-in you go straight back to the page you opened, and a page that keeps sending you back to sign-in stops after three tries.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.043: Sign-in no longer hangs when the address carries extra parts such as from=portal, embed=1 or returnTo. After sign-in you go straight back to the page you opened, and a page that keeps sending you back to sign-in stops after three tries."
+  },
+  {
+    "id": "s3.4.042",
+    "text": "s3.4.042: Ad switches in Master Admin now confirm every save: the button greys out for 3 seconds and a Saved line appears beside it. Allowing Google ads in the app splash shows a Saved confirmation too.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.042: Ad switches in Master Admin now confirm every save: the button greys out for 3 seconds and a Saved line appears beside it. Allowing Google ads in the app splash shows a Saved confirmation too."
+  },
+  {
+    "id": "s3.4.041",
+    "text": "s3.4.041: FLOQR staff can test a Google Ad Manager ad slot in the app's venue search and ShoutOut splash. It is off until a Master Admin turns it on, patrons never see it, and Google's script loads only after the staff member allows it on their device.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.041: FLOQR staff can test a Google Ad Manager ad slot in the app's venue search and ShoutOut splash. It is off until a Master Admin turns it on, patrons never see it, and Google's script loads only after the staff member allows it on their device."
+  },
+  {
+    "id": "s3.4.040",
+    "text": "s3.4.040: Master Admin gets a DOOH test feed: set up a test screen in four required steps, ask a simulated out-of-home ad exchange for an ad the standard way (OpenRTB 2.6), confirm each play, and read the play log, before we connect a real exchange.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.040: Master Admin gets a DOOH test feed: set up a test screen in four required steps, ask a simulated out-of-home ad exchange for an ad the standard way (OpenRTB 2.6), confirm each play, and read the play log, before we connect a real exchange."
+  },
+  {
+    "id": "s3.4.039",
+    "text": "s3.4.039: The FloqR Beta Test & Prerelease Agreement on the beta invite page is now shown in all 11 languages, with a notice in each language that the English text governs if a translation differs",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.039: The FloqR Beta Test & Prerelease Agreement on the beta invite page is now shown in all 11 languages, with a notice in each language that the English text governs if a translation differs"
+  },
+  {
+    "id": "s3.4.038",
+    "text": "s3.4.038: Every patron, venue and admin page (including the new Legal and My AI portrait pages) now wears the shared site chrome and shows its labels, hints, help pop-ups and status lines in all 11 languages: Club Admin, SMS consent, translation policy, the BOT DEE and FloqCAST pop-outs and about 20 smaller pages are translated, older help names buttons in your language, the VIP reserV page no longer mixes languages, seven pages no longer show garbled characters, and links now point to floqr.app",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.038: Every patron, venue and admin page (including the new Legal and My AI portrait pages) now wears the shared site chrome and shows its labels, hints, help pop-ups and status lines in all 11 languages: Club Admin, SMS consent, translation policy, the BOT DEE and FloqCAST pop-outs and about 20 smaller pages are translated, older help names buttons in your language, the VIP reserV page no longer mixes languages, seven pages no longer show garbled characters, and links now point to floqr.app"
+  },
+  {
+    "id": "s3.4.037",
+    "text": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.037: Security fixes: WhatsApp sign-in errors show without a lookup of other numbers, guest passes show Revoked or Cancelled and Refunded and stop working, and only the host of a Translate room can see its join code."
+  },
+  {
+    "id": "s3.4.036",
+    "text": "s3.4.036: BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.036: BOT DEE goodbyes are more careful: it no longer ends a call on words like later or I'm done mid-sentence, voice goodbyes close the call properly, saved pronunciations are used in voice chats, and Translate rooms have a join-rate limit."
+  },
+  {
+    "id": "s3.4.035",
+    "text": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.035: Master Admin gets a Legal & Retention tab: create, edit and publish policies and contracts (each published version kept for audit, live at legal.html), starting with a Data Retention and Deletion Policy draft; and set the receipt retention period, who approved it and counsel review (Review later), and turn on automatic deletion, without the Firebase console."
+  },
+  {
+    "id": "s3.4.034",
+    "text": "s3.4.034: Privacy fixes for account deletion: receipts and ShoutOut status updates you keep are fully anonymized (no links back to your orders), the whole Inbox is processed, and Translate invites are always found.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.034: Privacy fixes for account deletion: receipts and ShoutOut status updates you keep are fully anonymized (no links back to your orders), the whole Inbox is processed, and Translate invites are always found."
+  },
+  {
+    "id": "s3.4.033",
+    "text": "s3.4.033: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision, plus receipt tokenization on account deletion (receipts kept for tax without name, email, card digits or IP, for a retention period set in privacySettings/retention), ADR 0002 and a data-retention setup guide",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.033: Data governance for Translate: invites now expire with their room, Download My Data and account deletion now cover Translate rooms, what you said and your age check (and the export now includes your Inbox), privacy notice updated in 11 languages, record of processing and Translate ADR with Lucidchart data-flow diagram, and a standing GDPR rule for every storage decision, plus receipt tokenization on account deletion (receipts kept for tax without name, email, card digits or IP, for a retention period set in privacySettings/retention), ADR 0002 and a data-retention setup guide"
+  },
+  {
+    "id": "s3.4.032",
+    "text": "s3.4.032: BOT DEE says goodbye like a host: say bye, bye bye, I'm out or hang up in any language and he wishes you well, ends with bye now, unless you change your mind, and closes the call 4 seconds after he finishes if you stay quiet. He now says FloqR as Flocker, BOT DEE as bot-dee, FloqMedia and Don Banyong the right way, and you can tell him how to say your own name in My BOT DEE. Master Admin gets a Pronunciation page. BOT DEE also has a smoother, more relaxed personality: a charming VIP concierge who keeps spoken answers short",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.032: BOT DEE says goodbye like a host: say bye, bye bye, I'm out or hang up in any language and he wishes you well, ends with bye now, unless you change your mind, and closes the call 4 seconds after he finishes if you stay quiet. He now says FloqR as Flocker, BOT DEE as bot-dee, FloqMedia and Don Banyong the right way, and you can tell him how to say your own name in My BOT DEE. Master Admin gets a Pronunciation page. BOT DEE also has a smoother, more relaxed personality: a charming VIP concierge who keeps spoken answers short"
+  },
+  {
+    "id": "s3.4.031",
+    "text": "s3.4.031: Translate beta review fixes: late joiners no longer see earlier room conversation, no missed translations from phone clock drift, ending a room can no longer cancel another room's join code, room create/join is rate-limited, and invites say plainly that audio is never recorded and room text is deleted after 24 hours",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.031: Translate beta review fixes: late joiners no longer see earlier room conversation, no missed translations from phone clock drift, ending a room can no longer cancel another room's join code, room create/join is rate-limited, and invites say plainly that audio is never recorded and room text is deleted after 24 hours"
+  },
+  {
+    "id": "s3.4.030",
+    "text": "s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.030: My AI portrait beta: upload a photo of yourself and BOT DEE makes a clean, photoreal portrait (plain background, even light) for your talking avatar; 18+, consent each time, Master Admin can set it as the BOT DEE Face still"
+  },
+  {
+    "id": "s3.4.029",
+    "text": "s3.4.029: Si-nema character step: cast consent and the ID check are asked at the time of use, and a reference set is built from the cast member's own photos",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.029: Si-nema character step: cast consent and the ID check are asked at the time of use, and a reference set is built from the cast member's own photos"
+  },
+  {
+    "id": "s3.4.026",
+    "text": "s3.4.026: Translate (beta) is here for testers: a new Search tile opens three ways to talk across languages: Share earbuds (one phone, Left and Right earbud each hear their own language), Phone to phone (each on your own phone, join with a code or link) and Meeting room (up to 8 people, everyone picks the language they hear). Nothing you say is recorded. Also: a one-time age check (18+; only the age band is kept), invite Mingl friends into a Translate room, and the website is ready to move to Azure",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.026: Translate (beta) is here for testers: a new Search tile opens three ways to talk across languages: Share earbuds (one phone, Left and Right earbud each hear their own language), Phone to phone (each on your own phone, join with a code or link) and Meeting room (up to 8 people, everyone picks the language they hear). Nothing you say is recorded. Also: a one-time age check (18+; only the age band is kept), invite Mingl friends into a Translate room, and the website is ready to move to Azure"
+  },
+  {
+    "id": "s3.4.025",
+    "text": "s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.025: BOT DEE chat has a new look: each speaker has one square corner, a cyan side bar and a small cyan wedge, bubbles reach closer to the screen edges, Back sits in the title row, status messages pop up briefly instead of taking space, and the message box starts as one line and grows as you type, in line with the mic and Send"
+  },
+  {
+    "id": "s3.4.024",
+    "text": "s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.024: Fix: BOT DEE now uses the owner's cloned voice and the camera button even when older Face beta settings still name another voice"
+  },
+  {
+    "id": "s3.4.023",
+    "text": "s3.4.023: The home page's live status lines, the door pass page, the Search help cards and the help pop-ups now show in all 11 FloqR languages instead of English, and a test fails if a new English line skips translation",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.023: The home page's live status lines, the door pass page, the Search help cards and the help pop-ups now show in all 11 FloqR languages instead of English, and a test fails if a new English line skips translation"
+  },
+  {
+    "id": "s3.4.022",
+    "text": "s3.4.022: BOT DEE now speaks in the owner's cloned voice whenever voice is on, with or without his face, and can see what your phone camera points at: ask him what you are holding and he takes one snapshot when you finish speaking (nothing is saved, and he never identifies people). If his voice cannot start, My BOT DEE lets you keep answers in the chat or use a backup voice. Voice now turns off after 1 minute of silence, with a warning at 30 seconds",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.022: BOT DEE now speaks in the owner's cloned voice whenever voice is on, with or without his face, and can see what your phone camera points at: ask him what you are holding and he takes one snapshot when you finish speaking (nothing is saved, and he never identifies people). If his voice cannot start, My BOT DEE lets you keep answers in the chat or use a backup voice. Voice now turns off after 1 minute of silence, with a warning at 30 seconds"
+  },
+  {
+    "id": "s3.4.021",
+    "text": "s3.4.021: Every page now follows your site language: Search/home, Pickup (with its live ride status), Privacy, Mingl Chat, the VIP reserV pages, the Help pop-up labels and the VIP guest-pass form are translated into all 11 FloqR languages",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.021: Every page now follows your site language: Search/home, Pickup (with its live ride status), Privacy, Mingl Chat, the VIP reserV pages, the Help pop-up labels and the VIP guest-pass form are translated into all 11 FloqR languages"
+  },
+  {
+    "id": "s3.4.020",
+    "text": "s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.020: My Profile now shows in your site language: every label, placeholder, button and status message on the patron profile page is translated into all 11 FloqR languages (visitors routed to the Spanish site no longer see English on My Profile)"
+  },
+  {
+    "id": "s3.4.019",
+    "text": "s3.4.019: Master Admin Find patron (Beta & Testing) now finds patrons by name, part of a name, FLOQR handle or email, and lists every match to pick from",
+    "audiences": [
+      "masterAdmin"
+    ]
+  },
+  {
+    "id": "s3.4.018",
+    "text": "s3.4.018: WhatsApp sign-in codes no longer say sent before WhatsApp delivers them: the screen waits for delivery, shows Code delivered when it lands, names the reason when WhatsApp or Twilio refuses it, and suggests Email sign-in when delivery is not confirmed",
+    "audiences": [
+      "other"
+    ]
+  },
+  {
+    "id": "s3.4.016",
+    "text": "s3.4.016: BOT DEE VIP reserV card stays with you while it is live: after a reload or a paused chat it comes back as the one-line Tap to open link until the 30-minute hold runs out (or, for a pass, the morning after the night; for an unfinished card, 30 minutes after your last change). When a hold runs out the card cancels it even if the card is closed",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.016: BOT DEE VIP reserV card stays with you while it is live: after a reload or a paused chat it comes back as the one-line Tap to open link until the 30-minute hold runs out (or, for a pass, the morning after the night; for an unfinished card, 30 minutes after your last change). When a hold runs out the card cancels it even if the card is closed"
+  },
+  {
+    "id": "s3.4.015",
+    "text": "s3.4.015: Door passes show their state with a colored label: Unused (green), Used (sky blue), Revoked (red) or Expired (purple), and expire the morning after their night; Club Admins and table owners can revoke a pass; table owners can send each guest their own pass by SMS, WhatsApp, email or link, carrying the owner name, night, table and QR",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.015: Door passes show their state with a colored label: Unused (green), Used (sky blue), Revoked (red) or Expired (purple), and expire the morning after their night; Club Admins and table owners can revoke a pass; table owners can send each guest their own pass by SMS, WhatsApp, email or link, carrying the owner name, night, table and QR"
+  },
+  {
+    "id": "s3.4.014",
+    "text": "s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.014: Room SMARTreservation card image: Venue Admins pick the card background in VIP reserV (main photo, logo, an image link, or none) and Master Admin sets the default for every venue in SMARTview Studio → Room; with nothing set, the card uses the venue main photo, then its logo"
+  },
+  {
+    "id": "s3.4.013",
+    "text": "s3.4.013: BOT DEE VIP reserV card: picking a night, area, table or party size no longer posts a chat bubble for each tap; BOT DEE posts one summary line (Venue · Night · Table · Party) once everything is set; Hold it stays inactive until night, table and party are chosen; switch the map between your section and the full floor plan",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.013: BOT DEE VIP reserV card: picking a night, area, table or party size no longer posts a chat bubble for each tap; BOT DEE posts one summary line (Venue · Night · Table · Party) once everything is set; Hold it stays inactive until night, table and party are chosen; switch the map between your section and the full floor plan"
+  },
+  {
+    "id": "s3.4.012",
+    "text": "s3.4.012: BOT DEE VIP reserV fixes: SMART card pop-outs are full-screen again (a lost CSS brace had dropped them under the message box); Room SMARTreservation cards keep the venue and night; no more pause message or extra mini cards while you reserve; the floor map and door pass (now with its QR) open inside BOT DEE; \"Aurelius\" finds Aurelia; People search works after a reservation",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.012: BOT DEE VIP reserV fixes: SMART card pop-outs are full-screen again (a lost CSS brace had dropped them under the message box); Room SMARTreservation cards keep the venue and night; no more pause message or extra mini cards while you reserve; the floor map and door pass (now with its QR) open inside BOT DEE; \"Aurelius\" finds Aurelia; People search works after a reservation"
+  },
+  {
+    "id": "s3.4.011",
+    "text": "s3.4.011: BOT DEE web answers beta (FloqR first, filtered Gemini web search in a pop-out, Master Admin Gemini tab); people and venue results as Mini cards or a multiPeople / multiVenue SMARTsearch pop-out; left speech bubbles; Room SMARTreservation asks to spell an unknown club, says when a venue has no VIP reserV yet, and shows the 3 closest venues",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.011: BOT DEE web answers beta (FloqR first, filtered Gemini web search in a pop-out, Master Admin Gemini tab); people and venue results as Mini cards or a multiPeople / multiVenue SMARTsearch pop-out; left speech bubbles; Room SMARTreservation asks to spell an unknown club, says when a venue has no VIP reserV yet, and shows the 3 closest venues"
+  },
+  {
+    "id": "s3.4.010",
+    "text": "s3.4.010: BOT DEE Face beta: the face stays visible as a small tile when a SMART card opens full screen, and Rooms show no big face (off by default, member-size tile when on)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.010: BOT DEE Face beta: the face stays visible as a small tile when a SMART card opens full screen, and Rooms show no big face (off by default, member-size tile when on)"
+  },
+  {
+    "id": "s3.4.009",
+    "text": "s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.009: BOT DEE founder bio (asked about the founder: 3 to 5 highlights, more on request; editable in Master Admin > BOT DEE > Personalization) and a male Gemini Live voice"
+  },
+  {
+    "id": "s3.4.008",
+    "text": "s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows \"You already have an account with b***.d**@hotmail.com\"",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.008: Login blocks a second account: an email or mobile already on an older patron profile signs out and shows \"You already have an account with b***.d**@hotmail.com\""
+  },
+  {
+    "id": "s3.4.007",
+    "text": "s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and old BOT DEE rows no longer hide the saved values",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.007: Master Admin Release Control saves FloqCAST and BOT DEE again: the legacy supRstar and old BOT DEE rows no longer hide the saved values"
+  },
+  {
+    "id": "s3.4.006",
+    "text": "s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.006: Master Admin: one Save all changes button for Release Control and one Save all tester changes button for Active beta testers"
+  },
+  {
+    "id": "s3.4.005",
+    "text": "s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.005: Master Admin beta testers show the FloqR profile name (masked email underneath); Off feature columns explain why they are greyed"
+  },
+  {
+    "id": "s3.4.004",
+    "text": "s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.004: BOT DEE Face beta: Anam talking avatar over BOT DEE Voice, behind botDeeFace (off until enabled; AI badge and disclosure always on)"
+  },
+  {
+    "id": "s3.4.003",
+    "text": "s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.003: BOT DEE Room SharedPayment pays through FLOQR Stripe Checkout (each member pays their own line; Stripe test mode in the sandbox)"
+  },
+  {
+    "id": "s3.4.002",
+    "text": "s3.4.002: SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; one full card or minis per reply, decided on the server; used cards recall) + Master Admin SMARTview Studio β with per-venue and per-event looks + Room: host decides (no voting), ask-to-be-host transfer, FloorPlan and SharedPayment pop-outs (beta, test payments) + one reason prompt per SMARTbackground",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.002: SMARTview minis beta (People gender tone, Venue logo, Event time, Place full name; one full card or minis per reply, decided on the server; used cards recall) + Master Admin SMARTview Studio β with per-venue and per-event looks + Room: host decides (no voting), ask-to-be-host transfer, FloorPlan and SharedPayment pop-outs (beta, test payments) + one reason prompt per SMARTbackground"
+  },
+  {
+    "id": "s3.4.001",
+    "text": "s3.4.001: Room travel beta (Duffel, LiteAPI, Viator; mock-only behind roomTravel). Versioning: patch runs 001–100, then the minor rolls (s3.3.100 → s3.4.001)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.001: Room travel beta (Duffel, LiteAPI, Viator; mock-only behind roomTravel). Versioning: patch runs 001–100, then the minor rolls (s3.3.100 → s3.4.001)"
+  },
+  {
+    "id": "s3.3.102",
+    "text": "s3.3.102: SMARTvisual Studio raster upload limit UX (500 KB hint + friendly too-large message)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.3.102: SMARTvisual Studio raster upload limit UX (500 KB hint + friendly too-large message)"
+  },
+  {
+    "id": "s3.3.101",
+    "text": "s3.3.101: SMARTvisual Studio Place preview (city/kind card; no venue/Aurelia stub)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.3.101: SMARTvisual Studio Place preview (city/kind card; no venue stub)"
+  },
+  {
+    "id": "s3.3.100",
+    "text": "s3.3.100: BOT DEE parser-first routing — language_help → Gemini chat; place_info Place card + short intro (GO: set BOTDEE_INTENT_PARSER=on on Functions deploy)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.099",
+    "text": "s3.3.099: BOT DEE Gemini intent parser for Place vs People (off by default; shadow/on via BOTDEE_INTENT_PARSER)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.098",
+    "text": "s3.3.098: BOT DEE Place vs People routing — live city catalog, ambiguous-first attach, Unicode fold, whole-needle rule, sync phrase pack in functions/",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.097",
+    "text": "s3.3.097: BOT DEE 11-lang place/people lookup phrases (botdee-lookup-phrases-pack)",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
+    "id": "s3.3.096",
+    "text": "s3.3.096: BOT DEE ambiguous city-or-person probes People first; mini People + Place SMARTlinks",
+    "audiences": [
+      "botDee"
+    ]
+  },
+  {
     "id": "s3.3.093",
     "text": "s3.3.093: BOT DEE Place SMARTview Phases A–C (router, smartViewPlaces, Studio place content)",
     "audiences": [

@@ -99,7 +99,7 @@ test("non-secret SMS / WhatsApp copy (club names, prices, phone-safe text) is no
     clubName: "Heist DC",
     mainText: "Happy B-Day to my gorgeous Wife D' 👏",
     referenceNumber: "SO-4821937",
-    previewUrl: "https://www.floqr.com/display.html?location=heist-dc"
+    previewUrl: "https://www.floqr.app/display.html?location=heist-dc"
   });
   const prose = [
     pending,

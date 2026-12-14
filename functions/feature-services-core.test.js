@@ -31,7 +31,7 @@ test("ShoutOut and Passes are live by default; botDee is Beta-enabled; others te
     assert.equal(row.IsFeatureEnabled, 0, row.key);
     assert.equal(row.IsTestFeature, 1, row.key);
   });
-  assert.deepEqual(core.FEATURE_KEYS, ["shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema"]);
+  assert.deepEqual(core.FEATURE_KEYS, ["shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema", "botDeeVoice", "botDeeFace", "botDeePortrait", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch", "translate"]);
   assert.equal(core.canonicalizeFeatureKey("traditionalTheme"), "siteChrome");
 });
 
@@ -229,7 +229,8 @@ test("beta invite accept requires Agreement + Booking Disclaimer consent", () =>
   assert.match(fns, /agreementSha256/);
   assert.match(fns, /This beta invite link was already used/);
   assert.match(fns, /FLOQR_PUBLIC_ORIGIN/);
-  assert.match(fns, /jadzadco\.github\.io\/shoutout-demo/);
+  assert.match(fns, /require\("\.\/public-origin"\)\.publicOrigin\(\)/);
+  assert.equal(require("./public-origin").publicOrigin({}), "https://jadzadco.github.io/shoutout-demo");
   assert.match(fns, /\$\{publicOrigin\}\/beta-invite\.html\?t=/);
 });
 
@@ -305,7 +306,9 @@ test("test-feature satellite pages are guarded", () => {
     "vip.html": "vipReservations",
     "vip-door.html": "vipReservations",
     "mingl-chat.html": "mingl", "mingl-gist.html": "mingl",
-    "sinema.html": "sinema"
+    "sinema.html": "sinema",
+    "translate.html": "translate",
+    "botdee-portrait.html": "botDeePortrait"
   };
   const guard = read("floqr-feature-services.js");
   assert.match(guard, /if \(!fb\.apps\?\.length && root\.firebaseConfig\) fb\.initializeApp\(root\.firebaseConfig\)/, "guard must start Firebase on pages without an app script");
@@ -355,8 +358,10 @@ test("signed-out visitors on a forwarded page go to the general sign-in, then ba
     "invite token t must survive sign-in returnTo"
   );
 
-  const embedded = loadShell("https://example.test/staff-worksheet.html?embed=1");
+  const embedded = loadShell("https://example.test/staff-worksheet.html?embed=1", {top: {}});
   assert.equal(embedded.shell.redirectToLogin(), false, "iframes never navigate to sign-in");
+  const topLevelHint = loadShell("https://example.test/staff-worksheet.html?embed=1");
+  assert.equal(topLevelHint.shell.redirectToLogin(), true, "embed=1 on a top-level page is only a hint; it must still reach sign-in");
   const framed = loadShell("https://example.test/staff-worksheet.html", {top: {}});
   assert.equal(framed.shell.redirectToLogin(), false);
   ["index.html", "display.html", "display2.html", "privacy.html"].forEach(file => {
@@ -428,7 +433,7 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(app, /searchPatronsByEmailFallback/);
   assert.doesNotMatch(app, /USER_SCAN_LIMIT|collection\("users"\)\.limit\(/);
   assert.match(app, /loadBeta\(\{keepVisible: true\}\)/);
-  const saveFn = app.slice(app.indexOf("async function saveTesterFeatures"), app.indexOf("async function revokeInvite"));
+  const saveFn = app.slice(app.indexOf("async function saveAllTesterFeatures"), app.indexOf("async function revokeInvite"));
   assert.doesNotMatch(saveFn, /loadAudit/);
   assert.match(saveFn, /loadBeta\(\{keepVisible: true\}\)/);
   assert.match(app, /featureKeys/);
@@ -451,6 +456,28 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(read("master-admin-app.js"), /Do not pull 1000 users/);
 });
 
+test("Active beta testers show the FloqR profile name and explain Off columns", () => {
+  const app = read("master-feature-services.js");
+  assert.match(app, /function profileName\(/);
+  assert.match(app, /p\.displayName \|\| p\.fullName/);
+  assert.match(app, /async function loadTesterNames\(/);
+  assert.match(app, /collection\("users"\)\.doc\(uid\)\.get\(\)/);
+  assert.match(app, /names\[doc\.id\] \|\| ""/);
+  // Bugbot #220: the name lookup must finish inside the panel's 20s load budget, then fall back to emails.
+  assert.match(app, /"Tester names", NAME_LOOKUP_TIMEOUT_MS\)\.catch\(\(\) => \(\{\}\)\)/);
+  const nameBudget = Number(app.match(/NAME_LOOKUP_TIMEOUT_MS = (\d+)/)[1]);
+  const loadBudget = Number(app.match(/LOAD_TIMEOUT_MS = (\d+)/)[1]);
+  assert.ok(nameBudget > 0 && nameBudget <= loadBudget / 2, "name lookup must leave room for the testers query");
+  assert.match(app, /name \|\| email \|\| doc\.id/);
+  assert.match(app, /beta-tester-email/);
+  assert.match(app, /OFF_COLUMN_HINT/);
+  assert.match(app, /beta-feat-off-badge/);
+  assert.match(app, /beta-off-note/);
+  const css = read("admin.css");
+  assert.match(css, /\.beta-feat-col\.is-off/);
+  assert.match(css, /\.beta-feat-off-badge/);
+});
+
 test("agent clients are attributed as agent on feature access denials", () => {
   const fns = read("functions/feature-services-functions.js");
   assert.match(fns, /function isAgentClient\(/);
@@ -471,4 +498,38 @@ test("in-app ad splash: 5 second loading message, no countdown or Skip", () => {
   assert.doesNotMatch(html, /skipAdBtn/);
   assert.match(app, /const AD_SPLASH_MS = 5000;/);
   assert.doesNotMatch(app, /skipAdBtn|skipAdSplash/);
+});
+
+test("Find patron matches by name, partial name, handle and email (s3.4.013)", () => {
+  const core = require("./feature-services-core");
+  const aniko = {displayName: "Anikó Kovács", floqrHandle: "anikok", email: "aniko.k@example.com"};
+  assert.equal(core.patronSearchScore(aniko, "Aniko"), 80);
+  assert.equal(core.patronSearchScore(aniko, "aniko kovacs"), 100);
+  assert.ok(core.patronSearchScore(aniko, "kovacs") >= 70);
+  assert.ok(core.patronSearchScore(aniko, "anik") > 0);
+  assert.equal(core.patronSearchScore(aniko, "@anikok"), 100);
+  assert.equal(core.patronSearchScore(aniko, "aniko.k"), 100);
+  assert.ok(core.patronSearchScore(aniko, "example.com") > 0);
+  assert.equal(core.patronSearchScore(aniko, "zoltan"), 0);
+  assert.equal(core.patronSearchScore(aniko, "a"), 0);
+  assert.equal(core.patronSearchScore({firstName: "Aniko", lastName: "Szabo"}, "aniko szabo"), 100);
+  assert.equal(core.patronSearchScore({bio: "aniko"}, "aniko"), 0);
+  const ranked = core.rankPatronMatches([
+    {uid: "b", data: {displayName: "Hanikoa Diaz"}},
+    {uid: "a", data: {displayName: "Aniko Toth"}},
+    {uid: "c", data: {displayName: "Someone Else"}},
+    {uid: "d", data: {displayName: "Aniko Kovacs"}}
+  ], "aniko");
+  assert.deepEqual(ranked.map(row => row.uid), ["d", "a", "b"]);
+});
+
+test("findBetaPatron searches names server-side with a lean projection", () => {
+  const fns = fs.readFileSync(path.join(__dirname, "feature-services-functions.js"), "utf8");
+  const fn = fns.slice(fns.indexOf("async function scanPatronsByName"), fns.indexOf("exports.setBetaTesterFeatures"));
+  assert.match(fn, /\.select\(\.\.\.core\.PATRON_SEARCH_FIELDS/);
+  assert.match(fn, /rankPatronMatches/);
+  assert.match(fn, /PATRON_SCAN_MAX/);
+  const app = fs.readFileSync(path.join(__dirname, "..", "master-feature-services.js"), "utf8");
+  assert.match(app, /No patrons match that name, FLOQR handle or email/);
+  assert.match(app, /patronHitsHeader/);
 });

@@ -56,6 +56,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: BOT DEE shared pack in sync
+        working-directory: .
+        run: node scripts/sync-botdee-shared.js --check
+
       - name: Run tests
         run: npm test
 
@@ -64,10 +68,12 @@ jobs:
     needs: test
     # workflow_dispatch deploy=true (preferred) OR push to main whose commit
     # message contains [firebase-deploy] (agent path when dispatch is 403).
+    # `deploy` is a boolean input: compare to true (a string-only 'true' check never matched, so manual
+    # deploys were always skipped — found when #270's deploy was cancelled by the next merge, Dec 13 2026).
     if: >
       github.ref == 'refs/heads/main' &&
       (
-        (github.event_name == 'workflow_dispatch' && inputs.deploy == 'true') ||
+        (github.event_name == 'workflow_dispatch' && (inputs.deploy == true || inputs.deploy == 'true')) ||
         (github.event_name == 'push' && contains(github.event.head_commit.message, '[firebase-deploy]'))
       )
     runs-on: ubuntu-latest
@@ -132,6 +138,34 @@ jobs:
           echo "Creating FLOQR_OIDC_JWT_SECRET (value not logged)"
           openssl rand -base64 48 | firebase functions:secrets:set FLOQR_OIDC_JWT_SECRET --project shoutoutdemo-5b402 --non-interactive --data-file -
 
+      - name: Ensure LUMA_AGENTS_API_KEY exists (placeholder only)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          # sinemaStudioApi and sinemaRenderWorker bind this secret, so a deploy fails if it is missing.
+          # Create a "not-configured" placeholder once; the render adapters treat it as no key (503).
+          # Never overwrite: the real Luma key is set by hand with functions:secrets:set.
+          # Only an explicit "not found" creates it; any other error (network, token, permission)
+          # fails the job, so a real key is never replaced by the placeholder.
+          set -euo pipefail
+          set +x
+          set +e
+          firebase functions:secrets:get LUMA_AGENTS_API_KEY --project shoutoutdemo-5b402 --non-interactive >/dev/null 2>/tmp/luma-secret.err
+          GET_STATUS=$?
+          set -e
+          if [ "$GET_STATUS" -eq 0 ]; then
+            echo "LUMA_AGENTS_API_KEY already exists"
+            exit 0
+          fi
+          if ! grep -qiE 'not ?found|NOT_FOUND|does not exist' /tmp/luma-secret.err; then
+            echo "Could not check LUMA_AGENTS_API_KEY (not a not-found error); leaving it alone."
+            sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/luma-secret.err | head -5
+            exit 1
+          fi
+          echo "Creating LUMA_AGENTS_API_KEY placeholder"
+          printf 'not-configured' | firebase functions:secrets:set LUMA_AGENTS_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
+
       - name: Recreate OIDC HTTP functions without plaintext secret env
         # Only when this job will also deploy those two HTTP functions.
         # A BOT DEE / crawl / SOS2FA subset must not delete them (s3.3.031).
@@ -149,11 +183,25 @@ jobs:
             firebase functions:delete "$fn" --region us-central1 --project shoutoutdemo-5b402 --non-interactive --force || true
           done
 
+      - name: Delete retired Room voting callables (s3.4.002)
+        # Host voting was replaced by request / accept host transfer. Only runs when the commit asks for it.
+        if: contains(github.event.head_commit.message, '[firebase-delete-room-votes]')
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          set -euo pipefail
+          for fn in voteBotDeeRoomTransaction nominateBotDeeRoomHost voteBotDeeRoomHost payBotDeeRoomShare; do
+            firebase functions:delete "$fn" --region us-central1 --project shoutoutdemo-5b402 --non-interactive --force || true
+          done
+
       - name: Deploy Functions in batches
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
           FUNCTIONS_DISCOVERY_TIMEOUT: "300"
+          # Passed through env, not inlined: a commit message with double quotes broke the script (s3.4.008 deploy).
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           # Full `firebase deploy --only functions` updates ~200 Gen2 services at once
           # and hits Cloud Run CPU + Cloud Functions mutation/minute quotas.
@@ -164,8 +212,9 @@ jobs:
           # first-time scheduledRetirePastCrawledEvents, which functions:list cannot see yet).
           # [firebase-deploy-smartvisuals] deploys SMARTvisuals Studio callables (first-time
           # names that functions:list cannot see yet).
+          # [firebase-deploy-session] deploys only executeBotSession.
           set -euo pipefail
-          COMMIT_MSG="${{ github.event.head_commit.message }}"
+          COMMIT_MSG="${COMMIT_MSG:-}"
           FNS=()
           add_fns() {
             local f
@@ -186,15 +235,32 @@ jobs:
             add_fns \
               issueFloqrOidcAuthCode \
               floqrOidcToken \
+              floqmediaOidcExchange \
               recordSpatialGrantRef \
               listMySpatialGrants \
               revokeSpatialGrantRef \
               attachGuestDraftToSubject \
               floqrSpatialGrant \
+              floqrVenueFloorMap \
+              getVenueFloorMapDraft \
+              discardVenueFloorMapDraft \
+              saveVenueFloorMapSections \
+              turnOnVenueFloorMap \
+              turnOffVenueFloorMap \
+              getVipLivePlan \
+              getVipBetaVenues \
+              getVipAvailability \
+              createVipHold \
+              setVipSectionBlocked \
+              confirmVipReservationWithoutDeposit \
+              adminConfirmVipReservation \
+              ensureVipTables \
               floqmediaPlanTrace \
               createSinemaScene \
               saveSinemaScene \
-              loadSinemaScene
+              loadSinemaScene \
+              sinemaStudioApi \
+              sinemaRenderWorker
             echo "Spatial Studio FloqR-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-features\]'; then
@@ -202,9 +268,54 @@ jobs:
             add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures
             echo "Features & Services catalog deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-dooh-sim\]'; then
+            SUBSET=1
+            # Simulated DOOH exchange, test only (ADR 0005).
+            add_fns \
+              doohSimCatalog \
+              doohSimScreens \
+              doohSimScreenSave \
+              doohSimRetireScreen \
+              doohSimRequestAd \
+              doohSimProofOfPlay \
+              doohSimPlayLog \
+              doohSimSetFeed \
+              doohFeedSplashAd \
+              doohFeedSplashPlayed
+            echo "DOOH test feed deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-gam-test\]'; then
+            SUBSET=1
+            # Google Ad Manager test slot, staff only (ADR 0006).
+            add_fns adGamTestConfig adGamTestSet
+            echo "Google Ad Manager test slot deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sinema-ads\]'; then
+            SUBSET=1
+            # Si-nema ad network listings (s3.4.047). stripeFloqrWebhook and confirmFloqrCheckoutSession
+            # fulfil the listing order; exportPatronData / fulfillPatronDelete carry its DSAR export and erasure.
+            add_fns \
+              sinemaListingCatalog \
+              sinemaListingSave \
+              sinemaListingMine \
+              sinemaListingCheckout \
+              sinemaListingCancel \
+              sinemaListingAdminQueue \
+              sinemaListingReview \
+              stripeFloqrWebhook \
+              confirmFloqrCheckoutSession \
+              exportPatronData \
+              fulfillPatronDelete
+            echo "Si-nema ad network listings deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
+            SUBSET=1
+            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
+            echo "Privacy DSAR (export / delete) deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
             SUBSET=1
-            add_fns claimPatronPhone lookupPatronAccounts previewPatronAccountMerge mergePatronAccounts
+            add_fns claimPatronPhone checkSignInConflict lookupPatronAccounts previewPatronAccountMerge mergePatronAccounts
             echo "Patron account unifier deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-crawl\]'; then
@@ -237,6 +348,54 @@ jobs:
               executeBotSession
             echo "Features SMARTview callables + executeBotSession deploy tagged"
           fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-voice\]'; then
+            SUBSET=1
+            add_fns startBotDeeVoice endBotDeeVoice
+            echo "BOT DEE Voice (Gemini Live) callables only"
+          fi
+          # [firebase-deploy-face] deploys only the BOT DEE Face token callable. Needs secrets
+          # BOTDEE_ANAM_API_KEY and BOTDEE_CARTESIA_API_KEY ("none" until a voice is cloned) first.
+          # [firebase-deploy-translate] deploys only the Translate beta callables (Share earbuds,
+          # Phone to phone, Meeting room). Uses the existing GEMINI_API_KEY secret.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-translate\]'; then
+            SUBSET=1
+            add_fns \
+              getAgeBand \
+              setAgeBand \
+              translateIntro \
+              translatePairTurn \
+              translateSpeech \
+              getTranslatePairConfig \
+              getTranslateAnchorSettings \
+              saveTranslateAnchorSettings \
+              createTranslateRoom \
+              joinTranslateRoom \
+              translateRoomTurn \
+              updateTranslateMember \
+              hostTranslateRoom \
+              leaveTranslateRoom \
+              listTranslateFriends \
+              inviteTranslateFriend \
+              scheduleTranslateRoom \
+              listTranslateNotifications
+            echo "Translate beta callables only"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
+            SUBSET=1
+            add_fns startBotDeeFace startBotDeeCloneVoice
+            echo "BOT DEE Face (Anam avatar) + cloned-voice callables only"
+          fi
+          # [firebase-deploy-portrait] deploys only the My AI portrait beta callables. Uses the existing GEMINI_API_KEY secret.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-portrait\]'; then
+            SUBSET=1
+            add_fns makeBotDeePortrait getBotDeePortrait deleteBotDeePortrait useBotDeePortraitForFace
+            echo "My AI portrait beta callables only"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
+            SUBSET=1
+            add_fns executeBotSession
+            echo "executeBotSession only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-botdee\]'; then
             SUBSET=1
             add_fns \
@@ -245,6 +404,22 @@ jobs:
               renameBotDeeChat \
               saveBotDeePersonalization \
               setBotDeeSettings \
+              getBotDeeFounderBio \
+              setBotDeeFounderBio \
+              getBotDeePronunciation \
+              getBotDeePronunciationAdmin \
+              setBotDeePronunciationAdmin \
+              getBotDeeKnowledgeAdmin \
+              processBotDeeKnowledge \
+              saveBotDeeKnowledgeTranslation \
+              approveBotDeeKnowledge \
+              getBotDeeNameConsent \
+              respondBotDeeNameConsent \
+              withdrawBotDeeNameConsent \
+              getBotDeeNameConsentManage \
+              recordBotDeeVerbalConsent \
+              forgetBotDeeName \
+              setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \
               upsertBotDeeCityToken \
@@ -272,6 +447,11 @@ jobs:
               getBotDeeProviderSlots \
               listBotDeeProviderSlots \
               setBotDeeProviderSlot \
+              searchRoomTravel \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace \
               createHeadlessShoutOutCheckout \
               createBotDeeRoom \
               scheduleBotDeeRoom \
@@ -298,10 +478,26 @@ jobs:
               postBotDeeRoomTurn \
               revokeBotDeeRoomInvite \
               proposeBotDeeRoomTransaction \
-              voteBotDeeRoomTransaction \
-              nominateBotDeeRoomHost \
-              voteBotDeeRoomHost \
-              createFloqrCheckoutSession
+              requestBotDeeRoomHost \
+              respondBotDeeRoomHostRequest \
+              setBotDeeRoomFloorPlan \
+              getReservationCardImage \
+              saveReservationCardImage \
+              listMyPasses \
+              revealPass \
+              checkInPass \
+              sharePass \
+              resolvePassToken \
+              revokePass \
+              distributePass \
+              getVipReservationPass \
+              startBotDeeRoomSharedPayment \
+              cancelBotDeeRoomSharedPayment \
+              startBotDeeVoice \
+              endBotDeeVoice \
+              createFloqrCheckoutSession \
+              confirmFloqrCheckoutSession \
+              stripeFloqrWebhook
             echo "BOT DEE hasUsedBotDee persist + six-phase + later-fill slot + Mingl session invites deploy tagged"
           fi
           if [ "$SUBSET" = "0" ]; then
@@ -355,6 +551,11 @@ jobs:
               getBotDeeProviderSlots \
               listBotDeeProviderSlots \
               setBotDeeProviderSlot \
+              searchRoomTravel \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace \
               createBotDeeRoom \
               scheduleBotDeeRoom \
               startBotDeeRoom \
@@ -380,10 +581,27 @@ jobs:
               postBotDeeRoomTurn \
               revokeBotDeeRoomInvite \
               proposeBotDeeRoomTransaction \
-              voteBotDeeRoomTransaction \
-              nominateBotDeeRoomHost \
-              voteBotDeeRoomHost \
-              createFloqrCheckoutSession
+              requestBotDeeRoomHost \
+              respondBotDeeRoomHostRequest \
+              setBotDeeRoomFloorPlan \
+              getReservationCardImage \
+              saveReservationCardImage \
+              listMyPasses \
+              revealPass \
+              checkInPass \
+              sharePass \
+              resolvePassToken \
+              revokePass \
+              distributePass \
+              getVipReservationPass \
+              getWhatsAppOtpStatus \
+              startBotDeeRoomSharedPayment \
+              cancelBotDeeRoomSharedPayment \
+              startBotDeeVoice \
+              endBotDeeVoice \
+              createFloqrCheckoutSession \
+              confirmFloqrCheckoutSession \
+              stripeFloqrWebhook
             do
               if ! printf '%s\n' "${FNS[@]}" | grep -qx "$f"; then
                 FNS+=("$f")

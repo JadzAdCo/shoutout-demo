@@ -74,6 +74,75 @@ function mergedAccountMessage() {
   return "This sign-in was merged into another FLOQR account. Sign in with that account.";
 }
 
+/* Sign-in conflict guard (s3.4.008): an email or mobile already on another live patron
+   profile blocks the newer sign-in and names the existing account, partly masked. */
+function maskToken(part) {
+  const value = String(part || "");
+  if (value.length <= 1) return value;
+  if (value.length === 2) return `${value[0]}*`;
+  return `${value[0]}${"*".repeat(Math.min(value.length - 1, 4))}`;
+}
+
+function maskEmail(raw) {
+  const email = text(raw, 254).toLowerCase();
+  const at = email.lastIndexOf("@");
+  if (at < 1) return "";
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  const masked = local.split(/([._+-])/).map(piece => (/^[._+-]$/.test(piece) ? piece : maskToken(piece))).join("");
+  return `${masked}@${domain}`;
+}
+
+function maskPhone(raw) {
+  const phone = normalizePhoneE164(raw);
+  if (!phone) return "";
+  const digits = phone.slice(1);
+  const tail = digits.slice(-4);
+  const head = digits.startsWith("1") ? "1" : digits.slice(0, digits.length >= 12 ? 3 : 2);
+  const hidden = Math.max(digits.length - head.length - tail.length, 0);
+  return `+${head} ${"*".repeat(hidden)}${tail}`;
+}
+
+function alreadyHaveAccountMessage(maskedIdentifier) {
+  const who = text(maskedIdentifier, 80);
+  return who
+    ? `You already have an account with ${who}. Sign in with that instead.`
+    : "You already have a FLOQR account. Sign in with that instead.";
+}
+
+function signInMethod(token = {}) {
+  const provider = text(token?.firebase?.sign_in_provider, 40);
+  if (provider === "phone" || token?.whatsappOtp) return "phone";
+  if (token?.emailOtp) return "email";
+  if (provider === "custom") return "custom";
+  return provider ? "email" : "";
+}
+
+function creationMs(value) {
+  const ms = typeof value === "number" ? value : Date.parse(String(value || ""));
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
+
+/* Pick the existing account that should win. The signed-in account is blocked only when it is
+   newer than the other one (or its age is unknown), so the original account is never locked out. */
+function pickSignInConflict(self = {}, candidates = []) {
+  const selfUid = text(self.uid, 128);
+  const selfMs = creationMs(self.createdMs);
+  const merged = new Set(uniqueStrings(self.mergedFromUids || []));
+  const live = candidates.filter(row => {
+    const uid = text(row?.uid, 128);
+    if (!uid || uid === selfUid || merged.has(uid)) return false;
+    if (text(row.mergedInto, 128) || text(row.accountStatus, 20) === "merged") return false;
+    const otherMs = creationMs(row.createdMs);
+    return !(selfMs && otherMs && otherMs >= selfMs);
+  });
+  if (!live.length) return null;
+  live.sort((a, b) => (creationMs(a.createdMs) || Infinity) - (creationMs(b.createdMs) || Infinity));
+  const owner = live[0];
+  const masked = maskEmail(owner.email) || maskPhone(owner.phoneE164 || owner.phone);
+  return {uid: text(owner.uid, 128), maskedIdentifier: masked, message: alreadyHaveAccountMessage(masked)};
+}
+
 function blank(value) {
   if (value == null) return true;
   if (Array.isArray(value)) return value.length === 0;
@@ -229,6 +298,11 @@ module.exports = {
   otherUidOwnsPhone,
   phoneInUseMessage,
   mergedAccountMessage,
+  maskEmail,
+  maskPhone,
+  alreadyHaveAccountMessage,
+  signInMethod,
+  pickSignInConflict,
   mergeProfileFields,
   scoreAccount,
   recommendSurvivor,

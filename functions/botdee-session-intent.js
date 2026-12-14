@@ -323,6 +323,8 @@ module.exports = {
   PRODUCT_INTENTS,
   NEUTRAL_STENCIL_ID,
   ALIASES,
+  haystack,
+  hasAlias,
   classifySessionWorkflow,
   mergeWorkflow,
   clipWorkflow,

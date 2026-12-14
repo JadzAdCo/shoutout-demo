@@ -386,6 +386,9 @@
   "template.variantScopeClub": " - Approvato dal club",
   "template.variantScopeMine": " - Mio",
   "master.translationOverrides": "Override traduzione",
+  "master.legalDocuments": "Documenti legali",
+  "master.legalRetention": "Legale e conservazione",
+  "master.dataRetention": "Conservazione dei dati",
   "master.translationOverridesTitle": "Override traduzione",
   "master.translationOverridesHint": "I madrelingua possono correggere qui testi dall'aspetto artificiale. Gli override valgono a runtime finché non finiscono nei pack."
 }

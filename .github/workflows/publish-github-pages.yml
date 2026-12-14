@@ -32,6 +32,7 @@ jobs:
 
       - name: Stage site and keep master help out of git
         run: |
+          node scripts/sync-botdee-shared.js --check
           node scripts/stage-pages-site.js "$RUNNER_TEMP/pages-site"
           test ! -e "$RUNNER_TEMP/pages-site/functions/help-verbiage-master-source.json"
           test ! -e functions/help-verbiage-master-source.json

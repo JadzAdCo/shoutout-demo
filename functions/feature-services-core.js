@@ -17,7 +17,24 @@ const FEATURE_CATALOG = Object.freeze([
   // Site chrome beta — Nightlife/Traditional theme; no Search tile. Preference datapoint: users.isSiteChrome.
   {key: "siteChrome", label: "Site chrome", patronGate: "", route: "./patron-portal.html?tab=appearance", sortOrder: 80, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Si-nema virtual sets from FloqMedia Spatial Studio grants. Search tile gated like floqCast.
-  {key: "sinema", label: "Si-nema", patronGate: "", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "sinema", label: "Si-nema", patronGate: "", route: "./sinema.html?from=search", sortOrder: 85, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // BOT DEE Voice (Gemini Live) beta — mic on botdee.html only; no Search tile. Needs botDee access too.
+  {key: "botDeeVoice", label: "BOT DEE Voice", patronGate: "", route: "./botdee.html", sortOrder: 90, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // BOT DEE Face (Anam talking avatar) beta — shows over BOT DEE Voice only; needs botDee + botDeeVoice too. No Search tile.
+  {key: "botDeeFace", label: "BOT DEE Face", patronGate: "", route: "./botdee.html", sortOrder: 92, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // My AI portrait beta (s3.4.030): photo of yourself → clean photoreal portrait (Gemini image edit), 18+, consent each run. No Search tile.
+  {key: "botDeePortrait", label: "My AI portrait", patronGate: "", route: "./botdee-portrait.html", sortOrder: 93, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Room travel beta (flights / hotels / experiences via Duffel, LiteAPI, Viator) — mock-only until legal gates clear. No Search tile.
+  {key: "roomTravel", label: "Room travel", patronGate: "", route: "./botdee.html", sortOrder: 95, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // SMARTview minis beta (s3.4.002): venue/event minis, never full + minis together, used minis archived for recall. No Search tile.
+  {key: "smartViewMinis", label: "SMARTview minis", patronGate: "", route: "./botdee.html", sortOrder: 96, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Room FloorPlan + SharedPayment SMARTviews beta (s3.4.002). Payments are mock until a provider is wired. No Search tile.
+  {key: "roomFloorPay", label: "Room FloorPlan + SharedPayment", patronGate: "", route: "./botdee.html", sortOrder: 97, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // BOT DEE web answers beta (s3.4.011): FloqR first, Gemini Google Search fallback behind topic gates. No Search tile.
+  {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Translate beta (s3.4.026): Share earbuds / Phone to phone / Meeting room. Search tile spot 4.
+  // Ships Off like every new feature; Master Admin sets On + Test so only Master Admins and granted beta testers see it.
+  {key: "translate", label: "Translate", patronGate: "", route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));
@@ -371,7 +388,68 @@ function verifyChain(rowsAscending = []) {
   return {ok: true, checked: rowsAscending.length, brokenAt: "", issue: ""};
 }
 
+/* Master Admin Find patron (s3.4.013): match a typed query against a patron's identity fields only —
+   display / full / first / last name, FLOQR + Mingl handles and email. Accent- and case-insensitive,
+   so "aniko" finds "Anikó Kovács". Returns 0 (no match) up to 100 (exact). Bios, likes, etc. never score. */
+const PATRON_SEARCH_FIELDS = Object.freeze([
+  "displayName", "fullName", "publicName", "firstName", "lastName",
+  "floqrHandle", "minglHandle", "username", "email"
+]);
+
+function foldPatronSearch(value) {
+  return String(value == null ? "" : value)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/^@+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function patronSearchValues(data = {}) {
+  const values = PATRON_SEARCH_FIELDS.map(key => data[key]);
+  const first = String(data.firstName || "").trim();
+  const last = String(data.lastName || "").trim();
+  if (first && last) values.push(`${first} ${last}`);
+  return [...new Set(values.map(foldPatronSearch).filter(Boolean))];
+}
+
+function patronSearchScore(data = {}, query = "") {
+  const q = foldPatronSearch(query);
+  if (q.length < 2) return 0;
+  const tokens = q.split(" ").filter(Boolean);
+  const values = patronSearchValues(data);
+  if (!values.length) return 0;
+  let best = 0;
+  for (const value of values) {
+    const local = value.includes("@") ? value.slice(0, value.indexOf("@")) : "";
+    if (value === q || local === q) best = Math.max(best, 100);
+    else if (value.startsWith(q)) best = Math.max(best, 80);
+    else if (value.split(/[\s._-]+/).some(word => word.startsWith(q))) best = Math.max(best, 70);
+    else if (value.includes(q)) best = Math.max(best, 50);
+  }
+  if (best === 0 && tokens.length > 1) {
+    const hay = values.join(" ");
+    if (tokens.every(token => hay.includes(token))) best = 40;
+  }
+  return best;
+}
+
+/** Rank `[{uid, data}]` rows for a Find patron query; best matches first, then by name. */
+function rankPatronMatches(rows = [], query = "", limit = 20) {
+  return rows
+    .map(row => ({...row, score: patronSearchScore(row.data || {}, query)}))
+    .filter(row => row.score > 0)
+    .sort((a, b) => b.score - a.score || foldPatronSearch(a.data?.displayName || a.data?.fullName || a.data?.email)
+      .localeCompare(foldPatronSearch(b.data?.displayName || b.data?.fullName || b.data?.email)))
+    .slice(0, limit);
+}
+
 module.exports = {
+  PATRON_SEARCH_FIELDS,
+  foldPatronSearch,
+  patronSearchScore,
+  rankPatronMatches,
   FEATURE_CATALOG,
   FEATURE_KEYS,
   FEATURE_KEY_ALIASES,

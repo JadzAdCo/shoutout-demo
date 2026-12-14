@@ -1,0 +1,28 @@
+code: s3.3.098+
+PASS  Tell me about paris                expected place:paris  got place:paris
+PASS  Parle-moi de Paris                 expected place:paris  got place:paris
+PASS  Parle-moi d'Ibiza                  expected place:ibiza  got place:ibiza
+PASS  Cuéntame de París                  expected place:paris  got place:paris
+PASS  Erzähl mir über Paris              expected place:paris  got place:paris
+PASS  Расскажи мне о Париже              expected place:paris  got place:paris
+PASS  Opowiedz mi o Paryżu               expected place:paris  got place:paris
+PASS  اخبرني عن ايبيزا                   expected place:ibiza  got place:ibiza
+PASS  حدثني عن اتلانتا                   expected place:atlanta got place:atlanta
+PASS  Who is Paris                       expected ambiguous    got ambiguous
+PASS  Who is Bali                        expected ambiguous    got ambiguous
+PASS  من هو باريس                        expected ambiguous    got ambiguous
+PASS  من هو باريس؟                       expected ambiguous    got ambiguous
+PASS  Кто такой Париж                    expected ambiguous    got ambiguous
+PASS  Ποιος είναι ο Παρίσι               expected ambiguous    got ambiguous
+PASS  Qui est Paris                      expected ambiguous    got ambiguous
+PASS  Tell me about Paris Hilton         expected people       got people
+PASS  Tell me about Milan Kundera        expected people       got people
+PASS  Tell me about Denzel Washington    expected people       got people
+PASS  من هو أحمد                         expected people       got people
+PASS  Кто такой Иван Петров              expected people       got people
+PASS  tell me about Don Papi             expected people       got people
+PASS  Parle-moi de moi                   expected self         got self
+PASS  Háblame de mí                      expected self         got self
+PASS  Qui suis-je ?                      expected self         got self
+
+25/25 pass

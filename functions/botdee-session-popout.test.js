@@ -84,7 +84,13 @@ function createDocument() {
     el.classList = {
       add: (...names) => { names.forEach(name => el._classes.add(name)); syncClass(el); },
       remove: (...names) => { names.forEach(name => el._classes.delete(name)); syncClass(el); },
-      contains: name => el._classes.has(name)
+      contains: name => el._classes.has(name),
+      toggle: (name, force) => {
+        const on = force === undefined ? !el._classes.has(name) : !!force;
+        if (on) el._classes.add(name); else el._classes.delete(name);
+        syncClass(el);
+        return on;
+      }
     };
     el.setAttribute = (key, value) => {
       el.attrs[key] = String(value);
@@ -216,6 +222,9 @@ function createDocument() {
   vip.setAttribute("id", "botDeeVipPreviewDock");
   const shout = make("div");
   shout.setAttribute("id", "botDeeShoutOutPreviewDock");
+  const face = make("section");
+  face.setAttribute("id", "botDeeFace");
+  page.appendChild(face);
   page.appendChild(transcript);
   page.appendChild(status);
   page.appendChild(shout);
@@ -319,6 +328,7 @@ test("session pop-out keeps card controls and the same transcript", () => {
   const chat = document.querySelector("[data-session-popout-chat]");
   assert.equal(room.parentNode, canvas);
   assert.equal(document.getElementById("botDeeTranscript").parentNode, chat);
+  assert.equal(document.getElementById("botDeeFace").parentNode, canvas.parentNode, "face tile floats over the card");
   assert.equal(document.getElementById("botDeeChatForm").parentNode, chat);
   assert.equal(room.querySelector("[data-rs-join-now]").textContent, "Join Now");
   assert.equal(room.querySelector("[data-rs-panel]").textContent, "Invite");
@@ -328,6 +338,7 @@ test("session pop-out keeps card controls and the same transcript", () => {
   assert.equal(api.sessionPopoutOpen(), false);
   assert.equal(room.parentNode, document._host);
   assert.equal(document.getElementById("botDeeTranscript").parentNode, document._page);
+  assert.equal(document.getElementById("botDeeFace").parentNode, document._page, "face returns to the chat page");
   assert.equal(document.getElementById("botDeeChatForm").parentNode, document._page);
   assert.equal(document.getElementById("botDeeSessionPopout").hidden, true);
   assert.equal(room.querySelector("[data-rs-join-now]").textContent, "Join Now");

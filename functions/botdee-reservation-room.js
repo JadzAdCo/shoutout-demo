@@ -68,11 +68,26 @@ function explicitMinglRoomOnly(raw) {
   return false;
 }
 
+/** Booking verbs and “book a table” phrases in the 11 supported languages.
+    Bare nouns (“reservation”, “reserva”, “حجز”) are not enough on their own. */
+const RESERVE_ACT_ALIASES = Object.freeze([
+  "book a table", "hold a table", "reserve",
+  "reservieren", "tisch reserv",
+  "réserver", "reserver", "reservation de table",
+  "reservar", "reservar mesa", "reservar uma mesa",
+  "prenotare", "riservare",
+  "забронировать", "стол в клубе",
+  "κλείσε τραπέζι",
+  "zarezerwować",
+  "reserveren", "tafel reserveren",
+  "احجز"
+]);
+
 /** Product name alone ("VIP reserV") is not a reservation-room open. */
 function hasReservationTriggerLanguage(raw) {
   const src = String(raw || "");
   const q = fold(src);
-  if (!q) return false;
+  if (!q && !String(src).trim()) return false;
   if (/^vip\s*reserv(?:ation)?s?$/.test(q)) return false;
   if (/\b(?:book|hold)\b/.test(q)) return true;
   if (/\breservations?\s+(?:for|in|at)\b/.test(q)) return true;
@@ -87,8 +102,10 @@ function hasReservationTriggerLanguage(raw) {
   try {
     if (require("./headless-vip-core").resolveClubQuery(src)) return true;
   } catch (_) { /* optional */ }
+  const hay = intentCore.haystack(src);
+  if (intentCore.hasAlias(hay, RESERVE_ACT_ALIASES)) return true;
   const places = (intentCore.classifySessionWorkflow(src).places || []);
-  if (places.length && /\breservations?\b/.test(q)) return true;
+  if (places.length && intentCore.hasAlias(hay, intentCore.ALIASES.reserve)) return true;
   return false;
 }
 
@@ -326,21 +343,59 @@ function shouldOpenReservationSession(raw, opts = {}) {
   const options = opts && typeof opts === "object" ? opts : {};
   if (isReservationRoomUtterance(raw, options)) return true;
   if (options.previousDraft && bookingModeFromReply(raw)) return true;
+  // s3.4.011: BOT DEE asked which venue (or to spell it) — the next spelled / typed name continues the room.
+  if (options.previousDraft && options.previousDraft.awaitingVenue
+    && venueStep().venueTextFromTurn(raw, options.previousDraft).query) return true;
   return false;
 }
 
-async function enrichReservationRoomView(view) {
+function venueStep() {
+  return require("./botdee-reservation-venue");
+}
+
+/** Facts for a follow-up that only names the venue: keep the night / party / time from the draft. */
+function followUpFacts(venueText, previous, nowMs) {
+  const facts = parseReservationFacts(`at ${venueText}`, nowMs);
+  const prev = previous && typeof previous === "object" ? previous : {};
+  ["night", "partySize", "eventTime", "cityPlaceId", "sectionQuery"].forEach(key => {
+    if (!facts[key] && prev[key]) facts[key] = prev[key];
+  });
+  return facts;
+}
+
+function smartBackgroundUrl(backgroundId) {
+  try {
+    const resolver = require("./smartvisuals-resolver");
+    const urls = resolver.urlsFor({backgroundId}, resolver.loadCatalog());
+    return urls && urls.backgroundUrl ? urls.backgroundUrl : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+async function enrichReservationRoomView(view, deps = {}) {
   if (!view || typeof view !== "object") return view;
   const next = Object.assign({}, view);
-  if (!next.clubImageUrl && next.clubLocationId) {
+  if (!next.cardImageUrl && next.clubLocationId) {
+    // s3.4.014: Venue Admin / Master Admin card image (venue -> default -> club main image -> logo).
     try {
-      const admin = require("firebase-admin");
-      const snap = await admin.firestore().collection("clubLocations").doc(next.clubLocationId).get();
-      if (snap.exists) {
-        const tools = require("./bot-dee-tools");
-        const urls = tools.imageUrlsFromClub(snap.data() || {});
-        if (urls[0]) next.clubImageUrl = urls[0];
-      }
+      const cardImage = require("./botdee-reservation-card-image");
+      const db = deps.db || require("firebase-admin").firestore();
+      const [clubSnap, defSnap] = await Promise.all([
+        db.collection("clubLocations").doc(next.clubLocationId).get(),
+        db.collection(cardImage.DEFAULT_DOC.collection).doc(cardImage.DEFAULT_DOC.id).get()
+      ]);
+      const club = clubSnap && clubSnap.exists ? clubSnap.data() || {} : {};
+      const def = defSnap && defSnap.exists ? defSnap.data() || {} : null;
+      const picked = cardImage.resolveCardImage({
+        club,
+        venueSetting: club.reservationCardImage || null,
+        defaultSetting: def,
+        backgroundUrlFor: deps.backgroundUrlFor || smartBackgroundUrl
+      });
+      next.cardImageUrl = picked.url;
+      next.cardImageFrom = picked.from;
+      if (!next.clubImageUrl && picked.from.startsWith("auto")) next.clubImageUrl = picked.url;
     } catch (_) { /* optional */ }
   }
   if (!next.backgroundUrl && next.backgroundId) {
@@ -351,7 +406,9 @@ async function enrichReservationRoomView(view) {
       if (urls && urls.backgroundUrl) next.backgroundUrl = urls.backgroundUrl;
     } catch (_) { /* optional */ }
   }
-  next.heroUrl = text(next.clubImageUrl || next.backgroundUrl, 500);
+  // An admin choice of "none" (venue or default) resolves to an empty URL: no fallback image.
+  const adminNone = (next.cardImageFrom === "venue" || next.cardImageFrom === "default") && !next.cardImageUrl;
+  next.heroUrl = adminNone ? "" : text(next.cardImageUrl || next.clubImageUrl || next.backgroundUrl, 500);
   return next;
 }
 
@@ -361,8 +418,11 @@ function buildReservationRoomSession(raw, opts = {}) {
     return {handled: false};
   }
   const workflow = options.workflow || intentCore.classifySessionWorkflow(raw);
-  const facts = parseReservationFacts(raw, options.nowMs);
   const previous = options.previousDraft;
+  const venueTurn = venueStep().venueTextFromTurn(raw, previous);
+  const followUp = !!(previous && previous.awaitingVenue && venueTurn.query && !isReservationRoomUtterance(raw, options));
+  const facts = followUp ? followUpFacts(venueTurn.query, previous, options.nowMs) : parseReservationFacts(raw, options.nowMs);
+  facts.venueQuery = venueTurn.query;
   const modeFromReply = bookingModeFromReply(raw);
   const bookingMode = modeFromReply || (previous && previous.bookingMode) || "";
   const draft = mergeDraft(previous, facts, bookingMode);
@@ -403,7 +463,10 @@ function buildReservationRoomSession(raw, opts = {}) {
     provider: "local-reservation-room",
     model: "reservationRoom",
     geminiOnView: false,
-    skipPlaceAttach: true
+    skipPlaceAttach: true,
+    venueQuery: venueTurn.query,
+    venueSpelled: venueTurn.spelled,
+    followUp
   };
 }
 
@@ -420,13 +483,41 @@ function clipReservationDraft(draft) {
     bookingMode: text(draft.bookingMode, 24),
     needsBookingMode: !!draft.needsBookingMode,
     roomOpen: !!draft.roomOpen,
-    venueName: text(draft.venueName, 80)
+    venueName: text(draft.venueName, 80),
+    awaitingVenue: !!draft.awaitingVenue,
+    venueAttempts: Math.max(0, Math.min(9, Math.floor(Number(draft.venueAttempts) || 0))),
+    venueQuery: text(draft.venueQuery, 60),
+    unsupportedClubId: text(draft.unsupportedClubId, 120)
   };
+}
+
+/* s3.4.016 (owner, Dec 10): a reservation session lives while it is in use, then expires and is removed.
+   A VIP hold lives until its 30-minute hold clock runs out; anything else lives 30 minutes after its
+   last change. Drafts saved before this rule have no stamp: they count as stale once the thread has
+   been quiet for 30 minutes. */
+const RESERVATION_SESSION_TTL_MS = 30 * 60 * 1000;
+
+function staleReservationDrafts(data, nowMs = Date.now()) {
+  const row = data && typeof data === "object" ? data : {};
+  const now = Number(nowMs) || Date.now();
+  const vip = row.headlessVipDraft && typeof row.headlessVipDraft === "object" ? row.headlessVipDraft : null;
+  const room = row.reservationRoomDraft && typeof row.reservationRoomDraft === "object" ? row.reservationRoomDraft : null;
+  const lastTouch = draft => Number(draft && draft.draftUpdatedAtMs) || Number(row.lastMessageAtMs) || 0;
+  const holdUntil = vip ? Math.max(0, Math.floor(Number(vip.holdExpiresAtMs) || 0)) : 0;
+  const holdLive = !!(vip && vip.holdId && holdUntil > now);
+  const idleFor = draft => now - lastTouch(draft);
+  const vipStale = !!vip && !holdLive && (
+    (vip.holdId && holdUntil > 0 && holdUntil <= now) || idleFor(vip) > RESERVATION_SESSION_TTL_MS
+  );
+  const roomStale = !!room && !holdLive && idleFor(room) > RESERVATION_SESSION_TTL_MS;
+  return {vip: vipStale, room: roomStale, holdLive};
 }
 
 module.exports = {
   SCHEMA_VERSION,
   KIND,
+  RESERVATION_SESSION_TTL_MS,
+  staleReservationDrafts,
   clipReservationDraft,
   NON_RESERVATION_EXPLAINERS,
   isReservationRoomUtterance,
@@ -443,5 +534,6 @@ module.exports = {
   mergeDraft,
   buildVipDraftFromFacts,
   introReplyKey,
-  bookingModeAskKey
-};
+  bookingModeAskKey,
+  bookingModeAskText
+};

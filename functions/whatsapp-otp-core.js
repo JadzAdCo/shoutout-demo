@@ -42,6 +42,22 @@ function codesMatch(expectedHex = "", actualHex = "") {
   return crypto.timingSafeEqual(Buffer.from(expectedHex, "hex"), Buffer.from(actualHex, "hex"));
 }
 
+// Status checks are allowed only to the browser that requested this code: the challenge id is
+// derivable from the phone number, so it cannot be the secret. The token is returned once by
+// requestWhatsAppOtp and only its hash is stored.
+function createStatusToken(randomBytes = crypto.randomBytes) {
+  return randomBytes(24).toString("hex");
+}
+
+function hashStatusToken(token = "") {
+  return crypto.createHash("sha256").update(`floqr-wa-otp-status:${String(token || "")}`).digest("hex");
+}
+
+function statusTokenMatches(storedHash = "", token = "") {
+  if (!storedHash || !/^[0-9a-f]{48}$/.test(String(token || ""))) return false;
+  return codesMatch(storedHash, hashStatusToken(token));
+}
+
 function isValidCode(code = "") {
   return new RegExp(`^\\d{${CODE_LENGTH}}$`).test(String(code || "").trim());
 }
@@ -91,6 +107,11 @@ function isTerminalStatus(status = "") {
   return TERMINAL_STATUSES.includes(String(status || "").toLowerCase());
 }
 
+// Twilio "sent" only means WhatsApp accepted it; "delivered" or "read" means the phone has it.
+function isDeliveredStatus(status = "") {
+  return ["delivered", "read"].includes(String(status || "").toLowerCase());
+}
+
 function isFailedStatus(status = "") {
   return FAILED_STATUSES.includes(String(status || "").toLowerCase());
 }
@@ -101,6 +122,7 @@ const WHATSAPP_ERROR_HINTS = {
   "63015": "WhatsApp test mode: send the sandbox join word to FLOQR's WhatsApp number first, then request a new code.",
   "63016": "WhatsApp needs an approved sign-in template before FLOQR can send codes. Use Email or SMS sign-in for now.",
   "63024": "WhatsApp rejected this number. Check the country code and number.",
+  "63032": "WhatsApp will not deliver to this number yet. Use Email or SMS sign-in for now.",
   "63049": "WhatsApp did not deliver this code. Request a new code in a minute.",
   "21211": "That phone number is not valid. Check the country code and number.",
   "21408": "WhatsApp codes are not enabled for this country yet.",
@@ -126,11 +148,15 @@ module.exports = {
   createNumericCode,
   hashCode,
   codesMatch,
+  createStatusToken,
+  hashStatusToken,
+  statusTokenMatches,
   isValidCode,
   evaluateRateWindow,
   buildOtpBody,
   buildTwilioParams,
   isTerminalStatus,
   isFailedStatus,
+  isDeliveredStatus,
   explainWhatsAppError
 };

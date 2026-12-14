@@ -502,7 +502,28 @@ async function loadThreadState(uid, settings, nowMs) {
   const ref = threadRef(uid);
   if (!ref) return emptyState(idle);
   const snap = await ref.get();
-  return snapshotToState(snap, uid, idle, nowMs || Date.now());
+  const now = nowMs || Date.now();
+  const state = snapshotToState(snap, uid, idle, now);
+  // s3.4.016: an expired reservation session (hold ran out, or 30 minutes untouched) is dropped and removed.
+  if (snap && snap.exists) {
+    const stale = require("./botdee-reservation-room").staleReservationDrafts(snap.data() || {}, now);
+    const patch = {};
+    if (stale.vip && state.headlessVipDraft) {
+      state.headlessVipDraft = null;
+      patch.headlessVipDraft = admin.firestore.FieldValue.delete();
+    }
+    if (stale.room && state.reservationRoomDraft) {
+      state.reservationRoomDraft = null;
+      patch.reservationRoomDraft = admin.firestore.FieldValue.delete();
+    }
+    if (Object.keys(patch).length) {
+      state.reservationSessionExpired = true;
+      ref.set({...patch, updatedAtMs: now}, {merge: true}).catch(error => {
+        console.warn("BOT DEE stale reservation cleanup failed", error?.message || error);
+      });
+    }
+  }
+  return state;
 }
 
 /** Idle rotation uses when the patron sent the message, not when Gemini finished.
@@ -642,6 +663,8 @@ function publicTurn(row) {
   const item = {role: row.role, text: row.text};
   const conversationId = clipConversationId(row && row.conversationId);
   if (conversationId) item.conversationId = conversationId;
+  const webAnswerId = row && row.role === "model" ? bot.clipWebAnswerId(row.webAnswerId) : "";
+  if (webAnswerId) item.webAnswerId = webAnswerId;
   return item;
 }
 
@@ -660,6 +683,8 @@ function eventsToTurns(rows, limit, minSeq) {
       };
       const conversationId = clipConversationId(row?.conversationId);
       if (conversationId) item.conversationId = conversationId;
+      const webAnswerId = item.role === "model" ? bot.clipWebAnswerId(row?.webAnswerId) : "";
+      if (webAnswerId) item.webAnswerId = webAnswerId;
       return item;
     })
     .filter(row => row.text && (min === 0 || row.seq >= min))
@@ -667,6 +692,7 @@ function eventsToTurns(rows, limit, minSeq) {
     .map(row => {
       const item = {role: row.role, text: row.text, seq: row.seq, atMs: row.atMs};
       if (row.conversationId) item.conversationId = row.conversationId;
+      if (row.webAnswerId) item.webAnswerId = row.webAnswerId;
       return item;
     });
 }
@@ -828,7 +854,7 @@ async function persistReservationRoomDraft(uid, draft) {
     return {ok: true, cleared: true};
   }
   await ref.set({
-    reservationRoomDraft: reserv.clipReservationDraft(draft),
+    reservationRoomDraft: {...reserv.clipReservationDraft(draft), draftUpdatedAtMs: now},
     updatedAtMs: now
   }, {merge: true});
   return {ok: true};
@@ -847,7 +873,7 @@ async function persistHeadlessVipDraft(uid, draft) {
   }
   const headless = require("./headless-vip-core");
   await ref.set({
-    headlessVipDraft: headless.clipInteractiveDraft(draft),
+    headlessVipDraft: {...headless.clipInteractiveDraft(draft), draftUpdatedAtMs: now},
     updatedAtMs: now
   }, {merge: true});
   return {ok: true};
@@ -896,6 +922,8 @@ async function persistUserTurn(uid, settings, userText, opts) {
       {role: "user", text: userStored, seq: userSeq, atMs: receivedAtMs},
       ids.currentConversationId
     );
+    // s3.4.013: a VIP reserV card selection is kept for context but not shown as a chat bubble.
+    if (options.quiet === true) userTurn.quiet = true;
     const nextTurns = bot.clipStoredTurns([...turns, userTurn]);
     const userId = bot.eventDocId(userSeq);
     if (userId) {
@@ -906,7 +934,8 @@ async function persistUserTurn(uid, settings, userText, opts) {
         text: userStored,
         atMs: receivedAtMs,
         uid,
-        status: "pending_model"
+        status: "pending_model",
+        ...(options.channel === "voice" ? {channel: "voice"} : {})
       }, ids.currentConversationId));
     }
     if (!firstSeq) firstSeq = userSeq;
@@ -997,19 +1026,31 @@ async function persistModelTurn(uid, settings, modelText, opts) {
       {role: "model", text: modelStored, seq: modelSeq, atMs: now},
       ids.currentConversationId
     );
+    if (options.quiet === true) modelTurn.quiet = true;
     const media = bot.clipStoredMedia(options.media);
     if (media.length) modelTurn.media = media;
+    // Web answers beta: the turn carries only the id; the full answer lives in webAnswers/{id}.
+    const webAnswerId = bot.clipWebAnswerId(options.webAnswerId);
+    if (webAnswerId) {
+      modelTurn.webAnswerId = webAnswerId;
+      modelTurn.webPlaceholderKey = "botdee.web.placeholder";
+    }
     const nextTurns = bot.clipStoredTurns([...turns, modelTurn]);
     const modelId = bot.eventDocId(modelSeq);
     if (modelId) {
-      tx.set(ref.collection("events").doc(modelId), eventFields({
+      const eventRow = {
         seq: modelSeq,
         epoch,
         role: "model",
         text: modelStored,
         atMs: now,
         uid
-      }, ids.currentConversationId));
+      };
+      if (webAnswerId) {
+        eventRow.webAnswerId = webAnswerId;
+        eventRow.webPlaceholderKey = "botdee.web.placeholder";
+      }
+      tx.set(ref.collection("events").doc(modelId), eventFields(eventRow, ids.currentConversationId));
     }
     eventCount = modelSeq;
     while (eventCount - firstSeq + 1 > bot.MAX_STORED_EVENTS && firstSeq <= eventCount) {

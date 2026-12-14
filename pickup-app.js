@@ -5,6 +5,16 @@
   const byId = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const qs = name => new URL(location.href).searchParams.get(name) || "";
+  // UI text in the visitor's language; English until floqr-i18n.js has loaded.
+  const T = (key, fallback, vars) => {
+    const fn = window.FLOQRI18n?.t;
+    let text = typeof fn === "function" ? fn(key, vars) : key;
+    if (!text || text === key) {
+      text = String(fallback);
+      Object.entries(vars || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
+    }
+    return text;
+  };
   const setStatus = value => { if (byId("pickupStatus")) byId("pickupStatus").textContent = value; };
   const money = cents => new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"}).format(Number(cents || 0) / 100);
   const PENDING_KEY = "floqrRydrPendingRide";
@@ -51,15 +61,15 @@
   });
 
   const stages = [
-    {status:"en-route", title:"Robotaxi is en route", message:`${simulatedVehicle.pickupEtaMinutes} minutes away — ${simulatedVehicle.batteryPercent}% charge.`, progress:18, pin:"stage-one", auto:true},
-    {status:"arriving", title:"Arriving in about 2 minutes", message:"Notification: your robotaxi is about 2 minutes from the pickup spot.", progress:32, pin:"stage-two", auto:true},
-    {status:"at-pickup-spot", title:"At pickup spot", message:`Confirm you are at the right spot and vehicle tag ${simulatedVehicle.vehicleTag} / plate ${simulatedVehicle.licensePlate}.`, progress:45, pin:"stage-three", pause:"spot"},
-    {status:"in-trip", title:"In trip", message:"Heading toward the club. Enjoy the simulated ride.", progress:58, pin:"stage-four", auto:true},
-    {status:"in-trip", title:"In trip — mid route", message:"Passing through the corridor toward your destination.", progress:70, pin:"stage-six", auto:true},
-    {status:"in-trip", title:"In trip — approaching corridor", message:"Next turn toward the club entrance.", progress:80, pin:"stage-seven", auto:true},
-    {status:"in-trip", title:"In trip — final approach", message:"Almost at the club drop-off zone.", progress:88, pin:"stage-eight", auto:true},
-    {status:"dropoff-arriving", title:"Drop-off arriving", message:"Pulling into the club curb. Prepare to exit.", progress:95, pin:"stage-nine", auto:true},
-    {status:"dropoff-complete", title:"Drop-off complete", message:"Confirm you have arrived safely at the club.", progress:100, pin:"stage-ten", pause:"dropoff"}
+    {status:"en-route", titleKey:"rydr.stage.enRoute.title", title:"Robotaxi is en route", messageKey:"rydr.stage.enRoute.msg", message:"{min} minutes away — {pct}% charge.", vars:{min: simulatedVehicle.pickupEtaMinutes, pct: simulatedVehicle.batteryPercent}, progress:18, pin:"stage-one", auto:true},
+    {status:"arriving", titleKey:"rydr.stage.arriving.title", title:"Arriving in about 2 minutes", messageKey:"rydr.stage.arriving.msg", message:"Notification: your robotaxi is about 2 minutes from the pickup spot.", progress:32, pin:"stage-two", auto:true},
+    {status:"at-pickup-spot", titleKey:"rydr.stage.atSpot.title", title:"At pickup spot", messageKey:"rydr.stage.atSpot.msg", message:"Confirm you are at the right spot and vehicle tag {tag} / plate {plate}.", vars:{tag: simulatedVehicle.vehicleTag, plate: simulatedVehicle.licensePlate}, progress:45, pin:"stage-three", pause:"spot"},
+    {status:"in-trip", titleKey:"rydr.stage.inTrip.title", title:"In trip", messageKey:"rydr.stage.inTrip.msg", message:"Heading toward the club. Enjoy the simulated ride.", progress:58, pin:"stage-four", auto:true},
+    {status:"in-trip", titleKey:"rydr.stage.midRoute.title", title:"In trip — mid route", messageKey:"rydr.stage.midRoute.msg", message:"Passing through the corridor toward your destination.", progress:70, pin:"stage-six", auto:true},
+    {status:"in-trip", titleKey:"rydr.stage.corridor.title", title:"In trip — approaching corridor", messageKey:"rydr.stage.corridor.msg", message:"Next turn toward the club entrance.", progress:80, pin:"stage-seven", auto:true},
+    {status:"in-trip", titleKey:"rydr.stage.final.title", title:"In trip — final approach", messageKey:"rydr.stage.final.msg", message:"Almost at the club drop-off zone.", progress:88, pin:"stage-eight", auto:true},
+    {status:"dropoff-arriving", titleKey:"rydr.stage.dropArriving.title", title:"Drop-off arriving", messageKey:"rydr.stage.dropArriving.msg", message:"Pulling into the club curb. Prepare to exit.", progress:95, pin:"stage-nine", auto:true},
+    {status:"dropoff-complete", titleKey:"rydr.stage.dropComplete.title", title:"Drop-off complete", messageKey:"rydr.stage.dropComplete.msg", message:"Confirm you have arrived safely at the club.", progress:100, pin:"stage-ten", pause:"dropoff"}
   ];
 
   function addressOf(row = {}) {
@@ -99,11 +109,11 @@
   function requirePickupAddress() {
     const result = pickupAddressCtl?.validate?.(true);
     if (result) {
-      if (!result.ok || result.empty) throw new Error(result.error || "Pickup and verified destination addresses are required.");
+      if (!result.ok || result.empty) throw new Error(result.error || T("rydr.err.addresses", "Pickup and verified destination addresses are required."));
       return result.composed;
     }
     const address = byId("pickupAddress")?.value.trim() || "";
-    if (!address) throw new Error("Pickup and verified destination addresses are required.");
+    if (!address) throw new Error(T("rydr.err.addresses", "Pickup and verified destination addresses are required."));
     return address;
   }
 
@@ -124,7 +134,7 @@
   function updateMapsLink() {
     const mapsUrl = new URL("https://www.google.com/maps/dir/");
     mapsUrl.searchParams.set("api", "1");
-    mapsUrl.searchParams.set("origin", byId("pickupAddress")?.value || "My location");
+    mapsUrl.searchParams.set("origin", byId("pickupAddress")?.value || T("rydr.myLocation", "My location"));
     mapsUrl.searchParams.set("destination", destination);
     if (byId("pickupGoogleMapLink")) byId("pickupGoogleMapLink").href = mapsUrl.href;
   }
@@ -133,14 +143,14 @@
     const values = {
       pickupVehicleName:simulatedVehicle.model,
       pickupVehicleTag:`${simulatedVehicle.vehicleTag} / ${simulatedVehicle.licensePlate}`,
-      pickupVehicleColor:simulatedVehicle.color,
+      pickupVehicleColor:T("rydr.vehicle.color", simulatedVehicle.color),
       pickupVehicleCharge:`${simulatedVehicle.batteryPercent}%`,
       pickupVehicleDistance:`${simulatedVehicle.distanceMiles.toFixed(1)} mi`,
       pickupVehicleLocation:simulatedVehicle.currentLocation,
       pickupEta:`${simulatedVehicle.pickupEtaMinutes} min`,
       pickupTripEta:`${simulatedVehicle.tripEtaMinutes} min`,
-      pickupDriver:simulatedVehicle.driverMode,
-      pickupSafetySpecialist:simulatedVehicle.safetySpecialist,
+      pickupDriver:T("rydr.vehicle.driverMode", simulatedVehicle.driverMode),
+      pickupSafetySpecialist:T("rydr.vehicle.safety", simulatedVehicle.safetySpecialist),
       pickupSeats:String(simulatedVehicle.seats),
       pickupRange:`${simulatedVehicle.estimatedRangeMiles} mi`,
       pickupMockFare:money(simulatedVehicle.fareCents)
@@ -163,14 +173,14 @@
 
   function updatePaymentPlan() {
     const mode = selectedValue("pickupMode") || "onDemand";
-    let plan = "Organizer pays the trip fare";
+    let plan = T("rydr.plan.organizer", "Organizer pays the trip fare");
     if (mode === "forAnother") {
       const value = byId("pickupForAnotherPayment")?.value;
-      plan = value === "recipient" ? "Recipient pays the trip fare" : value === "requestApproval" ? "Recipient approves and pays" : plan;
+      plan = value === "recipient" ? T("rydr.plan.recipient", "Recipient pays the trip fare") : value === "requestApproval" ? T("rydr.payer.requestApproval", "Recipient approves and pays") : plan;
     }
     if (mode === "shared") {
       const value = byId("pickupSharedPayment")?.value;
-      plan = value === "splitEvenly" ? "Fare split evenly among riders" : value === "individualLegs" ? "Each rider pays their route leg" : plan;
+      plan = value === "splitEvenly" ? T("rydr.plan.split", "Fare split evenly among riders") : value === "individualLegs" ? T("pg.pickup.eachRiderPaysTheir", "Each rider pays their route leg") : plan;
     }
     if (byId("pickupPaymentPlan")) byId("pickupPaymentPlan").textContent = plan;
   }
@@ -180,21 +190,21 @@
     if (mode === "scheduled") {
       const date = byId("pickupScheduledDate").value;
       const time = byId("pickupScheduledTime").value;
-      if (!date || !time) throw new Error("Choose a pickup date and time for a scheduled hail.");
+      if (!date || !time) throw new Error(T("rydr.err.chooseDate", "Choose a pickup date and time for a scheduled hail."));
       const scheduledFor = new Date(`${date}T${time}`);
-      if (!Number.isFinite(scheduledFor.getTime()) || scheduledFor.getTime() <= Date.now()) throw new Error("Scheduled pickup must be in the future.");
+      if (!Number.isFinite(scheduledFor.getTime()) || scheduledFor.getTime() <= Date.now()) throw new Error(T("rydr.err.future", "Scheduled pickup must be in the future."));
       return {mode, scheduledFor:scheduledFor.toISOString(), payerChoice:"organizer"};
     }
     if (mode === "forAnother") {
       const recipient = byId("pickupRecipient").value.trim();
-      if (!recipient) throw new Error("Select or enter the FloqR patron receiving the ride.");
+      if (!recipient) throw new Error(T("rydr.err.recipient", "Select or enter the FloqR patron receiving the ride."));
       return {mode, recipient, payerChoice:byId("pickupForAnotherPayment").value};
     }
     if (mode === "shared") {
       const names = Array.from(document.querySelectorAll('[data-companion="name"]'));
       const dropoffs = Array.from(document.querySelectorAll('[data-companion="dropoff"]'));
       const companions = names.map((field, index) => ({patron:field.value.trim(), dropoffAddress:dropoffs[index]?.value.trim() || destination})).filter(item => item.patron);
-      if (!companions.length) throw new Error("Add at least one FloqR patron to a shared ride.");
+      if (!companions.length) throw new Error(T("rydr.err.companion", "Add at least one FloqR patron to a shared ride."));
       return {mode, companions:companions.slice(0, 3), payerChoice:byId("pickupSharedPayment").value};
     }
     return {mode:"onDemand", payerChoice:"organizer"};
@@ -214,7 +224,7 @@
     const host = byId("pickupSavedChips");
     if (!host) return;
     if (!savedPickupAddresses.length) {
-      host.innerHTML = `<p class="sub small">No saved pickup spots yet. Enter an address and save it with a label.</p>`;
+      host.innerHTML = `<p class="sub small">${esc(T("rydr.noSaved", "No saved pickup spots yet. Enter an address and save it with a label."))}</p>`;
       return;
     }
     host.innerHTML = savedPickupAddresses.map(item => `
@@ -227,20 +237,20 @@
         const row = savedPickupAddresses.find(item => item.id === btn.getAttribute("data-saved-id"));
         if (!row) return;
         fillPickupAddress(row.address);
-        setStatus(`Using saved pickup: ${row.label}.`);
+        setStatus(T("rydr.usingSaved", "Using saved pickup: {label}.", {label: row.label}));
       });
     });
   }
 
   async function saveCurrentPickup() {
     const user = auth.currentUser;
-    if (!user) throw new Error("Sign in before saving a pickup address.");
+    if (!user) throw new Error(T("rydr.err.signInSave", "Sign in before saving a pickup address."));
     const address = requirePickupAddress();
-    if (!address) throw new Error("Enter a pickup address before saving.");
+    if (!address) throw new Error(T("rydr.err.enterAddress", "Enter a pickup address before saving."));
     let label = selectedSaveLabel || "Home";
     if (label === "Other") {
       label = (byId("pickupOtherLabel")?.value || "").trim();
-      if (!label) throw new Error("Enter a custom name for Other.");
+      if (!label) throw new Error(T("rydr.err.otherName", "Enter a custom name for Other."));
     }
     const existing = savedPickupAddresses.find(item => item.label.toLowerCase() === label.toLowerCase());
     const next = existing
@@ -253,7 +263,19 @@
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     }, {merge:true});
     renderSavedChips();
-    setStatus(`Saved pickup as “${label}”.`);
+    setStatus(T("rydr.savedAs", "Saved pickup as “{label}”.", {label}));
+  }
+
+  function statusLabel(status) {
+    const code = String(status || "unknown");
+    const labels = {
+      "en-route": T("rydr.status.enRoute", "En route"), arriving: T("rydr.status.arriving", "Arriving"),
+      "at-pickup-spot": T("rydr.status.atSpot", "At pickup spot"), "in-trip": T("rydr.status.inTrip", "In trip"),
+      "dropoff-arriving": T("rydr.status.dropArriving", "Drop-off arriving"), "dropoff-complete": T("rydr.status.dropComplete", "Drop-off complete"),
+      completed: T("rydr.status.completed", "Completed"), cancelled: T("rydr.status.cancelled", "Cancelled"),
+      matching: T("rydr.status.matching", "Matching"), scheduled: T("rydr.mode.scheduled", "Scheduled"), unknown: T("rydr.status.unknown", "Unknown")
+    };
+    return labels[code] || code;
   }
 
   function formatRideDate(value) {
@@ -271,34 +293,34 @@
       const rows = snap.docs.map(doc => ({id:doc.id, ...doc.data()}))
         .sort((a, b) => Number(b.createdAt?.seconds || 0) - Number(a.createdAt?.seconds || 0));
       if (!rows.length) {
-        host.innerHTML = `<p class="sub">No RydR rides yet. Complete a paid hail to build history.</p>`;
+        host.innerHTML = `<p class="sub">${esc(T("rydr.noRides", "No RydR rides yet. Complete a paid hail to build history."))}</p>`;
         return;
       }
       host.innerHTML = rows.map(row => {
         const fare = money(row.estimate?.fareCents || row.payment?.amountCents || row.mockPayment?.amountCents || simulatedVehicle.fareCents);
         return `<article class="pickup-history-item">
-          <div><strong>${esc(row.status || "unknown")}</strong><span>${esc(fare)}</span></div>
-          <p>${esc(row.pickupAddress || "Pickup")} → ${esc(row.destinationAddress || "Club")}</p>
+          <div><strong>${esc(statusLabel(row.status))}</strong><span>${esc(fare)}</span></div>
+          <p>${esc(row.pickupAddress || T("pg.pickup.pickup", "Pickup"))} → ${esc(row.destinationAddress || T("pg.pickup.club", "Club"))}</p>
           <small>${esc(formatRideDate(row.createdAt || row.updatedAt))}</small>
         </article>`;
       }).join("");
     } catch (error) {
-      host.innerHTML = `<p class="sub">Could not load ride history: ${esc(error.message || error)}</p>`;
+      host.innerHTML = `<p class="sub">${esc(T("rydr.historyError", "Could not load ride history: {error}", {error: error.message || error}))}</p>`;
     }
   }
 
   function renderRideDetails(booking = {}) {
-    const modeLabels = {onDemand:"On-demand", scheduled:"Scheduled", forAnother:"For a FloqR", shared:"Shared"};
-    const payerLabels = {organizer:"Organizer pays", recipient:"Recipient pays", requestApproval:"Recipient approves and pays", splitEvenly:"Split evenly", individualLegs:"Each rider pays their route leg"};
+    const modeLabels = {onDemand:T("pg.pickup.onDemand", "On-demand"), scheduled:T("rydr.mode.scheduled", "Scheduled"), forAnother:T("pg.pickup.forAFloqr", "For a FloqR"), shared:T("pg.pickup.shared", "Shared")};
+    const payerLabels = {organizer:T("rydr.payer.organizer", "Organizer pays"), recipient:T("pg.pickup.recipientPays", "Recipient pays"), requestApproval:T("rydr.payer.requestApproval", "Recipient approves and pays"), splitEvenly:T("rydr.payer.split", "Split evenly"), individualLegs:T("pg.pickup.eachRiderPaysTheir", "Each rider pays their route leg")};
     byId("pickupRideDetails").innerHTML = `
-      <div><span>Booking mode</span><strong>${esc(modeLabels[booking.mode] || booking.mode || "On-demand")}</strong></div>
-      <div><span>Payment arrangement</span><strong>${esc(payerLabels[booking.payerChoice] || booking.payerChoice || "Organizer pays")}</strong></div>
-      <div><span>Vehicle</span><strong>${esc(simulatedVehicle.model)}</strong></div>
-      <div><span>Tag and plate</span><strong>${esc(simulatedVehicle.vehicleTag)} / ${esc(simulatedVehicle.licensePlate)}</strong></div>
-      <div><span>Charge</span><strong>${simulatedVehicle.batteryPercent}% (${simulatedVehicle.estimatedRangeMiles} mi range)</strong></div>
-      <div><span>Pickup ETA</span><strong>${simulatedVehicle.pickupEtaMinutes} min</strong></div>
-      <div><span>Trip fare</span><strong>${esc(money(simulatedVehicle.fareCents))} — paid via Stripe</strong></div>
-      <div><span>Safety contact</span><strong>${esc(simulatedVehicle.safetySpecialist)}</strong></div>`;
+      <div><span>${esc(T("rydr.detail.mode", "Booking mode"))}</span><strong>${esc(modeLabels[booking.mode] || booking.mode || T("pg.pickup.onDemand", "On-demand"))}</strong></div>
+      <div><span>${esc(T("pg.pickup.paymentArrangement", "Payment arrangement"))}</span><strong>${esc(payerLabels[booking.payerChoice] || booking.payerChoice || T("rydr.payer.organizer", "Organizer pays"))}</strong></div>
+      <div><span>${esc(T("rydr.detail.vehicle", "Vehicle"))}</span><strong>${esc(simulatedVehicle.model)}</strong></div>
+      <div><span>${esc(T("rydr.detail.tag", "Tag and plate"))}</span><strong>${esc(simulatedVehicle.vehicleTag)} / ${esc(simulatedVehicle.licensePlate)}</strong></div>
+      <div><span>${esc(T("pg.pickup.charge", "Charge"))}</span><strong>${esc(T("rydr.detail.chargeValue", "{pct}% ({range} mi range)", {pct: simulatedVehicle.batteryPercent, range: simulatedVehicle.estimatedRangeMiles}))}</strong></div>
+      <div><span>${esc(T("rydr.detail.eta", "Pickup ETA"))}</span><strong>${simulatedVehicle.pickupEtaMinutes} min</strong></div>
+      <div><span>${esc(T("pg.pickup.tripFare", "Trip fare"))}</span><strong>${esc(T("rydr.detail.farePaid", "{fare} — paid via Stripe", {fare: money(simulatedVehicle.fareCents)}))}</strong></div>
+      <div><span>${esc(T("rydr.detail.safety", "Safety contact"))}</span><strong>${esc(T("rydr.vehicle.safety", simulatedVehicle.safetySpecialist))}</strong></div>`;
   }
 
   async function applyStage(index) {
@@ -307,13 +329,14 @@
     stageIndex = index;
     awaitingSpotConfirm = stage.pause === "spot";
     awaitingDropoffConfirm = stage.pause === "dropoff";
-    byId("pickupRideTitle").textContent = stage.title;
-    byId("pickupRideStage").textContent = stage.message;
+    const stageTitle = T(stage.titleKey, stage.title);
+    byId("pickupRideTitle").textContent = stageTitle;
+    byId("pickupRideStage").textContent = T(stage.messageKey, stage.message, stage.vars);
     byId("pickupRideProgress").style.width = `${stage.progress}%`;
     byId("vehiclePin").className = `map-pin vehicle-pin ${stage.pin}`;
     byId("pickupConfirmSpotBtn")?.classList.toggle("hidden", !awaitingSpotConfirm);
     byId("pickupConfirmDropoffBtn")?.classList.toggle("hidden", !awaitingDropoffConfirm);
-    setStatus(`Simulation: ${stage.title}.`);
+    setStatus(T("rydr.simulationStage", "Simulation: {stage}.", {stage: stageTitle}));
     if (activeRequestId) {
       await db.collection("pickupRequests").doc(activeRequestId).set({
         status:stage.status,
@@ -371,10 +394,10 @@
       rideHistorySummary:summary,
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     }, {merge:true}).catch(() => null);
-    byId("pickupRideTitle").textContent = "Ride completed";
-    byId("pickupRideStage").textContent = "Drop-off confirmed. Thanks for riding with RydR.";
+    byId("pickupRideTitle").textContent = T("rydr.rideCompleted", "Ride completed");
+    byId("pickupRideStage").textContent = T("rydr.dropoffConfirmed", "Drop-off confirmed. Thanks for riding with RydR.");
     byId("pickupConfirmDropoffBtn")?.classList.add("hidden");
-    setStatus("Ride completed. History updated.");
+    setStatus(T("rydr.historyUpdated", "Ride completed. History updated."));
     clearPending();
     loadRideHistory(user.uid);
   }
@@ -384,14 +407,14 @@
     currentBooking = booking;
     renderRideDetails(booking);
     let ticks = 0;
-    if (byId("pickupMatchingStatus")) byId("pickupMatchingStatus").textContent = "Scanning nearby simulated robotaxis…";
+    if (byId("pickupMatchingStatus")) byId("pickupMatchingStatus").textContent = T("rydr.scanning", "Scanning nearby simulated robotaxis…");
     window.clearInterval(matchingTimer);
     matchingTimer = window.setInterval(() => {
       ticks += 1;
       const messages = [
-        "Scanning nearby simulated robotaxis…",
-        "Checking charge and ETA…",
-        `Matched ${simulatedVehicle.vehicleTag}. Preparing dispatch simulation…`
+        T("rydr.scanning", "Scanning nearby simulated robotaxis…"),
+        T("rydr.checkingCharge", "Checking charge and ETA…"),
+        T("rydr.matched", "Matched {tag}. Preparing dispatch simulation…", {tag: simulatedVehicle.vehicleTag})
       ];
       if (byId("pickupMatchingStatus")) byId("pickupMatchingStatus").textContent = messages[Math.min(ticks, messages.length - 1)];
       if (ticks >= 3) {
@@ -399,10 +422,10 @@
         byId("pickupRideModal").classList.remove("hidden");
         if (booking.mode === "scheduled") {
           const scheduled = new Date(booking.scheduledFor).toLocaleString();
-          byId("pickupRideTitle").textContent = "Scheduled hail reserved";
-          byId("pickupRideStage").textContent = `Payment confirmed. Simulated vehicle assignment will begin before ${scheduled}.`;
+          byId("pickupRideTitle").textContent = T("rydr.scheduledReserved", "Scheduled hail reserved");
+          byId("pickupRideStage").textContent = T("rydr.scheduledBody", "Payment confirmed. Simulated vehicle assignment will begin before {time}.", {time: scheduled});
           byId("pickupRideProgress").style.width = "20%";
-          setStatus(`Simulation: scheduled pickup reserved for ${scheduled}.`);
+          setStatus(T("rydr.scheduledStatus", "Simulation: scheduled pickup reserved for {time}.", {time: scheduled}));
         } else {
           startStatusSimulation(0);
         }
@@ -445,7 +468,7 @@
       createdAt:firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    byId("pickupResult").innerHTML = `<div class="queue-item"><strong>Ride ${esc(ref.id.slice(0, 8).toUpperCase())}</strong><p>Stripe fare paid. Simulated dispatch is running.</p><button id="pickupReopenStatus" type="button">View Ride Status</button></div>`;
+    byId("pickupResult").innerHTML = `<div class="queue-item"><strong>${esc(T("rydr.result.ride", "Ride {ref}", {ref: ref.id.slice(0, 8).toUpperCase()}))}</strong><p>${esc(T("rydr.result.body", "Stripe fare paid. Simulated dispatch is running."))}</p><button id="pickupReopenStatus" type="button">${esc(T("rydr.result.view", "View Ride Status"))}</button></div>`;
     byId("pickupReopenStatus")?.addEventListener("click", () => byId("pickupRideModal").classList.remove("hidden"));
     return ref.id;
   }
@@ -454,7 +477,7 @@
     const user = auth.currentUser;
     if (!user) return;
     paidOrderId = orderId;
-    setStatus("Confirming Stripe payment…");
+    setStatus(T("rydr.confirmingPayment", "Confirming Stripe payment…"));
     showWizardStep("c");
     const deadline = Date.now() + 90000;
     let order = null;
@@ -463,13 +486,13 @@
       order = snap.exists ? snap.data() : null;
       if (order?.paymentStatus === "paid") break;
       if (["failed", "refunded", "cancelled"].includes(String(order?.paymentStatus || "").toLowerCase())) {
-        throw new Error(`Payment status is ${order.paymentStatus}.`);
+        throw new Error(T("rydr.paymentStatus", "Payment status is {status}.", {status: order.paymentStatus}));
       }
-      setStatus("Waiting for Stripe payment confirmation…");
+      setStatus(T("rydr.waitingPayment", "Waiting for Stripe payment confirmation…"));
       await new Promise(resolve => setTimeout(resolve, 1500));
     }
-    if (order?.paymentStatus !== "paid") throw new Error("Payment confirmation timed out. Refresh this page if Stripe already charged you.");
-    setStatus("Payment confirmed. Starting simulated hail…");
+    if (order?.paymentStatus !== "paid") throw new Error(T("rydr.paymentTimeout", "Payment confirmation timed out. Refresh this page if Stripe already charged you."));
+    setStatus(T("rydr.paymentConfirmed", "Payment confirmed. Starting simulated hail…"));
     const pending = readPending() || {};
     const booking = pending.booking || {mode:"onDemand", payerChoice:"organizer"};
     if (pending.pickupAddress) fillPickupAddress(pending.pickupAddress);
@@ -487,19 +510,19 @@
     showWizardStep("b");
     const picked = window.FLOQRAdCampaigns?.pickCampaign?.("rydr", userProfile || {});
     const ad = picked || {
-      title:"Advertise Here",
-      body:"Your brand can own this moment before patrons hail a RydR.",
-      badge:"FLOQR Media Slot",
+      title:T("rydr.ad.title", "Advertise Here"),
+      body:T("rydr.ad.body", "Your brand can own this moment before patrons hail a RydR."),
+      badge:T("rydr.ad.badge", "FLOQR Media Slot"),
       image:FALLBACK_AD_SVG
     };
-    if (byId("pickupAdBadge")) byId("pickupAdBadge").textContent = ad.badge || "Sponsored";
-    if (byId("pickupAdTitle")) byId("pickupAdTitle").textContent = ad.title || "Spot advertisement";
+    if (byId("pickupAdBadge")) byId("pickupAdBadge").textContent = ad.badge || T("rydr.ad.sponsored", "Sponsored");
+    if (byId("pickupAdTitle")) byId("pickupAdTitle").textContent = ad.title || T("pg.pickup.spotAd", "Spot advertisement");
     if (byId("pickupAdBody")) byId("pickupAdBody").textContent = ad.body || "";
     if (byId("pickupAdImage")) {
       const href = /^https:\/\//i.test(String(ad.sourceUrl || "")) ? ad.sourceUrl : "";
       const media = ad.creativeType === "video" && ad.videoUrl
         ? `<video src="${esc(ad.videoUrl)}" muted autoplay loop playsinline></video>`
-        : `<img src="${esc(ad.image || FALLBACK_AD_SVG)}" alt="${esc(ad.title || "Advertisement")}"/>`;
+        : `<img src="${esc(ad.image || FALLBACK_AD_SVG)}" alt="${esc(ad.title || T("rydr.ad.alt", "Advertisement"))}"/>`;
       byId("pickupAdImage").innerHTML = href
         ? `<a href="${esc(href)}" target="_blank" rel="sponsored noopener">${media}</a>`
         : media;
@@ -524,7 +547,7 @@
   async function continueFromAddress() {
     const pickupAddress = requirePickupAddress();
     bookingDetails();
-    if (!pickupAddress || !destination) throw new Error("Pickup and verified destination addresses are required.");
+    if (!pickupAddress || !destination) throw new Error(T("rydr.err.addresses", "Pickup and verified destination addresses are required."));
     const user = auth.currentUser;
     if (user) {
       await db.collection("users").doc(user.uid).set({
@@ -538,11 +561,11 @@
 
   async function startCheckoutHail() {
     const user = auth.currentUser;
-    if (!user) throw new Error("Sign in before using Pickup.");
-    if (!window.FLOQRPayments?.startCheckout) throw new Error("Stripe checkout is not loaded.");
+    if (!user) throw new Error(T("rydr.err.signInUse", "Sign in before using Pickup."));
+    if (!window.FLOQRPayments?.startCheckout) throw new Error(T("rydr.err.stripeMissing", "Stripe checkout is not loaded."));
     const pickupAddress = requirePickupAddress();
     const booking = bookingDetails();
-    if (!pickupAddress || !destination) throw new Error("Pickup and verified destination addresses are required.");
+    if (!pickupAddress || !destination) throw new Error(T("rydr.err.addresses", "Pickup and verified destination addresses are required."));
     byId("pickupRequestBtn").disabled = true;
     writePending({
       pickupAddress,
@@ -556,7 +579,7 @@
       ...pickupStructuredFields(pickupAddress),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     }, {merge:true});
-    setStatus("Opening FloqR Stripe Checkout for trip fare…");
+    setStatus(T("rydr.openingCheckout", "Opening FloqR Stripe Checkout for trip fare…"));
     await window.FLOQRPayments.startCheckout({
       orderType:"rydrFare",
       payload:{
@@ -581,10 +604,10 @@
     }
     byId("pickupConfirmSpotBtn")?.classList.add("hidden");
     byId("pickupConfirmDropoffBtn")?.classList.add("hidden");
-    byId("pickupRideTitle").textContent = "Simulation cancelled";
-    byId("pickupRideStage").textContent = "No vehicle was dispatched. Any Stripe fare already paid remains on your FloqR order history.";
+    byId("pickupRideTitle").textContent = T("rydr.cancelled.title", "Simulation cancelled");
+    byId("pickupRideStage").textContent = T("rydr.cancelled.body", "No vehicle was dispatched. Any Stripe fare already paid remains on your FloqR order history.");
     byId("pickupRideProgress").style.width = "0%";
-    setStatus("Pickup simulation cancelled.");
+    setStatus(T("rydr.cancelled.status", "Pickup simulation cancelled."));
     showWizardStep("a");
   }
 
@@ -610,14 +633,14 @@
     renderSavedChips();
     loadRideHistory(user.uid);
     setStatus(destination
-      ? "Ready. Enter or pick a pickup address, then continue through ad → pay → match."
-      : "This club needs a verified street address before Pickup can be used.");
+      ? T("rydr.ready", "Ready. Enter or pick a pickup address, then continue through ad → pay → match.")
+      : T("rydr.err.clubAddress", "This club needs a verified street address before Pickup can be used."));
 
     const orderId = qs("order");
     const rydrPaid = qs("rydrPaid") === "1";
     const cancelled = qs("rydrCancelled") === "1";
     if (cancelled && orderId) {
-      setStatus("Stripe checkout cancelled. You can pay again when ready.");
+      setStatus(T("rydr.checkoutCancelled", "Stripe checkout cancelled. You can pay again when ready."));
       showWizardStep("c");
       return;
     }
@@ -725,7 +748,7 @@
     auth.onAuthStateChanged(user => {
       byId("pickupLogin").classList.toggle("hidden", !!user);
       byId("pickupPanel").classList.toggle("hidden", !user);
-      if (!user) return setStatus("Sign in to use the Pickup simulation.");
+      if (!user) return setStatus(T("rydr.signInToUse", "Sign in to use the Pickup simulation."));
       (async () => {
         try {
           await window.FLOQRFeatureGates?.loadPatronGates?.(db);
@@ -736,7 +759,7 @@
           } catch (e) {}
           if (window.FLOQRFeatureGates && !window.FLOQRFeatureGates.patronMayUse("rydr", user, profile)) {
             byId("pickupPanel").classList.add("hidden");
-            return setStatus("RydR is currently disabled for patrons.");
+            return setStatus(T("rydr.disabled", "RydR is currently disabled for patrons."));
           }
           await load(user);
         } catch (error) {

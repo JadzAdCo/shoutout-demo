@@ -1364,7 +1364,10 @@
         const existing = merged.find(row => (row.id || row.label) === key);
         if (existing) {
           existing.patterns = [...(existing.patterns || []), ...(intent.patterns || [])];
-          if (!(existing.steps || []).length && (intent.steps || []).length) existing.steps = intent.steps;
+          if (!(existing.steps || []).length && (intent.steps || []).length) {
+            existing.steps = intent.steps;
+            existing.stepsFrom = intent.sourceId;
+          }
           existing.searchPhrases = Array.from(new Set([...(existing.searchPhrases || []), ...(intent.searchPhrases || [])]));
         }
         return;
@@ -1487,7 +1490,31 @@
     return fallback;
   }
 
-  function renderHelpCard(intent) {
+  /* s3.4.023: card text in the UI language. Matching still runs on the English source text and
+     each entry's search phrases; only what the card shows is translated. Curated intents use
+     intent.<id>.label / .blurb / .stepN, help-repository steps use help.<id>.stepN, and link
+     labels share helpLink.<slug> keys. English stays as the fallback before the packs load. */
+  function linkKey(label) {
+    const words = String(label || "").replace(/[^A-Za-z0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+    return `helpLink.${words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join("") || "link"}`;
+  }
+
+  function localizedCard(intent) {
+    const id = String(intent.id || "");
+    const curated = String(intent.sourceId || "").startsWith("intent:");
+    const stepsFrom = String(intent.stepsFrom || intent.sourceId || "");
+    const stepBase = stepsFrom.startsWith("intent:") ? `intent.${id}` : `help.${id}`;
+    return {
+      ...intent,
+      label: curated ? tr(`intent.${id}.label`, intent.label) : intent.label,
+      blurb: curated ? tr(`intent.${id}.blurb`, intent.blurb) : intent.blurb,
+      steps: (intent.steps || []).map((step, i) => tr(`${stepBase}.step${i + 1}`, step)),
+      links: (intent.links || []).map(link => ({...link, label: tr(linkKey(link.label), link.label)}))
+    };
+  }
+
+  function renderHelpCard(raw) {
+    const intent = localizedCard(raw);
     const steps = (intent.steps || []).map(step => `<li>${esc(step)}</li>`).join("");
     const links = (intent.links || []).map(link =>
       `<a class="intent-help-link" href="${esc(link.href)}">${esc(link.label)}</a>`
@@ -1502,7 +1529,8 @@
       </article>`;
   }
 
-  function renderProductCard(intent) {
+  function renderProductCard(raw) {
+    const intent = localizedCard(raw);
     const fs = global.FLOQRFeatureServices;
     const beta = !!(intent.featureKey && fs?.linkState?.(intent.featureKey).beta);
     const pill = beta ? ` <span class="feature-beta-pill">${esc(tr("cat.betaPill", "Beta"))}</span>` : "";
@@ -1619,6 +1647,8 @@
     HELP_INTENTS,
     PRODUCT_INTENTS,
     INTENT_AUDIENCES,
+    linkKey,
+    localizedCard,
     helpRepository: () => global.FLOQRHelpRepository || null
   };
 })(window);
