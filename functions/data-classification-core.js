@@ -289,6 +289,7 @@
     ["users", "phone", "ownMaster", 1, "Account phone number (client-visible; claimPatronPhone also writes E.164)"],
     ["users", "phoneE164", "ownMaster", 1, "Normalized E.164 mobile; Functions-write via claimPatronPhone / mergePatronAccounts; no IP"],
     ["users", "ageBand", "ownMaster", 1, "Age band from the sign-in age check: under18 | 18-20 | 21+. The birth date is never stored; Functions-write via setAgeBand"],
+    ["users", "botDeeChatContext", "ownMaster", 0, "Patron switch (boolean, off by default): lets BOT DEE use the patron's own public food choices and city in a Translate chat. Never shown to the other person; off for EU/UK/EEA or unknown country until the EU AI endpoint is live; cleared on account deletion"],
     ["users", "phoneNormalized", "ownMaster", 1, "Alias of phoneE164; Functions-write"],
     ["users", "mergedInto", "ownMaster", 0, "Survivor uid when this Auth account was merged; Functions-write; Auth is not deleted"],
     ["users", "mergedFromUids", "ownMaster", 0, "Auth uids merged into this survivor"],

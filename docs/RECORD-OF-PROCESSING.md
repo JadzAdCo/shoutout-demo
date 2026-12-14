@@ -208,3 +208,15 @@ gcloud firestore fields ttls list
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 
 Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
+
+### A14. BOT DEE in Translate chat: public food choices and city (s3.4.074)
+- **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
+- **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._
+- **People:** signed-in patrons aged 18+ who switch it on.
+- **Data:** one boolean `users/{uid}.botDeeChatContext`. When BOT DEE answers, the patron's own public food choices and city are sent to the AI provider for that one reply; BOT DEE keeps no copy.
+- **Not collected:** anything not ticked public in Mingl, exact location, details of the other person.
+- **Recipients:** Google Gemini as processor, for the single reply. Never shown to the other person in the room.
+- **Transfers:** US today. Off for EU, UK, EEA, Switzerland and unknown country until the EU AI endpoint (Vertex AI) is live and the owner sets `euAiReady`.
+- **Retention:** the switch lasts as long as the account; no new stored patron data, so no new TTL. Conversation logs follow GRC per market.
+- **Rights:** export includes the switch with the profile; erasure sets it to false.
+- **ADR:** `docs/adr/0015-botdee-chat-context.md`.

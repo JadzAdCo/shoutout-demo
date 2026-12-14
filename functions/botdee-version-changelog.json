@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.074",
+    "text": "s3.4.074: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.074: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live."
+  },
+  {
     "id": "s3.4.070",
     "text": "s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card).",
     "audiences": [

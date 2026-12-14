@@ -1526,3 +1526,12 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Data retention | `master-data-retention.js` → callables `getRetentionSettings`, `saveRetentionSettings`, `enableRetentionTtl` in `functions/retention-settings-functions.js` (pure logic `functions/retention-settings-core.js`). Deploy tag `[firebase-deploy-privacy]`. |
 | Tests | `functions/legal-documents.test.js`. |
 
+
+### BOT DEE chat context switch (s3.4.074)
+
+| Part | Wiring |
+|---|---|
+| Switch | `#privacyBotDeeChat` in `patron-portal.html`, loaded and saved by `patron-portal-app.js` as `users/{uid}.botDeeChatContext` (default off). |
+| Rules | `functions/botdee-chat-context-core.js` `chatContextFor(profile, {euAiReady})`: switch true, only public datapoints, EU/UK/EEA/unknown off until `euAiReady`. Any BOT DEE chat suggestion must call it first. |
+| Privacy | `privacy.html` line `pg.privacy.botDeeChatContext`; classification row; RoPA A14; erasure sets false in `privacy-dsar-functions.js`. |
+| Tests | `functions/botdee-chat-context.test.js`. ADR 0015. |
