@@ -559,9 +559,37 @@
     paintStatusBtn();
     if (phase === "chat") {
       status(""); // the invite confirmation belongs to the room status, not the chat
+      startAdGate();
       const log = $("trRoomLog");
       if (log.lastElementChild) log.lastElementChild.scrollIntoView({block: "end"});
     }
+  }
+
+  /** Each person sees a 20 second house ad the first time the chat opens in a room (owner, 14 Dec 2026).
+   *  House ads only; Google ads for patrons wait on the consent platform (ADR 0006). Nothing is stored or tracked. */
+  function startAdGate() {
+    const ads = global.FLOQRTranslateInviteAd;
+    const gate = $("trAdGate");
+    if (!ads || !gate || room.gateDone) return;
+    room.gateDone = true;
+    const ad = ads.pick(Date.now() + 1);
+    $("trGateAdTitle").textContent = t(ad.titleKey, ad.title);
+    $("trGateAdBody").textContent = t(ad.bodyKey, ad.body);
+    $("trGateMark").dataset.mark = ad.mark;
+    show(gate, true);
+    room.gate?.stop();
+    room.gate = ads.createCountdown({
+      seconds: ads.GATE_SECONDS, max: ads.GATE_SECONDS,
+      onTick: n => { $("trGateCount").textContent = t("translate.r.gateCount", "{n}", {n}); },
+      onDone: () => { show(gate, false); }
+    });
+    room.gate.start();
+  }
+
+  function stopAdGate() {
+    room.gate?.stop();
+    room.gate = null;
+    show($("trAdGate"), false);
   }
 
   async function enterRoom(roomId, mode, code) {
@@ -577,6 +605,8 @@
     room.friends = [];
     room.invited = new Set();
     room.acted = false;
+    room.gateDone = false;
+    stopAdGate();
     room.data = null;
     closeSheet();
     $("trFriendSearch").value = "";
@@ -995,6 +1025,7 @@
   }
 
   async function leaveRoom() {
+    stopAdGate();
     stopRoomMic();
     A().stopSpeaking();
     room.unsubRoom?.();

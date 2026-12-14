@@ -105,3 +105,15 @@ test("the countdown stays pinned bottom right of the screen and the ad is access
   assert.match(html, /id="trCountdown"[^>]*role="timer"[^>]*aria-live="off"/, "no per-second screen-reader chatter");
   assert.match(html, /id="trLandReady"[^>]*aria-live="polite"/, "ready is announced once");
 });
+
+test("the 20 second chat gate counts to 20 and the landing countdown stays at 10", () => {
+  assert.equal(ad.GATE_SECONDS, 20);
+  assert.equal(ad.secondsLeft(21000, 1000, 20), 20);
+  assert.equal(ad.secondsLeft(21000, 1000), 10, "landing default unchanged");
+  const ticks = [];
+  let now = 0;
+  const timers = [];
+  const cd = ad.createCountdown({seconds: 20, max: 20, onTick: n => ticks.push(n)}, {now: () => now, setInterval: f => { timers.push(f); return 1; }, clearInterval() {}});
+  cd.start();
+  assert.equal(ticks[0], 20);
+});

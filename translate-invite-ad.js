@@ -11,6 +11,8 @@
   "use strict";
 
   const COUNTDOWN_SECONDS = 10;
+  /** The pause before a Translate chat opens, for each person in the room (owner, 14 Dec 2026). House ads only. */
+  const GATE_SECONDS = 20;
 
   /** FLOQR's own ads. Text comes from the 11-language dictionary (key) with the English as the fallback. */
   const HOUSE_ADS = [
@@ -27,27 +29,27 @@
   }
 
   /** Whole seconds left, counted from a deadline so a throttled background timer can't shorten the wait. */
-  function secondsLeft(deadlineMs, nowMs) {
+  function secondsLeft(deadlineMs, nowMs, max = COUNTDOWN_SECONDS) {
     const left = Math.ceil((Number(deadlineMs) - Number(nowMs)) / 1000);
-    return Math.max(0, Math.min(COUNTDOWN_SECONDS, Number.isFinite(left) ? left : COUNTDOWN_SECONDS));
+    return Math.max(0, Math.min(max, Number.isFinite(left) ? left : max));
   }
 
   /**
    * Countdown: calls onTick(secondsLeft) when the displayed second changes and onDone() once at zero.
    * `deps` lets tests supply a clock and timers.
    */
-  function createCountdown({seconds = COUNTDOWN_SECONDS, onTick, onDone} = {}, deps = {}) {
+  function createCountdown({seconds = COUNTDOWN_SECONDS, max = COUNTDOWN_SECONDS, onTick, onDone} = {}, deps = {}) {
     const now = deps.now || Date.now;
     const setTimer = deps.setInterval || setInterval;
     const clearTimer = deps.clearInterval || clearInterval;
-    const total = Math.max(1, Math.min(COUNTDOWN_SECONDS, Math.floor(seconds)));
+    const total = Math.max(1, Math.min(max, Math.floor(seconds)));
     let timer = null;
     let deadline = 0;
     let shown = -1;
     let finished = false;
 
     function tick() {
-      const left = Math.min(total, secondsLeft(deadline, now()));
+      const left = Math.min(total, secondsLeft(deadline, now(), max));
       if (left !== shown) {
         shown = left;
         if (onTick) onTick(left);
@@ -72,5 +74,5 @@
     return {start, stop, get running() { return !!timer; }, get finished() { return finished; }};
   }
 
-  return {COUNTDOWN_SECONDS, HOUSE_ADS, pick, secondsLeft, createCountdown};
+  return {COUNTDOWN_SECONDS, GATE_SECONDS, HOUSE_ADS, pick, secondsLeft, createCountdown};
 });
