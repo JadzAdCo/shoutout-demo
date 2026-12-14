@@ -419,6 +419,18 @@ jobs:
               getBotDeeNameConsentManage \
               recordBotDeeVerbalConsent \
               forgetBotDeeName \
+              getBotDeeSkillsAdmin \
+              saveBotDeeSkill \
+              processBotDeeSkill \
+              saveBotDeeSkillTranslation \
+              approveBotDeeSkill \
+              setBotDeeSkillPaused \
+              deleteBotDeeSkill \
+              setBotDeeSkillSettings \
+              rotateBotDeeSkillsWebhookKey \
+              setBotDeeSkillsNotify \
+              refreshBotDeeSkillsWeekly \
+              botDeeSkillsWebhook \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \

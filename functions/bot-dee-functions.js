@@ -1839,6 +1839,16 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const knowledgeAsk = goodbyeKind || feedbackTurn ? null : knowledgeCore.classifyAsk(userPrompt);
     // Release 2 C: "remember my friend Amara" / "forget Amara" / "who do you remember" (ADR 0010).
     const nameAsk = goodbyeKind || feedbackTurn || knowledgeAsk ? null : require("./botdee-name-consent-core").classifyAsk(userPrompt);
+    // BOT DEE Skills (ADR 0012): approved knowledge about a company, service or partner offer.
+    let skillHit = null;
+    if (!goodbyeKind && !feedbackTurn && !knowledgeAsk && !nameAsk) {
+      try {
+        const skillsFns = require("./botdee-skills-functions");
+        skillHit = require("./botdee-skills-core").matchSkill(userPrompt, await skillsFns.loadLiveSkills(db));
+      } catch (error) {
+        console.warn("BOT DEE skill match failed", error?.message || error);
+      }
+    }
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -2354,6 +2364,13 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       outcome.skipPlaceAttach = true;
     } else if (nameAsk) {
       outcome = await nameConsentOutcome({ask: nameAsk, uid, uiLanguage});
+    } else if (skillHit && require("./botdee-skills-core").skillReply(skillHit, bot.normalizeUiLanguage(uiLanguage))) {
+      const answer = require("./botdee-skills-core").skillReply(skillHit, bot.normalizeUiLanguage(uiLanguage));
+      outcome = {
+        reply: answer.reply, results: [], smartViews: [], provider: "local-skill", model: `skill-${skillHit.id}`,
+        toolRounds: 0, uiLanguage: answer.lang, skipPlaceAttach: true
+      };
+      await require("./botdee-skills-functions").recordSkillUsage(db, skillHit.id, {voice: !!voiceTurn});
     } else if (knowledgeAsk) {
       // s3.4.044 knowledge (owner rules Dec 11 2026): About BOT DEE, BOT DEE / FloqR features and What's New from
       // owner-approved copy in Master Admin → Knowledge; music from the founder's own public profile.
