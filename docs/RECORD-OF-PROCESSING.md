@@ -154,6 +154,18 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **DPIA:** advisable before public launch (voice recordings of non-users). _Owner + counsel._
 - **ADR:** `docs/adr/0010-botdee-name-consent.md`.
 
+### A12. BOT DEE Skills, Phase 1 (house skills from the FloqMedia, Jadz Holdings and SPAAVS websites)
+- **Purpose:** let BOT DEE answer questions about companies, services and partner offers from approved text. Phase 1 holds only FloqR's own house skills; selling skills to third parties and patrons (Phase 2) will update this entry.
+- **Data:** public business copy (`botDeeSkills/{id}`: name, keywords, typed text or website address and pages, an 11-language summary, the approved snapshot and who approved it). Website text itself is not stored, only a hash to detect changes and the page addresses. Gemini is told to leave out people's names, phone numbers, emails and street addresses.
+- **Usage counts:** `botDeeSkillUsage/{id}_{yyyymm}`: chat and voice answer counts per skill per month. No patron identifier, no question text.
+- **Staff data:** `botDeeSkillSettings/global` keeps the email of the Master Admin who ticked "Email me when new text waits for approval" (their own sign-in email, never typed in) and who last made a webhook key.
+- **Legal basis:** legitimate interests (Art. 6(1)(f)) for the staff email: the admin opts in and out themselves. The skill copy and usage counts are not personal data.
+- **Recipients:** Google (Firebase; Gemini to summarize, correct and translate); SendGrid for the approval email.
+- **Transfers:** US today (us-central1, Gemini, SendGrid). No patron data is involved.
+- **Retention:** skill text is kept while the skill exists; a non-house skill's text and usage counts are deleted with it. Usage counts expire after 25 months (Firestore TTL on `expireAt`). The notify email is deleted the moment the admin unticks the box. The webhook key is stored only as a SHA-256 hash and replaced when a new one is made.
+- **Respecting websites:** at most three pages per skill once a week (plus manual or webhook runs, at most every 10 minutes), user agent `FloqR-BOTDEE-SkillsBot`, robots.txt honoured, public https addresses only.
+- **ADR:** `docs/adr/0012-botdee-skills.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.

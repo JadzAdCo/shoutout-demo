@@ -1,0 +1,102 @@
+/* BOT DEE Skills, Phase 1 (ADR 0012): Master Admin → Features Mgmt → BOT DEE → Skills.
+   Each value list follows ORDER: en, fr, de, es, nl, ru, it, pt, el, pl, ar. */
+"use strict";
+
+module.exports = {
+  "master.botDeeSubSkills": ["Skills", "Compétences", "Skills", "Habilidades", "Skills", "Навыки", "Competenze", "Habilidades", "Δεξιότητες", "Umiejętności", "المهارات"],
+  "master.botDeeSkillsTitle": ["Skills", "Compétences", "Skills", "Habilidades", "Skills", "Навыки", "Competenze", "Habilidades", "Δεξιότητες", "Umiejętności", "المهارات"],
+  "master.botDeeSkillsNote": [
+    "What BOT DEE knows about companies, services and partner offers. Nothing reaches patrons until you approve it.",
+    "Ce que BOT DEE sait des entreprises, des services et des offres partenaires. Rien n'atteint les clients avant votre approbation.",
+    "Was BOT DEE über Firmen, Services und Partnerangebote weiß. Nichts erreicht Gäste, bevor Sie es freigeben.",
+    "Lo que BOT DEE sabe de empresas, servicios y ofertas de socios. Nada llega a los clientes hasta que lo apruebes.",
+    "Wat BOT DEE weet over bedrijven, diensten en partneraanbiedingen. Niets bereikt gasten voordat je het goedkeurt.",
+    "Что BOT DEE знает о компаниях, услугах и предложениях партнёров. Ничего не попадает к гостям без вашего одобрения.",
+    "Ciò che BOT DEE sa di aziende, servizi e offerte dei partner. Nulla arriva ai clienti finché non lo approvi.",
+    "O que o BOT DEE sabe sobre empresas, serviços e ofertas de parceiros. Nada chega aos clientes antes da sua aprovação.",
+    "Τι γνωρίζει ο BOT DEE για εταιρείες, υπηρεσίες και προσφορές συνεργατών. Τίποτα δεν φτάνει στους πελάτες πριν το εγκρίνετε.",
+    "Co BOT DEE wie o firmach, usługach i ofertach partnerów. Nic nie trafia do gości przed Twoją akceptacją.",
+    "ما يعرفه BOT DEE عن الشركات والخدمات وعروض الشركاء. لا يصل شيء إلى الزبائن قبل موافقتك."
+  ],
+  "master.botDeeSkillsPick": ["Skill", "Compétence", "Skill", "Habilidad", "Skill", "Навык", "Competenza", "Habilidade", "Δεξιότητα", "Umiejętność", "المهارة"],
+  "master.botDeeSkillsNew": ["New skill", "Nouvelle compétence", "Neuer Skill", "Nueva habilidad", "Nieuwe skill", "Новый навык", "Nuova competenza", "Nova habilidade", "Νέα δεξιότητα", "Nowa umiejętność", "مهارة جديدة"],
+  "master.botDeeSkillsName": ["Name", "Nom", "Name", "Nombre", "Naam", "Название", "Nome", "Nome", "Όνομα", "Nazwa", "الاسم"],
+  "master.botDeeSkillsKeywords": [
+    "Words patrons use to ask about it (comma-separated)",
+    "Mots que les clients utilisent pour en parler (séparés par des virgules)",
+    "Wörter, mit denen Gäste danach fragen (durch Kommas getrennt)",
+    "Palabras que usan los clientes para preguntar (separadas por comas)",
+    "Woorden waarmee gasten ernaar vragen (gescheiden door komma's)",
+    "Слова, которыми гости об этом спрашивают (через запятую)",
+    "Parole che i clienti usano per chiedere (separate da virgole)",
+    "Palavras que os clientes usam para perguntar (separadas por vírgulas)",
+    "Λέξεις που χρησιμοποιούν οι πελάτες για να ρωτήσουν (χωρισμένες με κόμμα)",
+    "Słowa, którymi goście o to pytają (oddzielone przecinkami)",
+    "الكلمات التي يستخدمها الزبائن للسؤال عنها (مفصولة بفواصل)"
+  ],
+  "master.botDeeSkillsSource": ["Source", "Source", "Quelle", "Fuente", "Bron", "Источник", "Fonte", "Fonte", "Πηγή", "Źródło", "المصدر"],
+  "master.botDeeSkillsSourceText": ["Typed text", "Texte saisi", "Eingegebener Text", "Texto escrito", "Getypte tekst", "Введённый текст", "Testo digitato", "Texto digitado", "Πληκτρολογημένο κείμενο", "Wpisany tekst", "نص مكتوب"],
+  "master.botDeeSkillsSourceWebsite": [
+    "Website (re-read every Monday)",
+    "Site web (relu chaque lundi)",
+    "Website (jeden Montag neu gelesen)",
+    "Sitio web (se vuelve a leer cada lunes)",
+    "Website (elke maandag opnieuw gelezen)",
+    "Сайт (перечитывается каждый понедельник)",
+    "Sito web (riletto ogni lunedì)",
+    "Site (relido toda segunda-feira)",
+    "Ιστότοπος (διαβάζεται ξανά κάθε Δευτέρα)",
+    "Strona (czytana ponownie w każdy poniedziałek)",
+    "موقع ويب (تُعاد قراءته كل يوم اثنين)"
+  ],
+  "master.botDeeSkillsWebsite": ["Website", "Site web", "Website", "Sitio web", "Website", "Сайт", "Sito web", "Site", "Ιστότοπος", "Strona", "الموقع"],
+  "master.botDeeSkillsPages": [
+    "Pages to read, up to 3 (comma-separated)",
+    "Pages à lire, 3 au maximum (séparées par des virgules)",
+    "Zu lesende Seiten, höchstens 3 (durch Kommas getrennt)",
+    "Páginas para leer, hasta 3 (separadas por comas)",
+    "Te lezen pagina's, maximaal 3 (gescheiden door komma's)",
+    "Страницы для чтения, до 3 (через запятую)",
+    "Pagine da leggere, fino a 3 (separate da virgole)",
+    "Páginas para ler, até 3 (separadas por vírgulas)",
+    "Σελίδες για ανάγνωση, έως 3 (χωρισμένες με κόμμα)",
+    "Strony do przeczytania, maksymalnie 3 (oddzielone przecinkami)",
+    "الصفحات المطلوب قراءتها، حتى 3 (مفصولة بفواصل)"
+  ],
+  "master.botDeeSkillsText": ["Text", "Texte", "Text", "Texto", "Tekst", "Текст", "Testo", "Texto", "Κείμενο", "Tekst", "النص"],
+  "master.botDeeSkillsSave": ["Save", "Enregistrer", "Speichern", "Guardar", "Opslaan", "Сохранить", "Salva", "Salvar", "Αποθήκευση", "Zapisz", "حفظ"],
+  "master.botDeeSkillsProcess": ["Read and translate", "Lire et traduire", "Lesen und übersetzen", "Leer y traducir", "Lezen en vertalen", "Прочитать и перевести", "Leggi e traduci", "Ler e traduzir", "Ανάγνωση και μετάφραση", "Przeczytaj i przetłumacz", "اقرأ وترجم"],
+  "master.botDeeSkillsPause": ["Pause", "Suspendre", "Pausieren", "Pausar", "Pauzeren", "Приостановить", "Sospendi", "Pausar", "Παύση", "Wstrzymaj", "إيقاف مؤقت"],
+  "master.botDeeSkillsDelete": ["Delete", "Supprimer", "Löschen", "Eliminar", "Verwijderen", "Удалить", "Elimina", "Excluir", "Διαγραφή", "Usuń", "حذف"],
+  "master.botDeeSkillsResult": [
+    "What BOT DEE will say in this language",
+    "Ce que BOT DEE dira dans cette langue",
+    "Was BOT DEE in dieser Sprache sagen wird",
+    "Lo que BOT DEE dirá en este idioma",
+    "Wat BOT DEE in deze taal zal zeggen",
+    "Что BOT DEE скажет на этом языке",
+    "Cosa dirà BOT DEE in questa lingua",
+    "O que o BOT DEE vai dizer neste idioma",
+    "Τι θα πει ο BOT DEE σε αυτή τη γλώσσα",
+    "Co BOT DEE powie w tym języku",
+    "ما سيقوله BOT DEE بهذه اللغة"
+  ],
+  "master.botDeeSkillsApprove": ["Approve and push live", "Approuver et mettre en ligne", "Freigeben und live schalten", "Aprobar y publicar", "Goedkeuren en live zetten", "Одобрить и опубликовать", "Approva e pubblica", "Aprovar e publicar", "Έγκριση και δημοσίευση", "Zatwierdź i opublikuj", "اعتمد وانشر"],
+  "master.botDeeSkillsSettings": ["Settings", "Paramètres", "Einstellungen", "Ajustes", "Instellingen", "Настройки", "Impostazioni", "Configurações", "Ρυθμίσεις", "Ustawienia", "الإعدادات"],
+  "master.botDeeSkillsCap": ["Character cap per skill", "Limite de caractères par compétence", "Zeichenlimit pro Skill", "Límite de caracteres por habilidad", "Tekenlimiet per skill", "Лимит символов на навык", "Limite di caratteri per competenza", "Limite de caracteres por habilidade", "Όριο χαρακτήρων ανά δεξιότητα", "Limit znaków na umiejętność", "حد الأحرف لكل مهارة"],
+  "master.botDeeSkillsCapSave": ["Save cap", "Enregistrer la limite", "Limit speichern", "Guardar límite", "Limiet opslaan", "Сохранить лимит", "Salva limite", "Salvar limite", "Αποθήκευση ορίου", "Zapisz limit", "حفظ الحد"],
+  "master.botDeeSkillsWebhook": ["New webhook key", "Nouvelle clé de webhook", "Neuer Webhook-Schlüssel", "Nueva clave de webhook", "Nieuwe webhook-sleutel", "Новый ключ вебхука", "Nuova chiave webhook", "Nova chave de webhook", "Νέο κλειδί webhook", "Nowy klucz webhooka", "مفتاح webhook جديد"],
+  "master.botDeeSkillsNotify": [
+    "Email me when new text waits for approval",
+    "M'envoyer un e-mail quand un nouveau texte attend l'approbation",
+    "Mir eine E-Mail senden, wenn neuer Text auf Freigabe wartet",
+    "Enviarme un correo cuando haya texto nuevo esperando aprobación",
+    "Mail me wanneer nieuwe tekst op goedkeuring wacht",
+    "Сообщать мне по почте, когда новый текст ждёт одобрения",
+    "Inviami un'email quando un nuovo testo attende approvazione",
+    "Enviar-me um e-mail quando houver texto novo aguardando aprovação",
+    "Στείλτε μου email όταν νέο κείμενο περιμένει έγκριση",
+    "Wyślij mi e-mail, gdy nowy tekst czeka na akceptację",
+    "راسلني بالبريد عندما ينتظر نص جديد الموافقة"
+  ]
+};

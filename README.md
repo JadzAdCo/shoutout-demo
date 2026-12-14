@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.063 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.064 (stable)
 
+- s3.4.064: BOT DEE Skills: BOT DEE answers about FloqMedia, Jadz Holdings and SPAAVS from approved text, re-read from their websites every Monday; new skills and new text wait for approval in Master Admin → Features Mgmt → BOT DEE → Skills.
 - s3.4.063: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X.
 - s3.4.062: Translate drops turns that are only another phone's speaker replaying your words; BOT DEE and Translate now say they are AI, with links to the AI disclosure and the Biometric Data Policy.
 - s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all.

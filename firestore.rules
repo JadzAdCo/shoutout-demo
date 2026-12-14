@@ -1070,6 +1070,16 @@ service cloud.firestore {
  match /botDeeConsentProof/{docId} {
  allow read, write: if false;
  }
+ // BOT DEE Skills (ADR 0012): Functions-only.
+ match /botDeeSkills/{docId} {
+ allow read, write: if false;
+ }
+ match /botDeeSkillSettings/{docId} {
+ allow read, write: if false;
+ }
+ match /botDeeSkillUsage/{docId} {
+ allow read, write: if false;
+ }
 
  // BOT DEE Face beta (Anam avatar): admin settings, per-voice-session token counts, token throttle. Functions-only.
  match /botDeeFaceSettings/{docId} {

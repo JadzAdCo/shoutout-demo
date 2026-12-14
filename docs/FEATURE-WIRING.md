@@ -1419,6 +1419,19 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
+## BOT DEE Skills, Phase 1 (house skills, approvals)
+
+Owner requests Dec 13 2026 (Release 3 rebuilt as a product; SPAAVS added). ADR `docs/adr/0012-botdee-skills.md`; record of processing A12. Nothing reaches patrons until a Master Admin approves it.
+
+| Piece | Where |
+|---|---|
+| House skills (FloqMedia, Jadz Holdings, SPAAVS) with built-in text; validation; website reading; prompts; approval snapshot; character cap; matching; partner label in 11 languages | `functions/botdee-skills-core.js` |
+| Callables `getBotDeeSkillsAdmin`, `saveBotDeeSkill`, `processBotDeeSkill`, `saveBotDeeSkillTranslation`, `approveBotDeeSkill`, `setBotDeeSkillPaused`, `deleteBotDeeSkill`, `setBotDeeSkillSettings`, `rotateBotDeeSkillsWebhookKey`, `setBotDeeSkillsNotify`; `refreshBotDeeSkillsWeekly` (Mondays 09:00 New York); `botDeeSkillsWebhook` (POST + `X-Floqr-Webhook-Key`) | `functions/botdee-skills-functions.js` (`[firebase-deploy-botdee]`) |
+| Chat answer: `matchSkill` → `skillReply`, usage counted with `recordSkillUsage`; voice routes via `functions/botdee-voice-core.js` | `functions/bot-dee-functions.js` |
+| Admin | Master Admin → Features Mgmt → BOT DEE → Skills (`master-admin.html` `data-botdee-page="skills"`, `master-feature-services.js`) |
+| Firestore | `botDeeSkills`, `botDeeSkillSettings`, `botDeeSkillUsage` (TTL 25 months) — Functions-only |
+| Tests | `functions/botdee-skills.test.js` |
+
 ## BOT DEE friends' names, with the friend's consent (Release 2 C, Phase 1)
 
 Owner request Dec 11 2026. ADR `docs/adr/0010-botdee-name-consent.md`; record of processing A11. Names only; no faces or voiceprints.
