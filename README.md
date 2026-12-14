@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.070 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.071 (stable)
 
+- s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for everyone except Super Admin (live and test); saving needs the loaded settings (replaces #202).
 - s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card).
 - s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.
 - s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over).
