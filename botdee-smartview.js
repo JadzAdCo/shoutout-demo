@@ -297,7 +297,10 @@
     if (!state) return;
     const input = global.document?.getElementById("botDeeChatInput");
     const log = global.document?.getElementById("botDeeTranscript");
-    if (input && typeof state.draft === "string") input.value = state.draft;
+    if (input && typeof state.draft === "string") {
+      input.value = state.draft;
+      global.FLOQRBotDeeComposer?.resize?.(input);
+    }
     if (log && Number.isFinite(state.scroll)) log.scrollTop = state.scroll;
     try { state.active?.focus?.(); } catch (_) { /* ignore */ }
   }

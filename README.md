@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.066 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.067 (stable)
 
+- s3.4.067: Bug fixes from the /code-review pass on #228-#242: guest pass voiding, VIP and BOT DEE edge cases, pass page not-recognized text (PR #244 taken over).
 - s3.4.066: Master Admin → Legal & Retention → Age Rules: set the minimum ages per country before each launch. Share earbuds is no longer marked Android in testing.
 - s3.4.065: Translate: each person sees a 20 second house ad before the chat opens in a room (owner request). No data stored.
 - s3.4.064: BOT DEE Skills: BOT DEE answers about FloqMedia, Jadz Holdings and SPAAVS from approved text, re-read from their websites every Monday; new skills and new text wait for approval in Master Admin → Features Mgmt → BOT DEE → Skills.

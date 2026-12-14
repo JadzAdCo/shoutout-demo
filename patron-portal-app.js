@@ -293,8 +293,13 @@
     {key:"media", label:"Public profile media"}
   ];
 
+  // Stored member type (English, as saved). Use this for logic and writes; memberTypeLabel is display-only.
+  function memberTypeRaw(profile = {}) {
+    return String(profile.memberType || profile.memberLevel || "Patron").trim() || "Patron";
+  }
+
   function memberTypeLabel(profile = {}) {
-    const raw = String(profile.memberType || profile.memberLevel || "Patron").trim() || "Patron";
+    const raw = memberTypeRaw(profile);
     const type = Object.keys(ROLE_LABELS).find(k => ROLE_LABELS[k].toLowerCase() === raw.toLowerCase() || k.toLowerCase() === raw.toLowerCase());
     return type ? roleLabel(type) : raw;
   }
@@ -4723,8 +4728,8 @@
     const consent = takeStaffConsent("elect", "portalStatus", "portal-elect");
     if (!consent) return;
     await db.collection("users").doc(user.uid).set(serviceMembershipPatch({
-      memberType: /^patron$/i.test(memberTypeLabel(currentProfile)) ? "Service Member" : memberTypeLabel(currentProfile),
-      memberLevel: /^patron$/i.test(memberTypeLabel(currentProfile)) ? "Service Member" : (currentProfile.memberLevel || memberTypeLabel(currentProfile)),
+      memberType: /^patron$/i.test(memberTypeRaw(currentProfile)) ? "Service Member" : memberTypeRaw(currentProfile),
+      memberLevel: /^patron$/i.test(memberTypeRaw(currentProfile)) ? "Service Member" : (currentProfile.memberLevel || memberTypeRaw(currentProfile)),
       marketingMediaConsent: consent,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }), {merge: true});

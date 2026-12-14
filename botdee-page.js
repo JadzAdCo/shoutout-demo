@@ -27,6 +27,7 @@
       const chatInput = byId("botDeeChatInput");
       if (chatInput) {
         chatInput.value = q.slice(0, 2000);
+        window.FLOQRBotDeeComposer?.resize?.(chatInput);
         chatInput.focus();
       }
     }

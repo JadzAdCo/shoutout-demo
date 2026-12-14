@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "floqr.uiLanguage";
   const PROMPT_KEY = "floqr.uiLanguagePromptDone";
-  const VERSION = "s3.4.066";
+  const VERSION = "s3.4.067";
   const SUPPORTED = [
     {code: "en", label: "English", native: "English", dir: "ltr"},
     {code: "de", label: "German", native: "Deutsch", dir: "ltr"},
@@ -2593,6 +2593,8 @@
       "pass.page.noToken": "No token in URL.",
       "pass.page.loading": "Loading pass…",
       "pass.page.loadFailed": "Could not load pass details.",
+      "pass.page.notRecognized": "Pass not recognized.",
+      "pass.page.notRecognizedMeta": "This QR does not match any FLOQR pass.",
       "pass.page.showAtDoor": "Show this QR at the door with ID 21+.",
       "pass.page.revoked": "This pass was revoked. Ask the table owner or the venue for a new one.",
       "pass.page.expired": "This pass has expired.",
@@ -7699,6 +7701,8 @@
       "pass.page.noToken": "Aucun jeton dans l'URL.",
       "pass.page.loading": "Chargement du pass…",
       "pass.page.loadFailed": "Impossible de charger les détails du pass.",
+      "pass.page.notRecognized": "Pass non reconnu.",
+      "pass.page.notRecognizedMeta": "Ce QR ne correspond à aucun pass FLOQR.",
       "pass.page.showAtDoor": "Présentez ce QR à l'entrée avec une pièce d'identité (21 ans et plus).",
       "pass.page.revoked": "Ce pass a été révoqué. Demandez-en un nouveau au titulaire de la table ou à l'établissement.",
       "pass.page.expired": "Ce pass a expiré.",
@@ -12805,6 +12809,8 @@
       "pass.page.noToken": "Kein Token in der URL.",
       "pass.page.loading": "Pass wird geladen…",
       "pass.page.loadFailed": "Passdetails konnten nicht geladen werden.",
+      "pass.page.notRecognized": "Pass nicht erkannt.",
+      "pass.page.notRecognizedMeta": "Dieser QR-Code passt zu keinem FLOQR-Pass.",
       "pass.page.showAtDoor": "Zeige diesen QR-Code am Einlass mit Ausweis (ab 21).",
       "pass.page.revoked": "Dieser Pass wurde widerrufen. Bitte den Tischinhaber oder die Location um einen neuen.",
       "pass.page.expired": "Dieser Pass ist abgelaufen.",
@@ -17911,6 +17917,8 @@
       "pass.page.noToken": "No hay token en la URL.",
       "pass.page.loading": "Cargando pase…",
       "pass.page.loadFailed": "No se pudieron cargar los detalles del pase.",
+      "pass.page.notRecognized": "Pase no reconocido.",
+      "pass.page.notRecognizedMeta": "Este QR no coincide con ningún pase de FLOQR.",
       "pass.page.showAtDoor": "Muestra este QR en la puerta con tu identificación (21+).",
       "pass.page.revoked": "Este pase fue revocado. Pide uno nuevo al titular de la mesa o al local.",
       "pass.page.expired": "Este pase ha caducado.",
@@ -23017,6 +23025,8 @@
       "pass.page.noToken": "Geen token in de URL.",
       "pass.page.loading": "Pas wordt geladen…",
       "pass.page.loadFailed": "Pasgegevens konden niet worden geladen.",
+      "pass.page.notRecognized": "Pas niet herkend.",
+      "pass.page.notRecognizedMeta": "Deze QR-code hoort bij geen enkele FLOQR-pas.",
       "pass.page.showAtDoor": "Toon deze QR bij de deur met een identiteitsbewijs (21+).",
       "pass.page.revoked": "Deze pas is ingetrokken. Vraag de tafeleigenaar of de locatie om een nieuwe.",
       "pass.page.expired": "Deze pas is verlopen.",
@@ -28123,6 +28133,8 @@
       "pass.page.noToken": "В URL нет токена.",
       "pass.page.loading": "Загрузка пропуска…",
       "pass.page.loadFailed": "Не удалось загрузить данные пропуска.",
+      "pass.page.notRecognized": "Пропуск не распознан.",
+      "pass.page.notRecognizedMeta": "Этот QR-код не соответствует ни одному пропуску FLOQR.",
       "pass.page.showAtDoor": "Покажите этот QR на входе вместе с документом (21+).",
       "pass.page.revoked": "Этот пропуск отозван. Попросите новый у владельца столика или у заведения.",
       "pass.page.expired": "Срок действия этого пропуска истёк.",
@@ -33229,6 +33241,8 @@
       "pass.page.noToken": "Nessun token nell'URL.",
       "pass.page.loading": "Caricamento del pass…",
       "pass.page.loadFailed": "Impossibile caricare i dettagli del pass.",
+      "pass.page.notRecognized": "Pass non riconosciuto.",
+      "pass.page.notRecognizedMeta": "Questo QR non corrisponde a nessun pass FLOQR.",
       "pass.page.showAtDoor": "Mostra questo QR all'ingresso con un documento (21+).",
       "pass.page.revoked": "Questo pass è stato revocato. Chiedine uno nuovo al titolare del tavolo o al locale.",
       "pass.page.expired": "Questo pass è scaduto.",
@@ -38335,6 +38349,8 @@
       "pass.page.noToken": "Nenhum token na URL.",
       "pass.page.loading": "Carregando passe…",
       "pass.page.loadFailed": "Não foi possível carregar os detalhes do passe.",
+      "pass.page.notRecognized": "Passe não reconhecido.",
+      "pass.page.notRecognizedMeta": "Este QR não corresponde a nenhum passe FLOQR.",
       "pass.page.showAtDoor": "Mostre este QR na entrada com documento de identidade (21+).",
       "pass.page.revoked": "Este passe foi revogado. Peça um novo ao titular da mesa ou ao local.",
       "pass.page.expired": "Este passe expirou.",
@@ -43441,6 +43457,8 @@
       "pass.page.noToken": "Δεν υπάρχει token στη διεύθυνση URL.",
       "pass.page.loading": "Φόρτωση κάρτας…",
       "pass.page.loadFailed": "Δεν ήταν δυνατή η φόρτωση των στοιχείων της κάρτας.",
+      "pass.page.notRecognized": "Η κάρτα εισόδου δεν αναγνωρίστηκε.",
+      "pass.page.notRecognizedMeta": "Αυτό το QR δεν αντιστοιχεί σε καμία κάρτα εισόδου FLOQR.",
       "pass.page.showAtDoor": "Δείξτε αυτόν τον κωδικό QR στην είσοδο μαζί με ταυτότητα (21+).",
       "pass.page.revoked": "Αυτή η κάρτα ανακλήθηκε. Ζητήστε νέα από τον κάτοχο του τραπεζιού ή από το κατάστημα.",
       "pass.page.expired": "Αυτή η κάρτα έχει λήξει.",
@@ -48547,6 +48565,8 @@
       "pass.page.noToken": "Brak tokenu w adresie URL.",
       "pass.page.loading": "Wczytywanie przepustki…",
       "pass.page.loadFailed": "Nie udało się wczytać szczegółów przepustki.",
+      "pass.page.notRecognized": "Nie rozpoznano przepustki.",
+      "pass.page.notRecognizedMeta": "Ten kod QR nie pasuje do żadnej przepustki FLOQR.",
       "pass.page.showAtDoor": "Pokaż ten kod QR przy wejściu wraz z dowodem tożsamości (21+).",
       "pass.page.revoked": "Ta przepustka została unieważniona. Poproś właściciela stolika lub lokal o nową.",
       "pass.page.expired": "Ta przepustka wygasła.",
@@ -53653,6 +53673,8 @@
       "pass.page.noToken": "لا يوجد رمز في الرابط.",
       "pass.page.loading": "جارٍ تحميل التصريح…",
       "pass.page.loadFailed": "تعذّر تحميل تفاصيل التصريح.",
+      "pass.page.notRecognized": "لم يتم التعرّف على التصريح.",
+      "pass.page.notRecognizedMeta": "رمز QR هذا لا يطابق أي تصريح FLOQR.",
       "pass.page.showAtDoor": "اعرض رمز QR هذا عند الباب مع هوية تثبت أن عمرك 21 عامًا أو أكثر.",
       "pass.page.revoked": "تم إلغاء هذا التصريح. اطلب تصريحًا جديدًا من صاحب الطاولة أو من المكان.",
       "pass.page.expired": "انتهت صلاحية هذا التصريح.",
@@ -56682,7 +56704,7 @@
     let text = overridePack[key] || pack[key] || STRINGS.en[key] || key;
     const dict = interpolationVars(vars);
     Object.keys(dict).forEach(name => {
-      text = text.replace(new RegExp(`\\{${name}\\}`, "g"), String(dict[name]));
+      text = text.replace(new RegExp(`\\{${name}\\}`, "g"), () => String(dict[name]));
     });
     return text;
   }
@@ -56694,7 +56716,7 @@
     let text = overridePack[key] || pack[key] || STRINGS.en[key] || key;
     const dict = interpolationVars(vars);
     Object.keys(dict).forEach(name => {
-      text = text.replace(new RegExp(`\\{${name}\\}`, "g"), String(dict[name]));
+      text = text.replace(new RegExp(`\\{${name}\\}`, "g"), () => String(dict[name]));
     });
     return text;
   }

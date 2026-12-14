@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.067",
+    "text": "s3.4.067: Bug fixes from the /code-review pass on #228-#242: guest pass voiding, VIP and BOT DEE edge cases, pass page not-recognized text (PR #244 taken over).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.067: Bug fixes from the /code-review pass on #228-#242: guest pass voiding, VIP and BOT DEE edge cases, pass page not-recognized text (PR #244 taken over)."
+  },
+  {
     "id": "s3.4.066",
     "text": "s3.4.066: Master Admin → Legal & Retention → Age Rules: set the minimum ages per country before each launch. Share earbuds is no longer marked Android in testing.",
     "audiences": [
