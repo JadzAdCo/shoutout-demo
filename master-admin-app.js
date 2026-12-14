@@ -173,6 +173,7 @@
     "featuresServices",
     "featuresReleaseControl",
     "featuresBetaTesting",
+    "featuresPatronAccess",
     "featuresVipPayments",
     "featuresBotDee",
     "featuresAuditTrail",
@@ -188,11 +189,12 @@
     "smartviewStudioV2"
   ];
   const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "doohSimFeed", "sinemaListingQueue"];
-  const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
+  const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresPatronAccess", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
   const PANEL_LABELS = {
     featuresServices: "Features Mgmt",
     featuresReleaseControl: "Features Mgmt · Release Control",
     featuresBetaTesting: "Features Mgmt · Beta & Testing",
+    featuresPatronAccess: "Features Mgmt · Patron Access",
     featuresVipPayments: "Features Mgmt · VIP reserV Payments",
     featuresBotDee: "Features Mgmt · BOT DEE",
     featuresAuditTrail: "Features Mgmt · Audit Trail",
@@ -428,6 +430,9 @@
       }
       if (panelId === "featuresVipPayments") {
         mountVipPaymentsMasterPanel();
+      }
+      if (panelId === "featuresPatronAccess") {
+        window.FLOQREntityManagement?.openPatronAccess?.();
       }
       if (panelId === "demoEmployees") {
         window.FLOQRMasterDemoEmployees?.mount?.();
