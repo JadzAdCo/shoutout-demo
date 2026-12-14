@@ -119,6 +119,16 @@ flowchart LR
 - **Biometric consent (board L2):** the Share earbuds consent screen links to the Biometric Data Policy (`legal.html?doc=biometric-data-policy`), the public retention and destruction schedule BIPA requires. Both links show "not published" until the owner publishes those drafts.
 - **Data governance:** no new data item, field, retention period or processor.
 
+## Update s3.4.063: room redesign from the owner canvas (14 Dec 2026)
+
+- **Screens.** Room status is short: compact header with a small QR button, one "Invite a friend" button, an ad slot and one multi-role status button (Getting ready, then a flashing Click to Schedule, then Connect Now or Schedule Chat Session). The chat has a compact header with Chat settings and an X; hand and Leave room are gone (one command per action).
+- **Invites.** SMS (US and Canada, +1 added), WhatsApp (+country code), Email and Mingl search. SMS, WhatsApp and Email open the patron's own app with the link. FLOQR sends nothing and **stores no phone number or email address**. No new data store.
+- **Chat settings** (Text, Voice, Both; show my transcript) live in the browser (localStorage) only. No personal data, no server copy.
+- **Ad slot.** House ad content now (same source as the invite landing). Google ads for patrons wait on a consent platform (TCF for EU and UK), the Ad Manager account and ads.txt (ADR 0006). The "both watch 20 s before chat" gate is not built yet.
+- **Chat log retention.** Owner decision: per market, set by GRC for the markets we launch in. No number is hard-coded and none is shown in the UI. Needs the GRC answer before chat logs are stored beyond the session.
+- **Later release (owner said OK):** BOT DEE in chat ("BOT DEE says:"), food and location from public Mingl data. Needs a legal basis, consent switch, EU AI endpoint (Vertex AI), this ADR update and a Lucidchart diagram.
+- **Lucidchart diagram:** sequence diagram of the room, invite, schedule and chat flow: https://lucid.app/lucidchart/33f85a0d-2245-4e4a-9e44-fa52736816e8/edit
+
 ## Open items
 | Item | Who |
 |---|---|

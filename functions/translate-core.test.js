@@ -429,12 +429,14 @@ test("profileName passes the stored profile through pickName", () => {
   assert.match(src, /given\.length >= 2/);
 });
 
-test("room status shows code + QR first and the status card below (s3.4.060, board T1)", () => {
+test("room status is short: QR in a small pop-up, one invite button, then the ad slot and one status button (s3.4.062, owner canvas)", () => {
   const html = read("translate.html");
-  const invite = html.indexOf('id="trRoomInvite"');
-  const friends = html.indexOf('id="trFriendsCard"');
-  const status = html.indexOf('id="trLobbyCard"');
-  assert.ok(invite > 0 && friends > invite && status > friends, "order: invite, friends, status card");
+  const bar = html.indexOf('id="trQrBtn"');
+  const invite = html.indexOf('id="trInviteBtn"');
+  const ad = html.indexOf('id="trAdSlot"');
+  const status = html.indexOf('id="trStatusBtn"');
+  assert.ok(bar > 0 && invite > bar && ad > invite && status > ad, "order: QR button, invite button, ad slot, status button");
+  assert.doesNotMatch(html, /id="trLeaveBtn"[^>]*>\s*Leave room/);
   const app = read("translate-app.js");
   assert.match(app, /show\(\$\("trLobbyMembers"\), !alone\)/);
   assert.doesNotMatch(app, /translate\.lobby\.waitingLine/);
