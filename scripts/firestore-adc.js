@@ -17,9 +17,19 @@ function existsDir(p) {
   }
 }
 
+/** A firebase-tools module is either a folder (lib/auth/index.js) or a single file (lib/auth.js, as published). */
+function hasModule(dir, name) {
+  if (existsDir(path.join(dir, name))) return true;
+  try {
+    return fs.statSync(path.join(dir, name + ".js")).isFile();
+  } catch (_) {
+    return false;
+  }
+}
+
 function firebaseToolsLibDir() {
   const fromEnv = process.env.FIREBASE_TOOLS_LIB;
-  if (fromEnv && existsDir(fromEnv)) return fromEnv;
+  if (fromEnv && existsDir(fromEnv) && ["auth", "scopes", "api"].every(name => hasModule(fromEnv, name))) return fromEnv;
 
   const candidates = [];
   try {
@@ -47,7 +57,7 @@ function firebaseToolsLibDir() {
   }
 
   for (const dir of candidates) {
-    if (dir && existsDir(dir) && existsDir(path.join(dir, "auth"))) return dir;
+    if (dir && existsDir(dir) && ["auth", "scopes", "api"].every(name => hasModule(dir, name))) return dir;
   }
 
   throw new Error(
@@ -115,4 +125,4 @@ async function firestoreFromCli(projectId, opts = {}) {
   };
 }
 
-module.exports = {firestoreFromCli, firebaseToolsLibDir};
+module.exports = {firestoreFromCli, firebaseToolsLibDir, hasModule};
