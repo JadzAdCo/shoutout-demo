@@ -144,3 +144,6 @@
 #trLetsTalk{min-height:52px;font-size:18px}
 .translate-page.tr-landing .tr-hero-logo{display:none}
 
+/* s3.4.060 board T2: "You hear [language]" is a menu in the room header */
+.tr-hear-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap}
+.tr-select-chip{min-height:32px;max-width:48vw;border-radius:999px;padding:0 10px;font-size:13px;font-weight:800}

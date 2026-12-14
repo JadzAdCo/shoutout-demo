@@ -106,6 +106,13 @@ flowchart LR
 - **Ads:** FLOQR house ads only, labelled "Ad", text from the 11-language dictionary. No third-party scripts, no cookies, no storage, no impression or click tracking, no new data. Paid ads wait for Si-nema ad network phase 2 and the owner's sign-off (`docs/SINEMA-AD-NETWORK.md`); `pick()` in `translate-invite-ad.js` is the only place that would change, and a paid ad would need its own data-governance review.
 - **Not decided here:** whether the host should be told their friend is "on the landing page" (needs a new presence field, so a new data item).
 
+## Update s3.4.060: room status order, in-room language menu, real names
+- **Room status (lobby) order:** code and QR first, then Invite Mingl friends, then the status card (Open the room now / Leave), following the owner's markup of 13 Dec 2026. While the host waits alone, the long "Waiting for your friend…" sentence and the lone "(you) · host" chip are hidden; the "Waiting" chip stays.
+- **Language you hear:** a menu in the room header. Default is the patron's site/app language (saved choice first, then the UI language). A change calls `updateTranslateMember` and is saved on the member row and in this browser; new turns are translated into it because `roomTargets` reads the members' languages per turn. Earlier turns keep what they had (shown in the original if the new language is missing).
+- **Names:** `profileName` uses `pickName()`: a first name of two or more letters, else the full display name, else the stored name. A one-letter first name ("D") is treated as an initial. A name the client sends still wins if it has two or more letters.
+- **Data governance:** no new data item, field, retention period or processor. `hearLanguage` already lives on the member row, which expires with the room (`expireAt` + TTL); the name comes from fields already on the patron's profile. The record of processing, `privacy.html` and DSAR export/erasure need no change.
+- **Diagram:** the room phases and per-listener language fan-out should be drawn in Lucidchart (owner rule); not drawn in this PR.
+
 ## Open items
 | Item | Who |
 |---|---|
