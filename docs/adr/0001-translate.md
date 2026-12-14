@@ -121,7 +121,7 @@ flowchart LR
 - **Ad slot.** House ad content now (same source as the invite landing). Google ads for patrons wait on a consent platform (TCF for EU and UK), the Ad Manager account and ads.txt (ADR 0006). The "both watch 20 s before chat" gate is not built yet.
 - **Chat log retention.** Owner decision: per market, set by GRC for the markets we launch in. No number is hard-coded and none is shown in the UI. Needs the GRC answer before chat logs are stored beyond the session.
 - **Later release (owner said OK):** BOT DEE in chat ("BOT DEE says:"), food and location from public Mingl data. Needs a legal basis, consent switch, EU AI endpoint (Vertex AI), this ADR update and a Lucidchart diagram.
-- **Lucidchart diagram:** still to draw and link.
+- **Lucidchart diagram:** sequence diagram of the room, invite, schedule and chat flow: https://lucid.app/lucidchart/33f85a0d-2245-4e4a-9e44-fa52736816e8/edit
 
 ## Open items
 | Item | Who |
