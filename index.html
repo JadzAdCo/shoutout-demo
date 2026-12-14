@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.4.068"/>
   <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.068"/>
   <script>try{if(localStorage.getItem("floqr.signedInHint")==="1")document.documentElement.classList.add("floqr-auth-resolving");}catch(_){}</script>
+  <script>/* s3.4.069: no flash of the old FloqR mark; floqr-chrome-scheme.js clears this once it swaps logos (3 s failsafe). */try{var __h=document.documentElement;__h.classList.add("floqr-brand-pending");setTimeout(function(){__h.classList.remove("floqr-brand-pending");},3000);}catch(_){}</script>
   <script>
     /* Paint Site chrome before CSS so the closed profile card is not stuck on Nightlife. */
     try{
@@ -216,33 +217,42 @@
             <img src="./images/floqr-color.png?v=s3.4.068" alt="FloqR" class="product-parent-logo" onerror="this.classList.add('hidden')"/>          </a>
         </div>
         <h1 data-i18n="pg.index.createYourProfile">Create your profile</h1>
-        <p class="sub" data-i18n="pg.index.helpPersonalizeNightlifeDiscovery">Help personalize nightlife discovery, ShoutOuts, events, and future recommendations. Optional fields can be skipped.</p>
       </div>
     </header>
 
-    <div class="card profile-card">
+    <div class="card profile-card profile-required-card">
+      <h2 class="profile-section-title" data-i18n="pg.index.requiredTitle">Required to create your account</h2>
       <div class="profile-grid">
+        <label><span><span data-i18n="pg.index.firstName">First name</span><span aria-hidden="true"> *</span></span>
+          <input id="profileFirstName" maxlength="40" autocomplete="given-name" required aria-required="true"/>
+        </label>
+        <label><span><span data-i18n="pg.index.lastName">Last name</span><span aria-hidden="true"> *</span></span>
+          <input id="profileLastName" maxlength="40" autocomplete="family-name" required aria-required="true"/>
+        </label>
         <label>
           <span class="label-inline-row">
-            <span data-i18n="portal.field.floqrHandle">FloqR / Mingl handle</span>
+            <span data-i18n="pg.index.minglName">Mingl name</span>
             <span aria-hidden="true"> *</span>
             <button type="button" class="floqr-help-popout" data-floqr-help-id="help-floqr-handle" data-floqr-help-title="FloqR / Mingl handle" data-floqr-help-body="FloqR / Mingl handle: letters, numbers, underscores (_), and dashes (-) only. No spaces, emoji, or other symbols. Shown as @your_handle on public profiles." data-floqr-help-search="floqr handle|mingl handle|username|@handle|your_handle" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
-          <input id="profileUsername" maxlength="28" placeholder="@your_handle" autocomplete="username"/>
+          <div class="phone-input-row handle-input-row">
+            <span class="phone-dial" aria-hidden="true">@</span>
+            <input id="profileUsername" maxlength="28" placeholder="your_handle" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-required="true"/>
+          </div>
         </label>
-        <label data-i18n="pg.index.displayName">Display name
-          <input id="profileDisplayName" maxlength="60" placeholder="Your display name" data-i18n-placeholder="nameShoutout.kind.ownName"/>
+        <label><span><span data-i18n="pg.index.email">Email</span><span aria-hidden="true"> *</span></span>
+          <input id="profileEmail" type="email" maxlength="120" autocomplete="email" inputmode="email" required aria-required="true"/>
         </label>
         <label>
           <span class="label-inline-row">
-            <span data-i18n="portal.field.country">Country</span>
+            <span data-i18n="portal.field.country">Country</span><span aria-hidden="true"> *</span>
             <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-country" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <select id="profileCountry" autocomplete="country"></select>
         </label>
         <label>
           <span class="label-inline-row">
-            <span data-i18n="portal.field.mobile">Mobile</span>
+            <span data-i18n="pg.index.cellPhone">Cell phone</span><span aria-hidden="true"> *</span>
             <button type="button" class="floqr-help-popout" data-floqr-help-id="help-profile-mobile" aria-label="Help" data-i18n-aria="nav.help">?</button>
           </span>
           <div class="phone-input-row">
@@ -251,6 +261,18 @@
           </div>
           <input id="profilePhone" class="hidden" type="tel" autocomplete="tel"/>
           <p id="profilePhoneHint" class="field-hint" data-i18n="portal.phone.hint">Used for SMS and WhatsApp.</p>
+        </label>
+      </div>
+      <p class="profile-required-note" data-i18n="pg.index.requiredNote">This is all FLOQR needs to create your account. Adding the details below helps your friends and BOT DEE get to know you, so they can truly interact with you. Fill in any of them before you save, or add them later in Profile &amp; Settings.</p>
+      <button data-i18n="app.save" id="saveProfileBtn" class="primary" type="button">Save</button>
+      <p id="profileStatus" class="status" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card profile-card profile-optional-card">
+      <h2 class="profile-section-title" data-i18n="pg.index.optionalTitle">Optional: help friends and BOT DEE know you</h2>
+      <div class="profile-grid">
+        <label data-i18n="pg.index.displayName">Display name
+          <input id="profileDisplayName" maxlength="60" placeholder="Your display name" data-i18n-placeholder="nameShoutout.kind.ownName"/>
         </label>
         <label class="profile-grid-wide">
           <span class="label-inline-row">
@@ -343,8 +365,6 @@
         I want to receive nightlife offers, event promotions, and venue recommendations.
       </label>
 
-      <button data-i18n="app.continue" id="saveProfileBtn" class="primary" type="button">Continue</button>
-      <p id="profileStatus" class="status"></p>
     </div>
   </section>
 
@@ -1022,6 +1042,7 @@
 <script src="./smartvisuals-mini.js?v=s3.4.068"></script>
 <script src="./smartvisuals-view.js?v=s3.4.068"></script>
 <script src="./floqr-account-unifier.js?v=s3.4.068"></script>
+<script src="./floqr-profile-status.js?v=s3.4.068"></script>
 <script src="./patron-app.js?v=s3.4.068"></script>
 <script src="./ai-assistant-ui.js?v=s3.4.068"></script>
 <script src="./ai-media-service.js?v=s3.4.068"></script>

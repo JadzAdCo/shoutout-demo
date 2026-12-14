@@ -505,6 +505,7 @@
       }
     });
     applyBrandLogos(s);
+    try { global.document.documentElement.classList.remove("floqr-brand-pending"); } catch (_) { /* ignore */ }
     global.document.querySelectorAll("[data-floqr-chrome-label]").forEach((el) => {
       el.textContent = labelFor(s);
     });

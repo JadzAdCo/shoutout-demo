@@ -73,6 +73,11 @@
 
     <!-- 0 · Choose a mode -->
     <section id="trModes" class="tr-view">
+      <!-- s3.4.069: open conversations this patron is in (Phone to phone, Meeting room), so they can go back in -->
+      <div id="trResume" class="tr-card tr-resume hidden">
+        <strong data-i18n="translate.resume.title">Your open conversations</strong>
+        <ul id="trResumeList" class="tr-resume-list"></ul>
+      </div>
       <p class="tr-lead" data-i18n="translate.modes.ask">How are you talking today?</p>
       <p class="tr-fineprint"><span data-i18n="translate.aiVoices">Translations and the voices you hear are made by AI.</span> <a href="./legal.html?doc=ai-disclosure" data-i18n="translate.aiMore">Learn more</a></p>
       <button type="button" class="tr-mode-card" data-mode="pair">

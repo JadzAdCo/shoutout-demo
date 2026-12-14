@@ -62,10 +62,10 @@ test("FloqR / Mingl handle ? sits on the label row, not in the input bubble", ()
     const block = labelBlock(read(file), inputId);
     assert.match(block, /class="label-inline-row"/);
     assert.match(block, /data-floqr-help-id="help-floqr-handle"/);
-    assert.match(block, /portal\.field\.floqrHandle/);
+    assert.match(block, file === "index.html" ? /pg\.index\.minglName/ : /portal\.field\.floqrHandle/);
     assert.match(
       block,
-      /<span class="label-inline-row">[\s\S]*data-floqr-help-id="help-floqr-handle"[\s\S]*<\/span>\s*<input id="/,
+      /<span class="label-inline-row">[\s\S]*data-floqr-help-id="help-floqr-handle"[\s\S]*<\/span>\s*(<div class="phone-input-row handle-input-row">\s*<span class="phone-dial" aria-hidden="true">@<\/span>\s*)?<input id="/,
       `${file}: handle ? is on the label row; input is the next field`
     );
     assert.doesNotMatch(block, /id="(profileFloqrHandleHelp|editFloqrHandleHelp)"/);
@@ -113,7 +113,8 @@ test("completed profiles skip the create-profile card after a server confirm", (
   assert.match(after, /if \(!profileAlreadySaved\(profile\)( \|\| profileStepRequired\(profile\))?\)/);
   assert.doesNotMatch(after, /if \(!profile \|\| !profile\.profileCompleted\)/);
   const save = src.slice(src.indexOf("async function saveProfile("), src.indexOf("async function continueToMainCategories("));
-  assert.match(save, /existingProfile\.profileCompleted === true/);
+  // s3.4.069: Save always writes (the required section may have changed); it no longer skips completed profiles.
+  assert.match(save, /missingRequired/);
   assert.match(save, /await continueToMainCategories\(\)/);
 });
 

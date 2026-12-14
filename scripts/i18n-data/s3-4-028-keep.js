@@ -18,7 +18,7 @@ exports.KEEP = [
     "Europe/Paris", "Europe/Berlin", "Europe/Amsterdam", "Europe/Madrid", "Europe/Rome", "Europe/Lisbon", "Europe/Brussels"),
   ...keep("sample input: an address, handle, URL or value the user replaces with their own",
     "https://example.com", "ABC234", "info@example.com", "guest@example.com", "you@example.com", "@club", "facebook.com/club", "https://…",
-    "https://...", "https://", "@your_handle", "@yourhandle", "K Street NW", "Washington", "MARYLAND",
+    "https://...", "https://", "@your_handle", "@yourhandle", "your_handle", "K Street NW", "Washington", "MARYLAND",
     "Latin, Reggaeton, Afrobeats, Hip Hop", "Hip Hop, Afro House, EDM", "Zebbies Garden Shop",
     "DJ Nova | Resident DJ | Afrobeats and Hip Hop | https://... | @djnovaa",
     "District Nights | Promotion Group | Thursday event partner | https://... | @districtnights",

@@ -599,10 +599,12 @@ html[data-floqr-chrome="blackDarkGreen"] .category-botdee-lens{
 }
 
 /* Returning signed-in patron: hide sign-in chrome until auth restores (routes straight to Search for) */
-html.floqr-auth-resolving #landingPage #loginActions,
-html.floqr-auth-resolving #landingPage #signedInAs,
-html.floqr-auth-resolving #landingPage #signedInActions,
-html.floqr-auth-resolving #landingPage #authStatus{
+/* s3.4.069: hide the whole Welcome card, not just its buttons, so a returning patron never sees a flash of it. */
+html.floqr-auth-resolving #landingPage .login-card{
+  visibility:hidden;
+}
+/* s3.4.069: the packaged floqr-color.png is the old mark. Keep it hidden until Site chrome swaps in the current one. */
+html.floqr-brand-pending img[src*="floqr-color.png"]{
   visibility:hidden;
 }
 /* Signed in and going back to the page that asked for sign-in (returnTo): no second provider tap */
