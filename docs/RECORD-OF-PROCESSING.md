@@ -63,6 +63,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Data:** document text; staff uid of the last editor and of each publisher; publish reason; SHA-256 of the text.
 - **Retention:** while in force plus 7 years after a version is replaced. No TTL: no patron data. Owner-approved 12 Dec 2026.
 - **Access:** drafts and versions Master Admin only; versions immutable; live text public at `legal.html`.
+- **Bulk download / upload (s3.4.061):** the Download-all file holds document text only (no staff uids, reasons or version history); upload saves drafts only.
 - **ADR:** `docs/adr/0003-legal-documents.md`.
 
 ### A5. Retention settings changes (Master Admin)

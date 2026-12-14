@@ -1,5 +1,21 @@
 [
   {
+    "id": "s3.4.061",
+    "text": "s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.061: Legal: ten launch documents added as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors), plus Download all and Upload all."
+  },
+  {
+    "id": "s3.4.060",
+    "text": "s3.4.060: Translate: the room status shows the code and QR first; you can change the language you hear inside the room; people show by name, not an initial.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.060: Translate: the room status shows the code and QR first; you can change the language you hear inside the room; people show by name, not an initial."
+  },
+  {
     "id": "s3.4.059",
     "text": "s3.4.059: Search: when you have more than one SMARTnotification they become Mini cards that share the free space above the feature icons, with +N more when there are many.",
     "audiences": [

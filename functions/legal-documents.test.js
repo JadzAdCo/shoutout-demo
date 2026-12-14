@@ -150,3 +150,52 @@ test("retention callables are exported and in the [firebase-deploy-privacy] subs
   assert.doesNotMatch(src, /isServerAdminAuth/, "same Master Admin test as firestore.rules isMasterAdmin()");
   assert.equal((src.match(/= requireMaster\(request\)|^  requireMaster\(request\);/gm) || []).length, 3, "every callable checks Master Admin");
 });
+
+test("launch starter documents exist and are drafts for counsel (s3.4.061)", () => {
+  for (const slug of ["terms-of-service", "acceptable-use", "biometric-data-policy", "ai-disclosure", "cookie-policy",
+    "refund-cancellation-policy", "accessibility-statement", "copyright-dmca-policy", "data-processing-addendum", "subprocessor-list"]) {
+    const doc = L.template(slug);
+    assert.ok(doc, `template ${slug}`);
+    assert.equal(doc.slug, slug);
+    assert.deepEqual(L.validateDraft({...doc, effectiveDate: ""}), [], `${slug} validates`);
+    assert.match(doc.body, /Draft for counsel review/, `${slug} is marked as a draft`);
+    assert.ok(L.REQUIRED_SLUGS.includes(slug));
+  }
+  assert.equal(L.missingTemplates(L.REQUIRED_SLUGS).length, 0);
+  assert.equal(L.missingTemplates([]).length, L.REQUIRED_SLUGS.length);
+  assert.deepEqual(L.missingTemplates(["terms-of-service"]).map(d => d.slug).includes("terms-of-service"), false);
+});
+
+test("download all / upload all round-trips text only and never publishes (s3.4.061)", () => {
+  const docs = [
+    {slug: "terms-of-service", title: "Terms", kind: "terms", summary: "s", effectiveDate: "2027-01-01", body: "# T", status: "published", publishedVersion: 2, updatedBy: "uid-secret"},
+    {slug: "cookie-policy", title: "Cookies", kind: "policy", body: "x", status: "draft"}
+  ];
+  const bundle = L.exportBundle(docs, "2026-12-14T00:00:00Z");
+  assert.equal(bundle.format, L.BUNDLE_FORMAT);
+  assert.ok(!JSON.stringify(bundle).includes("uid-secret"), "no staff uids in the file");
+  const back = L.parseBundle(JSON.stringify(bundle));
+  assert.deepEqual(back.errors, []);
+  assert.equal(back.documents.length, 2);
+  assert.ok(back.documents.every(d => !("status" in d) && !("publishedVersion" in d)), "upload carries no status");
+  assert.match(L.parseBundle("nope").errors[0], /not valid JSON/);
+  assert.match(L.parseBundle(JSON.stringify({format: "other", documents: []})).errors[0], /Download all/);
+  const bad = L.parseBundle(JSON.stringify({format: L.BUNDLE_FORMAT, documents: [{slug: "A B", title: "", kind: "x", body: ""}, docs[1], docs[1]]}));
+  assert.equal(bad.documents.length, 1);
+  assert.equal(bad.errors.length, 2);
+  const md = L.bundleToMarkdown([{slug: "cookie-policy", title: "Cookies", version: 1, body: "# Cookie Policy\n\nText"}], "2026-12-14T00:00:00Z");
+  assert.match(md, /# FLOQR legal documents/);
+  assert.match(md, /# Cookie Policy/);
+});
+
+test("Master Admin and legal page wire the bulk actions (s3.4.061)", () => {
+  const html = read("master-admin.html");
+  for (const id of ["legalDocAddMissingBtn", "legalDocDownloadAllBtn", "legalDocUploadBtn", "legalDocUploadFile"]) assert.match(html, new RegExp(`id="${id}"`));
+  const editor = read("master-legal-documents.js");
+  assert.match(editor, /L\(\)\.missingTemplates\(/);
+  assert.match(editor, /L\(\)\.parseBundle\(/);
+  assert.doesNotMatch(editor.slice(editor.indexOf("async function uploadAll"), editor.indexOf("function bindOnce")), /collection\(PUBLIC_COL\)/, "upload never writes the public copy");
+  const viewer = read("legal-app.js");
+  assert.match(viewer, /L\.bundleToMarkdown\(rows/);
+  assert.doesNotMatch(viewer, /collection\("legalDocuments"\)/);
+});
