@@ -602,5 +602,13 @@
   "help-sinema-ad-listings": {
     "title": "Si-nema ad listings",
     "body": "List your business or an ad surface (LED truck, coffee trailer, billboard, ShoutOut display, WindowAds and more) so directors can place it in Si-nema movies. The steps go in order and none can be skipped: business, stencil or creative, scene rules, licences, then pricing. Pay the monthly listing fee plus appearance packs or a CPM budget. FloqMedia reviews every paid listing and refunds it if it is not approved. Movies that show your brand carry a paid-placement disclosure."
+  },
+  "help-translate-overview": {
+    "title": "About Translate (beta)",
+    "body": "Translate lets people who do not share a language talk to each other. Each person picks the language they want to hear (it starts as your FloqR language) and speaks in their own. Use it phone to phone, in a meeting room where many people join, or by sharing one pair of earbuds. Translate is for people 18 and over. Your speech is translated by Google Gemini and never kept as audio; a room's typed transcript is deleted after 24 hours."
+  },
+  "help-translate-phone-to-phone": {
+    "title": "Start a Phone to phone chat in Translate",
+    "body": "Open Translate, choose Phone to phone and pick the language you want to hear. Tap Invite a friend to send the join link by text message (US and Canada), WhatsApp (rest of the world), email, or to a friend on Mingl; a small QR button shows a code your friend can scan. The main button tells you the next step: wait for your friend, Click to Schedule if you want to chat later, then Connect Now. Both of you watch a 20-second FloqR ad before the chat opens. In Chat settings choose text, voice or both and whether to show your own transcript. Tap X to close the room."
   }
 }

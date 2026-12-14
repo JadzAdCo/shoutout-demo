@@ -81,7 +81,7 @@ const DEFAULT_FLOQR_FEATURES = [
   ["Si-nema", "Make short films starring you and your friends.", "2026-11-15", "Testing"],
   ["Room travel", "Plan flights, stays and activities with your Room.", "2026-12-09", "Testing"],
   ["My AI portrait", "Turn a photo of yourself into a clean portrait.", "2026-12-11", "Testing"],
-  ["Translate", "Talk with people who speak another language.", "2026-12-11", "Testing"]
+  ["Translate", "Talk with someone in another language, phone to phone, in a meeting room or by sharing earbuds; each person hears their own language.", "2026-12-11", "Beta"]
 ];
 
 function slug(name) {

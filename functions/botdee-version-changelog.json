@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.075",
+    "text": "s3.4.075: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.075: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled."
+  },
+  {
     "id": "s3.4.070",
     "text": "s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card).",
     "audiences": [

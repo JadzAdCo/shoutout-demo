@@ -2684,6 +2684,34 @@
       links: [{label: "Open Mingl", href: pageUrl("./", {start: "mingl"})}],
       source: "help-repository-seed",
       page: "index.html#mingl"
+    },
+    {
+      id: "help-translate-overview",
+      title: "About Translate (beta)",
+      body: "Translate lets people who do not share a language talk to each other. Each person picks the language they want to hear (it starts as your FloqR language) and speaks in their own. Use it phone to phone, in a meeting room where many people join, or by sharing one pair of earbuds. Translate is for people 18 and over. Your speech is translated by Google Gemini and never kept as audio; a room's typed transcript is deleted after 24 hours.",
+      searchPhrases: [
+        "translate", "translation", "what is translate", "tell me about translate", "how does translate work",
+        "interpreter", "talk in another language", "speak another language", "phone to phone", "meeting room translate",
+        "share earbuds", "shared earbuds", "airpods translate", "live translation", "translate beta"
+      ],
+      links: [{label: "Open Translate", href: pageUrl("./translate.html", {from: "botdee"})}],
+      source: "help-repository-seed",
+      audiences: ["patron", "masterAdmin"],
+      page: "translate.html"
+    },
+    {
+      id: "help-translate-phone-to-phone",
+      title: "Start a Phone to phone chat in Translate",
+      body: "Open Translate, choose Phone to phone and pick the language you want to hear. Tap Invite a friend to send the join link by text message (US and Canada), WhatsApp (rest of the world), email, or to a friend on Mingl; a small QR button shows a code your friend can scan. The main button tells you the next step: wait for your friend, Click to Schedule if you want to chat later, then Connect Now. Both of you watch a 20-second FloqR ad before the chat opens. In Chat settings choose text, voice or both and whether to show your own transcript. Tap X to close the room.",
+      searchPhrases: [
+        "phone to phone", "invite a friend translate", "translate invite", "translate join link", "translate qr",
+        "schedule a translate chat", "schedule translate", "translate chat room", "chat settings translate",
+        "translate transcript", "translate whatsapp invite", "connect now"
+      ],
+      links: [{label: "Open Translate", href: pageUrl("./translate.html", {from: "botdee"})}],
+      source: "help-repository-seed",
+      audiences: ["patron", "masterAdmin"],
+      page: "translate.html"
     }
   ]);
 
