@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.071",
+    "text": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202)."
+  },
+  {
     "id": "s3.4.070",
     "text": "s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card).",
     "audiences": [

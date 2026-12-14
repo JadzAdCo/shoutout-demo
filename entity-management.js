@@ -557,28 +557,73 @@
     });
   }
 
+  /* s3.4.071 Features Mgmt → Patron Access. The switches are drawn only from saved settings that loaded: while they
+     are loading, or if the read failed, there are no switches and Save stays off, so a form of defaults can never
+     turn disabled features back on (Bugbot finding on #202). */
+  function setAccessStatus(message) {
+    const el = byId("patronAccessStatus");
+    if (el) el.textContent = message || "";
+  }
+
   function renderGlobalPatronGates() {
     const wrap = byId("globalPatronGatesForm");
+    const save = byId("saveGlobalPatronGatesBtn");
     if (!wrap) return;
-    const current = gates()?.getPatronGates?.() || gates()?.DEFAULT_PATRON_GATES || {};
-    wrap.innerHTML = Object.entries(gates()?.PATRON_GATE_LABELS || {}).map(([key, label]) => `
-      <label class="entity-gate-toggle"><input type="checkbox" data-patron-gate="${esc(key)}" ${current[key] !== false ? "checked" : ""}/> ${esc(label)}</label>
-    `).join("") + `<p class="sub small">Super Admin remains exempt from these global disables.</p>`;
+    const g = gates();
+    const loaded = !!g?.patronGatesLoaded?.();
+    if (save) save.disabled = !loaded;
+    if (!loaded) {
+      const err = g?.patronGatesError?.() || "";
+      wrap.innerHTML = "";
+      setAccessStatus(err ? `Could not load Patron Access (${err}). Nothing can be saved until it loads.` : "Loading Patron Access…");
+      return;
+    }
+    const current = g.getPatronGates();
+    const keys = g.PATRON_GATE_KEYS || Object.keys(g.PATRON_GATE_LABELS || {});
+    const labels = g.PATRON_GATE_LABELS || {};
+    wrap.innerHTML = keys.map(key => `
+      <label class="entity-gate-toggle"><input type="checkbox" data-patron-gate="${esc(key)}" ${current[key] !== false ? "checked" : ""}/> ${esc(labels[key] || key)}</label>
+    `).join("");
+  }
+
+  async function openPatronAccess() {
+    if (!db) return;
+    setAccessStatus("Loading Patron Access…");
+    try { await gates()?.loadPatronGates?.(db); } catch (e) {}
+    renderGlobalPatronGates();
+    if (gates()?.patronGatesLoaded?.()) setAccessStatus("");
   }
 
   async function saveGlobalPatronGates() {
+    const g = gates();
+    if (!g?.patronGatesLoaded?.()) {
+      setAccessStatus("Patron Access has not loaded, so nothing was saved.");
+      return;
+    }
+    const inputs = document.querySelectorAll("[data-patron-gate]");
+    const keys = g.PATRON_GATE_KEYS || [];
+    if (inputs.length !== keys.length) {
+      setAccessStatus("The switches did not all load, so nothing was saved. Open Patron Access again.");
+      return;
+    }
     const next = {};
-    document.querySelectorAll("[data-patron-gate]").forEach(input => {
-      next[input.dataset.patronGate] = !!input.checked;
-    });
+    inputs.forEach(input => { next[input.dataset.patronGate] = !!input.checked; });
+    const save = byId("saveGlobalPatronGatesBtn");
+    if (save) save.disabled = true;
     try {
-      setStatus("Saving global patron feature gates...");
-      await invokeCallable("setPatronFeatureGates", {gates:next});
-      gates()?.setCachedPatronGates?.(next);
-      setStatus("Global patron feature gates saved. Super Admin remains exempt.");
+      setAccessStatus("Saving Patron Access…");
+      const res = await invokeCallable("setPatronFeatureGates", {gates: next, loadedUpdatedAtMs: g.patronGatesUpdatedAtMs?.() || 0});
+      g.setCachedPatronGates?.(next, res?.updatedAtMs ?? res?.data?.updatedAtMs);
       renderGlobalPatronGates();
+      const off = keys.filter(k => next[k] === false).map(k => g.PATRON_GATE_LABELS?.[k] || k);
+      setAccessStatus(off.length ? `Saved. Off for everyone except Super Admin: ${off.join(", ")}.` : "Saved. Every feature is on (Release Control still applies).");
     } catch (e) {
-      setStatus(e.message || String(e));
+      const msg = e?.message || String(e);
+      // Someone else saved meanwhile: show their switches, keep this admin's message, ask for a fresh save.
+      await openPatronAccess();
+      setAccessStatus(msg);
+    } finally {
+      if (save) save.disabled = !gates()?.patronGatesLoaded?.();
     }
   }
 
@@ -671,7 +716,7 @@
     applyPendingManage();
     renderSearchResults();
     renderManagePanel();
-    renderGlobalPatronGates();
+    openPatronAccess();
   }
 
   async function mount(options = {}) {
@@ -681,6 +726,7 @@
     else await refreshCatalog();
     try { await gates()?.loadPatronGates?.(db); } catch (e) {}
     renderGlobalPatronGates();
+    if (gates()?.patronGatesLoaded?.()) setAccessStatus("");
     renderSearchResults();
     renderManagePanel();
     renderClubAdminUrlFilter();
@@ -725,5 +771,5 @@
     renderSearchResults();
   }
 
-  window.FLOQREntityManagement = {mount, updateLocations, refreshCatalog, selectEntity, renderClubAdminUrlFilter, onSos2faUnlocked};
+  window.FLOQREntityManagement = {mount, updateLocations, refreshCatalog, selectEntity, renderClubAdminUrlFilter, onSos2faUnlocked, openPatronAccess};
 })();

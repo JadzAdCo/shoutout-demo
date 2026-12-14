@@ -13,7 +13,9 @@ const db = admin.firestore();
 const MASTER_ADMIN_EMAILS = SERVER_ADMIN_EMAILS;
 const SUPER_ADMIN_EMAILS = SERVER_ADMIN_EMAILS;
 
-const DEFAULT_PATRON_GATES = {bartr:true, rydr:true, mingl:true, botDee:true, shoutOut:true};
+/* s3.4.071: one patron switch per catalog feature (feature-services-core PATRON_GATE_KEYS), not just five. */
+const featureCore = require("./feature-services-core");
+const DEFAULT_PATRON_GATES = Object.freeze(Object.fromEntries(featureCore.PATRON_GATE_KEYS.map(key => [key, true])));
 /* Keep in sync with feature-gates.js DEFAULT_VENUE_GATES (client).
  * vipReservations + passes are opt-in (default false). Older server catalogs
  * omitted them, so setVenueFeatureGates silently dropped VIP / Passes ticks. */
@@ -37,6 +39,16 @@ const CLUB_PUBLIC_CLEAR_FIELDS = [
   "publicSectionSettings", "profileLayout", "profileBackgroundUrl"
 ];
 
+/* Patron switches change rarely; a 30-second cache keeps every feature callable from re-reading them. */
+let patronGateCache = {at: 0, gates: null};
+async function loadPatronGatesCached() {
+  const now = Date.now();
+  if (patronGateCache.gates && now - patronGateCache.at < 30000) return patronGateCache.gates;
+  const snap = await db.collection("platformSettings").doc("patronFeatureGates").get();
+  patronGateCache = {at: now, gates: normalizePatronGates(snap.exists ? snap.data() : {})};
+  return patronGateCache.gates;
+}
+
 function text(value, max = 200) {
   return String(value == null ? "" : value).trim().slice(0, max);
 }
@@ -46,16 +58,7 @@ function isSuperAdminAuth(authContext = {}) {
 }
 
 function normalizePatronGates(raw = {}) {
-  const out = {...DEFAULT_PATRON_GATES};
-  Object.keys(DEFAULT_PATRON_GATES).forEach(key => {
-    if (Object.prototype.hasOwnProperty.call(raw || {}, key)) out[key] = raw[key] !== false;
-  });
-  // Legacy patronFeatureGates.floqAi → botDee for one release.
-  if (Object.prototype.hasOwnProperty.call(raw || {}, "floqAi")
-    && !Object.prototype.hasOwnProperty.call(raw || {}, "botDee")) {
-    out.botDee = raw.floqAi !== false;
-  }
-  return out;
+  return featureCore.normalizePatronGates(raw);
 }
 
 function normalizeVenueGates(raw = {}) {
@@ -108,14 +111,27 @@ async function protectSuperAdminEntity(row, entityType) {
 
 exports.setPatronFeatureGates = onCall({region:"us-central1", timeoutSeconds:30, memory:"256MiB"}, async request => {
   const {email: actorEmail, sessionId} = await assertSos2faSession(request);
-  const gates = normalizePatronGates(request.data?.gates || request.data || {});
+  // s3.4.071: every switch must be sent (a half-loaded form can't turn features back on), and the form must have
+  // loaded the current settings (loadedUpdatedAtMs), so two admins can't overwrite each other unseen.
+  const check = featureCore.validatePatronGateSave(request.data?.gates);
+  if (!check.ok) throw new HttpsError("invalid-argument", "Reload Patron Access: the form did not have every feature switch.");
+  const ref = db.collection("platformSettings").doc("patronFeatureGates");
+  const current = await ref.get();
+  const currentMs = Number(current.exists ? current.data()?.updatedAtMs || 0 : 0);
+  if (Number(request.data?.loadedUpdatedAtMs || 0) !== currentMs) {
+    throw new HttpsError("failed-precondition", "Patron Access changed since you opened it. Reload, check the switches and save again.");
+  }
+  const gates = check.gates;
+  const nowMs = Date.now();
   const payload = {
     ...gates,
+    updatedAtMs: nowMs,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     updatedByUid: request.auth.uid,
     updatedByEmail: actorEmail
   };
-  await db.collection("platformSettings").doc("patronFeatureGates").set(payload, {merge:true});
+  await ref.set(payload, {merge:true});
+  patronGateCache = {at: 0, gates: null};
   await writeEntityManagementAudit({
     uid: request.auth.uid,
     email: actorEmail,
@@ -123,7 +139,7 @@ exports.setPatronFeatureGates = onCall({region:"us-central1", timeoutSeconds:30,
     detail: {gates},
     sessionId
   });
-  return {ok:true, gates};
+  return {ok:true, gates, updatedAtMs: nowMs};
 });
 
 exports.setEntityAppEnabled = onCall({region:"us-central1", timeoutSeconds:30, memory:"256MiB"}, async request => {
@@ -380,6 +396,7 @@ exports.__featureGateHelpers = {
   isSuperAdminAuth,
   normalizePatronGates,
   normalizeVenueGates,
+  loadPatronGatesCached,
   async assertClubFeature(clubId, featureKey) {
     const snap = await db.collection("clubLocations").doc(String(clubId || "")).get();
     if (!snap.exists) return true;
@@ -395,9 +412,14 @@ exports.__featureGateHelpers = {
   },
   async assertPatronFeature(authContext, featureKey) {
     if (isSuperAdminAuth(authContext)) return true;
-    const snap = await db.collection("platformSettings").doc("patronFeatureGates").get();
-    const gates = normalizePatronGates(snap.exists ? snap.data() : {});
-    if (gates[featureKey] === false) {
+    const gates = await loadPatronGatesCached();
+    if (featureCore.patronGateOpen(gates, featureKey)) return true;
+    // Switch off: a beta tester granted this feature still gets through (owner, 14 Dec 2026).
+    const key = featureCore.canonicalizeFeatureKey(featureKey);
+    const uid = String(authContext?.uid || "");
+    const beta = uid ? await db.collection(featureCore.COLLECTIONS.betaTesters).doc(uid).get().catch(() => null) : null;
+    const grants = beta && beta.exists ? featureCore.betaGrantsFrom(beta.data()) : {};
+    if (featureCore.flag(grants[key]) !== 1) {
       throw new HttpsError("failed-precondition", `${featureKey} is currently disabled for patrons.`);
     }
     return true;
