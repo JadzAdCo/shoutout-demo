@@ -936,7 +936,9 @@
     "tengo-muchos-dolares": [
       "patron"
     ],
-    "translate": [],
+    "translate": [
+      "patron"
+    ],
     "venue-search": [
       "public"
     ],

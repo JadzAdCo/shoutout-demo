@@ -1237,7 +1237,7 @@
   // Design notes: .cursor/rules/design-notes-data-classification.mdc
   const INTENT_AUDIENCES = Object.freeze({
     "venue-search": ["public"],
-    "ad-campaigns": ["patron"], mingl: ["patron"], rydr: ["patron"], bartr: ["patron"], shoutout: ["patron"],
+    "ad-campaigns": ["patron"], translate: ["patron"], mingl: ["patron"], rydr: ["patron"], bartr: ["patron"], shoutout: ["patron"],
     "football-intro": ["patron"], "tengo-muchos-dolares": ["patron"], shiloh: ["patron"], "classic-halloween": ["patron"], "black-card": ["patron"], "ballers-alert": ["patron"], floqcast: ["patron"], clubs: ["patron"],
     "help-post-ad": ["patron"], "help-floqcast": ["patron"], "help-club-admin": ["patron"],
     "help-botdee-place-search": ["patron"],
