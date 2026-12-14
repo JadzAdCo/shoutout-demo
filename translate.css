@@ -180,3 +180,8 @@
 /* Inside a room the big page logo and title give way to the compact header (owner: screen space is precious) */
 .feature-landing-page:has(#trRoom:not(.hidden)) > .topbar{display:none}
 .tr-member{white-space:nowrap}
+/* s3.4.065: the 20 second house ad before a chat opens (owner, 14 Dec 2026) */
+.tr-adgate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:linear-gradient(160deg,#16103a,#0a1224)}
+.tr-adgate.hidden{display:none}
+.tr-gate-line{margin:8px 0 0;font-size:14px;opacity:.8}
+.tr-gate-count{margin:0;font-size:56px;font-weight:800;line-height:1}

@@ -129,6 +129,13 @@ flowchart LR
 - **Later release (owner said OK):** BOT DEE in chat ("BOT DEE says:"), food and location from public Mingl data. Needs a legal basis, consent switch, EU AI endpoint (Vertex AI), this ADR update and a Lucidchart diagram.
 - **Lucidchart diagram:** sequence diagram of the room, invite, schedule and chat flow: https://lucid.app/lucidchart/33f85a0d-2245-4e4a-9e44-fa52736816e8/edit
 
+## Update s3.4.065: 20 second ad before the chat opens (14 Dec 2026)
+
+- **What.** Each person sees a 20 second house ad the first time the chat opens in a room, then the chat shows. It is counted from a deadline, so a background timer cannot shorten it. Each phone runs its own 20 seconds.
+- **Data governance.** No data stored, nothing tracked, no third-party script. Google ads for patrons still wait on the consent platform (TCF for EU and UK), the Ad Manager account and ads.txt (ADR 0006); only `pick` in `translate-invite-ad.js` changes then.
+- **Host language chip.** Not built as a separate control: the "You hear" menu (s3.4.060) already lets each person, host included, choose the language, and a second control for the same action would break the one-command rule. The default is the patron's FloqR language.
+- **BOT DEE food and location in chat.** Separate release with its own legal basis, consent switch, EU AI endpoint and RoPA entry (see Open items).
+
 ## Open items
 | Item | Who |
 |---|---|
