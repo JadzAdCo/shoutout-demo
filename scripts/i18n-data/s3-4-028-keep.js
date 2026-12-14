@@ -4,6 +4,7 @@
 const keep = (why, ...texts) => texts.map(text => ({text, why}));
 
 exports.KEEP = [
+  ...keep("example address format shown in a field, the same in every language", "friend@example.com"),
   ...keep("brand, product or service name",
     "Instagram", "TikTok", "Facebook", "SMS", "WhatsApp", "SMS + WhatsApp", "VIP reserV", "Room SMARTreservation", "Room SMARTview",
     "BOT DEE", "FloqR", "FLOQR", "Mingl", "ShoutOut", "BartR", "DJ", "REP", "VIP", "Firestore", "FLOQR Ads", "FLOQR Payments",
