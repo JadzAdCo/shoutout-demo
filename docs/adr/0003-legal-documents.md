@@ -51,3 +51,9 @@ Policies and contracts lived only in code (`privacy.html`, `vip-terms.html`) or 
 - **Upload all** (Master Admin) reads that file back. New link names become drafts; existing documents get the uploaded text as unpublished edits. Upload never writes `legalPublished` and never creates a version, so it can't change the live site. Invalid rows are skipped and listed.
 - **Public download:** `legal.html` (list view) has **Download all documents**: one Markdown file built in the browser from the public copies already loaded.
 - **Data governance:** document text only; no patron data, no new field or collection, no new processor. Retention is unchanged (A4 in the record of processing).
+
+## Update s3.4.066: Age Rules per country (owner request, 14 Dec 2026)
+
+- **Master Admin → Legal & Retention → Age Rules** keeps the minimum age to use FLOQR and the minimum age for venue, alcohol and nightlife bookings, per country (two-letter code). Starting values cover the launch markets (for example US 18/21, Canada 18/19, UAE 18/21, Thailand 18/20, most others 18/18) and must be confirmed with local counsel.
+- **Storage:** `privacySettings/ageRules` (server-only; read and written through the `getAgeRules` and `saveAgeRules` Master Admin callables), with `privacySettings/ageRules/history` holding each change, its reason and the admin uid. No patron data.
+- **Not enforced yet.** The age gate (`functions/age-gate-core.js`) still uses 18 to use FLOQR and 21 for bookings everywhere. Enforcement needs the patron's market at sign-up; it is on the owner's "Things to do / follow up on" list. Countries not listed fall back to 18 / 21 (`agesFor`).

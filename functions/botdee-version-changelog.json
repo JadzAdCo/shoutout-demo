@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.066",
+    "text": "s3.4.066: Master Admin → Legal & Retention → Age Rules: set the minimum ages per country before each launch. Share earbuds is no longer marked Android in testing.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.066: Master Admin → Legal & Retention → Age Rules: set the minimum ages per country before each launch. Share earbuds is no longer marked Android in testing."
+  },
+  {
     "id": "s3.4.065",
     "text": "s3.4.065: Translate: each person sees a 20 second house ad before the chat opens in a room (owner request). No data stored.",
     "audiences": [
