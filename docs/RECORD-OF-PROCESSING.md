@@ -167,6 +167,13 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Respecting websites:** at most three pages per skill once a week (plus manual or webhook runs, at most every 10 minutes), user agent `FloqR-BOTDEE-SkillsBot`, robots.txt honoured, public https addresses only.
 - **ADR:** `docs/adr/0012-botdee-skills.md`.
 
+### A13. Patron account profile at sign-up (s3.4.069)
+- **Purpose:** create the patron's FLOQR account and let friends (Mingl) and BOT DEE address them.
+- **Data (required at sign-up):** first name, last name, Mingl name (handle), email, cell phone (`users/{uid}`). These fields already existed (Profile & Settings); s3.4.069 only asks for them on the sign-up page. A patron who signed in by phone OTP may type an email, stored in the existing `email` field. Optional details are unchanged.
+- **Lawful basis:** contract (account); optional details: consent by choosing to fill them in.
+- **Retention:** while the account exists; deleted on account deletion (receipts per A3). DSAR export and erasure already cover `users/{uid}`.
+- **ADR:** `docs/adr/0013-profile-step-and-back-navigation.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.

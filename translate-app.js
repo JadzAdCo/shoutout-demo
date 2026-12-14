@@ -1256,9 +1256,12 @@
       $("trJoinCode").value = join;
       if (!$("trJoinView").classList.contains("hidden")) showJoinView(join);
     } else if (roomId) {
+      // s3.4.069: a SMARTnotification or a reload opens the room itself. If it can't, say why instead of
+      // silently showing the start page.
+      let opened = false;
       try {
         const snap = await firebase.firestore().collection("translateRooms").doc(roomId).get();
-        if (snap.exists && snap.data().status === "open") {
+        if (snap.exists && snap.data().status === "open" && Number(snap.data().expiresAtMs || 0) > Date.now()) {
           // #242: only the host can read the join code (host-only doc; older rooms kept it on the room).
           let code = "";
           if (snap.data().hostUid === u.uid) {
@@ -1269,9 +1272,48 @@
             }
           }
           await enterRoom(roomId, snap.data().mode, code);
+          opened = true;
         }
       } catch (_) {}
+      if (!opened) {
+        try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
+        showView("trModes");
+        status(t("translate.resume.gone", "That conversation has ended or you are no longer in it. Start a new one below."), "error");
+      }
     }
+    if (!roomId || !room.id) loadResumable(u).catch(() => {});
+  }
+
+  /** s3.4.069: open rooms this patron is a member of (rules allow members to read their rooms). */
+  async function loadResumable(u) {
+    const box = $("trResume");
+    const list = $("trResumeList");
+    if (!box || !list) return;
+    const snap = await firebase.firestore().collection("translateRooms")
+      .where("memberUids", "array-contains", u.uid).limit(20).get();
+    const now = Date.now();
+    const rows = snap.docs
+      .map(d => ({id: d.id, ...d.data()}))
+      .filter(r => r.status === "open" && Number(r.expiresAtMs || 0) > now)
+      .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
+      .slice(0, 5);
+    list.innerHTML = "";
+    rows.forEach(r => {
+      const li = document.createElement("li");
+      li.className = "tr-resume-row";
+      const label = r.mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
+      const others = Object.entries(r.members || {}).filter(([uid]) => uid !== u.uid).map(([, m]) => m?.name).filter(Boolean);
+      const who = others.length ? " · " + others.slice(0, 3).join(", ") : "";
+      li.innerHTML = `<span>${esc(label + who)}</span>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "buttonlike tr-primary";
+      btn.textContent = t("translate.resume.go", "Resume");
+      btn.addEventListener("click", () => { location.href = "./translate.html?room=" + encodeURIComponent(r.id); });
+      li.appendChild(btn);
+      list.appendChild(li);
+    });
+    show(box, rows.length > 0);
   }
 
   // A scanned room QR code, share link or invite opens straight on a Join card (code + language + Join),
@@ -1368,6 +1410,11 @@
     if (early.invite && !early.join) inviteRoomId = early.invite;
     if (early.join) showJoinView(early.join);
     else if (early.invite) showInviteLanding();
+    else if (new URLSearchParams(location.search).get("room")) {
+      // s3.4.069: reopening a room; keep the start page off screen until it opens (or we say why it can't).
+      show($("trModes"), false);
+      status(t("translate.resume.opening", "Opening your conversation…"));
+    }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);

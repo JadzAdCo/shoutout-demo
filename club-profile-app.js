@@ -383,7 +383,8 @@
     currentUser = user;
     try {
       const profileSnap = await db.collection("users").doc(user.uid).get();
-      if (!profileSnap.exists || profileSnap.data()?.profileCompleted !== true) { redirectForAccess("create-profile"); return; }
+      const profileDone = window.FLOQRProfileStatus ? window.FLOQRProfileStatus.isComplete(profileSnap.exists ? profileSnap.data() : null) : profileSnap.data()?.profileCompleted === true;
+      if (!profileSnap.exists || !profileDone) { redirectForAccess("create-profile"); return; }
       await loadClubProfile();
       await refreshClubFollow();
     } catch (error) {

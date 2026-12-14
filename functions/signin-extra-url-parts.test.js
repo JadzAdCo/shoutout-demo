@@ -106,7 +106,9 @@ function loadReturnHelpers(href, {storage = new Map(), now = () => 1_000_000} = 
     Array,
     setStatus: msg => status.push(msg),
     tt: (key, vars, fallback) => fallback,
-    qs: (name, fallback) => url.searchParams.get(name) || fallback
+    qs: (name, fallback) => url.searchParams.get(name) || fallback,
+    // s3.4.069: profileStepRequired uses the shared rule through profileAlreadySaved (defined later in patron-app.js).
+    profileAlreadySaved: profile => require("../floqr-profile-status.js").isComplete(profile)
   };
   const body = `${src.slice(start, end)}
   let pendingReturnTo = qs("returnTo", "");
@@ -151,10 +153,14 @@ test("returnTo stays same-origin and inside the app", () => {
 test("profileRequired=create-profile uses the same rule as profile-access-guard.js", () => {
   const href = `${PAGES}?profileRequired=create-profile&returnTo=${encodeURIComponent("services.html?from=portal")}`;
   const {api} = loadReturnHelpers(href);
-  assert.equal(api.profileStepRequired({floqrHandle: "don"}), true, "a handle without profileCompleted would loop with the guard");
-  assert.equal(api.profileStepRequired({profileCompleted: "true", username: "don"}), true);
+  // s3.4.069: Search and the guard share FLOQRProfileStatus.isComplete. A saved handle counts as done in both,
+  // so Profile & Settings no longer sends a patron with an older profile back to "Create your profile".
+  assert.equal(api.profileStepRequired({floqrHandle: "don"}), false, "a saved handle is a finished profile on both pages");
+  assert.equal(api.profileStepRequired({profileCompleted: "true", username: "don"}), false);
   assert.equal(api.profileStepRequired({profileCompleted: true}), false);
-  assert.match(read("profile-access-guard.js"), /profile\.profileCompleted !== true/, "guard rule this mirrors");
+  assert.equal(api.profileStepRequired({}), true);
+  assert.equal(api.profileStepRequired(null), true);
+  assert.match(read("profile-access-guard.js"), /FLOQRProfileStatus\.isComplete/, "guard uses the shared rule");
 
   const signIn = loadReturnHelpers(`${PAGES}?profileRequired=sign-in&returnTo=services.html`);
   assert.equal(signIn.api.profileStepRequired({floqrHandle: "don"}), false, "plain sign-in keeps the lenient profile rule");
