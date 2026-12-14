@@ -561,28 +561,119 @@
     }
   }
 
-  /** A scheduled Translate room (host or invited friend). Not in the Translate beta? The call is refused and nothing shows. */
-  function mountTranslateNotification(host, fns) {
-    const call = fns?.httpsCallable?.("listTranslateNotifications");
-    if (!call || dismissKey()) return;
-    call({}).then(res => {
-      const rows = Array.isArray(res?.data?.notifications) ? res.data.notifications : [];
-      const payload = rows.find(row => row && row.kind === "translate" && Number(row.smartNotification) === 1);
-      if (!payload || dismissKey()) return;
-      host.innerHTML = renderTranslateNotification(payload);
-      bindCard(host, payload, {
-        onDismiss() {
-          rememberDismiss();
-          host.hidden = true;
-          host.innerHTML = "";
-        },
-        onJoin(p) {
-          const href = String(p.joinHref || "");
-          if (/^\.\/translate\.html\?(room|invite)=[A-Za-z0-9_%-]+$/.test(href)) location.href = href;
-        }
-      });
+  function translateWhen(payload) {
+    try {
+      return new Date(payload.scheduledStartMs).toLocaleString(undefined, {weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+    } catch (_) { return ""; }
+  }
+
+  function translateJoin(payload) {
+    const href = String(payload.joinHref || "");
+    if (/^\.\/translate\.html\?(room|invite)=[A-Za-z0-9_%-]+$/.test(href)) location.href = href;
+  }
+
+  /** One scheduled Translate room as the full card. */
+  function mountTranslatePayload(host, payload) {
+    host.innerHTML = renderTranslateNotification(payload);
+    bindCard(host, payload, {
+      onDismiss() {
+        rememberDismiss();
+        host.hidden = true;
+        host.innerHTML = "";
+      },
+      onJoin(p) { translateJoin(p); }
+    });
+    host.hidden = false;
+  }
+
+  /* ---- Mini Search SMARTnotifications (s3.4.059) ------------------------------------------------------------
+     Used when the Search page has more than one SMARTnotification. Sizes come from FLOQRSmartMini.layout():
+     the free space above the feature icons is shared out, so a few cards are roomy and many cards are one line. */
+  function miniTitle(item) {
+    const p = item.payload;
+    if (item.type === "translate") {
+      return p.viewerRole === "host"
+        ? t("sv.translateMiniMine", "Translate: you scheduled a chat")
+        : t("sv.translateMini", "Translate with {name}", {name: p.hostName || t("sv.host", "Host")});
+    }
+    return t("sv.roomTitle", "BOT DEE Room Invitation");
+  }
+
+  function miniSub(item) {
+    const p = item.payload;
+    return item.type === "translate" ? translateWhen(p) : String(p.scheduledLabel || "");
+  }
+
+  function renderMiniCard(item, index, level, height) {
+    const title = miniTitle(item);
+    const sub = miniSub(item);
+    const open = level === "full"
+      ? `<button type="button" class="sv-mini-open" data-sv-mini-open="${index}">${esc(t("sv.miniOpen", "Open"))}</button>`
+      : `<button type="button" class="sv-mini-go" data-sv-mini-open="${index}" aria-label="${esc(t("sv.miniOpen", "Open"))}: ${esc(title)}">›</button>`;
+    return `<article class="sv-mini" data-sv="mini" data-level="${esc(level)}" style="--sv-mini-h:${Number(height)}px">
+      <img class="sv-mini-icon" src="./smartvisuals/stencils/people.svg" alt=""/>
+      <div class="sv-mini-copy"><b class="sv-mini-title">${esc(title)}</b>${sub && level !== "tight" ? `<span class="sv-mini-sub">${esc(sub)}</span>` : ""}</div>
+      ${open}
+    </article>`;
+  }
+
+  function renderMiniStack(items, lay, expanded) {
+    const shown = items.slice(0, lay.shown);
+    const more = lay.hidden
+      ? `<button type="button" class="sv-mini-more" data-sv-mini-more>${esc(t("sv.miniMore", "+{n} more", {n: lay.hidden}))}</button>`
+      : (expanded && items.length > 3 ? `<button type="button" class="sv-mini-more" data-sv-mini-less>${esc(t("sv.miniLess", "Show less"))}</button>` : "");
+    return `<section class="sv-mini-stack" data-sv="mini-stack" aria-label="${esc(t("sv.miniCount", "{n} notifications", {n: items.length}))}">
+      <div class="sv-mini-head"><span>${esc(t("sv.miniCount", "{n} notifications", {n: items.length}))}</span>
+        <button type="button" class="sv-mini-clear" data-sv-mini-clear aria-label="${esc(t("sv.dismiss", "Close"))}">×</button></div>
+      ${shown.map((item, i) => renderMiniCard(item, i, lay.level, lay.height)).join("")}
+      ${more}
+    </section>`;
+  }
+
+  function mountMiniStack(host, items) {
+    const mini = root.FLOQRSmartMini;
+    if (!mini || !host) return false;
+    let list = items.slice();
+    let expanded = false;
+    const paint = () => {
+      if (!list.length) {
+        host.hidden = true;
+        host.innerHTML = "";
+        return;
+      }
       host.hidden = false;
-    }).catch(() => { /* not in the beta, or offline: no card */ });
+      const grid = document.querySelector(".category-grid");
+      const top = host.getBoundingClientRect().top + (root.scrollY || 0);
+      const avail = mini.availableSpace(root.innerHeight || 0, top - (root.scrollY || 0), grid ? grid.offsetHeight : 0) - 28;
+      const lay = expanded ? mini.layout(list.length * (mini.MAX_H + mini.GAP), list.length) : mini.layout(avail, list.length);
+      host.innerHTML = renderMiniStack(list, lay, expanded);
+    };
+    host.onclick = ev => {
+      const el = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!el) return;
+      if (el.hasAttribute("data-sv-mini-clear")) {
+        rememberDismiss();
+        list = [];
+        paint();
+      } else if (el.hasAttribute("data-sv-mini-more")) {
+        expanded = true;
+        paint();
+      } else if (el.hasAttribute("data-sv-mini-less")) {
+        expanded = false;
+        paint();
+      } else if (el.hasAttribute("data-sv-mini-open")) {
+        const item = list[Number(el.getAttribute("data-sv-mini-open"))];
+        if (!item) return;
+        if (item.type === "translate") translateJoin(item.payload);
+        else openRoomOverlay(item.payload);
+      }
+    };
+    if (host._svMiniResize) root.removeEventListener("resize", host._svMiniResize);
+    let timer = null;
+    host._svMiniResize = () => { clearTimeout(timer); timer = setTimeout(paint, 150); };
+    root.addEventListener("resize", host._svMiniResize);
+    paint();
+    return true;
   }
 
   function mountLiveNotifications(host) {
@@ -592,18 +683,28 @@
       /* Server assertFeatureAccess is the control. Do not fail-closed on
          FLOQRFeatureServices before load() — that hid real scheduled rooms. */
       const fns = functionsForNotify();
-      const call = fns?.httpsCallable?.("listBotDeeRoomNotifications");
-      if (!call) return;
-      call({}).then(res => {
-        const rows = Array.isArray(res?.data?.notifications) ? res.data.notifications : [];
-        const payload = rows.find(row => row && row.demo !== true && Number(row.smartNotification) === 1);
-        if (!payload || payload.demo === true) {
-          mountTranslateNotification(host, fns); // nothing from BOT DEE: a scheduled Translate room may be next
+      const botCall = fns?.httpsCallable?.("listBotDeeRoomNotifications");
+      if (!botCall) return;
+      const trCall = fns?.httpsCallable?.("listTranslateNotifications");
+      const rows = res => (Array.isArray(res?.data?.notifications) ? res.data.notifications : []);
+      const bot = botCall({}).then(rows);
+      /* Not in the Translate beta? The call is refused and that part is empty. */
+      const tr = trCall ? trCall({}).then(rows).catch(() => []) : Promise.resolve([]);
+      Promise.all([bot, tr]).then(([botRows, trRows]) => {
+        if (dismissKey()) return;
+        const items = [
+          ...botRows.filter(row => row && row.demo !== true && Number(row.smartNotification) === 1).map(payload => ({type: "room", payload})),
+          ...trRows.filter(row => row && row.kind === "translate" && Number(row.smartNotification) === 1).map(payload => ({type: "translate", payload}))
+        ];
+        if (!items.length) return;
+        if (items.length > 1 && mountMiniStack(host, items)) return;
+        const first = items[0];
+        if (first.type === "translate") {
+          mountTranslatePayload(host, first.payload);
           return;
         }
-        if (dismissKey()) return;
         ensureCatalog().then(() => {
-          mountNotification(host, payload, notificationHandlers(host, payload));
+          mountNotification(host, first.payload, notificationHandlers(host, first.payload));
         });
       }).catch(err => {
         console.warn("BOT DEE Search SMARTnotification failed", err?.message || err);
