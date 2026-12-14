@@ -1476,11 +1476,11 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     recordReturnBounce(returnUrl);
     return returnUrl;
   }
-  /* The page that sent the patron here asked for a completed profile (profile-access-guard.js),
-     which accepts only profileCompleted === true. Use the same rule, or the two pages loop. */
+  /* The page that sent the patron here asked for a completed profile (profile-access-guard.js).
+     Both use FLOQRProfileStatus.isComplete (s3.4.069), or the two pages loop. */
   function profileStepRequired(profile) {
     if (qs("profileRequired", "") !== "create-profile" || !safeReturnTo(pendingReturnTo)) return false;
-    return !profile || profile.profileCompleted !== true;
+    return !profileAlreadySaved(profile);
   }
   async function userLocationContext() {
     if (!window.FLOQRLocationAI) {
@@ -2174,6 +2174,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
 
   
   function profileAlreadySaved(profile) {
+    if (window.FLOQRProfileStatus) return window.FLOQRProfileStatus.isComplete(profile);
     if (!profile || typeof profile !== "object") return false;
     const flag = profile.profileCompleted;
     if (flag === true || flag === 1 || flag === "1" || flag === "true") return true;
@@ -2212,10 +2213,13 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   /* A patron sent back to finish a half-saved profile keeps the handle and name they already have. */
   function prefillSignupFromSavedProfile(profile) {
     if (!profile || typeof profile !== "object") return;
-    const handle = String(profile.floqrHandle || profile.username || "").trim();
+    const handle = String(profile.floqrHandle || profile.username || "").trim().replace(/^@+/, "");
     const name = String(profile.displayName || "").trim();
     if (handle && byId("profileUsername")) byId("profileUsername").value = handle;
     if (name && byId("profileDisplayName")) byId("profileDisplayName").value = name;
+    if (profile.firstName && byId("profileFirstName")) byId("profileFirstName").value = String(profile.firstName).trim();
+    if (profile.lastName && byId("profileLastName")) byId("profileLastName").value = String(profile.lastName).trim();
+    if (profile.email && byId("profileEmail") && !byId("profileEmail").value) byId("profileEmail").value = String(profile.email).trim();
   }
 
   function prefillSignupProfile() {
@@ -2224,8 +2228,17 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const emailName = (currentUser.email || "").split("@")[0] || "";
     const cleanName = (displayName || emailName || "patron").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 24);
 
-    if (byId("profileUsername") && !byId("profileUsername").value) byId("profileUsername").value = floqrId().normalizeFloqrHandle?.(cleanName) || cleanName;
+    if (byId("profileUsername") && !byId("profileUsername").value) byId("profileUsername").value = String(floqrId().normalizeFloqrHandle?.(cleanName) || cleanName).replace(/^@+/, "");
     if (byId("profileDisplayName") && !byId("profileDisplayName").value) byId("profileDisplayName").value = displayName;
+    /* s3.4.069 required section: names from the sign-in provider, email from the account (locked when the account has one). */
+    const parts = String(displayName || "").trim().split(/\s+/).filter(Boolean);
+    if (byId("profileFirstName") && !byId("profileFirstName").value && parts.length) byId("profileFirstName").value = parts[0];
+    if (byId("profileLastName") && !byId("profileLastName").value && parts.length > 1) byId("profileLastName").value = parts.slice(1).join(" ");
+    const emailEl = byId("profileEmail");
+    if (emailEl) {
+      if (currentUser.email) { emailEl.value = currentUser.email; emailEl.readOnly = true; }
+      else emailEl.readOnly = false;
+    }
   }
 
   function cleanHandle(value) {
@@ -2313,7 +2326,27 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         return;
       }
 
-      const rawHandle = byId("profileUsername").value.trim();
+      const rawHandle = "@" + byId("profileUsername").value.trim().replace(/^@+/, "");
+      const firstName = byId("profileFirstName")?.value.trim() || "";
+      const lastName = byId("profileLastName")?.value.trim() || "";
+      const email = String(currentUser.email || byId("profileEmail")?.value || "").trim();
+      const missing = window.FLOQRProfileStatus?.missingRequired?.({
+        firstName, lastName, handle: rawHandle, email,
+        phone: byId("profilePhoneNational")?.value || ""
+      }) || [];
+      if (missing.length) {
+        const names = {
+          firstName: L("pg.index.firstName", "First name"),
+          lastName: L("pg.index.lastName", "Last name"),
+          handle: L("pg.index.minglName", "Mingl name"),
+          email: L("pg.index.email", "Email"),
+          phone: L("pg.index.cellPhone", "Cell phone")
+        };
+        status.textContent = L("pg.index.requiredMissing", "Fill in every required field: {fields}.", {fields: missing.map(k => names[k]).join(", ")});
+        const firstEl = {firstName: "profileFirstName", lastName: "profileLastName", handle: "profileUsername", email: "profileEmail", phone: "profilePhoneNational"}[missing[0]];
+        byId(firstEl)?.focus();
+        return;
+      }
       const floqrHandle = floqrId().normalizeFloqrHandle?.(rawHandle) || rawHandle;
       if (!floqrHandle || !floqrId().isValidFloqrHandle?.(floqrHandle)) {
         status.textContent = L("pa.pleaseChooseAValidFloqrMingl", "Please choose a valid FloqR / Mingl handle (letters, numbers, underscores, dashes).");
@@ -2353,8 +2386,11 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         uid: currentUser.uid,
         floqrHandle,
         username,
-        displayName: byId("profileDisplayName").value.trim() || currentUser.displayName || "",
-        email: currentUser.email || "",
+        firstName,
+        lastName,
+        fullName: `${firstName} ${lastName}`.trim(),
+        displayName: byId("profileDisplayName").value.trim() || `${firstName} ${lastName}`.trim() || currentUser.displayName || "",
+        email,
         phoneNumber: currentUser.phoneNumber || "",
         photoURL: currentUser.photoURL || "",
         providerIds: (currentUser.providerData || []).map(p => p.providerId),
@@ -2404,12 +2440,6 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         return;
       }
       const existingProfile = existingSnap.exists ? existingSnap.data() : {};
-      if (profileAlreadySaved(existingProfile) && existingProfile.profileCompleted === true) {
-        cachedUserProfile = existingProfile;
-        status.textContent = L("pa.profileSaved", "Profile saved.");
-        await continueToMainCategories();
-        return;
-      }
       const savePayload = existingSnap.exists
         ? preserveExistingProfileData(profile, existingProfile)
         : {...profile, createdAt: firebase.firestore.FieldValue.serverTimestamp()};
@@ -2423,6 +2453,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
 
       await profileRef.set(savePayload, { merge: true });
+      cachedUserProfile = {...existingProfile, ...savePayload};
 
       status.textContent = L("pa.profileSaved", "Profile saved.");
       await continueToMainCategories();
@@ -6778,7 +6809,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       settingsCard.href = window.FLOQRNav?.portalHome?.({from: "search", tab: "appearance"})
         || "./patron-portal.html?from=search&tab=appearance";
     }
-    bind("backToWelcomeFromProfileBtn", () => floqrHistoryBackOr(() => showPage("landingPage")));
+    /* s3.4.069: the page before this one is often a protected page that sent the patron here, so
+       history.back() would bounce straight back. Back goes to Search when the profile is done, else Welcome. */
+    bind("backToWelcomeFromProfileBtn", () => {
+      pendingReturnTo = "";
+      try {
+        const url = new URL(window.location.href);
+        ["profileRequired", "returnTo"].forEach(k => url.searchParams.delete(k));
+        history.replaceState(null, "", url.toString());
+      } catch (_) {}
+      if (profileAlreadySaved(cachedUserProfile)) continueToMainCategories();
+      else showPage("landingPage");
+    });
     bind("backToWelcomeBtn", () => floqrHistoryBackOr(() => showPage("landingPage")));
     bind("backToCategoriesFromMinglBtn", () => showPage("categoryPage"));
     byId("minglSearch")?.addEventListener("input", renderMinglPeople);

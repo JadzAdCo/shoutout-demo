@@ -55,7 +55,9 @@
           redirect("sign-in");
           return;
         }
-        if (!snap.exists || profile.profileCompleted !== true) { redirect("create-profile"); return; }
+        // s3.4.069: same rule as Search (floqr-profile-status.js), so the two pages never send a patron back and forth.
+        const complete = window.FLOQRProfileStatus ? window.FLOQRProfileStatus.isComplete(snap.exists ? profile : null) : profile.profileCompleted === true;
+        if (!snap.exists || !complete) { redirect("create-profile"); return; }
         release(profile);
       } catch (error) {
         blocker.querySelector("strong").textContent = "We could not verify your profile";

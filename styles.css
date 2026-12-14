@@ -589,6 +589,12 @@ html.floqr-desktop-browser #categoryPage.page.active .search-icon-row{
 
 /* v23 sign-up profile + ad images */
 .profile-card{max-width:980px;margin:0 auto}
+/* s3.4.069 Create your profile: required section (with the one Save) above the optional section */
+.profile-required-card+.profile-optional-card{margin-top:16px}
+.profile-section-title{margin:0 0 12px;font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.profile-required-note{margin:14px 0 12px;font-size:.92rem;line-height:1.45;opacity:.86}
+.handle-input-row .phone-dial{min-width:44px;font-size:1.05rem}
+#profileEmail[readonly]{opacity:.8}
 .profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .consent-line{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(0,0,0,.16)}
 .consent-line input{width:auto;margin-top:3px}

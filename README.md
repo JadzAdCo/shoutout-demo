@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.068 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.069 (stable)
 
+- s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.
 - s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over).
 - s3.4.067: Bug fixes from the /code-review pass on #228-#242: guest pass voiding, VIP and BOT DEE edge cases, pass page not-recognized text (PR #244 taken over).
 - s3.4.066: Master Admin → Legal & Retention → Age Rules: set the minimum ages per country before each launch. Share earbuds is no longer marked Android in testing.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.069",
+    "text": "s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo."
+  },
+  {
     "id": "s3.4.068",
     "text": "s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over).",
     "audiences": [

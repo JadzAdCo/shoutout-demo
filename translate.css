@@ -185,3 +185,23 @@
 .tr-adgate.hidden{display:none}
 .tr-gate-line{margin:8px 0 0;font-size:14px;opacity:.8}
 .tr-gate-count{margin:0;font-size:56px;font-weight:800;line-height:1}
+
+/* s3.4.069 (owner, Dec 14 2026): Translate chat bubbles copy BOT DEE's text bubbles (bot-dee-chat.css s3.4.025).
+   Each speaker owns one square corner, a 4 px cyan side bar and a short cyan wedge toward their side.
+   You: bottom-right square, bar on the right (BOT DEE's patron bubble). Others: top-left square, bar on the left. */
+.tr-log{gap:12px;padding-inline:12px}
+.tr-resume{margin-bottom:14px}
+.tr-resume-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tr-resume-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.tr-resume-row span{min-width:0;overflow-wrap:anywhere}
+.tr-bubble{position:relative;max-width:min(92%,34rem);padding:10px 12px;border-radius:14px;font-size:.95rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.tr-bubble.tr-mine,.tr-bubble.tr-side-right{align-self:flex-end;background:rgba(0,212,254,.18);border:1px solid rgba(0,212,254,.45);border-right:4px solid #00d4fe;border-radius:14px 14px 0 14px}
+.tr-bubble.tr-mine::after,.tr-bubble.tr-side-right::after{content:"";position:absolute;right:-12px;bottom:-1px;width:8px;height:12px;background:#00d4fe;clip-path:polygon(0 0,0 100%,100% 100%);pointer-events:none}
+.tr-bubble.tr-theirs,.tr-bubble.tr-side-left{align-self:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-left:4px solid #00d4fe;border-radius:0 14px 14px 14px}
+.tr-bubble.tr-theirs::before,.tr-bubble.tr-side-left::before{content:"";position:absolute;left:-12px;top:-1px;width:8px;height:12px;background:#00d4fe;clip-path:polygon(0 0,100% 0,100% 100%);pointer-events:none}
+[dir="rtl"] .tr-bubble.tr-mine,[dir="rtl"] .tr-bubble.tr-side-right{border-right:1px solid rgba(0,212,254,.45);border-left:4px solid #00d4fe;border-radius:14px 14px 14px 0}
+[dir="rtl"] .tr-bubble.tr-mine::after,[dir="rtl"] .tr-bubble.tr-side-right::after{right:auto;left:-12px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+[dir="rtl"] .tr-bubble.tr-theirs,[dir="rtl"] .tr-bubble.tr-side-left{border-left:1px solid rgba(255,255,255,.14);border-right:4px solid #00d4fe;border-radius:14px 0 14px 14px}
+[dir="rtl"] .tr-bubble.tr-theirs::before,[dir="rtl"] .tr-bubble.tr-side-left::before{left:auto;right:-12px;clip-path:polygon(0 0,100% 0,0 100%)}
+html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-mine,html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-side-right{background:rgba(0,212,254,.12);border-color:#00d4fe;color:#0a0a0a}
+html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-side-left{background:#f3f3f3;border-color:#d0d0d0;border-left-color:#00d4fe;color:#0a0a0a}
