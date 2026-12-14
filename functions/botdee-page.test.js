@@ -148,7 +148,7 @@ test("BOT DEE page is a guarded satellite with chat only (no Quick intent search
   assert.match(read("bot-dee-chat.js"), /Local chatbot first only when durable threads are off/);
   assert.match(read("bot-dee-chat.js"), /Shift\+Enter|shiftKey/);
   assert.match(read("bot-dee-chat.js"), /event\.key !== "Enter"/);
-  assert.match(read("botdee.html"), /placeholder="Ask BOT DEE (AI)…"/);
+  assert.match(read("botdee.html"), /placeholder="Ask BOT DEE \(AI\)…"/);
   assert.doesNotMatch(read("botdee.html"), /placeholder="Ask BOT DEE… Enter sends/);
   assert.match(read("botdee.html"), /botDeeComposerHint/);
   assert.match(read("botdee.html"), /Press Enter to send a message/);
