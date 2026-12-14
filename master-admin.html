@@ -130,6 +130,7 @@
           <div class="admin-subtabs hidden" id="legalRetentionSubtabs" role="group" aria-label="Legal and retention pages">
             <button class="admin-subtab" data-panel="legalDocuments" type="button" data-i18n="master.legalDocuments">Legal Documents</button>
             <button class="admin-subtab" data-panel="dataRetention" type="button" data-i18n="master.dataRetention">Data Retention</button>
+            <button class="admin-subtab" data-panel="ageRules" type="button" data-i18n="master.ageRules">Age Rules</button>
             <button class="admin-subtab" data-panel="translateAnchors" type="button" data-i18n="master.translateAnchors">Translate Anchors</button>
           </div>
         </div>
@@ -390,6 +391,23 @@
           </div>
           <h3>Published versions</h3>
           <div id="legalDocHistory" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="ageRules" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-age-rules"
+            data-floqr-help-title="Age Rules"
+            data-floqr-help-body="Minimum ages per country: the age to use FLOQR and the age for venue, alcohol and nightlife bookings and passes. Set them before you launch in a market. Save asks for a reason and keeps a change history. Not enforced yet: the age gate still uses 18 to use FLOQR and 21 for bookings everywhere until each patron's market is known at sign-up. Countries not listed use 18 and 21."
+            data-floqr-help-search="age rules|age gate|minimum age|drinking age|legal age|country age|18+|21+">Age Rules</h2>
+          <p class="sub small">Minimum ages by country (two-letter code). Starting values are for the launch markets; confirm each with local counsel. Not enforced yet.</p>
+          <div id="ageRulesTable" class="report-block"></div>
+          <div class="queue-actions">
+            <button id="ageRulesAddBtn" type="button">Add country</button>
+            <button id="ageRulesSaveBtn" class="primary" type="button">Save</button>
+          </div>
+          <p id="ageRulesStatus" class="status"></p>
         </div>
       </section>
 
@@ -2941,6 +2959,7 @@
 <script src="./floqr-legal-docs.js?v=s3.4.065"></script>
 <script src="./master-legal-documents.js?v=s3.4.065"></script>
 <script src="./master-data-retention.js?v=s3.4.065"></script>
+<script src="./master-age-rules.js?v=s3.4.065"></script>
 <script src="./master-translate-anchors.js?v=s3.4.065"></script>
 <script src="./floqr-feature-services.js?v=s3.4.065"></script>
 <script src="./floqr-reason-prompt.js?v=s3.4.065"></script>
