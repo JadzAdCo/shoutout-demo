@@ -32,6 +32,8 @@ const {FieldValue} = admin.firestore;
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const STRIPE_SECRET_KEY = defineSecret("STRIPE_SECRET_KEY");
+// s3.4.046: patron feedback mail (feedback@floqmedia.com) — on executeBotSession only.
+const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 
 const CALL_OPTS = {
   region: "us-central1",
@@ -136,6 +138,15 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   // s3.4.022 BOT DEE Vision: the patron's camera frame rides in the latest user turn. Never stored.
   const vision = visionFrame ? require("./botdee-vision-core") : null;
   if (vision) vision.attachFrame(contents, visionFrame);
+  // Release 2 C: first names of friends who personally agreed BOT DEE may remember them (ADR 0010).
+  let rememberedNames = [];
+  if (session?.userId) {
+    try {
+      rememberedNames = await require("./botdee-name-consent-functions").grantedNames(session.userId);
+    } catch (error) {
+      console.warn("BOT DEE remembered names failed", error?.message || error);
+    }
+  }
   const hints = routingHints || {};
   // s3.3.098: a turn that names a catalog place and is not a clear person lookup must not
   // reach lookupPublicProfiles — the tool is removed, not just discouraged in the prompt.
@@ -165,7 +176,10 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           hints.whoamiMore ? whoami.moreInstruction() : "",
           hints.placeGuardInstruction || "",
           webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
-          vision ? vision.visionInstruction() : ""
+          vision ? vision.visionInstruction() : "",
+          // s3.4.046: Gen Z / Gen Alpha — understand the patron's slang and mirror how they talk (nothing stored).
+          styleCore.styleInstruction({history, prompt: userPrompt, lang}),
+          require("./botdee-name-consent-core").rememberedInstruction(rememberedNames)
         ].filter(Boolean).join("\n\n"),
         tools,
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
@@ -1376,12 +1390,302 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
   };
 }
 
-exports.executeBotSession = onCall(CALL_OPTS, async request => {
+const knowledgeCore = require("./botdee-knowledge-core");
+const styleCore = require("./botdee-style-core");
+
+/* The founder's own account, found from his sign-in email (not from a display name anyone can copy). */
+const FOUNDER_EMAIL = String(process.env.FLOQR_FOUNDER_EMAIL || "bans.don@gmail.com").trim().toLowerCase();
+let founderUidCache = {uid: "", atMs: 0};
+
+async function founderUid(nowMs = Date.now()) {
+  if (founderUidCache.atMs && nowMs - founderUidCache.atMs < 60 * 60 * 1000) return founderUidCache.uid;
+  let uid = "";
+  try {
+    uid = (await admin.auth().getUserByEmail(FOUNDER_EMAIL)).uid || "";
+  } catch (error) {
+    console.warn("BOT DEE founder account lookup failed", error?.code || error?.message || error);
+  }
+  founderUidCache = {uid, atMs: nowMs};
+  return uid;
+}
+
+/**
+ * Founder music: his publicly shared music, through the normal public-profile lookup (sharing toggles apply),
+ * counted only when the result is his own account. Otherwise null → Founder's Bio.
+ */
+async function founderMusic(request) {
+  const uid = await founderUid();
+  if (!uid) return null;
+  const tools = require("./bot-dee-tools");
+  for (const query of ["Don Banyong", "Donald Banyong"]) {
+    try {
+      const result = await tools.lookupPublicProfiles({query, kind: "user", limit: 10}, request);
+      const genres = knowledgeCore.founderMusicFrom(result, uid);
+      if (genres) return genres;
+    } catch (error) {
+      console.warn("BOT DEE founder music lookup failed", error?.message || error);
+      return null;
+    }
+  }
+  return null;
+}
+
+async function knowledgeOutcome({ask, request, uid, userPrompt, uiLanguage, voiceTurn, receivedAtMs, role, allowedFeatures, featureFlags}) {
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const base = {results: [], smartViews: [], provider: "local-knowledge", model: `knowledge-${ask.kind}`, toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true};
+  if (ask.kind === "music") {
+    const genres = await founderMusic(request);
+    let bioFact = "";
+    if (!genres) {
+      try {
+        const row = await loadWhoami();
+        bioFact = (row?.facts || []).find(f => /\bmusic\b/i.test(String(f))) || "";
+      } catch (_) {}
+    }
+    return {...base, reply: knowledgeCore.musicReply({genres, lang, bioFact}), model: genres ? "knowledge-music-profile" : "knowledge-music-bio"};
+  }
+  const rows = await require("./botdee-knowledge-functions").loadPublishedKnowledge(db);
+  if (ask.kind === "about") {
+    const about = knowledgeCore.published("about", rows.about, lang);
+    return {...base, reply: about.value};
+  }
+  const docKey = ask.subject === "floqr" ? "floqrFeatures" : "botdeeFeatures";
+  const features = knowledgeCore.published(docKey, rows[docKey], lang);
+  // Keep the product cards under the answer (Features SMARTview).
+  try {
+    const fsv = require("./features-smartview-core");
+    const catalog = require("./features-smartview/catalog.json");
+    const canAccessKeys = {};
+    (Array.isArray(allowedFeatures) ? allowedFeatures : []).forEach(key => { canAccessKeys[key] = true; });
+    const pack = fsv.buildSmartView(catalog, userPrompt, {role, canAccessKeys, featureFlags: featureFlags || {}});
+    if (pack && Array.isArray(pack.smartViews)) base.smartViews = pack.smartViews;
+  } catch (error) {
+    console.warn("BOT DEE knowledge cards failed", error?.message || error);
+  }
+  if (ask.kind === "features") {
+    return {...base, reply: knowledgeCore.featuresReply({items: features.value, subject: ask.subject, lang, spoken: voiceTurn})};
+  }
+  // What's New: only what was added since this patron last asked (waslastlyRequested), then log this ask.
+  const seenRef = db.collection(knowledgeCore.SEEN_COLLECTION).doc(uid);
+  let prev = null;
+  try {
+    const snap = await seenRef.get();
+    prev = snap.exists ? snap.data() : null;
+  } catch (error) {
+    console.warn("BOT DEE what's new read failed", error?.message || error);
+  }
+  const answer = knowledgeCore.whatsNewReply({
+    items: features.value,
+    subject: ask.subject,
+    lang,
+    sinceMs: knowledgeCore.lastAnsweredMs(prev, ask.subject),
+    nowMs: receivedAtMs,
+    spoken: voiceTurn
+  });
+  try {
+    const update = knowledgeCore.seenUpdate(prev, ask.subject, {askedAtMs: receivedAtMs, answeredAtMs: Date.now()});
+    // Retention: 12 months after the last ask (Firestore TTL on expireAt — ADR 0007).
+    await seenRef.set({...update, expireAt: admin.firestore.Timestamp.fromMillis(update.expireAtMs), updatedAt: FieldValue.serverTimestamp()});
+  } catch (error) {
+    console.warn("BOT DEE what's new log failed", error?.message || error);
+  }
+  return {...base, reply: answer.reply, model: `knowledge-whatsNew-${answer.count}`};
+}
+
+/* ---------- s3.4.046 patron feedback (ADR 0008, RoPA A10) ---------- */
+const feedbackCore = require("./botdee-feedback-core");
+
+function feedbackStateRef(uid) {
+  return db.collection(feedbackCore.COLLECTION).doc(feedbackCore.stateDocId(uid));
+}
+
+/**
+ * This turn's feedback step, or null. The draft is read only when the patron starts feedback or BOT DEE's last
+ * message was one of his feedback questions (review on #270: no extra read on ordinary turns).
+ * A draft the patron walked away from is dropped here.
+ */
+async function feedbackDecide({uid, userPrompt, uiLanguage, history}) {
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const lastBot = (Array.isArray(history) ? history : []).filter(h => h && h.role === "model").slice(-1)[0];
+  if (!feedbackCore.classifyStart(userPrompt) && !feedbackCore.isFeedbackPrompt(lastBot && lastBot.text)) return null;
+  const snap = await feedbackStateRef(uid).get();
+  const state = snap.exists ? snap.data() : null;
+  const nowMs = Date.now();
+  const turn = feedbackCore.step({prompt: userPrompt, state, lang, nowMs});
+  if (!turn) return null;
+  if (turn.dropDraft) {
+    await writeFeedbackState(uid, turn.stateWrite, nowMs);
+    return null;
+  }
+  return {...turn, lang, nowMs};
+}
+
+async function writeFeedbackState(uid, stateWrite, nowMs) {
+  // The state doc holds the open draft and today's count; it lapses an hour after the last change, or at the end
+  // of the day once something was sent (TTL on expireAt).
+  await feedbackStateRef(uid).set({
+    ...stateWrite,
+    uid,
+    kind: "state",
+    expireAt: admin.firestore.Timestamp.fromMillis(feedbackCore.stateExpireAtMs(stateWrite, nowMs)),
+    updatedAt: FieldValue.serverTimestamp()
+  });
+}
+
+/**
+ * Claim the draft exactly once (review on #270): in a transaction, check it is still this draft and under the daily
+ * limit, then clear it and count the send. Two overlapping "yes" turns → only one wins.
+ */
+async function claimFeedbackSend(uid, turn) {
+  const ref = feedbackStateRef(uid);
+  return db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const state = snap.exists ? snap.data() : {};
+    const draft = state.draft || {};
+    const sameDraft = draft.text === turn.send.text && String(draft.id || "") === String(turn.send.draftId || "") &&
+      ["contact", "retry", "sending"].includes(draft.stage);
+    const used = state.day === turn.stateWrite.day ? Number(state.sentCount) || 0 : 0;
+    if (!sameDraft) return {ok: false, reason: "gone"};
+    if (used >= feedbackCore.DAILY_LIMIT) return {ok: false, reason: "limit", used};
+    const next = {day: turn.stateWrite.day, sentCount: used + 1, updatedAtMs: turn.nowMs, draft: null};
+    tx.set(ref, {
+      ...next,
+      uid,
+      kind: "state",
+      expireAt: admin.firestore.Timestamp.fromMillis(feedbackCore.stateExpireAtMs(next, turn.nowMs)),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return {ok: true, used: used + 1};
+  });
+}
+
+/** The patron's own email / phone from their sign-in account — read only when they agreed to be contacted. */
+async function feedbackContactDetails(uid, choice) {
+  if (!["email", "phone", "both"].includes(choice)) return {};
+  try {
+    const user = await admin.auth().getUser(uid);
+    return {email: user.email || "", phone: user.phoneNumber || ""};
+  } catch (error) {
+    console.warn("BOT DEE feedback contact lookup failed", error?.code || error?.message || error);
+    return {};
+  }
+}
+
+async function sendPatronFeedback({uid, text, lang, channel, nowMs, plan, contactConsent}) {
+  const {sendSystemMail} = require("./mail-log");
+  const appVersion = (() => {
+    try {
+      return String(require("./botdee-version-changelog.json")[0].id || "");
+    } catch (_) {
+      return "";
+    }
+  })();
+  let apiKey = "";
+  try {
+    apiKey = String(SENDGRID_API_KEY.value() || "").trim();
+  } catch (_) {}
+  if (!apiKey) throw new Error("SENDGRID_API_KEY missing");
+  // Copy first (review on #270): if the mail then fails, the copy is removed; if it succeeds, it is marked delivered.
+  const ref = db.collection(feedbackCore.COLLECTION).doc();
+  const row = feedbackCore.sentRow({uid, text, lang, channel, appVersion, nowMs, delivered: false, contactConsent});
+  await ref.set({...row, kind: "sent", expireAt: admin.firestore.Timestamp.fromMillis(row.expireAtMs), createdAt: FieldValue.serverTimestamp()});
+  const mail = feedbackCore.email({text, lang, channel, uid, appVersion, nowMs, feedbackId: ref.id, plan});
+  let result;
+  try {
+    // redactBody: the words (and any contact details) are not kept in the mail log.
+    result = await sendSystemMail({
+      apiKey,
+      kind: "botdee-patron-feedback",
+      source: "executeBotSession",
+      trigger: "patron",
+      to: mail.to,
+      from: mail.from,
+      fromName: mail.fromName,
+      subject: mail.subject,
+      textBody: mail.textBody,
+      packageVersion: appVersion,
+      redactBody: true
+    });
+  } catch (error) {
+    await ref.delete().catch(() => {});
+    throw error;
+  }
+  try {
+    await ref.set({delivered: true, mailLogId: String(result?.mailLogId || "").slice(0, 80)}, {merge: true});
+  } catch (error) {
+    // The mail went out; never tell the patron it failed (that would invite a duplicate send).
+    console.warn("BOT DEE feedback copy update failed", error?.message || error);
+  }
+  return {feedbackId: ref.id, mailLogId: result?.mailLogId || ""};
+}
+
+async function feedbackOutcome({turn, uid, uiLanguage, voiceTurn}) {
+  const lang = turn.lang || bot.normalizeUiLanguage(uiLanguage);
+  const out = reply => ({reply, results: [], smartViews: [], provider: "local-feedback", model: "feedback", toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true});
+  if (!turn.send) {
+    try {
+      await writeFeedbackState(uid, turn.stateWrite, turn.nowMs);
+    } catch (error) {
+      console.warn("BOT DEE feedback state write failed", error?.message || error);
+    }
+    return out(turn.reply);
+  }
+  const claim = await claimFeedbackSend(uid, turn);
+  if (!claim.ok) {
+    return out(claim.reason === "limit"
+      ? feedbackCore.PHRASES[feedbackCore.LANGS.includes(lang) ? lang : "en"].limit.replace("{n}", String(claim.used))
+      : feedbackCore.sentReply(lang, {use: "none", note: ""})); // already sent by an overlapping turn
+  }
+  const contact = turn.send.contact || "none";
+  const plan = feedbackCore.contactPlan(contact, await feedbackContactDetails(uid, contact));
+  try {
+    const sent = await sendPatronFeedback({
+      uid, text: turn.send.text, lang: turn.send.lang || lang, channel: voiceTurn ? "voice" : "chat", nowMs: turn.nowMs,
+      plan, contactConsent: plan.use
+    });
+    const sentLog = {event: "botdee.feedback_sent", feedbackId: sent.feedbackId, mailLogId: sent.mailLogId, lang, contact: plan.use};
+    console.info(JSON.stringify(sentLog));
+    return {...out(feedbackCore.sentReply(lang, plan)), model: "feedback-sent"};
+  } catch (error) {
+    console.error("BOT DEE feedback send failed", error?.message || error);
+    // Give the send back and keep the words so "yes" can retry.
+    const restore = {day: turn.stateWrite.day, sentCount: Math.max(0, claim.used - 1), updatedAtMs: turn.nowMs,
+      draft: {stage: "retry", id: turn.send.draftId, text: turn.send.text, lang, contact, atMs: turn.nowMs}};
+    try {
+      await writeFeedbackState(uid, restore, turn.nowMs);
+    } catch (_) {}
+    return {...out(feedbackCore.PHRASES[feedbackCore.LANGS.includes(lang) ? lang : "en"].failed), model: "feedback-failed"};
+  }
+}
+
+/* ---------- Release 2 C: remember a friend's name only with their consent (ADR 0010) ---------- */
+async function nameConsentOutcome({ask, uid, uiLanguage}) {
+  const core = require("./botdee-name-consent-core");
+  const fns = require("./botdee-name-consent-functions");
+  const lang = bot.normalizeUiLanguage(uiLanguage);
+  const out = reply => ({reply, results: [], smartViews: [], provider: "local-name-consent", model: `name-${ask.kind}`, toolRounds: 0, uiLanguage: lang, skipPlaceAttach: true});
+  if (ask.kind === "intro") return out(core.chat("intro", lang, {name: ask.name}));
+  if (ask.kind === "list") {
+    const names = await fns.grantedNames(uid);
+    return out(names.length ? core.chat("list", lang, {names: names.join(", ")}) : core.chat("none", lang));
+  }
+  if (ask.kind === "forget") {
+    const n = await fns.forgetByName(uid, ask.name);
+    return out(core.chat(n ? "forgot" : "unknown", lang, {name: ask.name}));
+  }
+  const result = await fns.createOrReuse({uid, name: ask.name, patronFirstName: await readProfileFirstName(uid)});
+  if (result.kind === "limit") return out(core.chat("limit", lang, {n: result.n}));
+  return out(core.chat(result.kind, lang, {name: result.name, url: result.url || ""}));
+}
+
+exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets, SENDGRID_API_KEY]}, async request => {
   try {
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
     }
     await audit.assertFeatureAccess(request.auth, "botDee", request);
+    // VIP reserV maps a venue admin turned on (s3.4.052): headless-vip-core reads this cache synchronously.
+    await require("./vip-live-plans").refresh(db).catch(() => null);
 
     const rawMessage = request.data?.message || request.data?.prompt || "";
     const storedUserText = bot.clipStoredText(rawMessage, bot.MAX_MESSAGE_CHARS);
@@ -1518,6 +1822,33 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
     }
     const visionTurn = !!(visionFrame && apiKey && visionCore.isVisualPrompt(userPrompt));
+    // s3.4.032 goodbyes (owner rule Dec 11 2026): any language, "bye bye", "I'm out", "hang up"… On a voice call the
+    // reply ends "…bye now, unless you change your mind" and the browser closes the call after 4 s of silence.
+    const goodbyeCore = require("./botdee-goodbye-core");
+    const goodbyeKind = goodbyeCore.goodbyeKind(userPrompt);
+    const voiceTurn = request.data?.inputChannel === "voice";
+    // s3.4.046 feedback (owner request Dec 11 2026): read back, then send to feedback@floqmedia.com on "yes".
+    let feedbackTurn = null;
+    if (!goodbyeKind) {
+      try {
+        feedbackTurn = await feedbackDecide({uid, userPrompt, uiLanguage, history});
+      } catch (error) {
+        console.warn("BOT DEE feedback state failed", error?.message || error);
+      }
+    }
+    const knowledgeAsk = goodbyeKind || feedbackTurn ? null : knowledgeCore.classifyAsk(userPrompt);
+    // Release 2 C: "remember my friend Amara" / "forget Amara" / "who do you remember" (ADR 0010).
+    const nameAsk = goodbyeKind || feedbackTurn || knowledgeAsk ? null : require("./botdee-name-consent-core").classifyAsk(userPrompt);
+    // BOT DEE Skills (ADR 0012): approved knowledge about a company, service or partner offer.
+    let skillHit = null;
+    if (!goodbyeKind && !feedbackTurn && !knowledgeAsk && !nameAsk) {
+      try {
+        const skillsFns = require("./botdee-skills-functions");
+        skillHit = require("./botdee-skills-core").matchSkill(userPrompt, await skillsFns.loadLiveSkills(db));
+      } catch (error) {
+        console.warn("BOT DEE skill match failed", error?.message || error);
+      }
+    }
     let persistedConversationId = "";
     if (settings.durableThreads) {
       try {
@@ -1988,6 +2319,26 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
       /* join already handled */
+    } else if (goodbyeKind) {
+      const lang = goodbyeCore.replyLang(userPrompt, uiLanguage);
+      outcome = {
+        reply: goodbyeCore.goodbyeReply({
+          lang,
+          name: personalization?.preferredAddressName || personalization?.profileFirstName || "",
+          voice: voiceTurn,
+          pick: Math.floor(Date.now() / 1000)
+        }),
+        results: [],
+        smartViews: [],
+        provider: "local-chitchat",
+        model: `goodbye-${goodbyeKind}`,
+        toolRounds: 0,
+        uiLanguage,
+        skipPlaceAttach: true,
+        voiceAction: voiceTurn ? {type: "close", afterMs: goodbyeCore.CLOSE_AFTER_MS} : null
+      };
+    } else if (feedbackTurn) {
+      outcome = await feedbackOutcome({turn: feedbackTurn, uid, uiLanguage, voiceTurn});
     } else if (visionTurn) {
       // Camera question: BOT DEE's own brain + the frame. No People lookup from a picture (owner rule).
       try {
@@ -2011,6 +2362,21 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       }
       outcome.vision = true;
       outcome.skipPlaceAttach = true;
+    } else if (nameAsk) {
+      outcome = await nameConsentOutcome({ask: nameAsk, uid, uiLanguage});
+    } else if (skillHit && require("./botdee-skills-core").skillReply(skillHit, bot.normalizeUiLanguage(uiLanguage))) {
+      const answer = require("./botdee-skills-core").skillReply(skillHit, bot.normalizeUiLanguage(uiLanguage));
+      outcome = {
+        reply: answer.reply, results: [], smartViews: [], provider: "local-skill", model: `skill-${skillHit.id}`,
+        toolRounds: 0, uiLanguage: answer.lang, skipPlaceAttach: true
+      };
+      await require("./botdee-skills-functions").recordSkillUsage(db, skillHit.id, {voice: !!voiceTurn});
+    } else if (knowledgeAsk) {
+      // s3.4.044 knowledge (owner rules Dec 11 2026): About BOT DEE, BOT DEE / FloqR features and What's New from
+      // owner-approved copy in Master Admin → Knowledge; music from the founder's own public profile.
+      outcome = await knowledgeOutcome({
+        ask: knowledgeAsk, request, uid, userPrompt, uiLanguage, voiceTurn, receivedAtMs, role, allowedFeatures, featureFlags
+      });
     } else if (shoutExecute) {
       try {
         outcome = await tryHeadlessShoutOut(
@@ -2625,7 +2991,7 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
           quiet: request.data?.quiet === true,
           conversationId: persistedConversationId
         });
-        if (bot.isFarewellPrompt(userPrompt)) {
+        if (goodbyeKind || bot.isFarewellPrompt(userPrompt)) {
           await threads.markIdleEnded(uid, settings);
         }
       } catch (err) {
@@ -2727,6 +3093,8 @@ exports.executeBotSession = onCall(CALL_OPTS, async request => {
       replyVars: outcome.replyVars && typeof outcome.replyVars === "object" ? outcome.replyVars : null,
       replyAfterCards: outcome.replyAfterCards === true,
       geminiOnView: outcome.geminiOnView === true,
+      // s3.4.032: {type: "close", afterMs} on a voice goodbye — the browser ends the call after that much silence.
+      voiceAction: outcome.voiceAction && outcome.voiceAction.type === "close" ? outcome.voiceAction : null,
       // Web answers beta: the inline placeholder + the same record the overlay re-renders on reopen.
       webAnswer: outcome.webAnswer && outcome.webAnswerId
         ? {...outcome.webAnswer, saved: outcome.webAnswerSaved === true}
@@ -2867,6 +3235,113 @@ exports.setBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, bio: after.bio, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/* ---- BOT DEE pronunciation (s3.4.032, owner request Dec 11 2026) ----
+   How BOT DEE says names when he speaks. botDeeKnowledge/BOT-DEE_pronunciation, Functions-only.
+   getBotDeePronunciation: any signed-in patron (brand words only, no personal data) — read when a call starts.
+   get/setBotDeePronunciationAdmin: Master Admin, SOS2FA + reason, audit log line. */
+const pronunciation = require("./botdee-pronunciation-core");
+let pronunciationCache = {raw: null, atMs: 0};
+
+async function loadPronunciationDoc(nowMs = Date.now()) {
+  if (pronunciationCache.atMs && nowMs - pronunciationCache.atMs < 5 * 60 * 1000) return pronunciationCache.raw;
+  const snap = await db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID).get();
+  pronunciationCache = {raw: snap.exists ? snap.data() || {} : null, atMs: nowMs};
+  return pronunciationCache.raw;
+}
+
+exports.getBotDeePronunciation = onCall(CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to talk to BOT DEE.");
+    let raw = null;
+    try {
+      raw = await loadPronunciationDoc();
+    } catch (err) {
+      console.warn("BOT DEE pronunciation load failed; built-in list", err?.message || err);
+    }
+    return {ok: true, entries: pronunciation.entriesFromDoc(raw).filter(e => e.enabled)};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.getBotDeePronunciationAdmin = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const entries = pronunciation.entriesFromDoc(raw);
+    return {
+      ok: true,
+      entries,
+      text: pronunciation.formatLines(entries),
+      isDefault: !raw,
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      maxEntries: pronunciation.MAX_ENTRIES
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.setBotDeePronunciationAdmin = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const parsed = pronunciation.parseLines(request.data?.text);
+    if (parsed.errors.length) {
+      throw new HttpsError("invalid-argument", `Line ${parsed.errors.slice(0, 5).join(", ")}: write it as  Written, Other spelling = How to say it`);
+    }
+    if (!parsed.entries.length) throw new HttpsError("invalid-argument", "Add at least one line.");
+    const ref = db.collection(pronunciation.COLLECTION).doc(pronunciation.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    if (JSON.stringify(pronunciation.entriesFromDoc(snap.exists ? prev : null)) === JSON.stringify(parsed.entries)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      entries: parsed.entries,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    pronunciationCache = {raw: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.pronunciation_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      entries: after.entries.length,
+      reason: after.lastChangeReason
+    }));
+    return {
+      ok: true,
+      entries: after.entries,
+      text: pronunciation.formatLines(after.entries),
+      revision: after.revision,
+      updatedAtIso: after.updatedAtIso,
+      updatedByEmail: after.updatedByEmail
+    };
   } catch (error) {
     throw asHttps(error);
   }

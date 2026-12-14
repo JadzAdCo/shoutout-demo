@@ -8,20 +8,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.4.026"/>
-  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.4.026"/>  <script>    try{
+<link rel="stylesheet" href="./styles.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.4.064"/>
+  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.4.064"/>  <script>    try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
       if(!__floqrChrome){
         var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
-        if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="blackDarkGreen"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite"; /* old uiChrome blackDarkGreen meant purple (s3.4.038) */
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
       }
       if(__floqrChrome){
         document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
@@ -118,10 +119,20 @@
             <button class="admin-subtab" data-panel="adStatsPanel" type="button" data-i18n="master.adStats">Ad stats</button>
             <button class="admin-subtab" data-panel="adIntakePanel" type="button" data-i18n="master.adIntake">SMS / WhatsApp intake</button>
             <button class="admin-subtab" data-panel="adSettingsPanel" type="button" data-i18n="master.adSettings">Settings &amp; billing</button>
+            <button class="admin-subtab" data-panel="doohSimFeed" type="button" data-i18n="master.doohSimFeed">DOOH test feed</button>
+            <button class="admin-subtab" data-panel="sinemaListingQueue" type="button" data-i18n="master.sinemaListings">Si-nema listings</button>
             <button class="admin-subtab" data-panel="adCampaignManagement" type="button" data-i18n="master.adPackagedDemos">Packaged demos</button>
           </div>
         </div>
         <button class="admin-tab" data-panel="translationOverrides" type="button" data-i18n="master.translationOverrides">Translation Overrides</button>
+        <div class="admin-tab-group" data-tab-group="legalRetention" data-default-panel="legalDocuments">
+          <button class="admin-tab admin-tab-parent" data-group="legalRetention" type="button" aria-expanded="false" data-i18n="master.legalRetention">Legal &amp; Retention</button>
+          <div class="admin-subtabs hidden" id="legalRetentionSubtabs" role="group" aria-label="Legal and retention pages">
+            <button class="admin-subtab" data-panel="legalDocuments" type="button" data-i18n="master.legalDocuments">Legal Documents</button>
+            <button class="admin-subtab" data-panel="dataRetention" type="button" data-i18n="master.dataRetention">Data Retention</button>
+            <button class="admin-subtab" data-panel="translateAnchors" type="button" data-i18n="master.translateAnchors">Translate Anchors</button>
+          </div>
+        </div>
         <button class="admin-tab" data-panel="promoterNetwork" type="button" data-i18n="master.promoters">Promoters</button>
         <button class="admin-tab" data-panel="networkReconciliation" type="button" data-i18n="master.reconciliation">Network Reconciliation</button>
         <button class="admin-tab" data-panel="servicesCommerce" type="button" data-i18n="master.services">Services & Commerce</button>
@@ -324,6 +335,124 @@
           </div>
           <p id="soRetentionStatus" class="status"></p>
           <div id="soRetentionPolicy" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="legalDocuments" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-legal-documents"
+            data-floqr-help-title="Legal Documents"
+            data-floqr-help-body="Create and edit FLOQR policies and contracts. Save draft keeps your edits private to Master Admins. Publish asks for a reason, stores an unchangeable copy of that version (date, reason, who published, SHA-256 fingerprint) and puts the text live at legal.html?doc=link-name. Archive takes the public page offline but keeps every past version. Add missing starter drafts creates a draft of every document the launch needs that you don't have yet. Download all saves every document as one file; Upload all reads that file back and only ever saves drafts. Text uses simple formatting: # heading, ## subheading, - bullet, 1. numbered item, **bold**. Have counsel review a document before you publish it."
+            data-floqr-help-search="legal documents|contracts|policies|privacy policy|data retention policy|terms|publish policy|legal">Legal Documents</h2>
+          <p class="sub small">Policies, contracts, terms and notices. Drafts are visible only to Master Admins. Publishing makes the text public at <code>legal.html?doc=&lt;link name&gt;</code> and keeps every published version for audit.</p>
+          <div class="queue-actions">
+            <label>Start from
+              <select id="legalDocTemplate"></select>
+            </label>
+            <button id="legalDocNewBtn" type="button">New document</button>
+            <button id="legalDocRefreshBtn" type="button">Refresh</button>
+          </div>
+          <div class="queue-actions" aria-label="All legal documents">
+            <button id="legalDocAddMissingBtn" type="button" title="Create a draft for every starter document the launch needs that isn't in the register yet. Nothing is published.">Add missing starter drafts</button>
+            <button id="legalDocDownloadAllBtn" type="button" title="Download every document's working text as one JSON file.">Download all</button>
+            <button id="legalDocUploadBtn" type="button" title="Upload a file made by Download all. New documents are created as drafts; existing ones get the uploaded text as unpublished edits. Nothing is published.">Upload all…</button>
+            <input id="legalDocUploadFile" type="file" accept="application/json,.json" class="hidden"/>
+          </div>
+          <p id="legalDocStatus" class="status"></p>
+          <div id="legalDocList" class="report-block"></div>
+        </div>
+        <div id="legalDocEditor" class="card hidden">
+          <h3>Edit document</h3>
+          <p id="legalDocMeta" class="sub small"></p>
+          <div class="profile-grid">
+            <label>Title<input id="legalDocTitle" maxlength="140" autocomplete="off"/></label>
+            <label>Link name<input id="legalDocSlug" maxlength="64" autocomplete="off" placeholder="data-retention-policy"/></label>
+            <label>Type<select id="legalDocKind"></select></label>
+            <label>Effective date<input id="legalDocEffective" type="date"/></label>
+          </div>
+          <label class="legal-doc-field">Summary (one or two sentences, shown above the text)
+            <input id="legalDocSummary" maxlength="400" autocomplete="off"/>
+          </label>
+          <div class="legal-doc-split">
+            <label class="legal-doc-field">Text
+              <textarea id="legalDocBody" rows="24" spellcheck="true"></textarea>
+            </label>
+            <div class="legal-doc-field">
+              <span>Preview</span>
+              <article id="legalDocPreview" class="legal-doc-preview"></article>
+            </div>
+          </div>
+          <div class="queue-actions">
+            <button id="legalDocSaveBtn" type="button">Save draft</button>
+            <button id="legalDocPublishBtn" class="primary" type="button">Publish</button>
+            <button id="legalDocArchiveBtn" class="danger" type="button">Archive (take offline)</button>
+          </div>
+          <h3>Published versions</h3>
+          <div id="legalDocHistory" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="dataRetention" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-data-retention"
+            data-floqr-help-title="Data Retention"
+            data-floqr-help-body="Set how long FLOQR keeps receipts after a patron deletes their account, who approved it, and switch on automatic deletion. Save applies to the next account deletion; nothing else to deploy. Counsel review can be marked Review later and does not block anything. Turn on automatic deletion switches on Firestore TTL policies so records with an expiry date are deleted within about a day of it. Every change asks for a reason and is kept in the change history."
+            data-floqr-help-search="data retention|retention period|receipt retention|7 years|ttl|automatic deletion|confirm retention|iso 27001|soc 2">Data Retention</h2>
+          <p class="sub small">Default follows the ISO/IEC 27001 (A.5.33) and SOC 2 approach: a documented, approved and enforced schedule. Receipts default to 7 years, the usual financial-record period. Changes apply to the next account deletion.</p>
+          <div id="retentionSummary" class="report-block"></div>
+          <div class="profile-grid">
+            <label>Receipt retention (years)<input id="retentionYears" type="number" min="1" max="15" step="1"/></label>
+            <label>Confirmed by<input id="retentionConfirmedBy" maxlength="160" autocomplete="off" placeholder="Your name"/></label>
+            <label>Confirmed on<input id="retentionConfirmedAt" type="date"/></label>
+            <label>Counsel review
+              <select id="retentionCounselReview">
+                <option value="later">Review later</option>
+                <option value="done">Reviewed</option>
+              </select>
+            </label>
+          </div>
+          <label class="legal-doc-field">Note (optional)<input id="retentionNote" maxlength="1000" autocomplete="off" placeholder="e.g. US federal + state; revisit if we file in the EU"/></label>
+          <div class="queue-actions">
+            <button id="retentionSaveBtn" class="primary" type="button">Save and apply</button>
+            <button id="retentionTtlBtn" type="button">Turn on automatic deletion</button>
+            <button id="retentionRefreshBtn" type="button">Refresh</button>
+          </div>
+          <p id="retentionStatus" class="status"></p>
+          <h3>Automatic deletion (TTL policies)</h3>
+          <div id="retentionTtl" class="report-block"></div>
+          <h3>Change history</h3>
+          <div id="retentionHistory" class="report-block"></div>
+        </div>
+      </section>
+
+      <section id="translateAnchors" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-floqr-help-id="help-master-translate-anchors"
+            data-floqr-help-title="Translate Anchors"
+            data-floqr-help-body="Translate Share earbuds tells the two people apart with a short voice clip and a photo of each person, plus small camera snapshots while they talk, so bystanders and background voices are ignored. These are biometric. They stay in the patron's browser for that conversation only, are sent to Google Gemini with each turn, and are never stored or logged. Switch voice or camera anchors off here; the change reaches patrons within a minute. Counsel review can stay Review later and does not block anything. Every change asks for a reason and is kept in the change history."
+            data-floqr-help-search="translate anchors|biometric|voice sample|face photo|camera|two speaker|share earbuds|bystander|counsel review">Translate Anchors</h2>
+          <p class="sub small">Share earbuds uses each person's voice clip and photo to ignore bystanders. Nothing is stored; both people tap I agree before setup. Voice or face used to identify someone is biometric data (GDPR Art. 9, Illinois BIPA, Texas CUBI), so counsel review is tracked here.</p>
+          <div id="anchorsSummary" class="report-block"></div>
+          <div class="profile-grid">
+            <label class="tr-toggle"><input id="anchorsVoice" type="checkbox"/> Voice anchors (voice clip of each person)</label>
+            <label class="tr-toggle"><input id="anchorsCamera" type="checkbox"/> Camera anchors (photo of each person and frames while talking)</label>
+            <label>Counsel review
+              <select id="anchorsCounselReview">
+                <option value="later">Review later</option>
+                <option value="done">Reviewed</option>
+              </select>
+            </label>
+          </div>
+          <div class="queue-actions">
+            <button id="anchorsSaveBtn" class="primary" type="button">Save and apply</button>
+            <button id="anchorsRefreshBtn" type="button">Refresh</button>
+          </div>
+          <p id="anchorsStatus" class="status"></p>
+          <h3>Change history</h3>
+          <div id="anchorsHistory" class="report-block"></div>
         </div>
       </section>
 
@@ -1355,6 +1484,33 @@
         </div>
       </section>
 
+      <section id="doohSimFeed" class="admin-panel-section">
+        <div class="card">
+          <p class="eyebrow">Ad Management · test only</p>
+          <h2
+            data-floqr-help-id="help-master-dooh-sim-feed"
+            data-floqr-help-title="DOOH test feed"
+            data-floqr-help-body="Test FLOQR screens against a simulated programmatic out-of-home exchange before we connect a real one (Vistar first). Set up a test screen in four required steps: screen, venue type, display and audience. Then request an ad: the screen sends a standard OpenRTB 2.6 bid request, the simulated exchange picks the best house test campaign or says why nothing matched, and you confirm the play within 15 minutes of its display time (proof of play). Nothing is billed and no patron data is used. Every change needs SOS2FA."
+            data-floqr-help-search="dooh test feed|programmatic out of home|openrtb|vistar sandbox|proof of play|screen ad request"
+          >DOOH test feed</h2>
+          <div id="doohSimFeedHost" class="entity-mgmt-content"></div>
+        </div>
+      </section>
+
+      <section id="sinemaListingQueue" class="admin-panel-section">
+        <div class="card">
+          <p class="eyebrow">Ad Management · Si-nema</p>
+          <h2
+            data-floqr-help-id="help-master-sinema-listings"
+            data-floqr-help-title="Si-nema listings review"
+            data-floqr-help-body="Businesses and ad-surface owners list paid stencils for Si-nema movies. Paid listings wait here. Tick every review check (signer, trademarks, stencil or creative), then approve, or reject with a reason: rejecting cancels the subscription and refunds the payment. Approving an unpaid listing needs Waive payment and a reason. Every decision needs SOS2FA and is kept in the ad audit log."
+            data-floqr-help-search="si-nema listings|sinema ads review|stencil ad approval|product placement approval"
+          >Si-nema listings</h2>
+          <div id="sinemaListingQueueHost" class="entity-mgmt-content"></div>
+        </div>
+      </section>
+
+
       <section id="adCampaignManagement" class="admin-panel-section">
         <div class="card">
           <p class="eyebrow">Ad Management · packaged demos</p>
@@ -1601,6 +1757,9 @@
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="cities" data-i18n="master.botDeeSubCities">City / place tokens</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="personalization" data-i18n="master.botDeeSubPersonalization">Personalization</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="gemini" data-i18n="master.botDeeSubGemini">Gemini</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="pronunciation" data-i18n="master.botDeeSubPronunciation">Pronunciation</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="knowledge" data-i18n="master.botDeeSubKnowledge">Knowledge</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="skills" data-i18n="master.botDeeSubSkills">Skills</button>
           </div>
         </div>
         <div class="card botdee-mgmt-page" data-botdee-page="pause">
@@ -1786,6 +1945,137 @@
             <button type="button" id="botDeeGeminiReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
           </p>
           <p class="sub small" id="botDeeGeminiMeta"></p>
+        </div>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="pronunciation" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-pronunciation"
+            data-floqr-help-title="BOT DEE pronunciation"
+            data-floqr-help-search="pronunciation|pronounce|say name|how bot dee says|floqr flocker|voice names"
+            data-floqr-help-body="How BOT DEE says names and words when he speaks. One line each: the written forms, an equals sign, then how to say it, spelled the way it sounds. Add [de, fr] to use a line only in those languages; start a line with # to switch it off. Text on screen never changes. Patrons set how their own name is said in My BOT DEE."
+            data-i18n="master.botDeePronunciationTitle"
+          >Pronunciation</h3>
+          <p class="sub small" data-i18n="master.botDeePronunciationNote">How BOT DEE says names when he speaks. One line each: written forms, then = and how to say it (spelled as it sounds). Add [de, fr] to limit a line to those languages; start a line with # to switch it off. Text on screen never changes.</p>
+          <p id="botDeePronunciationStatus" class="status" aria-live="polite"></p>
+          <label data-i18n="master.botDeePronunciationLabel">Pronunciation list
+            <textarea id="botDeePronunciationText" rows="12" spellcheck="false" placeholder="FloqR, Floqr = Flocker"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeePronunciationSave" class="primary" data-i18n="app.save">Save</button>
+            <button type="button" id="botDeePronunciationReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <p class="sub small" id="botDeePronunciationMeta"></p>
+        </div>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="knowledge" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-knowledge"
+            data-floqr-help-title="BOT DEE knowledge"
+            data-floqr-help-search="knowledge|about bot dee|features|what's new|whats new|translate|approve|aboutBOTDEE|Features_en"
+            data-floqr-help-body="What BOT DEE says about himself and FloqR: About BOT DEE, BOT DEE's features and FloqR's features. Write the English original, then Correct and translate: Gemini fixes grammar and spelling and translates into the other 10 languages. Check each language, edit any of them by hand, then Approve. Patrons only ever see the approved version; until then BOT DEE uses the built-in English. What's New shows each patron only the features added since they last asked. Features marked Testing are never shown to patrons."
+            data-i18n="master.botDeeKnowledgeTitle"
+          >Knowledge</h3>
+          <p class="sub small" data-i18n="master.botDeeKnowledgeNote">What BOT DEE says about himself and FloqR. Write the English original, let Gemini correct and translate it, check each language, then approve. Patrons only see approved text.</p>
+          <label data-i18n="master.botDeeKnowledgeDoc">Document
+            <select id="botDeeKnowledgeDoc">
+              <option value="about">About BOT DEE</option>
+              <option value="botdeeFeatures">BOT DEE features</option>
+              <option value="floqrFeatures">FloqR features</option>
+            </select>
+          </label>
+          <p id="botDeeKnowledgeStatus" class="status" aria-live="polite"></p>
+          <p class="sub small" id="botDeeKnowledgeMeta"></p>
+          <label data-i18n="master.botDeeKnowledgeSource">English original
+            <textarea id="botDeeKnowledgeSource" rows="10" spellcheck="true"></textarea>
+          </label>
+          <p class="sub small" id="botDeeKnowledgeFormat" data-i18n="master.botDeeKnowledgeFormat">Features: one per line — Name | How it helps patrons | YYYY-MM-DD | Testing, Beta or Live</p>
+          <p class="button-row">
+            <button type="button" id="botDeeKnowledgeProcess" class="primary" data-i18n="master.botDeeKnowledgeProcess">Correct and translate</button>
+            <button type="button" id="botDeeKnowledgeReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <label data-i18n="master.botDeeKnowledgeLang">Language
+            <select id="botDeeKnowledgeLang"></select>
+          </label>
+          <label data-i18n="master.botDeeKnowledgeResult">Corrected text in this language
+            <textarea id="botDeeKnowledgeResult" rows="10" spellcheck="true"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeKnowledgeSaveLang" class="buttonlike" data-i18n="master.botDeeKnowledgeSaveLang">Save this language</button>
+            <button type="button" id="botDeeKnowledgeApprove" class="primary" data-i18n="master.botDeeKnowledgeApprove">Approve for patrons</button>
+          </p>
+        </div>
+        <!-- BOT DEE Skills, Phase 1 (ADR 0012) -->
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="skills" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-skills"
+            data-floqr-help-title="BOT DEE skills"
+            data-floqr-help-search="skills|skill|floqmedia|jadz|spaavs|partner|website|approve|push live|character cap|webhook"
+            data-floqr-help-body="Skills are approved knowledge BOT DEE uses when a patron asks about a company, a service or a partner offer. Pick a skill or start a new one, give the words patrons would use, and a source: typed text or a website (re-read every Monday). Read and translate makes Gemini summarize, correct and translate the text into 11 languages, within the character cap. Check each language, then Approve and push live. Until then BOT DEE keeps saying the last approved text (house skills: their built-in text). Partner skills are introduced as partner info. Pause stops BOT DEE using a skill."
+            data-i18n="master.botDeeSkillsTitle"
+          >Skills</h3>
+          <p class="sub small" data-i18n="master.botDeeSkillsNote">What BOT DEE knows about companies, services and partner offers. Nothing reaches patrons until you approve it.</p>
+          <div class="button-row">
+            <label data-i18n="master.botDeeSkillsPick">Skill
+              <select id="botDeeSkillPick"></select>
+            </label>
+            <button type="button" id="botDeeSkillNew" class="buttonlike" data-i18n="master.botDeeSkillsNew">New skill</button>
+          </div>
+          <p id="botDeeSkillsStatus" class="status" aria-live="polite"></p>
+          <p class="sub small" id="botDeeSkillMeta"></p>
+          <label data-i18n="master.botDeeSkillsName">Name
+            <input id="botDeeSkillTitle" type="text" maxlength="80"/>
+          </label>
+          <label data-i18n="master.botDeeSkillsKeywords">Words patrons use to ask about it (comma-separated)
+            <input id="botDeeSkillKeywords" type="text" maxlength="600"/>
+          </label>
+          <label data-i18n="master.botDeeSkillsSource">Source
+            <select id="botDeeSkillSourceKind">
+              <option value="text" data-i18n="master.botDeeSkillsSourceText">Typed text</option>
+              <option value="website" data-i18n="master.botDeeSkillsSourceWebsite">Website (re-read every Monday)</option>
+            </select>
+          </label>
+          <div id="botDeeSkillWebsiteBox">
+            <label data-i18n="master.botDeeSkillsWebsite">Website
+              <input id="botDeeSkillWebsite" type="url" placeholder="https://example.com"/>
+            </label>
+            <label data-i18n="master.botDeeSkillsPages">Pages to read, up to 3 (comma-separated)
+              <input id="botDeeSkillPaths" type="text" placeholder="/, /about"/>
+            </label>
+          </div>
+          <label id="botDeeSkillTextBox" data-i18n="master.botDeeSkillsText">Text
+            <textarea id="botDeeSkillText" rows="6" spellcheck="true" maxlength="5000"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeSkillSave" class="buttonlike" data-i18n="master.botDeeSkillsSave">Save</button>
+            <button type="button" id="botDeeSkillProcess" class="primary" data-i18n="master.botDeeSkillsProcess">Read and translate</button>
+            <button type="button" id="botDeeSkillPause" class="buttonlike" data-i18n="master.botDeeSkillsPause">Pause</button>
+            <button type="button" id="botDeeSkillDelete" class="buttonlike danger" data-i18n="master.botDeeSkillsDelete">Delete</button>
+          </p>
+          <label data-i18n="master.botDeeKnowledgeLang">Language
+            <select id="botDeeSkillLang"></select>
+          </label>
+          <label data-i18n="master.botDeeSkillsResult">What BOT DEE will say in this language
+            <textarea id="botDeeSkillResult" rows="6" spellcheck="true"></textarea>
+          </label>
+          <p class="sub small" id="botDeeSkillCount" aria-live="polite"></p>
+          <p class="button-row">
+            <button type="button" id="botDeeSkillSaveLang" class="buttonlike" data-i18n="master.botDeeKnowledgeSaveLang">Save this language</button>
+            <button type="button" id="botDeeSkillApprove" class="primary" data-i18n="master.botDeeSkillsApprove">Approve and push live</button>
+          </p>
+          <details>
+            <summary data-i18n="master.botDeeSkillsSettings">Settings</summary>
+            <p class="sub small" id="botDeeSkillsRun"></p>
+            <div class="button-row">
+              <label data-i18n="master.botDeeSkillsCap">Character cap per skill
+                <input id="botDeeSkillCap" type="number" min="300" max="4000" step="50"/>
+              </label>
+              <button type="button" id="botDeeSkillCapSave" class="buttonlike" data-i18n="master.botDeeSkillsCapSave">Save cap</button>
+              <button type="button" id="botDeeSkillWebhook" class="buttonlike" data-i18n="master.botDeeSkillsWebhook">New webhook key</button>
+            </div>
+            <label class="check-row"><input type="checkbox" id="botDeeSkillNotify"/> <span data-i18n="master.botDeeSkillsNotify">Email me when new text waits for approval</span></label>
+            <p class="sub small nc-link" id="botDeeSkillWebhookOut"></p>
+          </details>
         </div>
         <div class="card botdee-mgmt-page hidden" data-botdee-page="cities" hidden>
           <h3
@@ -2610,70 +2900,75 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./floqr-i18n.js?v=s3.4.026"></script>
-<script src="./firebase-config.js?v=s3.4.026"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.4.026"></script>
-<script src="./floqr-chrome-audit.js?v=s3.4.026"></script>
-<script src="./floqr-app-check.js?v=s3.4.026"></script>
-<script src="./floqr-nav.js?v=s3.4.026"></script>
-<script src="./floqr-save-busy.js?v=s3.4.026"></script>
-<script src="./global-profile-status.js?v=s3.4.026"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.4.026"></script>
-<script src="./shared-data.js?v=s3.4.026"></script>
-<script src="./feature-gates.js?v=s3.4.026"></script>
-<script src="./sos2fa.js?v=s3.4.026"></script>
-<script src="./entity-management.js?v=s3.4.026"></script>
-<script src="./ai-service.js?v=s3.4.026"></script>
-<script src="./ai-index-service.js?v=s3.4.026"></script>
-<script src="./ai-search-service.js?v=s3.4.026"></script>
-<script src="./floqr-venue-datapoints.js?v=s3.4.026"></script>
-<script src="./floqr-discovery-gates.js?v=s3.4.026"></script>
-<script src="./ai-discovery-service.js?v=s3.4.026"></script>
-<script src="./floqr-action-feedback.js?v=s3.4.026"></script>
-<script src="./floqr-help-loader.js?v=s3.4.026" data-floqr-help-audience="masterAdmin"></script>
-<script src="./help-attach.js?v=s3.4.026"></script>
-<script src="./helper-popouts.js?v=s3.4.026"></script>
-<script src="./floqr-ad-pricing.js?v=s3.4.026"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.4.026"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.4.026"></script>
-<script src="./ad-campaigns.js?v=s3.4.026"></script>
-<script src="./ai-diagnostics-service.js?v=s3.4.026"></script>
-<script src="./master-admin-rollup.js?v=s3.4.026"></script>
-<script src="./duplicate-record-service.js?v=s3.4.026"></script>
-<script src="./patron-account-merge.js?v=s3.4.026"></script>
-<script src="./floqr-logger.js?v=s3.4.026"></script>
-<script src="./payment-service.js?v=s3.4.026"></script>
-<script src="./floqr-access-notice.js?v=s3.4.026"></script>
-<script src="./master-admin-app.js?v=s3.4.026"></script>
-<script src="./master-ad-management.js?v=s3.4.026"></script>
-<script src="./master-admin-translation-overrides.js?v=s3.4.026"></script>
-<script src="./floqr-feature-services.js?v=s3.4.026"></script>
-<script src="./floqr-reason-prompt.js?v=s3.4.026"></script>
-<script src="./botdee-smartview.js?v=s3.4.026"></script>
-<script src="./features-smartview-core.js?v=s3.4.026"></script>
-<script src="./floqr-features-smartview.js?v=s3.4.026"></script>
-<script src="./smartvisuals-resolver.js?v=s3.4.026"></script>
-<script src="./smartvisuals-view.js?v=s3.4.026"></script>
-<script src="./smartvisuals-studio.js?v=s3.4.026"></script>
-<script src="./smartvisuals-place-content.js?v=s3.4.026"></script>
-<script src="./smartview-studio-v2.js?v=s3.4.026"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.4.026"></script>
-<script src="./master-feature-services.js?v=s3.4.026"></script>
-<script src="./master-demo-employees.js?v=s3.4.026"></script>
-<script src="./floqr-data-classification.js?v=s3.4.026"></script>
-<script src="./master-data-classification.js?v=s3.4.026"></script>
-<script src="./master-admin-shoutouts.js?v=s3.4.026"></script>
-<script src="./floqr-critical-log-blink.js?v=s3.4.026"></script>
-<script src="./master-display-security.js?v=s3.4.026"></script>
-<script src="./master-diagnostics-panels.js?v=s3.4.026"></script>
-<script src="./master-services-extension.js?v=s3.4.026"></script>
-<script src="./master-logging-extension.js?v=s3.4.026"></script>
-<script src="./master-floqcast-logging.js?v=s3.4.026"></script>
-<script src="./master-shoutout-logging.js?v=s3.4.026"></script>
-<script src="./master-aicrawl-logging.js?v=s3.4.026"></script>
-<script src="./master-mail-logging.js?v=s3.4.026"></script>
-<script src="./master-twilio-logging.js?v=s3.4.026"></script>
-<script src="./notification-center.js?v=s3.4.026"></script>
-<script src="./profile-access-guard.js?v=s3.4.026"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
+<script src="./floqr-i18n.js?v=s3.4.064"></script>
+<script src="./firebase-config.js?v=s3.4.064"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.4.064"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.064"></script>
+<script src="./floqr-app-check.js?v=s3.4.064"></script>
+<script src="./floqr-nav.js?v=s3.4.064"></script>
+<script src="./floqr-save-busy.js?v=s3.4.064"></script>
+<script src="./global-profile-status.js?v=s3.4.064"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.4.064"></script>
+<script src="./shared-data.js?v=s3.4.064"></script>
+<script src="./feature-gates.js?v=s3.4.064"></script>
+<script src="./sos2fa.js?v=s3.4.064"></script>
+<script src="./entity-management.js?v=s3.4.064"></script>
+<script src="./ai-service.js?v=s3.4.064"></script>
+<script src="./ai-index-service.js?v=s3.4.064"></script>
+<script src="./ai-search-service.js?v=s3.4.064"></script>
+<script src="./floqr-venue-datapoints.js?v=s3.4.064"></script>
+<script src="./floqr-discovery-gates.js?v=s3.4.064"></script>
+<script src="./ai-discovery-service.js?v=s3.4.064"></script>
+<script src="./floqr-action-feedback.js?v=s3.4.064"></script>
+<script src="./floqr-help-loader.js?v=s3.4.064" data-floqr-help-audience="masterAdmin"></script>
+<script src="./help-attach.js?v=s3.4.064"></script>
+<script src="./helper-popouts.js?v=s3.4.064"></script>
+<script src="./floqr-ad-pricing.js?v=s3.4.064"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.4.064"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.4.064"></script>
+<script src="./ad-campaigns.js?v=s3.4.064"></script>
+<script src="./ai-diagnostics-service.js?v=s3.4.064"></script>
+<script src="./master-admin-rollup.js?v=s3.4.064"></script>
+<script src="./duplicate-record-service.js?v=s3.4.064"></script>
+<script src="./patron-account-merge.js?v=s3.4.064"></script>
+<script src="./floqr-logger.js?v=s3.4.064"></script>
+<script src="./payment-service.js?v=s3.4.064"></script>
+<script src="./floqr-access-notice.js?v=s3.4.064"></script>
+<script src="./master-admin-app.js?v=s3.4.064"></script>
+<script src="./floqr-gam-test.js?v=s3.4.064"></script>
+<script src="./master-ad-management.js?v=s3.4.064"></script>
+<script src="./master-admin-translation-overrides.js?v=s3.4.064"></script>
+<script src="./floqr-legal-docs.js?v=s3.4.064"></script>
+<script src="./master-legal-documents.js?v=s3.4.064"></script>
+<script src="./master-data-retention.js?v=s3.4.064"></script>
+<script src="./master-translate-anchors.js?v=s3.4.064"></script>
+<script src="./floqr-feature-services.js?v=s3.4.064"></script>
+<script src="./floqr-reason-prompt.js?v=s3.4.064"></script>
+<script src="./botdee-smartview.js?v=s3.4.064"></script>
+<script src="./features-smartview-core.js?v=s3.4.064"></script>
+<script src="./floqr-features-smartview.js?v=s3.4.064"></script>
+<script src="./smartvisuals-resolver.js?v=s3.4.064"></script>
+<script src="./smartvisuals-view.js?v=s3.4.064"></script>
+<script src="./smartvisuals-studio.js?v=s3.4.064"></script>
+<script src="./smartvisuals-place-content.js?v=s3.4.064"></script>
+<script src="./smartview-studio-v2.js?v=s3.4.064"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.4.064"></script>
+<script src="./master-feature-services.js?v=s3.4.064"></script>
+<script src="./master-demo-employees.js?v=s3.4.064"></script>
+<script src="./floqr-data-classification.js?v=s3.4.064"></script>
+<script src="./master-data-classification.js?v=s3.4.064"></script>
+<script src="./master-admin-shoutouts.js?v=s3.4.064"></script>
+<script src="./floqr-critical-log-blink.js?v=s3.4.064"></script>
+<script src="./master-display-security.js?v=s3.4.064"></script>
+<script src="./master-diagnostics-panels.js?v=s3.4.064"></script>
+<script src="./master-services-extension.js?v=s3.4.064"></script>
+<script src="./master-logging-extension.js?v=s3.4.064"></script>
+<script src="./master-floqcast-logging.js?v=s3.4.064"></script>
+<script src="./master-shoutout-logging.js?v=s3.4.064"></script>
+<script src="./master-aicrawl-logging.js?v=s3.4.064"></script>
+<script src="./master-mail-logging.js?v=s3.4.064"></script>
+<script src="./master-twilio-logging.js?v=s3.4.064"></script>
+<script src="./notification-center.js?v=s3.4.064"></script>
+<script src="./profile-access-guard.js?v=s3.4.064"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
 </body>
 </html>

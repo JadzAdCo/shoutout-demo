@@ -386,6 +386,9 @@
   "template.variantScopeClub": " - Club-genehmigt",
   "template.variantScopeMine": " - Meine",
   "master.translationOverrides": "Übersetzungs-Anpassungen",
+  "master.legalDocuments": "Rechtsdokumente",
+  "master.legalRetention": "Recht & Aufbewahrung",
+  "master.dataRetention": "Datenaufbewahrung",
   "master.translationOverridesTitle": "Übersetzungs-Anpassungen",
   "master.translationOverridesHint": "Muttersprachler können hier künstlich klingende Texte korrigieren. Anpassungen gelten zur Laufzeit, bis sie in Sprachpakete übernommen werden."
 }

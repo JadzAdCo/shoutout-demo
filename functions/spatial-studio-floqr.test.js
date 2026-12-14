@@ -339,3 +339,18 @@ test("production rules stay unpublished; OIDC Functions deploy is the Continue p
   assert.match(oidc, /secrets:\s*\[FLOQR_OIDC_JWT_SECRET\]/);
   assert.match(grant, /secrets:\s*\[FLOQR_OIDC_JWT_SECRET\]/);
 });
+
+test("Studio stays signed in like FloqR: remembered consent and prompt=none", () => {
+  const js = read("floqr-oidc-authorize.js");
+  assert.match(js, /floqr-oidc-consent:/);
+  assert.match(js, /rememberConsent\(q\.client_id, firebase\.auth\(\)\.currentUser\?\.uid\)/, "consent is remembered only after a code was issued");
+  assert.match(js, /!q\.draft_id && q\.prompt !== "consent" && consentRemembered/, "a draft attach always asks again");
+  assert.match(js, /autoRedirect: !silent/, "a silent renewal never navigates to sign-in");
+  assert.match(js, /returnError\("login_required"\)/);
+  assert.match(js, /returnError\("consent_required"\)/);
+  assert.match(js, /returnError\("access_denied"\)/);
+  assert.match(js, /setAttribute\("data-floqr-public", ""\)/, "requireSignIn skips a quiet renewal");
+  assert.match(js, /forgetConsent\(q\.client_id/, "Cancel forgets the remembered consent");
+  assert.match(js, /q\.prompt !== "consent"/, "prompt=consent always shows the consent card");
+  assert.match(js, /localHost && !silent/, "a quiet renewal never answers to localhost");
+});

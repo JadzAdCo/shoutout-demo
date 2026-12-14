@@ -11,6 +11,11 @@
     revoked: {key: "pass.state.revoked", label: "Revoked", color: "#e53935"},
     expired: {key: "pass.state.expired", label: "Expired", color: "#8e44ad"}
   };
+  // Revoked passes say why (owner, Dec 11): both are Red.
+  const VOID_REASONS = {
+    revoked: {key: "pass.state.revoked", label: "Revoked"},
+    cancelledRefunded: {key: "pass.state.cancelledRefunded", label: "Cancelled and Refunded"}
+  };
   const NIGHT_GRACE_MS = 34 * 3600 * 1000;
 
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"}[c]));
@@ -44,15 +49,26 @@
     return "unused";
   }
 
-  function label(state) {
+  /** "revoked" | "cancelledRefunded" for a revoked pass, "" otherwise. */
+  function reasonOf(row, nowMs) {
+    if (stateOf(row, nowMs) !== "revoked") return "";
+    const r = row && typeof row === "object" ? row : {};
+    const reason = String(r.lifecycle?.reason || r.voidReason || "");
+    return VOID_REASONS[reason] ? reason : "revoked";
+  }
+
+  function label(state, reason) {
+    if (state === "revoked" && VOID_REASONS[reason]) return t(VOID_REASONS[reason].key, VOID_REASONS[reason].label);
     const s = STATES[state] || STATES.unused;
     return t(s.key, s.label);
   }
 
   function chip(row, nowMs) {
     const state = stateOf(row, nowMs);
-    return `<span class="floqr-pass-chip is-${state}" data-pass-state="${state}">${esc(label(state))}</span>`;
+    const reason = reasonOf(row, nowMs);
+    const why = reason ? ` data-pass-reason="${reason}"` : "";
+    return `<span class="floqr-pass-chip is-${state}" data-pass-state="${state}"${why}>${esc(label(state, reason))}</span>`;
   }
 
-  root.FLOQRPassStatus = {STATES, stateOf, label, chip, expiresAtMs};
+  root.FLOQRPassStatus = {STATES, VOID_REASONS, stateOf, reasonOf, label, chip, expiresAtMs};
 })(typeof window !== "undefined" ? window : this);

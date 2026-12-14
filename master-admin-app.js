@@ -182,10 +182,12 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "doohSimFeed",
+    "sinemaListingQueue",
     "smartvisualStudio",
     "smartviewStudioV2"
   ];
-  const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel"];
+  const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "doohSimFeed", "sinemaListingQueue"];
   const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
   const PANEL_LABELS = {
     featuresServices: "Features Mgmt",
@@ -202,6 +204,8 @@
     adStatsPanel: "Ad Management · Stats",
     adIntakePanel: "Ad Management · SMS / WhatsApp intake",
     adSettingsPanel: "Ad Management · Settings & billing",
+    doohSimFeed: "Ad Management · DOOH test feed",
+    sinemaListingQueue: "Ad Management · Si-nema listings",
     adCampaignManagement: "Ad Management · Packaged demos",
     entityManagement: "Manage Entities",
     clubAdminUrls: "Venue Links",
@@ -211,7 +215,10 @@
     recommendationModeration: "Unapproved Recommendations",
     demoEmployees: "Demo Worker Mgmt",
     networkDashboard: "Network Dashboard",
-    translationOverrides: "Translation Overrides"
+    translationOverrides: "Translation Overrides",
+    legalDocuments: "Legal & Retention · Legal Documents",
+    dataRetention: "Legal & Retention · Data Retention",
+    translateAnchors: "Legal & Retention · Translate Anchors"
   };
 
   function hashPanelId() {
@@ -402,6 +409,15 @@
       }
       if (panelId === "translationOverrides") {
         window.FLOQRMasterTranslationOverrides?.mount?.();
+      }
+      if (panelId === "legalDocuments") {
+        window.FLOQRMasterLegalDocuments?.mount?.();
+      }
+      if (panelId === "dataRetention") {
+        window.FLOQRMasterDataRetention?.mount?.();
+      }
+      if (panelId === "translateAnchors") {
+        window.FLOQRMasterTranslateAnchors?.mount?.();
       }
       if (FEATURES_MGMT_PANEL_IDS.includes(panelId)) {
         window.FLOQRMasterFeatureServices?.mount?.(panelId);

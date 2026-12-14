@@ -29,6 +29,8 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "doohSimFeed",
+    "sinemaListingQueue",
     "smartvisualStudio",
     "smartviewStudioV2"
   ];

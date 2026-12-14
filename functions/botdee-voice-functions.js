@@ -92,6 +92,18 @@ async function loadSeedTurns(uid) {
   }
 }
 
+/** The Master Admin's pronunciation list for Gemini Live; the built-in list if it can't be read. */
+async function savedPronunciation() {
+  try {
+    const pron = require("./botdee-pronunciation-core");
+    const snap = await db().collection(pron.COLLECTION).doc(pron.DOC_ID).get();
+    return pron.entriesFromDoc(snap.exists ? snap.data() || {} : null).filter(e => e.enabled);
+  } catch (err) {
+    console.warn("BOT DEE voice pronunciation load failed", err?.message || err);
+    return null;
+  }
+}
+
 exports.startBotDeeVoice = onCall(VOICE_OPTS, async request => {
   const uid = await assertVoiceAccess(request);
   const apiKey = geminiKey();
@@ -102,7 +114,7 @@ exports.startBotDeeVoice = onCall(VOICE_OPTS, async request => {
   const mode = voice.normalizeMode(request.data?.mode);
   const lang = voice.normalizeLang(request.data?.uiLanguage);
   const session = await openOrResume(uid, request.data?.voiceSessionId, mode, nowMs);
-  const config = voice.buildLiveConfig({lang, mode});
+  const config = voice.buildLiveConfig({lang, mode, pronunciation: await savedPronunciation()});
 
   let token;
   try {

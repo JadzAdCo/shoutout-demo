@@ -4,23 +4,41 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>FLOQR Privacy Policy</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.4.026"/>  <style>
+  <link rel="stylesheet" href="./styles.css?v=s3.4.064"/>  <style>
     .privacy-shell{max-width:720px;margin:0 auto;padding:28px 18px 64px}
     .privacy-shell h1{margin:12px 0 8px}
     .privacy-shell h2{margin:28px 0 8px;font-size:1.15rem}
     .privacy-shell ul{padding-left:1.2rem}
     .privacy-shell li{margin:6px 0}
   </style>
+  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
 </head>
 <body>
   <main class="privacy-shell card">
     <p class="eyebrow">FLOQR · FloqR</p>
     <h1 data-i18n="app.privacyPolicy">Privacy Policy</h1>
-    <p class="sub small"><span data-i18n="pg.privacy.versionS30107">Version s3.0.107 · Effective for the demo at GitHub Pages and for production at</span> <strong>https://www.floqr.com</strong> <span data-i18n="pg.privacy.afterCutoverThisPage">after cutover. This page is product notice, not legal advice. Controller entity name and contact will be finalized at cutover.</span></p>
+    <p class="sub small"><span data-i18n="pg.privacy.versionS30107">Version s3.0.107 · Effective for the demo at GitHub Pages and for production at</span> <strong>https://www.floqr.app</strong> <span data-i18n="pg.privacy.afterCutoverThisPage">after cutover. This page is product notice, not legal advice. Controller entity name and contact will be finalized at cutover.</span></p>
     <p><a id="privacyBackLink" href="./patron-portal.html?tab=privacy" data-i18n="pg.privacy.backToMyPrivacy">← Back to My Privacy</a></p>
 
     <h2 data-i18n="pg.privacy.whoWeAre">Who we are</h2>
-    <p><span data-i18n="pg.privacy.floqrAlsoStyledFloqr">FLOQR (also styled FloqR) operates nightlife discovery, ShoutOut LED messaging, Mingl, scheduling, and related venue tools. Production brand host:</span> <code>https://www.floqr.com</code><span data-i18n="pg.privacy.untilCutoverThisDemo">. Until cutover, this demo may run on GitHub Pages.</span></p>
+    <p><span data-i18n="pg.privacy.floqrAlsoStyledFloqr">FLOQR (also styled FloqR) operates nightlife discovery, ShoutOut LED messaging, Mingl, scheduling, and related venue tools. Production brand host:</span> <code>https://www.floqr.app</code><span data-i18n="pg.privacy.untilCutoverThisDemo">. Until cutover, this demo may run on GitHub Pages.</span></p>
 
     <h2 data-i18n="pg.privacy.whatWeCollect">What we collect</h2>
     <ul>
@@ -31,6 +49,13 @@
       <li data-i18n="pg.privacy.deviceBrowserSignalsNeeded">Device / browser signals needed to run the web app (and later hybrid native apps)</li>
       <li data-i18n="pg.privacy.approximateLocationForSearch">Approximate location for search: your device location (GPS) only when you allow it; otherwise a city-level estimate from your IP address. It is used to list the closest events and venues first, kept in your browser session only, and not saved to your profile.</li>
       <li data-i18n="pg.privacy.oneTimePasswordOtp">One Time Password (OTP) sign-in: when you ask for a code by WhatsApp or SMS, we send one sign-in message to that number through Twilio (WhatsApp is operated by Meta). We keep a masked number, a one-way hash, the delivery status, and the sign-in result in security logs; the code itself is stored only as a hash and deleted once used.</li>
+      <li data-i18n="pg.privacy.ageCheckBand">Age check: you enter your date of birth once; FLOQR keeps only your age band (under 18, 18–20 or 21+), never the date itself. BOT DEE and Translate are for people 18 and over.</li>
+      <li data-i18n="pg.privacy.translateAnchors">Translate (beta), Share earbuds: to tell the two of you apart, a short voice clip and a photo of each person, plus a few small camera snapshots while you talk, are kept only on your phone for that conversation and sent to Google Gemini with each translation. Both people agree first. FLOQR never stores or logs them, and they are gone when you tap End or close the page.</li>
+      <li data-i18n="pg.privacy.translateBetaData">Translate (beta): your speech is sent to Google Gemini to be transcribed and translated and is never stored. In Phone to phone and Meeting rooms, FLOQR keeps your first name, the language you hear and the text of what is said for 24 hours, then deletes it, along with any room invites. People who join a room see only what is said after they join.</li>
+      <li data-i18n="pg.privacy.botDeeWhatsNew">BOT DEE What's New: when you ask BOT DEE what's new, FLOQR keeps only when you last asked and when he answered, so next time he shows just what changed since. It is deleted 12 months after your last ask, and it is included when you export or delete your data.</li>
+      <li data-i18n="pg.privacy.botDeeFeedback">BOT DEE feedback: when you ask BOT DEE to pass feedback to the FloqR team, he reads it back and sends it only after you say yes. He then asks whether the team may contact you about it: only if you say email, phone or both does the email include your account email or phone number. The email to feedback@floqmedia.com always carries your words, language and account ID, never your name. FLOQR keeps a copy for 12 months (with your contact choice, not your address), included when you export or delete your data. Deleting your data does not reach the email already in the team's mailbox; write to feedback@floqmedia.com to have it deleted too. BOT DEE also adapts to how you talk, such as slang, from your messages in the conversation; nothing about that is stored.</li>
+      <li data-i18n="pg.privacy.botDeeNames">Friends' names: if you ask BOT DEE to remember a friend, he keeps only their first name, and only after your friend agrees in their own language, either on a consent page (confirming they are 18 or older) or by saying yes out loud, which is recorded as proof and checked by Gemini. No photo, face or voiceprint is ever stored, and BOT DEE never identifies people from the camera. The name and proof are deleted after 12 months, at once if your friend uses their withdrawal link or you say &quot;forget&quot; the name, and when you delete your data.</li>
+      <li data-i18n="pg.privacy.sinemaAdListings">Si-nema ad listings (beta): if you list a business or ad surface, FLOQR keeps the business details, uploaded logos and creatives, scene rules, the name and role of the person who signed the licence, your email for review notices, and payment status from Stripe. Unpaid drafts are deleted after 90 days, unpaid checkouts after 30 days, and closed listings 2 years after they end. You can export or erase them from My Privacy; paid listings keep a minimal billing record.</li>
     </ul>
 
     <h2 data-i18n="pg.privacy.whyWeProcessData">Why we process data</h2>
@@ -49,6 +74,8 @@
       <li data-i18n="pg.privacy.stripePayments">Stripe (payments)</li>
       <li data-i18n="pg.privacy.googlePlacesGeminiWhere">Google Places / Gemini where venue discovery or AI features are enabled; Google Places / Geocoding to map venue addresses (venue data only)</li>
       <li data-i18n="pg.privacy.geojsCityLevelIp">GeoJS (city-level IP location estimate for search when device location is off; FLOQR does not keep your IP address from this lookup)</li>
+      <li data-i18n="pg.privacy.geminiTranslateProcessor">Google Gemini for Translate (speech recognition and translation; FLOQR does not store audio). Before Translate opens to the public, speech from patrons in the EU will be processed through Google's EU endpoint (Vertex AI).</li>
+      <li data-i18n="pg.privacy.gamTestProcessor">Google Ad Manager, for FLOQR staff only, in a test ad slot: Google's ad script loads on a staff member's device only after they allow it, ads are non-personalized, and FLOQR sends Google no profile, account id or location. Patrons do not see this slot.</li>
     </ul>
 
     <h2 id="do-not-sell" data-i18n="pp.privacy.doNotSell">Do Not Sell or Share (CCPA / CPRA)</h2>
@@ -63,6 +90,7 @@
     <ul>
       <li data-i18n="pg.privacy.myPrivacyDownloadMy"><strong data-i18n="pg.privacy.accessPortability">Access / portability:</strong> My Privacy → Download My Data (server export when signed in)</li>
       <li data-i18n="pg.privacy.myPrivacyRequestData"><strong data-i18n="pg.privacy.delete">Delete:</strong> My Privacy → Request Data Delete (fulfilled by FLOQR; not ticket-only after this release)</li>
+      <li data-i18n="pg.privacy.deletionKeepsReceipts">When you delete your account, FLOQR deletes your Inbox and other personal data, except receipts and ShoutOut status records it must keep for tax, accounting and compliance. Those are kept without your name, email, card digits or IP address, linked to you only through a protected reference used for audits or payment disputes, and deleted when the legal retention period ends.</li>
       <li data-i18n="pg.privacy.editMyProfileAnd"><strong data-i18n="pg.privacy.correct">Correct:</strong> edit My Profile and My Privacy</li>
       <li data-i18n="pg.privacy.euUkAndOther">EU/UK and other regions: contact the controller listed at cutover for additional rights requests</li>
     </ul>
@@ -74,12 +102,14 @@
     <p data-i18n="pg.privacy.theSamePreferenceFields">The same preference fields and DSAR callables apply when FLOQR ships as a hybrid native app. Regional notices (GDPR, CCPA, LGPD, etc.) will use the same privacy core with localized copy.</p>
 
     <h2 data-i18n="pg.privacy.contact">Contact</h2>
-    <p data-i18n="pg.privacy.untilCutoverCompletesDemo">Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://www.floqr.com/privacy.html</code>.</p>
+    <p data-i18n="pg.privacy.untilCutoverCompletesDemo">Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://www.floqr.app/privacy.html</code>.</p>
   </main>
-  <script src="./floqr-i18n.js?v=s3.4.026"></script>
-  <script src="./floqr-nav.js?v=s3.4.026"></script>
-<script src="./floqr-save-busy.js?v=s3.4.026"></script>
-  <script src="./floqr-canonical.js?v=s3.4.026"></script>  <script>
+  <script src="./floqr-chrome-scheme.js?v=s3.4.064"></script>
+<script src="./floqr-chrome-audit.js?v=s3.4.064"></script>
+<script src="./floqr-i18n.js?v=s3.4.064"></script>
+  <script src="./floqr-nav.js?v=s3.4.064"></script>
+<script src="./floqr-save-busy.js?v=s3.4.064"></script>
+  <script src="./floqr-canonical.js?v=s3.4.064"></script>  <script>
     (function () {
       const back = document.getElementById("privacyBackLink");
       const v = window.FLOQRNav?.appVersion || "s3.0.103";

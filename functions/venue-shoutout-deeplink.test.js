@@ -41,8 +41,8 @@ test("shoutoutLink builds the venue / event deep link with no v= and no current-
 test("shoutoutUrl is absolute on the current host so club-website iframes open FLOQR", () => {
   const nav = loadNav(`${PAGES}club-embed.html?location=aurelia-dc&secret=x`);
   assert.equal(nav.shoutoutUrl({locationId: "aurelia-dc", eventId: "e1"}), `${PAGES}?start=shoutout&location=aurelia-dc&event=e1`);
-  const prod = loadNav("https://www.floqr.com/club-profile.html?location=x");
-  assert.equal(prod.shoutoutUrl({locationId: "x"}), "https://www.floqr.com/?start=shoutout&location=x");
+  const prod = loadNav("https://www.floqr.app/club-profile.html?location=x");
+  assert.equal(prod.shoutoutUrl({locationId: "x"}), "https://www.floqr.app/?start=shoutout&location=x");
 });
 
 function directHarness({packaged = {}, live = {}, events = {}, firestoreEvents = {}} = {}) {

@@ -164,6 +164,18 @@
       return;
     }
 
+    if (order.orderType === "sinemaListing") {
+      const portal = `./patron-portal.html?tab=ad-campaigns`;
+      byId("paymentReturnTitle").textContent = paid ? tr("sinemalist.return.title", "Si-nema listing paid") : byId("paymentReturnTitle").textContent;
+      if (paid) byId("paymentReturnStatus").textContent = tr("sinemalist.return.status", "FloqMedia reviews every listing before it is offered to films. You will get an Inbox message when it is approved. If it is not approved, you are refunded.");
+      byId("paymentReturnDetails").innerHTML = `<div class="receipt payment-shoutout-receipt">
+        <p><strong>${esc(tr("sinemalist.return.item", "Listing"))}:</strong> ${esc(order.itemName || "—")}</p>
+        <p><strong>${esc(tr("adreturn.total", "Total"))}:</strong> ${esc(money(order.amountCents))}</p>
+        <p><a class="buttonlike" href="${esc(portal)}">${esc(tr("sinemalist.return.open", "Open my listings"))}</a></p>
+      </div>`;
+      return;
+    }
+
     if (paid && isShoutout) {
       const paidAt = paidAtLabel(order) || "—";
       byId("paymentReturnDetails").innerHTML = `<div class="receipt payment-shoutout-receipt">

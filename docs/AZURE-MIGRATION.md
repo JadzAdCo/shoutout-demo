@@ -17,6 +17,8 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
 
 ## Steps
 
+0. **Decision records first.** Every architecture and software decision (ADR) is a Markdown file under `docs/adr/` in a **private** GitHub repo, changed only by pull request. Do not put ADRs in this repo while it is public. During the Azure move, create the Jadz Azure DevOps project, mirror that repo into Azure Repos, and publish `docs/adr/` as the project's code wiki (Project → Wiki → Publish code as wiki). Azure DevOps only publishes a code wiki from Azure Repos, so the mirror comes first. See ADR-12 in the Jadz Holdings Azure design record.
+
 1. **Create the Static Web App** (Standard plan). Portal: Create resource → Static Web App → plan Standard, region East US 2, deployment source **Other**. Or:
    `az group create -n rg-floqr-web -l eastus2` then
    `az deployment group create -g rg-floqr-web -f infra/azure/static-web-app.bicep -p name=floqr-web`
@@ -34,9 +36,9 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
    FLOQR_EXTRA_ORIGINS=https://<name>.azurestaticapps.net,https://<name>-test.<region>.azurestaticapps.net
    ```
    Test checkout, VIP pass links, Room invites and Translate on the Azure host. Pages keeps working the whole time.
-6. **Custom domain + cutover.** Point `www.floqr.com` (or your domain) at the Static Web App with a CNAME, add it under *Custom domains* (free certificate), then set
+6. **Custom domain + cutover.** Point `www.floqr.app` (or your domain) at the Static Web App with a CNAME, add it under *Custom domains* (free certificate), then set
    ```
-   FLOQR_PUBLIC_ORIGIN=https://www.floqr.com
+   FLOQR_PUBLIC_ORIGIN=https://www.floqr.app
    FLOQR_EXTRA_ORIGINS=https://<name>.azurestaticapps.net,https://<name>-test.<region>.azurestaticapps.net
    ```
    and deploy Functions. From now on emails, passes, invites and payment returns use the new domain. Add the domain to the Firebase authorized domains (step 4).

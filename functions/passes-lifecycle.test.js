@@ -72,7 +72,7 @@ test("server: revoke, distribute, dead passes refused, revoked stays revoked", (
   assert.match(src, /Only the table owner can send guest passes/);
   assert.match(src, /live >= party - 1/, "guest passes are capped by party size");
   assert.match(src, /const keep = \["void", "expired"\]\.includes/, "a new QR never revives a revoked pass");
-  assert.match(src, /assertPassLive\(row, \{allowUsed: false\}\);\s*const now = Date\.now\(\);\s*await snap\.ref\.set\(\{status: "checkedIn"/);
+  assert.match(src, /assertPassLive\(row, \{allowUsed: false\}\);[\s\S]{0,1600}?const now = Date\.now\(\);\s*await snap\.ref\.set\(\{status: "checkedIn"/);
   assert.match(src, /table of \$\{owner\}/, "shared pass text names the table owner");
   assert.doesNotMatch(src, /This pass is not active\./, "pass page resolves every state");
   const vip = read("functions/vip-functions.js");
@@ -100,4 +100,89 @@ test("status words exist in all 11 languages", () => {
   ["pass.state.unused", "pass.state.used", "pass.state.revoked", "pass.state.expired", "botdee.vip.passOwner"].forEach(key => {
     assert.equal(src.split("\n").filter(line => line.trim().startsWith(`"${key}":`)).length, 11, key);
   });
+});
+
+test("#230: a voided pass says why, both in Red", () => {
+  const revoked = core.passLifecycle({status: "void", voidReason: "revoked"}, BEFORE);
+  assert.equal(revoked.state, "revoked");
+  assert.equal(revoked.label, "Revoked");
+  assert.equal(revoked.color, "#e53935");
+  const refunded = core.passLifecycle({status: "void", voidReason: "cancelledRefunded"}, BEFORE);
+  assert.equal(refunded.state, "revoked", "still dead for every check");
+  assert.equal(refunded.reason, "cancelledRefunded");
+  assert.equal(refunded.label, "Cancelled and Refunded");
+  assert.equal(refunded.color, "#e53935");
+  assert.equal(core.passLifecycle({status: "void"}, BEFORE).label, "Revoked", "older rows read Revoked");
+  assert.equal(core.publicPass("p", {status: "void", voidReason: "cancelledRefunded"}).voidReason, "cancelledRefunded");
+
+  const {createContext, runInContext} = require("vm");
+  const ctx = createContext({});
+  ctx.window = ctx;
+  runInContext(read("floqr-pass-status.js"), ctx);
+  const ps = ctx.FLOQRPassStatus;
+  assert.match(ps.chip({status: "void", voidReason: "cancelledRefunded"}), /class="floqr-pass-chip is-revoked"[^>]*data-pass-reason="cancelledRefunded"[^>]*>Cancelled and Refunded</);
+  assert.match(ps.chip({lifecycle: {state: "revoked", reason: "cancelledRefunded"}}), />Cancelled and Refunded</);
+  assert.match(ps.chip({status: "void", voidReason: "revoked"}), /is-revoked[^>]*>Revoked</);
+  assert.equal(ps.reasonOf({status: "active"}), "");
+});
+
+test("#230: cancel, refund and no-show void the table pass and its guest passes", () => {
+  const fns = read("functions/passes-functions.js");
+  assert.match(fns, /async function voidPassesForReservation/);
+  assert.match(fns, /where\("parentPassId", "==", doc\.id\)/);
+  assert.match(fns, /voidPassesForReservation,/);
+  assert.match(fns, /voidReason: "revoked", revokedAtMs/);
+  // a guest pass checks its table pass and the reservation behind it
+  assert.match(fns, /assertPassLive\(parent\.data\(\) \|\| \{\}\)/);
+  assert.match(fns, /\["cancelled", "refunded", "noShow"\]\.includes\(resStatus\)/);
+  const vip = read("functions/vip-functions.js");
+  assert.match(vip, /reason: refunded \? "cancelledRefunded" : "revoked"/);
+  assert.match(vip, /voidReservationPasses\(reservationId, \{reason: "revoked", byUid: uid, note: "No-show"\}\)/);
+});
+
+test("#230: guest pass voiding works against a fake Firestore", async () => {
+  const docs = new Map([
+    ["table", {status: "active", sourceReservationId: "res1"}],
+    ["g1", {status: "active", parentPassId: "table"}],
+    ["g2", {status: "checkedIn", parentPassId: "table"}],
+    ["other", {status: "active", parentPassId: "elsewhere"}]
+  ]);
+  const ref = id => ({id, set: async patch => docs.set(id, {...docs.get(id), ...patch})});
+  const fakeDb = {collection: () => ({
+    doc: id => ref(id),
+    where: (field, _op, value) => ({limit: () => ({get: async () => ({
+      docs: [...docs].filter(([, row]) => row[field] === value).map(([id, row]) => ({id, ref: ref(id), data: () => row}))
+    })})})
+  })};
+  const Module = require("module");
+  const realLoad = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (request === "firebase-admin") return {apps: [1], initializeApp() {}, firestore: Object.assign(() => fakeDb, {FieldValue: {serverTimestamp: () => 0}})};
+    return realLoad.apply(this, arguments);
+  };
+  let helpers;
+  try {
+    delete require.cache[require.resolve("./passes-functions")];
+    helpers = require("./passes-functions").__passesHelpers;
+  } finally {
+    Module._load = realLoad;
+    delete require.cache[require.resolve("./passes-functions")];
+  }
+  const out = await helpers.voidPassesForReservation("res1", {reason: "cancelledRefunded", byUid: "club"});
+  assert.deepEqual(out, {tablePass: 1, guestPasses: 1});
+  assert.equal(docs.get("table").status, "void");
+  assert.equal(docs.get("table").voidReason, "cancelledRefunded");
+  assert.equal(docs.get("g1").status, "void");
+  assert.equal(docs.get("g1").voidReason, "cancelledRefunded");
+  assert.equal(docs.get("g2").status, "checkedIn", "a pass used at the door keeps its record");
+  assert.equal(docs.get("other").status, "active");
+});
+
+test("#230 review: cancelling or marking no-show again retries the void; a missing table pass refuses the guest", () => {
+  const vip = read("functions/vip-functions.js");
+  assert.match(vip, /alreadyCancelled: 1, passesVoided/);
+  assert.match(vip, /alreadyNoShow: 1, passesVoided/);
+  const fns = read("functions/passes-functions.js");
+  assert.match(fns, /if \(!parent\.exists\) throw new HttpsError\("failed-precondition", "This pass was revoked\."\);/);
+  assert.equal(core.publicPass("p", {status: "revoked", voidReason: "cancelledRefunded"}).voidReason, "cancelledRefunded");
 });

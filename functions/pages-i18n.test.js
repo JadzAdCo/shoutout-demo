@@ -19,7 +19,7 @@ const ALLOWED = new Set([
   "FloqR", "FLOQR", "BOT DEE", "Mingl", "VIP", "Instagram", "RX", "FLOQR · FloqR", "FloqR · Mingl handle",
   "@FloqMedia", "www.floqmedia.com", "sales@floqmedia.com", "+1 (888) WE-FLOQQ",
   "WE'RE OUTSIDE LLC", "BAD BOY INC.", "BADDB$CHES CORP", "Decades", "Lima Twist Club",
-  "https://www.floqr.com", "https://www.floqr.com/privacy.html",
+  "https://www.floqr.app", "https://www.floqr.app/privacy.html",
   // BOT DEE commands are typed in English; the examples must match what BOT DEE understands.
   "“I want to be able to…”", "Onboarding", "make me a superstar", "create a schedule", "publish schedule",
   "website ingest", "staff calendar"

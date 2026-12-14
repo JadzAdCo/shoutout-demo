@@ -31,7 +31,7 @@ test("ShoutOut and Passes are live by default; botDee is Beta-enabled; others te
     assert.equal(row.IsFeatureEnabled, 0, row.key);
     assert.equal(row.IsTestFeature, 1, row.key);
   });
-  assert.deepEqual(core.FEATURE_KEYS, ["shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema", "botDeeVoice", "botDeeFace", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch", "translate"]);
+  assert.deepEqual(core.FEATURE_KEYS, ["shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema", "botDeeVoice", "botDeeFace", "botDeePortrait", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch", "translate"]);
   assert.equal(core.canonicalizeFeatureKey("traditionalTheme"), "siteChrome");
 });
 
@@ -307,7 +307,8 @@ test("test-feature satellite pages are guarded", () => {
     "vip-door.html": "vipReservations",
     "mingl-chat.html": "mingl", "mingl-gist.html": "mingl",
     "sinema.html": "sinema",
-    "translate.html": "translate"
+    "translate.html": "translate",
+    "botdee-portrait.html": "botDeePortrait"
   };
   const guard = read("floqr-feature-services.js");
   assert.match(guard, /if \(!fb\.apps\?\.length && root\.firebaseConfig\) fb\.initializeApp\(root\.firebaseConfig\)/, "guard must start Firebase on pages without an app script");
@@ -357,8 +358,10 @@ test("signed-out visitors on a forwarded page go to the general sign-in, then ba
     "invite token t must survive sign-in returnTo"
   );
 
-  const embedded = loadShell("https://example.test/staff-worksheet.html?embed=1");
+  const embedded = loadShell("https://example.test/staff-worksheet.html?embed=1", {top: {}});
   assert.equal(embedded.shell.redirectToLogin(), false, "iframes never navigate to sign-in");
+  const topLevelHint = loadShell("https://example.test/staff-worksheet.html?embed=1");
+  assert.equal(topLevelHint.shell.redirectToLogin(), true, "embed=1 on a top-level page is only a hint; it must still reach sign-in");
   const framed = loadShell("https://example.test/staff-worksheet.html", {top: {}});
   assert.equal(framed.shell.redirectToLogin(), false);
   ["index.html", "display.html", "display2.html", "privacy.html"].forEach(file => {

@@ -56,10 +56,41 @@ Pages `floqr-oidc-authorize.html` / `sinema.html` are live. OIDC + grant + Si-ne
 | Plan trace | Guest HTTP `floqmediaPlanTrace` (`POST https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/floqmediaPlanTrace`). Spatial Studio posts `{fileName, mime, dataBase64}` (SVG as prompt text; PDF/image as Gemini inline data) and may send header `X-Firebase-AppCheck`. FloqR returns `{ok:true, trace}` or `{ok:false, error}` and **forgets the drawing** — no project, grant, or file write. CORS allow-headers: `Content-Type, Authorization, X-Firebase-AppCheck`. Origins: `studio.floqmedia.com` / `www.floqmedia.com` / `floqmedia.com` + local `localhost:3000` / `127.0.0.1:3000` / `studio.localhost:3000`. Gemini: `GEMINI_API_KEY` + `FLOQR_GEMINI_TEXT_MODEL` / `gemini-3.6-flash`. Gemini access log records model + token counts only when Gemini ran (never the pass, `dataBase64`, or the drawing). Cap 12 MB / 200 objects. Not a survey. |
 | App Check | Enforcement is the default. Unset `FLOQR_APP_CHECK_ENFORCE` still rejects. `FLOQR_APP_CHECK_ENFORCE=0` or `deps.enforce === false` is monitor mode for tests only; the deployed function is set to `1` (onRequest `environmentVariables`, then a post-deploy merge that does not replace other variables). A missing, invalid, or reused pass returns 401 `{ok:false, error:"This request was not accepted."}` and does not call Gemini. One verifier: `inspectAppCheck` → `defaultVerifyAppCheck` → `getAppCheck().verifyToken(token, {consume:true})` in `functions/floqmedia-plan-trace-core.js` for web app Spatial Studio `1:858205816285:web:e586eb1c2d7c4567cfa234` (Fraud Defense / reCAPTCHA Enterprise). Outcomes: `verified`, `app_check_missing`, `app_check_invalid`, `app_check_reused`. A verified pass is consumed once and the trace still runs. Helper `functions/app-check-log.js` writes both rows to existing `appLogs` (no rules change, not `displayAccessLogs`): Diagnostics category `app-check` action `spatial-plan-trace` (verified = info, missing while off = warn, never critical, never category `gemini`); Security category `security` action `app-check` level error for a rejected pass. Security System Message (`inboxNotifications` type `appCheckRejected`, `messageCategory: security`, same feed as display denies) when enforcement is on and the pass is missing, invalid, or reused. Message has no token and no drawing. Master Admin → Diagnostics → Application Logging and Security → Security Logs → App Check. |
 | Si-nema | Feature key `sinema` (off/test). Search tile `sinemaBtnCard` sits on the same Search row as FloqCAST (`shoutout-icon-card` + `chrome-photo-face`, `data-feature-key="sinema"`, chrome `data-floqr-chrome-icon="sinema"`). Face art is a **vector** clapper + film + wordmark (`scripts/build-sinema-chrome-icons.py`, SVG under `images/chrome/sinema-svg/`). Ink / accent / metal fills come from the six Site chrome palettes. Screen, sprocket holes, lid-stripe gaps, and hinge centers are **transparent** (never painted black). White/Black Search uses `sinema-whiteblack.png`; other packs stay JPG on the chrome field. Approved FloqMedia official mark `images/chrome/official/si-nema-blacktiffany.webp` is layout reference only. Tile stays `hidden` until Features & Services `searchVisible` (Master Admin sees it with a Beta pill in test). Satellite `sinema.html` + `sinema-app.js` (same chrome hero, no FloqR parent logo). Callables `createSinemaScene`, `saveSinemaScene`, `loadSinemaScene`. Pin `projectId` + `pinRevisionId`. 48h from `originalSavedAtMs`. Geometry preservation `not_exact`. Enable Feature 1 + Beta 1 in Features Mgmt (Save + reason ≥8) after `setFeatureServiceFlags` is live so the row is not Packaged default — otherwise the tile never unhides. |
+| Si-nema ad network (phase 1) | Businesses and ad-surface owners list paid stencils for Si-nema movies. Strict stepper (business: identity, stencil, rules, licences, pricing; surface: identity, creative, rules, licences, pricing): a step cannot be skipped, mandatory tags and descriptions are enforced server side (`functions/sinema-listing-core.js`). Callables `sinemaListingCatalog`, `sinemaListingSave`, `sinemaListingMine`, `sinemaListingCheckout`, `sinemaListingCancel`, `sinemaListingAdminQueue`, `sinemaListingReview` (SOS2FA). Collections `sinemaAdListings`, `sinemaAdListingPrivate` (Functions-only, `expireAt` + TTL). Checkout uses `serviceOrders` `orderType: "sinemaListing"` through `stripeFloqrWebhook` / `finalizePaidOrder`. UI: Patron Portal → Ad Campaigns → Si-nema listings (`floqr-sinema-listing.js`); Master Admin → Ad Management → Si-nema listings (`#sinemaListingQueue`). Deploy `[firebase-deploy-sinema-ads]`. ADR `docs/adr/0004-sinema-ad-network-listings.md`; guide `docs/SINEMA-AD-NETWORK.md`. |
 | Help | `help-sinema-virtual-set`, `help-floqr-oidc-floqmedia` (patron) + BOT DEE intent `sinema` |
-| Out of scope | Spatial Studio UI, COLMAP/splats/survey, copying masters into FloqR, ads/floor plans on FloqR marketing, production rules |
+| Out of scope | Spatial Studio UI, COLMAP/splats/survey, copying masters into FloqR, floor plans on FloqR marketing, production rules |
 
 Resume: `@spatial-studio$` / `$sinema$`. Rule: `.cursor/rules/spatial-studio-architecture.mdc`.
+
+---
+
+## DOOH test feed (simulated programmatic exchange, test only)
+
+**Purpose:** test FLOQR screens (ShoutOut displays, WindowAds, LED posters…) against a programmatic digital-out-of-home exchange before we connect a real one. Owner approved 12 Dec 2026; Vistar Media is the first real exchange (sandbox keys requested by the owner).
+
+| Layer | Wiring |
+|---|---|
+| Core | `functions/dooh-sim-core.js` (pure): strict screen setup (screen → venue type → display → audience; no skipped steps, every field required except where marked), OpenRTB 2.6 bid request (`dooh` object with OpenOOH 1.1 `venuetype` / `venuetypetax: 5`, `imp.qty` multiplier, `imp.dt`, `test: 1`, no `site` / `app` / `user` / `device`), request validator, simulated auction over house test campaigns (FLOQR's own brands only), cost per play, proof of play (from display time to +15 min, once). |
+| Functions | `doohSimCatalog`, `doohSimScreens`, `doohSimPlayLog` (Master Admin); `doohSimScreenSave`, `doohSimRetireScreen`, `doohSimRequestAd`, `doohSimProofOfPlay`, `doohSimSetFeed` (Master Admin + SOS2FA); `doohFeedSplashAd`, `doohFeedSplashPlayed` (any signed-in user; no uid stored). Deploy `[firebase-deploy-dooh-sim]`. |
+| Data | `doohSimScreens` (1 year after last change), `doohSimPlays` (90 days), `doohFeedPlays` (app plays, 90 days, no uid), `doohSimSettings` (app feed switch, per-minute counter); Functions-only rules, `expireAt` + TTL, no patron data. Audit rows in `adAuditLogs`. |
+| UI | Master Admin → Ad Management → DOOH test feed (`#doohSimFeed`, `master-ad-management.js`): set up a test screen, request an ad (shows the bid request and exchange response), confirm the play, play log with totals; App feed switch. App: `floqr-dooh-feed.js` (loaded in `index.html`) feeds `renderSplashAd` in `patron-app.js` for venue search (clubs, events, lounges, lounge-club, beach-clubs) and ShoutOut splash; paid ads win, test ads replace the packaged demo, proof of play on image load. |
+| Next | Replace `simulateExchange` with a Vistar sandbox client behind the same screen setup (same request, real endpoint). |
+
+ADR `docs/adr/0005-dooh-simulated-feed.md`. Guide `docs/DOOH-TEST-FEED.md`.
+
+## Google Ad Manager test slot (staff only, test only)
+
+**Purpose:** staff see a Google Publisher Tag ad in the app's venue search and ShoutOut splash. Owner chose 12 Dec 2026.
+
+| Layer | Wiring |
+|---|---|
+| Core | `functions/ad-gam-test-core.js`: switch validation (on needs a surface; ad unit path `/network/unit`; reason 8+), staff-only config. |
+| Functions | `adGamTestConfig` (signed-in; non-staff always `{enabled:false}`), `adGamTestSet` (Master Admin + SOS2FA, audited). Deploy `[firebase-deploy-gam-test]`. |
+| Data | `adGamSettings/test`; Functions-only rules; no patron data. |
+| App | `floqr-gam-test.js` (index.html, master-admin.html) → `renderSplashAd` in `patron-app.js`: paid/real ads win, then the GAM slot (consent step first), then the DOOH feed, then the packaged demo. |
+| UI | Master Admin → Ad Management → DOOH test feed → Google Ad Manager test slot; "Allow / Withdraw Google ads on this device". |
+
+ADR `docs/adr/0006-gam-test-slot.md`.
 
 ---
 
@@ -1388,20 +1419,110 @@ Product-discovery catalog. **Not** Room SMARTview / SMARTvisuals and **not** BOT
 | Data | `botDeeRooms.hostRequest`, `.floorPlan`, `.sharedPayment` (classification rows); `hostBallot` retired. |
 | Tests | `functions/botdee-session-collab.test.js` (rewritten), `functions/botdee-session-invite.test.js`. |
 
+## BOT DEE Skills, Phase 1 (house skills, approvals)
+
+Owner requests Dec 13 2026 (Release 3 rebuilt as a product; SPAAVS added). ADR `docs/adr/0012-botdee-skills.md`; record of processing A12. Nothing reaches patrons until a Master Admin approves it.
+
+| Piece | Where |
+|---|---|
+| House skills (FloqMedia, Jadz Holdings, SPAAVS) with built-in text; validation; website reading; prompts; approval snapshot; character cap; matching; partner label in 11 languages | `functions/botdee-skills-core.js` |
+| Callables `getBotDeeSkillsAdmin`, `saveBotDeeSkill`, `processBotDeeSkill`, `saveBotDeeSkillTranslation`, `approveBotDeeSkill`, `setBotDeeSkillPaused`, `deleteBotDeeSkill`, `setBotDeeSkillSettings`, `rotateBotDeeSkillsWebhookKey`, `setBotDeeSkillsNotify`; `refreshBotDeeSkillsWeekly` (Mondays 09:00 New York); `botDeeSkillsWebhook` (POST + `X-Floqr-Webhook-Key`) | `functions/botdee-skills-functions.js` (`[firebase-deploy-botdee]`) |
+| Chat answer: `matchSkill` → `skillReply`, usage counted with `recordSkillUsage`; voice routes via `functions/botdee-voice-core.js` | `functions/bot-dee-functions.js` |
+| Admin | Master Admin → Features Mgmt → BOT DEE → Skills (`master-admin.html` `data-botdee-page="skills"`, `master-feature-services.js`) |
+| Firestore | `botDeeSkills`, `botDeeSkillSettings`, `botDeeSkillUsage` (TTL 25 months) — Functions-only |
+| Tests | `functions/botdee-skills.test.js` |
+
+## BOT DEE friends' names, with the friend's consent (Release 2 C, Phase 1)
+
+Owner request Dec 11 2026. ADR `docs/adr/0010-botdee-name-consent.md`; record of processing A11. Names only; no faces or voiceprints.
+
+| Piece | Where |
+|---|---|
+| Logic: statements, verbal sentence, page and card text and chat replies in 11 languages; chat detection; tokens; grant rows; verbal check prompt | `functions/botdee-name-consent-core.js` |
+| Callables: friend `getBotDeeNameConsent`, `respondBotDeeNameConsent`, `withdrawBotDeeNameConsent` (no sign-in; token); patron `getBotDeeNameConsentManage`, `recordBotDeeVerbalConsent` (Gemini check), `forgetBotDeeName` | `functions/botdee-name-consent-functions.js` (`[firebase-deploy-botdee]`) |
+| Chat: "remember my friend Amara", "forget Amara", "who do you remember", "this is my friend Amara" → `nameConsentOutcome`; granted names in the Gemini system instruction (`rememberedInstruction`) | `functions/bot-dee-functions.js` |
+| Page | `botdee-name-consent.html` + `botdee-name-consent-app.js`: `?c=` friend, `?w=` withdraw, `?manage=` patron card (QR via `floqr-qr.js`, recording via MediaRecorder) |
+| Firestore | `botDeeNameConsents`, `botDeeConsentProof` — Functions-only; TTL on `expireAt` (24 h pending, 12 months granted) |
+| DSAR | `functions/botdee-privacy.js` (`rememberedNames` in export; erase deletes consents + proofs) |
+| Notice | `privacy.html` `pg.privacy.botDeeNames` (11 languages) |
+| Tests | `functions/botdee-name-consent.test.js`, `rules-tests/firestore-botdee-knowledge.test.js` |
+
+## BOT DEE feedback and Gen Z / Gen Alpha style (s3.4.046)
+
+Owner requests Dec 11 2026 (Release 2 B). ADR `docs/adr/0008-botdee-feedback-and-style.md`; record of processing A10.
+
+| Piece | Where |
+|---|---|
+| Feedback logic: start phrases, yes/no and replies in 11 languages, read-back draft, 5 per day, email text, stored row | `functions/botdee-feedback-core.js` |
+| Chat branch `feedbackTurn` → `feedbackOutcome` (after goodbye, before vision); SendGrid secret on `executeBotSession` only | `functions/bot-dee-functions.js` (`[firebase-deploy-botdee]`) |
+| Firestore | `botDeePatronFeedback/{id}` (sent copy, 12 months) and `botDeePatronFeedback/state_{uid}` (draft + daily count) — Functions-only, TTL on `expireAt` |
+| Mail | to feedback@floqmedia.com from `login@floqr.com`, kind `botdee-patron-feedback`, body not stored in `systemMailLogs` |
+| DSAR | `functions/botdee-privacy.js` (`feedbackSent`, `feedbackDraft`; erase deletes both) |
+| Style packs + detection (nothing stored) | `functions/botdee-style-core.js` → Gemini system instruction in `runGeminiSession`; `VOICE_STYLE_LINE` in `functions/botdee-voice-core.js` |
+| Notice | `privacy.html` `pg.privacy.botDeeFeedback` (11 languages) |
+| Tests | `functions/botdee-feedback-style.test.js`, `rules-tests/firestore-botdee-knowledge.test.js` |
+
+## BOT DEE knowledge — About, features, What's New, founder music (s3.4.044)
+
+Owner requests Dec 11 2026 (Release 2 A). ADR `docs/adr/0007-botdee-knowledge.md`; record of processing A9.
+
+| Piece | Where |
+|---|---|
+| Pure logic: built-in copy, question matching (11 languages), Gemini prompts + workflow, approval check, What's New since last ask, replies | `functions/botdee-knowledge-core.js` |
+| Admin callables (Master Admin, SOS2FA + reason): `getBotDeeKnowledgeAdmin`, `processBotDeeKnowledge`, `saveBotDeeKnowledgeTranslation`, `approveBotDeeKnowledge`; `loadPublishedKnowledge` (5-min cache) | `functions/botdee-knowledge-functions.js` (deploy tag `[firebase-deploy-botdee]`) |
+| Chat branch `knowledgeAsk` → `knowledgeOutcome` (after vision, before ShoutOut); Features SMARTview cards stay attached; founder music via `lookupPublicProfiles` | `functions/bot-dee-functions.js` |
+| Firestore | `botDeeKnowledge/BOT-DEE_about` (`aboutBOTDEE_xx`), `BOT-DEE_features` + `FloqR_features` (`Features_xx`); `botDeeWhatsNewSeen/{uid}` (`waslastlyRequested`, `expireAt` 12 months, TTL) — all Functions-only |
+| DSAR | `functions/botdee-privacy.js` → `privacy-dsar-functions.js` export + both erase paths (deploy tag `[firebase-deploy-privacy]`) |
+| Master Admin | Features Mgmt → BOT DEE → **Knowledge** (`master-admin.html`, `master-feature-services.js`) |
+| Voice | `functions/botdee-voice-core.js` routes what's new / features / music to `ask_botdee`; spoken answers are names only |
+| Notice | `privacy.html` `pg.privacy.botDeeWhatsNew` (11 languages) |
+| Tests | `functions/botdee-knowledge.test.js`, `rules-tests/firestore-botdee-knowledge.test.js` |
+
+Owner steps: switch on the `botDeeWhatsNewSeen` TTL policy (`docs/wiki/Data-Retention-Setup.md`), then Correct and translate → check → Approve each document. Testing-phase features are never shown to patrons.
+
 ## Translate (beta, `translate`) — Share earbuds · Phone to phone · Meeting room (s3.4.026)
 
 Owner-approved Dec 11 2026 (design canvas "BOT DEE Translate (beta) proposal"). Ships **Off**; Master Admin sets **On + Test** in Features Mgmt and grants testers the `translate` key. Build order agreed: Mode 2 → Mode 3 → Mode 1.
+
+**Data governance (s3.4.033):** ADR `docs/adr/0001-translate.md` (Lucidchart data-flow diagram linked there) · processing record `docs/RECORD-OF-PROCESSING.md` A1/A2 · DSAR export/erase `functions/translate-privacy.js` (called by `privacy-dsar-functions.js`; deploy tag `[firebase-deploy-privacy]`) · invites carry `expireAt` · TTL policies on `expireAt` for `translateRooms`, `turns`, `translateRoomCodes`, `translateThrottle`, `inboxNotifications` are switched on by the owner (commands in the processing record). **Launch gate:** Vertex AI EU endpoint for EU patrons, TTL on, EU data path, counsel review, DPIA.
 
 | Piece | Where |
 |---|---|
 | Search tile | `index.html` `#translateBtnCard` (spot 4, after BOT DEE), `data-feature-key="translate"`; images `images/chrome/translate-{nightlife,traditional,whiteblack,blacktiffany,blackdarkgreen,purplewhite}.png` mapped in `floqr-chrome-scheme.js` (`translate`). Reuses the Si-nema photo-face classes. |
 | Page | `translate.html` (guarded `data-floqr-feature="translate"`), `translate-app.js` (modes, rooms UI), `translate-audio.js` (mic + voice-activity detection → 16 kHz WAV clips, ChannelMerger Left/Right router, on-device `speechSynthesis`), `translate.css`. i18n `translate.*` + `cat.translate` (11 langs). |
-| Mode 1 · Share earbuds | Ear check (tones in both / left / right; "We both heard it" shows the Mono Audio warning) → introductions (`translateIntro`: name + language + voice sample per side) → live loop: `translatePairTurn` (Gemini decides Left/Right from language first, voice second; `forceSpeaker` after a "Who said that?" tap) → `translateSpeech` (Gemini TTS, raw 24 kHz PCM) played only into the other person's earbud. **Half-duplex**: the mic closes while a translation plays (iOS Safari mixes audio to mono while the mic is open, WebKit 311451) and `navigator.audioSession` is set to playback. If TTS fails, the standard on-device voice plays in both ears with a notice. Needs real-device testing (iPhone, Galaxy, Pixel) before patrons. |
-| Modes 2 + 3 · rooms | `createTranslateRoom` (mode `p2p` cap 2 / `meeting` cap 8, 6-char code, 24 h) → share link `translate.html?join=CODE` or QR → `joinTranslateRoom`. Each phone sends only its owner's speech: `translateRoomTurn` transcribes once and translates into every language members hear; turns land in `translateRooms/{id}/turns` and each phone speaks its own language with the on-device voice. Meeting: one speaker at a time (raise hand → host **Give floor**), `updateTranslateMember`, `hostTranslateRoom` (giveFloor, oneSpeaker, mute, muteAll, end), `leaveTranslateRoom` (host leaving ends the room). |
-| Data | `translateRooms` (+ `turns`) member-read, Functions-write, text only, `expireAt` 24 h — **turn on a Firestore TTL policy on `expireAt`** for `translateRooms`, `turns`, `translateRoomCodes`, `translateThrottle`. Audio is never stored. Throttle 240 calls / hour / uid. |
-| Server | `functions/translate-functions.js` (gates: Auth + `assertFeatureAccess("translate")` on every callable), pure logic `functions/translate-core.js`. Models: `FLOQR_TRANSLATE_MODEL` (default `gemini-3.6-flash`), `FLOQR_TRANSLATE_TTS_MODEL` (default `gemini-2.5-flash-preview-tts`), voice `FLOQR_TRANSLATE_TTS_VOICE`. Secret `GEMINI_API_KEY` (existing). |
+| Mode 1 · Share earbuds | Strict setup, no skipping: Start → **consent** (`#trPairConsent`, both people tick I agree; `consent: true` is sent with every turn and the server drops all anchors without it) → ear check (tones in both / left / right; "We both heard it" shows the Mono Audio warning) → **enrollment** per side: pick language (required) → Say hello (`translateIntro` fills the name; the clip becomes the voice anchor) → Take photo (front camera, 320 px JPEG; only when camera anchors are on). Start talking stays disabled until both sides are complete. Live loop: noisy-room voice gate (`FLOQRTranslateAudio.VAD_NOISY`), 1–3 camera frames per utterance (`Camera.snapshot`), `translatePairTurn` (Gemini `systemInstruction` + `responseJsonSchema` `PAIR_SCHEMA`: `speaker` SPEAKER_LEFT \| SPEAKER_RIGHT \| UNKNOWN_IGNORE, `target_earbud`, `source_text`, `translated_text`, `confidence`; never decides by language alone) → UNKNOWN_IGNORE is dropped silently (counter "Ignored background speech: N" + "That was one of us" resends the last ignored clip with `forceSpeaker`) → `translateSpeech` (Gemini TTS, raw 24 kHz PCM) played only into the other person's earbud. **Half-duplex**: the mic closes while a translation plays (iOS Safari mixes audio to mono while the mic is open, WebKit 311451) and `navigator.audioSession` is set to playback. If TTS fails, the standard on-device voice plays in both ears with a notice. **Anchors are biometric**: voice clips, photos and frames live only in `translate-app.js` `pair` for that conversation, are wiped on End and pagehide, and are never stored or logged server-side. Switches: `getTranslatePairConfig` reads `privacySettings/translateAnchors` (60 s cache; defaults voice on, camera on). Needs real-device testing (two people, one iPhone, AirPods) before patrons. |
+| Translate Anchors (Master Admin) | Legal & Retention → **Translate Anchors** (`#translateAnchors`, `master-translate-anchors.js`, i18n `master.translateAnchors`) → `getTranslateAnchorSettings` / `saveTranslateAnchorSettings` (`functions/translate-anchor-functions.js`, Master Admin only, reason required, transaction; change log `privacySettings/translateAnchors/translateAnchorHistory` with `expireAt` 7 years + TTL). Voice on/off, camera on/off, counsel review later/done (not blocking). |
+| Modes 2 + 3 · rooms | `createTranslateRoom` (mode `p2p` cap 2 / `meeting` cap 8, 6-char code, 24 h) → share link `translate.html?join=CODE` or QR → the joiner lands on the **Join card** (`#trJoinView`: code, You hear, Join; s3.4.046, not the start page) → `joinTranslateRoom`. Mingl invites (`?invite=ROOMID`) open the same card. Each phone sends only its owner's speech: `translateRoomTurn` transcribes once and translates into every language members hear; turns land in `translateRooms/{id}/turns` and each phone speaks its own language with the on-device voice. Meeting: one speaker at a time (raise hand → host **Give floor**), `updateTranslateMember`, `hostTranslateRoom` (giveFloor, oneSpeaker, mute, muteAll, end), `leaveTranslateRoom` (host leaving ends the room). |
+| Data | `translateRooms` (+ `turns`) member-read, Functions-write, text only, `expireAt` 24 h. The join code is host-only in `translateRooms/{id}/translateRoomPrivate/host` (#242); Mingl friend invites link `translate.html?invite=ROOMID` and only the invited uid (`invitedUids`) can join that way. **Turn on a Firestore TTL policy on `expireAt`** for `translateRooms`, `turns`, `translateRoomPrivate`, `translateRoomCodes`, `translateThrottle`. Audio is never stored. Throttle 240 translation calls / hour / uid (`translateThrottle/{uid}`); room create/join has its own 30 / hour (`translateThrottle/{uid}_rooms`, `room_busy`). |
+| Server | `functions/translate-functions.js` (gates: Auth + `assertFeatureAccess("translate")` on every callable; anchor admin callables live in `translate-anchor-functions.js`), pure logic `functions/translate-core.js`. Models: `FLOQR_TRANSLATE_MODEL` (default `gemini-3.6-flash`), `FLOQR_TRANSLATE_TTS_MODEL` (default `gemini-2.5-flash-preview-tts`), voice `FLOQR_TRANSLATE_TTS_VOICE`. Secret `GEMINI_API_KEY` (existing). |
 | Deploy | Commit tags `[firebase-deploy] [firebase-deploy-features] [firebase-deploy-translate]` (rules deploy with every functions deploy). |
 | Mingl invites | `listTranslateFriends` (mutual Mingl friends via `botdee-session-store.listMinglFriends`, blocked pairs removed) and `inviteTranslateFriend` (`friendGate`, seat check, in-app `inboxNotifications` type `translateInvite` linking `translate.html?join=CODE`). The invitee still needs the `translate` grant to join. |
 | Age gate | `floqr-age-gate.js` asks the date of birth once → `setAgeBand` stores only `users.ageBand` (`under18` \| `18-20` \| `21+`) + `ageBandSetAtMs` (backend-only in rules; 15-minute correction window, then support). Every Translate callable runs `assertAdult`. Next: BOT DEE and My Likeness. |
 | Not yet | Patron's own cloned voice (My Likeness), EU region. See the migration follow-up. |
 | Tests | `functions/translate-core.test.js`, catalog parity in `functions/feature-services-core.test.js`, classification rows in `functions/data-classification-core.js`. |
+
+## My AI portrait (beta, `botDeePortrait`) — photo of yourself → clean photoreal portrait (s3.4.030)
+
+Owner-approved Dec 11 2026 (Claude thread "Make Don's avatar with BOT DEE"). Built per person so it can open to patrons later. Ships **Off**; Master Admin sets **On + Test** in Features Mgmt and grants testers the `botDeePortrait` key (short label **Portrait**).
+
+| Part | Where |
+| --- | --- |
+| Page | `botdee-portrait.html` (guarded `data-floqr-feature="botDeePortrait"`, no Search tile), `botdee-portrait-app.js`, `botdee-portrait.css`. i18n `portrait.*` (11 langs). 18+ via `floqr-age-gate.js`. The browser resizes the photo to ≤1600 px JPEG (drops EXIF/location) before sending. |
+| Callables | `functions/botdee-portrait-functions.js`: `makeBotDeePortrait` (Auth + feature + 18+ + consent + 8/day throttle → Gemini image edit `FLOQR_PORTRAIT_IMAGE_MODEL` / `FLOQR_GEMINI_IMAGE_MODEL`, default `gemini-3.1-flash-image`, 1:1), `getBotDeePortrait`, `deleteBotDeePortrait` (no feature gate: anyone can always delete their own), `useBotDeePortraitForFace` (Master Admin only: sets `botDeeFaceSettings/default.portraitUrl`, the BOT DEE Face sleeping still). Deploy tag `[firebase-deploy-portrait]`; uses the existing `GEMINI_API_KEY`. |
+| Pure logic | `functions/botdee-portrait-core.js`: fixed prompt (identity preserved, no beautifying, plain background, mouth closed); the person picks only the background (`studio` / `dark` / `white`); refuses with `PORTRAIT_REFUSED` when the photo is not exactly one adult face. Consent text version `portrait-consent-v1` is checked server-side and recorded with the time. |
+| Data | `botDeePortraits/{uid}` (one row: URL, Storage path, background, model, consent, `usedForBotDeeFace`) and `botDeePortraitThrottle/{uid}`; both Functions-only. Storage `botDeePortraits/{uid}/portrait-<ms>.<ext>` (download-token URL); the row is swapped in a transaction and the previous file deleted after it commits (a file Storage refuses to delete is kept in `stalePaths` and retried). If the old portrait was the live BOT DEE Face still, Face moves to the new URL. Delete removes files first and keeps the row if Storage refuses (`portrait_delete_failed`). Failed makes give the day's use back. Files are served with `Content-Disposition: attachment`. The uploaded photo is never stored. |
+| Not Si-nema | A portrait is **not** a Si-nema cast profile and does not pass `castUsable()` (consent + ID-verified 18+ stay required there). |
+| Anam avatar | The talking avatar is still made in Anam Lab: download the portrait and create a custom avatar there, then set `avatarId` (see `docs/BOTDEE-FACE-BETA-TESTING.md`). |
+
+## Legal & Retention (Master Admin) — legal documents and data retention settings (s3.4.035)
+
+Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
+
+| Part | Where |
+| --- | --- |
+| Tabs | `master-admin.html` group `legalRetention`: panels `#legalDocuments`, `#dataRetention`; mounts in `master-admin-app.js`. i18n `master.legalRetention`, `master.legalDocuments`, `master.dataRetention` (11 langs). |
+| Legal documents | `master-legal-documents.js` (list, editor with preview, Save draft, Publish and Archive with `FLOQRReasonPrompt`, version history); core `floqr-legal-docs.js` (slug, validation, safe Markdown subset, templates, seed). Firestore `legalDocuments` (+ `versions`, immutable) and public `legalPublished`. |
+| Public page | `legal.html` + `legal-app.js`: `legal.html?doc=<slug>` or the list. Reads `legalPublished` only. |
+| Data retention | `master-data-retention.js` → callables `getRetentionSettings`, `saveRetentionSettings`, `enableRetentionTtl` in `functions/retention-settings-functions.js` (pure logic `functions/retention-settings-core.js`). Deploy tag `[firebase-deploy-privacy]`. |
+| Tests | `functions/legal-documents.test.js`. |
+

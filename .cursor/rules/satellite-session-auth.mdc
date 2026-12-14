@@ -74,6 +74,7 @@ Standalone (not iframe), signed out (s3.0.110): the shell **redirects** to the g
 ## Embed / iframe
 
 1. Portal/admin iframes: `embed=1` on `src`, no `v=` (page links never carry a version — owner decision Oct 10 2026).
+   - Embedded means the page is really inside a frame (`self !== top`). `embed=1` and `from=portal` are only hints: a top-level page that carries them still hands off to sign-in (Dec 13 2026, sign-in hung on URLs with extra parts).
 2. Embedded path **must not** call `signInWithPopup`. Shell hides login buttons and links **My Profile & Settings** (`target="_parent"`).
 3. Shell adds `floqr-embed-mode` and hides duplicate Back chrome.
 4. Prefer rendering inside the portal; if you iframe, the child still uses the shell.

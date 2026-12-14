@@ -31,6 +31,8 @@ rules_version = '2';
 // Last required Firestore rules update added/confirmed:
 // - s3.4.026: users.ageBand / ageBandSetAtMs backend-only (age gate stores the band, never the birth date)
 // - s3.4.026: Translate beta rooms (translateRooms + turns member-read; codes/throttle Functions-only; text only, no audio, no IP)
+// - s3.4.031: Translate turns readable only from the member's own joinedAtMs onward
+// - s3.4.033: privacySettings + privacyTokens server-only (receipt retention / tokenization)
 // - s3.3.069: BOT DEE scheduled rooms (status scheduled|open|ended|expired|cancelled); Search notifications callable-only; no client writes; no IP
 // - s3.3.052: phoneIndex Functions-only; users mergedInto/accountStatus/phoneE164 backend-only; no IP
 // - s3.3.047: BOT DEE Mingl session invites (botDeeRoomMembers/Invites/Tabs/Audit); member-read; invites Functions-only; no IP
@@ -796,6 +798,47 @@ service cloud.firestore {
  allow write: if false;
  }
 
+ // Legal documents (ADR 0007). Drafts and the version history are Master Admin only.
+ // Published versions are immutable (create once, never update or delete) and carry the
+ // publish reason. legalPublished holds only the live text and is world-readable.
+ match /legalDocuments/{slug} {
+ allow read: if isMasterAdmin();
+ allow create, update: if isMasterAdmin()
+ && request.resource.data.slug == slug
+ && request.resource.data.title is string
+ && request.resource.data.title.size() > 0
+ && request.resource.data.title.size() <= 140
+ && request.resource.data.body is string
+ && request.resource.data.body.size() <= 200000
+ && request.resource.data.kind in ['policy', 'contract', 'terms', 'notice']
+ && request.resource.data.status in ['draft', 'published', 'archived'];
+ allow delete: if false;
+ match /versions/{versionId} {
+ allow read: if isMasterAdmin();
+ allow create: if isMasterAdmin()
+ && versionId == 'v' + string(request.resource.data.version)
+ && request.resource.data.version is int
+ && request.resource.data.version > 0
+ && request.resource.data.slug == slug
+ && request.resource.data.publishedBy == request.auth.uid
+ && request.resource.data.reason is string
+ && request.resource.data.reason.size() >= 8
+ && request.resource.data.reason.size() <= 500
+ && request.resource.data.sha256 is string
+ && request.resource.data.sha256.matches('^[0-9a-f]{64}$');
+ allow update, delete: if false;
+ }
+ }
+ match /legalPublished/{slug} {
+ allow read: if true;
+ allow create, update: if isMasterAdmin()
+ && request.resource.data.slug == slug
+ && request.resource.data.keys().hasOnly(['slug', 'title', 'kind', 'summary', 'body', 'effectiveDate', 'version', 'publishedAt'])
+ && request.resource.data.body is string
+ && request.resource.data.body.size() <= 200000;
+ allow delete: if isMasterAdmin();
+ }
+
  // Data classification register: Master Admin read; writes only via SOS2FA callables.
  match /dataClassification/{docId} {
  allow read: if isMasterAdmin();
@@ -919,12 +962,30 @@ service cloud.firestore {
  allow read: if signedIn()
  && request.auth.uid in resource.data.memberUids;
  allow write: if false;
+ // #242: the join code is for the host to share; members never read it.
+ match /translateRoomPrivate/{docId} {
+ allow read: if signedIn()
+ && request.auth.uid == resource.data.hostUid;
+ allow write: if false;
+ }
+ // s3.4.031: a member reads only turns spoken since they joined (no earlier conversation for late joiners).
  match /turns/{turnId} {
  allow read: if signedIn()
  && exists(/databases/$(database)/documents/translateRooms/$(roomId))
- && request.auth.uid in get(/databases/$(database)/documents/translateRooms/$(roomId)).data.memberUids;
+ && request.auth.uid in get(/databases/$(database)/documents/translateRooms/$(roomId)).data.memberUids
+ // #248 fix: member rows from before s3.4.031 have no joinedAtMs; they keep reading every turn.
+ && resource.data.createdAtMs >= get(/databases/$(database)/documents/translateRooms/$(roomId)).data.members[request.auth.uid].get('joinedAtMs', 0);
  allow write: if false;
  }
+ }
+
+ // s3.4.033: retention policy (set in the Firebase console / by Functions) and the receipt token map.
+ // Both are server-only: no patron, venue or admin browser reads or writes them.
+ match /privacySettings/{docId} {
+ allow read, write: if false;
+ }
+ match /privacyTokens/{token} {
+ allow read, write: if false;
  }
 
  match /translateRoomCodes/{code} {
@@ -987,8 +1048,36 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // BOT DEE knowledge (BOT-DEE_whoamI founder bio). Functions-only; owner edits in the console.
+ // BOT DEE knowledge (founder bio, pronunciation, About, features). Functions-only; owner edits in Master Admin.
  match /botDeeKnowledge/{docId} {
+ allow read, write: if false;
+ }
+
+ // BOT DEE What's New log per patron (s3.4.044, ADR 0007). Functions-only; TTL on expireAt; DSAR export + erase.
+ match /botDeeWhatsNewSeen/{uid} {
+ allow read, write: if false;
+ }
+
+ // BOT DEE patron feedback (s3.4.046, ADR 0008): sent copies + per-patron draft. Functions-only; TTL; DSAR.
+ match /botDeePatronFeedback/{docId} {
+ allow read, write: if false;
+ }
+
+ // BOT DEE friends' names (Release 2 C, ADR 0010): consent + proof. Functions-only; TTL; DSAR; withdrawal link.
+ match /botDeeNameConsents/{docId} {
+ allow read, write: if false;
+ }
+ match /botDeeConsentProof/{docId} {
+ allow read, write: if false;
+ }
+ // BOT DEE Skills (ADR 0012): Functions-only.
+ match /botDeeSkills/{docId} {
+ allow read, write: if false;
+ }
+ match /botDeeSkillSettings/{docId} {
+ allow read, write: if false;
+ }
+ match /botDeeSkillUsage/{docId} {
  allow read, write: if false;
  }
 
@@ -1002,6 +1091,16 @@ service cloud.firestore {
  }
 
  match /botDeeFaceThrottle/{uid} {
+ allow read, write: if false;
+ }
+
+ // My AI portrait beta (s3.4.030): one portrait per uid (URL, background, consent version + time) and a daily throttle.
+ // Functions-only; the page reads its own row through getBotDeePortrait. The uploaded photo is never stored.
+ match /botDeePortraits/{uid} {
+ allow read, write: if false;
+ }
+
+ match /botDeePortraitThrottle/{uid} {
  allow read, write: if false;
  }
 
@@ -2105,6 +2204,36 @@ service cloud.firestore {
  match /adAuditLogs/{id} {
  allow read: if isMasterAdmin();
  allow write: if false;
+ }
+ // Si-nema ad network listings (s3.4.038): read and written only through Functions
+ // (sinemaListingSave / Mine / Checkout / AdminQueue / Review). expireAt + TTL.
+ match /sinemaAdListings/{id} {
+ allow read, write: if false;
+ }
+ match /sinemaAdListingPrivate/{id} {
+ allow read, write: if false;
+ }
+
+ // Simulated DOOH exchange (test only): read and written only through Functions (ADR 0005)
+ match /doohSimScreens/{id} {
+ allow read, write: if false;
+ }
+
+ match /doohSimPlays/{id} {
+ allow read, write: if false;
+ }
+
+ match /doohSimSettings/{id} {
+ allow read, write: if false;
+ }
+
+ match /doohFeedPlays/{id} {
+ allow read, write: if false;
+ }
+
+ // Google Ad Manager test slot switch (staff only): read and written only through Functions (ADR 0006)
+ match /adGamSettings/{id} {
+ allow read, write: if false;
  }
 
  match /adEventDedupe/{id} {

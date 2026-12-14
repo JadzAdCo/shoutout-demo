@@ -68,10 +68,12 @@ jobs:
     needs: test
     # workflow_dispatch deploy=true (preferred) OR push to main whose commit
     # message contains [firebase-deploy] (agent path when dispatch is 403).
+    # `deploy` is a boolean input: compare to true (a string-only 'true' check never matched, so manual
+    # deploys were always skipped — found when #270's deploy was cancelled by the next merge, Dec 13 2026).
     if: >
       github.ref == 'refs/heads/main' &&
       (
-        (github.event_name == 'workflow_dispatch' && inputs.deploy == 'true') ||
+        (github.event_name == 'workflow_dispatch' && (inputs.deploy == true || inputs.deploy == 'true')) ||
         (github.event_name == 'push' && contains(github.event.head_commit.message, '[firebase-deploy]'))
       )
     runs-on: ubuntu-latest
@@ -239,6 +241,20 @@ jobs:
               revokeSpatialGrantRef \
               attachGuestDraftToSubject \
               floqrSpatialGrant \
+              floqrVenueFloorMap \
+              getVenueFloorMapDraft \
+              discardVenueFloorMapDraft \
+              saveVenueFloorMapSections \
+              turnOnVenueFloorMap \
+              turnOffVenueFloorMap \
+              getVipLivePlan \
+              getVipBetaVenues \
+              getVipAvailability \
+              createVipHold \
+              setVipSectionBlocked \
+              confirmVipReservationWithoutDeposit \
+              adminConfirmVipReservation \
+              ensureVipTables \
               floqmediaPlanTrace \
               createSinemaScene \
               saveSinemaScene \
@@ -251,6 +267,51 @@ jobs:
             SUBSET=1
             add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures
             echo "Features & Services catalog deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-dooh-sim\]'; then
+            SUBSET=1
+            # Simulated DOOH exchange, test only (ADR 0005).
+            add_fns \
+              doohSimCatalog \
+              doohSimScreens \
+              doohSimScreenSave \
+              doohSimRetireScreen \
+              doohSimRequestAd \
+              doohSimProofOfPlay \
+              doohSimPlayLog \
+              doohSimSetFeed \
+              doohFeedSplashAd \
+              doohFeedSplashPlayed
+            echo "DOOH test feed deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-gam-test\]'; then
+            SUBSET=1
+            # Google Ad Manager test slot, staff only (ADR 0006).
+            add_fns adGamTestConfig adGamTestSet
+            echo "Google Ad Manager test slot deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sinema-ads\]'; then
+            SUBSET=1
+            # Si-nema ad network listings (s3.4.047). stripeFloqrWebhook and confirmFloqrCheckoutSession
+            # fulfil the listing order; exportPatronData / fulfillPatronDelete carry its DSAR export and erasure.
+            add_fns \
+              sinemaListingCatalog \
+              sinemaListingSave \
+              sinemaListingMine \
+              sinemaListingCheckout \
+              sinemaListingCancel \
+              sinemaListingAdminQueue \
+              sinemaListingReview \
+              stripeFloqrWebhook \
+              confirmFloqrCheckoutSession \
+              exportPatronData \
+              fulfillPatronDelete
+            echo "Si-nema ad network listings deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
+            SUBSET=1
+            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
+            echo "Privacy DSAR (export / delete) deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
             SUBSET=1
@@ -304,6 +365,9 @@ jobs:
               translateIntro \
               translatePairTurn \
               translateSpeech \
+              getTranslatePairConfig \
+              getTranslateAnchorSettings \
+              saveTranslateAnchorSettings \
               createTranslateRoom \
               joinTranslateRoom \
               translateRoomTurn \
@@ -311,13 +375,21 @@ jobs:
               hostTranslateRoom \
               leaveTranslateRoom \
               listTranslateFriends \
-              inviteTranslateFriend
+              inviteTranslateFriend \
+              scheduleTranslateRoom \
+              listTranslateNotifications
             echo "Translate beta callables only"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
             SUBSET=1
             add_fns startBotDeeFace startBotDeeCloneVoice
             echo "BOT DEE Face (Anam avatar) + cloned-voice callables only"
+          fi
+          # [firebase-deploy-portrait] deploys only the My AI portrait beta callables. Uses the existing GEMINI_API_KEY secret.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-portrait\]'; then
+            SUBSET=1
+            add_fns makeBotDeePortrait getBotDeePortrait deleteBotDeePortrait useBotDeePortraitForFace
+            echo "My AI portrait beta callables only"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-session\]'; then
             SUBSET=1
@@ -334,6 +406,31 @@ jobs:
               setBotDeeSettings \
               getBotDeeFounderBio \
               setBotDeeFounderBio \
+              getBotDeePronunciation \
+              getBotDeePronunciationAdmin \
+              setBotDeePronunciationAdmin \
+              getBotDeeKnowledgeAdmin \
+              processBotDeeKnowledge \
+              saveBotDeeKnowledgeTranslation \
+              approveBotDeeKnowledge \
+              getBotDeeNameConsent \
+              respondBotDeeNameConsent \
+              withdrawBotDeeNameConsent \
+              getBotDeeNameConsentManage \
+              recordBotDeeVerbalConsent \
+              forgetBotDeeName \
+              getBotDeeSkillsAdmin \
+              saveBotDeeSkill \
+              processBotDeeSkill \
+              saveBotDeeSkillTranslation \
+              approveBotDeeSkill \
+              setBotDeeSkillPaused \
+              deleteBotDeeSkill \
+              setBotDeeSkillSettings \
+              rotateBotDeeSkillsWebhookKey \
+              setBotDeeSkillsNotify \
+              refreshBotDeeSkillsWeekly \
+              botDeeSkillsWebhook \
               setBotDeeGeminiWebSettings \
               listBotDeeCityTokens \
               previewBotDeeCityToken \

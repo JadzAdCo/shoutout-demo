@@ -57,6 +57,15 @@
   const itemState = item => item.bookable ? (states[item.id] || "available") : (item.state || (item.type === "djBooth" ? "djBooth" : "notBookable"));
 
   async function getJson(file) {
+    // A venue admin's live map from Spatial Studio (s3.4.051) comes from FloqR, not a static file.
+    if (String(file).startsWith("live:")) {
+      try {
+        const res = await firebase.app().functions("us-central1").httpsCallable("getVipLivePlan")({clubLocationId: String(file).slice(5)});
+        return res?.data?.plan || null;
+      } catch {
+        return null;
+      }
+    }
     try {
       const url = file.startsWith("http") || file.startsWith("./") || file.startsWith("vip-plans/") ? file : `./vip-plans/${file}`;
       const r = await fetch(url, {cache: "no-store"});

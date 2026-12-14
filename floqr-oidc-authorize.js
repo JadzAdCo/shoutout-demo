@@ -4,6 +4,53 @@
 
   let continuing = false;
 
+  // A quiet renewal must never be sent to Search sign-in by the session shell's requireSignIn,
+  // which runs on DOMContentLoaded; this script runs before that, so mark the page public now.
+  if (new URLSearchParams(location.search).get("prompt") === "none") {
+    document.body?.setAttribute("data-floqr-public", "");
+  }
+
+  // Studio signs in like FloqR itself (owner decision, Dec 12 2026): after the patron has
+  // pressed Continue once on this device, later sign-ins for the same account go straight
+  // through. A draft attach always asks again, because it moves a guest draft.
+  const CONSENT_PREFIX = "floqr-oidc-consent:";
+  function consentKey(clientId, uid) {
+    return `${CONSENT_PREFIX}${clientId}:${uid}`;
+  }
+  // Kept 90 days on this device only (docs/RECORD-OF-PROCESSING.md, device storage). Cancel forgets it.
+  const CONSENT_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+  function consentRemembered(clientId, uid) {
+    try {
+      if (!clientId || !uid) return false;
+      const until = Number(localStorage.getItem(consentKey(clientId, uid)) || 0);
+      if (until > Date.now()) return true;
+      localStorage.removeItem(consentKey(clientId, uid));
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+  function rememberConsent(clientId, uid) {
+    try {
+      if (clientId && uid) localStorage.setItem(consentKey(clientId, uid), String(Date.now() + CONSENT_TTL_MS));
+    } catch (_) {
+      /* private mode: the patron is simply asked again next time */
+    }
+  }
+  function forgetConsent(clientId, uid) {
+    try {
+      if (clientId && uid) localStorage.removeItem(consentKey(clientId, uid));
+    } catch (_) {
+      /* nothing stored */
+    }
+  }
+
+  // prompt=none: Studio is renewing quietly. Never show a page; answer exactly once.
+  let answered = false;
+  function isSilent() {
+    return params().prompt === "none";
+  }
+
   function t(key, fallback) {
     return global.FLOQRI18n?.t?.(key) || fallback;
   }
@@ -83,16 +130,37 @@
       });
       const redirect = res?.data?.redirect;
       if (!redirect) throw new Error("missing_redirect");
+      rememberConsent(q.client_id, firebase.auth().currentUser?.uid);
       location.replace(redirect);
     } catch (err) {
+      const code = String(err?.code || "").toLowerCase();
+      // The server refused the client or redirect: never send the browser there.
+      const refused = /invalid-argument|permission-denied/.test(code);
+      if (isSilent()) {
+        if (refused) {
+          answered = true;
+          return;
+        }
+        returnError(/unauthenticated/.test(code) ? "login_required" : "server_error");
+        return;
+      }
       continuing = false;
       setContinueBusy(false);
+      // An automatic Continue failed: show the consent card so Continue and Cancel are reachable.
+      const user = firebase.auth().currentUser;
+      if (user) showConsent(user);
       setStatus(oidcErrorMessage(err), "error");
     }
   }
 
-  function deny() {
+  /** Send the patron back to Studio with an OAuth error code, only to an allowed callback. */
+  function returnError(code) {
     const q = params();
+    const silent = isSilent();
+    if (silent) {
+      if (answered) return;
+      answered = true;
+    }
     try {
       const url = new URL(q.redirect_uri);
       const host = url.hostname;
@@ -101,18 +169,24 @@
       const legacyHost = host === "www.floqmedia.com" || host === "floqmedia.com";
       const localHost = host === "localhost" || host === "127.0.0.1";
       const allowed = pathOk && (
-        ((studioHost || legacyHost) && url.protocol === "https:") || localHost
+        ((studioHost || legacyHost) && url.protocol === "https:") || (localHost && !silent)
       );
       if (!allowed) {
-        location.replace("./");
+        if (!silent) location.replace("./");
         return;
       }
       if (q.state) url.searchParams.set("state", q.state);
-      url.searchParams.set("error", "access_denied");
+      url.searchParams.set("error", code);
       location.replace(url.toString());
     } catch (_) {
       location.replace("./");
     }
+  }
+
+  function deny() {
+    const q = params();
+    forgetConsent(q.client_id, firebase.auth().currentUser?.uid);
+    returnError("access_denied");
   }
 
   function boot() {
@@ -128,19 +202,39 @@
     });
     byId("oidcDenyBtn")?.addEventListener("click", deny);
     if (!global.FLOQRSessionShell) {
+      if (isSilent()) returnError("server_error");
       setStatus("Session shell missing.", "error");
       return;
     }
-    global.FLOQRSessionShell.bind({
+    // prompt=none: Studio is renewing quietly. Never show a page; answer with a code or an error.
+    const silent = q.prompt === "none";
+    const shell = global.FLOQRSessionShell.bind({
       auth: firebase.auth(),
       chrome: "[data-floqr-auth-chrome]",
       loginButtons: "[data-floqr-login-btn]",
       statusEl: "#oidcStatus",
+      autoRedirect: !silent,
       onUser: (user) => {
+        const remembered = !q.draft_id && q.prompt !== "consent" && consentRemembered(q.client_id, user.uid);
+        if (silent) {
+          if (answered || continuing) return;
+          if (remembered) continueOidc();
+          else returnError("consent_required");
+          return;
+        }
         if (global.FLOQRSessionShell.popupBlocked?.("#oidcStatus")) return;
+        if (remembered) {
+          continueOidc();
+          return;
+        }
         showConsent(user);
       }
     });
+    if (silent) {
+      Promise.resolve(shell?.ready).then((user) => {
+        if (!user && !continuing) returnError("login_required");
+      });
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

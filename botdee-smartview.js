@@ -2741,22 +2741,36 @@
   let vipMapScope = "section";
   const vipPlanCache = new Map();
 
+  /** Live maps change when the venue admin turns one on again, so their copy is kept for a minute only. */
+  const vipPlanCachedAt = new Map();
+  function cachedVipPlan(planFile) {
+    if (!planFile || !vipPlanCache.has(planFile)) return null;
+    if (planFile.startsWith("live:") && Date.now() - (vipPlanCachedAt.get(planFile) || 0) > 60000) {
+      vipPlanCache.delete(planFile);
+      return null;
+    }
+    return vipPlanCache.get(planFile);
+  }
+  function rememberVipPlan(planFile, plan) {
+    vipPlanCache.set(planFile, plan);
+    vipPlanCachedAt.set(planFile, Date.now());
+  }
+
   function cachedFullMap(view) {
-    const planFile = vipPlanFileForClub(view?.clubLocationId || view?.venueName) || String(view?.planFile || "");
-    const plan = planFile ? vipPlanCache.get(planFile) : null;
+    const planFile = vipPlanFileForView(view);
+    const plan = cachedVipPlan(planFile);
     if (!plan) return view?.mapFull || null;
     return mapLiteFromPlan(plan, view, {full: true, planFile}) || view?.mapFull || null;
   }
 
   function loadVipPlan(view) {
-    const planFile = vipPlanFileForClub(view?.clubLocationId || view?.venueName) || String(view?.planFile || "");
+    const planFile = vipPlanFileForView(view);
     if (!planFile) return Promise.resolve(null);
-    if (vipPlanCache.has(planFile)) return Promise.resolve(vipPlanCache.get(planFile));
-    if (typeof fetch !== "function") return Promise.resolve(null);
-    return fetch(`./vip-plans/${planFile}`, {cache: "no-store"})
-      .then(res => res.ok ? res.json() : null)
+    const cached = cachedVipPlan(planFile);
+    if (cached) return Promise.resolve(cached);
+    return fetchVipPlanJson(planFile)
       .then(plan => {
-        if (plan) vipPlanCache.set(planFile, plan);
+        if (plan) rememberVipPlan(planFile, plan);
         return plan;
       })
       .catch(() => null);
@@ -2791,6 +2805,27 @@
     return "";
   }
 
+  /** The card's plan: a venue admin's live Spatial Studio map ("live:<clubId>", s3.4.052) wins over the static file. */
+  function vipPlanFileForView(view) {
+    const own = String(view?.planFile || view?.map?.planFile || "").trim();
+    if (own.startsWith("live:")) return own;
+    return vipPlanFileForClub(view?.clubLocationId || view?.venueName) || own;
+  }
+
+  /** Static plans come from ./vip-plans; live maps come from FloqR (getVipLivePlan), drawing as a data URL. */
+  function fetchVipPlanJson(planFile) {
+    const file = String(planFile || "");
+    if (file.startsWith("live:")) {
+      const call = functionsCallable("getVipLivePlan");
+      if (!call) return Promise.resolve(null);
+      return call({clubLocationId: file.slice(5)}).then(res => res?.data?.plan || null).catch(() => null);
+    }
+    if (typeof fetch !== "function") return Promise.resolve(null);
+    return fetch(`./vip-plans/${file}`, {cache: "no-store"})
+      .then(res => res.ok ? res.json() : null)
+      .catch(() => null);
+  }
+
   function vipShortAreaName(name) {
     return String(name || "").replace(/^Area\s+[A-Z]\s*[·•-]\s*/i, "").trim();
   }
@@ -2820,6 +2855,15 @@
       return {x: Number(c.cx) - rx, y: Number(c.cy) - ry, w: rx * 2, h: ry * 2};
     }
     return null;
+  }
+
+  /** Static plans name an image beside them; a live map carries its drawing as a data URL (quotes and
+      brackets escaped so it stays inside CSS url('…')). */
+  function vipPlanImageUrl(file) {
+    const src = String(file || "");
+    if (!src) return "";
+    if (src.startsWith("data:image/svg+xml")) return src.replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29");
+    return `./${src}`;
   }
 
   function mapLiteFromPlan(plan, view, opts = {}) {
@@ -2868,7 +2912,7 @@
       .filter(Boolean);
     return {
       planFile: String(opts.planFile || "").trim(),
-      imageUrl: file ? `./${file}` : "",
+      imageUrl: vipPlanImageUrl(file),
       selectedAreaId: String(selected?.id || "").trim(),
       selectedAreaName: selected ? vipShortAreaName(selected.name || selected.defaultName) : "",
       viewBox,
@@ -2880,12 +2924,12 @@
   function hydrateVipMap(view) {
     const live = view && typeof view === "object" ? view : {};
     if (live.map && live.map.imageUrl) return Promise.resolve(live);
-    const planFile = vipPlanFileForClub(live.clubLocationId || live.venueName);
+    const planFile = vipPlanFileForView(live);
     if (!planFile) return Promise.resolve(live);
-    return fetch(`./vip-plans/${planFile}`, {cache: "no-store"})
-      .then(res => res.ok ? res.json() : null)
+    return fetchVipPlanJson(planFile)
       .then(plan => {
         if (!plan) return live;
+        if (planFile.startsWith("live:")) rememberVipPlan(planFile, plan);
         const map = mapLiteFromPlan(plan, live, {planFile});
         const mapFull = mapLiteFromPlan(plan, live, {full: true, planFile});
         if (!map || !map.imageUrl) return live;
@@ -2981,7 +3025,7 @@
       const url = new URL("botdee-vip-popout.html", location.href);
       if (kind) url.searchParams.set("kind", String(kind));
       const clubId = String(view?.clubLocationId || "").trim();
-      const planFile = vipPlanFileForClub(clubId) || String(view?.planFile || view?.map?.planFile || "").trim();
+      const planFile = vipPlanFileForView(view);
       if (clubId) url.searchParams.set("location", clubId);
       if (planFile) url.searchParams.set("plan", planFile.replace(/^.*\//, ""));
       if (view?.night) url.searchParams.set("night", String(view.night));
@@ -3008,7 +3052,7 @@
       url.searchParams.set("kind", "map");
       url.searchParams.set("embed", "1");
       const clubId = String(view?.clubLocationId || "").trim();
-      const planFile = vipPlanFileForClub(clubId) || String(view?.planFile || view?.map?.planFile || "").trim();
+      const planFile = vipPlanFileForView(view);
       if (clubId) url.searchParams.set("location", clubId);
       if (planFile) url.searchParams.set("plan", planFile.replace(/^.*\//, ""));
       if (view?.night) url.searchParams.set("night", String(view.night));
@@ -3101,14 +3145,19 @@
     } catch (error) {
       if (!body.isConnected) return;
       if (qr) qr.hidden = true;
-      const dead = /revoked|expired/i.exec(String(error?.message || ""));
+      const dead = /revoked|expired|cancelled and refunded/i.exec(String(error?.message || ""));
       if (dead) {
         const chipHost = body.querySelector("[data-vip-pass-chip]");
-        const state = dead[0].toLowerCase();
-        if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip({lifecycle: {state}});
-        if (note) note.textContent = state === "revoked"
-          ? t("botdee.vip.passRevoked", "This pass was revoked.")
-          : t("botdee.vip.passExpired", "This pass has expired.");
+        const word = dead[0].toLowerCase();
+        const refunded = word === "cancelled and refunded";
+        const state = refunded ? "revoked" : word;
+        const lifecycle = refunded ? {state, reason: "cancelledRefunded"} : {state};
+        if (chipHost && global.FLOQRPassStatus) chipHost.innerHTML = global.FLOQRPassStatus.chip({lifecycle});
+        if (note) note.textContent = refunded
+          ? t("botdee.vip.passCancelledRefunded", "This table was cancelled and refunded.")
+          : state === "revoked"
+            ? t("botdee.vip.passRevoked", "This pass was revoked.")
+            : t("botdee.vip.passExpired", "This pass has expired.");
         return;
       }
       if (note) {

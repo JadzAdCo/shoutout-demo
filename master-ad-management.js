@@ -71,6 +71,35 @@
     el.dataset.tone = tone;
   }
 
+  /* Confirmation next to the button that was pressed: the button stays greyed out for 3 seconds and a
+   * "Saved" line stays beside it, so the result is visible without scrolling to the panel's status line. */
+  const CONFIRM_MS = 3000;
+
+  function busy(button, label) {
+    if (!button) return () => {};
+    const original = button.textContent;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = label;
+    return () => { button.disabled = false; button.removeAttribute("aria-busy"); button.textContent = original; };
+  }
+
+  function confirmSaved(box, selector, message) {
+    const button = box?.querySelector?.(selector);
+    if (!button) return;
+    button.disabled = true;
+    const row = button.closest(".row") || button.parentElement;
+    row.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
+    const note = root.document.createElement("p");
+    note.className = "ad-saved-note";
+    note.dataset.savedNote = "1";
+    note.setAttribute("role", "status");
+    note.setAttribute("aria-live", "polite");
+    note.textContent = `✓ ${message}`;
+    row.insertAdjacentElement("afterend", note);
+    setTimeout(() => { button.disabled = false; }, CONFIRM_MS);
+  }
+
   function askReason(label, min = 8) {
     const value = root.prompt(`${label}\n(at least ${min} characters, kept in the audit log)`) || "";
     if (value.trim().length < min) {
@@ -527,12 +556,476 @@
     return renderSettings(host);
   }
 
+
+  /* ---------- DOOH test feed: simulated OpenRTB 2.6 exchange (ADR 0005) ---------- */
+
+  const DOOH_STEP_LABELS = {identity: "Screen", venue: "Venue type", display: "Display", audience: "Audience"};
+  const DOOH_ERRORS = {
+    required: "Required.", too_short: "Too short.", too_many: "Too many.", invalid: "Not valid.",
+    invalid_option: "Choose from the list.", out_of_range: "Out of range."
+  };
+  const DOOH_SURFACES = {
+    shoutout_display: "ShoutOut display", window_ad: "WindowAds shopfront", led_poster: "LED digital poster",
+    digital_billboard: "Digital billboard", arena_led_wall: "Arena LED wall", delivery_car_led: "Delivery car with LED panel",
+    led_truck: "LED ad truck", coffee_trailer: "Coffee or food trailer"
+  };
+
+  function doohField(name, label, inner, hint = "") {
+    return `<div class="sinema-list-field" data-field-wrap="${esc(name)}"><label>${esc(label)}${inner}</label>${hint ? `<small>${esc(hint)}</small>` : ""}
+      <small class="sinema-list-error" data-error-for="${esc(name)}" role="alert"></small></div>`;
+  }
+
+  function doohStepHtml(step, d, cat) {
+    if (step === "identity") {
+      return doohField("name", "Screen name", `<input name="name" maxlength="80" value="${esc(d.name || "")}"/>`)
+        + doohField("venueName", "Venue name", `<input name="venueName" maxlength="120" value="${esc(d.venueName || "")}"/>`)
+        + doohField("city", "City", `<input name="city" maxlength="60" value="${esc(d.city || "")}"/>`)
+        + doohField("surfaceKind", "FLOQR surface", `<select name="surfaceKind"><option value="">—</option>${cat.surfaceKinds.map(k => `<option value="${esc(k)}"${d.surfaceKind === k ? " selected" : ""}>${esc(DOOH_SURFACES[k] || k)}</option>`).join("")}</select>`);
+    }
+    if (step === "venue") {
+      return doohField("venueTypeId", "Venue type (OpenOOH 1.1)", `<select name="venueTypeId"><option value="">—</option>${Object.entries(cat.venueTypes).map(([id, label]) => `<option value="${esc(id)}"${Number(d.venueTypeId) === Number(id) ? " selected" : ""}>${esc(label)} (${esc(id)})</option>`).join("")}</select>`)
+        + doohField("keywords", "Keywords (comma separated, lowercase, 1 to 10)", `<input name="keywords" maxlength="400" value="${esc((d.keywords || []).join(", "))}"/>`);
+    }
+    if (step === "display") {
+      return doohField("width", "Width (px)", `<input name="width" type="number" min="160" max="7680" value="${esc(d.width || "")}"/>`)
+        + doohField("height", "Height (px)", `<input name="height" type="number" min="160" max="7680" value="${esc(d.height || "")}"/>`)
+        + doohField("mimes", "Formats it can play", `<div>${cat.mimes.map(m => `<label class="check-row"><input type="checkbox" name="mimes" value="${esc(m)}"${(d.mimes || []).includes(m) ? " checked" : ""}/> ${esc(m)}</label>`).join("")}</div>`)
+        + doohField("maxDurationSec", "Longest ad (5 to 60 seconds)", `<input name="maxDurationSec" type="number" min="5" max="60" value="${esc(d.maxDurationSec || "")}"/>`)
+        + doohField("allowAudio", "Sound", `<select name="allowAudio"><option value="">—</option><option value="false"${d.allowAudio === false ? " selected" : ""}>Muted</option><option value="true"${d.allowAudio === true ? " selected" : ""}>Sound on</option></select>`);
+    }
+    return doohField("multiplier", "Audience per play (people who see one play)", `<input name="multiplier" type="number" step="0.1" min="0.1" max="500" value="${esc(d.multiplier || "")}"/>`)
+      + doohField("sourcetype", "Who measured it", `<select name="sourcetype"><option value="">—</option>${Object.entries(cat.sourceTypes).map(([id, label]) => `<option value="${esc(id)}"${Number(d.sourcetype) === Number(id) ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`)
+      + doohField("vendor", "Measurement vendor domain (only when a vendor measured it)", `<input name="vendor" maxlength="120" placeholder="example.com" value="${esc(d.vendor || "")}"/>`)
+      + doohField("basis", "How the number was made (at least 20 characters)", `<textarea name="basis" rows="2" maxlength="400">${esc(d.basis || "")}</textarea>`)
+      + doohField("floorCpmCents", "Floor price (US cents per 1,000 impressions)", `<input name="floorCpmCents" type="number" min="0" max="10000" value="${esc(d.floorCpmCents ?? "")}"/>`);
+  }
+
+  function doohReadStep(step, form) {
+    const val = name => form.querySelector(`[name="${name}"]`)?.value?.trim() || "";
+    if (step === "identity") return {name: val("name"), venueName: val("venueName"), city: val("city"), surfaceKind: val("surfaceKind")};
+    if (step === "venue") return {venueTypeId: Number(val("venueTypeId")) || "", keywords: val("keywords").split(/[,;]+/).map(k => k.trim().toLowerCase().replace(/\s+/g, "_")).filter(Boolean)};
+    if (step === "display") {
+      const audio = val("allowAudio");
+      return {
+        width: Number(val("width")) || "", height: Number(val("height")) || "",
+        mimes: [...form.querySelectorAll('[name="mimes"]:checked')].map(b => b.value),
+        maxDurationSec: Number(val("maxDurationSec")) || "",
+        allowAudio: audio === "" ? null : audio === "true"
+      };
+    }
+    return {multiplier: val("multiplier") === "" ? "" : Number(val("multiplier")), sourcetype: Number(val("sourcetype")) || "", vendor: val("vendor"), basis: val("basis"), floorCpmCents: val("floorCpmCents") === "" ? "" : Number(val("floorCpmCents"))};
+  }
+
+  function doohShowErrors(box, errors = []) {
+    box.querySelectorAll("[data-error-for]").forEach(el => { el.textContent = ""; });
+    errors.forEach(e => {
+      const slot = box.querySelector(`[data-error-for="${CSS.escape(e.field)}"]`);
+      if (slot) slot.textContent = DOOH_ERRORS[e.code] || DOOH_ERRORS.invalid;
+    });
+  }
+
+  function doohOpenSetup(host, state, screen) {
+    const box = host.querySelector("[data-dooh-setup]");
+    const steps = state.catalog.steps;
+    const current = screen || {id: "", data: {}, completedSteps: [], workflowStep: steps[0], status: "draft"};
+    let step = state.setupStep && steps.includes(state.setupStep) ? state.setupStep : (current.workflowStep === "ready" ? steps[steps.length - 1] : current.workflowStep);
+    state.setupStep = "";
+    const reachable = s => (current.completedSteps || []).includes(s) || s === current.workflowStep;
+    box.innerHTML = `<h3>${current.id ? `Set up ${esc(current.data.identity?.name || "screen")}` : "New test screen"}</h3>
+      <ol class="sinema-list-steps">${steps.map((s, i) => `<li class="${s === step ? "is-active" : ""}"><button type="button" data-goto="${esc(s)}"${reachable(s) ? "" : " disabled"}>${i + 1}. ${esc(DOOH_STEP_LABELS[s])}</button></li>`).join("")}</ol>
+      <form data-dooh-form class="profile-grid" novalidate>${doohStepHtml(step, current.data?.[step] || {}, state.catalog)}</form>
+      <div class="row"><button type="button" class="secondary" data-dooh-close>Close</button><button type="button" data-dooh-next>Save and continue</button></div>`;
+    box.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => { state.setupStep = b.dataset.goto; doohOpenSetup(host, state, current); }));
+    box.querySelector("[data-dooh-close]").addEventListener("click", () => { box.innerHTML = ""; });
+    box.querySelector("[data-dooh-next]").addEventListener("click", async () => {
+      const btn = box.querySelector("[data-dooh-next]");
+      btn.disabled = true;
+      doohShowErrors(box);
+      try {
+        const input = doohReadStep(step, box.querySelector("[data-dooh-form]"));
+        const res = await call("doohSimScreenSave", current.id ? {screenId: current.id, step, input} : {step, input});
+        if (res.screen.status === "ready") {
+          box.innerHTML = "";
+          setStatus(host, "Screen is ready. Request an ad from its card.", "ok");
+        } else {
+          doohOpenSetup(host, state, res.screen);
+        }
+        // The list shows a draft as soon as its first step is saved, so it is never created twice.
+        await renderDoohFeed(host, state);
+      } catch (error) {
+        btn.disabled = false;
+        const errors = error?.details?.errors || [];
+        if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to continue.", "error"); }
+        else setStatus(host, errorText(error), "error");
+      }
+    });
+  }
+
+  function doohResultHtml(res) {
+    const p = res.play;
+    const json = obj => `<pre class="ad-mgmt-json">${esc(JSON.stringify(obj, null, 2))}</pre>`;
+    const bid = res.response?.seatbid?.[0]?.bid?.[0];
+    return `<div class="queue-item">
+      <div class="message-envelope-head"><strong>${res.won ? `Won: ${esc(p.advertiser)}` : "No bid"}</strong><span>${esc(p.screenName)}</span></div>
+      ${res.won ? `<p class="sub small">${esc(money(Math.round(p.priceCpm * 100)))} CPM × ${esc(p.multiplier)} impressions = ${esc(money(Math.round(p.priceCpm * p.multiplier / 10)))} per play · plays at ${esc(formatWhen(p.displayAtMs))} UTC</p>
+        ${bid?.ext?.mediaUrl ? `<img class="ad-mgmt-media" alt="Test creative" src="${esc(bid.ext.mediaUrl)}"/>` : ""}
+        <div class="row"><button type="button" data-dooh-pop="${esc(res.playId)}">Confirm play (proof of play)</button></div>`
+        : `<p class="sub small">Why each test campaign passed: ${esc(Object.entries(p.noBidReasons || {}).map(([k, v]) => `${k}: ${v}`).join(" · ") || "request refused")}</p>`}
+      <details><summary>Bid request (OpenRTB 2.6)</summary>${json(res.request)}</details>
+      <details><summary>Exchange response</summary>${json(res.response)}</details>
+    </div>`;
+  }
+
+  async function renderDoohLog(host) {
+    const box = host.querySelector("[data-dooh-log]");
+    try {
+      const res = await call("doohSimPlayLog");
+      const t = res.totals || {};
+      box.innerHTML = `<h3>Play log</h3>
+        <p class="sub small">Newest ${t.window || 0} requests: ${t.requests || 0} requests · ${t.won || 0} won · ${t.played || 0} played · ${t.missed || 0} missed · ${t.impressions || 0} impressions · ${esc(money(Math.round((t.costMicros || 0) / 10000)))} simulated spend</p>
+        <table class="ad-mgmt-table"><thead><tr><th>Requested</th><th>Screen</th><th>Result</th><th>Campaign</th><th>CPM</th><th>Impressions</th><th>Cost</th></tr></thead><tbody>
+        ${(res.plays || []).map(p => `<tr><td>${esc(formatWhen(p.requestedAtMs))}</td><td>${esc(p.screenName)}</td><td>${esc(p.status.replace(/_/g, " "))}</td><td>${esc(p.advertiser || "—")}</td><td>${p.priceCpm ? esc(money(Math.round(p.priceCpm * 100))) : "—"}</td><td>${esc(p.impressions || "—")}</td><td>${p.costMicros ? esc(money(Math.round(p.costMicros / 10000))) : "—"}</td></tr>`).join("") || '<tr><td colspan="7">No plays yet.</td></tr>'}
+        </tbody></table>
+        <h3>App plays</h3>
+        <p class="sub small">Test ads shown in the app's venue search and ShoutOut splash (newest 50). A row is stored only after the ad has shown, with no patron id.</p>
+        <table class="ad-mgmt-table"><thead><tr><th>Shown</th><th>Surface</th><th>Campaign</th><th>CPM</th><th>Cost</th></tr></thead><tbody>
+        ${(res.appPlays || []).map(p => `<tr><td>${esc(formatWhen(p.playedAtMs))}</td><td>${esc(p.screenName || p.surface)}</td><td>${esc(p.advertiser || "—")}</td><td>${p.priceCpm ? esc(money(Math.round(p.priceCpm * 100))) : "—"}</td><td>${p.costMicros ? esc(money(Math.round(p.costMicros / 10000))) : "—"}</td></tr>`).join("") || '<tr><td colspan="5">No app plays yet.</td></tr>'}
+        </tbody></table>`;
+    } catch (error) {
+      box.innerHTML = `<p class="sub small">Could not load the play log: ${esc(errorText(error))}</p>`;
+    }
+  }
+
+  /* App feed: sends test ads to the FLOQR app's venue search and ShoutOut splash. Paid in-app ads still win.
+   * Strict: turning it on needs at least one surface and a reason (kept in the audit log). */
+  /* Short status pill (the surfaces are listed in full just below); full names in the tooltip. s3.4.053 */
+  function appFeedPill(feed, surfaces) {
+    if (!feed.enabled) return "<span>Off</span>";
+    const names = feed.surfaces.map(k => surfaces[k]?.name || k);
+    const label = names.length === 1 ? `On · ${names[0].replace(/^FLOQR app:\s*/i, "")}` : `On · ${names.length} surfaces`;
+    return `<span title="${esc(names.join(", "))}">${esc(label)}</span>`;
+  }
+
+  function renderAppFeed(host, state, saved = "") {
+    const box = host.querySelector("[data-dooh-app-feed]");
+    if (!box || !state.catalog) return;
+    const feed = state.feed || {enabled: false, surfaces: []};
+    const surfaces = state.catalog.feedSurfaces || {};
+    box.innerHTML = `<article class="queue-item">
+      <div class="message-envelope-head"><strong>App feed: venue search and ShoutOut splash</strong>${appFeedPill(feed, surfaces)}</div>
+      <p class="sub small">When on, a splash that would show the packaged demo shows a test ad from this simulated exchange instead, marked "Test ad". Paid and real campaigns always come first. The app sends only the surface name: no profile, device or location.</p>
+      <form data-dooh-feed-form class="profile-grid" novalidate>
+        ${doohField("enabled", "Feed", `<select name="enabled"><option value="">—</option><option value="true"${feed.enabled ? " selected" : ""}>On</option><option value="false"${feed.enabled ? "" : " selected"}>Off</option></select>`)}
+        ${doohField("surfaces", "Surfaces (at least one when on)", `<div>${Object.entries(surfaces).map(([k, v]) => `<label class="check-row"><input type="checkbox" name="surfaces" value="${esc(k)}"${feed.surfaces.includes(k) ? " checked" : ""}/> ${esc(v.name)}</label>`).join("")}</div>`)}
+        ${doohField("reason", "Reason for this change (at least 8 characters)", `<input name="reason" maxlength="300"/>`)}
+      </form>
+      <div class="row"><button type="button" data-dooh-feed-save>Save feed</button></div></article>`;
+    if (saved) confirmSaved(box, "[data-dooh-feed-save]", saved);
+    box.querySelector("[data-dooh-feed-save]").addEventListener("click", async event => {
+      const form = box.querySelector("[data-dooh-feed-form]");
+      const enabled = form.querySelector('[name="enabled"]').value;
+      const input = {
+        enabled: enabled === "" ? null : enabled === "true",
+        surfaces: [...form.querySelectorAll('[name="surfaces"]:checked')].map(b => b.value),
+        reason: form.querySelector('[name="reason"]').value.trim()
+      };
+      const done = busy(event.target, "Saving…");
+      doohShowErrors(box);
+      box.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
+      try {
+        const res = await call("doohSimSetFeed", input);
+        state.feed = res.feed;
+        const message = res.feed.enabled ? "Saved. App feed is on: the packaged demo in these splashes is replaced by the test feed." : "Saved. App feed is off.";
+        renderAppFeed(host, state, message);
+        setStatus(host, message, "ok");
+      } catch (error) {
+        done();
+        const errors = error?.details?.errors || [];
+        if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to save the feed.", "error"); }
+        else setStatus(host, errorText(error), "error");
+      }
+    });
+  }
+
+  /* Google Ad Manager test slot (staff only): Google's sample ad unit in the app splash for FLOQR staff.
+   * Strict: on needs a surface and a valid ad unit path; every change needs a reason (audited). */
+  async function renderGamTest(host, saved = null) {
+    const box = host.querySelector("[data-gam-test]");
+    if (!box) return;
+    let cfg;
+    try {
+      cfg = await call("adGamTestConfig");
+    } catch (error) {
+      box.innerHTML = `<p class="sub small">Could not load the Google Ad Manager test slot: ${esc(errorText(error))}</p>`;
+      return;
+    }
+    const s = cfg.settings || {enabled: false, surfaces: [], adUnitPath: cfg.sampleAdUnit};
+    const surfaces = cfg.surfaceCatalog || {};
+    const consent = !!root.FLOQRGamTest?.consentGiven?.();
+    box.innerHTML = `<article class="queue-item">
+      <div class="message-envelope-head"><strong>Google Ad Manager test slot (staff only)</strong><span>${s.enabled ? `On: ${esc(s.surfaces.map(k => surfaces[k]?.name || k).join(", "))}` : "Off"}</span></div>
+      <p class="sub small">When on, FLOQR staff see a Google ad in the app's venue search and ShoutOut splash in place of the packaged demo. Patrons never get the slot. Google's script loads only after a staff member allows it on their device. Ads are non-personalized and FLOQR sends Google no user data. The default ad unit is Google's own sample (${esc(cfg.sampleAdUnit || "")}).</p>
+      <form data-gam-form class="profile-grid" novalidate>
+        ${doohField("enabled", "Slot", `<select name="enabled"><option value="">—</option><option value="true"${s.enabled ? " selected" : ""}>On</option><option value="false"${s.enabled ? "" : " selected"}>Off</option></select>`)}
+        ${doohField("surfaces", "Surfaces (at least one when on)", `<div>${Object.entries(surfaces).map(([k, v]) => `<label class="check-row"><input type="checkbox" name="surfaces" value="${esc(k)}"${(s.surfaces || []).includes(k) ? " checked" : ""}/> ${esc(v.name)}</label>`).join("")}</div>`)}
+        ${doohField("adUnitPath", "Ad unit path (/network code/unit)", `<input name="adUnitPath" maxlength="200" value="${esc(s.adUnitPath || cfg.sampleAdUnit || "")}"/>`)}
+        ${doohField("reason", "Reason for this change (at least 8 characters)", `<input name="reason" maxlength="300"/>`)}
+      </form>
+      <div class="row"><button type="button" data-gam-save>Save slot</button>
+        <button type="button" class="secondary" data-gam-consent>${consent ? "Withdraw Google ads on this device" : "Allow Google ads on this device"}</button></div></article>`;
+    if (saved) confirmSaved(box, saved.selector, saved.message);
+    box.querySelector("[data-gam-consent]").addEventListener("click", async event => {
+      busy(event.target, "Saving…");
+      box.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
+      root.FLOQRGamTest?.setConsent?.(consent ? "withdraw" : "allow");
+      const message = consent
+        ? "Saved. Google ads are withdrawn on this device. Reload any open FLOQR app tab so Google's script stops; clear this site's cookies to remove any Google set."
+        : "Saved. Google ads are allowed on this device. Open the app's venue search or ShoutOut to see the test slot.";
+      setStatus(host, message, "ok");
+      await renderGamTest(host, {selector: "[data-gam-consent]", message});
+    });
+    box.querySelector("[data-gam-save]").addEventListener("click", async event => {
+      const form = box.querySelector("[data-gam-form]");
+      const enabled = form.querySelector('[name="enabled"]').value;
+      const input = {
+        enabled: enabled === "" ? null : enabled === "true",
+        surfaces: [...form.querySelectorAll('[name="surfaces"]:checked')].map(b => b.value),
+        adUnitPath: form.querySelector('[name="adUnitPath"]').value.trim(),
+        reason: form.querySelector('[name="reason"]').value.trim()
+      };
+      const done = busy(event.target, "Saving…");
+      doohShowErrors(box);
+      box.querySelectorAll("[data-saved-note]").forEach(el => el.remove());
+      try {
+        const res = await call("adGamTestSet", input);
+        const message = res.settings.enabled ? "Saved. The Google Ad Manager test slot is on for staff." : "Saved. The Google Ad Manager test slot is off.";
+        setStatus(host, message, "ok");
+        await renderGamTest(host, {selector: "[data-gam-save]", message});
+      } catch (error) {
+        done();
+        const errors = error?.details?.errors || [];
+        if (errors.length) { doohShowErrors(box, errors); setStatus(host, "Fix the marked fields to save the slot.", "error"); }
+        else setStatus(host, errorText(error), "error");
+      }
+    });
+  }
+
+  async function loadDoohCatalog(state) {
+    if (state.catalog) return;
+    const res = await call("doohSimCatalog");
+    state.catalog = res.catalog;
+    state.feed = res.feed || {enabled: false, surfaces: []};
+  }
+
+  async function renderDoohFeed(host, state) {
+    const list = host.querySelector("[data-ad-list]");
+    try {
+      await loadDoohCatalog(state);
+      renderAppFeed(host, state);
+      renderGamTest(host);
+      const screens = ((await call("doohSimScreens")).screens || []).filter(s => s.status !== "retired");
+      list.innerHTML = screens.map(s => `<article class="queue-item" data-dooh-screen="${esc(s.id)}">
+        <div class="message-envelope-head"><strong>${esc(s.data.identity?.name || "Unnamed screen")}</strong><span>${esc(s.status === "ready" ? "Ready" : `Setup: ${DOOH_STEP_LABELS[s.workflowStep] || s.workflowStep}`)}</span></div>
+        <p class="sub small">${esc([s.data.identity?.venueName, s.data.identity?.city, DOOH_SURFACES[s.data.identity?.surfaceKind], s.data.venue ? state.catalog.venueTypes[s.data.venue.venueTypeId] : "", s.data.display ? `${s.data.display.width}×${s.data.display.height}` : ""].filter(Boolean).join(" · "))}</p>
+        <div class="row">
+          ${s.status === "ready"
+            ? `<label>Plays in <input type="number" min="${state.catalog.minLeadSeconds}" max="${state.catalog.maxLeadSeconds}" value="30" data-dooh-lead/> s</label><button type="button" data-dooh-request>Request ad</button><button type="button" class="secondary" data-dooh-edit>Edit setup</button>`
+            : `<button type="button" data-dooh-edit>Continue setup</button>`}
+          <button type="button" class="secondary" data-dooh-retire>Retire</button>
+        </div><div data-dooh-result></div></article>`).join("") || '<p class="sub small">No test screens yet. Add one to start.</p>';
+      screens.forEach(s => {
+        const card = list.querySelector(`[data-dooh-screen="${CSS.escape(s.id)}"]`);
+        card.querySelector("[data-dooh-edit]")?.addEventListener("click", () => doohOpenSetup(host, state, s));
+        const retire = card.querySelector("[data-dooh-retire]");
+        retire.addEventListener("click", async () => {
+          if (retire.dataset.armed !== "1") { retire.dataset.armed = "1"; retire.textContent = "Click again to retire"; return; }
+          try { await call("doohSimRetireScreen", {screenId: s.id}); await renderDoohFeed(host, state); } catch (error) { setStatus(host, errorText(error), "error"); }
+        });
+        card.querySelector("[data-dooh-request]")?.addEventListener("click", async () => {
+          const out = card.querySelector("[data-dooh-result]");
+          out.innerHTML = '<p class="sub small">Asking the simulated exchange…</p>';
+          try {
+            const res = await call("doohSimRequestAd", {screenId: s.id, displayInSeconds: Number(card.querySelector("[data-dooh-lead]").value || 30)});
+            out.innerHTML = doohResultHtml(res);
+            out.querySelector("[data-dooh-pop]")?.addEventListener("click", async event => {
+              event.target.disabled = true;
+              try {
+                const pop = await call("doohSimProofOfPlay", {playId: event.target.dataset.doohPop});
+                setStatus(host, `Play confirmed: ${pop.play.impressions} impressions, ${money(Math.round(pop.play.costMicros / 10000))}.`, "ok");
+                await renderDoohLog(host);
+              } catch (error) {
+                event.target.disabled = false;
+                setStatus(host, errorText(error), "error");
+              }
+            });
+            await renderDoohLog(host);
+          } catch (error) {
+            out.innerHTML = "";
+            setStatus(host, errorText(error), "error");
+          }
+        });
+      });
+      await renderDoohLog(host);
+    } catch (error) {
+      list.innerHTML = `<p class="sub small">Could not load the DOOH test feed: ${esc(errorText(error))}</p>`;
+    }
+  }
+
+  function mountDoohFeed(host) {
+    const state = {catalog: null, feed: null, setupStep: ""};
+    shell(host, '<button type="button" data-dooh-new>New test screen</button><button type="button" class="secondary" data-refresh>Refresh</button>');
+    host.insertAdjacentHTML("beforeend", '<div data-dooh-app-feed></div><div data-gam-test></div><div data-dooh-setup></div><div data-dooh-log></div>');
+    host.querySelector("[data-refresh]").addEventListener("click", () => renderDoohFeed(host, state));
+    host.querySelector("[data-dooh-new]").addEventListener("click", async () => {
+      try {
+        await loadDoohCatalog(state);
+        doohOpenSetup(host, state, null);
+      } catch (error) {
+        setStatus(host, errorText(error), "error");
+      }
+    });
+    return renderDoohFeed(host, state);
+  }
+
+
+  /* ---------- Si-nema ad network listings (ADR 0004) ---------- */
+
+  const SINEMA_STATUSES = ["pending_approval", "awaiting_payment", "active", "rejected", "cancelled", "expired"];
+  const SINEMA_CHECK_LABELS = {
+    rightsVerified: "Signer may bind the business (name, role, poster identity checked)",
+    marksVerified: "Trademarks belong to the advertiser; no third-party marks (delivery platforms, leagues, venues)",
+    stencilChecked: "Stencil or brand kit matches the business and the chosen placements",
+    creativeChecked: "Creative is clean: content rules, music and people cleared, fits the chosen surfaces"
+  };
+
+  async function sinemaMediaLinks(paths) {
+    const out = [];
+    for (const p of paths.filter(Boolean).slice(0, 13)) {
+      try {
+        out.push(`<a href="${esc(await root.firebase.storage().ref(p).getDownloadURL())}" target="_blank" rel="noopener">${esc(p.split("/").pop())}</a>`);
+      } catch (_) {
+        out.push(`<span>${esc(p.split("/").pop())} (not found)</span>`);
+      }
+    }
+    return out.join(" · ") || "—";
+  }
+
+  function sinemaSummaryHtml(l) {
+    const d = l.data || {};
+    const rows = [
+      ["Business", `${d.identity?.businessName || "—"} · posting as ${l.posterLabel || "—"} · ${l.contactEmail || "no email"}`],
+      ["Description", d.identity?.description || d.creative?.description || "—"],
+      ["Website", d.identity?.website || "—"],
+      l.kind === "business"
+        ? ["Stencil", d.stencil?.source === "capture" ? `Captured stencil ${d.stencil?.stencilTag || "—"}` : "Brand kit"]
+        : ["Creative", `${d.creative?.title || "—"} · ${d.creative?.mediaKind || "—"}${d.creative?.durationSeconds ? ` · ${d.creative.durationSeconds}s` : ""}`],
+      [l.kind === "business" ? "Placements" : "Surfaces", (l.kind === "business" ? d.stencil?.placementTypes : d.creative?.surfaceKinds || []).join(", ") || "—"],
+      ["Scenes", `${(d.rules?.categories || []).join(", ")} · cities ${(d.rules?.cities || []).join(", ")}`],
+      ["Never with", (d.rules?.exclusions || []).join(", ") || "(none, confirmed)"],
+      ["Competitor category", d.rules?.competitorCategory || "—"],
+      ["Tags", (d.rules?.tags || []).join(", ") || "—"],
+      ["Portrayal rules", d.rules?.portrayalRules || "—"],
+      ["Licence", `${d.licences?.version || "—"} signed by ${d.licences?.signerName || "—"} (${d.licences?.signerRole || "—"})${d.licences?.locationLicence ? " · location" : ""}${d.licences?.creativeRights ? " · creative rights" : ""}`],
+      ["Pricing", d.pricing?.feeModel === "cpm" ? `CPM budget ${money(d.pricing.cpmBudgetCents)}` : (d.pricing?.packs || []).map(p => `${p.count} × ${p.key}`).join(", ") || "—"],
+      ["Charged", l.quote ? `${money(l.quote.firstChargeCents)} first charge, then ${money(l.quote.monthlyCents)} / month · ${l.paymentStatus}` : l.paymentStatus]
+    ];
+    return `<table class="ad-mgmt-table"><tbody>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}
+      <tr><th>Media</th><td data-sinema-media>Loading…</td></tr></tbody></table>`;
+  }
+
+  function sinemaCardHtml(l, checks) {
+    const reviewable = l.status === "pending_approval" || l.status === "awaiting_payment";
+    const keys = checks[l.kind] || [];
+    return `<article class="queue-item" data-sinema-id="${esc(l.id)}">
+      <div class="message-envelope-head"><strong>${esc(l.data?.identity?.businessName || l.id)}</strong><span>${esc(l.kind)} · ${esc(l.status)}</span></div>
+      ${sinemaSummaryHtml(l)}
+      ${l.rejectReason ? `<p class="sub small">Rejected: ${esc(l.rejectReason)}</p>` : ""}
+      ${reviewable ? `<fieldset class="ad-target-fieldset"><legend>Review checklist (all required to approve)</legend>
+        ${keys.map(k => `<label class="check-row"><input type="checkbox" data-check="${esc(k)}"/> ${esc(SINEMA_CHECK_LABELS[k] || k)}</label>`).join("")}
+        ${l.status === "awaiting_payment" ? '<label class="check-row"><input type="checkbox" data-waive/> Waive payment (reason required, kept in the audit log)</label>' : ""}
+      </fieldset>
+      <div class="row">
+        <button type="button" data-sinema-act="approve" disabled>Approve</button>
+        <button type="button" class="secondary" data-sinema-act="reject">Reject and refund</button>
+      </div>` : ""}
+    </article>`;
+  }
+
+  async function renderSinemaListings(host) {
+    const list = host.querySelector("[data-ad-list]");
+    const status = host.querySelector("[data-sinema-status]")?.value || "pending_approval";
+    list.innerHTML = '<p class="sub small">Loading…</p>';
+    try {
+      const res = await call("sinemaListingAdminQueue", {status});
+      const rows = res.listings || [];
+      const checks = res.reviewChecks || {};
+      if (!rows.length) {
+        list.innerHTML = `<p class="sub small">${status === "pending_approval" ? "Nothing waiting. Paid Si-nema listings appear here for review." : "No listings with this status."}</p>`;
+        return;
+      }
+      list.innerHTML = rows.map(l => sinemaCardHtml(l, checks)).join("");
+      rows.forEach(l => {
+        const card = list.querySelector(`[data-sinema-id="${CSS.escape(l.id)}"]`);
+        const d = l.data || {};
+        sinemaMediaLinks([d.stencil?.logoPath, ...(d.stencil?.assetPaths || []), d.creative?.mediaPath]).then(html => {
+          const cell = card.querySelector("[data-sinema-media]");
+          if (cell) cell.innerHTML = html;
+        });
+        const approve = card.querySelector('[data-sinema-act="approve"]');
+        const boxes = [...card.querySelectorAll("[data-check]")];
+        const sync = () => { if (approve) approve.disabled = !boxes.every(b => b.checked); };
+        boxes.forEach(b => b.addEventListener("change", sync));
+        approve?.addEventListener("click", async () => {
+          const waive = !!card.querySelector("[data-waive]")?.checked;
+          const reason = waive ? askReason("Why is payment waived?", 5) : "";
+          if (waive && !reason) return;
+          const checklist = Object.fromEntries(boxes.map(b => [b.dataset.check, b.checked]));
+          approve.disabled = true;
+          setStatus(host, "Approving…");
+          try {
+            await call("sinemaListingReview", {listingId: l.id, decision: "approve", checklist, waivePayment: waive, reason});
+            setStatus(host, "Approved. The owner was notified.", "ok");
+            await renderSinemaListings(host);
+          } catch (error) {
+            sync();
+            setStatus(host, errorText(error), "error");
+          }
+        });
+        card.querySelector('[data-sinema-act="reject"]')?.addEventListener("click", async () => {
+          const reason = askReason("Reason for the owner (shown to them; payment is refunded)", 5);
+          if (!reason) return;
+          setStatus(host, "Rejecting and refunding…");
+          try {
+            const out = await call("sinemaListingReview", {listingId: l.id, decision: "reject", reason});
+            setStatus(host, `Rejected.${out.refund?.status ? ` Refund ${out.refund.status}.` : ""}`, "ok");
+            await renderSinemaListings(host);
+          } catch (error) {
+            setStatus(host, errorText(error), "error");
+          }
+        });
+      });
+    } catch (error) {
+      list.innerHTML = `<p class="sub small">Could not load Si-nema listings: ${esc(errorText(error))}</p>`;
+    }
+  }
+
+  function mountSinemaListings(host) {
+    shell(host, `<label>Status <select data-sinema-status>${SINEMA_STATUSES.map(s => `<option value="${s}">${s.replace(/_/g, " ")}</option>`).join("")}</select></label>
+      <button type="button" class="secondary" data-refresh>Refresh</button>`);
+    host.querySelector("[data-refresh]").addEventListener("click", () => renderSinemaListings(host));
+    host.querySelector("[data-sinema-status]").addEventListener("change", () => renderSinemaListings(host));
+    return renderSinemaListings(host);
+  }
+
+
   const MOUNTERS = {
     adApprovalQueue: ["adApprovalQueueHost", mountQueue],
     adLiveCampaigns: ["adLiveCampaignsHost", mountLive],
     adStatsPanel: ["adStatsHost", mountStats],
     adIntakePanel: ["adIntakeHost", mountIntake],
-    adSettingsPanel: ["adSettingsHost", mountSettings]
+    adSettingsPanel: ["adSettingsHost", mountSettings],
+    doohSimFeed: ["doohSimFeedHost", mountDoohFeed],
+    sinemaListingQueue: ["sinemaListingQueueHost", mountSinemaListings]
   };
 
   function bindUnlock() {

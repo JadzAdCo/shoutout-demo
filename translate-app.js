@@ -23,6 +23,8 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
   const langName = code => (LANGS.find(l => l[0] === code) || [code, code || "?"])[1];
   const show = (el, on) => el && el.classList.toggle("hidden", !on);
+  const S = () => global.FLOQRTranslateShare;
+
 
   function fn(name) {
     return firebase.app().functions("us-central1").httpsCallable(name);
@@ -49,6 +51,11 @@
       room_ended: t("translate.err.ended", "That room has ended."),
       room_expired: t("translate.err.ended", "That room has ended."),
       bad_code: t("translate.err.badCode", "That code didn't work. Check it and try again."),
+      schedule_too_soon: t("translate.err.tooSoon", "Pick a time at least 5 minutes from now."),
+      schedule_too_far: t("translate.err.tooFar", "Pick a time within the next 7 days."),
+      bad_schedule: t("translate.err.badSchedule", "Pick a date and time first."),
+      host_only: t("translate.err.hostOnly", "Only the host can do that."),
+      room_busy: t("translate.err.roomBusy", "You've opened or joined a lot of rooms in a short time. Wait a few minutes and try again."),
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
       translate_not_configured: t("translate.err.setup", "Translate isn't set up on the server yet."),
@@ -85,24 +92,50 @@
   }
 
   function showView(id) {
-    ["trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    ["trInviteLanding", "trJoinView", "trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    document.body.classList.toggle("tr-landing", id === "trInviteLanding"); // the ad gets the top of the screen
     status("");
   }
 
   // ------------------------------------------------------------------ Mode 1 · Share earbuds
+  // Two-speaker isolation: strict setup (consent → ear check → language + voice + photo for each person), then
+  // Gemini drops any speech that isn't one of the two enrolled people (UNKNOWN_IGNORE). Voice clips, photos and
+  // camera frames live only in this object for this conversation and are wiped on End and page hide.
 
   const pair = {
     ears: {left: false, right: false},
     people: {left: null, right: null},
+    consent: false,
+    config: {voice: true, camera: true, maxFrames: 3},
+    camera: null,
+    cameraOk: false,
     mic: null,
     paused: false,
     busy: false,
     last: null,
-    pendingClip: null
+    pendingClip: null,
+    ignored: 0,
+    lastIgnored: null,
+    frames: [],
+    frameTimer: null,
+    session: 0 // bumped by wipePair; a reply from an earlier session is dropped
   };
 
   function pairStep(id) {
-    ["trPairStart", "trPairEars", "trPairNames", "trPairLive"].forEach(s => show($(s), s === id));
+    ["trPairStart", "trPairConsent", "trPairEars", "trPairNames", "trPairLive"].forEach(s => show($(s), s === id));
+  }
+
+  async function loadPairConfig() {
+    try {
+      const cfg = await call("getTranslatePairConfig", {});
+      pair.config = {voice: cfg.voice !== false, camera: cfg.camera !== false, maxFrames: Math.max(1, Math.min(3, Number(cfg.maxFrames) || 3))};
+    } catch (_) {
+      pair.config = {voice: true, camera: true, maxFrames: 3};
+    }
+  }
+
+  function paintConsent() {
+    $("trConsentNext").disabled = !($("trConsentLeft").checked && $("trConsentRight").checked);
   }
 
   async function runEarCheck() {
@@ -128,65 +161,148 @@
     $("trEarsNext").disabled = !(pair.ears.left && pair.ears.right);
   }
 
-  async function askName(side) {
+  function blankPerson(side) {
+    return {name: "", language: side === "left" ? hearLang : "", sample: "", sampleType: "", photo: "", voiceDone: false, photoDone: false};
+  }
+
+  function personReady(p) {
+    return !!(p && p.language && p.voiceDone && (!pair.config.camera || p.photoDone));
+  }
+
+  function fillEnrollSelect(select, value) {
+    select.innerHTML = `<option value="">${esc(t("translate.enroll.pickLang", "Choose your language"))}</option>`
+      + LANGS.map(([code, name]) => `<option value="${code}"${code === value ? " selected" : ""}>${esc(name)}</option>`).join("");
+  }
+
+  function paintPerson(side) {
+    const p = pair.people[side];
+    const card = $(side === "left" ? "trNameLeft" : "trNameRight");
+    card.querySelector(".tr-name").textContent = p?.name || "—";
+    const sel = card.querySelector("[data-lang]");
+    if (sel && sel.value !== (p?.language || "")) sel.value = p?.language || "";
+    const voiceBtn = card.querySelector("[data-voice]");
+    const photoBtn = card.querySelector("[data-photo]");
+    voiceBtn.disabled = !p?.language;
+    voiceBtn.querySelector(".tr-done-mark").textContent = p?.voiceDone ? "✓" : "";
+    show(photoBtn, pair.config.camera);
+    photoBtn.disabled = !(p?.voiceDone && pair.cameraOk);
+    photoBtn.querySelector(".tr-done-mark").textContent = p?.photoDone ? "✓" : "";
+    $("trNamesNext").disabled = !(personReady(pair.people.left) && personReady(pair.people.right));
+  }
+
+  async function openCamera(videoEl) {
+    if (!pair.config.camera) return false;
+    try {
+      if (!pair.camera) pair.camera = new (A().Camera)();
+      if (pair.camera.stream) {
+        // Same stream, new preview element (enrollment → live).
+        videoEl.srcObject = pair.camera.stream;
+        pair.camera.video = videoEl;
+        try { await videoEl.play(); } catch (_) {}
+      } else {
+        await pair.camera.start(videoEl);
+      }
+      show(videoEl, true);
+      pair.cameraOk = true;
+    } catch (_) {
+      // No camera (blocked or missing): carry on with voice anchors only for this conversation.
+      pair.cameraOk = false;
+      pair.config.camera = false;
+      status(t("translate.err.camera", "The camera is off, so I'll tell you apart by voice only. To use it, allow the camera in Settings › Safari › Camera and start again."), "warn");
+    }
+    return pair.cameraOk;
+  }
+
+  function closeCamera() {
+    stopFrames();
+    try { pair.camera?.stop(); } catch (_) {}
+    pair.camera = null;
+    pair.cameraOk = false;
+    show($("trEnrollVideo"), false);
+    show($("trLiveVideo"), false);
+  }
+
+  async function runIntroductions() {
+    pair.people = {left: blankPerson("left"), right: blankPerson("right")};
+    document.querySelectorAll("[data-lang]").forEach(sel => fillEnrollSelect(sel, pair.people[sel.dataset.lang].language));
+    if (pair.config.camera) await openCamera($("trEnrollVideo"));
+    $("trNamesPrompt").textContent = pair.config.camera
+      ? t("translate.enroll.lead", "Each of you: pick your language, say hello and your name, then take a photo. Every step is needed.")
+      : t("translate.enroll.leadNoCam", "Each of you: pick your language, then say hello and your name. Every step is needed.");
+    paintPerson("left");
+    paintPerson("right");
+  }
+
+  async function recordVoice(side) {
+    const p = pair.people[side];
+    if (!p?.language || pair.busy) return;
+    pair.busy = true;
+    const lang = p.language;
+    const session = pair.session;
+    document.querySelectorAll("[data-lang]").forEach(sel => { sel.disabled = true; });
     const audio = A();
     const card = $(side === "left" ? "trNameLeft" : "trNameRight");
     card.classList.add("tr-listening");
     $("trNamesPrompt").textContent = side === "left"
       ? t("translate.names.askLeft", "Who's wearing the LEFT earbud? Say your name.")
       : t("translate.names.askRight", "And the RIGHT earbud? Say your name, in your own language.");
-    await audio.tone(side, 760, 220);
-    let clip = null;
     try {
-      clip = await audio.recordOnce({preferBuiltIn: true, timeoutMs: 12000});
-    } finally {
-      card.classList.remove("tr-listening");
-    }
-    if (!clip) throw new Error("no_speech");
-    const intro = await call("translateIntro", {audio: clip.audio, mimeType: clip.mimeType, side});
-    pair.people[side] = {
-      name: intro.name || (side === "left" ? t("translate.left", "Left") : t("translate.right", "Right")),
-      language: intro.language || (side === "left" ? hearLang : "es"),
-      sample: clip.audio.length <= 520000 ? clip.audio : "",
-      sampleType: clip.mimeType
-    };
-    paintPerson(side);
-  }
-
-  function paintPerson(side) {
-    const p = pair.people[side];
-    const card = $(side === "left" ? "trNameLeft" : "trNameRight");
-    card.querySelector(".tr-name").textContent = p ? p.name : "—";
-    card.querySelector(".tr-lang").textContent = p ? langName(p.language) : "";
-    $("trNamesNext").disabled = !(pair.people.left && pair.people.right);
-  }
-
-  async function runIntroductions() {
-    pair.people = {left: null, right: null};
-    paintPerson("left");
-    paintPerson("right");
-    try {
-      await askName("left");
-      await askName("right");
-      const l = pair.people.left;
-      const r = pair.people.right;
-      $("trNamesPrompt").textContent = t("translate.names.done", "Nice to meet you, {left} and {right}.", {left: l.name, right: r.name});
-      if (l.language === r.language) status(t("translate.names.same", "You both speak {lang}. Translate works best with two different languages; tap Fix if that's wrong.", {lang: langName(l.language)}), "warn");
+      await audio.tone(side, 760, 220);
+      const clip = await audio.recordOnce({preferBuiltIn: true, timeoutMs: 12000});
+      if (!clip) throw new Error("no_speech");
+      const intro = await call("translateIntro", {audio: clip.audio, mimeType: clip.mimeType, side});
+      if (session !== pair.session || pair.people[side] !== p || p.language !== lang) return; // setup was restarted
+      p.name = intro.name || p.name || (side === "left" ? t("translate.left", "Left") : t("translate.right", "Right"));
+      // The language they picked wins; the voice only fills a name.
+      p.sample = pair.config.voice && clip.audio.length <= 520000 ? clip.audio : "";
+      p.sampleType = clip.mimeType;
+      p.voiceDone = true;
+      $("trNamesPrompt").textContent = pair.config.camera
+        ? t("translate.enroll.photoNext", "Thanks, {name}. Now look at the phone and tap Take photo.", {name: p.name})
+        : t("translate.enroll.voiceDone", "Thanks, {name}.", {name: p.name});
     } catch (err) {
       $("trNamesPrompt").textContent = err?.message === "no_speech"
         ? t("translate.names.noSpeech", "I didn't hear a name. Tap Ask again.")
         : errorText(err);
+    } finally {
+      card.classList.remove("tr-listening");
+      document.querySelectorAll("[data-lang]").forEach(sel => { sel.disabled = false; });
+      pair.busy = false;
+      if (pair.people[side]) {
+        paintPerson(side);
+        sameLanguageWarning();
+      }
+    }
+  }
+
+  function takePhoto(side) {
+    const p = pair.people[side];
+    if (!p?.voiceDone || !pair.camera) return;
+    const shot = pair.camera.snapshot(320, 0.7);
+    if (!shot) {
+      status(t("translate.err.cameraNotReady", "The camera isn't ready yet. Try again in a second."), "warn");
+      return;
+    }
+    p.photo = shot;
+    p.photoDone = true;
+    paintPerson(side);
+  }
+
+  function sameLanguageWarning() {
+    const l = pair.people.left;
+    const r = pair.people.right;
+    if (personReady(l) && personReady(r)) {
+      $("trNamesPrompt").textContent = t("translate.names.done", "Nice to meet you, {left} and {right}.", {left: l.name, right: r.name});
+      if (l.language === r.language) status(t("translate.names.sameMenu", "You both picked {lang}. Translate works best with two different languages; change it in the language menu if that's wrong.", {lang: langName(l.language)}), "warn");
     }
   }
 
   function fixPerson(side) {
-    const p = pair.people[side] || {name: "", language: side === "left" ? hearLang : "es"};
+    const p = pair.people[side];
+    if (!p) return;
     const name = global.prompt(t("translate.fixName", "Name"), p.name || "");
     if (name === null) return;
-    const codes = LANGS.map(l => l[0]).join(", ");
-    const lang = global.prompt(t("translate.fixLang", "Language code ({codes})", {codes}), p.language || "");
-    const code = String(lang || "").trim().toLowerCase().slice(0, 2);
-    pair.people[side] = {...p, name: name.trim().slice(0, 40) || p.name, language: LANGS.some(l => l[0] === code) ? code : p.language};
+    p.name = name.trim().slice(0, 40) || p.name;
     paintPerson(side);
   }
 
@@ -201,12 +317,63 @@
     $("trPairState").textContent = msg;
   }
 
+  function paintIgnored() {
+    show($("trIgnoredRow"), pair.ignored > 0);
+    $("trIgnoredCount").textContent = t("translate.ignored.count", "Ignored background speech: {n}", {n: String(pair.ignored)});
+    $("trIgnoredClaim").disabled = !pair.lastIgnored;
+  }
+
+  // Camera frames while someone speaks: one at the start, then every 600 ms up to maxFrames.
+  function startFrames() {
+    stopFrames();
+    pair.frames = [];
+    if (!pair.cameraOk || !pair.camera) return;
+    const grab = () => {
+      const f = pair.camera?.snapshot(320, 0.55);
+      if (f) pair.frames.push(f);
+      if (pair.frames.length >= pair.config.maxFrames) stopFrames();
+    };
+    grab();
+    pair.frameTimer = setInterval(grab, 600);
+  }
+
+  function stopFrames() {
+    if (pair.frameTimer) clearInterval(pair.frameTimer);
+    pair.frameTimer = null;
+  }
+
+  function wipePair() {
+    pair.session += 1;
+    pair.paused = true;
+    stopPairListening();
+    closeCamera();
+    pair.people = {left: null, right: null};
+    pair.consent = false;
+    pair.ignored = 0;
+    pair.lastIgnored = null;
+    pair.pendingClip = null;
+    pair.frames = [];
+    pair.last = null;
+    pair.busy = false;
+    $("trConsentLeft").checked = false;
+    $("trConsentRight").checked = false;
+    paintConsent();
+    paintIgnored();
+  }
+
   async function startPairListening() {
     if (pair.paused) return;
     pair.mic = new (A().Mic)({
       preferBuiltIn: true,
-      onSpeechStart: () => pairState(t("translate.listening", "Listening…")),
-      onUtterance: clip => handlePairClip(clip)
+      vad: A().VAD_NOISY,
+      onSpeechStart: () => {
+        pairState(t("translate.listening", "Listening…"));
+        startFrames();
+      },
+      onUtterance: clip => {
+        stopFrames();
+        handlePairClip({...clip, frames: pair.frames.slice()});
+      }
     });
     try {
       await pair.mic.start();
@@ -222,19 +389,33 @@
   }
 
   async function handlePairClip(clip, forceSpeaker) {
-    if (pair.busy) return;
+    if (pair.busy || pair.paused) return;
     pair.busy = true;
+    const session = pair.session;
     stopPairListening(); // half-duplex: free the earbuds for stereo playback
     pairState(t("translate.translating", "Translating…"));
     try {
+      const person = p => ({name: p.name, language: p.language, sample: p.sample, sampleType: p.sampleType, photo: p.photo});
       const out = await call("translatePairTurn", {
         audio: clip.audio,
         mimeType: clip.mimeType,
-        left: pair.people.left,
-        right: pair.people.right,
+        left: person(pair.people.left),
+        right: person(pair.people.right),
+        frames: clip.frames || [],
+        consent: pair.consent,
         forceSpeaker: forceSpeaker || ""
       });
-      if (out.empty) {
+      if (session !== pair.session) return; // ended while waiting: keep nothing from this turn
+      if (out.ignored && !forceSpeaker) {
+        // A bystander, TV or music: drop it silently, keep only a count and this one clip for "That was one of us".
+        // Pure noise (no words at all) isn't counted.
+        if (!out.noise) {
+          pair.ignored += 1;
+          pair.lastIgnored = clip;
+          paintIgnored();
+        }
+        pairState(t("translate.ready", "Go ahead, either of you."));
+      } else if (out.empty || out.ignored) {
         pairState(t("translate.notHeard", "I didn't catch that."));
       } else if (!forceSpeaker && (out.speaker === "unknown" || out.confidence < LOW_CONFIDENCE)) {
         pair.pendingClip = clip;
@@ -244,9 +425,11 @@
         await deliverPair(out);
       }
     } catch (err) {
-      pairState(errorText(err));
+      if (session === pair.session) pairState(errorText(err));
     } finally {
-      if (!pair.pendingClip) {
+      if (session !== pair.session) {
+        // wipePair already reset busy and closed the mic
+      } else if (!pair.pendingClip) {
         pair.busy = false;
         startPairListening();
       }
@@ -287,10 +470,22 @@
 
   function askWhoSpoke(out) {
     const sheet = $("trWhoSheet");
-    $("trWhoText").textContent = t("translate.who.text", "I heard “{text}” but couldn't tell who said it. Tap who spoke and I'll send it to the other ear.", {text: out.transcript});
+    $("trWhoText").textContent = out.claim
+      ? t("translate.ignored.who", "Tap who said the last thing I ignored, and I'll translate it for the other person.")
+      : t("translate.who.text", "I heard “{text}” but couldn't tell who said it. Tap who spoke and I'll send it to the other ear.", {text: out.transcript});
     sheet.querySelector('[data-who="left"]').textContent = `${t("translate.left", "Left")} · ${pair.people.left.name}`;
     sheet.querySelector('[data-who="right"]').textContent = `${t("translate.right", "Right")} · ${pair.people.right.name}`;
     show(sheet, true);
+  }
+
+  function claimIgnored() {
+    if (!pair.lastIgnored || pair.busy) return;
+    pair.busy = true;
+    stopPairListening();
+    pair.pendingClip = pair.lastIgnored;
+    pair.lastIgnored = null;
+    paintIgnored();
+    askWhoSpoke({claim: true});
   }
 
   async function resolveWho(choice) {
@@ -316,7 +511,14 @@
     holdMode: false,
     speaking: false,
     queue: [],
-    seen: new Set()
+    seen: new Set(),
+    phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
+    holdLobby: false,   // true while someone opened the invite screen from the chat: no automatic jump back
+    code: "",           // join code, host only
+    friends: [],
+    invited: new Set(),
+    acted: false,
+    hearSaving: false   // board T2: true while a new "you hear" language is being saved
   };
 
   async function createRoom(mode) {
@@ -325,24 +527,72 @@
     await enterRoom(out.roomId, out.mode, out.code);
   }
 
+  // #242: a friend invite link carries the room id (the server checks the invite), never the code.
+  let inviteRoomId = "";
+
   async function joinRoom(code) {
     status(t("translate.room.joining", "Joining…"));
-    const out = await call("joinTranslateRoom", {code, hearLanguage: hearLang});
+    const byInvite = !String(code || "").trim() && inviteRoomId;
+    const out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
     await enterRoom(out.roomId, out.mode, "");
   }
 
+  /** Server time this member joined (s3.4.031). Rules allow reading turns only from here on, and it avoids phone clock skew. */
+  // -1 = not a member. A member row from before s3.4.031 has no joinedAtMs: treat it as 0 (every turn),
+  // the same as the rules do (#248 fix).
+  function serverJoinedAt(data) {
+    const row = data?.members?.[user.uid];
+    if (!row || !(data?.memberUids || []).includes(user.uid)) return -1;
+    return Number(row.joinedAtMs || 0);
+  }
+
+  /** Host alone in a brand-new room sees the room status; everyone else goes straight to the chat. */
+  function startPhase(data) {
+    const alone = (data.memberUids || []).length < 2 && !Number(data.turnCount || 0);
+    return data.hostUid === user.uid && alone ? "lobby" : "chat";
+  }
+
+  function setPhase(phase) {
+    room.phase = phase;
+    $("trRoom").dataset.phase = phase;
+    closeSheet();
+    paintStatusBtn();
+    if (phase === "chat") {
+      status(""); // the invite confirmation belongs to the room status, not the chat
+      const log = $("trRoomLog");
+      if (log.lastElementChild) log.lastElementChild.scrollIntoView({block: "end"});
+    }
+  }
+
   async function enterRoom(roomId, mode, code) {
+    room.unsubRoom?.();
+    room.unsubTurns?.();
+    room.unsubRoom = null;
+    room.unsubTurns = null;
     room.id = roomId;
     room.mode = mode;
-    room.joinedAtMs = Date.now() - 2000;
     room.seen = new Set();
-    showView("trRoom");
+    room.code = code || "";
+    room.holdLobby = false;
+    room.friends = [];
+    room.invited = new Set();
+    room.acted = false;
+    room.data = null;
+    closeSheet();
+    $("trFriendSearch").value = "";
     await A().unlock();
-    show($("trRoomInvite"), !!code);
-    if (code) paintInvite(code);
-    $("trRoomTitle").textContent = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
     const db = firebase.firestore();
     const ref = db.collection("translateRooms").doc(roomId);
+    const first = await ref.get();
+    room.joinedAtMs = serverJoinedAt(first.data());
+    if (room.joinedAtMs < 0) throw new Error("not_a_member");
+    room.data = first.data();
+    setPhase(startPhase(first.data()));
+    showView("trRoom");
+    const label = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
+    $("trRoomTitle").textContent = label;
+    if (room.code) paintInvite(room.code);
+    paintSlotAd();
     room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
       .onSnapshot(snap => {
@@ -358,22 +608,38 @@
   }
 
   async function loadFriends() {
-    const card = $("trFriendsCard");
     try {
       const out = await call("listTranslateFriends", {roomId: room.id});
-      const list = (out.friends || []).filter(f => !f.inRoom);
-      show(card, list.length > 0 && out.seatsLeft > 0);
-      $("trFriends").innerHTML = list.map(f => `<li class="tr-member"><strong>${esc(f.name)}</strong><button type="button" class="buttonlike" data-invite="${esc(f.uid)}">${esc(t("translate.friends.invite", "Invite"))}</button></li>`).join("");
+      room.friends = (out.friends || []).filter(f => !f.inRoom);
     } catch (_) {
-      show(card, false);
+      room.friends = [];
     }
+    renderFriends();
+  }
+
+  /** Patron search: nothing is listed until you type; at most six matches. */
+  function renderFriends() {
+    const query = $("trFriendSearch").value;
+    const hits = S().filterFriends(room.friends, query);
+    $("trFriends").innerHTML = hits.map(f => {
+      const done = room.invited.has(f.uid);
+      return `<li class="tr-member"><strong>${esc(f.name)}</strong><button type="button" class="buttonlike" data-invite="${esc(f.uid)}"${done ? " disabled" : ""}>${esc(done ? t("translate.friends.sent", "Invited") : t("translate.friends.invite", "Invite"))}</button></li>`;
+    }).join("");
+    const hint = $("trFriendHint");
+    if (!query.trim()) hint.textContent = t("translate.friends.hint", "Type a name to find a friend.");
+    else hint.textContent = hits.length ? "" : t("translate.friends.none", "No Mingl friend matches that.");
   }
 
   async function inviteFriend(btn) {
     btn.disabled = true;
     try {
       await call("inviteTranslateFriend", {roomId: room.id, targetUid: btn.dataset.invite});
+      room.invited.add(btn.dataset.invite);
       btn.textContent = t("translate.friends.sent", "Invited");
+      markActed();
+      status(Number(room.data?.scheduledStartMs || 0) > Date.now()
+        ? t("translate.friends.sentLater", "Invited. They'll see it on their search screen.")
+        : t("translate.friends.sentNow", "Invited. When they join you'll move to the chat."));
     } catch (err) {
       btn.disabled = false;
       status(String(err?.message || "").includes("not_mingl_friends") ? t("translate.friends.notFriends", "You can only invite mutual Mingl friends.") : errorText(err), "error");
@@ -400,14 +666,43 @@
         if (navigator.share) await navigator.share({title: "FLOQR Translate", text, url});
         else await navigator.clipboard.writeText(url);
         status(t("translate.room.shared", "Link ready to send."));
+        markActed();
       } catch (_) {}
     };
     $("trRoomCopy").onclick = async () => {
       try {
         await navigator.clipboard.writeText(code);
         status(t("translate.room.copied", "Code copied."));
+        markActed();
       } catch (_) {}
     };
+  }
+
+  /** Board T2: the language you hear is a menu in the room. Repainted from the room data unless you're using it. */
+  function paintHearPick(code) {
+    const sel = $("trRoomHear");
+    if (!sel || document.activeElement === sel || room.hearSaving) return;
+    if (!sel.options.length) fillLanguageSelect(sel, code);
+    if (sel.value !== code) sel.value = code;
+  }
+
+  /** Save a new "you hear" language: on the member row (new turns are translated into it) and in this browser. */
+  async function changeRoomHear(code) {
+    if (!room.id || !LANGS.some(l => l[0] === code)) return;
+    const before = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
+    if (code === before) return;
+    room.hearSaving = true;
+    setHear(code);
+    try {
+      await call("updateTranslateMember", {roomId: room.id, hearLanguage: code});
+      $("trRoomState").textContent = t("translate.room.hearChanged", "New messages will be in {lang}.", {lang: langName(code)});
+    } catch (err) {
+      setHear(before);
+      $("trRoomHear").value = before;
+      status(errorText(err), "error");
+    } finally {
+      room.hearSaving = false;
+    }
   }
 
   function paintRoom(data) {
@@ -415,9 +710,9 @@
     room.data = data;
     const me = data.members?.[user.uid] || {};
     const isHost = data.hostUid === user.uid;
-    $("trRoomHear").textContent = t("translate.room.youHear", "You hear {lang}", {lang: langName(me.hearLanguage || hearLang)});
+    paintHearPick(me.hearLanguage || hearLang);
     const uids = data.memberUids || [];
-    $("trMembers").innerHTML = uids.map(uid => {
+    const chips = uids.map(uid => {
       const m = data.members?.[uid] || {};
       const cls = ["tr-member"];
       if (uid === data.floorUid) cls.push("tr-floor");
@@ -426,6 +721,12 @@
       const tag = uid === user.uid ? ` (${esc(t("translate.room.you", "you"))})` : "";
       return `<li class="${cls.join(" ")}"><strong>${esc(m.name)}${tag}</strong><span>${esc((m.hearLanguage || "").toUpperCase())}${uid === data.hostUid ? " · " + esc(t("translate.room.hostTag", "host")) : ""}</span></li>`;
     }).join("") + (data.mode === "meeting" ? `<li class="tr-member tr-count">${uids.length}/${data.cap}</li>` : "");
+    $("trMembers").innerHTML = chips;
+    $("trLobbyMembers").innerHTML = chips;
+    paintLobby(data, isHost, uids);
+    // The first friend to join moves everyone from the room status to the chat.
+    if (room.phase === "lobby" && !room.holdLobby && uids.length >= 2 && data.status === "open") setPhase("chat");
+    show($("trInviteMoreBtn"), data.status === "open" && uids.length < Number(data.cap || 0));
 
     const meeting = data.mode === "meeting";
     show($("trHandBtn"), meeting && !isHost && Number(data.oneSpeaker) === 1);
@@ -447,6 +748,180 @@
     }
   }
 
+  /** The room status: who is here, whether it is scheduled, and what the one status button does next. */
+  function paintLobby(data, isHost, uids) {
+    const start = Number(data.scheduledStartMs || 0);
+    const scheduled = start > Date.now();
+    const when = scheduled ? S().whenLabel(start, global.navigator?.language) : "";
+    // Owner markup (13 Dec) and canvas (14 Dec): no long "Waiting for your friend…" sentence and no lone
+    // "(you) · host" chip while the host waits alone; they come back once someone joins or a time is set.
+    const alone = uids.length < 2;
+    $("trLobbyLine").textContent = scheduled
+      ? t("translate.lobby.scheduledLine", "Set for {when}. Friends you invite see it on their search screen.", {when})
+      : (alone ? "" : t("translate.lobby.hereLine", "Everyone who joined is listed here."));
+    show($("trLobbyLine"), scheduled || !alone);
+    show($("trLobbyMembers"), !alone);
+    paintStatusBtn();
+  }
+
+  // ---- One bottom sheet for QR, invites, scheduling and chat settings (s3.4.060) ----
+  function sheetTitle(name) {
+    switch (name) {
+      case "qr": return t("translate.r.qrTitle", "QR code and join code");
+      case "sms": return t("translate.r.smsTitle", "SMS (US and Canada)");
+      case "wa": return t("translate.r.waTitle", "WhatsApp (rest of the world)");
+      case "mail": return t("translate.r.mail", "Email");
+      case "mingl": return t("translate.r.minglTitle", "Invite a Mingl friend");
+      case "when": return t("translate.r.whenTitle", "When do you want to talk?");
+      case "sched": return t("translate.r.scheduleSession", "Schedule Chat Session");
+      case "settings": return t("translate.r.settingsBtn", "Chat settings");
+      default: return t("translate.r.inviteBtn", "Invite a friend");
+    }
+  }
+
+  function openSheet(name) {
+    document.querySelectorAll("#trRoomSheet [data-rs]").forEach(el => show(el, el.dataset.rs === name));
+    $("trRsTitle").textContent = sheetTitle(name);
+    $("trRoomSheet").dataset.sheet = name;
+    show($("trRoomSheet"), true);
+    if (name === "mingl") loadFriends();
+    if (name === "sched") prepareSchedule();
+    const first = document.querySelector(`#trRoomSheet [data-rs="${name}"] input:not([type=radio]):not([type=checkbox])`);
+    if (first) setTimeout(() => first.focus({preventScroll: true}), 50);
+  }
+
+  function closeSheet() {
+    const sheet = $("trRoomSheet");
+    if (sheet) show(sheet, false);
+  }
+
+  /** Any share, copy or invite counts: the status button then asks the host to connect or schedule. */
+  function markActed() {
+    room.acted = true;
+    paintStatusBtn();
+  }
+
+  /** The one multi-role button: Getting ready (nothing to press) -> Click to Schedule (flashes) -> Connect Now / Schedule. */
+  function paintStatusBtn() {
+    const btn = $("trStatusBtn");
+    if (!btn) return;
+    const isHost = room.data?.hostUid === user?.uid;
+    btn.classList.remove("tr-flash");
+    btn.disabled = false;
+    btn.dataset.mode = "ready";
+    if (room.holdLobby) {
+      btn.dataset.mode = "back";
+      btn.textContent = t("translate.lobby.back", "Back to the chat");
+    } else if (isHost && room.acted) {
+      btn.dataset.mode = "schedule";
+      btn.textContent = t("translate.r.schedule", "Click to Schedule");
+      btn.classList.add("tr-flash");
+    } else {
+      btn.disabled = true;
+      btn.textContent = t("translate.r.getting", "Getting ready");
+    }
+  }
+
+  function prepareSchedule() {
+    const input = $("trWhenAt");
+    const now = Date.now();
+    input.min = S().localInputValue(now + 6 * 60 * 1000);
+    input.max = S().localInputValue(now + 7 * 24 * 60 * 60 * 1000);
+    const start = Number(room.data?.scheduledStartMs || 0);
+    input.value = S().localInputValue(start > now ? start : Math.ceil((now + 60 * 60 * 1000) / 900000) * 900000);
+    show($("trSchedErr"), false);
+  }
+
+  async function scheduleRoom() {
+    const ms = S().parseLocalInput($("trWhenAt").value);
+    if (!Number.isFinite(ms) || ms < Date.now() + 5 * 60 * 1000) {
+      $("trSchedErr").textContent = t("translate.r.badWhen", "Pick a time at least 6 minutes from now.");
+      show($("trSchedErr"), true);
+      return;
+    }
+    try {
+      await call("scheduleTranslateRoom", {roomId: room.id, startMs: ms});
+      closeSheet();
+      status(t("translate.r.scheduled", "Scheduled. You and your friend will see it on your search screen."));
+    } catch (err) {
+      $("trSchedErr").textContent = errorText(err);
+      show($("trSchedErr"), true);
+    }
+  }
+
+  function inviteText() {
+    return t("translate.room.shareText", "Join me in FLOQR Translate. Code {code}", {code: room.code});
+  }
+
+  /** SMS (US/Canada), WhatsApp (any country, +code) and email open the patron's own app. FLOQR keeps no number or address. */
+  function sendInvite(kind) {
+    const text = inviteText();
+    const url = joinUrl(room.code);
+    let href = "";
+    const fail = (id, text) => { $(id).textContent = text; show($(id), true); };
+    if (kind === "sms") {
+      const num = S().usCaNumber($("trSmsNum").value);
+      if (!num) return fail("trSmsErr", t("translate.r.badSms", "Enter a US or Canadian number: area code, then 7 digits."));
+      href = S().smsHrefTo(num, text, url);
+    } else if (kind === "wa") {
+      const num = S().worldNumber($("trWaNum").value);
+      if (!num) return fail("trWaErr", t("translate.r.badWa", "Start with + and the country code, then the number."));
+      href = S().whatsAppHrefTo(num, text, url);
+    } else {
+      const addr = $("trMailAddr").value.trim();
+      if (!S().isEmail(addr)) return fail("trMailErr", t("translate.r.badMail", "Enter a valid email address."));
+      href = S().mailHref(addr, "FLOQR Translate", text, url);
+    }
+    ["trSmsErr", "trWaErr", "trMailErr"].forEach(id => show($(id), false));
+    markActed();
+    closeSheet();
+    if (kind === "wa") global.open(href, "_blank", WINDOW_FLAGS);
+    else location.href = href;
+  }
+
+  // ---- Chat settings: how the translation comes back, and whether your own words show ----
+  const WINDOW_FLAGS = ["noopener", "noreferrer"].join(",");
+  const OUT_KEY = "floqr.translate.out";
+  const MINE_KEY = "floqr.translate.showMine";
+
+  function loadChatSettings() {
+    let out = "both", mine = true;
+    try {
+      const o = localStorage.getItem(OUT_KEY);
+      if (["text", "voice", "both"].includes(o)) out = o;
+      mine = localStorage.getItem(MINE_KEY) !== "0";
+    } catch (_) {}
+    room.out = out;
+    room.showMine = mine;
+    document.querySelectorAll("input[name=trOut]").forEach(r => { r.checked = r.value === out; });
+    $("trShowMine").checked = mine;
+    $("trRoomLog").classList.toggle("tr-hide-mine", !mine);
+    $("trRoomLog").classList.toggle("tr-voice-only", out === "voice");
+  }
+
+  function saveChatSettings() {
+    const picked = document.querySelector("input[name=trOut]:checked")?.value || "both";
+    room.out = picked;
+    room.showMine = $("trShowMine").checked;
+    try {
+      localStorage.setItem(OUT_KEY, picked);
+      localStorage.setItem(MINE_KEY, room.showMine ? "1" : "0");
+    } catch (_) {}
+    $("trRoomLog").classList.toggle("tr-hide-mine", !room.showMine);
+    $("trRoomLog").classList.toggle("tr-voice-only", picked === "voice");
+    if (picked === "text") { room.queue.length = 0; A().stopSpeaking(); }
+  }
+
+  /** The ad slot uses the same packaged house ads as the invite landing. Google ads for patrons wait on a consent platform (ADR 0006). */
+  function paintSlotAd() {
+    const ads = global.FLOQRTranslateInviteAd;
+    if (!ads || !$("trSlotTitle")) return;
+    const ad = ads.pick(Date.now());
+    $("trSlotTitle").textContent = t(ad.titleKey, ad.title);
+    $("trSlotBody").textContent = t(ad.bodyKey, ad.body);
+    $("trSlotMark").dataset.mark = ad.mark;
+  }
+
   function onTurn(turn) {
     const mine = turn.speakerUid === user.uid;
     const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
@@ -458,7 +933,7 @@
       + (mine || text === turn.transcript ? "" : `<span class="tr-heard">${esc(turn.transcript)}</span>`);
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
-    if (!mine) {
+    if (!mine && room.out !== "text") {
       room.queue.push({text, lang: myLang});
       drainSpeech();
     }
@@ -528,9 +1003,15 @@
     room.unsubTurns?.();
     try { await call("leaveTranslateRoom", {roomId: room.id}); } catch (_) {}
     room.id = "";
+    room.code = "";
+    room.data = null;
+    room.friends = [];
+    room.invited = new Set();
+    room.holdLobby = false;
     try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
     $("trRoomLog").innerHTML = "";
     $("trMicBtn").disabled = false;
+    closeSheet();
     showView("trModes");
   }
 
@@ -543,6 +1024,8 @@
   function bind() {
     fillLanguageSelect($("trHearLang"), hearLang);
     $("trHearLang").addEventListener("change", e => setHear(e.target.value));
+    fillLanguageSelect($("trRoomHear"), hearLang);
+    $("trRoomHear").addEventListener("change", e => changeRoomHear(e.target.value));
 
     document.querySelectorAll(".tr-mode-card").forEach(btn => btn.addEventListener("click", async () => {
       const mode = btn.dataset.mode;
@@ -559,6 +1042,15 @@
       }
     }));
 
+    $("trJoinViewBtn").addEventListener("click", () => joinFromView());
+    $("trJoinViewOwn").addEventListener("click", () => {
+      inviteRoomId = "";
+      $("trJoinCode").value = "";
+      $("trJoinViewCode").value = "";
+      try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
+      showView("trModes");
+    });
+
     $("trJoinForm").addEventListener("submit", async e => {
       e.preventDefault();
       try {
@@ -569,9 +1061,18 @@
       }
     });
 
-    // Mode 1
+    // Mode 1 — strict order: Start → consent → ear check → each person's language, voice and photo → live.
     $("trPairBegin").addEventListener("click", async () => {
       await A().unlock();
+      await loadPairConfig();
+      pairStep("trPairConsent");
+      paintConsent();
+    });
+    $("trConsentLeft").addEventListener("change", paintConsent);
+    $("trConsentRight").addEventListener("change", paintConsent);
+    $("trConsentNext").addEventListener("click", () => {
+      if (!($("trConsentLeft").checked && $("trConsentRight").checked)) return;
+      pair.consent = true;
       pairStep("trPairEars");
       runEarCheck();
     });
@@ -579,17 +1080,39 @@
     $("trEarsBoth").addEventListener("click", () => show($("trMonoWarn"), true));
     $("trEarsAgain").addEventListener("click", () => runEarCheck());
     $("trEarsNext").addEventListener("click", () => {
+      if (!(pair.ears.left && pair.ears.right)) return;
       pairStep("trPairNames");
       runIntroductions();
     });
     $("trNamesRedo").addEventListener("click", () => runIntroductions());
+    document.querySelectorAll("[data-lang]").forEach(sel => sel.addEventListener("change", () => {
+      const side = sel.dataset.lang;
+      const p = pair.people[side];
+      if (!p) return;
+      // A new language means a new voice sample and photo: no skipping steps.
+      p.language = sel.value;
+      p.voiceDone = false;
+      p.photoDone = false;
+      p.sample = "";
+      p.photo = "";
+      paintPerson(side);
+    }));
+    document.querySelectorAll("[data-voice]").forEach(b => b.addEventListener("click", () => recordVoice(b.dataset.voice)));
+    document.querySelectorAll("[data-photo]").forEach(b => b.addEventListener("click", () => takePhoto(b.dataset.photo)));
     document.querySelectorAll("[data-fix]").forEach(b => b.addEventListener("click", () => fixPerson(b.dataset.fix)));
-    $("trNamesNext").addEventListener("click", () => {
+    $("trNamesNext").addEventListener("click", async () => {
+      if (!pair.consent || !personReady(pair.people.left) || !personReady(pair.people.right)) return;
       pairStep("trPairLive");
       pairChips();
+      paintIgnored();
+      if (pair.config.camera) {
+        show($("trEnrollVideo"), false);
+        await openCamera($("trLiveVideo"));
+      }
       pair.paused = false;
       startPairListening();
     });
+    $("trIgnoredClaim").addEventListener("click", () => claimIgnored());
     $("trPairPause").addEventListener("click", () => {
       pair.paused = !pair.paused;
       $("trPairPause").textContent = pair.paused ? t("translate.resume", "Resume") : t("translate.pause", "Pause");
@@ -608,18 +1131,41 @@
     });
     $("trPairEnd").addEventListener("click", () => {
       pair.paused = true;
-      stopPairListening();
       $("trPairLog").innerHTML = "";
-      pair.people = {left: null, right: null};
+      wipePair(); // voice clips, photos and frames are gone; the next conversation enrolls from scratch
       showView("trModes");
     });
     document.querySelectorAll("#trWhoSheet [data-who]").forEach(b => b.addEventListener("click", () => resolveWho(b.dataset.who)));
 
     // Rooms
-    document.querySelectorAll("input[name=trMicMode]").forEach(r => r.addEventListener("change", () => {
-      room.holdMode = document.querySelector("input[name=trMicMode]:checked")?.value === "hold";
+    // One switch: off = Hands-free, on = Hold to talk.
+    $("trHoldSwitch").addEventListener("change", () => {
+      room.holdMode = $("trHoldSwitch").checked;
       stopRoomMic();
-    }));
+    });
+    $("trLetsTalk").addEventListener("click", letsTalk);
+    $("trStatusBtn").addEventListener("click", () => {
+      const mode = $("trStatusBtn").dataset.mode;
+      if (mode === "back") { room.holdLobby = false; setPhase("chat"); }
+      else if (mode === "schedule") openSheet("when");
+    });
+    $("trInviteMoreBtn").addEventListener("click", () => { room.holdLobby = true; setPhase("lobby"); openSheet("invite"); });
+    $("trInviteBtn").addEventListener("click", () => openSheet("invite"));
+    $("trQrBtn").addEventListener("click", () => openSheet("qr"));
+    $("trSettingsBtn").addEventListener("click", () => openSheet("settings"));
+    $("trRsClose").addEventListener("click", closeSheet);
+    $("trRoomSheet").addEventListener("click", e => { if (e.target === $("trRoomSheet")) closeSheet(); });
+    document.querySelectorAll("#trRoomSheet [data-rs-go]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.rsGo)));
+    $("trSmsSend").addEventListener("click", () => sendInvite("sms"));
+    $("trWaSend").addEventListener("click", () => sendInvite("wa"));
+    $("trMailSend").addEventListener("click", () => sendInvite("mail"));
+    $("trConnectNow").addEventListener("click", () => { closeSheet(); setPhase("chat"); });
+    $("trSchedPick").addEventListener("click", () => openSheet("sched"));
+    $("trSchedGo").addEventListener("click", scheduleRoom);
+    document.querySelectorAll("input[name=trOut]").forEach(r => r.addEventListener("change", saveChatSettings));
+    $("trShowMine").addEventListener("change", saveChatSettings);
+    loadChatSettings();
+    $("trFriendSearch").addEventListener("input", renderFriends);
     const mic = $("trMicBtn");
     mic.addEventListener("click", () => {
       if (room.holdMode) return;
@@ -663,27 +1209,134 @@
     // 18+ only. Asks the date of birth once; the server keeps only the band.
     const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
     if (!adult) {
-      document.querySelectorAll(".tr-mode-card, #trJoinForm button").forEach(b => { b.disabled = true; });
+      document.querySelectorAll(".tr-mode-card, #trJoinForm button, #trJoinViewBtn").forEach(b => { b.disabled = true; });
       status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
       return;
     }
     const params = new URLSearchParams(location.search);
     const join = params.get("join");
     const roomId = params.get("room");
-    if (join) {
+    const invite = params.get("invite");
+    if (invite && !join) {
+      inviteRoomId = invite;
+      if (!$("trInviteLanding").classList.contains("hidden")) startLandingCountdown();
+      else if (!$("trJoinView").classList.contains("hidden")) showJoinView("");
+    } else if (join) {
       $("trJoinCode").value = join;
-      status(t("translate.join.tap", "Pick the language you want to hear, then tap Join."));
+      if (!$("trJoinView").classList.contains("hidden")) showJoinView(join);
     } else if (roomId) {
       try {
         const snap = await firebase.firestore().collection("translateRooms").doc(roomId).get();
-        if (snap.exists && snap.data().status === "open") await enterRoom(roomId, snap.data().mode, snap.data().hostUid === u.uid ? snap.data().code : "");
+        if (snap.exists && snap.data().status === "open") {
+          // #242: only the host can read the join code (host-only doc; older rooms kept it on the room).
+          let code = "";
+          if (snap.data().hostUid === u.uid) {
+            code = snap.data().code || "";
+            if (!code) {
+              const secret = await snap.ref.collection("translateRoomPrivate").doc("host").get().catch(() => null);
+              code = secret && secret.exists ? String(secret.data().code || "") : "";
+            }
+          }
+          await enterRoom(roomId, snap.data().mode, code);
+        }
       } catch (_) {}
     }
+  }
+
+  // A scanned room QR code, share link or invite opens straight on a Join card (code + language + Join),
+  // not on the start page with the code hidden at the bottom. boot() shows it before sign-in finishes,
+  // so the start page never flashes and can't be tapped in the meantime.
+  // ---- Invited friend: house ad for 10 seconds, then "Let's Talk" (s3.4.058) ----
+  let landing = {countdown: null, shown: false};
+
+  function showInviteLanding() {
+    showView("trInviteLanding");
+    const ad = global.FLOQRTranslateInviteAd.pick(Date.now());
+    $("trAdTitle").textContent = t(ad.titleKey, ad.title);
+    $("trAdBody").textContent = t(ad.bodyKey, ad.body);
+    $("trAdMark").dataset.mark = ad.mark;
+    fillLanguageSelect($("trLandLang"), hearLang);
+    paintCount(global.FLOQRTranslateInviteAd.COUNTDOWN_SECONDS);
+    landing.shown = true;
+  }
+
+  function paintCount(left) {
+    $("trCountdown").textContent = t("translate.landing.count", "Ready in {n}s", {n: left});
+  }
+
+  /** Start the wait once they are signed in and past the 18+ check, so the ten seconds are really on screen. */
+  function startLandingCountdown() {
+    if (!landing.shown || landing.countdown) return;
+    landing.countdown = global.FLOQRTranslateInviteAd.createCountdown({
+      onTick: paintCount,
+      onDone() {
+        show($("trCountdown"), false);
+        show($("trLetsTalk"), true);
+        $("trLandReady").textContent = t("translate.landing.ready", "Ready when you are");
+        $("trLetsTalk").focus({preventScroll: true});
+      }
+    });
+    landing.countdown.start();
+  }
+
+  async function letsTalk() {
+    const btn = $("trLetsTalk");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      setHear($("trLandLang").value || hearLang);
+      fillLanguageSelect($("trHearLang"), hearLang);
+      $("trJoinViewCode").value = "";
+      await A().unlock();
+      await joinRoom("");
+    } catch (err) {
+      showJoinView(""); // the plain join card, so a failed join is never an empty screen
+      status(errorText(err), "error");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showJoinView(code) {
+    showView("trJoinView");
+    const clean = String(code || "").trim().toUpperCase();
+    if (clean) $("trJoinViewCode").value = clean;
+    show($("trJoinViewCodeRow"), !!clean || !inviteRoomId);
+    const sel = $("trJoinLang");
+    fillLanguageSelect(sel, sel.value || hearLang); // keep a language they already picked
+  }
+
+  async function joinFromView() {
+    const btn = $("trJoinViewBtn");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    const code = String($("trJoinViewCode").value || "").trim();
+    try {
+      setHear($("trJoinLang").value || hearLang);
+      fillLanguageSelect($("trHearLang"), hearLang);
+      $("trJoinCode").value = code;
+      await A().unlock();
+      await joinRoom(code);
+    } catch (err) {
+      showView("trJoinView"); // back to the card (code still there to fix), never an empty room screen
+      status(errorText(err), "error");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function joinParams() {
+    const params = new URLSearchParams(location.search);
+    return {join: params.get("join") || "", invite: params.get("invite") || ""};
   }
 
   function boot() {
     hearLang = initialHear();
     bind();
+    const early = joinParams();
+    if (early.invite && !early.join) inviteRoomId = early.invite;
+    if (early.join) showJoinView(early.join);
+    else if (early.invite) showInviteLanding();
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);
@@ -691,7 +1344,7 @@
       if (u) onSignedIn(u).catch(() => {});
     });
     global.addEventListener("pagehide", () => {
-      stopPairListening();
+      wipePair();
       stopRoomMic();
     });
   }

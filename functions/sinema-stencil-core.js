@@ -86,6 +86,14 @@ const SLOT_STATUSES = Object.freeze(["open", "offered", "sold", "rendered", "app
 const BREAK_CHANNELS = Object.freeze(["sitube", "youtube"]);
 const SLOT_KINDS = Object.freeze(["billboard", "storefront", "prop", "vehicle_wrap", "screen", "wardrobe"]);
 const MODEL_ROUTES = Object.freeze(["auto", "set_locked", "face_closeup"]);
+/* Brand categories a patron allows on a slot. A patron must pick at least one: the
+   Director never picks for them, and a slot with none cannot be saved or rendered. */
+const AD_CATEGORIES = Object.freeze([
+  "auto", "beauty", "beverage", "fashion", "finance", "fitness", "food",
+  "local_services", "parking_mobility", "retail", "tech", "travel"
+]);
+const SLOT_TAG = /^[a-z0-9][a-z0-9_]{1,29}$/;
+const MAX_SLOT_TAGS = 10;
 
 function newId(prefix) {
   return `${prefix}_${crypto.randomBytes(10).toString("hex")}`;
@@ -273,6 +281,14 @@ function normalizeConsent(raw = {}, nowMs) {
   };
 }
 
+function pendingConsent() {
+  return { consentId: "", version: CONSENT_VERSION, scopes: [], acceptedAtMs: 0, status: "pending", withdrawnAtMs: 0 };
+}
+
+function pendingAge() {
+  return { over18: false, method: "pending", attestedAtMs: 0, verifiedAtMs: 0, verifier: "" };
+}
+
 /** Active consent is kept (same id) when the request repeats the same version and scopes. */
 function sameConsent(current, raw) {
   if (!current || current.status !== "active") return false;
@@ -307,17 +323,26 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
   const castId = previous?.castId || newId("cst");
   const measured = normalizeMeasurements(input.measurements || {});
   if (!measured.ok) return measured;
-  const photos = normalizePhotos(owner, castId, input.photos);
+  // Saving name or height without a photo list keeps the photos already on file.
+  const photos = input.photos == null && previous
+    ? { ok: true, photos: previous.photos || [] }
+    : normalizePhotos(owner, castId, input.photos);
   if (!photos.ok) return photos;
+  // Consent and age are asked at the time of use (reference set or render), not as an
+  // upfront blocker: a profile without them is saved as "pending" and is never usable.
   const consent = sameConsent(previous?.consent, input.consent)
     ? { ok: true, consent: previous.consent }
-    : normalizeConsent(input.consent || {}, nowMs);
+    : input.consent == null
+      ? { ok: true, consent: previous?.consent || pendingConsent() }
+      : normalizeConsent(input.consent, nowMs);
   if (!consent.ok) return consent;
   const consentHistory = [...(previous?.consentHistory || [])];
   if (previous?.consent?.consentId && previous.consent.consentId !== consent.consent.consentId) {
     consentHistory.push({ ...previous.consent, supersededAtMs: Number(nowMs) || Date.now() });
   }
-  const age = normalizeAge(input.age || {}, previous?.age || null, nowMs);
+  const age = input.age == null
+    ? { ok: true, age: previous?.age || pendingAge() }
+    : normalizeAge(input.age, previous?.age || null, nowMs);
   if (!age.ok) return age;
   const now = Number(nowMs) || Date.now();
   return {
@@ -334,8 +359,12 @@ function buildCastProfile(input = {}, { ownerFloqrSubject, previous = null, nowM
       consentHistory,
       age: age.age,
       dataClass: "sensitive-likeness",
-      dlpLabels: ["likeness", "body_measurements", `consent:${consent.consent.consentId}`],
-      status: "active",
+      dlpLabels: ["likeness", "body_measurements", `consent:${consent.consent.consentId || "pending"}`],
+      ...(previous?.referenceSet ? { referenceSet: previous.referenceSet } : {}),
+      // Housekeeping (a storage sweep still owed, when a reference set was removed) survives saves.
+      ...(Number(previous?.sweepDueAtMs) > 0 ? { sweepDueAtMs: Number(previous.sweepDueAtMs) } : {}),
+      ...(Number(previous?.referenceSetDeletedAtMs) > 0 ? { referenceSetDeletedAtMs: Number(previous.referenceSetDeletedAtMs) } : {}),
+      status: consent.consent.status === "active" ? "active" : consent.consent.status === "withdrawn" ? "withdrawn" : "pending",
       createdAtMs: previous?.createdAtMs || now,
       updatedAtMs: now
     }
@@ -371,7 +400,51 @@ function markAgeVerified(profile, { verifier, nowMs } = {}) {
   };
 }
 
+/**
+ * Time-of-use consent: the person in the profile (always its owner) accepts the
+ * consent text and confirms they are 18+ right before a reference set or render.
+ * Age stays self_attested until a verifier marks it id_verified.
+ */
+function recordCastConsent(profile, input = {}, { ownerFloqrSubject, nowMs } = {}) {
+  if (!profile) return fail("missing");
+  if (profile.ownerFloqrSubject !== text(ownerFloqrSubject, 128)) return fail("not_owner");
+  const consent = sameConsent(profile.consent, input.consent)
+    ? { ok: true, consent: profile.consent }
+    : normalizeConsent(input.consent || {}, nowMs);
+  if (!consent.ok) return consent;
+  const age = normalizeAge(input.age || {}, profile.age || null, nowMs);
+  if (!age.ok) return age;
+  const now = Number(nowMs) || Date.now();
+  const consentHistory = [...(profile.consentHistory || [])];
+  if (profile.consent?.consentId && profile.consent.consentId !== consent.consent.consentId) {
+    consentHistory.push({ ...profile.consent, supersededAtMs: now });
+  }
+  return {
+    ok: true,
+    profile: {
+      ...profile,
+      consent: consent.consent,
+      consentHistory,
+      age: age.age,
+      dlpLabels: ["likeness", "body_measurements", `consent:${consent.consent.consentId}`],
+      status: "active",
+      updatedAtMs: now
+    }
+  };
+}
+
+/** What the owner still has to do before this profile can be used: [] when ready. */
+function castNeeds(profile) {
+  if (!profile) return ["profile"];
+  const needs = [];
+  if (profile.status === "withdrawn" || profile.consent?.status !== "active") needs.push("consent");
+  if (profile.age?.over18 !== true) needs.push("adult");
+  if (profile.age?.method !== "id_verified") needs.push("id_check");
+  return needs;
+}
+
 function castUsable(profile) {
+  if (profile?.status === "pending") return fail("consent_inactive");
   if (!profile || profile.status !== "active") return fail("cast_inactive");
   if (profile.consent?.status !== "active") return fail("consent_inactive");
   if (profile.age?.over18 !== true || profile.age?.method !== "id_verified") return fail("age_not_verified");
@@ -379,6 +452,34 @@ function castUsable(profile) {
 }
 
 /* ---------- Shot records (hooks for the Director) ---------- */
+
+/**
+ * Steps a patron cannot skip on a placement slot: at least one allowed brand
+ * category, and an explicit yes or no on selling the slot.
+ */
+function slotRequiredFields(raw) {
+  if (!Array.isArray(raw?.categoryAllow) || raw.categoryAllow.length === 0) return fail("placement_category_required");
+  const categoryAllow = [...new Set(raw.categoryAllow.map((c) => text(c, 30)))];
+  if (categoryAllow.some((c) => !AD_CATEGORIES.includes(c))) return fail("placement_category_invalid");
+  if (typeof raw?.patronOptIn !== "boolean") return fail("placement_optin_required");
+  return { ok: true, categoryAllow, patronOptIn: raw.patronOptIn };
+}
+
+/**
+ * Description and tags are required on every slot. When the patron leaves them
+ * out, the Director fills them from the stencil and surface and marks them "auto".
+ */
+function slotLabels(raw, autoTags, autoDescription) {
+  const description = text(raw?.description, 300);
+  const given = (Array.isArray(raw?.tags) ? raw.tags : []).map((t) => text(t, 30).toLowerCase()).filter((t) => SLOT_TAG.test(t));
+  const tags = [...new Set(given.length ? given : autoTags.map((t) => String(t).toLowerCase()).filter((t) => SLOT_TAG.test(t)))].slice(0, MAX_SLOT_TAGS);
+  return {
+    description: description || autoDescription,
+    descriptionSource: description ? "patron" : "auto",
+    tags,
+    tagsSource: given.length ? "patron" : "auto"
+  };
+}
 
 function normalizeSlots(stencil, list, shotDurationSec) {
   const stencilTag = stencil.tag;
@@ -392,6 +493,8 @@ function normalizeSlots(stencil, list, shotDurationSec) {
     const slotId = ID.test(text(raw?.slotId, 80)) ? text(raw.slotId, 80) : newId("slt");
     if (seen.has(slotId)) return fail("placement_slot_duplicate");
     seen.add(slotId);
+    const required = slotRequiredFields(raw);
+    if (!required.ok) return required;
     if (kind === "screen") {
       const screenTag = text(raw?.screenTag, 80);
       const screen = (stencil.screens || []).find((s) => s.tag === screenTag);
@@ -415,8 +518,10 @@ function normalizeSlots(stencil, list, shotDurationSec) {
         heightM: screen.heightM,
         aspect: screen.aspect,
         compositing: "post_composite",
+        ...slotLabels(raw, [screen.kind, appearance, stencilTag], `${spec.mirrors} (${appearance.replace(/_/g, " ")}) in ${stencilTag.replace(/_/g, " ")}`),
+        categoryAllow: required.categoryAllow,
         status: "open",
-        patronOptIn: null,
+        patronOptIn: required.patronOptIn,
         campaignId: null,
         brand: null,
         // Bound by the Director at render time (bindScreenCreative).
@@ -436,9 +541,11 @@ function normalizeSlots(stencil, list, shotDurationSec) {
       anchor: { x, y, z, yaw: num(anchor.yaw) || 0 },
       widthM,
       heightM,
+      ...slotLabels(raw, [kind, stencilTag], `${kind.replace(/_/g, " ")} placement in ${stencilTag.replace(/_/g, " ")}`),
+      categoryAllow: required.categoryAllow,
       // Filled by placementOffer / placementApprove. Unsold or refused slots render a fictional brand.
       status: "open",
-      patronOptIn: null,
+      patronOptIn: required.patronOptIn,
       campaignId: null,
       brand: null
     });
@@ -460,9 +567,12 @@ function buildShotRecord(input = {}, ctx = {}) {
   if (!stencil.cameras.some((c) => c.tag === cameraTag)) return fail("camera_missing");
   const castTags = [...new Set((Array.isArray(input.castTags) ? input.castTags : []).map((t) => text(t, 60)))];
   if (castTags.length > MAX_CAST_PER_SHOT) return fail("too_many_cast");
+  // A shot may name a cast member whose consent or ID check is still pending: those are
+  // asked at the time of use (render.start checks castUsable). Withdrawn or missing cast is refused.
   for (const tag of castTags) {
-    const usable = castUsable(get(ctx.castByTag, tag));
-    if (!usable.ok) return { ok: false, reason: `${usable.reason}:${tag}` };
+    const profile = get(ctx.castByTag, tag);
+    if (!profile) return { ok: false, reason: `cast_missing:${tag}` };
+    if (profile.status === "withdrawn" || profile.consent?.status === "withdrawn") return { ok: false, reason: `consent_withdrawn:${tag}` };
   }
   const action = text(input.action, 30) || "idle";
   if (!ACTIONS.includes(action)) return fail("action_invalid");
@@ -498,7 +608,8 @@ function buildShotRecord(input = {}, ctx = {}) {
 /**
  * Re-saving a shot keeps what other stages wrote: the attempts cost meter, the render guide
  * (same camera and revision only) and,
- * for a slot that is still on the shot, its sale state (status, opt-in, campaign, brand).
+ * for a slot that is still on the shot, its sale state (status, campaign, brand). The patron's
+ * opt-in answer is taken from the re-save while the slot is open, and locked once it is offered or sold.
  */
 function mergeShotRecord(previous, next) {
   if (!previous) return next;
@@ -512,7 +623,7 @@ function mergeShotRecord(previous, next) {
     placementSlots: next.placementSlots.map((slot) => {
       const old = prior.get(slot.slotId);
       return old
-        ? { ...slot, status: old.status, patronOptIn: old.patronOptIn, campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
+        ? { ...slot, status: old.status, ...(old.status !== "open" ? { patronOptIn: old.patronOptIn } : {}), campaignId: old.campaignId, brand: old.brand, ...(slot.kind === "screen" ? { creative: old.creative ?? null } : {}) }
         : slot;
     })
   };
@@ -624,6 +735,7 @@ module.exports = {
   PHOTO_KINDS,
   ALLOWED_ATTIRE,
   ACTIONS,
+  AD_CATEGORIES,
   SLOT_KINDS,
   SLOT_STATUSES,
   SCREEN_KINDS,
@@ -639,6 +751,8 @@ module.exports = {
   buildCastProfile,
   withdrawCastConsent,
   markAgeVerified,
+  recordCastConsent,
+  castNeeds,
   castUsable,
   buildShotRecord,
   mergeShotRecord,

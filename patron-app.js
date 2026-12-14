@@ -134,6 +134,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   let whatsappOtpTimer = null;
   let whatsappOtpDelivery = "";
   let whatsappOtpPollTimer = null;
+  let whatsappOtpStatusToken = "";
 
   function isMergedLocation(loc = {}) {
     const status = String(loc.status || "").toLowerCase();
@@ -1431,6 +1432,56 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       return target.toString();
     } catch (e) { return ""; }
   }
+
+  /* Sign-in return guard. If the page we return to sends the patron straight back here
+     (it still sees no session, or it wants a profile step this page already passed),
+     stop after a few bounces and stay on Search instead of looping, which looks like a hang. */
+  const RETURN_BOUNCE_KEY = "floqr.returnToBounces";
+  const RETURN_BOUNCE_WINDOW_MS = 60 * 1000;
+  const RETURN_BOUNCE_LIMIT = 2;
+  let returnLoopNotice = "";
+  function returnTargetKey(url) {
+    try {
+      const target = new URL(url, window.location.href);
+      return `${target.pathname}${target.search}${target.hash}`;
+    } catch (_) { return String(url || ""); }
+  }
+  function readReturnBounces(now = Date.now()) {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(RETURN_BOUNCE_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter(x => x && typeof x.k === "string" && now - Number(x.t) < RETURN_BOUNCE_WINDOW_MS) : [];
+    } catch (_) { return []; }
+  }
+  function returnBounceLimitReached(url) {
+    const key = returnTargetKey(url);
+    return readReturnBounces().filter(x => x.k === key).length >= RETURN_BOUNCE_LIMIT;
+  }
+  function recordReturnBounce(url) {
+    const now = Date.now();
+    const list = readReturnBounces(now);
+    list.push({k: returnTargetKey(url), t: now});
+    try { sessionStorage.setItem(RETURN_BOUNCE_KEY, JSON.stringify(list.slice(-10))); } catch (_) {}
+  }
+  /** Same-origin return URL to open now, or "" when there is none or it already bounced back too often. */
+  function takeReturnUrl() {
+    const returnUrl = safeReturnTo(pendingReturnTo);
+    if (!returnUrl) return "";
+    pendingReturnTo = "";
+    if (returnBounceLimitReached(returnUrl)) {
+      console.warn("FLOQR sign-in: returnTo keeps sending the patron back; staying on Search", returnTargetKey(returnUrl));
+      returnLoopNotice = tt("app.returnLoopStopped", null, "Signed in. The page you opened kept sending you back to sign-in, so you are on Search instead. Open it again from here.");
+      setStatus(returnLoopNotice);
+      return "";
+    }
+    recordReturnBounce(returnUrl);
+    return returnUrl;
+  }
+  /* The page that sent the patron here asked for a completed profile (profile-access-guard.js),
+     which accepts only profileCompleted === true. Use the same rule, or the two pages loop. */
+  function profileStepRequired(profile) {
+    if (qs("profileRequired", "") !== "create-profile" || !safeReturnTo(pendingReturnTo)) return false;
+    return !profile || profile.profileCompleted !== true;
+  }
   async function userLocationContext() {
     if (!window.FLOQRLocationAI) {
       return {uid:currentUser?.uid || "", locationSource:"unknown", preferredGenres:[], preferredVenueTypes:[], preferredCities:[], interests:[]};
@@ -1772,7 +1823,26 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const enabled = ads.settings?.().splashEnabled;
     if (enabled === 0 || enabled === false || enabled === "0") return null;
     const slot = SPLASH_AD_SLOTS.includes(type) ? type : "default";
-    const ad = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
+    const picked = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
+    /* Google Ad Manager test slot (staff only, off unless a Master Admin turns it on): replaces the packaged demo. */
+    const gam = window.FLOQRGamTest;
+    const gamAd = gam?.chooseSplashAd ? gam.chooseSplashAd(picked, slot) : null;
+    if (gamAd) {
+      gam.render(media, gamAd, { t: L, onDecline: () => figure.classList.add("hidden") });
+      setText("adCreativeTitle", L("ad.splash.gamTitle", "Google Ad Manager test"));
+      setText("adCreativeBody", L("ad.splash.gamBody", "Staff only. Patrons do not see this slot."));
+      const gamBadge = figure.querySelector(".splash-ad-badge");
+      if (gamBadge) {
+        gamBadge.setAttribute("data-i18n", "ad.splash.testAd");
+        gamBadge.textContent = L("ad.splash.testAd", "Test ad");
+      }
+      byId("adCreativeCta")?.classList.add("hidden");
+      figure.classList.remove("hidden");
+      return gamAd;
+    }
+    /* DOOH test feed (off unless a Master Admin turns it on): paid ads still win; a test ad replaces the packaged demo. */
+    const feed = window.FLOQRDoohFeed;
+    const ad = feed?.chooseSplashAd ? feed.chooseSplashAd(picked, slot) : picked;
     if (!ad || (!ad.image && !ad.videoUrl)) return null;
     if (ad.creativeType === "video" && ad.videoUrl) {
       const video = document.createElement("video");
@@ -1790,10 +1860,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       img.src = ad.image;
       img.alt = ad.title || L("pa.sponsored", "Sponsored");
       img.decoding = "async";
+      if (ad.doohFeed) img.onload = () => { feed?.confirmPlay?.(ad); };
       media.appendChild(img);
     }
     setText("adCreativeTitle", ad.title || "");
-    setText("adCreativeBody", ad.body || "");
+    setText("adCreativeBody", ad.doohFeed ? L("ad.splash.testAdBody", "Test ad from the DOOH test feed") : (ad.body || ""));
+    const badge = figure.querySelector(".splash-ad-badge");
+    if (badge) {
+      // Swap the i18n key too, so a language change while the splash is up keeps the right label.
+      const badgeKey = ad.doohFeed ? "ad.splash.testAd" : "ad.splash.sponsored";
+      badge.setAttribute("data-i18n", badgeKey);
+      badge.textContent = ad.doohFeed ? L("ad.splash.testAd", "Test ad") : L("ad.splash.sponsored", "Sponsored");
+    }
     const cta = byId("adCreativeCta");
     if (cta) {
       const href = safeAdHref(ad.sourceUrl);
@@ -1805,7 +1883,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
     }
     figure.classList.remove("hidden");
-    window.FLOQRAdTracking?.impression?.(ad, slot);
+    if (!ad.doohFeed) window.FLOQRAdTracking?.impression?.(ad, slot);
     return ad;
   }
 
@@ -2131,6 +2209,15 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     }
   }
 
+  /* A patron sent back to finish a half-saved profile keeps the handle and name they already have. */
+  function prefillSignupFromSavedProfile(profile) {
+    if (!profile || typeof profile !== "object") return;
+    const handle = String(profile.floqrHandle || profile.username || "").trim();
+    const name = String(profile.displayName || "").trim();
+    if (handle && byId("profileUsername")) byId("profileUsername").value = handle;
+    if (name && byId("profileDisplayName")) byId("profileDisplayName").value = name;
+  }
+
   function prefillSignupProfile() {
     if (!currentUser) return;
     const displayName = currentUser.displayName || "";
@@ -2346,10 +2433,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   }
 
   async function continueToMainCategories() {
-    const returnUrl = safeReturnTo(pendingReturnTo);
+    const returnUrl = takeReturnUrl();
     if (returnUrl) {
-      pendingReturnTo = "";
-      window.location.href = returnUrl;
+      window.location.replace(returnUrl);
       return;
     }
     try {
@@ -2365,7 +2451,8 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     } catch (e) {
       console.warn("Search feature visibility failed", e?.message || e);
     }
-    setStatus("");
+    setStatus(returnLoopNotice);
+    returnLoopNotice = "";
     if (isShoutoutDeepLink()) {
       byId("landingPage")?.classList.remove("active");
       await openDirectVenueShoutout();
@@ -2477,14 +2564,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   }
 
 
-  async function afterLogin() {
+  async function loadSearchCatalog() {
     await Promise.all([
       loadTemplates(),
       loadLocations(),
       loadEvents()
     ]);
     await loadTemplateVariants();
+  }
 
+  async function afterLogin() {
+    /* Read the profile first. A patron who signed in only to go back to another page
+       (returnTo) must not wait for every venue, event and template to load. */
     let profile = null;
     try {
       profile = await getUserProfile();
@@ -2499,7 +2590,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       showPage("landingPage");
       return;
     }
-    if (!profileAlreadySaved(profile)) {
+    if (!profileAlreadySaved(profile) || profileStepRequired(profile)) {
+      await loadSearchCatalog();
+      prefillSignupFromSavedProfile(profile);
       showSignupProfile();
       return;
     }
@@ -2510,7 +2603,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         return;
       }
     }
-
+    // Language and Site Chrome are saved for this browser first, so the page we return to opens in them too.
     try {
       await window.FLOQRI18n?.init?.(profile);
       window.FLOQRI18n?.applyDom?.();
@@ -2523,6 +2616,13 @@ var FLOQR_PATRON_L = function (key, en, vars) {
 
     // Capture public IP for this ShoutOut session (server x-forwarded-for).
     try { window.FLOQRClientIp?.ensure?.(); } catch (_) {}
+
+    const earlyReturn = takeReturnUrl();
+    if (earlyReturn) {
+      window.location.replace(earlyReturn);
+      return;
+    }
+    await loadSearchCatalog();
 
     await continueToMainCategories();
   }
@@ -2821,15 +2921,28 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     whatsappOtpPollTimer = null;
   }
   // Twilio accepting a message is not delivery. Ask until WhatsApp says delivered or failed.
-  function pollWhatsAppOtpDelivery(challengeId, phone, startedAt = Date.now()) {
+  // The status check needs the secret token the server returned with this code, so only the
+  // device that asked for the code can see its delivery status. Polls are keyed on the token:
+  // a resend issues a new one, which stops the old poll.
+  function pollWhatsAppOtpDelivery(challengeId, phone, statusToken, startedAt = Date.now()) {
     stopWhatsAppOtpPoll();
+    // Without a way to ask, say delivery is unconfirmed (offers Email) rather than wait forever.
+    const giveUp = () => { whatsappOtpDelivery = "slow"; updateWhatsAppOtpCountdown(); };
+    if (!statusToken) { giveUp(); return; }
     whatsappOtpPollTimer = setTimeout(async () => {
-      if (challengeId !== whatsappOtpChallengeId) return;
+      if (statusToken !== whatsappOtpStatusToken) return;
       let data = {};
       try {
-        data = (await functions.httpsCallable("getWhatsAppOtpStatus")({phone, challengeId})).data || {};
-      } catch (_) { /* keep asking until the window closes */ }
-      if (challengeId !== whatsappOtpChallengeId) return;
+        data = (await functions.httpsCallable("getWhatsAppOtpStatus")({phone, challengeId, statusToken})).data || {};
+      } catch (error) {
+        const code = String(error?.code || "").replace(/^functions\//, "");
+        if (code === "permission-denied" || code === "invalid-argument" || code === "not-found") {
+          if (statusToken === whatsappOtpStatusToken) giveUp();
+          return;
+        }
+        /* otherwise keep asking until the window closes */
+      }
+      if (statusToken !== whatsappOtpStatusToken) return;
       if (data.failed) {
         whatsappOtpDelivery = "failed";
         whatsappOtpChallengeId = "";
@@ -2841,7 +2954,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
       if (data.delivered) { whatsappOtpDelivery = "delivered"; updateWhatsAppOtpCountdown(); return; }
       if (Date.now() - startedAt > 45000) { whatsappOtpDelivery = "slow"; updateWhatsAppOtpCountdown(); }
-      if (Date.now() - startedAt < 180000) pollWhatsAppOtpDelivery(challengeId, phone, startedAt);
+      if (Date.now() - startedAt < 180000) pollWhatsAppOtpDelivery(challengeId, phone, statusToken, startedAt);
     }, 3000);
   }
   async function requestWhatsAppOtp() {
@@ -2855,13 +2968,14 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const response = await functions.httpsCallable("requestWhatsAppOtp")({phone});
       const data = response.data || {};
       whatsappOtpChallengeId = data.challengeId || "";
+      whatsappOtpStatusToken = data.statusToken || "";
       whatsappOtpPhone = phone;
       whatsappOtpExpiresAt = Date.now() + Number(data.expiresInSeconds || 300) * 1000;
       whatsappOtpDelivery = data.delivered ? "delivered" : "pending";
       clearInterval(whatsappOtpTimer);
       whatsappOtpTimer = setInterval(updateWhatsAppOtpCountdown, 1000);
       updateWhatsAppOtpCountdown();
-      if (!data.delivered && whatsappOtpChallengeId) pollWhatsAppOtpDelivery(whatsappOtpChallengeId, phone);
+      if (!data.delivered && whatsappOtpChallengeId) pollWhatsAppOtpDelivery(whatsappOtpChallengeId, phone, whatsappOtpStatusToken);
       byId("whatsappOtpCode")?.focus();
     } catch (error) {
       setText("whatsappOtpStatus", error?.message || L("pa.whatsappCouldNotSendTheCode", "WhatsApp could not send the code."));
@@ -6594,8 +6708,15 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       currentUser = user;
       updateLoginUI(user);
       rememberSignedInHint(user);
+      if (user) {
+        window.FLOQRDoohFeed?.prefetchAll?.();
+        window.FLOQRGamTest?.reset?.(); // a different user never inherits the previous user's slot
+        window.FLOQRGamTest?.refresh?.();
+      }
       if (!user) {
         closeUserDropdown();
+        window.FLOQRDoohFeed?.reset?.();
+        window.FLOQRGamTest?.reset?.();
         try { window.FLOQRChromeScheme?.syncFromStorage?.({force: true}); } catch (_) { /* ignore */ }
         // Only soft-route to login after a real sign-out — not the initial null before session restore.
         if (wasSignedIn && !byId("landingPage")?.classList.contains("active")) showPage("landingPage");
@@ -6624,9 +6745,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       hadSignedInUser = true;
       if (byId("landingPage")?.classList.contains("active")) {
         if (isShoutoutDeepLink()) byId("landingPage").classList.remove("active");
+        else if (safeReturnTo(pendingReturnTo)) {
+          // Provider buttons stay hidden (botdee-search.css) so a second tap cannot start another sign-in.
+          document.documentElement.classList.add("floqr-auth-returning");
+          setStatus(tt("app.returningToPage", null, "Signed in. Taking you back to the page you opened…"));
+        }
         else showPage("categoryPage");
       }
-      await afterLogin();
+      try {
+        await afterLogin();
+      } finally {
+        document.documentElement.classList.remove("floqr-auth-returning");
+      }
         applyMenuFeatureLinks(currentUser);
     });
     bindCategoryBotDee();

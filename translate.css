@@ -87,3 +87,96 @@
 .floqr-age-gate-label input{min-height:44px;border-radius:10px;padding:0 10px;font:inherit;color:#111}
 .floqr-age-gate-row{display:flex;gap:10px}
 .floqr-age-gate-row>*{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center}
+
+/* Two-speaker isolation: enrollment steps, camera preview, ignored-speech counter */
+.tr-enroll-steps{flex-wrap:wrap;gap:8px;width:100%}
+.tr-enroll-lang{flex:1 1 160px}
+.tr-done-mark{color:#3c3}
+.tr-cam-preview{width:100%;max-width:320px;align-self:center;border-radius:14px;transform:scaleX(-1);background:#000}
+.tr-cam-small{max-width:120px}
+.tr-ignored{margin:0;font-size:12px;opacity:.8;text-align:center}
+
+/* s3.4.057 rooms: room status (lobby) first, the active chat when the first friend joins */
+#trRoom[data-phase="chat"] .tr-lobby-only{display:none!important}
+#trRoom[data-phase="lobby"] .tr-chat-only{display:none!important}
+.tr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tr-wide{width:100%;box-sizing:border-box;text-transform:none;letter-spacing:normal;font-weight:400}
+.tr-when{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0;align-items:center}
+.tr-pill{position:relative;display:inline-flex;cursor:pointer}
+.tr-pill input{position:absolute;opacity:0;width:1px;height:1px}
+.tr-pill span{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--tr-line);font-size:14px;font-weight:700}
+.tr-pill input:checked+span{border-color:var(--tr-right);background:rgba(0,184,230,.18)}
+.tr-pill input:focus-visible+span{outline:2px solid var(--tr-right);outline-offset:2px}
+.tr-when .tr-wide{flex:1 1 100%}
+.tr-results{flex-direction:column;flex-wrap:nowrap}
+.tr-results .tr-member{justify-content:space-between}
+#trLobbyCard .tr-members{margin:0}
+#trRoom[data-phase="chat"] .tr-log{max-height:none;min-height:36vh;flex:1}
+#trRoom[data-phase="chat"] .tr-members{gap:6px}
+#trRoom[data-phase="chat"] .tr-member{padding:6px 10px}
+.tr-switch{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer;position:relative}
+.tr-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.tr-switch-track{position:relative;width:52px;height:30px;border-radius:999px;background:rgba(127,127,127,.45);transition:background .15s}
+.tr-switch-thumb{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.tr-switch input:checked~.tr-switch-track{background:linear-gradient(90deg,var(--tr-right),var(--tr-left))}
+.tr-switch input:checked~.tr-switch-track .tr-switch-thumb{transform:translateX(22px)}
+.tr-switch input:focus-visible~.tr-switch-track{outline:2px solid var(--tr-right);outline-offset:2px}
+.tr-switch #trModeHands,.tr-switch #trModeHold{opacity:.55}
+.tr-switch:not(:has(input:checked)) #trModeHands,.tr-switch:has(input:checked) #trModeHold{opacity:1}
+
+/* s3.4.058 invited friend: ad with a small countdown bottom right, then Let's Talk */
+.tr-ad{display:flex;flex-direction:column;gap:8px;min-height:230px;padding:18px;border-radius:20px;border:1px solid var(--tr-line);background:linear-gradient(135deg,rgba(0,200,255,.16),rgba(91,45,255,.18) 55%,rgba(255,46,184,.16))}
+.tr-ad strong{font-size:20px;line-height:1.25;max-width:90%}
+.tr-ad>span:not(.tr-ad-label):not(.tr-ad-mark):not(.tr-count){font-size:15px;line-height:1.45;max-width:92%}
+.tr-ad-label{align-self:flex-start;padding:2px 10px;border-radius:999px;border:1px solid currentColor;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.tr-ad-mark{width:56px;height:56px;border-radius:16px;background:#000 center/70% no-repeat;border:1px solid var(--tr-line)}
+.tr-ad-mark[data-mark="translate"]{background-image:url("./images/chrome/translate-nightlife.png")}
+.tr-ad-mark[data-mark="botdee"]{background-image:url("./images/botdee-chat-avatar.png")}
+.tr-count{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.45);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#trLetsTalk{min-height:52px;font-size:18px}
+.translate-page.tr-landing .tr-hero-logo{display:none}
+
+/* s3.4.060 board T2: "You hear [language]" is a menu in the room header */
+.tr-hear-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap}
+.tr-select-chip{min-height:32px;max-width:48vw;border-radius:999px;padding:0 10px;font-size:13px;font-weight:800}
+
+/* s3.4.060 room redesign (owner canvas, 14 Dec): header, one invite button, ad slot, one status button, one sheet */
+.tr-bar{display:flex;align-items:center;gap:6px}
+.tr-brand{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tr-brand-top{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;opacity:.8}
+.tr-brand-top svg{width:16px;height:16px;color:var(--tr-right)}
+.tr-brand strong{font-size:22px;line-height:1.15}
+#trRoom[data-phase="chat"] .tr-brand strong{font-size:20px}
+.tr-icon-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:0;background:var(--tr-soft);color:var(--tr-right);font:inherit;font-size:20px;cursor:pointer}
+.tr-icon-btn.tr-x{background:rgba(255,77,106,.16);color:#ff8da1}
+.tr-icon-btn:focus-visible,.tr-pill-btn:focus-visible,.tr-status-btn:focus-visible,.tr-tile:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tr-lobby-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tr-pill-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--tr-right);background:var(--tr-soft);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tr-dot{width:8px;height:8px;border-radius:50%;background:#ffb020}
+.tr-ad-slot{flex:1;min-height:200px;justify-content:center;align-items:flex-start}
+.tr-status-btn{min-height:56px;border-radius:16px;border:0;font:inherit;font-size:18px;font-weight:800;color:#06101c;background:linear-gradient(90deg,#00c8ff,#5b2dff 48%,#ff2eb8);cursor:pointer}
+.tr-status-btn:disabled{background:var(--tr-soft);color:inherit;opacity:.7;cursor:default;border:1px solid var(--tr-line)}
+.tr-status-btn.tr-flash{animation:tr-flash 1s ease-in-out infinite}
+@keyframes tr-flash{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.tr-status-btn.tr-flash{animation:none}}
+.tr-subbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tr-subbar .tr-members{margin:0;flex:1;min-width:0}
+.tr-rs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:18px}
+.tr-rs-panel{display:flex;flex-direction:column;gap:12px}
+.tr-rs-panel label{font-size:14px;font-weight:600}
+.tr-rs-qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.tr-rs-qr .tr-code{font-size:28px;letter-spacing:.12em;text-align:left}
+.tr-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tr-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:0 4px;border:0;border-radius:14px;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.tr-tile-sms{background:#2f80ed}.tr-tile-wa{background:#1a9c4b}.tr-tile-mail{background:#5b6472}.tr-tile-mingl{background:linear-gradient(135deg,#5b2dff,#c4208f)}
+.tr-field{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;border:1px solid var(--tr-line);background:transparent;color:inherit}
+.tr-numrow{display:flex;gap:8px}
+.tr-prefix{display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;background:var(--tr-soft);font-weight:700}
+.tr-field-err{margin:0;font-size:13px;color:#ff8da1}
+.tr-out{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}
+.tr-out legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
+#trRoomLog.tr-hide-mine .tr-mine{display:none}
+#trRoomLog.tr-voice-only .tr-theirs .tr-said{display:none}
+/* Inside a room the big page logo and title give way to the compact header (owner: screen space is precious) */
+.feature-landing-page:has(#trRoom:not(.hidden)) > .topbar{display:none}
+.tr-member{white-space:nowrap}
