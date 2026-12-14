@@ -10,7 +10,7 @@ const { analyze, CHROME_LANGS, HELP_LANGS } = require(reportPath);
 
 test("chrome packs match en key count for every supported language", () => {
   const { chrome } = analyze();
-  assert.equal(chrome.enKeys, 5120); // s3.4.070 BOT DEE Skills (+24 master.botDeeSkills keys)
+  assert.equal(chrome.enKeys, 5121); // s3.4.071 Features Mgmt → Patron Access subtab (+1)
   for (const row of chrome.rows) {
     assert.equal(row.keys, chrome.enKeys, `chrome ${row.lang} keys`);
     assert.equal(row.missing, 0, `chrome ${row.lang} missing`);

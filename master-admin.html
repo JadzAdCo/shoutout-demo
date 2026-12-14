@@ -142,6 +142,7 @@
           <div class="admin-subtabs hidden" id="featuresServicesSubtabs" role="group" aria-label="Features Mgmt pages">
             <button class="admin-subtab" data-panel="featuresReleaseControl" type="button" data-i18n="master.featuresReleaseControl">Release Control</button>
             <button class="admin-subtab" data-panel="featuresBetaTesting" type="button" data-i18n="master.featuresBetaTesting">Beta &amp; Testing</button>
+            <button class="admin-subtab" data-panel="featuresPatronAccess" type="button" data-i18n="master.featuresPatronAccess">Patron Access</button>
             <button class="admin-subtab" data-panel="featuresVipPayments" type="button" data-i18n="master.featuresVipPayments">VIP reserV Payments</button>
             <button class="admin-subtab" data-panel="featuresBotDee" type="button" data-i18n="master.featuresBotDee">BOT DEE</button>
             <button class="admin-subtab" data-panel="featuresAuditTrail" type="button" data-i18n="master.featuresAuditTrail">Audit Trail</button>
@@ -782,12 +783,6 @@
             <div><h3>Manage selected</h3><div id="entityManageDetail" class="report-block"></div></div>
           </div>
           <p id="entityManageStatus" class="status"></p>
-        </div>
-        <div class="card">
-          <h2>Global patron feature gates</h2>
-          <p class="sub small">Manually enable/disable features for all patrons. Super Admin remains exempt.</p>
-          <div id="globalPatronGatesForm" class="privacy-datapoint-grid"></div>
-          <button id="saveGlobalPatronGatesBtn" class="primary" type="button">Save Global Patron Gates</button>
         </div>
         </div>
       </section>
@@ -1712,6 +1707,19 @@
             <button type="button" class="primary" id="featurePromotionBtn">Record promotion &amp; open workflow</button>
           </div>
           <p id="featurePromotionStatus" class="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- s3.4.071 Patron Access (moved from Entity Management): one switch per feature. Off = hidden and refused
+           for everyone except Super Admin, live and test features alike. ADR 0014. -->
+      <section id="featuresPatronAccess" class="admin-panel-section">
+        <div class="card">
+          <p class="eyebrow">Features Mgmt</p>
+          <h2>Patron Access</h2>
+          <p class="sub small">Turn a feature off for everyone except Super Admin. This works on live and test features; a beta grant does not override it. Release Control still decides whether a feature is live, in test or off.</p>
+          <div id="globalPatronGatesForm" class="privacy-datapoint-grid" aria-live="polite"></div>
+          <button id="saveGlobalPatronGatesBtn" class="primary" type="button" disabled>Save Patron Access</button>
+          <p id="patronAccessStatus" class="status" role="status" aria-live="polite"></p>
         </div>
       </section>
 

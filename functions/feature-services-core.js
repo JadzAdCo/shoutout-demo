@@ -46,6 +46,43 @@ const FEATURE_KEY_ALIASES = Object.freeze({
   traditionalTheme: "siteChrome"
 });
 
+/* s3.4.071 Patron access switches (Master Admin → Features Mgmt → Patron Access). One switch per catalog feature,
+ * stored in platformSettings/patronFeatureGates. Off = hidden and refused for everyone except Super Admin, for live
+ * and test features alike. A missing key means on, so a new catalog feature starts on. */
+const PATRON_GATE_KEYS = FEATURE_KEYS;
+
+function normalizePatronGates(raw = {}) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  PATRON_GATE_KEYS.forEach(key => { out[key] = true; });
+  Object.keys(src).forEach(rawKey => {
+    const key = FEATURE_KEY_ALIASES[rawKey] || rawKey;
+    if (!PATRON_GATE_KEYS.includes(key)) return;
+    // The canonical key wins over a legacy alias (floqAi, supRstar, traditionalTheme).
+    if (key !== rawKey && Object.prototype.hasOwnProperty.call(src, key)) return;
+    out[key] = src[rawKey] !== false;
+  });
+  return out;
+}
+
+/** True when the patron switch for this feature is on (or the viewer is Super Admin). */
+function patronGateOpen(gates, featureKey, {superAdmin = false} = {}) {
+  if (superAdmin) return true;
+  const key = FEATURE_KEY_ALIASES[featureKey] || featureKey;
+  return normalizePatronGates(gates)[key] !== false;
+}
+
+/** A save must name every switch, as booleans, so a half-loaded form can never turn features back on. */
+function validatePatronGateSave(gates) {
+  const src = gates && typeof gates === "object" ? gates : null;
+  if (!src) return {ok: false, error: "gates_missing"};
+  const missing = PATRON_GATE_KEYS.filter(key => typeof src[key] !== "boolean");
+  if (missing.length) return {ok: false, error: "gates_incomplete", missing};
+  const out = {};
+  PATRON_GATE_KEYS.forEach(key => { out[key] = src[key]; });
+  return {ok: true, gates: out};
+}
+
 const COLLECTIONS = Object.freeze({
   features: "featureServices",
   betaTesters: "betaTesters",
@@ -453,6 +490,10 @@ module.exports = {
   FEATURE_CATALOG,
   FEATURE_KEYS,
   FEATURE_KEY_ALIASES,
+  PATRON_GATE_KEYS,
+  normalizePatronGates,
+  patronGateOpen,
+  validatePatronGateSave,
   COLLECTIONS,
   INVITE_TTL_MS,
   REASON_MIN,

@@ -202,7 +202,9 @@
           return null;
         }),
         database.collection(BETA_COLLECTION).doc(user.uid).get().catch(() => null),
-        hasAdminClaim(user)
+        hasAdminClaim(user),
+        // s3.4.071: every page that shows feature links also reads the Patron Access switches.
+        root.FLOQRFeatureGates?.loadPatronGates?.(database).catch?.(() => null)
       ]);
       featureSnap?.forEach(doc => {
         const canon = canonicalizeFeatureKey(doc.id);
@@ -256,15 +258,12 @@
     return {...viewer, betaFeatures: {...viewer.betaFeatures}};
   }
 
+  /* s3.4.071 Patron Access: every catalog feature has a switch (Master Admin → Features Mgmt → Patron Access).
+     Off hides the feature for everyone except Super Admin, live and test alike; a beta grant does not override it. */
   function patronGateAllows(base) {
     const gates = root.FLOQRFeatureGates;
-    if (!base.patronGate || !gates?.patronMayUse) return true;
-    // Test (beta) tiles and profile links follow Features & Services: searchVisible / beta grant.
-    // VIP and Si-nema already skip this because patronGate is empty. Mingl must
-    // not stay hidden on Search or the avatar menu when a tester is granted mingl
-    // but the legacy platformSettings/patronFeatureGates.mingl kill switch is off.
-    if (stateOf(features[canonicalizeFeatureKey(base.key)]) === "test") return true;
-    return gates.patronMayUse(base.patronGate, viewerUser, viewerProfile);
+    if (!gates?.patronMayUse) return true;
+    return gates.patronMayUse(base.patronGate || base.key, viewerUser, viewerProfile);
   }
 
   /** Search tiles, profile avatar menus, and My Profile tabs share this F&S gate. */
