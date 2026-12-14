@@ -2085,6 +2085,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       || bot.isPrivilegeAskPrompt(userPrompt)
       || bot.isFeaturesSmartViewPrompt(userPrompt)
       || bot.isMoodPrompt(userPrompt);
+    const generalQuestion = headlessShout.looksLikeQuestion(userPrompt);
     const shoutFollowUp = !!(previousShoutDraft
       && !chatLike
       && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
@@ -2116,7 +2117,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         bot.isVipExecutePrompt(userPrompt)
         || vipFollowUp
         || (
-          (sessionWorkflow.intents || []).includes("reserve")
+          !generalQuestion
+          && (sessionWorkflow.intents || []).includes("reserve")
           && headlessVipMod.resolveClubQuery(userPrompt)
         )
       ))

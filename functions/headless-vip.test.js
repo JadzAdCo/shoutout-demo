@@ -145,6 +145,7 @@ test("session intercepts headless VIP and fuzzy createVipHold", () => {
   assert.match(session, /Tap Hold it/);
   assert.match(session, /VIP reserV could not place that hold/);
   assert.match(session, /vipExecute = !reservationRoomAsk && !reservationAttached\.handled && \(\s*parserForceVip \|\| \(!placeQuoted && !chatLike && !roomTakesPriority/);
+  assert.match(session, /!generalQuestion\s*&& \(sessionWorkflow\.intents \|\| \[\]\)\.includes\("reserve"\)/);
   const shoutIdx = session.indexOf("} else if (shoutExecute) {");
   const vipIdx = session.indexOf("} else if (vipExecute) {");
   const roomIdx = session.indexOf("} else if (roomAttached.handled) {");
@@ -170,6 +171,7 @@ test("VIP follow-up does not swallow people lookup or hello", () => {
   const draft = vip.mergeInteractiveDraft(null, parsed);
   assert.equal(vip.isInteractiveFollowUp("hello", draft), false);
   assert.equal(vip.isInteractiveFollowUp("Who is Don Banyong", draft), false);
+  assert.equal(vip.isInteractiveFollowUp("What are the two types of ages", draft), false);
   assert.equal(vip.isInteractiveFollowUp("version", draft), false);
   assert.equal(vip.isInteractiveFollowUp("Ver", draft), false);
   assert.equal(vip.extractSectionNeedle("Who is Don Banyong"), "");

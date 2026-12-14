@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.067 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.068 (stable)
 
+- s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over).
 - s3.4.067: Bug fixes from the /code-review pass on #228-#242: guest pass voiding, VIP and BOT DEE edge cases, pass page not-recognized text (PR #244 taken over).
 - s3.4.066: Master Admin → Legal & Retention → Age Rules: set the minimum ages per country before each launch. Share earbuds is no longer marked Android in testing.
 - s3.4.065: Translate: each person sees a 20 second house ad before the chat opens in a room (owner request). No data stored.

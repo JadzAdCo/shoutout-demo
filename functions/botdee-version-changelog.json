@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.068",
+    "text": "s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over)."
+  },
+  {
     "id": "s3.4.067",
     "text": "s3.4.067: Bug fixes from the /code-review pass on #228-#242: guest pass voiding, VIP and BOT DEE edge cases, pass page not-recognized text (PR #244 taken over).",
     "audiences": [
