@@ -1,11 +1,11 @@
 [
   {
     "id": "s3.4.069",
-    "text": "s3.4.069: Back no longer bounces patrons to Create your profile (one profile rule for Search and protected pages); profile page split into Required and Optional; no flash of the old welcome page or logo; Translate rooms reopen from SMARTnotifications with a Resume list, and room bubbles match BOT DEE.",
+    "text": "s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.069: Back no longer bounces patrons to Create your profile (one profile rule for Search and protected pages); profile page split into Required and Optional; no flash of the old welcome page or logo; Translate rooms reopen from SMARTnotifications with a Resume list, and room bubbles match BOT DEE."
+    "whatsNewText": "s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo."
   },
   {
     "id": "s3.4.068",

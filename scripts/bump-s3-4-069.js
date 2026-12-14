@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.4.069";
 const NEXT_NUM = "3.4.069";
-const NOTE = "Back no longer bounces patrons to Create your profile (one profile rule for Search and protected pages); profile page split into Required and Optional; no flash of the old welcome page or logo; Translate rooms reopen from SMARTnotifications with a Resume list, and room bubbles match BOT DEE.";
+const NOTE = "Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
