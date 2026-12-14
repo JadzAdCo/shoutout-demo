@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.076",
+    "text": "s3.4.076: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.076: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose."
+  },
+  {
     "id": "s3.4.071",
     "text": "s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202).",
     "audiences": [

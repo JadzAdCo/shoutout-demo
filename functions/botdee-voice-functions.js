@@ -122,8 +122,9 @@ exports.startBotDeeVoice = onCall(VOICE_OPTS, async request => {
     const ai = new GoogleGenAI({apiKey, httpOptions: {apiVersion: voice.LIVE_API_VERSION}});
     token = await ai.authTokens.create({config: voice.buildTokenConfig({config, nowMs})});
   } catch (err) {
-    console.error("BOT DEE voice token failed", err?.message || err);
-    throw new HttpsError("unavailable", "Voice is unavailable right now. You can still type.");
+    const reason = require("./botdee-face-core").providerReason(err);
+    console.error("BOT DEE voice token failed", reason, err?.message || err);
+    throw new HttpsError("unavailable", "Voice is unavailable right now. You can still type.", {reason});
   }
   if (!token?.name) throw new HttpsError("unavailable", "Voice is unavailable right now. You can still type.");
 
