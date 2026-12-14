@@ -110,14 +110,6 @@
 .tr-when .tr-wide{flex:1 1 100%}
 .tr-results{flex-direction:column;flex-wrap:nowrap}
 .tr-results .tr-member{justify-content:space-between}
-.tr-send-row{display:flex;align-items:center;gap:12px;font-size:13px}
-.tr-send-row>span{flex:1}
-.tr-send{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;text-decoration:none}
-.tr-send-sms{background:#2f80ed}
-.tr-send-sms circle{fill:#2f80ed}
-.tr-send-wa{background:#25d366}
-.tr-send-wa path+path{fill:#25d366}
-.tr-send:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #trLobbyCard .tr-members{margin:0}
 #trRoom[data-phase="chat"] .tr-log{max-height:none;min-height:36vh;flex:1}
 #trRoom[data-phase="chat"] .tr-members{gap:6px}
@@ -147,3 +139,44 @@
 /* s3.4.060 board T2: "You hear [language]" is a menu in the room header */
 .tr-hear-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;white-space:nowrap}
 .tr-select-chip{min-height:32px;max-width:48vw;border-radius:999px;padding:0 10px;font-size:13px;font-weight:800}
+
+/* s3.4.060 room redesign (owner canvas, 14 Dec): header, one invite button, ad slot, one status button, one sheet */
+.tr-bar{display:flex;align-items:center;gap:6px}
+.tr-brand{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tr-brand-top{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;opacity:.8}
+.tr-brand-top svg{width:16px;height:16px;color:var(--tr-right)}
+.tr-brand strong{font-size:22px;line-height:1.15}
+#trRoom[data-phase="chat"] .tr-brand strong{font-size:20px}
+.tr-icon-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:0;background:var(--tr-soft);color:var(--tr-right);font:inherit;font-size:20px;cursor:pointer}
+.tr-icon-btn.tr-x{background:rgba(255,77,106,.16);color:#ff8da1}
+.tr-icon-btn:focus-visible,.tr-pill-btn:focus-visible,.tr-status-btn:focus-visible,.tr-tile:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tr-lobby-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tr-pill-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--tr-right);background:var(--tr-soft);color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tr-dot{width:8px;height:8px;border-radius:50%;background:#ffb020}
+.tr-ad-slot{flex:1;min-height:200px;justify-content:center;align-items:flex-start}
+.tr-status-btn{min-height:56px;border-radius:16px;border:0;font:inherit;font-size:18px;font-weight:800;color:#06101c;background:linear-gradient(90deg,#00c8ff,#5b2dff 48%,#ff2eb8);cursor:pointer}
+.tr-status-btn:disabled{background:var(--tr-soft);color:inherit;opacity:.7;cursor:default;border:1px solid var(--tr-line)}
+.tr-status-btn.tr-flash{animation:tr-flash 1s ease-in-out infinite}
+@keyframes tr-flash{0%,100%{opacity:1}50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.tr-status-btn.tr-flash{animation:none}}
+.tr-subbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tr-subbar .tr-members{margin:0;flex:1;min-width:0}
+.tr-rs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:18px}
+.tr-rs-panel{display:flex;flex-direction:column;gap:12px}
+.tr-rs-panel label{font-size:14px;font-weight:600}
+.tr-rs-qr{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.tr-rs-qr .tr-code{font-size:28px;letter-spacing:.12em;text-align:left}
+.tr-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tr-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:0 4px;border:0;border-radius:14px;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.tr-tile-sms{background:#2f80ed}.tr-tile-wa{background:#1a9c4b}.tr-tile-mail{background:#5b6472}.tr-tile-mingl{background:linear-gradient(135deg,#5b2dff,#c4208f)}
+.tr-field{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;border:1px solid var(--tr-line);background:transparent;color:inherit}
+.tr-numrow{display:flex;gap:8px}
+.tr-prefix{display:inline-flex;align-items:center;padding:0 14px;border-radius:12px;background:var(--tr-soft);font-weight:700}
+.tr-field-err{margin:0;font-size:13px;color:#ff8da1}
+.tr-out{display:flex;flex-wrap:wrap;gap:8px;border:0;margin:0;padding:0}
+.tr-out legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
+#trRoomLog.tr-hide-mine .tr-mine{display:none}
+#trRoomLog.tr-voice-only .tr-theirs .tr-said{display:none}
+/* Inside a room the big page logo and title give way to the compact header (owner: screen space is precious) */
+.feature-landing-page:has(#trRoom:not(.hidden)) > .topbar{display:none}
+.tr-member{white-space:nowrap}
