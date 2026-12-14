@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.063",
+    "text": "s3.4.063: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.063: Translate room redesign: small QR button, one Invite a friend sheet (SMS US/Canada, WhatsApp with country code, Email, Mingl), ad slot, one status button (Getting ready, Click to Schedule), chat header with settings and an X."
+  },
+  {
     "id": "s3.4.062",
     "text": "s3.4.062: Translate drops turns that are only another phone's speaker replaying your words; BOT DEE and Translate now say they are AI, with links to the AI disclosure and the Biometric Data Policy.",
     "audiences": [
