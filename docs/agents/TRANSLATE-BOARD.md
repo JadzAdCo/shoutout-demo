@@ -60,3 +60,5 @@ Caribbean, UAE, Nigeria, Ghana, South Africa, Kenya, Morocco; Thailand and Singa
 | L4 | Move the frontend off public GitHub Pages to Azure and make the repo private | owner | — |
 | L5 | Per-country age gate (18 most markets, 19 in most Canadian provinces, 21 US and UAE, 20 Thailand) | open | — |
 | L6 | Morocco: does the face snapshot in Share earbuds fall under the CNDP facial-recognition moratorium? | owner (counsel) | — |
+| L7 | Missing legal documents as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors) + Download all / Upload all + ADR 0011 cloud posture | in review | Claude, #288 |
+| L8 | Fill in [bracketed] facts in the legal drafts, counsel review, publish; German Impressum | owner | — |
