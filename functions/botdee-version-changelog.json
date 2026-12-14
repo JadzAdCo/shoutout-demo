@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.070",
+    "text": "s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card)."
+  },
+  {
     "id": "s3.4.069",
     "text": "s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.",
     "audiences": [
