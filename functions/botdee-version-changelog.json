@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.059",
+    "text": "s3.4.059: Search: when you have more than one SMARTnotification they become Mini cards that share the free space above the feature icons, with +N more when there are many.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.059: Search: when you have more than one SMARTnotification they become Mini cards that share the free space above the feature icons, with +N more when there are many."
+  },
+  {
     "id": "s3.4.058",
     "text": "s3.4.058: Translate: a friend you invite now sees a short Ad and a 10-second countdown at bottom right, then a Let's Talk button that takes them into the room.",
     "audiences": [
