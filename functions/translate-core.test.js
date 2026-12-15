@@ -584,3 +584,10 @@ test("translateBotDeeIdea checks membership, the open room and chatContextFor be
   assert.doesNotMatch(idea, /translateRoomTurn|localStorage|sessionStorage/, "never posted to the room");
   assert.match(read("translate.html"), /id="trIdeaBtn"/);
 });
+
+test("every callable in translate-functions.js is exported from index.js (s3.4.099: translateBotDeeIdea was missing)", () => {
+  const names = [...read("functions/translate-functions.js").matchAll(/^exports\.(\w+) = onCall\(/gm)].map(m => m[1]);
+  assert.ok(names.includes("translateBotDeeIdea"));
+  const index = read("functions/index.js");
+  for (const n of names) assert.match(index, new RegExp(`${n}: require\\("\\./translate-functions"\\)\\.${n}`), n);
+});
