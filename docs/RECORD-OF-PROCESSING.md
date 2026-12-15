@@ -35,7 +35,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Transfers:** to the US today (beta only, testers). EU processing via Vertex AI EU and EU Firestore before public launch.
 - **Retention:** 24 hours (rooms, turns, codes, invites; a room scheduled up to 7 days ahead lives until 24 hours after its start time, never longer than about 8 days), 2 hours (counter), enforced by Firestore TTL on `expireAt`.
 - **Security:** Functions-only writes; member-only reads; feature gate; 18+ gate; rate limit. See ADR 0001 D4.
-- **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `translate-privacy.js`). Erasure also removes the patron's uid from `invitedUids` on rooms they were invited to but never joined (s3.4.073).
+- **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `translate-privacy.js`). Erasure also removes the patron's uid from `invitedUids` on rooms they were invited to but never joined (s3.4.084).
 - **DPIA:** advisable before public launch (voice processing at scale; Share earbuds voice/face anchors are Art. 9 biometric data). _Owner + counsel._
 - **ADR:** `docs/adr/0001-translate.md`.
 

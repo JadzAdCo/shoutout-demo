@@ -3,9 +3,9 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.4.073";
-const NEXT_NUM = "3.4.073";
-const NOTE = "Translate review fixes: scheduling a room keeps earlier invites until the start; deleting an account also removes it from rooms it was only invited to.";
+const NEXT = "s3.4.084";
+const NEXT_NUM = "3.4.084";
+const NOTE = "Translate review fixes (board R1): scheduling a room keeps invites already sent; deleting an account clears the person from rooms they were only invited to.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

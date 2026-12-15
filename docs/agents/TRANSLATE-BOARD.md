@@ -44,7 +44,7 @@ for Share earbuds (#269).
 
 | ID | Task | Status | Owner / PR |
 | --- | --- | --- | --- |
-| R1 | Bugbot hit its usage limit on every PR from #233 to #284. Read and review the merged privacy/data PRs (#245, #248, #249, #252, #253, #255) and the Translate PRs (#269, #271, #282, #283); post findings as comments | in progress: #245, #248, #249, #252, #253 and #269 were already reviewed and fixed; #255, #271, #282 and #283 are being reviewed now | Claude |
+| R1 | Bugbot hit its usage limit on every PR from #233 to #284. Read and review the merged privacy/data PRs (#245, #248, #249, #252, #253, #255) and the Translate PRs (#269, #271, #282, #283); post findings as comments | done: #245, #248, #249, #252, #253 and #269 were already reviewed and fixed; #255, #271 and #283 had no findings; #282 had two (scheduling kept earlier invites; erasure cleared invitedUids), fixed in #304 | Claude |
 | R2 | `Functions CI and Deploy` failed on the PR runs for s3.4.045 and s3.4.057 | done: both were real test failures (untagged English; a mixed-bullets test) fixed before merge, not flakes | Claude |
 
 ## Launch requirements (see the owner's launch docs)

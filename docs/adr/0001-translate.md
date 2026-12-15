@@ -136,7 +136,7 @@ flowchart LR
 - **Host language chip.** Not built as a separate control: the "You hear" menu (s3.4.060) already lets each person, host included, choose the language, and a second control for the same action would break the one-command rule. The default is the patron's FloqR language.
 - **BOT DEE food and location in chat.** Separate release with its own legal basis, consent switch, EU AI endpoint and RoPA entry (see Open items).
 
-## Update s3.4.073: review fixes for s3.4.057 (board R1)
+## Update s3.4.084: review fixes for s3.4.057 (board R1)
 - **Scheduling keeps earlier invites alive.** `scheduleTranslateRoom` now moves the `expireAt` of invites sent before the schedule was set, so the TTL no longer deletes them before the start. It also stamps them with `scheduledStartMs`. The query uses equality filters only (`type`, `link`), so no new index is needed.
 - **Erasure covers invited-only rooms.** `eraseTranslate` removes the patron's uid from `invitedUids` on rooms they never joined, so no Search SMARTnotification or room doc names them afterwards. The count is reported as `invitedRoomsCleared`.
 - No new data, field or retention period.
