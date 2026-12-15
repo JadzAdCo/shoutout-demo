@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.080 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.081 (stable)
 
+- s3.4.081: Temp demo accounts each get their own made-up US phone number instead of the shared SMS sink; fix script and manual workflow added
 - s3.4.080: Master Admin patron account merge no longer needs SOS2FA; it keeps Super Admin sign-in, the reason prompt and the audit entry
 - s3.4.079: BOT DEE face and patron camera share one tile size; the face and camera captions sit behind one ...more link
 - s3.4.078: Profile Back no longer shows the Welcome sign-in card to a signed-in patron; duplicate patron profile cleanup script (dry run first)
