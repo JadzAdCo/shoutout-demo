@@ -3,7 +3,7 @@
  *   "18-20"   — adult features, but no 21+ venue bookings, passes or 21+ ads
  *   "21+"     — everything
  * The birth date itself is never stored. Door ID checks (21+) stay as the real proof.
- * s3.4.072 (board L5): the band alone can't apply per-country minimums (19 in Canada, 20 in Thailand), so setAgeBand
+ * s3.4.083 (board L5): the band alone can't apply per-country minimums (19 in Canada, 20 in Thailand), so setAgeBand
  * also keeps ageYears = whole years on the day it was entered, capped at AGE_CAP (25; the highest age a rule can
  * ask for). lowerBound() adds the whole years passed since, so a patron's age only ever counts up, never guessed up. */
 "use strict";
@@ -13,7 +13,7 @@ const ADULT_BANDS = Object.freeze(["18-20", "21+"]);
 const CHANGE_WINDOW_MS = 15 * 60 * 1000;
 const AGE_CAP = 25;
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
-// Lower bound for profiles saved before s3.4.072 (band only).
+// Lower bound for profiles saved before s3.4.083 (band only).
 const LEGACY_FLOOR = Object.freeze({"under18": 0, "18-20": 18, "21+": 21});
 
 /** Whole years between a YYYY-MM-DD birth date and `now` (UTC). Returns NaN for bad or future dates. */

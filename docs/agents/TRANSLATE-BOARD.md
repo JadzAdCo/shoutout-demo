@@ -58,7 +58,7 @@ Caribbean, UAE, Nigeria, Ghana, South Africa, Kenya, Morocco; Thailand and Singa
 | L2 | Biometric consent for Share earbuds enrollment that also meets Illinois BIPA (written consent + public retention/destruction policy) and Quebec Law 25 (declare biometric use to the regulator) | done (consent links the Biometric Data Policy, #293) / owner (publish the policy; Quebec filing) | Claude, #293 |
 | L3 | AI disclosure: BOT DEE says it is an AI at the start; Translate says voices are AI-generated (EU AI Act Art. 50, in force since 2 Aug 2026) | done (Translate start line; BOT DEE chat box "Ask BOT DEE (AI)…", #293) / owner (publish the AI disclosure draft) | Claude, #293 |
 | L4 | Move the frontend off public GitHub Pages to Azure and make the repo private | owner | — |
-| L5 | Per-country age gate (18 most markets, 19 in most Canadian provinces, 21 US and UAE, 20 Thailand) | done: rules in Master Admin (#297) enforced for Translate, BOT DEE portrait and VIP reserV holds (s3.4.072) | Claude |
+| L5 | Per-country age gate (18 most markets, 19 in most Canadian provinces, 21 US and UAE, 20 Thailand) | done: rules in Master Admin (#297) enforced for Translate, BOT DEE portrait and VIP reserV holds (s3.4.083) | Claude |
 | L6 | Morocco: does the face snapshot in Share earbuds fall under the CNDP facial-recognition moratorium? | owner (counsel) | — |
 | L7 | Missing legal documents as drafts (Terms, Community Guidelines, Biometric, AI disclosure, Cookies, Refunds, Accessibility, DMCA, DPA, Subprocessors) + Download all / Upload all + ADR 0011 cloud posture | done | Claude, #288 (merged 14 Dec) |
 | L8 | Fill in [bracketed] facts in the legal drafts, counsel review, publish; German Impressum | owner | — |

@@ -1,7 +1,7 @@
 /* Age check (s3.4.026) — window.FLOQRAgeGate.ensureAdult().
  * Asks the date of birth once and sends it to setAgeBand; the server keeps the band and the age in whole years (up to
  * 25), never the date. Resolves true when the patron meets their country's minimum age (Master Admin → Legal &
- * Retention → Age Rules, s3.4.072), false otherwise. Used by Translate and My Likeness. */
+ * Retention → Age Rules, s3.4.083), false otherwise. Used by Translate and My Likeness. */
 (function (global) {
   "use strict";
 

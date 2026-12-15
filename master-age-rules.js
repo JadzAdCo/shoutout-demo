@@ -1,6 +1,6 @@
 /* Master Admin → Legal & Retention → Age Rules (s3.4.066, owner 14 Dec 2026).
    Per-country minimum ages (use FLOQR / venue and alcohol bookings), saved to privacySettings/ageRules through
-   Master Admin callables (functions/age-rules-functions.js). Enforced since s3.4.072 by
+   Master Admin callables (functions/age-rules-functions.js). Enforced since s3.4.083 by
    functions/age-gate-functions.js (assertAdult: patron's country; assertBookingAge: venue's country). Reasons are asked after Save (reason-prompt-on-save.mdc). */
 (function (root) {
   "use strict";

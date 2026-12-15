@@ -1,4 +1,4 @@
-/* Age gate callables (s3.4.026; country rules s3.4.072, board L5).
+/* Age gate callables (s3.4.026; country rules s3.4.083, board L5).
  *   getAgeBand   the patron's band, and whether they meet the minimum age to use FLOQR in their country
  *   setAgeBand   stores users/{uid}.ageBand + ageYears (whole years, capped at 25) + ageBandSetAtMs, never the date
  * Shared helpers: assertAdult (Translate, BOT DEE portrait) and assertBookingAge (VIP reserV holds).
@@ -72,7 +72,7 @@ async function assertBookingAge(uid, venueRow, nowMs = Date.now()) {
   const rules = await loadRules(nowMs);
   const country = age.countryOf(venueRow) || profile.countryCode;
   const minAge = rulesCore.agesFor(rules, country).bookings;
-  // Profiles saved before s3.4.072 hold only a band, and no screen asks them again before a booking:
+  // Profiles saved before s3.4.083 hold only a band, and no screen asks them again before a booking:
   // count them as unknown here, so the door check decides rather than a floor of 18 or 21.
   const result = Number.isInteger(profile.ageYears) ? age.check(profile, minAge, nowMs) : {known: false, allowed: false};
   if (result.known && !result.allowed) {
@@ -102,7 +102,7 @@ exports.setAgeBand = onCall(OPTS, async request => {
     const existing = snap.exists ? snap.data() : null;
     if (existing && existing.ageBand === band) {
       // Same band: keep the original stamp, so the 15-minute window is never reopened. A profile saved before
-      // s3.4.072 has no ageYears yet: record it once, counted back to the original stamp (which stays as it is).
+      // s3.4.083 has no ageYears yet: record it once, counted back to the original stamp (which stays as it is).
       if (!Number.isInteger(existing.ageYears)) {
         tx.set(ref, {ageYears: age.yearsAtStamp(years, existing.ageBandSetAtMs, nowMs)}, {merge: true});
       }

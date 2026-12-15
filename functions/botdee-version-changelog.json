@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.083",
+    "text": "s3.4.083: Age Rules are now enforced: BOT DEE portraits and Translate use the patron's country, VIP reserV holds the venue's country (Master Admin → Legal & Retention → Age Rules).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.083: Age Rules are now enforced: BOT DEE portraits and Translate use the patron's country, VIP reserV holds the venue's country (Master Admin → Legal & Retention → Age Rules)."
+  },
+  {
     "id": "s3.4.082",
     "text": "s3.4.082: Master Admin: Diagnostics, Cloud Usage shows Anam minutes against the plan and Gemini calls per feature",
     "audiences": [

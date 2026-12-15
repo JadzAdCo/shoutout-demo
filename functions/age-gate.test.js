@@ -54,7 +54,7 @@ test("Translate requires an adult band on the server and asks on the page", () =
   assert.match(index, /setAgeBand: require\("\.\/age-gate-functions"\)\.setAgeBand/);
 });
 
-// s3.4.072 (board L5): country age rules are enforced.
+// s3.4.083 (board L5): country age rules are enforced.
 const YEAR = 365.25 * 24 * 60 * 60 * 1000;
 
 test("ageYears is capped at 25 and the lower bound only counts up", () => {

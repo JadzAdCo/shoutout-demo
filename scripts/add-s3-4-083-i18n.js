@@ -1,11 +1,11 @@
-/* s3.4.072 (board L5): apply scripts/i18n-data/s3-4-072-age-rules-enforced.js to floqr-i18n.js.
+/* s3.4.083 (board L5): apply scripts/i18n-data/s3-4-083-age-rules-enforced.js to floqr-i18n.js.
    Each key occurs once per language, in ORDER; "replace" rewrites the value, "add" inserts after "ageGate.under18".
    Idempotent. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const ORDER = ["en", "fr", "de", "es", "nl", "ru", "it", "pt", "el", "pl", "ar"];
-const DATA = require("./i18n-data/s3-4-072-age-rules-enforced");
+const DATA = require("./i18n-data/s3-4-083-age-rules-enforced");
 const file = path.join(__dirname, "..", "floqr-i18n.js");
 let lines = fs.readFileSync(file, "utf8").split("\n");
 const vars = s => (String(s).match(/\{[a-z]+\}/gi) || []).sort().join(",");
