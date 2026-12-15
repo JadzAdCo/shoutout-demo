@@ -5,13 +5,14 @@
   const SUPER_ADMIN_EMAILS = (root.SHOUTOUT_SUPER_ADMIN_EMAILS || ["bans.don@gmail.com"]).map(x => String(x).toLowerCase());
   const MASTER_ADMIN_EMAILS = (root.SHOUTOUT_MASTER_ADMIN_EMAILS || root.SHOUTOUT_ADMIN_EMAILS || []).map(x => String(x).toLowerCase());
 
-  const DEFAULT_PATRON_GATES = Object.freeze({
-    bartr: true,
-    rydr: true,
-    mingl: true,
-    botDee: true,
-    shoutOut: true
-  });
+  /* s3.4.071 Patron Access: one switch per Features Mgmt catalog feature (functions/feature-services-core.js
+     PATRON_GATE_KEYS; a test keeps the two lists equal). Off = hidden and refused for everyone except Super Admin. */
+  const PATRON_GATE_KEYS = Object.freeze([
+    "shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema",
+    "botDeeVoice", "botDeeFace", "botDeePortrait", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch", "translate"
+  ]);
+  const PATRON_GATE_ALIASES = Object.freeze({supRstar: "floqCast", floqAi: "botDee", traditionalTheme: "siteChrome"});
+  const DEFAULT_PATRON_GATES = Object.freeze(Object.fromEntries(PATRON_GATE_KEYS.map(key => [key, true])));
 
   const DEFAULT_VENUE_GATES = Object.freeze({
     uberAds: true,
@@ -26,11 +27,24 @@
   });
 
   const PATRON_GATE_LABELS = Object.freeze({
+    shoutOut: "ShoutOut",
+    mingl: "Mingl",
     bartr: "BartR",
     rydr: "RydR",
-    mingl: "Mingl",
+    floqCast: "floqCast",
     botDee: "BOT DEE (Quick Search and Help)",
-    shoutOut: "ShoutOut"
+    vipReservations: "VIP reserV",
+    passes: "Door Passes",
+    siteChrome: "Site chrome",
+    sinema: "Si-nema",
+    botDeeVoice: "BOT DEE voice",
+    botDeeFace: "BOT DEE face",
+    botDeePortrait: "My AI portrait",
+    roomTravel: "Room travel",
+    smartViewMinis: "SMARTview minis",
+    roomFloorPay: "Room FloorPlan + SharedPayment",
+    botDeeWebSearch: "BOT DEE web answers",
+    translate: "Translate"
   });
 
   const VENUE_GATE_LABELS = Object.freeze({
@@ -45,6 +59,8 @@
 
   let cachedPatronGates = { ...DEFAULT_PATRON_GATES };
   let patronGatesLoaded = false;
+  let patronGatesError = "";
+  let patronGatesUpdatedAtMs = 0;
   let venueGateCache = new Map();
 
   function emailOf(userOrEmail) {
@@ -66,16 +82,16 @@
     return !!email && (MASTER_ADMIN_EMAILS.includes(email) || SUPER_ADMIN_EMAILS.includes(email));
   }
 
+  /** Same rule as functions/feature-services-core.js normalizePatronGates. */
   function normalizePatronGates(raw = {}) {
+    const src = raw && typeof raw === "object" ? raw : {};
     const out = { ...DEFAULT_PATRON_GATES };
-    Object.keys(DEFAULT_PATRON_GATES).forEach(key => {
-      if (raw && Object.prototype.hasOwnProperty.call(raw, key)) out[key] = raw[key] !== false;
+    Object.keys(src).forEach(rawKey => {
+      const key = PATRON_GATE_ALIASES[rawKey] || rawKey;
+      if (!PATRON_GATE_KEYS.includes(key)) return;
+      if (key !== rawKey && Object.prototype.hasOwnProperty.call(src, key)) return;
+      out[key] = src[rawKey] !== false;
     });
-    // Legacy patronFeatureGates.floqAi → botDee for one release.
-    if (raw && Object.prototype.hasOwnProperty.call(raw, "floqAi")
-      && !Object.prototype.hasOwnProperty.call(raw, "botDee")) {
-      out.botDee = raw.floqAi !== false;
-    }
     return out;
   }
 
@@ -114,10 +130,15 @@
     return true;
   }
 
+  /** Switch on, Super Admin, or a beta tester granted this feature (owner, 14 Dec 2026: don't block beta testers). */
   function patronMayUse(featureKey, userOrEmail, profile = null) {
     if (isSuperAdmin(userOrEmail, profile)) return true;
-    const gates = cachedPatronGates;
-    return gates[featureKey] !== false;
+    const key = PATRON_GATE_ALIASES[featureKey] || featureKey;
+    if (cachedPatronGates[key] !== false) return true;
+    let grants = {};
+    try { grants = root.FLOQRFeatureServices?.getViewer?.()?.betaFeatures || {}; } catch (_) { grants = {}; }
+    const g = grants[key];
+    return g === 1 || g === true || g === "1";
   }
 
   function venueMayUse(featureKey, clubRow = {}) {
@@ -132,9 +153,15 @@
       const snap = await db.collection("platformSettings").doc("patronFeatureGates").get();
       if (snap.exists) cachedPatronGates = normalizePatronGates(snap.data() || {});
       else cachedPatronGates = { ...DEFAULT_PATRON_GATES };
+      patronGatesUpdatedAtMs = Number(snap.exists ? snap.data()?.updatedAtMs || 0 : 0);
       patronGatesLoaded = true;
+      patronGatesError = "";
     } catch (e) {
+      /* s3.4.071: patrons keep the all-on defaults (the server still enforces), but Master Admin must not save
+         a form drawn from defaults: patronGatesLoaded stays false and the error is shown. */
       cachedPatronGates = { ...DEFAULT_PATRON_GATES };
+      patronGatesLoaded = false;
+      patronGatesError = e?.message || String(e);
     }
     return cachedPatronGates;
   }
@@ -143,9 +170,11 @@
     return { ...cachedPatronGates };
   }
 
-  function setCachedPatronGates(raw) {
+  function setCachedPatronGates(raw, updatedAtMs) {
     cachedPatronGates = normalizePatronGates(raw);
     patronGatesLoaded = true;
+    patronGatesError = "";
+    if (updatedAtMs !== undefined) patronGatesUpdatedAtMs = Number(updatedAtMs) || 0;
     return cachedPatronGates;
   }
 
@@ -207,6 +236,7 @@
   root.FLOQRFeatureGates = {
     SUPER_ADMIN_EMAILS,
     DEFAULT_PATRON_GATES,
+    PATRON_GATE_KEYS,
     DEFAULT_VENUE_GATES,
     PATRON_GATE_LABELS,
     VENUE_GATE_LABELS,
@@ -226,6 +256,8 @@
     getCachedVenue,
     invalidateVenueCache,
     applyPatronGateUi,
-    patronGatesLoaded: () => patronGatesLoaded
+    patronGatesLoaded: () => patronGatesLoaded,
+    patronGatesError: () => patronGatesError,
+    patronGatesUpdatedAtMs: () => patronGatesUpdatedAtMs
   };
 })(window);

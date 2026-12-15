@@ -1,6 +1,13 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.074 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.083 (stable)
 
-- s3.4.074: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live.
+- s3.4.083: Age Rules are now enforced: BOT DEE portraits and Translate use the patron's country, VIP reserV holds the venue's country (Master Admin → Legal & Retention → Age Rules).
+- s3.4.082: Master Admin: Diagnostics, Cloud Usage shows Anam minutes against the plan and Gemini calls per feature
+- s3.4.081: Temp demo accounts each get their own made-up US phone number instead of the shared SMS sink; fix script and manual workflow added
+- s3.4.080: Master Admin patron account merge no longer needs SOS2FA; it keeps Super Admin sign-in, the reason prompt and the audit entry
+- s3.4.079: BOT DEE face and patron camera share one tile size; the face and camera captions sit behind one ...more link
+- s3.4.078: Profile Back no longer shows the Welcome sign-in card to a signed-in patron; duplicate patron profile cleanup script (dry run first)
+- s3.4.072: Master Admin: the Patron accounts merge card opens the SOS2FA unlock box when locked, so a merge can be started from Reports > Duplicate Records
+- s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202).
 - s3.4.070: Master Admin: BOT DEE Gemini, Pronunciation, Knowledge, Skills and City tokens pages no longer show empty (a missing closing div hid them inside the Founder's Bio card).
 - s3.4.069: Translate rooms reopen from SMARTnotifications with a Resume list and room bubbles match BOT DEE; Back no longer bounces patrons to Create your profile; profile page split into Required and Optional; no flash of the old logo.
 - s3.4.068: BOT DEE: a general question no longer fills a docked ShoutOut draft or starts a VIP booking; Version Technical Details lists every grounding setting (PR #193 taken over).

@@ -7,6 +7,7 @@ const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {GoogleGenAI} = require("@google/genai");
 const web = require("./botdee-web-core");
+const meter = require("./cloud-usage-meter");
 
 const TEXT_MODEL = process.env.FLOQR_GEMINI_TEXT_MODEL || "gemini-3.6-flash";
 const GATE_MODEL = process.env.FLOQR_GEMINI_GATE_MODEL || TEXT_MODEL;
@@ -54,6 +55,7 @@ async function classifyTopic(ai, subject, settings, kind, timeoutMs) {
       abortSignal: controller.signal
     }
   }), timeoutMs, controller);
+  meter.recordGeminiUsage("botDeeWeb", response);
   const candidate = response?.candidates?.[0];
   const finish = String(candidate?.finishReason || "");
   if (finish === "SAFETY" || response?.promptFeedback?.blockReason) {
@@ -88,7 +90,7 @@ async function groundedSearch(ai, query, settings, lang, deadlineMs) {
       model: TEXT_MODEL,
       contents: [{role: "user", parts: [{text: query}]}],
       config: groundedConfig(settings, lang, withImages, controller.signal)
-    }), remaining, controller);
+    }), remaining, controller).then(reply => { meter.recordGeminiUsage("botDeeWeb", reply); return reply; });
   };
   if (settings.imageSearch === 1 && settings.maxImages > 0) {
     try {
