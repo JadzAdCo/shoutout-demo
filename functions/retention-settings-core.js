@@ -30,7 +30,8 @@ const TTL_GROUPS = Object.freeze([
   {group: "venueFloorMaps", what: "VIP reserV maps a venue admin turned off", period: "180 days after Turn off; live maps stay"},
   {group: "botDeeNameConsents", what: "Friends' first names BOT DEE may remember (with their consent)", period: "24 hours if not agreed; 12 months after agreeing"},
   {group: "botDeeConsentProof", what: "Proof of each friend's consent (statement, and voice clip for spoken consent)", period: "Same as the consent: 12 months after agreeing"},
-  {group: "botDeeSkillUsage", what: "BOT DEE skill answer counts per month (no patron data)", period: "25 months"}
+  {group: "botDeeSkillUsage", what: "BOT DEE skill answer counts per month (no patron data)", period: "25 months"},
+  {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

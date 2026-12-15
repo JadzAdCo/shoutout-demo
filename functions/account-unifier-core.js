@@ -143,6 +143,69 @@ function pickSignInConflict(self = {}, candidates = []) {
   return {uid: text(owner.uid, 128), maskedIdentifier: masked, message: alreadyHaveAccountMessage(masked)};
 }
 
+/* ---- Owner-confirmed account link (patron says "Yes, I know this person") ---- */
+const LINK_TTL_MS = 15 * 60 * 1000;
+const LINK_MAX_ATTEMPTS = 3;
+const LINK_LOCK_MS = 24 * 60 * 60 * 1000;
+const LINK_PROOF_MAX_AGE_S = 5 * 60;
+
+/* Which identifier is masked on screen: email first, mobile otherwise (same rule as pickSignInConflict). */
+/* Stricter than maskEmail/maskPhone: the owner has to know the rest, so show only the edges. */
+function maskEmailStrict(raw) {
+  const [local, domain] = text(raw, 254).toLowerCase().split("@");
+  if (!local || !domain || !domain.includes(".")) return "";
+  const dot = domain.lastIndexOf(".");
+  const star = n => "\u2022".repeat(Math.max(3, Math.min(n, 8)));
+  const localMasked = local.length > 2 ? `${local[0]}${star(local.length - 2)}${local[local.length - 1]}` : `${local[0]}${star(2)}`;
+  return `${localMasked}@${domain[0]}${star(dot - 1)}${domain.slice(dot)}`;
+}
+
+function maskPhoneStrict(raw) {
+  const phone = normalizePhoneE164(raw);
+  if (!phone) return "";
+  return `${phone.slice(0, 2)} ${"\u2022".repeat(Math.max(4, phone.length - 5))}${phone.slice(-2)}`;
+}
+
+function linkIdentifier(owner = {}) {
+  const email = text(owner.email, 254).toLowerCase();
+  if (email) return {kind: "email", value: email, masked: maskEmailStrict(email)};
+  const phone = normalizePhoneE164(owner.phoneE164 || owner.phone);
+  return phone ? {kind: "phone", value: phone, masked: maskPhoneStrict(phone)} : {kind: "", value: "", masked: ""};
+}
+
+function normalizeTypedIdentifier(kind, raw) {
+  if (kind === "email") return text(raw, 254).toLowerCase();
+  if (kind === "phone") return normalizePhoneE164(raw);
+  return "";
+}
+
+/* The person must type the whole identifier that is shown masked. Three tries, then locked for 24 hours. */
+function checkTypedIdentifier(request = {}, owner = {}, typedRaw = "", nowMs = Date.now()) {
+  if (Number(request.lockedUntilMs || 0) > nowMs) return {ok: false, code: "locked", attemptsLeft: 0, patch: {}};
+  const id = linkIdentifier(owner);
+  const typed = normalizeTypedIdentifier(id.kind, typedRaw);
+  if (id.value && typed && typed === id.value) return {ok: true, code: "match", attemptsLeft: LINK_MAX_ATTEMPTS, patch: {}};
+  const attempts = Number(request.attempts || 0) + 1;
+  const left = Math.max(0, LINK_MAX_ATTEMPTS - attempts);
+  return {ok: false, code: left ? "mismatch" : "locked", attemptsLeft: left,
+    patch: {attempts, ...(left ? {} : {lockedUntilMs: nowMs + LINK_LOCK_MS, status: "locked"})}};
+}
+
+function linkRequestUsable(request = {}, uid = "", nowMs = Date.now()) {
+  if (!request || !request.fromUid) return "not_found";
+  if (request.fromUid !== uid) return "not_yours";
+  if (request.status !== "pending") return request.status === "locked" ? "locked" : "closed";
+  if (Number(request.expireAtMs || 0) <= nowMs) return "expired";
+  return "";
+}
+
+/* The other account must have been signed in to a moment ago (fresh sign-in on its own provider). */
+function linkProofFresh(decoded = {}, expectedUid = "", nowMs = Date.now()) {
+  if (!decoded.uid || decoded.uid !== expectedUid) return false;
+  const authTime = Number(decoded.auth_time || 0);
+  return authTime > 0 && nowMs / 1000 - authTime <= LINK_PROOF_MAX_AGE_S;
+}
+
 function blank(value) {
   if (value == null) return true;
   if (Array.isArray(value)) return value.length === 0;
@@ -303,6 +366,16 @@ module.exports = {
   alreadyHaveAccountMessage,
   signInMethod,
   pickSignInConflict,
+  LINK_TTL_MS,
+  LINK_MAX_ATTEMPTS,
+  LINK_LOCK_MS,
+  linkIdentifier,
+  maskEmailStrict,
+  maskPhoneStrict,
+  normalizeTypedIdentifier,
+  checkTypedIdentifier,
+  linkRequestUsable,
+  linkProofFresh,
   mergeProfileFields,
   scoreAccount,
   recommendSurvivor,

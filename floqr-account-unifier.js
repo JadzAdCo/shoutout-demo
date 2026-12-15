@@ -81,6 +81,26 @@
       return {ok: true, conflict: false};
     }
     if (!result.conflict) return {ok: true, conflict: false};
+    if (result.code === "account_merged" && result.canSignInAsMain) {
+      try {
+        const main = (await callable("accountLinkSignInAsMain")({}))?.data || {};
+        if (main.customToken) {
+          await root.firebase.auth().signInWithCustomToken(main.customToken);
+          return {ok: false, conflict: true, relinked: true, message: ""};
+        }
+      } catch (error) {
+        console.warn("accountLinkSignInAsMain failed", error?.code || error?.message || error);
+      }
+    }
+    if (result.canLink && root.FLOQRAccountLink?.open) {
+      // Keep this sign-in open: the dialog asks "Know this person?" and either links it or signs out.
+      const message = String(result.message || "");
+      const outcome = await root.FLOQRAccountLink.open(result);
+      if (outcome === "linked") return {ok: false, conflict: true, relinked: true, message: ""};
+      try { root.sessionStorage.setItem(SIGNIN_CONFLICT_KEY, message); } catch (_) {}
+      try { await root.firebase.auth().signOut(); } catch (_) {}
+      return {ok: false, conflict: true, message, maskedIdentifier: String(result.maskedIdentifier || "")};
+    }
     const message = String(result.message || t("auth.alreadyHaveAccount", "You already have a FLOQR account. Sign in with that instead."));
     try { root.sessionStorage.setItem(SIGNIN_CONFLICT_KEY, message); } catch (_) {}
     try { await root.firebase.auth().signOut(); } catch (_) {}

@@ -1,11 +1,11 @@
 [
   {
-    "id": "s3.4.089",
-    "text": "s3.4.089: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled.",
+    "id": "s3.4.092",
+    "text": "s3.4.092: Duplicate account detected. Know this person? Owner-confirmed account link: masked hint, type the full identifier, sign in to the other account, then link",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.4.089: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled."
+    "whatsNewText": "s3.4.092: Duplicate account detected. Know this person? Owner-confirmed account link: masked hint, type the full identifier, sign in to the other account, then link"
   },
   {
     "id": "s3.4.088",

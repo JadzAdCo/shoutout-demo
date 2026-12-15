@@ -751,6 +751,11 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Owner-confirmed account link requests (15 min, expireAt). Functions-write only.
+ match /accountLinkRequests/{requestId} {
+ allow read, write: if false;
+ }
+
  match /featureServiceAuditLogs/{eventId} {
  allow read: if isMasterAdmin();
  allow write: if false;
