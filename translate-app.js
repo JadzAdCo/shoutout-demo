@@ -608,6 +608,12 @@
     return floq.ready;
   }
 
+  /** Resolves when campaigns have loaded, or after `ms`, whichever comes first. */
+  function floqMediaReady(ms) {
+    if (!floq.ready) return Promise.resolve();
+    return Promise.race([floq.ready.catch(() => {}), new Promise(done => setTimeout(done, ms))]);
+  }
+
   /** FloqMedia's campaign for this Translate spot, or null (packaged demos never show here: Translate has its own). */
   function floqMediaAd(slot) {
     const ads = global.FLOQRAdCampaigns;
@@ -688,8 +694,13 @@
       onDone: () => { show(gate, false); if (onDone) onDone(); }
     });
     gateRef.start();
-    const fm = floqMediaAd("translate");
-    if (fm) {
+    const stale = () => holder.gate !== gateRef || gate.classList.contains("hidden");
+    // FloqMedia first (ADR 0018). Campaigns may still be loading when a session starts: wait up to 3 s for them,
+    // with Translate's house ad showing meanwhile, then fill in order (#320 Bugbot).
+    floqMediaReady(3000).then(() => {
+      if (stale()) return null;
+      const fm = floqMediaAd("translate");
+      if (!fm) return googleAdFor("translate");
       house.forEach(el => show(el, false));
       $(ids.title).textContent = fm.title || "";
       $(ids.body).textContent = fm.body || "";
@@ -697,10 +708,9 @@
       show($(ids.body), !!fm.body);
       show(media, true);
       renderFloqMediaAd(media, fm, "translate");
-      return;
-    }
-    googleAdFor("translate").then(g => {
-      if (!g || holder.gate !== gateRef || gate.classList.contains("hidden")) return;
+      return null;
+    }).then(g => {
+      if (!g || stale()) return;
       house.forEach(el => show(el, false));
       show(media, true);
       global.FLOQRGamTest.render(media, g, {

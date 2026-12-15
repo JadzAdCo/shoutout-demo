@@ -77,6 +77,10 @@ test("the splash slot and Translate's ad spots go through the chain", () => {
   const gate = tr.split("function playSessionAd(")[1].split("\n  }\n")[0];
   assert.ok(gate.indexOf("floqMediaAd(\"translate\")") < gate.indexOf("googleAdFor(\"translate\")"), "FloqMedia before Google in the gates");
   assert.match(tr, /floqMediaAd\("translate-lobby"\)/);
+  // #320 Bugbot: a gate opened before campaigns finished loading must still give FloqMedia the slot.
+  assert.match(gate, /floqMediaReady\(3000\)\.then\(\(\) => \{\s*if \(stale\(\)\) return null;\s*const fm = floqMediaAd\("translate"\);\s*if \(!fm\) return googleAdFor\("translate"\);/);
+  assert.match(tr, /Promise\.race\(\[floq\.ready\.catch\(\(\) => \{\}\), new Promise\(done => setTimeout\(done, ms\)\)\]\)/);
+  assert.match(tr, /loadFloqMediaAds\(u\)\.then\(\(\) => \{ if \(room\.id\) paintSlotAd\(\); \}\)/, "the lobby card repaints once campaigns load");
   assert.match(tr, /sources\.isFloqMediaAd\(picked\)/, "packaged demos never show in Translate");
   assert.match(tr, /rel = "noopener noreferrer sponsored"/);
   assert.match(tr, /FLOQRAdTracking\?\.impression\?\.\(ad, slot\)/);
