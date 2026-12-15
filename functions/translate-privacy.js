@@ -94,7 +94,7 @@ async function exportTranslate(db, uid) {
 }
 
 async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
-  const counts = {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitesDeleted: 0, throttleDeleted: 0};
+  const counts = {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitedRoomsCleared: 0, invitesDeleted: 0, throttleDeleted: 0};
   for (const doc of await roomsFor(db, uid)) {
     const room = doc.data() || {};
     const said = await ownTurns(doc.ref, uid);
@@ -133,6 +133,13 @@ async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
       });
       counts.roomsLeft += 1;
     }
+  }
+  // R1 review of #282: rooms the patron was only invited to (never joined) still list their uid in invitedUids,
+  // which drives the Search SMARTnotification. Remove it so nothing names them after erasure.
+  const invitedTo = await db.collection(tr.ROOMS).where("invitedUids", "array-contains", uid).limit(100).get();
+  for (const doc of invitedTo.docs) {
+    await doc.ref.update({invitedUids: FieldValue.arrayRemove(uid)});
+    counts.invitedRoomsCleared += 1;
   }
   const seen = new Set();
   for (const d of [...await invites(db, "recipientUid", uid), ...await invites(db, "createdByUid", uid)]) {
