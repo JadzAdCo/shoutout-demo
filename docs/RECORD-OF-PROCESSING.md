@@ -174,6 +174,17 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Retention:** while the account exists; deleted on account deletion (receipts per A3). DSAR export and erasure already cover `users/{uid}`.
 - **ADR:** `docs/adr/0013-profile-step-and-back-navigation.md`.
 
+### A16. Owner-confirmed account link ("Duplicate account detected. Know this person?", s3.4.087)
+- **Purpose:** when a sign-in (for example SMS) matches an older account of the same person, let that person link the two themselves instead of keeping a duplicate, and sign in to the older one from then on.
+- **Data:** `accountLinkRequests/{id}`: the two uids, which kind of identifier was masked (email or mobile), number of tries, status, timestamps. The identifier itself is never stored in the request, never sent to the app in full (only a masked hint, for example `b••••••n@g••••.com`), and never logged. The merge itself is the existing account merge (audit entry `account.linked_by_owner`).
+- **Legal basis:** performance of the contract (Art. 6(1)(b)): the patron asks to use one account. Security of the old account is Art. 32: a stranger must know the full identifier, sign in to the old account within 5 minutes, and has three tries before a 24-hour lock.
+- **Recipients:** Google (Firebase Authentication and Firestore). No one else.
+- **Transfers:** US today (us-central1); EU patron data moves to EU Firestore before public launch, same as the account merge.
+- **Retention:** requests expire after 15 minutes (Firestore TTL on `expireAt`, group `accountLinkRequests` in Master Admin → Legal & Retention). The audit entry follows the account-merge audit retention.
+- **Rights:** access and erasure are covered by the account export and erasure; requests are gone within 15 minutes anyway.
+- **Security:** Functions-only (`firestore.rules`, tested). 192-bit request ids bound to the signed-in uid. Auth accounts are never deleted.
+- **ADR:** `docs/adr/0017-owner-confirmed-account-link.md`.
+
 ### A15. Cloud Usage counters (Master Admin → Diagnostics → Cloud Usage, s3.4.082)
 - **Purpose:** let the owner see consumption of paid services (Gemini calls and tokens by feature, Anam minutes against the plan) to avoid running out of credits.
 - **Data:** `cloudUsageDaily/{yyyy-mm-dd}_{feature}`: feature name, UTC day, call count, input and output token totals. `cloudUsageSettings/anam`: plan minutes and reset day. **No patron identifier, no prompt, no reply, no IP.** Not personal data.

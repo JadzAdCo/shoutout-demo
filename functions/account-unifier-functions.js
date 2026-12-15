@@ -3,6 +3,7 @@
    Never deletes Firebase Auth. Never stores client IP on users docs. */
 "use strict";
 
+const crypto = require("crypto");
 const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertSuperAdmin} = require("./sos2fa-functions");
@@ -465,6 +466,7 @@ async function signInConflictRow(uid) {
     mergedInto: text(row.mergedInto, 128),
     accountStatus: text(row.accountStatus, 20),
     mergedFromUids: Array.isArray(row.mergedFromUids) ? row.mergedFromUids : [],
+    linkedByOwnerAtMs: Number(row.linkedByOwnerAtMs || 0),
     createdMs: record?.metadata?.creationTime || row.createdAtMs || 0
   };
 }
@@ -507,7 +509,7 @@ exports.checkSignInConflict = onCall(PATRON_CALL_OPTS, async request => {
   if (self.mergedInto || self.accountStatus === "merged") {
     const owner = self.mergedInto ? await signInConflictRow(self.mergedInto) : {};
     const masked = core.maskEmail(owner.email) || core.maskPhone(owner.phoneE164);
-    return {ok: false, conflict: true, code: "account_merged", maskedIdentifier: masked, message: core.alreadyHaveAccountMessage(masked)};
+    return {ok: false, conflict: true, code: "account_merged", canSignInAsMain: !!(self.linkedByOwnerAtMs && self.mergedInto), maskedIdentifier: masked, message: core.alreadyHaveAccountMessage(masked)};
   }
   const method = core.signInMethod(request.auth.token);
   const record = await authRecord(uid);
@@ -524,7 +526,92 @@ exports.checkSignInConflict = onCall(PATRON_CALL_OPTS, async request => {
     target: {type: "patron", id: uid},
     detail: {code: "identity_in_use", method, existingUid: conflict.uid}
   }));
-  return {ok: false, conflict: true, code: "identity_in_use", maskedIdentifier: conflict.maskedIdentifier, message: conflict.message};
+  const link = await openLinkRequest(uid, conflict.uid);
+  return {
+    ok: false, conflict: true, code: "identity_in_use", maskedIdentifier: conflict.maskedIdentifier, message: conflict.message,
+    ...(link ? {canLink: true, requestId: link.requestId, linkKind: link.kind, linkMasked: link.masked, linkProviders: link.providers} : {})
+  };
+});
+
+/* ---- Owner-confirmed link: "Duplicate account detected. Know this person?" -------------------
+   Yes = the person types the full identifier (shown masked), then signs in to the other account.
+   Only then is this account merged into it. Requests live 15 minutes (expireAt + Firestore TTL). */
+const LINK_PROVIDERS = new Set(["google.com", "microsoft.com", "facebook.com"]);
+
+async function openLinkRequest(fromUid, toUid) {
+  const owner = await signInConflictRow(toUid);
+  const id = core.linkIdentifier(owner);
+  if (!id.kind) return null;
+  const record = await authRecord(toUid);
+  const providers = (record?.providerData || []).map(p => p.providerId).filter(p => LINK_PROVIDERS.has(p));
+  const requestId = crypto.randomBytes(18).toString("hex");
+  const nowMs = Date.now();
+  await systemCollection("accountLinkRequests").doc(requestId).set({
+    fromUid, toUid, kind: id.kind, status: "pending", attempts: 0,
+    createdAtMs: nowMs, expireAtMs: nowMs + core.LINK_TTL_MS, expireAt: new Date(nowMs + core.LINK_TTL_MS)
+  });
+  return {requestId, kind: id.kind, masked: id.masked, providers};
+}
+
+async function loadLinkRequest(request) {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to continue.");
+  const requestId = text(request.data?.requestId, 64);
+  const ref = systemCollection("accountLinkRequests").doc(requestId || "none");
+  const snap = await ref.get();
+  const data = snap.exists ? snap.data() : null;
+  const problem = core.linkRequestUsable(data, request.auth.uid);
+  if (problem) throw new HttpsError("failed-precondition", "This link request is no longer valid. Sign in again.", {code: problem});
+  return {ref, data, requestId};
+}
+
+exports.accountLinkConfirm = onCall(PATRON_CALL_OPTS, async request => {
+  const {ref, data, requestId} = await loadLinkRequest(request);
+  const owner = await signInConflictRow(data.toUid);
+  if (owner.mergedInto || owner.accountStatus === "merged") throw new HttpsError("failed-precondition", "That account is no longer available.", {code: "closed"});
+  const typed = core.checkTypedIdentifier(data, owner, request.data?.typedIdentifier);
+  if (!typed.ok) {
+    await ref.set(typed.patch, {merge: true});
+    await writeUnchainedAudit(auditRecord(request, {
+      eventType: "account.link.denied", outcome: "denied", role: "patron",
+      target: {type: "patron", id: request.auth.uid}, detail: {code: typed.code, requestId}
+    }));
+    throw new HttpsError("permission-denied", typed.code === "locked" ? "Too many tries. Try again in 24 hours." : "That does not match.", {code: typed.code, attemptsLeft: typed.attemptsLeft});
+  }
+  let decoded;
+  try {
+    decoded = await admin.auth().verifyIdToken(String(request.data?.otherIdToken || ""));
+  } catch (_) {
+    throw new HttpsError("unauthenticated", "Sign in to the other account first.", {code: "proof_missing"});
+  }
+  if (!core.linkProofFresh(decoded, data.toUid)) {
+    throw new HttpsError("permission-denied", "Sign in to the other account again.", {code: "proof_stale"});
+  }
+  const reason = "Owner-confirmed link: typed the full identifier shown masked and signed in to both accounts.";
+  const merged = await performPatronMerge(request, {
+    survivorUid: data.toUid, duplicateUid: request.auth.uid, reason, email: "", sessionId: "", linkedByUser: true
+  });
+  await ref.set({status: "done", doneAtMs: Date.now()}, {merge: true});
+  const customToken = await admin.auth().createCustomToken(data.toUid, {linkedFrom: request.auth.uid});
+  return {ok: true, survivorUid: merged.survivorUid, customToken};
+});
+
+exports.accountLinkDecline = onCall(PATRON_CALL_OPTS, async request => {
+  const {ref, requestId} = await loadLinkRequest(request);
+  await ref.set({status: "declined", doneAtMs: Date.now()}, {merge: true});
+  await writeUnchainedAudit(auditRecord(request, {
+    eventType: "account.link.declined", role: "patron", target: {type: "patron", id: request.auth.uid}, detail: {requestId}
+  }));
+  return {ok: true};
+});
+
+/* Later sign-ins with the linked login (for example the SMS number) go straight to the main account. */
+exports.accountLinkSignInAsMain = onCall(PATRON_CALL_OPTS, async request => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to continue.");
+  const self = await signInConflictRow(request.auth.uid);
+  if (!self.linkedByOwnerAtMs || !self.mergedInto) throw new HttpsError("failed-precondition", "This sign-in is not linked.", {code: "not_linked"});
+  const main = await signInConflictRow(self.mergedInto);
+  if (main.mergedInto || main.accountStatus === "merged") throw new HttpsError("failed-precondition", "The main account is no longer available.", {code: "closed"});
+  return {ok: true, customToken: await admin.auth().createCustomToken(self.mergedInto, {linkedFrom: request.auth.uid})};
 });
 
 exports.lookupPatronAccounts = onCall(CALL_OPTS, async request => {
@@ -570,15 +657,8 @@ exports.previewPatronAccountMerge = onCall(CALL_OPTS, async request => {
   };
 });
 
-exports.mergePatronAccounts = onCall(CALL_OPTS, async request => {
-  const {email, sessionId} = await assertAdmin(request, "account.merge");
-  let reason;
-  try {
-    reason = featureCore.validateReason(request.data?.reason);
-  } catch (error) {
-    throw asHttps(error);
-  }
-  const ids = core.assertDistinctUids(request.data?.survivorUid, request.data?.duplicateUid);
+async function performPatronMerge(request, {survivorUid, duplicateUid, reason, email, sessionId, linkedByUser = false}) {
+  const ids = core.assertDistinctUids(survivorUid, duplicateUid);
   const nowMs = Date.now();
   const [survivor, duplicate] = await Promise.all([loadMergeSide(ids.survivor), loadMergeSide(ids.duplicate)]);
   if (!survivor.exists && !duplicate.exists) throw new HttpsError("not-found", "Neither patron profile exists.");
@@ -609,6 +689,7 @@ exports.mergePatronAccounts = onCall(CALL_OPTS, async request => {
       accountStatus: "merged",
       mergedInto: ids.survivor,
       profileCompleted: false,
+      ...(linkedByUser ? {linkedByOwnerAtMs: nowMs} : {}),
       updatedAtMs: nowMs
     }, {merge: true});
     if (survivor.isActiveBetaTester || duplicate.isActiveBetaTester) {
@@ -632,7 +713,7 @@ exports.mergePatronAccounts = onCall(CALL_OPTS, async request => {
       }, {merge: true});
     }
     appendChainedAudit(tx, head, auditRecord(request, {
-      eventType: "account.merged",
+      eventType: linkedByUser ? "account.linked_by_owner" : "account.merged",
       target: {type: "patron", id: ids.survivor},
       before: {duplicateUid: ids.duplicate, mingl: duplicate.minglCount, inbox: duplicate.inboxCount, beta: duplicate.betaFeatures},
       after: {survivorUid: ids.survivor, beta: betaUnion, authDeleted: false},
@@ -668,4 +749,21 @@ exports.mergePatronAccounts = onCall(CALL_OPTS, async request => {
       botDee: duplicate.botDeeUsed
     }
   };
+}
+
+exports.mergePatronAccounts = onCall(CALL_OPTS, async request => {
+  const {email, sessionId} = await assertAdmin(request, "account.merge");
+  let reason;
+  try {
+    reason = featureCore.validateReason(request.data?.reason);
+  } catch (error) {
+    throw asHttps(error);
+  }
+  return performPatronMerge(request, {
+    survivorUid: request.data?.survivorUid,
+    duplicateUid: request.data?.duplicateUid,
+    reason,
+    email,
+    sessionId
+  });
 });

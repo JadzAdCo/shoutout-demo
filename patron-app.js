@@ -6765,6 +6765,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
       const signInGuard = await window.FLOQRAccountUnifier?.checkSignInConflict?.();
       if (signInGuard?.conflict) {
+        if (signInGuard.relinked) return; // linked by the owner: the new sign-in event continues
         currentUser = null;
         updateLoginUI(null);
         window.FLOQRAccountUnifier?.takeSignInConflictMessage?.();
