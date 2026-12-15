@@ -2721,6 +2721,61 @@
       ]
     },
     {
+      "sourceId": "help:help-translate-overview",
+      "id": "help-translate-overview",
+      "kind": "help",
+      "label": "About Translate (beta)",
+      "blurb": "Translate lets people who do not share a language talk to each other. Each person picks the language they want to hear (it starts as your FloqR language) and speaks in their own. Use it phone to phone, in a meeting room where many people join, or by sharing one pair of earbuds. T",
+      "href": "./translate.html?from=botdee",
+      "phrases": [
+        "about translate beta",
+        "translate lets people who do not share a language talk to each other. each person picks the language they want to hear it starts as your floqr language and spea",
+        "translate",
+        "translation",
+        "what is translate",
+        "tell me about translate",
+        "how does translate work",
+        "interpreter",
+        "talk in another language",
+        "speak another language",
+        "phone to phone",
+        "meeting room translate",
+        "share earbuds",
+        "shared earbuds",
+        "airpods translate",
+        "live translation",
+        "translate beta",
+        "open translate",
+        "help-translate-overview"
+      ]
+    },
+    {
+      "sourceId": "help:help-translate-phone-to-phone",
+      "id": "help-translate-phone-to-phone",
+      "kind": "help",
+      "label": "Start a Phone to phone chat in Translate",
+      "blurb": "Open Translate, choose Phone to phone and pick the language you want to hear. Tap Invite a friend to send the join link by text message (US and Canada), WhatsApp (rest of the world), email, or to a friend on Mingl; a small QR button shows a code your friend can scan. The main but",
+      "href": "./translate.html?from=botdee",
+      "phrases": [
+        "start a phone to phone chat in translate",
+        "open translate choose phone to phone and pick the language you want to hear. tap invite a friend to send the join link by text message us and canada whatsapp re",
+        "phone to phone",
+        "invite a friend translate",
+        "translate invite",
+        "translate join link",
+        "translate qr",
+        "schedule a translate chat",
+        "schedule translate",
+        "translate chat room",
+        "chat settings translate",
+        "translate transcript",
+        "translate whatsapp invite",
+        "connect now",
+        "open translate",
+        "help-translate-phone-to-phone"
+      ]
+    },
+    {
       "sourceId": "help:help-trending-shoutouts",
       "id": "help-trending-shoutouts",
       "kind": "help",
@@ -4481,6 +4536,19 @@
         "money rain",
         "vault night",
         "tengo-muchos-dolares"
+      ]
+    },
+    {
+      "sourceId": "intent:translate",
+      "id": "translate",
+      "kind": "product",
+      "label": "Translate (beta)",
+      "blurb": "Talk with someone in another language: phone to phone, in a meeting room, or by sharing earbuds. Each person hears their own language.",
+      "href": "./translate.html?from=search",
+      "phrases": [
+        "translate beta",
+        "talk with someone in another language phone to phone in a meeting room or by sharing earbuds. each person hears their own language.",
+        "translate"
       ]
     },
     {

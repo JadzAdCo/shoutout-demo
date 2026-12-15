@@ -59,8 +59,8 @@
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
       translate_not_configured: t("translate.err.setup", "Translate isn't set up on the server yet."),
-      age_required: t("ageGate.sub", "Enter your date of birth once. We only keep whether you're 18+ or 21+, never the date."),
-      age_restricted: t("ageGate.under18", "This feature is for people 18 and over."),
+      age_required: t("ageGate.sub", "Enter your date of birth once. We keep only your age in years (up to 25) to apply your country's age rules, never the date."),
+      age_restricted: global.FLOQRAgeGate?.blockedText?.(err?.details?.minAge) || t("ageGate.under18", "This feature is for people 18 and over."),
       NotAllowedError: t("translate.err.mic", "Allow the microphone to use Translate.")
     };
     for (const [k, v] of Object.entries(map)) if (code.includes(k) || err?.name === k) return v;
@@ -1241,7 +1241,7 @@
     const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
     if (!adult) {
       document.querySelectorAll(".tr-mode-card, #trJoinForm button, #trJoinViewBtn").forEach(b => { b.disabled = true; });
-      status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
+      status(global.FLOQRAgeGate?.blockedText?.() || t("ageGate.under18", "This feature is for people 18 and over."), "error");
       return;
     }
     const params = new URLSearchParams(location.search);

@@ -56,4 +56,34 @@ Policies and contracts lived only in code (`privacy.html`, `vip-terms.html`) or 
 
 - **Master Admin → Legal & Retention → Age Rules** keeps the minimum age to use FLOQR and the minimum age for venue, alcohol and nightlife bookings, per country (two-letter code). Starting values cover the launch markets (for example US 18/21, Canada 18/19, UAE 18/21, Thailand 18/20, most others 18/18) and must be confirmed with local counsel.
 - **Storage:** `privacySettings/ageRules` (server-only; read and written through the `getAgeRules` and `saveAgeRules` Master Admin callables), with `privacySettings/ageRules/history` holding each change, its reason and the admin uid. No patron data.
-- **Not enforced yet.** The age gate (`functions/age-gate-core.js`) still uses 18 to use FLOQR and 21 for bookings everywhere. Enforcement needs the patron's market at sign-up; it is on the owner's "Things to do / follow up on" list. Countries not listed fall back to 18 / 21 (`agesFor`).
+- **Enforced (s3.4.083, board L5).** `functions/age-gate-functions.js` reads the rules (60 s cache) and applies them:
+  - **Use FLOQR** (`assertAdult`: Translate, BOT DEE portrait; `getAgeBand.allowed` for the page gate): the patron's country from the profile (`countryCode`, or `country` as a code or English name; Country is required at sign-up since s3.4.069).
+  - **Bookings** (`assertBookingAge`: VIP reserV holds): the venue's country, else the patron's. Only a patron whose recorded age (`ageYears`) is known to be under it is blocked; an unknown age, or a band-only profile from before s3.4.083, passes, and door ID checks stay the real proof. Asking every booker for a date of birth is an owner decision, not made here.
+  - **Data:** the band alone can't express 19 or 20, so `setAgeBand` also keeps `users.ageYears`: whole years on the day it was answered, capped at 25 (the top of the allowed rule range). `lowerBound()` adds whole years passed since `ageBandSetAtMs`, so an age only counts up and is never overestimated. Profiles from before s3.4.083 use the band's floor (18 or 21) until the patron answers again; answering with the same band records `ageYears` counted back to the original stamp, without reopening the 15-minute change window.
+  - Exported and erased with the account (DSAR), recorded in RECORD-OF-PROCESSING A2, data classification and privacy.html (11 languages).
+- **Diagram:** [Age rules enforcement (ADR 0003)](https://lucid.app/lucidchart/dce98111-42a3-43b7-81b6-535dc2a12fbb/edit) in Lucidchart.
+- Countries not listed fall back to 18 / 21 (`agesFor`).
+
+```mermaid
+flowchart TD
+  A[Patron answers age check once<br/>date of birth, in memory only] --> B[setAgeBand<br/>stores ageBand, ageYears capped at 25,<br/>ageBandSetAtMs]
+  R[Master Admin → Legal & Retention → Age Rules<br/>privacySettings/ageRules] --> C[Rules cache 60 s<br/>defaults if unsaved]
+  B --> L[lowerBound = ageYears + whole years since stamp<br/>legacy profiles: band floor 18 or 21]
+  subgraph UseFLOQR[Use FLOQR: Translate, BOT DEE portrait, page gate]
+    P1[Country from profile<br/>countryCode or country] --> P2{lowerBound ≥ app age?}
+    P2 -- yes --> P3[Allowed]
+    P2 -- no --> P4[age_restricted with minAge<br/>'for people N and over in your country']
+  end
+  subgraph Book[VIP reserV hold]
+    V1[Country from venue, else patron] --> V2{Age known?}
+    V2 -- no --> V3[Allowed: door ID check is the proof]
+    V2 -- yes --> V4{lowerBound ≥ bookings age?}
+    V4 -- yes --> V3b[Allowed]
+    V4 -- no --> V5[Blocked: 'for people N and over in this country']
+  end
+  C --> P2
+  C --> V4
+  L --> P2
+  L --> V4
+  B -. erased on account deletion, included in export .-> D[DSAR]
+```

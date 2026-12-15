@@ -131,7 +131,7 @@ Resume: `@lang-coverage$`. Rule: `.cursor/rules/design-notes-language-coverage.m
 |---|---|
 | Unifier | Normalized E.164 on `phoneIndex/{p{digits}}` + `users.phoneE164`. Client `phone` remains writable; E.164 / merge fields are backend-only. |
 | Patron | Search + My Profile require mobile (`validateMobile({required:true})`). `claimPatronPhone` before `users` save. `phone_in_use` signs out and returns to `./?profileRequired=sign-in&phoneInUse=1`. Merged docs (`accountStatus: merged` / `mergedInto`) bounce to existing sign-in. Helper `floqr-account-unifier.js`. |
-| Master Admin | Combined on **Demo Worker Mgmt** (`#demoEmployees`, card `#demoPatronAccountMerge`) and still on Duplicate Records (`#duplicateRecords`, alias `#patronAccountMerge`) so the card does not leak onto other tabs. One **Find patron** per column plus Preview / Merge. SOS2FA + `FLOQRReasonPrompt`. Callables `lookupPatronAccounts`, `previewPatronAccountMerge`, `mergePatronAccounts`. Moves Mingl connections, beta `features` union (incl. `mingl`), Inbox `recipientUid`, BOT DEE rooms/threads, blocks. **Never deletes Firebase Auth** (`authDeleted: false`). Chrome copy is operator-neutral (Master Admin, not a named person). |
+| Master Admin | Combined on **Demo Worker Mgmt** (`#demoEmployees`, card `#demoPatronAccountMerge`) and still on Duplicate Records (`#duplicateRecords`, alias `#patronAccountMerge`) so the card does not leak onto other tabs. One **Find patron** per column plus Preview / Merge. Super Admin sign-in + reason + audit; **no SOS2FA** (owner decision Dec 14 2026). Callables `lookupPatronAccounts`, `previewPatronAccountMerge`, `mergePatronAccounts`. Moves Mingl connections, beta `features` union (incl. `mingl`), Inbox `recipientUid`, BOT DEE rooms/threads, blocks. **Never deletes Firebase Auth** (`authDeleted: false`). Chrome copy is operator-neutral (Master Admin, not a named person). |
 | Audit | Chained `account.merged` on `featureServiceAuditLogs`. Unchained `account.phone_claimed` / `account.phone_denied`. Agent clients stamp `actorEmail: "agent"`. No client IP on `users` or `phoneIndex`. |
 | Rules | `phoneIndex` Functions-only. `mergedInto`, `mergedFromUids`, `accountStatus`, `linkedAuthUids`, `phoneE164`, `phoneNormalized` in `hasBackendOnlyIdentityFields`. |
 | Deploy | Functions subset tag `[firebase-deploy-accounts]` (claim/lookup/preview/merge). Pages cache-bust s3.3.069. |
@@ -1539,3 +1539,12 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Data retention | `master-data-retention.js` → callables `getRetentionSettings`, `saveRetentionSettings`, `enableRetentionTtl` in `functions/retention-settings-functions.js` (pure logic `functions/retention-settings-core.js`). Deploy tag `[firebase-deploy-privacy]`. |
 | Tests | `functions/legal-documents.test.js`. |
 
+
+### BOT DEE chat context switch (s3.4.074)
+
+| Part | Wiring |
+|---|---|
+| Switch | `#privacyBotDeeChat` in `patron-portal.html`, loaded and saved by `patron-portal-app.js` as `users/{uid}.botDeeChatContext` (default off). |
+| Rules | `functions/botdee-chat-context-core.js` `chatContextFor(profile, {euAiReady})`: switch true, only public datapoints, EU/UK/EEA/unknown off until `euAiReady`. Any BOT DEE chat suggestion must call it first. |
+| Privacy | `privacy.html` line `pg.privacy.botDeeChatContext`; classification row; RoPA A14; erasure sets false in `privacy-dsar-functions.js`. |
+| Tests | `functions/botdee-chat-context.test.js`. ADR 0015. |

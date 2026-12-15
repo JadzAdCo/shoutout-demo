@@ -18,6 +18,14 @@
       patterns: [/advertise/, /advertis/, /\bads?\b/, /ad\s*campaign/, /sponsor/, /inline\s*ad/, /mingl\s*gist\s*ad/, /business\s*account/, /post\s*(an?\s*)?ad/, /promote\s*(my\s*)?(event|party|club|night)/, /flyer/, /video\s*ad/, /boost\s*(my\s*)?event/]
     },
     {
+      id: "translate",
+      kind: "product",
+      label: "Translate (beta)",
+      blurb: "Talk with someone in another language: phone to phone, in a meeting room, or by sharing earbuds. Each person hears their own language.",
+      href: pageUrl("./translate.html", {from: "search"}),
+      patterns: [/translat/, /interpret/, /another\s+language/, /speak\s+(a\s+)?different\s+language/, /phone\s*to\s*phone/, /share\s*(d\s*)?ear\s*buds?/, /air\s*pods?\s+translat/]
+    },
+    {
       id: "mingl",
       kind: "product",
       featureKey: "mingl",
@@ -1229,7 +1237,7 @@
   // Design notes: .cursor/rules/design-notes-data-classification.mdc
   const INTENT_AUDIENCES = Object.freeze({
     "venue-search": ["public"],
-    "ad-campaigns": ["patron"], mingl: ["patron"], rydr: ["patron"], bartr: ["patron"], shoutout: ["patron"],
+    "ad-campaigns": ["patron"], translate: ["patron"], mingl: ["patron"], rydr: ["patron"], bartr: ["patron"], shoutout: ["patron"],
     "football-intro": ["patron"], "tengo-muchos-dolares": ["patron"], shiloh: ["patron"], "classic-halloween": ["patron"], "black-card": ["patron"], "ballers-alert": ["patron"], floqcast: ["patron"], clubs: ["patron"],
     "help-post-ad": ["patron"], "help-floqcast": ["patron"], "help-club-admin": ["patron"],
     "help-botdee-place-search": ["patron"],

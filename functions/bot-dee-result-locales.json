@@ -1239,6 +1239,22 @@
           "label": "Place-SMARTview-Inhalt",
           "blurb": "Bearbeiten Sie smartViewPlaces für eine kanonische Stadt. Aliase je Zeile — Monaco und Monte Carlo sind ein Ort; Washington DC akzeptiert DC, D.C. und District of Columbia. Aktivitäten (3–5 Zeilen) für den BOT-DEE-Tab Things; Sicherheitstext für Security. Speichern und Veröffentl"
         },
+        "help:help-translate-overview": {
+          "label": "Über Translate (Beta)",
+          "blurb": "Mit Translate können Menschen miteinander sprechen, die keine gemeinsame Sprache haben. Jeder wählt die Sprache, die er hören möchte (zunächst Ihre FloqR-Sprache), und spricht in seiner eigenen. Nutzen Sie es von Handy zu Handy, in einem Meetingraum, in dem viele beitreten, oder "
+        },
+        "intent:help-translate-overview": {
+          "label": "Über Translate (Beta)",
+          "blurb": "Mit Translate können Menschen miteinander sprechen, die keine gemeinsame Sprache haben. Jeder wählt die Sprache, die er hören möchte (zunächst Ihre FloqR-Sprache), und spricht in seiner eigenen. Nutzen Sie es von Handy zu Handy, in einem Meetingraum, in dem viele beitreten, oder "
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Einen Handy-zu-Handy-Chat in Translate starten",
+          "blurb": "Öffnen Sie Translate, wählen Sie Handy zu Handy und die Sprache, die Sie hören möchten. Tippen Sie auf Freund einladen, um den Beitrittslink per SMS (USA und Kanada), WhatsApp (übrige Welt), E-Mail oder an einen Freund auf Mingl zu senden; ein kleiner QR-Button zeigt einen Code z"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Einen Handy-zu-Handy-Chat in Translate starten",
+          "blurb": "Öffnen Sie Translate, wählen Sie Handy zu Handy und die Sprache, die Sie hören möchten. Tippen Sie auf Freund einladen, um den Beitrittslink per SMS (USA und Kanada), WhatsApp (übrige Welt), E-Mail oder an einen Freund auf Mingl zu senden; ein kleiner QR-Button zeigt einen Code z"
+        },
         "intent:shoutout": {
           "label": "Einen ShoutOut senden",
           "blurb": "Sende eine Live-Nachricht auf ein FloqR-Display."
@@ -2517,6 +2533,22 @@
         "intent:help-smartview-place-content": {
           "label": "Contenu Place SMARTview",
           "blurb": "Éditez smartViewPlaces pour une ville canonique. Alias, une ligne chacun — Monaco et Monte-Carlo partagent le même id ; Washington DC accepte DC, D.C. et District of Columbia. Activités (3–5 lignes) pour l’onglet Things BOT DEE ; texte Sécurité pour l’onglet Security. Enregistrer"
+        },
+        "help:help-translate-overview": {
+          "label": "À propos de Translate (bêta)",
+          "blurb": "Translate permet à des personnes qui ne partagent pas de langue de se parler. Chacun choisit la langue qu'il veut entendre (par défaut, votre langue FloqR) et parle dans la sienne. Utilisez-le de téléphone à téléphone, dans une salle de réunion où plusieurs personnes se joignent,"
+        },
+        "intent:help-translate-overview": {
+          "label": "À propos de Translate (bêta)",
+          "blurb": "Translate permet à des personnes qui ne partagent pas de langue de se parler. Chacun choisit la langue qu'il veut entendre (par défaut, votre langue FloqR) et parle dans la sienne. Utilisez-le de téléphone à téléphone, dans une salle de réunion où plusieurs personnes se joignent,"
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Lancer une discussion de téléphone à téléphone dans Translate",
+          "blurb": "Ouvrez Translate, choisissez Téléphone à téléphone et sélectionnez la langue que vous voulez entendre. Touchez Inviter un ami pour envoyer le lien par SMS (États-Unis et Canada), WhatsApp (reste du monde), e-mail, ou à un ami sur Mingl ; un petit bouton QR affiche un code à scann"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Lancer une discussion de téléphone à téléphone dans Translate",
+          "blurb": "Ouvrez Translate, choisissez Téléphone à téléphone et sélectionnez la langue que vous voulez entendre. Touchez Inviter un ami pour envoyer le lien par SMS (États-Unis et Canada), WhatsApp (reste du monde), e-mail, ou à un ami sur Mingl ; un petit bouton QR affiche un code à scann"
         },
         "intent:shoutout": {
           "label": "Lancer un ShoutOut",
@@ -3797,6 +3829,22 @@
           "label": "Contenido Place SMARTview",
           "blurb": "Edite smartViewPlaces para una ciudad canónica. Alias, uno por línea — Mónaco y Monte Carlo comparten id; Washington DC acepta DC, D.C. y District of Columbia. Cosas que hacer (3–5 líneas) para la pestaña Things de BOT DEE; texto de Security para la pestaña Security. Guardar y pu"
         },
+        "help:help-translate-overview": {
+          "label": "Acerca de Translate (beta)",
+          "blurb": "Translate permite que personas que no comparten idioma hablen entre sí. Cada persona elige el idioma que quiere oír (empieza con tu idioma de FloqR) y habla en el suyo. Úsalo de teléfono a teléfono, en una sala de reuniones donde se unen varias personas, o compartiendo un par de "
+        },
+        "intent:help-translate-overview": {
+          "label": "Acerca de Translate (beta)",
+          "blurb": "Translate permite que personas que no comparten idioma hablen entre sí. Cada persona elige el idioma que quiere oír (empieza con tu idioma de FloqR) y habla en el suyo. Úsalo de teléfono a teléfono, en una sala de reuniones donde se unen varias personas, o compartiendo un par de "
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Iniciar un chat de teléfono a teléfono en Translate",
+          "blurb": "Abre Translate, elige Teléfono a teléfono y selecciona el idioma que quieres oír. Toca Invitar a un amigo para enviar el enlace por mensaje de texto (EE. UU. y Canadá), WhatsApp (resto del mundo), correo o a un amigo en Mingl; un pequeño botón QR muestra un código para escanear. "
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Iniciar un chat de teléfono a teléfono en Translate",
+          "blurb": "Abre Translate, elige Teléfono a teléfono y selecciona el idioma que quieres oír. Toca Invitar a un amigo para enviar el enlace por mensaje de texto (EE. UU. y Canadá), WhatsApp (resto del mundo), correo o a un amigo en Mingl; un pequeño botón QR muestra un código para escanear. "
+        },
         "intent:shoutout": {
           "label": "Enviar un ShoutOut",
           "blurb": "Envía un mensaje en vivo a una pantalla FloqR."
@@ -5075,6 +5123,22 @@
         "intent:help-smartview-place-content": {
           "label": "Contenuto Place SMARTview",
           "blurb": "Modifica smartViewPlaces per una città canonica. Alias, uno per riga — Monaco e Monte Carlo condividono l’id; Washington DC accetta DC, D.C. e District of Columbia. Attività (3–5 righe) per il tab Things di BOT DEE; testo Security per il tab Security. Salva e pubblica con SOS2FA "
+        },
+        "help:help-translate-overview": {
+          "label": "Informazioni su Translate (beta)",
+          "blurb": "Translate permette a persone che non condividono una lingua di parlarsi. Ognuno sceglie la lingua che vuole ascoltare (all'inizio è la tua lingua FloqR) e parla nella propria. Usalo da telefono a telefono, in una sala riunioni dove si uniscono più persone, oppure condividendo un "
+        },
+        "intent:help-translate-overview": {
+          "label": "Informazioni su Translate (beta)",
+          "blurb": "Translate permette a persone che non condividono una lingua di parlarsi. Ognuno sceglie la lingua che vuole ascoltare (all'inizio è la tua lingua FloqR) e parla nella propria. Usalo da telefono a telefono, in una sala riunioni dove si uniscono più persone, oppure condividendo un "
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Avviare una chat da telefono a telefono in Translate",
+          "blurb": "Apri Translate, scegli Telefono a telefono e la lingua che vuoi ascoltare. Tocca Invita un amico per inviare il link con un SMS (USA e Canada), WhatsApp (resto del mondo), e-mail o a un amico su Mingl; un piccolo pulsante QR mostra un codice da inquadrare. Il pulsante principale "
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Avviare una chat da telefono a telefono in Translate",
+          "blurb": "Apri Translate, scegli Telefono a telefono e la lingua che vuoi ascoltare. Tocca Invita un amico per inviare il link con un SMS (USA e Canada), WhatsApp (resto del mondo), e-mail o a un amico su Mingl; un piccolo pulsante QR mostra un codice da inquadrare. Il pulsante principale "
         },
         "intent:shoutout": {
           "label": "Invia uno ShoutOut",
@@ -6355,6 +6419,22 @@
           "label": "Conteúdo Place SMARTview",
           "blurb": "Edite smartViewPlaces para uma cidade canónica. Aliases, um por linha — Mónaco e Monte Carlo partilham o id; Washington DC aceita DC, D.C. e District of Columbia. Coisas a fazer (3–5 linhas) para o separador Things do BOT DEE; texto Security para o separador Security. Guardar e p"
         },
+        "help:help-translate-overview": {
+          "label": "Sobre o Translate (beta)",
+          "blurb": "O Translate permite que pessoas que não têm um idioma em comum conversem. Cada pessoa escolhe o idioma que quer ouvir (começa com o seu idioma do FloqR) e fala no seu. Use de celular para celular, numa sala de reunião onde várias pessoas entram, ou compartilhando um par de fones "
+        },
+        "intent:help-translate-overview": {
+          "label": "Sobre o Translate (beta)",
+          "blurb": "O Translate permite que pessoas que não têm um idioma em comum conversem. Cada pessoa escolhe o idioma que quer ouvir (começa com o seu idioma do FloqR) e fala no seu. Use de celular para celular, numa sala de reunião onde várias pessoas entram, ou compartilhando um par de fones "
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Iniciar um chat de celular para celular no Translate",
+          "blurb": "Abra o Translate, escolha Celular para celular e o idioma que quer ouvir. Toque em Convidar um amigo para enviar o link por mensagem de texto (EUA e Canadá), WhatsApp (resto do mundo), e-mail ou para um amigo no Mingl; um pequeno botão QR mostra um código para escanear. O botão p"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Iniciar um chat de celular para celular no Translate",
+          "blurb": "Abra o Translate, escolha Celular para celular e o idioma que quer ouvir. Toque em Convidar um amigo para enviar o link por mensagem de texto (EUA e Canadá), WhatsApp (resto do mundo), e-mail ou para um amigo no Mingl; um pequeno botão QR mostra um código para escanear. O botão p"
+        },
         "intent:shoutout": {
           "label": "Enviar um ShoutOut",
           "blurb": "Envie uma mensagem ao vivo para um display FloqR."
@@ -7633,6 +7713,22 @@
         "intent:help-smartview-place-content": {
           "label": "Контент Place SMARTview",
           "blurb": "Редактируйте smartViewPlaces для канонического города. Алиасы — по одному в строке: Monaco и Monte Carlo — один id; Washington DC — DC, D.C., District of Columbia. Дела (3–5 строк) для вкладки Things BOT DEE; текст Security для вкладки Security. Сохранение и публикация с SOS2FA +"
+        },
+        "help:help-translate-overview": {
+          "label": "О Translate (бета)",
+          "blurb": "Translate помогает общаться людям, у которых нет общего языка. Каждый выбирает язык, на котором хочет слышать собеседника (по умолчанию это ваш язык FloqR), и говорит на своём. Используйте его с телефона на телефон, в комнате для встреч, куда подключаются несколько человек, или с"
+        },
+        "intent:help-translate-overview": {
+          "label": "О Translate (бета)",
+          "blurb": "Translate помогает общаться людям, у которых нет общего языка. Каждый выбирает язык, на котором хочет слышать собеседника (по умолчанию это ваш язык FloqR), и говорит на своём. Используйте его с телефона на телефон, в комнате для встреч, куда подключаются несколько человек, или с"
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Как начать чат «телефон — телефон» в Translate",
+          "blurb": "Откройте Translate, выберите «Телефон — телефон» и язык, на котором хотите слышать. Нажмите «Пригласить друга», чтобы отправить ссылку по SMS (США и Канада), через WhatsApp (остальной мир), по почте или другу в Mingl; маленькая кнопка QR показывает код для сканирования. Главная к"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Как начать чат «телефон — телефон» в Translate",
+          "blurb": "Откройте Translate, выберите «Телефон — телефон» и язык, на котором хотите слышать. Нажмите «Пригласить друга», чтобы отправить ссылку по SMS (США и Канада), через WhatsApp (остальной мир), по почте или другу в Mingl; маленькая кнопка QR показывает код для сканирования. Главная к"
         },
         "intent:shoutout": {
           "label": "Отправить ShoutOut",
@@ -8913,6 +9009,22 @@
           "label": "Περιεχόμενο Place SMARTview",
           "blurb": "Επεξεργαστείτε smartViewPlaces για κανονική πόλη. Ψευδώνυμα, ένα ανά γραμμή — Monaco και Monte Carlo μοιράζονται id· Washington DC δέχεται DC, D.C. και District of Columbia. Δραστηριότητες (3–5 γραμμές) για την καρτέλα Things του BOT DEE· κείμενο Security για την καρτέλα Security"
         },
+        "help:help-translate-overview": {
+          "label": "Σχετικά με το Translate (beta)",
+          "blurb": "Το Translate επιτρέπει σε ανθρώπους που δεν μοιράζονται κοινή γλώσσα να μιλούν μεταξύ τους. Ο καθένας επιλέγει τη γλώσσα που θέλει να ακούει (αρχικά η γλώσσα σας στο FloqR) και μιλά στη δική του. Χρησιμοποιήστε το από κινητό σε κινητό, σε αίθουσα σύσκεψης όπου συμμετέχουν πολλοί,"
+        },
+        "intent:help-translate-overview": {
+          "label": "Σχετικά με το Translate (beta)",
+          "blurb": "Το Translate επιτρέπει σε ανθρώπους που δεν μοιράζονται κοινή γλώσσα να μιλούν μεταξύ τους. Ο καθένας επιλέγει τη γλώσσα που θέλει να ακούει (αρχικά η γλώσσα σας στο FloqR) και μιλά στη δική του. Χρησιμοποιήστε το από κινητό σε κινητό, σε αίθουσα σύσκεψης όπου συμμετέχουν πολλοί,"
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Έναρξη συνομιλίας από κινητό σε κινητό στο Translate",
+          "blurb": "Ανοίξτε το Translate, επιλέξτε Κινητό σε κινητό και τη γλώσσα που θέλετε να ακούτε. Πατήστε Πρόσκληση φίλου για να στείλετε τον σύνδεσμο με SMS (ΗΠΑ και Καναδάς), WhatsApp (υπόλοιπος κόσμος), email ή σε φίλο στο Mingl· ένα μικρό κουμπί QR δείχνει κωδικό για σάρωση. Το κύριο κουμπ"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Έναρξη συνομιλίας από κινητό σε κινητό στο Translate",
+          "blurb": "Ανοίξτε το Translate, επιλέξτε Κινητό σε κινητό και τη γλώσσα που θέλετε να ακούτε. Πατήστε Πρόσκληση φίλου για να στείλετε τον σύνδεσμο με SMS (ΗΠΑ και Καναδάς), WhatsApp (υπόλοιπος κόσμος), email ή σε φίλο στο Mingl· ένα μικρό κουμπί QR δείχνει κωδικό για σάρωση. Το κύριο κουμπ"
+        },
         "intent:shoutout": {
           "label": "Στείλτε ένα ShoutOut",
           "blurb": "Στείλτε ζωντανό μήνυμα σε οθόνη FloqR."
@@ -10191,6 +10303,22 @@
         "intent:help-smartview-place-content": {
           "label": "Treść Place SMARTview",
           "blurb": "Edytuj smartViewPlaces dla kanonicznego miasta. Aliasy, jeden w wierszu — Monaco i Monte Carlo dzielą id; Washington DC akceptuje DC, D.C. i District of Columbia. Atrakcje (3–5 linii) dla zakładki Things BOT DEE; tekst Security dla zakładki Security. Zapis i publikacja z SOS2FA +"
+        },
+        "help:help-translate-overview": {
+          "label": "O Translate (beta)",
+          "blurb": "Translate pozwala rozmawiać osobom, które nie mają wspólnego języka. Każdy wybiera język, który chce słyszeć (domyślnie Twój język FloqR) i mówi we własnym. Używaj go z telefonu na telefon, w pokoju spotkań, do którego dołącza wiele osób, albo dzieląc jedną parę słuchawek. Transl"
+        },
+        "intent:help-translate-overview": {
+          "label": "O Translate (beta)",
+          "blurb": "Translate pozwala rozmawiać osobom, które nie mają wspólnego języka. Każdy wybiera język, który chce słyszeć (domyślnie Twój język FloqR) i mówi we własnym. Używaj go z telefonu na telefon, w pokoju spotkań, do którego dołącza wiele osób, albo dzieląc jedną parę słuchawek. Transl"
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Jak rozpocząć czat z telefonu na telefon w Translate",
+          "blurb": "Otwórz Translate, wybierz Telefon do telefonu i język, który chcesz słyszeć. Dotknij Zaproś znajomego, aby wysłać link SMS-em (USA i Kanada), przez WhatsApp (reszta świata), e-mailem lub do znajomego w Mingl; mały przycisk QR pokazuje kod do zeskanowania. Główny przycisk wskazuje"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Jak rozpocząć czat z telefonu na telefon w Translate",
+          "blurb": "Otwórz Translate, wybierz Telefon do telefonu i język, który chcesz słyszeć. Dotknij Zaproś znajomego, aby wysłać link SMS-em (USA i Kanada), przez WhatsApp (reszta świata), e-mailem lub do znajomego w Mingl; mały przycisk QR pokazuje kod do zeskanowania. Główny przycisk wskazuje"
         },
         "intent:shoutout": {
           "label": "Wyślij ShoutOut",
@@ -11471,6 +11599,22 @@
           "label": "Place SMARTview-inhoud",
           "blurb": "Bewerk smartViewPlaces voor een canonieke stad. Aliassen, één per regel — Monaco en Monte Carlo delen hetzelfde id; Washington DC accepteert DC, D.C. en District of Columbia. Dingen om te doen (3–5 regels) voor het BOT DEE-tabblad Things; Security-tekst voor het tabblad Security."
         },
+        "help:help-translate-overview": {
+          "label": "Over Translate (bèta)",
+          "blurb": "Met Translate kunnen mensen die geen gemeenschappelijke taal hebben met elkaar praten. Iedereen kiest de taal die hij wil horen (standaard je FloqR-taal) en spreekt in zijn eigen taal. Gebruik het van telefoon naar telefoon, in een vergaderruimte waar meerdere mensen meedoen, of "
+        },
+        "intent:help-translate-overview": {
+          "label": "Over Translate (bèta)",
+          "blurb": "Met Translate kunnen mensen die geen gemeenschappelijke taal hebben met elkaar praten. Iedereen kiest de taal die hij wil horen (standaard je FloqR-taal) en spreekt in zijn eigen taal. Gebruik het van telefoon naar telefoon, in een vergaderruimte waar meerdere mensen meedoen, of "
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "Een chat van telefoon naar telefoon starten in Translate",
+          "blurb": "Open Translate, kies Telefoon naar telefoon en kies de taal die je wilt horen. Tik op Vriend uitnodigen om de deelnamelink te sturen via sms (VS en Canada), WhatsApp (rest van de wereld), e-mail of naar een vriend op Mingl; een kleine QR-knop toont een code om te scannen. De hoof"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "Een chat van telefoon naar telefoon starten in Translate",
+          "blurb": "Open Translate, kies Telefoon naar telefoon en kies de taal die je wilt horen. Tik op Vriend uitnodigen om de deelnamelink te sturen via sms (VS en Canada), WhatsApp (rest van de wereld), e-mail of naar een vriend op Mingl; een kleine QR-knop toont een code om te scannen. De hoof"
+        },
         "intent:shoutout": {
           "label": "Een ShoutOut sturen",
           "blurb": "Stuur een live bericht naar een FloqR-display."
@@ -12749,6 +12893,22 @@
         "intent:help-smartview-place-content": {
           "label": "محتوى Place SMARTview",
           "blurb": "حرّر smartViewPlaces لمدينة قياسية. اسم بديل في كل سطر — موناكو ومونت كارلو يتشاركان المعرف؛ واشنطن العاصمة تقبل DC وD.C. وDistrict of Columbia. أنشطة (3–5 أسطر) لتبويب Things في BOT DEE؛ نص Security لتبويب Security. الحفظ والنشر بـ SOS2FA + سبب. بعد النشر يعرض BOT DEE Things وSe"
+        },
+        "help:help-translate-overview": {
+          "label": "نبذة عن Translate (تجريبي)",
+          "blurb": "يتيح Translate للأشخاص الذين لا يتشاركون لغة واحدة أن يتحدثوا معًا. يختار كل شخص اللغة التي يريد سماعها (تبدأ بلغتك في FloqR) ويتحدث بلغته. استخدمه من هاتف إلى هاتف، أو في غرفة اجتماعات ينضم إليها كثيرون، أو بمشاركة زوج واحد من سماعات الأذن. Translate لمن بلغ 18 عامًا فأكثر. يترج"
+        },
+        "intent:help-translate-overview": {
+          "label": "نبذة عن Translate (تجريبي)",
+          "blurb": "يتيح Translate للأشخاص الذين لا يتشاركون لغة واحدة أن يتحدثوا معًا. يختار كل شخص اللغة التي يريد سماعها (تبدأ بلغتك في FloqR) ويتحدث بلغته. استخدمه من هاتف إلى هاتف، أو في غرفة اجتماعات ينضم إليها كثيرون، أو بمشاركة زوج واحد من سماعات الأذن. Translate لمن بلغ 18 عامًا فأكثر. يترج"
+        },
+        "help:help-translate-phone-to-phone": {
+          "label": "بدء محادثة من هاتف إلى هاتف في Translate",
+          "blurb": "افتح Translate، واختر هاتف إلى هاتف، ثم اللغة التي تريد سماعها. اضغط على دعوة صديق لإرسال رابط الانضمام برسالة نصية (الولايات المتحدة وكندا) أو واتساب (بقية العالم) أو البريد الإلكتروني أو إلى صديق على Mingl؛ ويعرض زر QR صغير رمزًا يمكن لصديقك مسحه. يوضح الزر الرئيسي الخطوة التال"
+        },
+        "intent:help-translate-phone-to-phone": {
+          "label": "بدء محادثة من هاتف إلى هاتف في Translate",
+          "blurb": "افتح Translate، واختر هاتف إلى هاتف، ثم اللغة التي تريد سماعها. اضغط على دعوة صديق لإرسال رابط الانضمام برسالة نصية (الولايات المتحدة وكندا) أو واتساب (بقية العالم) أو البريد الإلكتروني أو إلى صديق على Mingl؛ ويعرض زر QR صغير رمزًا يمكن لصديقك مسحه. يوضح الزر الرئيسي الخطوة التال"
         },
         "intent:shoutout": {
           "label": "إرسال ShoutOut",

@@ -1,7 +1,7 @@
 /* Master Admin → Legal & Retention → Age Rules (s3.4.066, owner 14 Dec 2026).
    Per-country minimum ages (use FLOQR / venue and alcohol bookings), saved to privacySettings/ageRules through
-   Master Admin callables (functions/age-rules-functions.js). Not enforced yet: the age gate still uses 18 / 21
-   until the patron's market is known at sign-up. Reasons are asked after Save (reason-prompt-on-save.mdc). */
+   Master Admin callables (functions/age-rules-functions.js). Enforced since s3.4.083 by
+   functions/age-gate-functions.js (assertAdult: patron's country; assertBookingAge: venue's country). Reasons are asked after Save (reason-prompt-on-save.mdc). */
 (function (root) {
   "use strict";
 
@@ -46,7 +46,7 @@
       rows = Object.keys(out.rules || {}).sort().map(cc => ({cc, app: out.rules[cc].app, bookings: out.rules[cc].bookings}));
       render();
       const last = (out.history || [])[0];
-      setStatus(`${rows.length} countries · ${out.source === "saved" ? "saved settings" : "starting defaults (not saved yet)"}${last ? ` · last change: ${last.reason || ""}` : ""}. Not enforced yet.`);
+      setStatus(`${rows.length} countries · ${out.source === "saved" ? "saved settings" : "starting defaults (not saved yet)"}${last ? ` · last change: ${last.reason || ""}` : ""}. In force within a minute of saving.`);
     } catch (error) {
       setStatus(errorText(error), true);
     }

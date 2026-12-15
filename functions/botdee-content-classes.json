@@ -612,6 +612,14 @@
     "help-tengo-muchos-dolares": [
       "patron"
     ],
+    "help-translate-overview": [
+      "masterAdmin",
+      "patron"
+    ],
+    "help-translate-phone-to-phone": [
+      "masterAdmin",
+      "patron"
+    ],
     "help-translation-overrides": [
       "masterAdmin"
     ],
@@ -926,6 +934,9 @@
       "patron"
     ],
     "tengo-muchos-dolares": [
+      "patron"
+    ],
+    "translate": [
       "patron"
     ],
     "venue-search": [

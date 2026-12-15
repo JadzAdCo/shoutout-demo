@@ -182,5 +182,13 @@
   "help-smartview-place-content": {
     "title": "Contenuto Place SMARTview",
     "body": "Modifica smartViewPlaces per una città canonica. Alias, uno per riga — Monaco e Monte Carlo condividono l’id; Washington DC accetta DC, D.C. e District of Columbia. Attività (3–5 righe) per il tab Things di BOT DEE; testo Security per il tab Security. Salva e pubblica con SOS2FA + motivo. Dopo la pubblicazione BOT DEE mostra Things e Security sulle richieste solo città."
+  },
+  "help-translate-overview": {
+    "title": "Informazioni su Translate (beta)",
+    "body": "Translate permette a persone che non condividono una lingua di parlarsi. Ognuno sceglie la lingua che vuole ascoltare (all'inizio è la tua lingua FloqR) e parla nella propria. Usalo da telefono a telefono, in una sala riunioni dove si uniscono più persone, oppure condividendo un paio di auricolari. Translate è per chi ha almeno 18 anni. La tua voce viene tradotta da Google Gemini e non viene mai conservata come audio; la trascrizione scritta di una sala viene eliminata dopo 24 ore."
+  },
+  "help-translate-phone-to-phone": {
+    "title": "Avviare una chat da telefono a telefono in Translate",
+    "body": "Apri Translate, scegli Telefono a telefono e la lingua che vuoi ascoltare. Tocca Invita un amico per inviare il link con un SMS (USA e Canada), WhatsApp (resto del mondo), e-mail o a un amico su Mingl; un piccolo pulsante QR mostra un codice da inquadrare. Il pulsante principale indica il passo successivo: aspettare l'amico, Clicca per programmare se vuoi chattare più tardi, poi Connetti ora. Entrambi guardate una pubblicità FloqR di 20 secondi prima che la chat si apra. In Impostazioni chat scegli testo, voce o entrambi e se mostrare la tua trascrizione. Tocca X per chiudere la sala."
   }
 }

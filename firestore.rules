@@ -186,6 +186,7 @@ service cloud.firestore {
  "phoneE164",
  "phoneNormalized",
  "ageBand",
+ "ageYears",
  "ageBandSetAtMs"
  ]);
  }
@@ -212,6 +213,7 @@ service cloud.firestore {
  "phoneE164",
  "phoneNormalized",
  "ageBand",
+ "ageYears",
  "ageBandSetAtMs"
  ]);
  }
@@ -749,6 +751,11 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Owner-confirmed account link requests (15 min, expireAt). Functions-write only.
+ match /accountLinkRequests/{requestId} {
+ allow read, write: if false;
+ }
+
  match /featureServiceAuditLogs/{eventId} {
  allow read: if isMasterAdmin();
  allow write: if false;
@@ -1078,6 +1085,13 @@ service cloud.firestore {
  allow read, write: if false;
  }
  match /botDeeSkillUsage/{docId} {
+ allow read, write: if false;
+ }
+ // Cloud Usage (Master Admin): per-feature Gemini counters and Anam plan override. Functions-only; no patron data.
+ match /cloudUsageDaily/{docId} {
+ allow read, write: if false;
+ }
+ match /cloudUsageSettings/{docId} {
  allow read, write: if false;
  }
 

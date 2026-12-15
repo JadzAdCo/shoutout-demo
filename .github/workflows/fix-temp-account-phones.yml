@@ -1,0 +1,33 @@
+name: Fix temp account phones
+# Manual. Gives each temp_*@floqr-demo.com account its own made-up US number instead of the shared SMS sink.
+# Dry run unless "execute" is true. Never touches Firebase Auth.
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: "true = write the changes; false = dry run (list only)"
+        default: "false"
+      reason:
+        description: "Why (10+ characters, required to execute)"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm ci --prefix functions
+      - name: Run
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          EXECUTE: ${{ inputs.execute }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [ "$EXECUTE" = "true" ]; then
+            node scripts/fix-temp-account-phones.js --execute --confirm-project shoutoutdemo-5b402 --reason "$REASON"
+          else
+            node scripts/fix-temp-account-phones.js
+          fi

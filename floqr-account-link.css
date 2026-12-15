@@ -1,0 +1,11 @@
+/* "Duplicate account detected. Know this person?" dialog. Small, one card, one primary action at a time. */
+.floqr-link-backdrop { position: fixed; inset: 0; z-index: 10050; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); }
+.floqr-link-card { width: min(380px, 100%); display: grid; gap: 10px; padding: 18px; border-radius: 18px; background: var(--card-bg, #1d1d24); color: var(--text, #fff); border: 1px solid rgba(255, 255, 255, .14); }
+.floqr-link-card h2 { margin: 0; font-size: 1.05rem; }
+.floqr-link-card p { margin: 0; font-size: .9rem; opacity: .9; }
+.floqr-link-masked { font-family: ui-monospace, Menlo, monospace; font-size: 1.05rem; letter-spacing: .02em; text-align: center; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, .08); }
+.floqr-link-row { display: flex; gap: 8px; }
+.floqr-link-row > button { flex: 1; }
+.floqr-link-card input { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; }
+.floqr-link-status { min-height: 1.1em; font-size: .85rem; }
+.floqr-link-status[data-error="1"] { color: #ff8a8a; }

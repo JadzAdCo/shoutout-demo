@@ -1,18 +1,20 @@
 /* Age check (s3.4.026) — window.FLOQRAgeGate.ensureAdult().
- * Asks the date of birth once, sends it to setAgeBand, and the server keeps only the band (under18 | 18-20 | 21+).
- * Resolves true for 18+, false otherwise. Used by Translate; BOT DEE and My Likeness next. */
+ * Asks the date of birth once and sends it to setAgeBand; the server keeps the band and the age in whole years (up to
+ * 25), never the date. Resolves true when the patron meets their country's minimum age (Master Admin → Legal &
+ * Retention → Age Rules, s3.4.083), false otherwise. Used by Translate and My Likeness. */
 (function (global) {
   "use strict";
 
-  function t(key, fallback) {
-    const s = global.FLOQRI18n?.t?.(key);
-    return s && s !== key ? s : fallback;
+  function t(key, fallback, vars) {
+    const s = global.FLOQRI18n?.t?.(key, vars);
+    const out = s && s !== key ? s : fallback;
+    return vars ? String(out).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : out;
   }
   function fn(name) {
     return global.firebase.app().functions("us-central1").httpsCallable(name);
   }
 
-  let cached = "";
+  let cached = null; // {allowed, minAge} once the server has said the patron meets the minimum
 
   function sheet() {
     let el = document.getElementById("floqrAgeGate");
@@ -36,32 +38,44 @@
       </form>`;
     document.body.appendChild(el);
     el.querySelector("h2").textContent = t("ageGate.title", "How old are you?");
-    el.querySelector(".floqr-age-gate-sub").textContent = t("ageGate.sub", "Enter your date of birth once. We only keep whether you're 18+ or 21+, never the date.");
+    el.querySelector(".floqr-age-gate-sub").textContent = t("ageGate.sub", "Enter your date of birth once. We keep only your age in years (up to 25) to apply your country's age rules, never the date.");
     el.querySelector(".floqr-age-gate-label span").textContent = t("ageGate.label", "Date of birth");
     el.querySelector(".floqr-age-gate-back").textContent = t("ageGate.back", "Back to Search");
     el.querySelector(".floqr-age-gate-ok").textContent = t("ageGate.ok", "Continue");
     return el;
   }
 
-  function blocked(el) {
-    el.querySelector(".floqr-age-gate-label").remove();
-    el.querySelector(".floqr-age-gate-ok").remove();
-    el.querySelector(".floqr-age-gate-sub").textContent = t("ageGate.under18", "This feature is for people 18 and over.");
+  let lastMinAge = 18;
+
+  function blockedText(minAge) {
+    const n = Number(minAge) || lastMinAge || 18;
+    return n === 18
+      ? t("ageGate.under18", "This feature is for people 18 and over.")
+      : t("ageGate.underMin", "This feature is for people {age} and over in your country.", {age: n});
+  }
+
+  function blocked(el, minAge) {
+    lastMinAge = Number(minAge) || lastMinAge;
+    el.querySelector(".floqr-age-gate-label")?.remove();
+    el.querySelector(".floqr-age-gate-ok")?.remove();
+    el.querySelector(".floqr-age-gate-sub").textContent = blockedText(minAge);
     el.classList.remove("hidden");
   }
 
   /** @returns {Promise<boolean>} */
   async function ensureAdult() {
-    if (cached === "18-20" || cached === "21+") return true;
-    let band = "";
+    if (cached?.allowed) return true;
+    let out = {};
     try {
-      band = (await fn("getAgeBand")({})).data?.ageBand || "";
+      out = (await fn("getAgeBand")({})).data || {};
     } catch (_) {}
-    cached = band;
-    if (band === "18-20" || band === "21+") return true;
+    if (out.allowed) {
+      cached = out;
+      return true;
+    }
     const el = sheet();
-    if (band === "under18") {
-      blocked(el);
+    if (out.ageBand) {
+      blocked(el, out.minAge);
       return false;
     }
     el.classList.remove("hidden");
@@ -73,13 +87,13 @@
         const value = form.querySelector("input").value;
         msg.textContent = "";
         try {
-          const out = (await fn("setAgeBand")({birthDate: value})).data || {};
-          cached = out.ageBand || "";
-          if (cached === "18-20" || cached === "21+") {
+          const saved = (await fn("setAgeBand")({birthDate: value})).data || {};
+          if (saved.allowed) {
+            cached = saved;
             el.classList.add("hidden");
             resolve(true);
           } else {
-            blocked(el);
+            blocked(el, saved.minAge);
             resolve(false);
           }
         } catch (err) {
@@ -91,5 +105,5 @@
     });
   }
 
-  global.FLOQRAgeGate = {ensureAdult};
+  global.FLOQRAgeGate = {ensureAdult, blockedText};
 })(window);
