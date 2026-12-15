@@ -174,6 +174,17 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Retention:** while the account exists; deleted on account deletion (receipts per A3). DSAR export and erasure already cover `users/{uid}`.
 - **ADR:** `docs/adr/0013-profile-step-and-back-navigation.md`.
 
+### A15. Cloud Usage counters (Master Admin → Diagnostics → Cloud Usage, s3.4.082)
+- **Purpose:** let the owner see consumption of paid services (Gemini calls and tokens by feature, Anam minutes against the plan) to avoid running out of credits.
+- **Data:** `cloudUsageDaily/{yyyy-mm-dd}_{feature}`: feature name, UTC day, call count, input and output token totals. `cloudUsageSettings/anam`: plan minutes and reset day. **No patron identifier, no prompt, no reply, no IP.** Not personal data.
+- **Anam minutes** are read live from Anam's sessions API with the existing key and are not stored by FLOQR. Anam holds the session records under its own terms (A-listing under processors).
+- **Legal basis:** legitimate interests (Art. 6(1)(f)) in running the service; no personal data involved, so no patron notice, export or erasure is needed.
+- **Recipients:** Master Admin only (Functions-only collections, `firestore.rules` server-only). Google (Firebase).
+- **Transfers:** US today (us-central1). Counters hold no EU patron data, so they stay where they are.
+- **Retention:** about 13 months (400 days), enforced by Firestore TTL on `expireAt` for `cloudUsageDaily` (owner switches the policy on, list below).
+- **DSAR:** nothing to export or erase, because nothing links to a person; `functions/cloud-usage.test.js` asserts the counter has no uid field.
+- **ADR:** `docs/adr/0016-cloud-usage.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.
@@ -186,7 +197,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts venueFloorMaps botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -198,6 +209,7 @@ gcloud firestore fields ttls list
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
 | `venueFloorMapDrafts` | Only Spatial Studio floor-map drafts; every draft carries `expireAt` (180 days) |
 | `venueFloorMaps` | Only maps a venue admin turned off carry `expireAt` (180 days after Turn off); live maps have none |
+| `cloudUsageDaily` | Only Cloud Usage counters; every document carries `expireAt` (400 days); no personal data |
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
