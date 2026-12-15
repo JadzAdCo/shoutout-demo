@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.083 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.086 (stable)
 
+- s3.4.086: Master Admin patron merge button asks for the reason again (it looked for the reason window on the card instead of the page)
 - s3.4.083: Age Rules are now enforced: BOT DEE portraits and Translate use the patron's country, VIP reserV holds the venue's country (Master Admin → Legal & Retention → Age Rules).
 - s3.4.082: Master Admin: Diagnostics, Cloud Usage shows Anam minutes against the plan and Gemini calls per feature
 - s3.4.081: Temp demo accounts each get their own made-up US phone number instead of the shared SMS sink; fix script and manual workflow added
