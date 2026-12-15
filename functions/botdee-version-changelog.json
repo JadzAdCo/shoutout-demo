@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.098",
+    "text": "s3.4.098: Deploys: a merge titled with only a subset tag such as [firebase-deploy-translate] now starts the deploy job (it used to be skipped), and a push to main no longer cancels a running deploy.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.098: Deploys: a merge titled with only a subset tag such as [firebase-deploy-translate] now starts the deploy job (it used to be skipped), and a push to main no longer cancels a running deploy."
+  },
+  {
     "id": "s3.4.097",
     "text": "s3.4.097: Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session.",
     "audiences": [

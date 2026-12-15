@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.097 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.098 (stable)
 
+- s3.4.098: Deploys: a merge titled with only a subset tag such as [firebase-deploy-translate] now starts the deploy job (it used to be skipped), and a push to main no longer cancels a running deploy.
 - s3.4.097: Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session.
 - s3.4.096: Translate review fixes (board R1): scheduling a room keeps invites already sent; deleting an account clears the person from rooms they were only invited to.
 - s3.4.095: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose.
