@@ -290,6 +290,7 @@
     ["users", "email", "ownMaster", 1, "Account email"],
     ["users", "phone", "ownMaster", 1, "Account phone number (client-visible; claimPatronPhone also writes E.164)"],
     ["users", "phoneE164", "ownMaster", 1, "Normalized E.164 mobile; Functions-write via claimPatronPhone / mergePatronAccounts; no IP"],
+    ["users", "botDeeChatContext", "ownMaster", 0, "Patron switch (boolean, off by default): lets BOT DEE use the patron's own public food choices and city in a Translate chat. Never shown to the other person; off for EU/UK/EEA or unknown country until the EU AI endpoint is live; cleared on account deletion"],
     ["users", "ageBand", "ownMaster", 1, "Age band from the sign-in age check: under18 | 18-20 | 21+. The birth date is never stored; Functions-write via setAgeBand"],
     ["users", "ageYears", "ownMaster", 1, "Age in whole years on the day the age check was answered, capped at 25 (s3.4.083), so per-country minimum ages from Master Admin → Legal & Retention → Age Rules can be applied; counts up with ageBandSetAtMs. The birth date is never stored; Functions-write via setAgeBand; exported and erased with the account"],
     ["users", "phoneNormalized", "ownMaster", 1, "Alias of phoneE164; Functions-write"],
