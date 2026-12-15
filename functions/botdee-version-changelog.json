@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.095",
+    "text": "s3.4.095: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.095: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose."
+  },
+  {
     "id": "s3.4.093",
     "text": "s3.4.093: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled.",
     "audiences": [

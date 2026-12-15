@@ -205,6 +205,18 @@ function cartesiaTokenRequest({apiKey} = {}) {
   };
 }
 
+/** Why a provider call failed, from the error text ("http_402", a 429 body, a timeout). Never contains a key or user data. */
+function providerReason(err) {
+  const text = String(err && (err.message || err) || "").toLowerCase();
+  const status = (text.match(/http_(\d{3})/) || text.match(/\b(4\d\d|5\d\d)\b/) || [])[1] || "";
+  if (/quota|credit|billing|resource_exhausted|prepay|exceeded|insufficient|limit/.test(text) || ["402", "429"].includes(status)) return "quota_or_credits";
+  if (["401", "403"].includes(status) || /api key|unauthenticated|permission|forbidden/.test(text)) return "key_or_access";
+  if (status.startsWith("5")) return "provider_down";
+  if (/timeout|timed out|abort/.test(text)) return "timeout";
+  if (/token_missing/.test(text)) return "provider_changed";
+  return "unknown";
+}
+
 function pickToken(json, field) {
   const value = json && typeof json === "object" ? json[field] : "";
   return typeof value === "string" && value.length >= 8 && value.length <= 8192 ? value : "";
@@ -249,6 +261,7 @@ function clientPayload({settings, anamSessionToken, voice, cartesiaToken} = {}) 
 }
 
 module.exports = {
+  providerReason,
   FEATURE_KEY,
   SETTINGS_COLLECTION,
   SETTINGS_DOC,
