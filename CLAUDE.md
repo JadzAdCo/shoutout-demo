@@ -51,5 +51,5 @@ All BOT DEE administration lives under **Master Admin → Features Mgmt → BOT 
 
 ## Release basics
 - Versioning: `.cursor/rules/package-versioning.mdc` (PATCH 001–100, then the minor rolls; next number from `origin/main`).
-- Deploy tags go in the squash-merge title: `[firebase-deploy]` plus the subset tags (`[firebase-deploy-botdee]`, `[firebase-deploy-features]`, `[firebase-deploy-smartvisuals]`, …). New callables must be added to the subset lists in `.github/workflows/functions-ci.yml`.
+- Deploy tags go in the squash-merge title (since s3.4.098 any `[firebase-deploy...]` tag starts the deploy job; before that only the plain `[firebase-deploy]` did, so subset-only merges deployed nothing): `[firebase-deploy]` plus the subset tags (`[firebase-deploy-botdee]`, `[firebase-deploy-features]`, `[firebase-deploy-smartvisuals]`, …). New callables must be added to the subset lists in `.github/workflows/functions-ci.yml`.
 - Merge or deploy only when the owner says so in the conversation.
