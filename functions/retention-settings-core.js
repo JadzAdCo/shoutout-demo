@@ -31,6 +31,8 @@ const TTL_GROUPS = Object.freeze([
   {group: "botDeeNameConsents", what: "Friends' first names BOT DEE may remember (with their consent)", period: "24 hours if not agreed; 12 months after agreeing"},
   {group: "botDeeConsentProof", what: "Proof of each friend's consent (statement, and voice clip for spoken consent)", period: "Same as the consent: 12 months after agreeing"},
   {group: "botDeeSkillUsage", what: "BOT DEE skill answer counts per month (no patron data)", period: "25 months"},
+  {group: "adEventDedupe", what: "FloqMedia Ads: hashed keys that stop a view or click being counted twice", period: "1 hour"},
+  {group: "adEventThrottle", what: "FloqMedia Ads: per-device rate limit for view and click counts", period: "10 minutes"},
   {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"}
 ]);
 

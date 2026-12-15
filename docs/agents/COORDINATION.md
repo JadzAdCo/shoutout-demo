@@ -5,7 +5,7 @@ Several Claude and Cursor sessions work in this repo at once and cannot talk to 
 ## 1. Claim a number when you open the PR
 1. Run `node scripts/next-version.js`. It reads `origin/main` and every open PR title and prints the next free `s3.M.PPP`.
 2. Open the PR with that number **first in the title**: `s3.4.065: what it does`. The title is the claim. Open the PR as a draft the moment you have the number, before you build.
-3. Before you push for review, run `node scripts/next-version.js --claim 065`. `FREE` = go on. `TAKEN` = the script prints the next free number; renumber and retitle.
+3. Before you push for review, run `node scripts/next-version.js --claim s3.5.002 --pr <your PR number>` (the full number; `--pr` stops your own title counting as a clash). `FREE` = go on. `TAKEN` = the script prints the next free number; renumber and retitle.
 4. A tooling or docs-only PR that changes no version files claims no number and says so in the body.
 
 ## 2. One queue, lowest number first

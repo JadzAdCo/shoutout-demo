@@ -56,7 +56,7 @@ Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI 
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts venueFloorMaps botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts venueFloorMaps adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -71,6 +71,7 @@ gcloud firestore fields ttls list
 | `inboxNotifications` | Translate invites; tokenized receipts and ShoutOut status rows of deleted accounts | With the room; after the receipt retention period |
 | `privacyTokens` | Token → account links for deleted accounts | With the account's last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed: ad requests and plays; test ads shown in the app (no uid); test screen setups | Plays 90 days; screens 1 year after the last change |
+| `adEventDedupe`, `adEventThrottle` | FloqMedia Ads view/click counting only (s3.5.001); hashed keys, every document carries `expireAt` (1 hour / 10 minutes) |
 | `botDeeWhatsNewSeen` | When a patron last asked BOT DEE "what's new" | 12 months after their last ask |
 | `botDeePatronFeedback` | Feedback patrons sent through BOT DEE, and open drafts | 12 months after sending; drafts 1 hour |
 | `venueFloorMapDrafts` | Floor-map drafts published from Spatial Studio to a venue | 180 days, or until replaced or discarded |
