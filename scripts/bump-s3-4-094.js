@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.4.091";
-const NEXT_NUM = "3.4.091";
+const NEXT = "s3.4.094";
+const NEXT_NUM = "3.4.094";
 const NOTE = "Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;

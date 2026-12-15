@@ -278,7 +278,7 @@ function roomPrompt(speakerName, speakerLang, targets, {typed = false} = {}) {
   ].join(" ");
 }
 
-/** "BOT DEE says:" in a Translate chat (s3.4.091). Only the asking patron's own public food choices and city, already
+/** "BOT DEE says:" in a Translate chat (s3.4.094). Only the asking patron's own public food choices and city, already
  *  filtered by chatContextFor; the answer is shown to that patron only and never stored. Details are quoted as data. */
 function ideaPrompt({food = [], city = "", language = "en"} = {}) {
   const foods = (Array.isArray(food) ? food : []).map(f => JSON.stringify(cleanText(f, 40))).filter(f => f !== '""');

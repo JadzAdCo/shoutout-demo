@@ -27,8 +27,8 @@ Status: `open` · `claimed` · `in review` · `done` · `owner` (waits on the ow
 | T4 | Duplicate bubbles: one spoken phrase showed as "Hello, hello." / "Hello" / "Hello." / "Hello." Needs a repro first: check whether `translate-audio.js` splits one utterance into several clips, or whether the tester repeated "hello". Do not drop real repeats | Owner screenshot, 13 Dec 12:17 AM | done (echo filter: drops a turn that repeats the same speaker's own recent words or their translation) | Claude, #293 |
 | T5 | Share earbuds on Android (the picker still says "Android in testing") | Mode picker | done | Claude, #297 (merged 14 Dec) |
 | T6 | ADR update + Lucidchart diagram for T1–T3 (room phases, per-listener language fan-out) in `docs/adr/0001-translate.md` | Owner rule: ADR + Lucidchart per feature | done (ADR text #287; Lucidchart room sequence diagram #294) | Claude |
-| T7 | Owner 14 Dec 10:52 PM: one conversation per patron pair; typed messages as well as voice; Face to face on one phone (each person's own mic, hot-mic light, speaker graphic vibrates); ad before every session | in review | Claude, s3.4.091 |
-| T8 | BOT DEE ideas in the room chat ("BOT DEE ideas" button, own public food and city, My Privacy switch). EU/UK patrons stay off until Vertex AI EU and `euAiReady` | in review (s3.4.091) | Claude |
+| T7 | Owner 14 Dec 10:52 PM: one conversation per patron pair; typed messages as well as voice; Face to face on one phone (each person's own mic, hot-mic light, speaker graphic vibrates); ad before every session | in review | Claude, s3.4.094 |
+| T8 | BOT DEE ideas in the room chat ("BOT DEE ideas" button, own public food and city, My Privacy switch). EU/UK patrons stay off until Vertex AI EU and `euAiReady` | in review (s3.4.094) | Claude |
 
 Done since 12 Dec and only waiting on the owner's test: QR join opens a Join card (#271), room status, scheduling and
 SMS/WhatsApp send buttons with SMS for US/Canada only (#282), invite landing with countdown (#283), two-speaker isolation
