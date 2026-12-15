@@ -322,6 +322,12 @@ jobs:
             add_fns claimPatronPhone checkSignInConflict accountLinkConfirm accountLinkDecline accountLinkSignInAsMain lookupPatronAccounts previewPatronAccountMerge mergePatronAccounts
             echo "Patron account unifier deploy tagged"
           fi
+          # [firebase-deploy-ads] deploys only the in-app ad event counter (s3.5.001: TTL expireAt on dedupe/throttle rows).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-ads\]'; then
+            SUBSET=1
+            add_fns recordAdEvent
+            echo "Ad event counter deploy tagged"
+          fi
           # [firebase-deploy-demoseed] deploys only seedTempDemoPack (temp demo accounts, own made-up phones).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-demoseed\]'; then
             SUBSET=1

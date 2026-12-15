@@ -246,3 +246,12 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
 .tr-gate-gam{min-height:250px;min-width:300px;display:flex;align-items:center;justify-content:center}
 .tr-bubble.tr-bot{align-self:stretch;max-width:100%;border:1px dashed var(--tr-line);background:var(--tr-soft)}
 .tr-bubble.tr-bot .tr-who{color:var(--tr-right)}
+
+/* s3.5.001 FloqMedia Ads in Translate (ADR 0018): 16:9 image or muted video + the advertiser's link */
+.tr-fm-media{width:min(100%,560px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin:0 auto}
+.tr-fm-media img,.tr-fm-media video{width:100%;height:100%;object-fit:cover;display:block}
+.tr-fm-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;margin-top:10px;border-radius:999px;border:1px solid var(--tr-line);color:var(--tr-right);text-decoration:none;font-weight:600}
+.tr-gate-gam .tr-fm-media{width:min(86vw,560px)}
+.tr-gate-gam:has(.tr-fm-media){flex-direction:column;min-width:0}
+.tr-slot-media{width:100%}
+.tr-slot-media.hidden{display:none}

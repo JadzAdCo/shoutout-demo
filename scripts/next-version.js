@@ -47,8 +47,14 @@ function main() {
   }
   const arg = process.argv.indexOf("--claim");
   if (arg > 0) {
-    const mine = `s3.4.${process.argv[arg + 1]}`.replace(/^s3\.4\.s3\.4\./, "s3.4.");
-    const clash = conflicts(mine, claims);
+    // A full "s3.M.PPP" is used as given; a bare "PPP" belongs to main's minor (s3.5.001 fix: was fixed to s3.4).
+    const raw = String(process.argv[arg + 1] || "");
+    const mainMinor = parse(mainVersion)?.minor ?? 4;
+    const mine = parse(raw) ? fmt(parse(raw)) : `s3.${mainMinor}.${raw.padStart(3, "0")}`;
+    // --pr <n>: your own PR's title is not a clash.
+    const prAt = process.argv.indexOf("--pr");
+    const own = prAt > 0 ? `#${String(process.argv[prAt + 1] || "").replace(/^#/, "")}` : "";
+    const clash = conflicts(mine, claims).filter(who => who !== own);
     console.log(clash.length ? `TAKEN: ${mine} is claimed by ${clash.join(", ")}. Next free: ${fmt(nextFree(mainVersion, Object.values(claims)))}` : `FREE: ${mine}`);
     process.exit(clash.length ? 1 : 0);
   }

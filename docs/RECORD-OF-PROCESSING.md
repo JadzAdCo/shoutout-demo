@@ -103,6 +103,18 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Access:** Functions-only collection; Master Admin through callables; changes need SOS2FA and are audited.
 - **ADR:** `docs/adr/0006-gam-test-slot.md`.
 
+### A17. FloqMedia Ads and the ad-source order (s3.5.001)
+- **Purpose:** show advertisers' FloqMedia Ads campaigns in FLOQR's ad spaces (ShoutOut splash, venue search, Translate's lobby and waiting screens) and give advertisers honest view and click totals. FloqMedia Ads fill each space first; Google Ad Manager, Meta Audience Network (FLOQR app only), the DOOH test feed and house ads fill what is left, in that order.
+- **People:** patrons who see an ad; advertisers who buy campaigns.
+- **Data FLOQR stores:** campaign totals (`adStats`, `adStatsDaily`: views and clicks per campaign, slot and day, no patron identifier). To stop double counting: `adEventDedupe` (a hash of campaign, viewer key, event and time window) and `adEventThrottle` (a hash of the viewer key, a count, a window start). The viewer key is the uid when signed in, otherwise a hash of IP address and user agent; only its hash is stored. Ad matching uses the patron's own profile tags in the browser and honours the opt-out in My Privacy and GPC (see the privacy page, Do Not Sell or Share).
+- **Legal basis:** legitimate interests (Art. 6(1)(f)) in funding the free service with ads and giving advertisers accurate totals; the opt-out applies to tag-based matching.
+- **Recipients:** Google (Firebase). Advertisers receive totals only. Google and Meta receive nothing from patrons until a consent tool (CMP) is in place and the owner's accounts exist; the Google slot stays staff-only (A8), and Meta serves only inside native apps.
+- **Transfers:** US today (us-central1); EU patron data moves with the rest of Firestore to the EU before public launch.
+- **Retention:** dedupe keys 1 hour, throttle rows 10 minutes (Firestore TTL on `expireAt`, groups `adEventDedupe` and `adEventThrottle` in Master Admin → Legal & Retention). Totals have no personal data and are kept with the campaign.
+- **Rights:** nothing to export or erase per patron beyond hashed keys that are gone within a day; the opt-out stops tag-based matching.
+- **Security:** Functions-only collections (`firestore.rules`); creatives and links must be https; advertiser links open with `rel="noopener noreferrer sponsored"`.
+- **ADR:** `docs/adr/0018-ad-sources.md`.
+
 ### A9. BOT DEE "What's New" log (`waslastlyRequested`)
 - **Purpose:** when a patron asks BOT DEE "what's new", show only the features added since they last asked.
 - **Legal basis:** performance of the service the patron requests (Art. 6(1)(b)). _Counsel to confirm._
@@ -208,7 +220,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -224,6 +236,7 @@ gcloud firestore fields ttls list
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
+| `adEventDedupe`, `adEventThrottle` | FloqMedia Ads view/click counting only (s3.5.001); hashed keys, every document carries `expireAt` (1 hour / 10 minutes) |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 | `botDeePatronFeedback` | BOT DEE feedback copies (12 months after sending) and drafts (1 hour) |

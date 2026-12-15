@@ -482,6 +482,23 @@
     <p class="sub small">Last changed ${esc(formatWhen(s.updatedAtMs))}${s.updatedByEmail ? ` by ${esc(s.updatedByEmail)}` : ""}.</p>`;
   }
 
+  /** s3.5.001 (ADR 0018): the ad-source order and each source's state, read-only. Status calls are best effort. */
+  async function adSourcesHtml(settings) {
+    const sources = root.FLOQRAdSources;
+    if (!sources) return "";
+    const [active, gam, dooh] = await Promise.all([
+      db().collection("spotAdCampaigns").where("status", "==", "active").limit(200).get().then(snap => snap.size).catch(() => 0),
+      call("adGamTestConfig").then(res => res.settings || {}).catch(() => ({})),
+      call("doohSimCatalog").then(res => res.feed || {}).catch(() => ({}))
+    ]);
+    const rows = sources.status({floqmediaActive: active, gam, dooh, packagedAdsEnabled: settings.packagedAdsEnabled});
+    return `<h4>Ad sources</h4>
+      <p class="sub small">Every ad space asks the sources in this order and shows the first ad it gets. FloqMedia Ads always go first.</p>
+      <table class="ad-mgmt-table"><thead><tr><th>#</th><th>Source</th><th>State</th><th>What it needs</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr data-ad-source="${esc(r.id)}"><td>${i + 1}</td><td><strong>${esc(r.name)}</strong></td><td>${esc(r.state)}</td><td>${esc(r.next)}</td></tr>`).join("")}
+      </tbody></table>`;
+  }
+
   async function renderSettings(host) {
     const list = host.querySelector("[data-ad-list]");
     list.innerHTML = '<p class="sub small">Loading…</p>';
@@ -494,7 +511,8 @@
       const s = {...(root.FLOQRAdCampaigns?.settings?.() || {}), ...(settingsSnap.exists ? settingsSnap.data() : {})};
       const accounts = accountsSnap.docs.map(doc => doc.data() || {});
       const audit = auditSnap.docs.map(doc => doc.data() || {});
-      list.innerHTML = `
+      const sourcesHtml = await adSourcesHtml(s);
+      list.innerHTML = `${sourcesHtml}
         <h4>Rotation</h4>${settingsFormHtml(s)}
         <h4>Invoice accounts (pay later, net terms)</h4>
         <p class="sub small">Only posters listed here can choose “Invoice me”. Poster key looks like <code>club:&lt;locationId&gt;</code>, <code>promoter:&lt;uid&gt;</code> or <code>promotionGroup:&lt;groupId&gt;</code>.</p>

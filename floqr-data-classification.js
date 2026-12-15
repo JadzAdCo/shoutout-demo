@@ -39,8 +39,8 @@
   const ROWS = [
     ["adAuditLogs", "master", 0, "Ad Management audit trail"],
     ["adCampaignPrivate", "master", 0, "Private ad campaign settings"],
-    ["adEventDedupe", "secret", 0, "Ad event de-duplication keys"],
-    ["adEventThrottle", "secret", 0, "Ad event rate limits"],
+    ["adEventDedupe", "secret", 0, "Ad event de-duplication keys (hashed campaign|viewer|event|window); expireAt 1 h, TTL; Functions-only"],
+    ["adEventThrottle", "secret", 0, "Ad event rate limits per hashed viewer; expireAt 10 min, TTL; Functions-only"],
     ["adIntakeOptOuts", "master", 1, "Advertisers who opted out of SMS / WhatsApp intake"],
     ["adIntakeSubmissions", "master", 1, "Ad requests received by SMS / WhatsApp"],
     ["adInvoiceAccounts", "master", 1, "Advertiser billing accounts"],
