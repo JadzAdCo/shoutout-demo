@@ -125,6 +125,16 @@ function creationMs(value) {
 
 /* Pick the existing account that should win. The signed-in account is blocked only when it is
    newer than the other one (or its age is unknown), so the original account is never locked out. */
+/* A merged sign-in (for example the SMS number) may enter its main account when the merge recorded it:
+   the owner confirmed the link (linkedByOwnerAtMs), or a Master Admin merge put this login in the main
+   profile's linkedAuthUids. The main account must still be live. */
+function canSignInAsMain(self = {}, main = {}) {
+  if (!self.uid || !self.mergedInto || !main || main.uid !== self.mergedInto) return false;
+  if (main.mergedInto || main.accountStatus === "merged") return false;
+  if (self.linkedByOwnerAtMs) return true;
+  return Array.isArray(main.linkedAuthUids) && main.linkedAuthUids.includes(self.uid);
+}
+
 function pickSignInConflict(self = {}, candidates = []) {
   const selfUid = text(self.uid, 128);
   const selfMs = creationMs(self.createdMs);
@@ -365,6 +375,7 @@ module.exports = {
   maskPhone,
   alreadyHaveAccountMessage,
   signInMethod,
+  canSignInAsMain,
   pickSignInConflict,
   LINK_TTL_MS,
   LINK_MAX_ATTEMPTS,
