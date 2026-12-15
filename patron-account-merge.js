@@ -104,7 +104,7 @@
       setStatus(root, "Set both uids from Preview first.");
       return;
     }
-    const promptApi = root.FLOQRReasonPrompt;
+    const promptApi = window.FLOQRReasonPrompt; // not root: here root is the card element
     if (!promptApi?.ask) {
       setStatus(root, "The reason window did not load. Reload the page and try again.");
       return;
@@ -118,7 +118,7 @@
       return;
     }
     const saveBtn = root.querySelector("[data-merge-action=\"merge\"]");
-    const busy = root.FLOQRSaveBusy?.begin?.(saveBtn, {received: true});
+    const busy = window.FLOQRSaveBusy?.begin?.(saveBtn, {received: true});
     setStatus(root, "Merging Firestore records. Auth is not deleted.");
     try {
       const data = await call("mergePatronAccounts", {survivorUid, duplicateUid, reason});
