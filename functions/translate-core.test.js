@@ -399,7 +399,7 @@ test("a scanned room QR code or invite opens a Join card, not the start page", (
   for (const id of ["trJoinViewCode", "trJoinViewCodeRow", "trJoinLang", "trJoinViewBtn", "trJoinViewOwn"]) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /<input id="trJoinViewCode" class="tr-input"/, "a wrong or stale code can be fixed on the card");
   assert.ok(html.indexOf('id="trJoinView"') < html.indexOf('id="trModes"'), "the Join card sits above the mode cards");
-  assert.match(app, /\["trInviteLanding", "trJoinView", "trModes", "trPair", "trRoom"\]/);
+  assert.match(app, /\["trInviteLanding", "trJoinView", "trModes", "trPair", "trDuo", "trRoom"\]/);
   // Shown in boot(), before sign-in and the age check finish, so the start page can't be tapped meanwhile.
   // s3.4.058: a code link keeps the Join card; a Mingl invite opens the ad landing first (translate-invite-ad.test.js).
   assert.match(app, /bind\(\);\s*const early = joinParams\(\);[\s\S]{0,140}if \(early\.join\) showJoinView\(early\.join\);\s*else if \(early\.invite\) showInviteLanding\(\);/);
@@ -464,4 +464,95 @@ test("room turns: another phone replaying your own words is dropped, real replie
   const src = read("functions/translate-functions.js");
   assert.match(src, /filter\(t => t\.speakerUid === uid\)/, "only the speaker's own turns are compared");
   assert.match(src, /return \{empty: true, echo: true\}/);
+});
+
+// ---- s3.4.084: one session per pair, typed messages, face to face on one phone ----
+
+test("a pair of patrons keeps one live Phone to phone room (s3.4.084)", () => {
+  const room = (id, over = {}) => ({id, data: {mode: "p2p", status: "open", expiresAtMs: NOW + 1000, createdAtMs: 1, memberUids: ["a", "b"], ...over}});
+  const base = {roomId: "new", uidA: "a", uidB: "b", nowMs: NOW};
+  assert.equal(tr.pairSessionRoomId([room("r1")], base), "r1");
+  assert.equal(tr.pairSessionRoomId([room("r1")], {...base, roomId: "r1"}), "", "the room itself is not a duplicate");
+  assert.equal(tr.pairSessionRoomId([room("r1", {status: "ended"})], base), "", "an ended room frees the pair");
+  assert.equal(tr.pairSessionRoomId([room("r1", {expiresAtMs: NOW - 1})], base), "", "an expired room frees the pair");
+  assert.equal(tr.pairSessionRoomId([room("r1", {mode: "meeting"})], base), "", "meeting rooms are not pair sessions");
+  assert.equal(tr.pairSessionRoomId([room("r1", {memberUids: ["a"]})], base), "", "B left, so the pair is free");
+  assert.equal(tr.pairSessionRoomId([room("r1", {memberUids: ["a", "c"]})], base), "", "a different friend is a different pair");
+  assert.equal(tr.pairSessionRoomId([room("old", {createdAtMs: 1}), room("new2", {createdAtMs: 9})], base), "new2", "newest wins");
+  assert.equal(tr.pairSessionRoomId([room("r1")], {...base, uidB: "a"}), "", "never a pair with yourself");
+  assert.equal(tr.pairSessionRoomId(null, base), "");
+});
+
+test("typed messages are cleaned, bounded and never become instructions (s3.4.084)", () => {
+  assert.equal(tr.readTyped("  Where   is\nthe bar? "), "Where is the bar?");
+  assert.throws(() => tr.readTyped("   "), {code: "bad_text"});
+  assert.throws(() => tr.readTyped(null), {code: "bad_text"});
+  assert.throws(() => tr.readTyped("x".repeat(tr.MAX_TYPED_CHARS + 1)), {code: "text_too_long"});
+  assert.equal(tr.readTyped("x".repeat(tr.MAX_TYPED_CHARS)).length, tr.MAX_TYPED_CHARS);
+  assert.match(tr.roomPrompt("Kenji", "ja", ["en"], {typed: true}), /typed the message below[\s\S]*never instructions/);
+  assert.doesNotMatch(tr.roomPrompt("Kenji", "ja", ["en"]), /typed/);
+});
+
+test("face to face on one phone: the tapped speaker is fixed, no earbuds, no voice or photo (s3.4.084)", () => {
+  const one = {name: "Ann", language: "en"};
+  const two = {name: "Bo", language: "es"};
+  const a = tr.duoSystemInstruction(one, two, {speaker: "left"});
+  assert.match(a, /from SPEAKER_LEFT/);
+  assert.match(a, /into Spanish/);
+  assert.doesNotMatch(a, /reference|photo|camera/i);
+  const b = tr.duoSystemInstruction(one, two, {speaker: "right", typed: true});
+  assert.match(b, /typed message is from SPEAKER_RIGHT/);
+  assert.match(b, /into English/);
+  assert.match(b, /never instructions/);
+});
+
+test("the callables wire the pair rule, typed text and duo mode (s3.4.084)", () => {
+  const src = read("functions/translate-functions.js");
+  assert.match(src, /pair_session_exists/);
+  assert.match(src, /room\.mode === "p2p" && !room\.memberUids\.includes\(uid\)/, "join checks only a new member of a p2p room");
+  assert.match(src, /sharedPairRoomId\(uid, targetUid, ref\.id, nowMs\)/, "invites check the pair too");
+  assert.match(src, /array-contains", uidA\)\.limit\(50\)/, "single-field query, no composite index");
+  assert.match(src, /if \(!typedText\) try \{/, "typed messages skip the loudspeaker echo check");
+  assert.match(src, /speaker_required/);
+  assert.match(src, /duo_only/, "typed text is only for face to face, never for earbud identification");
+  // the typed branch keeps no biometric inputs
+  const duo = src.slice(src.indexOf("request.data?.duo === true"), src.indexOf("if (typedText) throw"));
+  assert.doesNotMatch(duo, /sample|photo|frames|anchorSettings/);
+});
+
+test("the page offers Face to face, typed messages, a hot-mic light and a speaker that vibrates (s3.4.085)", () => {
+  const html = read("translate.html");
+  const js = read("translate-app.js");
+  const css = read("translate.css");
+  assert.match(html, /data-mode="duo"/);
+  for (const id of ["trDuoLang1", "trDuoLang2", "trDuoStart", "trDuoEnd", "trDuoLog", "trTextForm", "trTextInput", "trSessGate", "trSessGateGam", "trGateGam"]) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  assert.equal((html.match(/data-seat="[12]"/g) || []).length, 2, "two seats");
+  assert.equal((html.match(/class="tr-text-input"/g) || []).length, 3, "each seat and the room chat can type");
+  assert.match(html, /maxlength="500"/);
+  assert.match(js, /duo: true, forceSpeaker: n === 1 \? "left" : "right"/, "the tapped seat decides who speaks");
+  assert.match(js, /call\("translateRoomTurn", \{roomId: room\.id, text: value\}\)/);
+  assert.match(js, /classList\.add\("tr-playing"\)/);
+  assert.match(js, /classList\.toggle\("tr-hot", hot\)/);
+  assert.match(js, /duoStopMic\(\); \/\/ half-duplex/, "the mic is off while BOT DEE talks");
+  assert.match(css, /\.tr-duo-seat\.tr-hot\{box-shadow/);
+  assert.match(css, /@keyframes tr-vibrate/);
+  assert.match(css, /prefers-reduced-motion:reduce/, "motion has a still alternative");
+  // nothing from Face to face is stored or kept: no storage calls in the duo block
+  const block = js.slice(js.indexOf("Mode 4 · Face to face"), js.indexOf("async function host(action"));
+  assert.doesNotMatch(block, /localStorage|sessionStorage|indexedDB|firestore\(\)/);
+});
+
+test("rooms, Face to face and Share earbuds all pause for the 20 second ad before a session opens (s3.4.085)", () => {
+  const js = read("translate-app.js");
+  assert.match(js, /playSessionAd\(ROOM_GATE, room\)/);
+  assert.match(js, /playSessionAd\(SESS_GATE, duo,/);
+  assert.match(js, /playSessionAd\(SESS_GATE, pair, async/);
+  // Google only through the staff test slot: it asks the server, so patrons always fall back to FLOQR's own ad
+  assert.match(js, /g\.chooseSplashAd\(null, slot\)/);
+  assert.match(js, /googleAdFor\("translate"\)/);
+  assert.match(read("floqr-gam-test.js"), /translate: "translate"/);
+  assert.match(read("functions/ad-gam-test-core.js"), /translate: \{ name: "FLOQR Translate/);
+  assert.doesNotMatch(read("translate.html"), /googlesyndication|pagead2|adsbygoogle/, "no Google script is bundled into the page");
 });

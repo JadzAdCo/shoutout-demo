@@ -84,6 +84,10 @@
         <span class="tr-mode-icon tr-mode-icon-pair" aria-hidden="true"></span>
         <span class="tr-mode-text"><strong data-i18n="translate.modes.pair">Share earbuds</strong><span data-i18n="translate.modes.pairSub">2 people, 1 phone, 1 pair. Left ear and right ear each hear their own language.</span></span>
       </button>
+      <button type="button" class="tr-mode-card" data-mode="duo">
+        <span class="tr-mode-icon tr-mode-icon-duo" aria-hidden="true"></span>
+        <span class="tr-mode-text"><strong data-i18n="translate.modes.duo">Face to face</strong><span data-i18n="translate.modes.duoSub">2 people, 1 phone. Each picks a language, then taps their own mic.</span></span>
+      </button>
       <button type="button" class="tr-mode-card" data-mode="p2p">
         <span class="tr-mode-icon tr-mode-icon-p2p" aria-hidden="true"></span>
         <span class="tr-mode-text"><strong data-i18n="translate.modes.p2p">Phone to phone</strong><span data-i18n="translate.modes.p2pSub">Each of you on your own phone and earbuds, any brand. Connect with a code or a link.</span></span>
@@ -191,6 +195,59 @@
       </div>
     </section>
 
+    <!-- The pause before a session opens (Face to face and Share earbuds); rooms have their own inside the room. -->
+    <section id="trSessGate" class="tr-adgate hidden" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="trSessGateTitle">
+      <span class="tr-ad-label" data-i18n="translate.landing.adLabel">Ad</span>
+      <span id="trSessGateMark" class="tr-ad-mark" aria-hidden="true"></span>
+      <strong id="trSessGateAdTitle"></strong>
+      <span id="trSessGateAdBody"></span>
+      <div id="trSessGateGam" class="tr-gate-gam hidden"></div>
+      <p id="trSessGateTitle" class="tr-gate-line" data-i18n="translate.duo.gateTitle">Your conversation opens in a moment</p>
+      <p id="trSessGateCount" class="tr-gate-count" aria-hidden="true"></p>
+    </section>
+
+    <!-- Mode 4 · Face to face (s3.4.085): one phone, two people. Each picks a language, then taps their own mic (or types).
+         Who is speaking is known from the mic that was tapped, so no voice or photo is used and nothing is kept. -->
+    <section id="trDuo" class="tr-view hidden">
+      <div id="trDuoSetup" class="tr-step">
+        <h2 data-i18n="translate.modes.duo">Face to face</h2>
+        <p class="tr-lead" data-i18n="translate.duo.lead">Pick a language for each of you. Tap your own mic, speak, and BOT DEE says it to the other person in their language.</p>
+        <label class="tr-hear-row tr-side-left"><span data-i18n="translate.duo.one">Speaker 1</span><select id="trDuoLang1" class="tr-select"></select></label>
+        <label class="tr-hear-row tr-side-right"><span data-i18n="translate.duo.two">Speaker 2</span><select id="trDuoLang2" class="tr-select"></select></label>
+        <p id="trDuoWarn" class="tr-warn hidden" role="alert" data-i18n="translate.duo.sameLang">Pick two different languages.</p>
+        <button type="button" id="trDuoStart" class="buttonlike tr-primary" data-i18n="translate.duo.start">Start</button>
+      </div>
+      <div id="trDuoLive" class="tr-step hidden">
+        <div class="tr-duo-seat tr-side-right" data-seat="2">
+          <div class="tr-duo-head"><span class="tr-side-label" data-seat-label data-i18n="translate.duo.two">Speaker 2</span><span class="tr-duo-lang" data-seat-lang></span></div>
+          <div class="tr-duo-body">
+            <svg class="tr-speaker" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h8l10-8v26l-10-8H6z" fill="currentColor" fill-opacity=".2"/><path class="tr-wave tr-wave-1" d="M30 18c2.5 3.5 2.5 8.5 0 12"/><path class="tr-wave tr-wave-2" d="M35 13c5 6 5 16 0 22"/><path class="tr-wave tr-wave-3" d="M40 9c7.5 9 7.5 21 0 30"/></svg>
+            <button type="button" class="tr-duo-mic" aria-pressed="false"><span class="tr-hot-dot" aria-hidden="true"></span><span data-duo-mic-text data-i18n="translate.duo.micTap">Tap to talk</span></button>
+          </div>
+          <span class="tr-meter" aria-hidden="true"><i></i></span>
+          <form class="tr-text-form" data-seat-form>
+            <input class="tr-text-input" type="text" maxlength="500" autocomplete="off" placeholder="Type a message" data-i18n-placeholder="translate.text.placeholder" aria-label="Type a message" data-i18n-aria="translate.text.placeholder"/>
+            <button type="submit" class="tr-text-send" aria-label="Send message" data-i18n-aria="translate.text.send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+          </form>
+        </div>
+        <ol id="trDuoLog" class="tr-log" aria-live="polite"></ol>
+        <p id="trDuoState" class="tr-state" role="status"></p>
+        <div class="tr-duo-seat tr-side-left" data-seat="1">
+          <div class="tr-duo-head"><span class="tr-side-label" data-seat-label data-i18n="translate.duo.one">Speaker 1</span><span class="tr-duo-lang" data-seat-lang></span></div>
+          <div class="tr-duo-body">
+            <svg class="tr-speaker" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19h8l10-8v26l-10-8H6z" fill="currentColor" fill-opacity=".2"/><path class="tr-wave tr-wave-1" d="M30 18c2.5 3.5 2.5 8.5 0 12"/><path class="tr-wave tr-wave-2" d="M35 13c5 6 5 16 0 22"/><path class="tr-wave tr-wave-3" d="M40 9c7.5 9 7.5 21 0 30"/></svg>
+            <button type="button" class="tr-duo-mic" aria-pressed="false"><span class="tr-hot-dot" aria-hidden="true"></span><span data-duo-mic-text data-i18n="translate.duo.micTap">Tap to talk</span></button>
+          </div>
+          <span class="tr-meter" aria-hidden="true"><i></i></span>
+          <form class="tr-text-form" data-seat-form>
+            <input class="tr-text-input" type="text" maxlength="500" autocomplete="off" placeholder="Type a message" data-i18n-placeholder="translate.text.placeholder" aria-label="Type a message" data-i18n-aria="translate.text.placeholder"/>
+            <button type="submit" class="tr-text-send" aria-label="Send message" data-i18n-aria="translate.text.send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+          </form>
+        </div>
+        <button type="button" id="trDuoEnd" class="buttonlike tr-danger" data-i18n="translate.end">End</button>
+      </div>
+    </section>
+
     <!-- Who spoke? (Mode 1) -->
     <div id="trWhoSheet" class="tr-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="trWhoTitle">
       <div class="tr-sheet-body">
@@ -230,6 +287,7 @@
         <span id="trGateMark" class="tr-ad-mark" aria-hidden="true"></span>
         <strong id="trGateAdTitle"></strong>
         <span id="trGateAdBody"></span>
+        <div id="trGateGam" class="tr-gate-gam hidden"></div>
         <p id="trGateTitle" class="tr-gate-line" data-i18n="translate.r.gateTitle">Your chat opens in a moment</p>
         <p id="trGateCount" class="tr-gate-count" aria-hidden="true"></p>
       </section>
@@ -260,6 +318,10 @@
         <button type="button" id="trHandBtn" class="buttonlike hidden" data-i18n="translate.room.raiseHand">Raise hand</button>
         <button type="button" id="trHostBtn" class="buttonlike hidden" data-i18n="translate.host.title">Host controls</button>
       </div>
+      <form id="trTextForm" class="tr-text-form tr-chat-only">
+        <input id="trTextInput" class="tr-text-input" type="text" maxlength="500" autocomplete="off" placeholder="Type a message" data-i18n-placeholder="translate.text.placeholder" aria-label="Type a message" data-i18n-aria="translate.text.placeholder"/>
+        <button type="submit" class="tr-text-send" aria-label="Send message" data-i18n-aria="translate.text.send"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+      </form>
       <div id="trHostPanel" class="tr-card tr-chat-only hidden">
         <label class="tr-toggle"><input type="checkbox" id="trOneSpeaker" checked/> <span data-i18n="translate.host.oneSpeaker">One speaker at a time</span></label>
         <strong data-i18n="translate.host.hands">Hands raised</strong>
