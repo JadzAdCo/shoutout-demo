@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.078",
+    "text": "s3.4.078: Profile Back no longer shows the Welcome sign-in card to a signed-in patron; duplicate patron profile cleanup script (dry run first)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.078: Profile Back no longer shows the Welcome sign-in card to a signed-in patron; duplicate patron profile cleanup script (dry run first)"
+  },
+  {
     "id": "s3.4.072",
     "text": "s3.4.072: Master Admin: the Patron accounts merge card opens the SOS2FA unlock box when locked, so a merge can be started from Reports > Duplicate Records",
     "audiences": [
