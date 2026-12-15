@@ -45,7 +45,7 @@ test("export: the patron's rooms (own row only), what they said, invites both wa
 test("erase: leaves rooms, ends hosted rooms, deletes own turns, invites, throttle; leaves others alone", async () => {
   const db = fakeDb(SEED);
   const counts = await eraseTranslate(db, FV, "ana", 50);
-  assert.deepEqual(counts, {roomsLeft: 1, roomsEnded: 1, turnsDeleted: 2, invitesDeleted: 2, throttleDeleted: 1});
+  assert.deepEqual(counts, {roomsLeft: 1, roomsEnded: 1, turnsDeleted: 2, invitedRoomsCleared: 0, invitesDeleted: 2, throttleDeleted: 1});
   const r1 = db.docs.get("translateRooms/r1");
   assert.deepEqual(r1.memberUids, ["host", "ben"]);
   assert.equal(r1.members.ana, undefined);
@@ -78,7 +78,7 @@ test("erase releases the code of a hosted room whose code is in the host-only do
 test("erase is safe to run twice", async () => {
   const db = fakeDb(SEED);
   await eraseTranslate(db, FV, "ana");
-  assert.deepEqual(await eraseTranslate(db, FV, "ana"), {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitesDeleted: 0, throttleDeleted: 0});
+  assert.deepEqual(await eraseTranslate(db, FV, "ana"), {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitedRoomsCleared: 0, invitesDeleted: 0, throttleDeleted: 0});
 });
 
 test("DSAR callables wire Translate export/erase, the recipientUid inbox field, and clear the age band", () => {
@@ -133,4 +133,18 @@ test("a scheduled room's start time is exported, and erasing its host clears it 
   const r2 = db.docs.get("translateRooms/r2");
   assert.equal(r2.status, "ended");
   assert.equal(r2.scheduledStartMs, 0, "an ended room never shows as a scheduled notification");
+});
+
+test("R1 (#282): erasing a patron removes their uid from rooms they were only invited to", async () => {
+  const db = fakeDb({...SEED, "translateRooms/r9": {mode: "p2p", status: "open", hostUid: "ben", memberUids: ["ben"],
+    members: {ben: {}}, invitedUids: ["ana", "cy"], scheduledStartMs: 50, expiresAtMs: 99}});
+  const counts = await eraseTranslate(db, FV, "ana", 10);
+  assert.equal(counts.invitedRoomsCleared, 1);
+  assert.deepEqual(db.docs.get("translateRooms/r9").invitedUids, ["cy"]);
+});
+
+test("R1 (#282): scheduling a room moves invites sent earlier to the room's new expiry", () => {
+  const src = read("functions/translate-functions.js");
+  assert.match(src, /\.where\("type", "==", "translateInvite"\)\s*\.where\("link", "==", `\.\/translate\.html\?invite=\$\{encodeURIComponent\(ref\.id\)\}`\)/);
+  assert.match(src, /batch\.update\(inv\.ref, \{expireAt, scheduledStartMs: startMs\}\)/);
 });

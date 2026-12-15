@@ -551,7 +551,14 @@ exports.scheduleTranslateRoom = onCall(ROOM_OPTS, async request => {
     secretRef.get(),
     code ? db().collection(tr.CODES).doc(code).get() : Promise.resolve(null)
   ]);
+  // R1 review of #282: invites sent before the schedule was set carry the room's old expireAt, so the Firestore
+  // TTL would delete them before the start. Move them with the room (equality filters only: no new index).
+  const sentInvites = await db().collection("inboxNotifications")
+    .where("type", "==", "translateInvite")
+    .where("link", "==", `./translate.html?invite=${encodeURIComponent(ref.id)}`)
+    .limit(50).get();
   const batch = db().batch();
+  for (const inv of sentInvites.docs) batch.update(inv.ref, {expireAt, scheduledStartMs: startMs});
   batch.update(ref, {scheduledStartMs: startMs, expiresAtMs, expireAt});
   if (secretSnap.exists) batch.update(secretRef, {expireAt});
   if (codeSnap && codeSnap.exists && tr.codeBelongsTo(codeSnap.data(), ref.id)) {

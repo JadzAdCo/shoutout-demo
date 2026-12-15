@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.095 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.096 (stable)
 
+- s3.4.096: Translate review fixes (board R1): scheduling a room keeps invites already sent; deleting an account clears the person from rooms they were only invited to.
 - s3.4.095: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose.
 - s3.4.093: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled.
 - s3.4.092: Duplicate account detected. Know this person? Owner-confirmed account link: masked hint, type the full identifier, sign in to the other account, then link
