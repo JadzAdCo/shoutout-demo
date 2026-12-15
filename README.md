@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.001 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.002 (stable)
 
+- s3.5.002: Data Retention shows at a glance whether automatic deletion is on for every collection, and offers Turn on only when one is off.
 - s3.5.001: Flexible ad sources: FloqMedia Ads fill every ad space first, Translate included; Google and Meta are switchable sources behind them. Master Admin shows the order. Ad view and click keys now expire by Firestore TTL.
 - s3.4.100: Sign-in fix: a login that a Master Admin merge folded into a main account (for example the SMS number) now signs in to that main account instead of being refused. Adds a read-only sign-in diagnosis workflow.
 - s3.4.099: BOT DEE ideas in the Translate chat: the translateBotDeeIdea function is now exported from functions/index.js so it deploys (the s3.4.097 button could not find it).

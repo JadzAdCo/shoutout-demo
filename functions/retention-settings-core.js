@@ -98,6 +98,7 @@ function ttlState(field) {
 function summarize(policyDoc, resolved, ttl) {
   const states = ttl || [];
   const on = states.filter(row => row.state === "ACTIVE").length;
+  const pick = test => states.filter(test).map(row => row.group);
   return {
     receiptRetentionYears: resolved.receiptRetentionYears,
     source: resolved.source,
@@ -106,6 +107,10 @@ function summarize(policyDoc, resolved, ttl) {
     defaultYears: DEFAULT_RECEIPT_RETENTION_YEARS,
     ttlActive: on,
     ttlTotal: TTL_GROUPS.length,
+    // s3.5.002: what the panel needs to say at a glance, and whether the button is needed at all.
+    ttlTurningOn: pick(row => row.state === "CREATING"),
+    ttlOff: pick(row => row.state === "OFF" || row.state === "NEEDS_REPAIR"),
+    ttlUnknown: pick(row => row.state === "UNKNOWN"),
     warnings: resolved.warnings || []
   };
 }

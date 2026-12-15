@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.002",
+    "text": "s3.5.002: Data Retention shows at a glance whether automatic deletion is on for every collection, and offers Turn on only when one is off.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.002: Data Retention shows at a glance whether automatic deletion is on for every collection, and offers Turn on only when one is off."
+  },
+  {
     "id": "s3.5.001",
     "text": "s3.5.001: Flexible ad sources: FloqMedia Ads fill every ad space first, Translate included; Google and Meta are switchable sources behind them. Master Admin shows the order. Ad view and click keys now expire by Firestore TTL.",
     "audiences": [

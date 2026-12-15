@@ -24,6 +24,7 @@ Every storage decision must account for GDPR and other data-governance and compl
 - EU patron data stays able to live and be processed in the EU. AI calls on it use an EU endpoint (Vertex AI) before public launch.
 - In the same PR, update: the data classification, `docs/RECORD-OF-PROCESSING.md`, `privacy.html` (11 languages), DSAR export and erasure (with tests), the feature's ADR in `docs/adr/`.
 - In the release report, say what is in place and what waits on the owner. Never just "compliant".
+- New TTL groups (owner rule, Dec 15 2026): don't ask the owner to "turn on automatic deletion". Master Admin → Legal & Retention → Data Retention shows the live state on its **Automatic deletion** line, and the **Turn on** button only appears when a collection is off. Mention a new group once in the release report, and don't add it to the to-do doc.
 
 ## Version numbers and merge order (owner rule, Dec 14 2026)
 
