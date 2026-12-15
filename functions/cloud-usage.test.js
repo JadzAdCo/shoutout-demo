@@ -80,7 +80,7 @@ test("cloud usage: counters hold no patron data and are server-only (A15, ADR 00
   assert.match(cls, /\["cloudUsageSettings", "secret", 0,/);
   assert.equal(read("floqr-data-classification.js"), cls, "client classification is in sync");
   assert.match(read("docs/RECORD-OF-PROCESSING.md"), /### A15\. Cloud Usage counters/);
-  assert.match(read("docs/RECORD-OF-PROCESSING.md"), /cloudUsageDaily; do/, "TTL list");
+  assert.match(read("docs/RECORD-OF-PROCESSING.md"), /cloudUsageDaily venueFloorMapDrafts/, "TTL list");
   assert.match(read("docs/adr/0016-cloud-usage.md"), /lucid\.app\/lucidchart\//);
 });
 
