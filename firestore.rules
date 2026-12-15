@@ -186,6 +186,7 @@ service cloud.firestore {
  "phoneE164",
  "phoneNormalized",
  "ageBand",
+ "ageYears",
  "ageBandSetAtMs"
  ]);
  }
@@ -212,6 +213,7 @@ service cloud.firestore {
  "phoneE164",
  "phoneNormalized",
  "ageBand",
+ "ageYears",
  "ageBandSetAtMs"
  ]);
  }

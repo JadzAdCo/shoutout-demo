@@ -291,6 +291,7 @@
     ["users", "phone", "ownMaster", 1, "Account phone number (client-visible; claimPatronPhone also writes E.164)"],
     ["users", "phoneE164", "ownMaster", 1, "Normalized E.164 mobile; Functions-write via claimPatronPhone / mergePatronAccounts; no IP"],
     ["users", "ageBand", "ownMaster", 1, "Age band from the sign-in age check: under18 | 18-20 | 21+. The birth date is never stored; Functions-write via setAgeBand"],
+    ["users", "ageYears", "ownMaster", 1, "Age in whole years on the day the age check was answered, capped at 25 (s3.4.083), so per-country minimum ages from Master Admin → Legal & Retention → Age Rules can be applied; counts up with ageBandSetAtMs. The birth date is never stored; Functions-write via setAgeBand; exported and erased with the account"],
     ["users", "phoneNormalized", "ownMaster", 1, "Alias of phoneE164; Functions-write"],
     ["users", "mergedInto", "ownMaster", 0, "Survivor uid when this Auth account was merged; Functions-write; Auth is not deleted"],
     ["users", "mergedFromUids", "ownMaster", 0, "Auth uids merged into this survivor"],
