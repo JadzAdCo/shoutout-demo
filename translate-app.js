@@ -1,5 +1,5 @@
 /* Translate (beta) — translate.html. Feature key "translate" (test feature: Master Admins + granted beta testers).
- * Modes: pair (Share earbuds, one phone) · p2p (Phone to phone) · meeting (Meeting room, up to 8).
+ * Modes: pair (Share earbuds, one phone) · duo (Face to face, one phone, tap your own mic) · p2p (Phone to phone) · meeting (Meeting room, up to 8).
  * Server: functions/translate-functions.js. Audio: translate-audio.js. Nothing spoken is stored. */
 (function (global) {
   "use strict";
@@ -55,6 +55,9 @@
       schedule_too_far: t("translate.err.tooFar", "Pick a time within the next 7 days."),
       bad_schedule: t("translate.err.badSchedule", "Pick a date and time first."),
       host_only: t("translate.err.hostOnly", "Only the host can do that."),
+      pair_session_exists: t("translate.err.pairSession", "You and this person already have a conversation open. Taking you back to it."),
+      text_too_long: t("translate.err.textTooLong", "That message is too long. Keep it under 500 characters."),
+      bad_text: t("translate.err.badText", "Type a message first."),
       room_busy: t("translate.err.roomBusy", "You've opened or joined a lot of rooms in a short time. Wait a few minutes and try again."),
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
@@ -92,7 +95,7 @@
   }
 
   function showView(id) {
-    ["trInviteLanding", "trJoinView", "trModes", "trPair", "trRoom"].forEach(v => show($(v), v === id));
+    ["trInviteLanding", "trJoinView", "trModes", "trPair", "trDuo", "trRoom"].forEach(v => show($(v), v === id));
     document.body.classList.toggle("tr-landing", id === "trInviteLanding"); // the ad gets the top of the screen
     status("");
   }
@@ -345,6 +348,9 @@
   function wipePair() {
     pair.session += 1;
     pair.paused = true;
+    pair.gate?.stop();
+    pair.gate = null;
+    show($("trSessGate"), false);
     stopPairListening();
     closeCamera();
     pair.people = {left: null, right: null};
@@ -533,8 +539,24 @@
   async function joinRoom(code) {
     status(t("translate.room.joining", "Joining…"));
     const byInvite = !String(code || "").trim() && inviteRoomId;
-    const out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
+    let out;
+    try {
+      out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
+    } catch (err) {
+      // s3.4.097: the two of you already have a conversation open; go back to it instead of starting a second one.
+      const again = resumePairSession(err);
+      if (again) { await again; return; }
+      throw err;
+    }
     await enterRoom(out.roomId, out.mode, "");
+  }
+
+  /** The server answers pair_session_exists with the id of the open room the two patrons already share. */
+  function resumePairSession(err) {
+    const id = String(err?.details?.roomId || "");
+    if (!/pair_session_exists/.test(String(err?.message || err?.code || "")) || !/^[A-Za-z0-9_-]{6,40}$/.test(id)) return null;
+    status(t("translate.err.pairSession", "You and this person already have a conversation open. Taking you back to it."), "warn");
+    return enterRoom(id, "p2p", "");
   }
 
   /** Server time this member joined (s3.4.031). Rules allow reading turns only from here on, and it avoids phone clock skew. */
@@ -565,25 +587,60 @@
     }
   }
 
-  /** Each person sees a 20 second house ad the first time the chat opens in a room (owner, 14 Dec 2026).
-   *  House ads only; Google ads for patrons wait on the consent platform (ADR 0006). Nothing is stored or tracked. */
-  function startAdGate() {
+  /** The pause before a session opens (owner, 14 Dec 2026): 20 seconds, once per person per session, in rooms and in
+   *  Face to face. FLOQR's own ad for everyone; staff with the Translate slot switched on see a Google Ad Manager test ad
+   *  instead, after allowing Google on the device (ADR 0006). Patrons get Google ads only after a consent platform is in
+   *  place. Nothing is stored or tracked here. `ids` names the gate's elements; `holder` keeps the countdown. */
+  async function googleAdFor(slot) {
+    const g = global.FLOQRGamTest;
+    if (!g || !user) return null;
+    try {
+      await Promise.race([g.refresh(), new Promise(resolve => setTimeout(resolve, 1500))]);
+      return g.chooseSplashAd(null, slot) || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playSessionAd(ids, holder, onDone) {
     const ads = global.FLOQRTranslateInviteAd;
-    const gate = $("trAdGate");
-    if (!ads || !gate || room.gateDone) return;
-    room.gateDone = true;
+    const gate = $(ids.gate);
+    if (!ads || !gate) { if (onDone) onDone(); return; }
     const ad = ads.pick(Date.now() + 1);
-    $("trGateAdTitle").textContent = t(ad.titleKey, ad.title);
-    $("trGateAdBody").textContent = t(ad.bodyKey, ad.body);
-    $("trGateMark").dataset.mark = ad.mark;
+    const house = [$(ids.mark), $(ids.title), $(ids.body)];
+    const media = $(ids.gam);
+    $(ids.title).textContent = t(ad.titleKey, ad.title);
+    $(ids.body).textContent = t(ad.bodyKey, ad.body);
+    $(ids.mark).dataset.mark = ad.mark;
+    house.forEach(el => show(el, true));
+    media.innerHTML = "";
+    show(media, false);
     show(gate, true);
-    room.gate?.stop();
-    room.gate = ads.createCountdown({
+    holder.gate?.stop();
+    const gateRef = holder.gate = ads.createCountdown({
       seconds: ads.GATE_SECONDS, max: ads.GATE_SECONDS,
-      onTick: n => { $("trGateCount").textContent = t("translate.r.gateCount", "{n}", {n}); },
-      onDone: () => { show(gate, false); }
+      onTick: n => { $(ids.count).textContent = t("translate.r.gateCount", "{n}", {n}); },
+      onDone: () => { show(gate, false); if (onDone) onDone(); }
     });
-    room.gate.start();
+    gateRef.start();
+    googleAdFor("translate").then(g => {
+      if (!g || holder.gate !== gateRef || gate.classList.contains("hidden")) return;
+      house.forEach(el => show(el, false));
+      show(media, true);
+      global.FLOQRGamTest.render(media, g, {
+        t,
+        onDecline: () => { media.innerHTML = ""; show(media, false); house.forEach(el => show(el, true)); }
+      });
+    });
+  }
+
+  const ROOM_GATE = {gate: "trAdGate", mark: "trGateMark", title: "trGateAdTitle", body: "trGateAdBody", gam: "trGateGam", count: "trGateCount"};
+  const SESS_GATE = {gate: "trSessGate", mark: "trSessGateMark", title: "trSessGateAdTitle", body: "trSessGateAdBody", gam: "trSessGateGam", count: "trSessGateCount"};
+
+  function startAdGate() {
+    if (room.gateDone) return;
+    room.gateDone = true;
+    playSessionAd(ROOM_GATE, room);
   }
 
   function stopAdGate() {
@@ -672,6 +729,8 @@
         : t("translate.friends.sentNow", "Invited. When they join you'll move to the chat."));
     } catch (err) {
       btn.disabled = false;
+      const again = resumePairSession(err);
+      if (again) { await again; return; }
       status(String(err?.message || "").includes("not_mingl_friends") ? t("translate.friends.notFriends", "You can only invite mutual Mingl friends.") : errorText(err), "error");
     }
   }
@@ -1016,6 +1075,225 @@
     }
   }
 
+  /** s3.4.097: a typed message goes through the same translation as speech (and is kept the same 24 hours). */
+  async function sendRoomText(text) {
+    const value = String(text || "").trim();
+    if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return false; }
+    $("trRoomState").textContent = t("translate.translating", "Translating…");
+    try {
+      const out = await call("translateRoomTurn", {roomId: room.id, text: value});
+      $("trRoomState").textContent = out.empty ? t("translate.notHeard", "I didn't catch that.") : "";
+      return !out.empty;
+    } catch (err) {
+      $("trRoomState").textContent = errorText(err);
+      return false;
+    }
+  }
+
+  /** "BOT DEE says:" (ADR 0015). Ideas come from the asking patron's own public food choices and city, only with their
+   *  switch on in My Privacy. The idea shows on this phone only: it is never written to the room and never stored. */
+  async function askBotDeeIdea() {
+    const btn = $("trIdeaBtn");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
+    try {
+      const out = await call("translateBotDeeIdea", {roomId: room.id});
+      if (!out.allowed) {
+        const why = {
+          switch_off: t("translate.idea.off", "Turn on “BOT DEE in Translate chat” in My Privacy to get ideas from your public food choices and city."),
+          nothing_public: t("translate.idea.nothing", "Make your food choices or city public in My Privacy first."),
+          eu_ai_not_ready: t("translate.idea.region", "BOT DEE ideas aren't available in your region yet.")
+        };
+        $("trRoomState").textContent = why[out.reason] || why.switch_off;
+        return;
+      }
+      if (out.empty || !out.idea) { $("trRoomState").textContent = t("translate.idea.empty", "BOT DEE has no idea right now. Try again."); return; }
+      $("trRoomState").textContent = "";
+      const li = document.createElement("li");
+      li.className = "tr-bubble tr-bot";
+      li.innerHTML = `<span class="tr-who">${esc(t("translate.idea.says", "BOT DEE (AI) says:"))}</span><span class="tr-said">${esc(out.idea)}</span>`;
+      $("trRoomLog").appendChild(li);
+      li.scrollIntoView({block: "end", behavior: "smooth"});
+    } catch (err) {
+      $("trRoomState").textContent = errorText(err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ Mode 4 · Face to face (s3.4.097)
+  // One phone, two people. Each picks a language, then taps their own mic (or types). The mic that was tapped says who
+  // is speaking, so no voice or photo is used and nothing is stored. The mic is only on while a seat's button is lit.
+
+  const duo = {
+    langs: ["en", "es"],
+    names: ["", ""],
+    seat: 0,          // 1 or 2 while that seat's mic is hot, else 0
+    mic: null,
+    busy: false,      // a translation is being fetched or played
+    session: 0,       // bumped on End / page hide; late replies from an earlier session are dropped
+    gate: null,
+    live: false
+  };
+  const seatEl = n => document.querySelector(`#trDuoLive .tr-duo-seat[data-seat="${n}"]`);
+
+  function duoOpen() {
+    const first = LANGS.some(l => l[0] === hearLang) ? hearLang : "en";
+    const second = first === "es" ? "en" : "es";
+    fillLanguageSelect($("trDuoLang1"), first);
+    fillLanguageSelect($("trDuoLang2"), second);
+    show($("trDuoWarn"), false);
+    show($("trDuoSetup"), true);
+    show($("trDuoLive"), false);
+    showView("trDuo");
+  }
+
+  function duoStart() {
+    const a = $("trDuoLang1").value;
+    const b = $("trDuoLang2").value;
+    if (a === b) { show($("trDuoWarn"), true); return; }
+    show($("trDuoWarn"), false);
+    duo.langs = [a, b];
+    duo.names = [t("translate.duo.one", "Speaker 1"), t("translate.duo.two", "Speaker 2")];
+    duo.session += 1;
+    const session = duo.session;
+    show($("trDuoSetup"), false);
+    playSessionAd(SESS_GATE, duo, () => { if (session === duo.session) duoGo(); });
+  }
+
+  function duoGo() {
+    duo.live = true;
+    [1, 2].forEach(n => {
+      const el = seatEl(n);
+      el.querySelector("[data-seat-label]").textContent = duo.names[n - 1];
+      el.querySelector("[data-seat-lang]").textContent = langName(duo.langs[n - 1]);
+    });
+    $("trDuoLog").innerHTML = "";
+    duoState("");
+    show($("trDuoLive"), true);
+  }
+
+  function duoState(msg) {
+    $("trDuoState").textContent = msg || "";
+  }
+
+  function duoPaintSeats() {
+    [1, 2].forEach(n => {
+      const el = seatEl(n);
+      const hot = duo.seat === n;
+      el.classList.toggle("tr-hot", hot);
+      const btn = el.querySelector(".tr-duo-mic");
+      btn.setAttribute("aria-pressed", hot ? "true" : "false");
+      btn.disabled = duo.busy;
+      el.querySelector("[data-duo-mic-text]").textContent = hot ? t("translate.micHot", "Mic is live") : t("translate.duo.micTap", "Tap to talk");
+      if (!hot) el.querySelector(".tr-meter i").style.width = "0";
+    });
+  }
+
+  function duoStopMic() {
+    try { duo.mic?.stop(); } catch (_) {}
+    duo.mic = null;
+    duo.seat = 0;
+    duoPaintSeats();
+  }
+
+  async function duoToggleMic(n) {
+    if (duo.busy) return;
+    if (duo.seat === n) { duoStopMic(); duoState(""); return; } // tapping the lit mic turns it off
+    duoStopMic();
+    const session = duo.session;
+    duo.seat = n;
+    duo.mic = new (A().Mic)({
+      preferBuiltIn: true,
+      onLevel: level => {
+        const bar = seatEl(n)?.querySelector(".tr-meter i");
+        if (bar && duo.seat === n) bar.style.width = Math.round(Math.max(0, Math.min(1, level)) * 100) + "%";
+      },
+      onSpeechStart: () => duoState(t("translate.listening", "Listening…")),
+      onUtterance: clip => { if (session === duo.session && duo.seat === n) duoSendClip(n, clip); }
+    });
+    duoPaintSeats();
+    try {
+      await duo.mic.start();
+      duoState(t("translate.ready", "Go ahead."));
+    } catch (err) {
+      duoStopMic();
+      duoState(errorText(err));
+    }
+  }
+
+  function duoParties() {
+    const person = i => ({name: duo.names[i], language: duo.langs[i]});
+    return {left: person(0), right: person(1)};
+  }
+
+  async function duoSend(n, payload) {
+    const session = duo.session;
+    duoStopMic(); // half-duplex: the mic is off while BOT DEE talks
+    duo.busy = true;
+    duoPaintSeats();
+    duoState(t("translate.translating", "Translating…"));
+    try {
+      const out = await call("translatePairTurn", {...payload, ...duoParties(), duo: true, forceSpeaker: n === 1 ? "left" : "right"});
+      if (session !== duo.session) return false;
+      if (out.empty || out.ignored || !out.translation) {
+        duoState(t("translate.notHeard", "I didn't catch that."));
+        return false;
+      }
+      duoLog(n, out);
+      await duoPlay(n === 1 ? 2 : 1, out);
+      duoState("");
+      return true;
+    } catch (err) {
+      if (session === duo.session) duoState(errorText(err));
+      return false;
+    } finally {
+      if (session === duo.session) { duo.busy = false; duoPaintSeats(); }
+    }
+  }
+
+  const duoSendClip = (n, clip) => duoSend(n, {audio: clip.audio, mimeType: clip.mimeType});
+  const duoSendText = (n, text) => duoSend(n, {text});
+
+  function duoLog(n, out) {
+    const li = document.createElement("li");
+    li.className = `tr-bubble tr-side-${n === 1 ? "left" : "right"}`;
+    li.innerHTML = `<span class="tr-who">${esc(duo.names[n - 1])}</span><span class="tr-said">${esc(out.transcript)}</span>`
+      + `<span class="tr-heard">${esc(out.translation)}</span>`;
+    $("trDuoLog").appendChild(li);
+    li.scrollIntoView({block: "end", behavior: "smooth"});
+  }
+
+  /** The listener's speaker graphic vibrates while BOT DEE plays the translation out loud. */
+  async function duoPlay(listenerSeat, out) {
+    const el = seatEl(listenerSeat);
+    el.classList.add("tr-playing");
+    duoState(t("translate.duo.playing", "BOT DEE is speaking"));
+    try {
+      const speech = await call("translateSpeech", {text: out.translation, language: out.targetLanguage});
+      await A().playPcm16(speech.audio, speech.sampleRate, "both");
+    } catch (_) {
+      try { await A().speak(out.translation, out.targetLanguage); } catch (__) {}
+    } finally {
+      el.classList.remove("tr-playing");
+    }
+  }
+
+  function duoEnd() {
+    duo.session += 1;
+    duoStopMic();
+    duo.gate?.stop();
+    duo.gate = null;
+    duo.busy = false;
+    duo.live = false;
+    show($("trSessGate"), false);
+    $("trDuoLog").innerHTML = "";
+    document.querySelectorAll("#trDuoLive .tr-duo-seat").forEach(el => el.classList.remove("tr-playing"));
+    document.querySelectorAll("#trDuoLive .tr-text-input").forEach(i => { i.value = ""; });
+    showView("trModes");
+  }
+
   async function host(action, extra) {
     try {
       await call("hostTranslateRoom", {roomId: room.id, action, ...(extra || {})});
@@ -1065,6 +1343,8 @@
         if (mode === "pair") {
           showView("trPair");
           pairStep("trPairStart");
+        } else if (mode === "duo") {
+          duoOpen();
         } else {
           await createRoom(mode);
         }
@@ -1133,15 +1413,20 @@
     document.querySelectorAll("[data-fix]").forEach(b => b.addEventListener("click", () => fixPerson(b.dataset.fix)));
     $("trNamesNext").addEventListener("click", async () => {
       if (!pair.consent || !personReady(pair.people.left) || !personReady(pair.people.right)) return;
-      pairStep("trPairLive");
-      pairChips();
-      paintIgnored();
-      if (pair.config.camera) {
-        show($("trEnrollVideo"), false);
-        await openCamera($("trLiveVideo"));
-      }
-      pair.paused = false;
-      startPairListening();
+      pairStep("trPairNone"); // s3.4.097: the pause (ad) comes before the conversation opens, as in rooms and Face to face
+      const session = pair.session;
+      playSessionAd(SESS_GATE, pair, async () => {
+        if (session !== pair.session) return;
+        pairStep("trPairLive");
+        pairChips();
+        paintIgnored();
+        if (pair.config.camera) {
+          show($("trEnrollVideo"), false);
+          await openCamera($("trLiveVideo"));
+        }
+        pair.paused = false;
+        startPairListening();
+      });
     });
     $("trIgnoredClaim").addEventListener("click", () => claimIgnored());
     $("trPairPause").addEventListener("click", () => {
@@ -1229,6 +1514,29 @@
       if (uid) host("giveFloor", {targetUid: uid});
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
+    $("trIdeaBtn").addEventListener("click", () => askBotDeeIdea());
+    $("trTextForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const input = $("trTextInput");
+      if (await sendRoomText(input.value)) input.value = "";
+    });
+    $("trDuoStart").addEventListener("click", async () => {
+      try { await A().unlock(); } catch (_) {}
+      duoStart();
+    });
+    $("trDuoEnd").addEventListener("click", () => duoEnd());
+    document.querySelectorAll("#trDuoLive .tr-duo-seat").forEach(el => {
+      const n = Number(el.dataset.seat);
+      el.querySelector(".tr-duo-mic").addEventListener("click", () => duoToggleMic(n));
+      el.querySelector("[data-seat-form]").addEventListener("submit", async e => {
+        e.preventDefault();
+        const input = el.querySelector(".tr-text-input");
+        const value = input.value.trim();
+        if (!value) { duoState(t("translate.err.badText", "Type a message first.")); return; }
+        if (duo.busy) return;
+        if (await duoSendText(n, value)) input.value = "";
+      });
+    });
     $("trFriends").addEventListener("click", e => {
       const btn = e.target?.closest?.("[data-invite]");
       if (btn) inviteFriend(btn);
@@ -1424,6 +1732,7 @@
     global.addEventListener("pagehide", () => {
       wipePair();
       stopRoomMic();
+      duoStopMic();
     });
   }
 

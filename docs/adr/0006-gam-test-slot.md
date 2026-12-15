@@ -38,3 +38,7 @@ Paid and real campaigns always win. The GAM slot then replaces the packaged demo
 ## Open items
 1. The owner opens a Google Ad Manager account and gives the network code.
 2. Pick a CMP before patrons see any Google ad.
+
+## Update s3.4.097: Translate surface
+
+A third surface, `translate` ("FLOQR Translate: the pause before a session opens"), shows the same staff-only test slot in the 20 second pause before a Translate session (rooms, Face to face, Share earbuds). Same rules: staff only, consent on the device, non-personalized, no FLOQR data sent to Google. Patrons see FLOQR's own ad.

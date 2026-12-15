@@ -87,6 +87,22 @@ function audioOrThrow(base64, mimeType, maxBytes) {
   }
 }
 
+function typedOrThrow(value) {
+  try {
+    return tr.readTyped(value);
+  } catch (err) {
+    throw new HttpsError("invalid-argument", err.code || "bad_text");
+  }
+}
+
+/** s3.4.084: id of the open Phone-to-phone room these two patrons already share (other than `exceptRoomId`), or "".
+ *  One single-field array-contains query on uidA, filtered in memory, so no composite index is needed. */
+async function sharedPairRoomId(uidA, uidB, exceptRoomId, nowMs, tx = null) {
+  const query = db().collection(tr.ROOMS).where("memberUids", "array-contains", uidA).limit(50);
+  const snap = tx ? await tx.get(query) : await query.get();
+  return tr.pairSessionRoomId(snap.docs.map(d => ({id: d.id, data: d.data()})), {roomId: exceptRoomId, uidA, uidB, nowMs});
+}
+
 function aiClient() {
   const key = apiKey();
   if (!key) throw new HttpsError("failed-precondition", "translate_not_configured");
@@ -163,12 +179,29 @@ function optionalImage(base64, maxBytes) {
 exports.translatePairTurn = onCall(AI_OPTS, async request => {
   const uid = await assertAccess(request);
   await consumeThrottle(uid, Date.now());
-  const clip = audioOrThrow(request.data?.audio, request.data?.mimeType);
+  const typedText = request.data?.audio == null && request.data?.text != null ? typedOrThrow(request.data.text) : "";
+  const clip = typedText ? null : audioOrThrow(request.data?.audio, request.data?.mimeType);
   const left = request.data?.left || {};
   const right = request.data?.right || {};
   if (!tr.normalizeLang(left.language) || !tr.normalizeLang(right.language)) {
     throw new HttpsError("invalid-argument", "languages_required");
   }
+  // s3.4.084: face to face on one phone. The person who tapped their mic (or typed) is known, so nothing is guessed,
+  // no voice or photo is used and nothing is kept.
+  if (request.data?.duo === true) {
+    const who = request.data?.forceSpeaker === "right" ? "right" : request.data?.forceSpeaker === "left" ? "left" : "";
+    if (!who) throw new HttpsError("invalid-argument", "speaker_required");
+    const duoParts = typedText
+      ? [{text: "Typed message to translate:"}, {text: typedText}]
+      : [{text: "New speech to handle:"}, {inlineData: {mimeType: clip.mimeType, data: clip.data}}];
+    const duoReply = await askJson(duoParts, {
+      systemInstruction: tr.duoSystemInstruction(left, right, {speaker: who, typed: !!typedText}),
+      schema: tr.PAIR_SCHEMA
+    });
+    duoReply.speaker = `SPEAKER_${who.toUpperCase()}`;
+    return tr.normalizePairResult(duoReply, left, right);
+  }
+  if (typedText) throw new HttpsError("invalid-argument", "duo_only");
   const settings = await anchorSettings();
   const consent = request.data?.consent === true;
   const force = ["left", "right"].includes(request.data?.forceSpeaker) ? request.data.forceSpeaker : "";
@@ -350,6 +383,11 @@ exports.joinTranslateRoom = onCall(ROOM_OPTS, async request => {
     if (!code && !room.memberUids.includes(uid) && !(room.invitedUids || []).includes(uid)) {
       throw new HttpsError("permission-denied", "not_invited");
     }
+    // s3.4.084: two patrons keep one live Phone-to-phone conversation; the second try resumes the first.
+    if (room.mode === "p2p" && !room.memberUids.includes(uid) && room.hostUid) {
+      const existing = await sharedPairRoomId(room.hostUid, uid, roomRef.id, nowMs, tx);
+      if (existing) throw new HttpsError("failed-precondition", "pair_session_exists", {roomId: existing});
+    }
     if (!room.memberUids.includes(uid)) {
       tx.update(roomRef, {
         memberUids: admin.firestore.FieldValue.arrayUnion(uid),
@@ -370,17 +408,19 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   const {ref, room} = await loadRoom(request.data?.roomId);
   const block = tr.speakBlock(room, uid, nowMs);
   if (block) throw new HttpsError("failed-precondition", block);
-  const clip = audioOrThrow(request.data?.audio, request.data?.mimeType);
+  // s3.4.084: a typed message is an alternative to speaking: same translation path, same 24 hour text retention.
+  const typedText = request.data?.audio == null && request.data?.text != null ? typedOrThrow(request.data.text) : "";
+  const clip = typedText ? null : audioOrThrow(request.data?.audio, request.data?.mimeType);
   const me = room.members[uid] || {};
   const targets = tr.roomTargets(room);
-  const reply = await askJson([
-    {text: tr.roomPrompt(me.name, me.hearLanguage, targets)},
-    {inlineData: {mimeType: clip.mimeType, data: clip.data}}
-  ]);
+  const reply = await askJson(typedText
+    ? [{text: tr.roomPrompt(me.name, me.hearLanguage, targets, {typed: true})}, {text: typedText}]
+    : [{text: tr.roomPrompt(me.name, me.hearLanguage, targets)}, {inlineData: {mimeType: clip.mimeType, data: clip.data}}]);
   const result = tr.normalizeRoomResult(reply, targets);
   if (result.empty) return {empty: true};
   // Board T4: skip another phone's loudspeaker replaying this speaker's own words (and exact double sends).
-  try {
+  // Typed messages never echo through a loudspeaker, so they skip this check (typing "ok" twice is real).
+  if (!typedText) try {
     // Newest few turns by time (single-field index only), then this speaker's own.
     const recent = await ref.collection(tr.TURNS).orderBy("createdAtMs", "desc").limit(8).get();
     const own = recent.docs.map(d => d.data()).filter(t => t.speakerUid === uid);
@@ -400,6 +440,41 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   });
   await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
   return {turnId: turnRef.id, empty: false};
+});
+
+// ---------------------------------------------------------------- BOT DEE ideas in the chat (s3.4.097, ADR 0015)
+
+// Owner setting privacySettings/aiRouting.euAiReady: true only once the AI calls for EU/UK patrons run on a Vertex AI EU
+// endpoint (board L1). Absent or unreadable means false, so EU, UK, EEA and unknown-country patrons stay off.
+let aiRoutingCache = {at: 0, value: {euAiReady: false}};
+async function aiRoutingSettings(nowMs = Date.now()) {
+  if (nowMs - aiRoutingCache.at < 60 * 1000) return aiRoutingCache.value;
+  let value = {euAiReady: false};
+  try {
+    const snap = await db().collection("privacySettings").doc("aiRouting").get();
+    value = {euAiReady: snap.exists && snap.data().euAiReady === true};
+  } catch (_) {
+    value = {euAiReady: false};
+  }
+  aiRoutingCache = {at: nowMs, value};
+  return value;
+}
+
+/** One idea for the asking patron only, from their own public food choices and city, and only with their switch on.
+ *  Nothing is stored or logged, and nothing is written to the room. */
+exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
+  const snap = await db().collection("users").doc(uid).get();
+  const ctx = require("./botdee-chat-context-core").chatContextFor(snap.exists ? snap.data() : {}, await aiRoutingSettings(nowMs));
+  if (!ctx.allowed) return {allowed: false, reason: ctx.reason};
+  const language = room.members?.[uid]?.hearLanguage || "en";
+  const idea = tr.normalizeIdea(await askJson([{text: tr.ideaPrompt({food: ctx.food, city: ctx.city, language})}]));
+  return idea ? {allowed: true, idea, language} : {allowed: true, empty: true};
 });
 
 exports.updateTranslateMember = onCall(ROOM_OPTS, async request => {
@@ -498,6 +573,10 @@ exports.inviteTranslateFriend = onCall(ROOM_OPTS, async request => {
   const store = require("./botdee-session-store");
   const gate = await store.friendGate(uid, targetUid);
   if (!gate.ok) throw new HttpsError("permission-denied", "not_mingl_friends");
+  if (room.mode === "p2p") {
+    const existing = await sharedPairRoomId(uid, targetUid, ref.id, nowMs);
+    if (existing) throw new HttpsError("failed-precondition", "pair_session_exists", {roomId: existing});
+  }
   const me = room.members?.[uid] || {};
   // s3.4.057: a scheduled room invites for its start time ("Schedule"); otherwise it is "Chat now" and the
   // invite links straight into the room. A scheduled invite also shows as a Search SMARTnotification.

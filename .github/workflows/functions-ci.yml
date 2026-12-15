@@ -389,6 +389,7 @@ jobs:
               listTranslateFriends \
               inviteTranslateFriend \
               scheduleTranslateRoom \
+              translateBotDeeIdea \
               listTranslateNotifications
             echo "Translate beta callables only"
           fi
