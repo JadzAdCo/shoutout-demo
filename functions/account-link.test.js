@@ -95,3 +95,17 @@ test("dialog text exists in all 11 languages", () => {
     assert.equal((src.match(new RegExp(`"accountLink\\.${k}":`, "g")) || []).length, 11, k);
   }
 });
+
+test("a merged sign-in enters its main account when the merge recorded it (owner link or Master Admin merge)", () => {
+  const core = require("./account-unifier-core");
+  const main = {uid: "main1", accountStatus: "active", mergedInto: "", linkedAuthUids: ["main1", "sms1"]};
+  assert.equal(core.canSignInAsMain({uid: "sms1", mergedInto: "main1", accountStatus: "merged"}, main), true, "Master Admin merge lists the login on the main profile");
+  assert.equal(core.canSignInAsMain({uid: "sms1", mergedInto: "main1", linkedByOwnerAtMs: 5}, {uid: "main1", linkedAuthUids: []}), true, "owner-confirmed link still works");
+  assert.equal(core.canSignInAsMain({uid: "other", mergedInto: "main1"}, main), false, "a login the merge never recorded does not get in");
+  assert.equal(core.canSignInAsMain({uid: "sms1", mergedInto: "main1"}, {...main, accountStatus: "merged"}), false, "closed main account");
+  assert.equal(core.canSignInAsMain({uid: "sms1", mergedInto: "main1"}, {...main, uid: "x"}), false, "wrong main profile");
+  assert.equal(core.canSignInAsMain({uid: "sms1", mergedInto: ""}, main), false, "not merged");
+  const fns = read("functions/account-unifier-functions.js");
+  assert.match(fns, /canSignInAsMain: core\.canSignInAsMain\(self, owner\)/);
+  assert.match(fns, /account\.signin_as_main/);
+});

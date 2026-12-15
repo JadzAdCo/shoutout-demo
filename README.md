@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.099 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.100 (stable)
 
+- s3.4.100: Sign-in fix: a login that a Master Admin merge folded into a main account (for example the SMS number) now signs in to that main account instead of being refused. Adds a read-only sign-in diagnosis workflow.
 - s3.4.099: BOT DEE ideas in the Translate chat: the translateBotDeeIdea function is now exported from functions/index.js so it deploys (the s3.4.097 button could not find it).
 - s3.4.098: Deploys: a merge titled with only a subset tag such as [firebase-deploy-translate] now starts the deploy job (it used to be skipped), and a push to main no longer cancels a running deploy.
 - s3.4.097: Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session.

@@ -466,6 +466,7 @@ async function signInConflictRow(uid) {
     mergedInto: text(row.mergedInto, 128),
     accountStatus: text(row.accountStatus, 20),
     mergedFromUids: Array.isArray(row.mergedFromUids) ? row.mergedFromUids : [],
+    linkedAuthUids: Array.isArray(row.linkedAuthUids) ? row.linkedAuthUids.map(u => text(u, 128)).filter(Boolean) : [],
     linkedByOwnerAtMs: Number(row.linkedByOwnerAtMs || 0),
     createdMs: record?.metadata?.creationTime || row.createdAtMs || 0
   };
@@ -509,7 +510,7 @@ exports.checkSignInConflict = onCall(PATRON_CALL_OPTS, async request => {
   if (self.mergedInto || self.accountStatus === "merged") {
     const owner = self.mergedInto ? await signInConflictRow(self.mergedInto) : {};
     const masked = core.maskEmail(owner.email) || core.maskPhone(owner.phoneE164);
-    return {ok: false, conflict: true, code: "account_merged", canSignInAsMain: !!(self.linkedByOwnerAtMs && self.mergedInto), maskedIdentifier: masked, message: core.alreadyHaveAccountMessage(masked)};
+    return {ok: false, conflict: true, code: "account_merged", canSignInAsMain: core.canSignInAsMain(self, owner), maskedIdentifier: masked, message: core.alreadyHaveAccountMessage(masked)};
   }
   const method = core.signInMethod(request.auth.token);
   const record = await authRecord(uid);
@@ -608,9 +609,13 @@ exports.accountLinkDecline = onCall(PATRON_CALL_OPTS, async request => {
 exports.accountLinkSignInAsMain = onCall(PATRON_CALL_OPTS, async request => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to continue.");
   const self = await signInConflictRow(request.auth.uid);
-  if (!self.linkedByOwnerAtMs || !self.mergedInto) throw new HttpsError("failed-precondition", "This sign-in is not linked.", {code: "not_linked"});
-  const main = await signInConflictRow(self.mergedInto);
-  if (main.mergedInto || main.accountStatus === "merged") throw new HttpsError("failed-precondition", "The main account is no longer available.", {code: "closed"});
+  const main = self.mergedInto ? await signInConflictRow(self.mergedInto) : {};
+  if (!self.mergedInto || !(self.linkedByOwnerAtMs || main.linkedAuthUids?.includes(request.auth.uid))) throw new HttpsError("failed-precondition", "This sign-in is not linked.", {code: "not_linked"});
+  if (!core.canSignInAsMain(self, main)) throw new HttpsError("failed-precondition", "The main account is no longer available.", {code: "closed"});
+  await writeUnchainedAudit(auditRecord(request, {
+    eventType: "account.signin_as_main", outcome: "success", role: "patron",
+    target: {type: "patron", id: request.auth.uid}, detail: {mainUid: self.mergedInto, how: self.linkedByOwnerAtMs ? "owner_link" : "admin_merge"}
+  }));
   return {ok: true, customToken: await admin.auth().createCustomToken(self.mergedInto, {linkedFrom: request.auth.uid})};
 });
 

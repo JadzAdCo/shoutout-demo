@@ -37,3 +37,7 @@ masked hint, but left no way to link the two.
   need the Master Admin merge.
 - The TTL policy for `accountLinkRequests` must be switched on in Master Admin → Legal & Retention. Until then the
   15-minute check in the code still blocks old requests; the rows just stay.
+
+## Amendment, 15 Dec 2026: Master Admin merges also open the way in
+
+A login that a Master Admin merge folded into a main account (for example the SMS number merged into the Google profile) was refused at sign-in with no way through, because only the owner-confirmed link set `linkedByOwnerAtMs`. `canSignInAsMain` (account-unifier-core.js) now accepts either record: `linkedByOwnerAtMs` on the merged profile, or the login's uid listed in the main profile's `linkedAuthUids` (written by every merge). The main account must still be live. Each such sign-in is audited as `account.signin_as_main`. No new data is stored.
