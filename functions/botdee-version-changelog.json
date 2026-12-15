@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.086",
+    "text": "s3.4.086: Master Admin patron merge button asks for the reason again (it looked for the reason window on the card instead of the page)",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.086: Master Admin patron merge button asks for the reason again (it looked for the reason window on the card instead of the page)"
+  },
+  {
     "id": "s3.4.083",
     "text": "s3.4.083: Age Rules are now enforced: BOT DEE portraits and Translate use the patron's country, VIP reserV holds the venue's country (Master Admin → Legal & Retention → Age Rules).",
     "audiences": [
