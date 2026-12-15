@@ -324,6 +324,12 @@ jobs:
             add_fns seedTempDemoPack
             echo "Temp demo seed deploy tagged"
           fi
+          # [firebase-deploy-cloudusage] deploys only getCloudUsage (Master Admin → Diagnostics → Cloud Usage).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-cloudusage\]'; then
+            SUBSET=1
+            add_fns getCloudUsage
+            echo "Cloud Usage deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-crawl\]'; then
             SUBSET=1
             add_fns \
