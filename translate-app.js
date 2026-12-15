@@ -543,7 +543,7 @@
     try {
       out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
     } catch (err) {
-      // s3.4.094: the two of you already have a conversation open; go back to it instead of starting a second one.
+      // s3.4.095: the two of you already have a conversation open; go back to it instead of starting a second one.
       const again = resumePairSession(err);
       if (again) { await again; return; }
       throw err;
@@ -1075,7 +1075,7 @@
     }
   }
 
-  /** s3.4.094: a typed message goes through the same translation as speech (and is kept the same 24 hours). */
+  /** s3.4.095: a typed message goes through the same translation as speech (and is kept the same 24 hours). */
   async function sendRoomText(text) {
     const value = String(text || "").trim();
     if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return false; }
@@ -1122,7 +1122,7 @@
     }
   }
 
-  // ------------------------------------------------------------------ Mode 4 · Face to face (s3.4.094)
+  // ------------------------------------------------------------------ Mode 4 · Face to face (s3.4.095)
   // One phone, two people. Each picks a language, then taps their own mic (or types). The mic that was tapped says who
   // is speaking, so no voice or photo is used and nothing is stored. The mic is only on while a seat's button is lit.
 
@@ -1413,7 +1413,7 @@
     document.querySelectorAll("[data-fix]").forEach(b => b.addEventListener("click", () => fixPerson(b.dataset.fix)));
     $("trNamesNext").addEventListener("click", async () => {
       if (!pair.consent || !personReady(pair.people.left) || !personReady(pair.people.right)) return;
-      pairStep("trPairNone"); // s3.4.094: the pause (ad) comes before the conversation opens, as in rooms and Face to face
+      pairStep("trPairNone"); // s3.4.095: the pause (ad) comes before the conversation opens, as in rooms and Face to face
       const session = pair.session;
       playSessionAd(SESS_GATE, pair, async () => {
         if (session !== pair.session) return;

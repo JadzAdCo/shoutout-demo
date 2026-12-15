@@ -1,4 +1,4 @@
-/* s3.4.094: Translate face to face on one phone, typed messages, one conversation per pair.
+/* s3.4.095: Translate face to face on one phone, typed messages, one conversation per pair.
    key -> [en, fr, de, es, nl, ru, it, pt, el, pl, ar]. "add" keys go after "translate.end"; "replace" rewrites the privacy line in every language. */
 "use strict";
 module.exports = {
