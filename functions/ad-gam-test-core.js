@@ -9,7 +9,8 @@ const SAMPLE_AD_UNIT = "/6355419/Travel";
 const SLOT_SIZE = Object.freeze([300, 250]);
 const SURFACES = Object.freeze({
   search: { name: "FLOQR app: venue search splash", slots: ["clubs", "events", "lounges", "lounge-club", "beach-clubs"] },
-  shoutout: { name: "FLOQR app: ShoutOut splash", slots: ["shoutout"] }
+  shoutout: { name: "FLOQR app: ShoutOut splash", slots: ["shoutout"] },
+  translate: { name: "FLOQR Translate: the pause before a session opens", slots: ["translate"] }
 });
 const SURFACE_KEYS = Object.freeze(Object.keys(SURFACES));
 /* An Ad Manager ad unit path: /networkCode/unit[/child…]. Letters, digits and . _ - only. */

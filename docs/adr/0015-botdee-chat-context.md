@@ -1,6 +1,6 @@
 # ADR 0015 — BOT DEE may use a patron's public food choices and city in a Translate chat, only with a switch
 
-- **Status:** Accepted (s3.4.074). The switch and its rules ship now. The "BOT DEE says:" suggestion itself is the next release and must call `chatContextFor` first.
+- **Status:** Accepted (s3.4.074). The switch and its rules ship now. The "BOT DEE says:" suggestion shipped in s3.4.097 (`translateBotDeeIdea`, calls `chatContextFor` first).
 - **Date:** 14 Dec 2026
 - **Owner:** Don Banyong
 - **Diagram:** Lucidchart, [BOT DEE chat context: consent gate (ADR 0015)](https://lucid.app/lucidchart/c87f43a2-41a9-4354-aab2-2d5320984ccb/edit)
@@ -40,5 +40,5 @@ existed; that was wrong. Only the BOT DEE consent was missing.
 
 - In place: switch and My Privacy checkbox (11 languages), privacy notice line (11 languages), data classification entry,
   records of processing A14, DSAR (export carries the switch with the profile; erasure sets it false), tests.
-- Waiting: the Vertex AI EU endpoint and the `euAiReady` setting, counsel's review of the legal basis, and the next release
-  (the BOT DEE suggestion in chat).
+- In place (s3.4.097): the "BOT DEE ideas" button in the room chat and the `translateBotDeeIdea` callable. It reads `privacySettings/aiRouting.euAiReady` (absent = false), shows the idea to the asking patron only, stores and logs nothing.
+- Waiting: the Vertex AI EU endpoint and setting `euAiReady`, and counsel's review of the legal basis.

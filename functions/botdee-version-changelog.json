@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.097",
+    "text": "s3.4.097: Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.097: Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session."
+  },
+  {
     "id": "s3.4.096",
     "text": "s3.4.096: Translate review fixes (board R1): scheduling a room keeps invites already sent; deleting an account clears the person from rooms they were only invited to.",
     "audiences": [

@@ -15,7 +15,8 @@
   const SLOT_ID = "floqrGamTestSlot";
   const SURFACE_BY_SLOT = {
     clubs: "search", events: "search", lounges: "search", "lounge-club": "search", "beach-clubs": "search",
-    shoutout: "shoutout"
+    shoutout: "shoutout",
+    translate: "translate"
   };
   const AD_UNIT_RE = /^\/\d{3,12}(\/[A-Za-z0-9._-]{1,100}){1,5}$/;
 

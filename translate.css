@@ -205,3 +205,44 @@
 [dir="rtl"] .tr-bubble.tr-theirs::before,[dir="rtl"] .tr-bubble.tr-side-left::before{left:auto;right:-12px;clip-path:polygon(0 0,100% 0,0 100%)}
 html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-mine,html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-side-right{background:rgba(0,212,254,.12);border-color:#00d4fe;color:#0a0a0a}
 html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-side-left{background:#f3f3f3;border-color:#d0d0d0;border-left-color:#00d4fe;color:#0a0a0a}
+
+/* s3.4.097: face to face on one phone, typed messages, hot-mic indicator, speaker that vibrates while BOT DEE talks */
+.tr-mode-icon-duo{--tr-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='9' r='5'/%3E%3Ccircle cx='24' cy='39' r='5'/%3E%3Crect x='14' y='17' width='20' height='14' rx='4'/%3E%3C/svg%3E")}
+.tr-duo-seat{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;transition:box-shadow .15s}
+.tr-duo-seat.tr-side-left{background:rgba(255,46,184,.08)}
+.tr-duo-seat.tr-side-right{background:rgba(0,184,230,.08)}
+.tr-duo-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tr-duo-lang{font-size:13px;font-weight:700}
+.tr-duo-body{display:flex;align-items:center;gap:14px}
+.tr-duo-mic{flex:1;min-height:56px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.tr-duo-mic:disabled{opacity:.45;cursor:default}
+.tr-hot-dot{width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.45}
+/* Hot mic: red seat outline, red pulsing dot and a live level bar, so nobody has to guess whether the phone is listening. */
+.tr-duo-seat.tr-hot{box-shadow:0 0 0 3px #ff3b4e}
+.tr-duo-seat.tr-hot .tr-duo-mic{border-color:#ff3b4e;color:#ff3b4e}
+.tr-duo-seat.tr-hot .tr-hot-dot,.tr-mic.tr-mic-on::before{background:#ff3b4e;opacity:1;animation:tr-hot-pulse 1s ease-in-out infinite}
+.tr-mic.tr-mic-on::before{content:"";position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%}
+.tr-controls .tr-mic{position:relative}
+.tr-meter{display:block;height:6px;border-radius:999px;background:var(--tr-soft);overflow:hidden;opacity:0;transition:opacity .15s}
+.tr-duo-seat.tr-hot .tr-meter{opacity:1}
+.tr-meter i{display:block;height:100%;width:0;background:#ff3b4e;transition:width .08s linear}
+@keyframes tr-hot-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+.tr-speaker{flex:none;color:inherit;transform-origin:50% 50%}
+.tr-wave{opacity:.35}
+/* The listener's speaker shakes and its waves ripple while BOT DEE plays the translation. */
+.tr-duo-seat.tr-playing .tr-speaker{animation:tr-vibrate .12s linear infinite}
+.tr-duo-seat.tr-playing .tr-wave{animation:tr-ripple .9s ease-in-out infinite}
+.tr-duo-seat.tr-playing .tr-wave-2{animation-delay:.15s}
+.tr-duo-seat.tr-playing .tr-wave-3{animation-delay:.3s}
+@keyframes tr-vibrate{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-1.5px,1px) rotate(-2deg)}50%{transform:translate(1.5px,-1px) rotate(2deg)}75%{transform:translate(-1px,-1.5px) rotate(-1deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes tr-ripple{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .tr-duo-seat.tr-playing .tr-speaker,.tr-duo-seat.tr-hot .tr-hot-dot,.tr-mic.tr-mic-on::before{animation:none}
+  .tr-duo-seat.tr-playing .tr-wave{animation:none;opacity:1}
+}
+.tr-text-form{display:flex;gap:8px;align-items:center}
+.tr-text-input{flex:1;min-width:0;min-height:44px;border-radius:999px;padding:0 14px;font:inherit;border:1px solid var(--tr-line);background:transparent;color:inherit}
+.tr-text-send{flex:none;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#06101c;background:linear-gradient(90deg,#00c8ff,#5b2dff 48%,#ff2eb8)}
+.tr-gate-gam{min-height:250px;min-width:300px;display:flex;align-items:center;justify-content:center}
+.tr-bubble.tr-bot{align-self:stretch;max-width:100%;border:1px dashed var(--tr-line);background:var(--tr-soft)}
+.tr-bubble.tr-bot .tr-who{color:var(--tr-right)}
