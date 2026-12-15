@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.096 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.097 (stable)
 
+- s3.4.097: Translate: Face to face on one phone (own mic per person, hot-mic light, vibrating speaker), typed messages, one conversation per patron pair, and the 20 second ad before every session.
 - s3.4.096: Translate review fixes (board R1): scheduling a room keeps invites already sent; deleting an account clears the person from rooms they were only invited to.
 - s3.4.095: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose.
 - s3.4.093: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled.
