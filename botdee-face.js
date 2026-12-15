@@ -505,7 +505,24 @@
     return state.allowed;
   }
 
+  /* One "…more" link for both tiles (BOT DEE face + patron camera): opens or closes their captions. */
+  function bindMore() {
+    const btn = byId("botDeeTilesMoreBtn");
+    const box = byId("botDeeTiles");
+    if (!btn || !box || btn.dataset.moreBound === "1") return;
+    btn.dataset.moreBound = "1";
+    btn.addEventListener("click", () => {
+      const open = box.dataset.more !== "open";
+      const key = open ? "botdee.tiles.less" : "botdee.tiles.more";
+      box.dataset.more = open ? "open" : "closed";
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("data-i18n", key);
+      btn.textContent = t(key, open ? "less" : "…more");
+    });
+  }
+
   function bind() {
+    bindMore();
     const panel = byId("botDeeFace");
     if (!panel || panel.dataset.faceBound === "1") return;
     panel.dataset.faceBound = "1";

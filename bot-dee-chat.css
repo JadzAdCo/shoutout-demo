@@ -1952,3 +1952,70 @@ html.botdee-web-pop-open body {
   max-width: 220px;
   opacity: 0.8;
 }
+
+/* BOT DEE face + patron camera: one tile size (square, side by side), captions behind one "…more" link. The face
+   caption and camera note stay in their own elements, so the session pop-out (which moves #botDeeFace out of
+   #botDeeTiles) keeps its always-visible caption. The AI badge is never hidden. */
+.botdee-tiles {
+  --botdee-tile: min(190px, 44vw);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px 12px;
+  margin: 8px auto 4px;
+}
+.botdee-tiles:not(:has(> :not([hidden]):not(.botdee-tiles-more))) {
+  display: none;
+}
+.botdee-tiles > .botdee-face:not([data-face-mode="room"]) {
+  width: var(--botdee-tile);
+  max-width: var(--botdee-tile);
+  margin: 0;
+}
+.botdee-tiles > .botdee-camera-dock {
+  display: block;
+  width: var(--botdee-tile);
+  margin: 0;
+}
+.botdee-tiles > .botdee-camera-dock[hidden] {
+  display: none;
+}
+.botdee-tiles .botdee-camera-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+}
+.botdee-tiles .botdee-camera-flip {
+  left: auto;
+  right: 8px;
+  top: 8px;
+}
+.botdee-tiles:not([data-more="open"]) > .botdee-face:not([data-face-mode="room"]) .botdee-face-caption,
+.botdee-tiles:not([data-more="open"]) .botdee-camera-note {
+  display: none;
+}
+.botdee-tiles .botdee-camera-note {
+  max-width: none;
+  margin: 4px 0 0;
+  text-align: center;
+}
+.botdee-tiles-more {
+  display: none;
+  flex-basis: 100%;
+  margin: 0;
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.botdee-tiles:has(> .botdee-face:not([hidden]):not([data-face-mode="room"])) > .botdee-tiles-more,
+.botdee-tiles:has(> .botdee-camera-dock:not([hidden])) > .botdee-tiles-more {
+  display: block;
+}
