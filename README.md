@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.078 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.079 (stable)
 
+- s3.4.079: BOT DEE face and patron camera share one tile size; the face and camera captions sit behind one ...more link
 - s3.4.078: Profile Back no longer shows the Welcome sign-in card to a signed-in patron; duplicate patron profile cleanup script (dry run first)
 - s3.4.072: Master Admin: the Patron accounts merge card opens the SOS2FA unlock box when locked, so a merge can be started from Reports > Duplicate Records
 - s3.4.071: Patron Access: one switch per feature in Features Mgmt turns it off for patrons; Super Admin and beta testers granted that feature keep it; saving needs the loaded settings (replaces #202).
