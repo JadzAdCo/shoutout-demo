@@ -1,0 +1,75 @@
+# Delete duplicate patron profiles for one patron. Manual only (Actions -> Run workflow).
+# Dry run by default: it lists what it found and what it would delete, and changes nothing.
+# To delete, tick "execute" and give a reason. Only empty duplicate profiles are deleted; duplicates that
+# hold data are reported for Master Admin -> merge. Firebase Authentication accounts are never deleted.
+name: Delete duplicate patron profile
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "Patron email (at least one of email, phone, handle)"
+        required: false
+        default: ""
+      phone:
+        description: "Patron mobile in E.164, e.g. +12025550123"
+        required: false
+        default: ""
+      handle:
+        description: "FloqR / Mingl handle, e.g. @DonPapi"
+        required: false
+        default: ""
+      survivor_uid:
+        description: "uid of the profile to KEEP (leave empty to let the script choose; it stops if unsure)"
+        required: false
+        default: ""
+      reason:
+        description: "Why these are duplicates (required when execute is ticked)"
+        required: false
+        default: ""
+      execute:
+        description: "Tick to really delete. Unticked = dry run."
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: delete-duplicate-patron-profile
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: |
+          npm ci --prefix functions --omit=dev
+          npm install -g firebase-tools
+      - name: Find and (optionally) delete duplicates
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          IN_EMAIL: ${{ inputs.email }}
+          IN_PHONE: ${{ inputs.phone }}
+          IN_HANDLE: ${{ inputs.handle }}
+          IN_SURVIVOR: ${{ inputs.survivor_uid }}
+          IN_REASON: ${{ inputs.reason }}
+          IN_EXECUTE: ${{ inputs.execute }}
+        run: |
+          set -euo pipefail
+          args=()
+          [ -n "$IN_EMAIL" ] && args+=(--email "$IN_EMAIL")
+          [ -n "$IN_PHONE" ] && args+=(--phone "$IN_PHONE")
+          [ -n "$IN_HANDLE" ] && args+=(--handle "$IN_HANDLE")
+          [ -n "$IN_SURVIVOR" ] && args+=(--survivor "$IN_SURVIVOR")
+          if [ "$IN_EXECUTE" = "true" ]; then
+            args+=(--execute --confirm-project shoutoutdemo-5b402 --reason "$IN_REASON")
+          fi
+          node scripts/delete-duplicate-patron-profiles.js "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

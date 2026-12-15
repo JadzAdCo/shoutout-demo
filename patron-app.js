@@ -6818,7 +6818,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         ["profileRequired", "returnTo"].forEach(k => url.searchParams.delete(k));
         history.replaceState(null, "", url.toString());
       } catch (_) {}
-      if (profileAlreadySaved(cachedUserProfile)) continueToMainCategories();
+      /* A signed-in patron never goes back to the Welcome sign-in card (it flashed the old FloqR mark and
+         asked them to sign in again). Only a signed-out visitor sees Welcome. */
+      if (currentUser || profileAlreadySaved(cachedUserProfile)) continueToMainCategories();
       else showPage("landingPage");
     });
     bind("backToWelcomeBtn", () => floqrHistoryBackOr(() => showPage("landingPage")));
