@@ -442,7 +442,7 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   return {turnId: turnRef.id, empty: false};
 });
 
-// ---------------------------------------------------------------- BOT DEE ideas in the chat (s3.4.095, ADR 0015)
+// ---------------------------------------------------------------- BOT DEE ideas in the chat (s3.4.097, ADR 0015)
 
 // Owner setting privacySettings/aiRouting.euAiReady: true only once the AI calls for EU/UK patrons run on a Vertex AI EU
 // endpoint (board L1). Absent or unreadable means false, so EU, UK, EEA and unknown-country patrons stay off.
