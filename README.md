@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.079 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.080 (stable)
 
+- s3.4.080: Master Admin patron account merge no longer needs SOS2FA; it keeps Super Admin sign-in, the reason prompt and the audit entry
 - s3.4.079: BOT DEE face and patron camera share one tile size; the face and camera captions sit behind one ...more link
 - s3.4.078: Profile Back no longer shows the Welcome sign-in card to a signed-in patron; duplicate patron profile cleanup script (dry run first)
 - s3.4.072: Master Admin: the Patron accounts merge card opens the SOS2FA unlock box when locked, so a merge can be started from Reports > Duplicate Records
