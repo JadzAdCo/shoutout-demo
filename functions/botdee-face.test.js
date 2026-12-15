@@ -382,3 +382,16 @@ test("runtime (review fix): Gemini audio before the lagging transcript does not 
   assert.equal(f.voice(), "donald");
   f.onVoiceStop();
 });
+
+test("providerReason tells credits and quota from a bad key, a provider outage and a timeout (s3.4.076)", () => {
+  assert.equal(face.providerReason(new Error("http_402")), "quota_or_credits");
+  assert.equal(face.providerReason(new Error("http_429")), "quota_or_credits");
+  assert.equal(face.providerReason(new Error("RESOURCE_EXHAUSTED: prepayment credits are depleted")), "quota_or_credits");
+  assert.equal(face.providerReason(new Error("http_401")), "key_or_access");
+  assert.equal(face.providerReason(new Error("403 API key not valid")), "key_or_access");
+  assert.equal(face.providerReason(new Error("http_503")), "provider_down");
+  assert.equal(face.providerReason(new Error("The operation was aborted due to timeout")), "timeout");
+  assert.equal(face.providerReason(new Error("token_missing")), "provider_changed");
+  assert.equal(face.providerReason(new Error("boom")), "unknown");
+  assert.equal(face.providerReason(null), "unknown");
+});

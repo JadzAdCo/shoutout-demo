@@ -152,8 +152,9 @@ exports.startBotDeeCloneVoice = onCall(FACE_OPTS, async request => {
   try {
     anamSessionToken = await postForToken(face.anamCloneTokenRequest({apiKey: anamKey, settings}), "sessionToken");
   } catch (err) {
-    console.error("BOT DEE clone voice Anam token failed", err?.message || err);
-    throw new HttpsError("unavailable", "clone_voice_unavailable");
+    const reason = face.providerReason(err);
+    console.error("BOT DEE clone voice Anam token failed", reason, err?.message || err);
+    throw new HttpsError("unavailable", "clone_voice_unavailable", {reason});
   }
 
   const showFace = await callerMaySeeFace(request);

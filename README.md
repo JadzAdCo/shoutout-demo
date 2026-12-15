@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.093 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.095 (stable)
 
+- s3.4.095: BOT DEE voice errors now record why (credits or quota, bad key, provider down, timeout) so a failing voice is easy to diagnose.
 - s3.4.093: BOT DEE now knows Translate: what it is, how to start a Phone to phone chat, invite a friend and schedule, and how your data is handled.
 - s3.4.092: Duplicate account detected. Know this person? Owner-confirmed account link: masked hint, type the full identifier, sign in to the other account, then link
 - s3.4.088: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live.
