@@ -28,3 +28,11 @@ test("client: no unlock prompt, no session id sent, reason prompt kept", () => {
   assert.doesNotMatch(src, /FLOQRSOS2FA|sos2faSessionId|promptUnlock|isUnlocked/);
   assert.match(src, /FLOQRReasonPrompt|reason/);
 });
+
+test("merge button finds the reason prompt on window, not on the card element it shadows as root", () => {
+  const src = read("patron-account-merge.js");
+  const fn = src.slice(src.indexOf("async function mergeAccounts(root)"), src.indexOf("function bindRoot"));
+  assert.match(fn, /window\.FLOQRReasonPrompt/);
+  assert.match(fn, /window\.FLOQRSaveBusy/);
+  assert.doesNotMatch(fn, /root\.FLOQR(ReasonPrompt|SaveBusy)/);
+});
