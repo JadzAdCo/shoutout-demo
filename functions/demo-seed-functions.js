@@ -5,6 +5,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const crypto = require("crypto");
 const {isServerAdminAuth} = require("./admin-trust");
+const {demoPhoneForEmail} = require("./demo-delivery");
 const {
   makeClock,
   normalizeWeekHours,
@@ -455,7 +456,7 @@ async function runSeed() {
       role: account.role,
       roles: [account.role],
       approvedRoles: enrich.approvedRoles || [ROLE_LABELS[account.role] || account.role],
-      phone: SINK_SMS,
+      phone: demoPhoneForEmail(account.email),
       profileCompleted: true,
       demoTemp: true,
       demoPack: "temp-v1",
@@ -479,7 +480,7 @@ async function runSeed() {
       firstName: enrich.firstName || null,
       lastName: enrich.lastName || null,
       approvedRoles: profile.approvedRoles,
-      phone: SINK_SMS,
+      phone: demoPhoneForEmail(account.email),
       profileCompleted: true,
       demoTemp: true,
       demoPack: "temp-v1",

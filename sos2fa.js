@@ -21,6 +21,7 @@
     "featuresServices",
     "featuresReleaseControl",
     "featuresBetaTesting",
+    "featuresPatronAccess",
     "featuresBotDee",
     "featuresAuditTrail",
     "dataClassification",

@@ -1,9 +1,8 @@
-/* Master Admin — merge duplicate patron Auth/Firestore accounts. SOS2FA + reason. Never deletes Auth.
+/* Master Admin — merge duplicate patron Auth/Firestore accounts. Master Admin + reason (no SOS2FA). Never deletes Auth.
    Binds every [data-patron-account-merge] card (Demo Worker Mgmt + Duplicate Records). */
 (function (root) {
   "use strict";
 
-  const SCOPE = "entityManagement";
   const REASON_MIN = 8;
   const byId = id => document.getElementById(id);
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
@@ -23,16 +22,8 @@
     if (el) el.textContent = message || "";
   }
 
-  function isUnlocked() {
-    return !!root.FLOQRSOS2FA?.isUnlocked?.(SCOPE);
-  }
-
   async function call(name, data = {}) {
-    const sessionId = root.FLOQRSOS2FA?.getSessionId?.(SCOPE) || "";
-    const result = await root.firebase.app().functions("us-central1").httpsCallable(name)({
-      ...data,
-      sos2faSessionId: sessionId
-    });
+    const result = await root.firebase.app().functions("us-central1").httpsCallable(name)(data);
     return result?.data || {};
   }
 
@@ -54,10 +45,6 @@
   }
 
   async function lookupSide(root, queryName, uidName, resultName) {
-    if (!isUnlocked()) {
-      setStatus(root, "Unlock Entity Management (SOS2FA) first.");
-      return;
-    }
     const query = field(root, queryName)?.value.trim() || "";
     if (query.length < 2) {
       setStatus(root, "Type an email, handle, uid, or mobile.");
@@ -83,10 +70,6 @@
   }
 
   async function previewMerge(root) {
-    if (!isUnlocked()) {
-      setStatus(root, "Unlock Entity Management (SOS2FA) first.");
-      return;
-    }
     const survivorUid = field(root, "survivorUid")?.value.trim() || "";
     const duplicateUid = field(root, "duplicateUid")?.value.trim() || "";
     setStatus(root, "Previewing merge…");
@@ -115,17 +98,13 @@
   }
 
   async function mergeAccounts(root) {
-    if (!isUnlocked()) {
-      setStatus(root, "Unlock Entity Management (SOS2FA) first.");
-      return;
-    }
     const survivorUid = field(root, "survivorUid")?.value.trim() || "";
     const duplicateUid = field(root, "duplicateUid")?.value.trim() || "";
     if (!survivorUid || !duplicateUid) {
       setStatus(root, "Set both uids from Preview first.");
       return;
     }
-    const promptApi = root.FLOQRReasonPrompt;
+    const promptApi = window.FLOQRReasonPrompt; // not root: here root is the card element
     if (!promptApi?.ask) {
       setStatus(root, "The reason window did not load. Reload the page and try again.");
       return;
@@ -139,7 +118,7 @@
       return;
     }
     const saveBtn = root.querySelector("[data-merge-action=\"merge\"]");
-    const busy = root.FLOQRSaveBusy?.begin?.(saveBtn, {received: true});
+    const busy = window.FLOQRSaveBusy?.begin?.(saveBtn, {received: true});
     setStatus(root, "Merging Firestore records. Auth is not deleted.");
     try {
       const data = await call("mergePatronAccounts", {survivorUid, duplicateUid, reason});

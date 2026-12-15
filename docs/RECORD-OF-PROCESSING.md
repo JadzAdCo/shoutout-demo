@@ -40,9 +40,9 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **ADR:** `docs/adr/0001-translate.md`.
 
 ### A2. Age check (age gate)
-- **Purpose:** keep features restricted to adults (BOT DEE, Translate; 21+ venue features later) away from under-18s.
+- **Purpose:** keep features restricted to adults (BOT DEE, Translate) away from people under their country's minimum age, and block VIP reserV bookings by patrons known to be under the venue country's bookings age (s3.4.083; ages set in Master Admin → Legal & Retention → Age Rules).
 - **Legal basis:** legal obligation / provider terms (Gemini API is 18+) and legitimate interest in protecting minors. _Counsel to confirm._
-- **Data:** age band only (`under18`, `18-20`, `21+`) and when it was set. The birth date is used in memory to compute the band and is never stored.
+- **Data:** age band (`under18`, `18-20`, `21+`), age in whole years on that day capped at 25 (`ageYears`, s3.4.083; needed for minimums such as 19 or 20), and when it was set. The birth date is used in memory only and is never stored.
 - **Retention:** life of the account; removed on account deletion.
 - **Rights:** included in export (profile); cleared on erasure.
 
@@ -174,6 +174,17 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Retention:** while the account exists; deleted on account deletion (receipts per A3). DSAR export and erasure already cover `users/{uid}`.
 - **ADR:** `docs/adr/0013-profile-step-and-back-navigation.md`.
 
+### A15. Cloud Usage counters (Master Admin → Diagnostics → Cloud Usage, s3.4.082)
+- **Purpose:** let the owner see consumption of paid services (Gemini calls and tokens by feature, Anam minutes against the plan) to avoid running out of credits.
+- **Data:** `cloudUsageDaily/{yyyy-mm-dd}_{feature}`: feature name, UTC day, call count, input and output token totals. `cloudUsageSettings/anam`: plan minutes and reset day. **No patron identifier, no prompt, no reply, no IP.** Not personal data.
+- **Anam minutes** are read live from Anam's sessions API with the existing key and are not stored by FLOQR. Anam holds the session records under its own terms (A-listing under processors).
+- **Legal basis:** legitimate interests (Art. 6(1)(f)) in running the service; no personal data involved, so no patron notice, export or erasure is needed.
+- **Recipients:** Master Admin only (Functions-only collections, `firestore.rules` server-only). Google (Firebase).
+- **Transfers:** US today (us-central1). Counters hold no EU patron data, so they stay where they are.
+- **Retention:** about 13 months (400 days), enforced by Firestore TTL on `expireAt` for `cloudUsageDaily` (owner switches the policy on, list below).
+- **DSAR:** nothing to export or erase, because nothing links to a person; `functions/cloud-usage.test.js` asserts the counter has no uid field.
+- **ADR:** `docs/adr/0016-cloud-usage.md`.
+
 ### Device storage: Spatial Studio sign-in consent (s3.4.048)
 - **Purpose:** after a patron presses Continue on the FloqR sign-in page for FloqMedia Spatial Studio, later Studio sign-ins on the same browser go straight through (owner decision Dec 12 2026: "same as FloqR").
 - **Data:** one `localStorage` entry on the FloqR origin, `floqr-oidc-consent:<client_id>:<uid>`, whose value is an expiry time. Nothing is sent to or stored on FloqR servers.
@@ -186,7 +197,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback venueFloorMapDrafts venueFloorMaps botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -198,6 +209,7 @@ gcloud firestore fields ttls list
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
 | `venueFloorMapDrafts` | Only Spatial Studio floor-map drafts; every draft carries `expireAt` (180 days) |
 | `venueFloorMaps` | Only maps a venue admin turned off carry `expireAt` (180 days after Turn off); live maps have none |
+| `cloudUsageDaily` | Only Cloud Usage counters; every document carries `expireAt` (400 days); no personal data |
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
@@ -208,3 +220,15 @@ gcloud firestore fields ttls list
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 
 Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
+
+### A14. BOT DEE in Translate chat: public food choices and city (s3.4.074)
+- **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
+- **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._
+- **People:** signed-in patrons aged 18+ who switch it on.
+- **Data:** one boolean `users/{uid}.botDeeChatContext`. When BOT DEE answers, the patron's own public food choices and city are sent to the AI provider for that one reply; BOT DEE keeps no copy.
+- **Not collected:** anything not ticked public in Mingl, exact location, details of the other person.
+- **Recipients:** Google Gemini as processor, for the single reply. Never shown to the other person in the room.
+- **Transfers:** US today. Off for EU, UK, EEA, Switzerland and unknown country until the EU AI endpoint (Vertex AI) is live and the owner sets `euAiReady`.
+- **Retention:** the switch lasts as long as the account; no new stored patron data, so no new TTL. Conversation logs follow GRC per market.
+- **Rights:** export includes the switch with the profile; erasure sets it to false.
+- **ADR:** `docs/adr/0015-botdee-chat-context.md`.

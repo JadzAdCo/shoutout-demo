@@ -48,8 +48,8 @@
       portrait_delete_failed: t("portrait.err.deleteFailed", "We couldn't delete your portrait just now. Try again in a minute."),
       no_photo: t("portrait.err.noPhoto", "Choose a photo of yourself first."),
       consent_: t("portrait.err.consent", "Tick both boxes to continue."),
-      age_required: t("ageGate.sub", "Enter your date of birth once. We only keep whether you're 18+ or 21+, never the date."),
-      age_restricted: t("ageGate.under18", "This feature is for people 18 and over."),
+      age_required: t("ageGate.sub", "Enter your date of birth once. We keep only your age in years (up to 25) to apply your country's age rules, never the date."),
+      age_restricted: global.FLOQRAgeGate?.blockedText?.(err?.details?.minAge) || t("ageGate.under18", "This feature is for people 18 and over."),
       master_admin_only: t("portrait.err.adminOnly", "Only a Master Admin can set the BOT DEE Face portrait.")
     };
     for (const [k, v] of Object.entries(map)) if (code.includes(k)) return v;
@@ -187,7 +187,7 @@
     const adult = global.FLOQRAgeGate ? await global.FLOQRAgeGate.ensureAdult() : true;
     if (!adult) {
       $("ptForm").querySelectorAll("input, select, button").forEach(el => { el.disabled = true; });
-      return status(t("ageGate.under18", "This feature is for people 18 and over."), "error");
+      return status(global.FLOQRAgeGate?.blockedText?.() || t("ageGate.under18", "This feature is for people 18 and over."), "error");
     }
     try {
       const out = await call("getBotDeePortrait");

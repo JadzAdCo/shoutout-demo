@@ -186,7 +186,15 @@ async function assertFeatureAccess(auth, featureKey, request = null) {
   const feature = await loadFeature(key);
   if (!feature) return true;
   const viewer = await viewerFor(auth);
-  if (core.canAccessFeature(feature, viewer)) return true;
+  // s3.4.071: the Patron Access switch (Features Mgmt) turns a feature off for everyone except Super Admin and
+  // beta testers granted this feature.
+  const superAdmin = isServerAdminAuth(auth);
+  let patronOpen = true;
+  if (!superAdmin) {
+    const gates = await require("./feature-gate-functions").__featureGateHelpers.loadPatronGatesCached();
+    patronOpen = core.patronGateOpen(gates, key, {betaGranted: core.hasBetaGrant(viewer, key)});
+  }
+  if (patronOpen && core.canAccessFeature(feature, viewer)) return true;
   const actor = request
     ? auditActorFromRequest(request, viewerRole(viewer))
     : {uid: auth?.uid || "", email: auth?.token?.email || "", role: viewerRole(viewer)};
@@ -200,6 +208,7 @@ async function assertFeatureAccess(auth, featureKey, request = null) {
       IsFeatureEnabled: feature.IsFeatureEnabled,
       IsTestFeature: feature.IsTestFeature,
       state: core.featureState(feature),
+      patronSwitch: patronOpen ? "on" : "off",
       surface: "server",
       ...(actor.role === "agent" ? {clientKind: "agent"} : {})
     }

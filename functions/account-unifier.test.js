@@ -83,7 +83,7 @@ test("callables, rules, classification, and Master Admin UI are wired", () => {
   assert.match(fns, /Never deletes Firebase Auth|authDeleted: false/);
   assert.doesNotMatch(fns, /deleteUser\(/);
   assert.doesNotMatch(fns, /clientIp|x-forwarded-for/);
-  assert.match(fns, /assertSos2faSession/);
+  assert.match(fns, /assertSuperAdmin/);
   assert.match(fns, /email: "agent"/);
   assert.match(fns, /role: "agent"/);
   const index = read("functions/index.js");

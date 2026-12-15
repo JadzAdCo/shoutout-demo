@@ -194,8 +194,10 @@ exports.requestPatronDelete = onCall({
     notifyEmail: false,
     notifySms: false,
     publicMinglDatapoints: [],
+    botDeeChatContext: false,
     profileCompleted: false,
     ageBand: admin.firestore.FieldValue.delete(),
+    ageYears: admin.firestore.FieldValue.delete(),
     ageBandSetAtMs: admin.firestore.FieldValue.delete()
   };
   await db.collection("users").doc(uid).set(anon, {merge: true});
@@ -285,7 +287,9 @@ exports.fulfillPatronDelete = onCall({
     dataSharingConsent: false,
     doNotSellOrShare: true,
     publicMinglDatapoints: [],
+    botDeeChatContext: false,
     ageBand: admin.firestore.FieldValue.delete(),
+    ageYears: admin.firestore.FieldValue.delete(),
     ageBandSetAtMs: admin.firestore.FieldValue.delete()
   }, {merge: true});
   const erased = await eraseFeatureData(targetUid);

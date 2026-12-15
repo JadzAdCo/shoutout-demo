@@ -161,6 +161,7 @@ module.exports = {
   ...require("./privacy-dsar-functions"),
   ...require("./retention-settings-functions"),
   ...require("./age-rules-functions"),
+  getCloudUsage: require("./cloud-usage-functions").getCloudUsage,
   getAgeBand: require("./age-gate-functions").getAgeBand,
   setAgeBand: require("./age-gate-functions").setAgeBand,
   translateIntro: require("./translate-functions").translateIntro,
