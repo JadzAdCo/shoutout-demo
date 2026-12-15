@@ -194,6 +194,7 @@ exports.requestPatronDelete = onCall({
     notifyEmail: false,
     notifySms: false,
     publicMinglDatapoints: [],
+    botDeeChatContext: false,
     profileCompleted: false,
     ageBand: admin.firestore.FieldValue.delete(),
     ageYears: admin.firestore.FieldValue.delete(),
@@ -286,6 +287,7 @@ exports.fulfillPatronDelete = onCall({
     dataSharingConsent: false,
     doNotSellOrShare: true,
     publicMinglDatapoints: [],
+    botDeeChatContext: false,
     ageBand: admin.firestore.FieldValue.delete(),
     ageYears: admin.firestore.FieldValue.delete(),
     ageBandSetAtMs: admin.firestore.FieldValue.delete()

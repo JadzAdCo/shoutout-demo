@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.088",
+    "text": "s3.4.088: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.088: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live."
+  },
+  {
     "id": "s3.4.086",
     "text": "s3.4.086: Master Admin patron merge button asks for the reason again (it looked for the reason window on the card instead of the page)",
     "audiences": [
