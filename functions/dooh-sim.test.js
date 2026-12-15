@@ -282,7 +282,8 @@ test("app feed wiring: patron callables need sign-in only, store no uid, and sto
   const app = read("../patron-app.js");
   const splash = app.split("function renderSplashAd(")[1].split("\n  function ")[0];
   assert.match(splash, /FLOQRDoohFeed/);
-  assert.match(splash, /chooseSplashAd\(picked, slot\)/);
+  assert.match(splash, /FLOQRAdSources\.choose\(slot, picked, \{google: gam, dooh: window\.FLOQRDoohFeed\}/, "s3.5.001: the feed is one source in the ad-source chain");
+  assert.match(read("../floqr-ad-sources.js"), /adapters\.dooh\.chooseSplashAd\(picked, slot\)/);
   assert.match(splash, /confirmPlay\?\.\(ad\)/);
   assert.match(splash, /if \(!ad\.doohFeed\) window\.FLOQRAdTracking/, "feed ads are counted by proof of play, not as in-app impressions");
   assert.match(splash, /setAttribute\("data-i18n", badgeKey\)/, "the badge's i18n key follows the ad");

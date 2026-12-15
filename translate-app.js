@@ -591,6 +591,71 @@
    *  Face to face. FLOQR's own ad for everyone; staff with the Translate slot switched on see a Google Ad Manager test ad
    *  instead, after allowing Google on the device (ADR 0006). Patrons get Google ads only after a consent platform is in
    *  place. Nothing is stored or tracked here. `ids` names the gate's elements; `holder` keeps the countdown. */
+  /* s3.5.001 ad sources (ADR 0018): FloqMedia Ads fill Translate's ad spots first. Campaigns are the ones
+   *  advertisers buy in FLOQR's ads manager; views and clicks are counted as totals by recordAdEvent. */
+  const floq = {profile: null, ready: null};
+
+  function loadFloqMediaAds(u) {
+    const ads = global.FLOQRAdCampaigns;
+    if (!ads || !u) return Promise.resolve();
+    if (floq.ready) return floq.ready;
+    const db = firebase.firestore();
+    floq.ready = Promise.all([
+      db.collection("users").doc(u.uid).get().then(snap => { floq.profile = snap.exists ? snap.data() || {} : {}; }).catch(() => {}),
+      Promise.resolve(ads.loadAdSettings?.(db)).catch(() => {}),
+      Promise.resolve(ads.loadFirestoreSpotAds?.(db)).catch(() => {})
+    ]).then(() => {});
+    return floq.ready;
+  }
+
+  /** FloqMedia's campaign for this Translate spot, or null (packaged demos never show here: Translate has its own). */
+  function floqMediaAd(slot) {
+    const ads = global.FLOQRAdCampaigns;
+    const sources = global.FLOQRAdSources;
+    if (!ads?.pickCampaign || !sources) return null;
+    let picked = null;
+    try { picked = ads.pickCampaign(slot, floq.profile || {}, {}); } catch (_) { picked = null; }
+    if (!sources.isFloqMediaAd(picked)) return null;
+    const media = picked.creativeType === "video" ? picked.videoUrl : picked.image;
+    return /^https:\/\//.test(String(media || "")) ? picked : null;
+  }
+
+  /** Image or muted looping video, 16:9, plus the advertiser's link. Counts one view; a tap on the link counts a click. */
+  function renderFloqMediaAd(host, ad, slot) {
+    host.innerHTML = "";
+    const box = document.createElement("div");
+    box.className = "tr-fm-media";
+    if (ad.creativeType === "video" && ad.videoUrl) {
+      const video = document.createElement("video");
+      video.src = ad.videoUrl;
+      video.muted = true;
+      video.autoplay = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.setAttribute("muted", "");
+      box.appendChild(video);
+      video.play?.()?.catch?.(() => {});
+    } else {
+      const img = document.createElement("img");
+      img.src = ad.image;
+      img.alt = ad.title || ad.advertiser || "";
+      box.appendChild(img);
+    }
+    host.appendChild(box);
+    if (/^https:\/\//.test(String(ad.sourceUrl || ""))) {
+      const link = document.createElement("a");
+      link.className = "tr-fm-cta";
+      link.href = ad.sourceUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer sponsored";
+      link.textContent = ad.callToAction || t("ad.splash.learnMore", "Learn more");
+      host.appendChild(link);
+      global.FLOQRAdTracking?.bindClick?.(link, ad, slot);
+    }
+    global.FLOQRAdTracking?.impression?.(ad, slot);
+  }
+
   async function googleAdFor(slot) {
     const g = global.FLOQRGamTest;
     if (!g || !user) return null;
@@ -623,6 +688,17 @@
       onDone: () => { show(gate, false); if (onDone) onDone(); }
     });
     gateRef.start();
+    const fm = floqMediaAd("translate");
+    if (fm) {
+      house.forEach(el => show(el, false));
+      $(ids.title).textContent = fm.title || "";
+      $(ids.body).textContent = fm.body || "";
+      show($(ids.title), !!fm.title);
+      show($(ids.body), !!fm.body);
+      show(media, true);
+      renderFloqMediaAd(media, fm, "translate");
+      return;
+    }
     googleAdFor("translate").then(g => {
       if (!g || holder.gate !== gateRef || gate.classList.contains("hidden")) return;
       house.forEach(el => show(el, false));
@@ -1001,10 +1077,22 @@
     if (picked === "text") { room.queue.length = 0; A().stopSpeaking(); }
   }
 
-  /** The ad slot uses the same packaged house ads as the invite landing. Google ads for patrons wait on a consent platform (ADR 0006). */
+  /** The lobby ad: a FloqMedia campaign first (ADR 0018), else the same house ads as the invite landing. Google ads for patrons wait on a consent platform (ADR 0006). */
   function paintSlotAd() {
     const ads = global.FLOQRTranslateInviteAd;
     if (!ads || !$("trSlotTitle")) return;
+    const slotMedia = $("trSlotMedia");
+    const fm = floqMediaAd("translate-lobby");
+    if (fm && slotMedia) {
+      $("trSlotTitle").textContent = fm.title || "";
+      $("trSlotBody").textContent = fm.body || "";
+      show($("trSlotMark"), false);
+      show(slotMedia, true);
+      renderFloqMediaAd(slotMedia, fm, "translate-lobby");
+      return;
+    }
+    if (slotMedia) { slotMedia.innerHTML = ""; show(slotMedia, false); }
+    show($("trSlotMark"), true);
     const ad = ads.pick(Date.now());
     $("trSlotTitle").textContent = t(ad.titleKey, ad.title);
     $("trSlotBody").textContent = t(ad.bodyKey, ad.body);
@@ -1552,6 +1640,7 @@
       status(global.FLOQRAgeGate?.blockedText?.() || t("ageGate.under18", "This feature is for people 18 and over."), "error");
       return;
     }
+    loadFloqMediaAds(u).then(() => { if (room.id) paintSlotAd(); }).catch(() => {}); // FloqMedia Ads first (ADR 0018)
     const params = new URLSearchParams(location.search);
     const join = params.get("join");
     const roomId = params.get("room");

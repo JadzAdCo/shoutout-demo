@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.001",
+    "text": "s3.5.001: Flexible ad sources: FloqMedia Ads fill every ad space first, Translate included; Google and Meta are switchable sources behind them. Master Admin shows the order. Ad view and click keys now expire by Firestore TTL.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.001: Flexible ad sources: FloqMedia Ads fill every ad space first, Translate included; Google and Meta are switchable sources behind them. Master Admin shows the order. Ad view and click keys now expire by Firestore TTL."
+  },
+  {
     "id": "s3.4.100",
     "text": "s3.4.100: Sign-in fix: a login that a Master Admin merge folded into a main account (for example the SMS number) now signs in to that main account instead of being refused. Adds a read-only sign-in diagnosis workflow.",
     "audiences": [

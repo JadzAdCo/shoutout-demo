@@ -1092,8 +1092,12 @@ exports.recordAdEvent = onCall({region: "us-central1", timeoutSeconds: 15, memor
     const fresh = now - Number(t.windowStartMs || 0) > EVENT_THROTTLE_WINDOW_MS;
     const count = fresh ? 0 : Number(t.count || 0);
     if (count >= EVENT_THROTTLE_MAX) return false;
-    tx.set(throttleRef, {windowStartMs: fresh ? now : t.windowStartMs, count: count + 1, expireAtMs: now + EVENT_THROTTLE_WINDOW_MS}, {merge: true});
-    tx.set(dedupeRef, {campaignId, event, expireAtMs: now + windowMs * 2});
+    // s3.5.001 (ADR 0018): expireAt is a Timestamp so the Firestore TTL policies delete these rows on time.
+    const throttleUntil = now + EVENT_THROTTLE_WINDOW_MS;
+    const dedupeUntil = now + windowMs * 2;
+    tx.set(throttleRef, {windowStartMs: fresh ? now : t.windowStartMs, count: count + 1, expireAtMs: throttleUntil,
+      expireAt: admin.firestore.Timestamp.fromMillis(throttleUntil)}, {merge: true});
+    tx.set(dedupeRef, {campaignId, event, expireAtMs: dedupeUntil, expireAt: admin.firestore.Timestamp.fromMillis(dedupeUntil)});
     const inc = FieldValue.increment(1);
     const field = event === "impression" ? "impressions" : "clicks";
     tx.set(db.collection("adStats").doc(campaignId), {

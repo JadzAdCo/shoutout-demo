@@ -1824,9 +1824,12 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     if (enabled === 0 || enabled === false || enabled === "0") return null;
     const slot = SPLASH_AD_SLOTS.includes(type) ? type : "default";
     const picked = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
-    /* Google Ad Manager test slot (staff only, off unless a Master Admin turns it on): replaces the packaged demo. */
+    /* s3.5.001 ad sources (ADR 0018): FloqMedia Ads first, then Google, Meta (FLOQR app only), the DOOH test feed, house ads. */
     const gam = window.FLOQRGamTest;
-    const gamAd = gam?.chooseSplashAd ? gam.chooseSplashAd(picked, slot) : null;
+    const chosen = window.FLOQRAdSources
+      ? window.FLOQRAdSources.choose(slot, picked, {google: gam, dooh: window.FLOQRDoohFeed}, {nativeApp: false})
+      : {source: "house", ad: picked};
+    const gamAd = chosen.source === "google" ? chosen.ad : null;
     if (gamAd) {
       gam.render(media, gamAd, { t: L, onDecline: () => figure.classList.add("hidden") });
       setText("adCreativeTitle", L("ad.splash.gamTitle", "Google Ad Manager test"));
@@ -1840,9 +1843,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       figure.classList.remove("hidden");
       return gamAd;
     }
-    /* DOOH test feed (off unless a Master Admin turns it on): paid ads still win; a test ad replaces the packaged demo. */
-    const feed = window.FLOQRDoohFeed;
-    const ad = feed?.chooseSplashAd ? feed.chooseSplashAd(picked, slot) : picked;
+    const ad = chosen.ad;
     if (!ad || (!ad.image && !ad.videoUrl)) return null;
     if (ad.creativeType === "video" && ad.videoUrl) {
       const video = document.createElement("video");
