@@ -179,6 +179,7 @@ module.exports = {
   listTranslateFriends: require("./translate-functions").listTranslateFriends,
   inviteTranslateFriend: require("./translate-functions").inviteTranslateFriend,
   scheduleTranslateRoom: require("./translate-functions").scheduleTranslateRoom,
+  translateBotDeeIdea: require("./translate-functions").translateBotDeeIdea,
   listTranslateNotifications: require("./translate-functions").listTranslateNotifications,
   ...require("./venue-geocode-functions"),
   ...require("./whatsapp-otp-functions"),
