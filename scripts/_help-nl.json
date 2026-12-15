@@ -182,5 +182,13 @@
   "help-smartview-place-content": {
     "title": "Place SMARTview-inhoud",
     "body": "Bewerk smartViewPlaces voor een canonieke stad. Aliassen, één per regel — Monaco en Monte Carlo delen hetzelfde id; Washington DC accepteert DC, D.C. en District of Columbia. Dingen om te doen (3–5 regels) voor het BOT DEE-tabblad Things; Security-tekst voor het tabblad Security. Opslaan en publiceren met SOS2FA + reden. Na publicatie toont BOT DEE Things en Security bij alleen-stad-vragen."
+  },
+  "help-translate-overview": {
+    "title": "Over Translate (bèta)",
+    "body": "Met Translate kunnen mensen die geen gemeenschappelijke taal hebben met elkaar praten. Iedereen kiest de taal die hij wil horen (standaard je FloqR-taal) en spreekt in zijn eigen taal. Gebruik het van telefoon naar telefoon, in een vergaderruimte waar meerdere mensen meedoen, of door één paar oordopjes te delen. Translate is voor mensen van 18 jaar en ouder. Je spraak wordt door Google Gemini vertaald en nooit als audio bewaard; het getypte transcript van een ruimte wordt na 24 uur verwijderd."
+  },
+  "help-translate-phone-to-phone": {
+    "title": "Een chat van telefoon naar telefoon starten in Translate",
+    "body": "Open Translate, kies Telefoon naar telefoon en kies de taal die je wilt horen. Tik op Vriend uitnodigen om de deelnamelink te sturen via sms (VS en Canada), WhatsApp (rest van de wereld), e-mail of naar een vriend op Mingl; een kleine QR-knop toont een code om te scannen. De hoofdknop geeft de volgende stap aan: wachten op je vriend, Klik om te plannen als je later wilt chatten, en daarna Nu verbinden. Jullie zien allebei 20 seconden een FloqR-advertentie voordat de chat opent. In Chatinstellingen kies je tekst, spraak of beide en of je je eigen transcript toont. Tik op X om de ruimte te sluiten."
   }
 }

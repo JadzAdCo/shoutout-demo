@@ -75,3 +75,7 @@ flowchart LR
 - Owner: switch on automatic deletion for `botDeeWhatsNewSeen` (Master Admin → Legal & Retention → Turn on automatic deletion).
 - Owner: run Correct and translate, check, and approve each of the three documents.
 - Before public launch: EU Firestore for EU patrons (shared with ADR 0001 D6).
+
+## Update s3.4.075 — BOT DEE knows Translate
+
+Owner report (14 Dec 2026): asked about Translate, BOT DEE said he knew nothing. Cause: Translate was built without a help-repository entry, a search intent or a feature description beyond one line. Fix: two patron help entries (`help-translate-overview`, `help-translate-phone-to-phone`, 10 languages) in `botdee-help-repository.js` and `floqr-i18n-help.js`, a `translate` product intent in `intent-search.js`, and a fuller Translate row (phase Beta) in the built-in FloqR feature list. Once the owner has approved a FloqR features document in Master Admin → Features Mgmt → BOT DEE → Knowledge, BOT DEE uses that approved copy instead of the built-in list, so the owner needs to refresh and approve it to pick up the new Translate line. Rule going forward: a new patron feature is not done until BOT DEE can answer about it (`.cursor/rules/botdee-help-repository.mdc`).
