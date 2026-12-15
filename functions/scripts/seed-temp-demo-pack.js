@@ -16,6 +16,7 @@ const {
   formatWeekHoursLines,
   DAYS
 } = require("../shared-time.js");
+const {demoPhoneForEmail} = require("../demo-delivery");
 
 const PROJECT = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT || "shoutoutdemo-5b402";
 const SINK_EMAIL = "bans.don@gmail.com";
@@ -558,7 +559,7 @@ async function main() {
       role: account.role,
       roles: [account.role],
       approvedRoles: [ROLE_LABELS[account.role] || account.role],
-      phone: SINK_SMS,
+      phone: demoPhoneForEmail(account.email),
       demoTemp: true,
       demoPack: "temp-v1",
       loginCode: account.loginCode,
@@ -582,7 +583,7 @@ async function main() {
       email: account.email,
       displayName: account.displayName,
       approvedRoles: profile.approvedRoles,
-      phone: SINK_SMS,
+      phone: demoPhoneForEmail(account.email),
       demoTemp: true,
       demoPack: "temp-v1",
       updatedAt: admin.firestore.FieldValue.serverTimestamp()

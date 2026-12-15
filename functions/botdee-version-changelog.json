@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.081",
+    "text": "s3.4.081: Temp demo accounts each get their own made-up US phone number instead of the shared SMS sink; fix script and manual workflow added",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.081: Temp demo accounts each get their own made-up US phone number instead of the shared SMS sink; fix script and manual workflow added"
+  },
+  {
     "id": "s3.4.080",
     "text": "s3.4.080: Master Admin patron account merge no longer needs SOS2FA; it keeps Super Admin sign-in, the reason prompt and the audit entry",
     "audiences": [
