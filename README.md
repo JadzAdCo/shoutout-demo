@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.4.088 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.4.092 (stable)
 
+- s3.4.092: Duplicate account detected. Know this person? Owner-confirmed account link: masked hint, type the full identifier, sign in to the other account, then link
 - s3.4.088: My Privacy: new switch (off by default) lets BOT DEE use your own public food choices and city in a Translate chat; off for EU/UK until the EU AI endpoint is live.
 - s3.4.086: Master Admin patron merge button asks for the reason again (it looked for the reason window on the card instead of the page)
 - s3.4.083: Age Rules are now enforced: BOT DEE portraits and Translate use the patron's country, VIP reserV holds the venue's country (Master Admin → Legal & Retention → Age Rules).
