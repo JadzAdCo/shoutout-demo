@@ -1,6 +1,6 @@
 # ADR 0017 — Owner-confirmed account link: "Duplicate account detected. Know this person?"
 
-- **Status:** Proposed (s3.4.087, draft PR)
+- **Status:** Proposed (s3.4.092, draft PR)
 - **Date:** 15 Dec 2026
 - **Owner:** Don Banyong
 - **Diagram:** Lucidchart, [Owner-confirmed account link (ADR 0017)](https://lucid.app/lucidchart/f1a9fc69-0197-4406-aab2-2758b080bebe/edit)
