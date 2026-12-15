@@ -1,11 +1,11 @@
 /* Patron phone unifier + Master Admin account merge.
-   claimPatronPhone: signed-in profile complete. preview/merge: SOS2FA Master Admin.
+   claimPatronPhone: signed-in profile complete. preview/merge: Super Admin sign-in + reason + audit (no SOS2FA, owner decision Dec 14 2026).
    Never deletes Firebase Auth. Never stores client IP on users docs. */
 "use strict";
 
 const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const {assertSos2faSession} = require("./sos2fa-functions");
+const {assertSuperAdmin} = require("./sos2fa-functions");
 const featureCore = require("./feature-services-core");
 const core = require("./account-unifier-core");
 const dc = require("./data-classification-core");
@@ -94,7 +94,7 @@ async function writeUnchainedAudit(record) {
 
 async function assertAdmin(request, eventType) {
   try {
-    return await assertSos2faSession(request);
+    return {email: await assertSuperAdmin(request), sessionId: ""};
   } catch (error) {
     await writeUnchainedAudit(auditRecord(request, {
       eventType: `${eventType}.denied`,
