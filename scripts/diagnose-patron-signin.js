@@ -26,9 +26,11 @@ function parseArgs(argv) {
 async function describeUid(db, auth, uid, label) {
   console.log(`\n[${label}] ${short(uid)}`);
   const snap = await db.collection("users").doc(uid).get();
+  let linked = [];
   if (!snap.exists) console.log("  profile: NO users document");
   else {
     const p = snap.data() || {};
+    linked = (p.linkedAuthUids || []).filter(Boolean);
     console.log(`  profile: exists, status=${p.accountStatus || "active"}, mergedInto=${short(p.mergedInto)}, linkedByOwner=${p.linkedByOwnerAtMs ? when(p.linkedByOwnerAtMs) : "no"}, profileCompleted=${p.profileCompleted === true}, hasPhone=${!!(p.phoneE164 || p.phone)}, hasEmail=${!!p.email}, linkedEmails=${(p.linkedEmails || []).length}, linkedAuthUids=${(p.linkedAuthUids || []).map(short).join(",") || "none"}`);
   }
   try {
@@ -37,6 +39,7 @@ async function describeUid(db, auth, uid, label) {
   } catch (error) {
     console.log(`  auth: ${error.code || error.message}`);
   }
+  return linked;
 }
 
 async function main() {
@@ -48,7 +51,8 @@ async function main() {
   try {
     const auth = authApp.auth();
     console.log(`Project ${PROJECT}. Read-only. Looking back ${args.days} day(s).`);
-    await describeUid(db, auth, args.uid, "profile asked about");
+    const linked = await describeUid(db, auth, args.uid, "profile asked about");
+    for (const uid of linked.filter(u => u !== args.uid).slice(0, 4)) await describeUid(db, auth, uid, "linked sign-in");
     const since = Date.now() - args.days * 86400000;
     const snap = await db.collection(AUDIT).where("createdAtMs", ">=", since).limit(1500).get().catch(async () => db.collection(AUDIT).limit(1500).get());
     const rows = snap.docs.map(d => d.data()).filter(r => String(r.eventType || "").startsWith("account."))

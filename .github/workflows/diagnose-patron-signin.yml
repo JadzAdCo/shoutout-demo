@@ -5,7 +5,7 @@ name: Diagnose patron sign-in
 on:
   push:
     branches: [claude/signin-lockout-fix]
-    paths: [.github/workflows/diagnose-patron-signin.yml]
+    paths: [.github/workflows/diagnose-patron-signin.yml, scripts/diagnose-patron-signin.js]
   workflow_dispatch:
     inputs:
       uid:
