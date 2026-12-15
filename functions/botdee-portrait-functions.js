@@ -9,6 +9,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const meter = require("./cloud-usage-meter");
 const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
@@ -136,6 +137,7 @@ exports.makeBotDeePortrait = onCall(MAKE_OPTS, async request => {
       contents: [{role: "user", parts: [{inlineData: {mimeType: image.mimeType, data: image.data}}, {text: pc.buildPrompt(background)}]}],
       config: {responseModalities: ["IMAGE", "TEXT"], imageConfig: {aspectRatio: "1:1"}}
     });
+    meter.recordGeminiUsage("portrait", res);
     picked = pc.pickImage(res);
   } catch (err) {
     console.warn("makeBotDeePortrait gemini failed", String(err?.message || err).slice(0, 300));

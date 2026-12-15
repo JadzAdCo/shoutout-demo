@@ -14,6 +14,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const {GoogleGenAI} = require("@google/genai");
 const tr = require("./translate-core");
+const meter = require("./cloud-usage-meter");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 
 if (!admin.apps.length) admin.initializeApp();
@@ -108,6 +109,7 @@ async function askJson(parts, {systemInstruction = "", schema = null} = {}) {
     console.error("Translate Gemini call failed", err?.message || err);
     throw new HttpsError("unavailable", "translate_unavailable");
   }
+  meter.recordGeminiUsage("translate", response);
   const body = (response?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
   const parsed = tr.parseJsonReply(body);
   if (!parsed) throw new HttpsError("unavailable", "translate_unreadable");
@@ -233,6 +235,7 @@ exports.translateSpeech = onCall(AI_OPTS, async request => {
     console.error("Translate speech failed", err?.message || err);
     throw new HttpsError("unavailable", "speech_unavailable");
   }
+  meter.recordGeminiUsage("translateSpeech", response);
   const part = (response?.candidates?.[0]?.content?.parts || []).find(p => p?.inlineData?.data);
   if (!part) throw new HttpsError("unavailable", "speech_unavailable");
   const mime = String(part.inlineData.mimeType || "");
