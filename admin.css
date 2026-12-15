@@ -1521,3 +1521,4 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 /* s3.5.002 Data Retention: automatic-deletion status at a glance */
 #retentionSummary strong.is-ok{color:#9dffb0}
 #retentionSummary strong.is-error{color:#ff9d9d}
+#retentionTtlBtn[hidden]{display:none!important}

@@ -31,6 +31,9 @@ test("panel: all on → plain 'Nothing to do' and no button; off → button name
   assert.match(src, /data-ttl-headline/);
   // The button starts hidden, so it never flashes before the live state loads.
   assert.match(read("../master-admin.html"), /<button id="retentionTtlBtn" type="button" hidden>/);
+  // #321 Bugbot: global button styles set display, which beats the hidden attribute; this rule must win.
+  assert.match(read("../admin.css"), /#retentionTtlBtn\[hidden\]\{display:none!important\}/);
+  assert.ok(read("../master-admin.html").includes("./admin.css?v="), "master admin loads admin.css");
 });
 
 test("headline logic, run in isolation", () => {
