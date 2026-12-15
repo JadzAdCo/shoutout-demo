@@ -1,9 +1,8 @@
-/* Master Admin — merge duplicate patron Auth/Firestore accounts. SOS2FA + reason. Never deletes Auth.
+/* Master Admin — merge duplicate patron Auth/Firestore accounts. Master Admin + reason (no SOS2FA). Never deletes Auth.
    Binds every [data-patron-account-merge] card (Demo Worker Mgmt + Duplicate Records). */
 (function (root) {
   "use strict";
 
-  const SCOPE = "entityManagement";
   const REASON_MIN = 8;
   const byId = id => document.getElementById(id);
   const esc = value => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
@@ -23,40 +22,8 @@
     if (el) el.textContent = message || "";
   }
 
-  function isUnlocked() {
-    return !!root.FLOQRSOS2FA?.isUnlocked?.(SCOPE);
-  }
-
-  /* The SOS2FA unlock box (#sos2faGate) is only shown on the Entity Management panels. This card also lives on
-     Reports > Duplicate Records, so a locked click used to print "unlock first" with nowhere to unlock. Bring the
-     box to the card instead. Unlocking (sos2fa.js) hides it and parks it again. */
-  async function promptUnlock(card) {
-    setStatus(card, "Unlock Entity Management (SOS2FA) first: request a code in the box below, enter it, then try again.");
-    try { await root.FLOQRSOS2FA?.mount?.({scope: SCOPE}); } catch (_) { /* gate stays as it was */ }
-    const gate = byId("sos2faGate");
-    if (!gate) return;
-    const showing = !gate.classList.contains("hidden") && !gate.closest("#entityMgmtSos2faParking");
-    if (!showing) {
-      const status = card.querySelector("[data-merge-status]");
-      if (status && status.parentNode) status.parentNode.insertBefore(gate, status);
-      else card.appendChild(gate);
-      gate.classList.remove("hidden");
-    }
-    try { gate.scrollIntoView({block: "nearest", behavior: "smooth"}); } catch (_) { /* older browsers */ }
-  }
-
-  document.addEventListener("floqr:sos2fa-unlocked", () => {
-    document.querySelectorAll("[data-patron-account-merge] [data-merge-status]").forEach(el => {
-      if (/SOS2FA/i.test(el.textContent || "")) el.textContent = "SOS2FA unlocked. Click Find patron again.";
-    });
-  });
-
   async function call(name, data = {}) {
-    const sessionId = root.FLOQRSOS2FA?.getSessionId?.(SCOPE) || "";
-    const result = await root.firebase.app().functions("us-central1").httpsCallable(name)({
-      ...data,
-      sos2faSessionId: sessionId
-    });
+    const result = await root.firebase.app().functions("us-central1").httpsCallable(name)(data);
     return result?.data || {};
   }
 
@@ -78,10 +45,6 @@
   }
 
   async function lookupSide(root, queryName, uidName, resultName) {
-    if (!isUnlocked()) {
-      await promptUnlock(root);
-      return;
-    }
     const query = field(root, queryName)?.value.trim() || "";
     if (query.length < 2) {
       setStatus(root, "Type an email, handle, uid, or mobile.");
@@ -107,10 +70,6 @@
   }
 
   async function previewMerge(root) {
-    if (!isUnlocked()) {
-      await promptUnlock(root);
-      return;
-    }
     const survivorUid = field(root, "survivorUid")?.value.trim() || "";
     const duplicateUid = field(root, "duplicateUid")?.value.trim() || "";
     setStatus(root, "Previewing merge…");
@@ -139,10 +98,6 @@
   }
 
   async function mergeAccounts(root) {
-    if (!isUnlocked()) {
-      await promptUnlock(root);
-      return;
-    }
     const survivorUid = field(root, "survivorUid")?.value.trim() || "";
     const duplicateUid = field(root, "duplicateUid")?.value.trim() || "";
     if (!survivorUid || !duplicateUid) {

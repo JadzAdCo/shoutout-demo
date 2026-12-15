@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.080",
+    "text": "s3.4.080: Master Admin patron account merge no longer needs SOS2FA; it keeps Super Admin sign-in, the reason prompt and the audit entry",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.080: Master Admin patron account merge no longer needs SOS2FA; it keeps Super Admin sign-in, the reason prompt and the audit entry"
+  },
+  {
     "id": "s3.4.079",
     "text": "s3.4.079: BOT DEE face and patron camera share one tile size; the face and camera captions sit behind one ...more link",
     "audiences": [
