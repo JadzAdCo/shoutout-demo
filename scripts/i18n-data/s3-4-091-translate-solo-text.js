@@ -1,4 +1,4 @@
-/* s3.4.085: Translate face to face on one phone, typed messages, one conversation per pair.
+/* s3.4.091: Translate face to face on one phone, typed messages, one conversation per pair.
    key -> [en, fr, de, es, nl, ru, it, pt, el, pl, ar]. "add" keys go after "translate.end"; "replace" rewrites the privacy line in every language. */
 "use strict";
 module.exports = {
@@ -69,6 +69,25 @@ module.exports = {
       "لديك بالفعل محادثة مفتوحة مع هذا الشخص. سنعيدك إليها."
     ],
     "translate.err.textTooLong": ["That message is too long. Keep it under 500 characters.", "Ce message est trop long. Gardez-le sous 500 caractères.", "Die Nachricht ist zu lang. Maximal 500 Zeichen.", "Ese mensaje es demasiado largo. Máximo 500 caracteres.", "Dat bericht is te lang. Maximaal 500 tekens.", "Сообщение слишком длинное. Не более 500 символов.", "Il messaggio è troppo lungo. Massimo 500 caratteri.", "Essa mensagem é longa demais. Use até 500 caracteres.", "Το μήνυμα είναι πολύ μεγάλο. Έως 500 χαρακτήρες.", "Ta wiadomość jest za długa. Maksymalnie 500 znaków.", "الرسالة طويلة جدًا. الحد الأقصى 500 حرف."],
+    "translate.idea.btn": ["BOT DEE ideas", "Idées de BOT DEE", "BOT-DEE-Ideen", "Ideas de BOT DEE", "Ideeën van BOT DEE", "Идеи BOT DEE", "Idee di BOT DEE", "Ideias do BOT DEE", "Ιδέες από το BOT DEE", "Pomysły BOT DEE", "أفكار من BOT DEE"],
+    "translate.idea.says": ["BOT DEE (AI) says:", "BOT DEE (IA) dit :", "BOT DEE (KI) sagt:", "BOT DEE (IA) dice:", "BOT DEE (AI) zegt:", "BOT DEE (ИИ) говорит:", "BOT DEE (IA) dice:", "BOT DEE (IA) diz:", "Το BOT DEE (AI) λέει:", "BOT DEE (AI) mówi:", "يقول BOT DEE (ذكاء اصطناعي):"],
+    "translate.idea.thinking": ["BOT DEE is thinking…", "BOT DEE réfléchit…", "BOT DEE überlegt…", "BOT DEE está pensando…", "BOT DEE denkt na…", "BOT DEE думает…", "BOT DEE sta pensando…", "O BOT DEE está pensando…", "Το BOT DEE σκέφτεται…", "BOT DEE myśli…", "BOT DEE يفكر…"],
+    "translate.idea.empty": ["BOT DEE has no idea right now. Try again.", "BOT DEE n’a pas d’idée pour le moment. Réessayez.", "BOT DEE hat gerade keine Idee. Versuche es noch einmal.", "BOT DEE no tiene ninguna idea ahora. Inténtalo de nuevo.", "BOT DEE heeft nu geen idee. Probeer het opnieuw.", "У BOT DEE сейчас нет идей. Попробуйте ещё раз.", "BOT DEE non ha idee al momento. Riprova.", "O BOT DEE não tem ideias agora. Tente de novo.", "Το BOT DEE δεν έχει ιδέα αυτή τη στιγμή. Δοκιμάστε ξανά.", "BOT DEE nie ma teraz pomysłu. Spróbuj ponownie.", "ليست لدى BOT DEE فكرة الآن. حاول مرة أخرى."],
+    "translate.idea.off": [
+      "Turn on “BOT DEE in Translate chat” in My Privacy to get ideas from your public food choices and city.",
+      "Activez « BOT DEE dans le chat Translate » dans Ma confidentialité pour recevoir des idées à partir de vos préférences culinaires publiques et de votre ville.",
+      "Schalte „BOT DEE im Translate-Chat“ unter Meine Privatsphäre ein, um Ideen aus deinen öffentlichen Essensvorlieben und deiner Stadt zu bekommen.",
+      "Activa «BOT DEE en el chat de Translate» en Mi privacidad para recibir ideas según tus preferencias de comida públicas y tu ciudad.",
+      "Zet “BOT DEE in de Translate-chat” aan in Mijn privacy om ideeën te krijgen op basis van je openbare eetvoorkeuren en je stad.",
+      "Включите «BOT DEE в чате Translate» в разделе «Моя конфиденциальность», чтобы получать идеи на основе ваших открытых предпочтений в еде и города.",
+      "Attiva «BOT DEE nella chat di Translate» in La mia privacy per ricevere idee dai tuoi gusti alimentari pubblici e dalla tua città.",
+      "Ative «BOT DEE no chat do Translate» em Minha privacidade para receber ideias com base nas suas preferências de comida públicas e na sua cidade.",
+      "Ενεργοποιήστε το «BOT DEE στη συνομιλία Translate» στο Απόρρητό μου για ιδέες από τις δημόσιες προτιμήσεις φαγητού και την πόλη σας.",
+      "Włącz „BOT DEE w czacie Translate” w Mojej prywatności, aby dostawać pomysły na podstawie Twoich publicznych preferencji jedzeniowych i miasta.",
+      "فعّل «BOT DEE في دردشة Translate» في خصوصيتي لتحصل على أفكار من اختياراتك العامة للطعام ومدينتك."
+    ],
+    "translate.idea.nothing": ["Make your food choices or city public in My Privacy first.", "Rendez d’abord publics vos choix culinaires ou votre ville dans Ma confidentialité.", "Mache zuerst deine Essensvorlieben oder deine Stadt unter Meine Privatsphäre öffentlich.", "Primero haz públicas tus preferencias de comida o tu ciudad en Mi privacidad.", "Maak eerst je eetvoorkeuren of je stad openbaar in Mijn privacy.", "Сначала сделайте открытыми ваши предпочтения в еде или город в разделе «Моя конфиденциальность».", "Prima rendi pubblici i tuoi gusti alimentari o la tua città in La mia privacy.", "Primeiro torne públicas suas preferências de comida ou sua cidade em Minha privacidade.", "Κάντε πρώτα δημόσιες τις προτιμήσεις φαγητού ή την πόλη σας στο Απόρρητό μου.", "Najpierw upublicznij swoje preferencje jedzeniowe lub miasto w Mojej prywatności.", "اجعل اختياراتك للطعام أو مدينتك عامة أولاً في خصوصيتي."],
+    "translate.idea.region": ["BOT DEE ideas aren't available in your region yet.", "Les idées de BOT DEE ne sont pas encore disponibles dans votre région.", "BOT-DEE-Ideen sind in deiner Region noch nicht verfügbar.", "Las ideas de BOT DEE aún no están disponibles en tu región.", "Ideeën van BOT DEE zijn in jouw regio nog niet beschikbaar.", "Идеи BOT DEE пока недоступны в вашем регионе.", "Le idee di BOT DEE non sono ancora disponibili nella tua regione.", "As ideias do BOT DEE ainda não estão disponíveis na sua região.", "Οι ιδέες του BOT DEE δεν είναι ακόμη διαθέσιμες στην περιοχή σας.", "Pomysły BOT DEE nie są jeszcze dostępne w Twoim regionie.", "أفكار BOT DEE غير متاحة في منطقتك بعد."],
     "translate.err.badText": ["Type a message first.", "Écrivez d’abord un message.", "Gib zuerst eine Nachricht ein.", "Escribe un mensaje primero.", "Typ eerst een bericht.", "Сначала введите сообщение.", "Scrivi prima un messaggio.", "Digite uma mensagem primeiro.", "Γράψτε πρώτα ένα μήνυμα.", "Najpierw wpisz wiadomość.", "اكتب رسالة أولاً."]
   }
 };

@@ -206,7 +206,7 @@
 html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-mine,html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-side-right{background:rgba(0,212,254,.12);border-color:#00d4fe;color:#0a0a0a}
 html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-side-left{background:#f3f3f3;border-color:#d0d0d0;border-left-color:#00d4fe;color:#0a0a0a}
 
-/* s3.4.085: face to face on one phone, typed messages, hot-mic indicator, speaker that vibrates while BOT DEE talks */
+/* s3.4.091: face to face on one phone, typed messages, hot-mic indicator, speaker that vibrates while BOT DEE talks */
 .tr-mode-icon-duo{--tr-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='9' r='5'/%3E%3Ccircle cx='24' cy='39' r='5'/%3E%3Crect x='14' y='17' width='20' height='14' rx='4'/%3E%3C/svg%3E")}
 .tr-duo-seat{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;transition:box-shadow .15s}
 .tr-duo-seat.tr-side-left{background:rgba(255,46,184,.08)}
@@ -244,3 +244,5 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
 .tr-text-input{flex:1;min-width:0;min-height:44px;border-radius:999px;padding:0 14px;font:inherit;border:1px solid var(--tr-line);background:transparent;color:inherit}
 .tr-text-send{flex:none;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#06101c;background:linear-gradient(90deg,#00c8ff,#5b2dff 48%,#ff2eb8)}
 .tr-gate-gam{min-height:250px;min-width:300px;display:flex;align-items:center;justify-content:center}
+.tr-bubble.tr-bot{align-self:stretch;max-width:100%;border:1px dashed var(--tr-line);background:var(--tr-soft)}
+.tr-bubble.tr-bot .tr-who{color:var(--tr-right)}

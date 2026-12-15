@@ -442,6 +442,41 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   return {turnId: turnRef.id, empty: false};
 });
 
+// ---------------------------------------------------------------- BOT DEE ideas in the chat (s3.4.091, ADR 0015)
+
+// Owner setting privacySettings/aiRouting.euAiReady: true only once the AI calls for EU/UK patrons run on a Vertex AI EU
+// endpoint (board L1). Absent or unreadable means false, so EU, UK, EEA and unknown-country patrons stay off.
+let aiRoutingCache = {at: 0, value: {euAiReady: false}};
+async function aiRoutingSettings(nowMs = Date.now()) {
+  if (nowMs - aiRoutingCache.at < 60 * 1000) return aiRoutingCache.value;
+  let value = {euAiReady: false};
+  try {
+    const snap = await db().collection("privacySettings").doc("aiRouting").get();
+    value = {euAiReady: snap.exists && snap.data().euAiReady === true};
+  } catch (_) {
+    value = {euAiReady: false};
+  }
+  aiRoutingCache = {at: nowMs, value};
+  return value;
+}
+
+/** One idea for the asking patron only, from their own public food choices and city, and only with their switch on.
+ *  Nothing is stored or logged, and nothing is written to the room. */
+exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {room} = await loadRoom(request.data?.roomId);
+  if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
+  if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
+  const snap = await db().collection("users").doc(uid).get();
+  const ctx = require("./botdee-chat-context-core").chatContextFor(snap.exists ? snap.data() : {}, await aiRoutingSettings(nowMs));
+  if (!ctx.allowed) return {allowed: false, reason: ctx.reason};
+  const language = room.members?.[uid]?.hearLanguage || "en";
+  const idea = tr.normalizeIdea(await askJson([{text: tr.ideaPrompt({food: ctx.food, city: ctx.city, language})}]));
+  return idea ? {allowed: true, idea, language} : {allowed: true, empty: true};
+});
+
 exports.updateTranslateMember = onCall(ROOM_OPTS, async request => {
   const uid = await assertAccess(request);
   const {ref, room} = await loadRoom(request.data?.roomId);

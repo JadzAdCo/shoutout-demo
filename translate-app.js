@@ -543,7 +543,7 @@
     try {
       out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
     } catch (err) {
-      // s3.4.085: the two of you already have a conversation open; go back to it instead of starting a second one.
+      // s3.4.091: the two of you already have a conversation open; go back to it instead of starting a second one.
       const again = resumePairSession(err);
       if (again) { await again; return; }
       throw err;
@@ -1075,7 +1075,7 @@
     }
   }
 
-  /** s3.4.085: a typed message goes through the same translation as speech (and is kept the same 24 hours). */
+  /** s3.4.091: a typed message goes through the same translation as speech (and is kept the same 24 hours). */
   async function sendRoomText(text) {
     const value = String(text || "").trim();
     if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return false; }
@@ -1090,7 +1090,39 @@
     }
   }
 
-  // ------------------------------------------------------------------ Mode 4 · Face to face (s3.4.085)
+  /** "BOT DEE says:" (ADR 0015). Ideas come from the asking patron's own public food choices and city, only with their
+   *  switch on in My Privacy. The idea shows on this phone only: it is never written to the room and never stored. */
+  async function askBotDeeIdea() {
+    const btn = $("trIdeaBtn");
+    if (btn.disabled) return;
+    btn.disabled = true;
+    $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
+    try {
+      const out = await call("translateBotDeeIdea", {roomId: room.id});
+      if (!out.allowed) {
+        const why = {
+          switch_off: t("translate.idea.off", "Turn on “BOT DEE in Translate chat” in My Privacy to get ideas from your public food choices and city."),
+          nothing_public: t("translate.idea.nothing", "Make your food choices or city public in My Privacy first."),
+          eu_ai_not_ready: t("translate.idea.region", "BOT DEE ideas aren't available in your region yet.")
+        };
+        $("trRoomState").textContent = why[out.reason] || why.switch_off;
+        return;
+      }
+      if (out.empty || !out.idea) { $("trRoomState").textContent = t("translate.idea.empty", "BOT DEE has no idea right now. Try again."); return; }
+      $("trRoomState").textContent = "";
+      const li = document.createElement("li");
+      li.className = "tr-bubble tr-bot";
+      li.innerHTML = `<span class="tr-who">${esc(t("translate.idea.says", "BOT DEE (AI) says:"))}</span><span class="tr-said">${esc(out.idea)}</span>`;
+      $("trRoomLog").appendChild(li);
+      li.scrollIntoView({block: "end", behavior: "smooth"});
+    } catch (err) {
+      $("trRoomState").textContent = errorText(err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ------------------------------------------------------------------ Mode 4 · Face to face (s3.4.091)
   // One phone, two people. Each picks a language, then taps their own mic (or types). The mic that was tapped says who
   // is speaking, so no voice or photo is used and nothing is stored. The mic is only on while a seat's button is lit.
 
@@ -1381,7 +1413,7 @@
     document.querySelectorAll("[data-fix]").forEach(b => b.addEventListener("click", () => fixPerson(b.dataset.fix)));
     $("trNamesNext").addEventListener("click", async () => {
       if (!pair.consent || !personReady(pair.people.left) || !personReady(pair.people.right)) return;
-      pairStep("trPairNone"); // s3.4.085: the pause (ad) comes before the conversation opens, as in rooms and Face to face
+      pairStep("trPairNone"); // s3.4.091: the pause (ad) comes before the conversation opens, as in rooms and Face to face
       const session = pair.session;
       playSessionAd(SESS_GATE, pair, async () => {
         if (session !== pair.session) return;
@@ -1482,6 +1514,7 @@
       if (uid) host("giveFloor", {targetUid: uid});
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
+    $("trIdeaBtn").addEventListener("click", () => askBotDeeIdea());
     $("trTextForm").addEventListener("submit", async e => {
       e.preventDefault();
       const input = $("trTextInput");
