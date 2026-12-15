@@ -3,9 +3,6 @@
 name: Diagnose patron sign-in
 
 on:
-  push:
-    branches: [claude/signin-lockout-fix]
-    paths: [.github/workflows/diagnose-patron-signin.yml, scripts/diagnose-patron-signin.js]
   workflow_dispatch:
     inputs:
       uid:
@@ -35,6 +32,6 @@ jobs:
       - name: Diagnose
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-          IN_UID: ${{ inputs.uid || 'zavZZupw0BO5XUbIDQLBDIaL5jQ2' }}
-          IN_DAYS: ${{ inputs.days || '5' }}
+          IN_UID: ${{ inputs.uid }}
+          IN_DAYS: ${{ inputs.days }}
         run: node scripts/diagnose-patron-signin.js --uid "$IN_UID" --days "$IN_DAYS"

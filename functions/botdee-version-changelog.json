@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.4.100",
+    "text": "s3.4.100: Sign-in fix: a login that a Master Admin merge folded into a main account (for example the SMS number) now signs in to that main account instead of being refused. Adds a read-only sign-in diagnosis workflow.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.4.100: Sign-in fix: a login that a Master Admin merge folded into a main account (for example the SMS number) now signs in to that main account instead of being refused. Adds a read-only sign-in diagnosis workflow."
+  },
+  {
     "id": "s3.4.099",
     "text": "s3.4.099: BOT DEE ideas in the Translate chat: the translateBotDeeIdea function is now exported from functions/index.js so it deploys (the s3.4.097 button could not find it).",
     "audiences": [
