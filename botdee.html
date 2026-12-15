@@ -61,6 +61,8 @@
       </div>
     </header>
 
+    <!-- BOT DEE face and the patron camera preview share one tile size, side by side. One "…more" link opens both captions. -->
+    <div id="botDeeTiles" class="botdee-tiles" data-more="closed">
     <section id="botDeeFace" class="botdee-face" hidden data-face-phase="off" aria-label="BOT DEE">
       <div class="botdee-face-frame">
         <video id="botDeeFaceVideo" class="botdee-face-video" autoplay playsinline hidden></video>
@@ -79,6 +81,8 @@
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7M20 4v4.7h-4.7M20 12a8 8 0 0 1-13.7 5.6L4 15.3M4 20v-4.7h4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <p class="botdee-camera-note small" data-i18n="botdee.camera.note">BOT DEE sees one snapshot when you finish speaking. Nothing is saved.</p>
+    </div>
+    <button id="botDeeTilesMoreBtn" class="botdee-tiles-more" type="button" aria-expanded="false" aria-controls="botDeeFace botDeeCameraDock" data-i18n="botdee.tiles.more">…more</button>
     </div>
     <div id="botDeeTranscript" class="botdee-transcript" aria-live="polite" aria-relevant="additions"></div>
     <p id="botDeeChatStatus" class="sub small botdee-chat-status" role="status"></p>
