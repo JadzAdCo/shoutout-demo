@@ -33,7 +33,9 @@ permissions:
 
 concurrency:
   group: functions-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # s3.4.098: a push to main is never cancelled by the next push, so a long full deploy finishes (a later
+  # push waits its turn). Pull requests and other branches still cancel the older run.
+  cancel-in-progress: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
@@ -67,14 +69,16 @@ jobs:
     name: Deploy Firebase Functions and rules
     needs: test
     # workflow_dispatch deploy=true (preferred) OR push to main whose commit
-    # message contains [firebase-deploy] (agent path when dispatch is 403).
+    # message contains [firebase-deploy (the plain tag or any subset tag such as [firebase-deploy-translate];
+    # the subset list in the next job picks what to deploy; agent path when dispatch is 403).
+    # s3.4.098: this used to match only the closing-bracket form, so subset-only merges never deployed.
     # `deploy` is a boolean input: compare to true (a string-only 'true' check never matched, so manual
     # deploys were always skipped — found when #270's deploy was cancelled by the next merge, Dec 13 2026).
     if: >
       github.ref == 'refs/heads/main' &&
       (
         (github.event_name == 'workflow_dispatch' && (inputs.deploy == true || inputs.deploy == 'true')) ||
-        (github.event_name == 'push' && contains(github.event.head_commit.message, '[firebase-deploy]'))
+        (github.event_name == 'push' && contains(github.event.head_commit.message, '[firebase-deploy'))
       )
     runs-on: ubuntu-latest
     steps:
