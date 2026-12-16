@@ -260,7 +260,7 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
    stay on screen; only the conversation scrolls. --tr-vh follows the visible height so the on-screen keyboard
    pushes the bar up instead of covering it. */
 body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){overflow:hidden}
-body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) main.app{position:fixed;top:0;left:0;right:0;width:auto;max-width:100%;height:var(--tr-vh,100dvh);box-sizing:border-box;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))!important;overflow:hidden;transform:translateY(var(--tr-top,0px))}
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) main.app{position:fixed;top:0;left:0;right:0;height:var(--tr-vh,100dvh);box-sizing:border-box;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(10px + env(safe-area-inset-left,0px))!important;overflow:hidden;transform:translateY(var(--tr-top,0px))}
 body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) main.app > section.page.active{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
 body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) #trStatus{flex:none;margin:0}
 body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) #trStatus:empty,#trRoom[data-phase="chat"] .tr-state:empty{display:none}
