@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.007 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.008 (stable)
 
+- s3.5.008: Owner-requested: the SOS2FA recovery code works again until 17:00 UTC on 16 December 2026 (it still needs the recovery code, a listed Super Admin and the attempt limit).
 - s3.5.007: The Mingl tile no longer shrinks to a sliver beside BOT DEE on the desktop main page.
 - s3.5.006: Main page no longer opens Create your profile for a finished profile: it waits for the language save to settle before reading the profile.
 - s3.5.004: Your own mobile no longer counts as another account, and a taken mobile keeps you signed in on the form; ?start=search no longer sticks after Back.
