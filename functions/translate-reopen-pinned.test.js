@@ -8,7 +8,7 @@ const src = fs.readFileSync(path.join(__dirname, "..", "translate-app.js"), "utf
 const css = fs.readFileSync(path.join(__dirname, "..", "translate.css"), "utf8");
 
 test("a reopened conversation (Resume, reload) skips the 20-second ad and opens the chat", () => {
-  assert.match(src, /reopening = true;\s*await enterRoom\(roomId, snap\.data\(\)\.mode, code\);\s*reopening = false;/);
+  assert.match(src, /reopening = true;\s*try\s*\{\s*await enterRoom\(roomId, snap\.data\(\)\.mode, code\);\s*\}\s*finally\s*\{\s*reopening = false;\s*\}/);
   assert.match(src, /if \(reopening\) \{ reopening = false; return; \}/);
 });
 

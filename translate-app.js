@@ -1708,8 +1708,11 @@
             }
           }
           reopening = true;
-          await enterRoom(roomId, snap.data().mode, code);
-          reopening = false;
+          try {
+            await enterRoom(roomId, snap.data().mode, code);
+          } finally {
+            reopening = false;
+          }
           opened = true;
         }
       } catch (_) {}
