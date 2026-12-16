@@ -255,3 +255,25 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
 .tr-gate-gam:has(.tr-fm-media){flex-direction:column;min-width:0}
 .tr-slot-media{width:100%}
 .tr-slot-media.hidden{display:none}
+
+/* s3.5.010 (owner request, 16 Dec): chat screen. The Back button, Translate header, members row, mic and message bar
+   stay on screen; only the conversation scrolls. --tr-vh follows the visible height so the on-screen keyboard
+   pushes the bar up instead of covering it. */
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){overflow:hidden}
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) main.app{height:var(--tr-vh,100dvh);box-sizing:border-box;display:flex;flex-direction:column;padding:8px 10px 8px!important;overflow:hidden}
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) main.app > section.page.active{flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) #trStatus{flex:none;margin:0}
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) #trStatus:empty,#trRoom[data-phase="chat"] .tr-state:empty{display:none}
+#trRoom[data-phase="chat"]{flex:1;min-height:0;flex-direction:column;gap:6px;width:100%}
+#trRoom[data-phase="chat"] > *{flex:none}
+#trRoom[data-phase="chat"] > #trRoomLog{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#trRoom[data-phase="chat"] .tr-brand{flex-direction:row;align-items:center;gap:8px}
+#trRoom[data-phase="chat"] .tr-brand strong{font-size:17px}
+#trRoom[data-phase="chat"] .tr-icon-btn{width:38px;height:38px}
+#trRoom[data-phase="chat"] .tr-subbar{flex-wrap:nowrap;gap:6px}
+#trRoom[data-phase="chat"] .tr-subbar .tr-members{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+#trRoom[data-phase="chat"] .tr-member{flex:none;white-space:nowrap;padding:3px 8px;font-size:12px}
+#trRoom[data-phase="chat"] .tr-hear-pick{flex:none;flex-direction:row;display:flex;align-items:center;gap:4px;font-size:11px;height:34px}
+#trRoom[data-phase="chat"] .tr-hear-pick .tr-select-chip{height:30px;min-height:30px;width:auto;max-width:110px;padding:2px 8px;font-size:13px}
+#trRoom[data-phase="chat"] .tr-switch{min-height:28px}
+#trRoom[data-phase="chat"] .tr-controls .tr-mic{flex-basis:60px;height:60px}

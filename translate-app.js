@@ -1622,10 +1622,25 @@
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
     $("trIdeaBtn").addEventListener("click", () => askBotDeeIdea());
+    // s3.5.010: one tap, one message. The box empties at once and Send waits, so a slow reply can't be sent twice.
+    let textSending = false;
     $("trTextForm").addEventListener("submit", async e => {
       e.preventDefault();
+      if (textSending) return;
       const input = $("trTextInput");
-      if (await sendRoomText(input.value)) input.value = "";
+      const value = input.value.trim();
+      if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return; }
+      const send = $("trTextForm").querySelector(".tr-text-send");
+      textSending = true;
+      send.disabled = true;
+      input.value = "";
+      $("trRoomState").textContent = ""; // drop an old "Type a message first." line
+      try {
+        if (!(await sendRoomText(value)) && !input.value) input.value = value; // not sent: give the words back
+      } finally {
+        textSending = false;
+        send.disabled = false;
+      }
     });
     $("trDuoStart").addEventListener("click", async () => {
       try { await A().unlock(); } catch (_) {}
@@ -1838,6 +1853,12 @@
       // s3.4.069: reopening a room; keep the start page off screen until it opens (or we say why it can't).
       show($("trModes"), false);
       status(t("translate.resume.opening", "Opening your conversation…"));
+    }
+    // s3.5.010: the chat screen is as tall as what you can see, so the keyboard pushes the message bar up.
+    if (global.visualViewport) {
+      const fitHeight = () => document.documentElement.style.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
+      global.visualViewport.addEventListener("resize", fitHeight);
+      fitHeight();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");

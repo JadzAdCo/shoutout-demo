@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.009 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.010 (stable)
 
+- s3.5.010: Translate chat: Send can no longer send the same message twice while it is being translated (the box empties at once and Send waits).
 - s3.5.009: Translate: Resume rows show who and when, the host sees what to do before a friend joins, the QR code is a tappable link, and join links ask you to sign in first.
 - s3.5.008: Owner-requested: the SOS2FA recovery code works again until 17:00 UTC on 16 December 2026 (it still needs the recovery code, a listed Super Admin and the attempt limit).
 - s3.5.007: The Mingl tile no longer shrinks to a sliver beside BOT DEE on the desktop main page.
