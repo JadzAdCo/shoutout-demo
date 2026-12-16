@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.015 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.016 (stable)
 
+- s3.5.016: Translate: Resume and join links no longer hang on Opening your conversation on iPhone (audio start waits at most 1.2 s).
 - s3.5.015: Fixes from review: cleanup workflow installs the Firebase CLI and re-checks each room before deleting (scheduled rooms get a grace period, join codes only removed if still this room's); chat history stays silent after a cached first load.
 - s3.5.014: Translate: when you open or resume a chat, the messages already there are shown but not read aloud; only new ones are spoken.
 - s3.5.013: New manual workflow Clean abandoned Translate rooms: deletes open rooms nobody joined, with their invite notifications (dry run first).
