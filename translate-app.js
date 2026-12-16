@@ -1610,19 +1610,27 @@
       if (room.micOn) stopRoomMic();
       else startRoomMic();
     });
+    let holdPointerId = null;
     const holdStart = e => {
-      if (!room.holdMode) return;
+      if (!room.holdMode || holdPointerId !== null) return;
       e.preventDefault();
+      holdPointerId = e.pointerId ?? -1;
+      try { mic.setPointerCapture?.(e.pointerId); } catch (_) {}
       startRoomMic();
     };
-    const holdEnd = () => {
+    const holdEnd = e => {
+      if (holdPointerId === null) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== holdPointerId) return;
+      holdPointerId = null;
+      try { if (mic.hasPointerCapture?.(e.pointerId)) mic.releasePointerCapture(e.pointerId); } catch (_) {}
       if (!room.holdMode || !room.mic) return;
       room.mic.flush();
       setTimeout(stopRoomMic, 350);
     };
     mic.addEventListener("pointerdown", holdStart);
     mic.addEventListener("pointerup", holdEnd);
-    mic.addEventListener("pointerleave", holdEnd);
+    mic.addEventListener("pointercancel", holdEnd);
+    mic.addEventListener("lostpointercapture", holdEnd);
     $("trHandBtn").addEventListener("click", async () => {
       const up = !room.data?.members?.[user.uid]?.handRaised;
       try { await call("updateTranslateMember", {roomId: room.id, handRaised: up}); } catch (err) { status(errorText(err), "error"); }
