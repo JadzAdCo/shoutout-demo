@@ -8,6 +8,7 @@
    node scripts/clean-abandoned-translate-rooms.js --rooms id1,id2                (dry run, only those rooms)
    node scripts/clean-abandoned-translate-rooms.js --execute --confirm-project shoutoutdemo-5b402 --reason "why" */
 const {firestoreFromCli} = require("./firestore-adc");
+const {NOTIFY_AFTER_START_MS, codeBelongsTo, normalizeCode} = require("../functions/translate-core");
 
 const PROJECT = "shoutoutdemo-5b402";
 
@@ -21,8 +22,46 @@ function isAbandoned(room, nowMs, minAgeMs) {
   if (!room || room.status !== "open") return false;
   if ((room.memberUids || []).length > 1) return false;
   if (Number(room.turnCount || 0) > 0) return false;
-  if (Number(room.scheduledStartMs || 0) > nowMs) return false;
+  const start = Number(room.scheduledStartMs || 0);
+  if (start > 0) {
+    if (nowMs <= start + NOTIFY_AFTER_START_MS) return false;
+    if (nowMs - start < minAgeMs) return false;
+  }
   return nowMs - Number(room.createdAtMs || 0) >= minAgeMs;
+}
+
+/** Re-check room state and turns inside a transaction before deleting, and only delete a join code still owned by it. */
+async function deleteIfAbandoned(db, roomRef, nowMs, minAgeMs) {
+  const deleted = await db.runTransaction(async tx => {
+    const freshSnap = await tx.get(roomRef);
+    if (!freshSnap.exists) return false;
+    const room = freshSnap.data();
+    if (!isAbandoned(room, nowMs, minAgeMs)) return false;
+    const turnsSnap = await tx.get(roomRef.collection("turns").limit(1));
+    if (!turnsSnap.empty) return false;
+    const hostRef = roomRef.collection("translateRoomPrivate").doc("host");
+    const hostSnap = await tx.get(hostRef);
+    const code = normalizeCode((hostSnap.exists && hostSnap.data()?.code) || room.code || "");
+    let ownedCodeRef = null;
+    if (code) {
+      const codeRef = db.collection("translateRoomCodes").doc(code);
+      const codeSnap = await tx.get(codeRef);
+      if (codeSnap.exists && codeBelongsTo(codeSnap.data(), roomRef.id)) ownedCodeRef = codeRef;
+    }
+    if (ownedCodeRef) tx.delete(ownedCodeRef);
+    tx.delete(hostRef);
+    tx.delete(roomRef);
+    return true;
+  });
+  if (!deleted) return false;
+  const invites = await db.collection("inboxNotifications")
+    .where("type", "==", "translateInvite").where("link", "==", `./translate.html?invite=${encodeURIComponent(roomRef.id)}`).get();
+  if (!invites.empty) {
+    const batch = db.batch();
+    invites.docs.forEach(i => batch.delete(i.ref));
+    await batch.commit();
+  }
+  return true;
 }
 
 async function main() {
@@ -45,25 +84,17 @@ async function main() {
       console.log(`  ${d.id}  ${r.mode || "?"}  ${Math.round((now - Number(r.createdAtMs || 0)) / 60000)} min old`);
     });
     if (!execute) return;
+    let deleted = 0;
+    let skipped = 0;
     for (const d of rooms) {
-      const r = d.data();
-      const batch = db.batch();
-      const turns = await d.ref.collection("turns").get(); // none expected; removed anyway
-      turns.docs.forEach(t => batch.delete(t.ref));
-      batch.delete(d.ref.collection("translateRoomPrivate").doc("host"));
-      const code = (await d.ref.collection("translateRoomPrivate").doc("host").get()).data()?.code || r.code || "";
-      if (code) batch.delete(db.collection("translateRoomCodes").doc(String(code)));
-      const invites = await db.collection("inboxNotifications")
-        .where("type", "==", "translateInvite").where("link", "==", `./translate.html?invite=${encodeURIComponent(d.id)}`).get();
-      invites.docs.forEach(i => batch.delete(i.ref));
-      batch.delete(d.ref);
-      await batch.commit();
+      if (await deleteIfAbandoned(db, d.ref, Date.now(), minAgeMs)) deleted++;
+      else skipped++;
     }
-    console.log(`Done: ${rooms.length} room(s) deleted. Reason: ${reason}`);
+    console.log(`Done: ${deleted} room(s) deleted${skipped ? `, ${skipped} skipped (no longer abandoned)` : ""}. Reason: ${reason}`);
   } finally {
     await cleanup?.();
   }
 }
 
 if (require.main === module) main().catch(e => { console.error(e.message); process.exit(1); });
-module.exports = {isAbandoned};
+module.exports = {isAbandoned, deleteIfAbandoned};
