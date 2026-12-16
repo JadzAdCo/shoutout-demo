@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.008",
+    "text": "s3.5.008: Owner-requested: the SOS2FA recovery code works again until 17:00 UTC on 16 December 2026 (it still needs the recovery code, a listed Super Admin and the attempt limit).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.008: Owner-requested: the SOS2FA recovery code works again until 17:00 UTC on 16 December 2026 (it still needs the recovery code, a listed Super Admin and the attempt limit)."
+  },
+  {
     "id": "s3.5.007",
     "text": "s3.5.007: The Mingl tile no longer shrinks to a sliver beside BOT DEE on the desktop main page.",
     "audiences": [
