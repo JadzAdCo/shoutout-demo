@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.006",
+    "text": "s3.5.006: Main page no longer opens Create your profile for a finished profile: it waits for the language save to settle before reading the profile.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.006: Main page no longer opens Create your profile for a finished profile: it waits for the language save to settle before reading the profile."
+  },
+  {
     "id": "s3.5.004",
     "text": "s3.5.004: Your own mobile no longer counts as another account, and a taken mobile keeps you signed in on the form; ?start=search no longer sticks after Back.",
     "audiences": [
