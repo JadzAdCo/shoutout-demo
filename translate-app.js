@@ -776,7 +776,7 @@
     // after the first server snapshot are spoken.
     let historyLoaded = false;
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
-      .onSnapshot(snap => {
+      .onSnapshot({includeMetadataChanges: true}, snap => { // metadata events tell us when the server snapshot has arrived
         const history = !historyLoaded;
         if (!snap.metadata.fromCache) historyLoaded = true;
         snap.docChanges().forEach(ch => {

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.015",
+    "text": "s3.5.015: Fixes from review: cleanup workflow installs the Firebase CLI and re-checks each room before deleting (scheduled rooms get a grace period, join codes only removed if still this room's); chat history stays silent after a cached first load.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.015: Fixes from review: cleanup workflow installs the Firebase CLI and re-checks each room before deleting (scheduled rooms get a grace period, join codes only removed if still this room's); chat history stays silent after a cached first load."
+  },
+  {
     "id": "s3.5.014",
     "text": "s3.5.014: Translate: when you open or resume a chat, the messages already there are shown but not read aloud; only new ones are spoken.",
     "audiences": [
