@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.004 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.006 (stable)
 
+- s3.5.006: Main page no longer opens Create your profile for a finished profile: it waits for the language save to settle before reading the profile.
 - s3.5.004: Your own mobile no longer counts as another account, and a taken mobile keeps you signed in on the form; ?start=search no longer sticks after Back.
 - s3.5.003: Cloud Usage: getCloudUsage is added to the full-deploy list (it was missing, so the page could not load data), and the Anam plan defaults now match the Explorer plan: 250 minutes, billing period ending on the 14th, $0.14 per extra minute.
 - s3.5.002: Data Retention shows at a glance whether automatic deletion is on for every collection, and offers Turn on only when one is off.

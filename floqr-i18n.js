@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "floqr.uiLanguage";
   const PROMPT_KEY = "floqr.uiLanguagePromptDone";
-  const VERSION = "s3.5.004";
+  const VERSION = "s3.5.006";
   const SUPPORTED = [
     {code: "en", label: "English", native: "English", dir: "ltr"},
     {code: "de", label: "German", native: "Deutsch", dir: "ltr"},
@@ -57631,7 +57631,10 @@
     current = suggested.code || "en";
     if (suggested.source !== "prompt") {
       try { localStorage.setItem(STORAGE_KEY, current); } catch (_) {}
-      persistToUser(current);
+      /* s3.5.006: save to the account only when a loaded profile holds a different language. The boot call
+         has no profile yet ({}), and saving then raced with the profile read and could overwrite the saved language. */
+      const profileLoaded = !!profile && Object.keys(profile).length > 0;
+      if (profileLoaded && normalizeCode(profile.uiLanguage) !== current) persistToUser(current);
     }
     applyDom();
     if (suggested.source === "prompt" && !promptDone()) {
