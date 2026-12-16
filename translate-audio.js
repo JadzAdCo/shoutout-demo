@@ -35,7 +35,10 @@
   async function unlock() {
     const c = ctx();
     if (c.state === "suspended") {
-      try { await c.resume(); } catch (_) {}
+      // s3.5.016: iPhone Safari never answers resume() on a page that opened without a tap (a Resume or join link),
+      // which left "Opening your conversation…" on screen for good. Wait a moment at most; audio is switched on by the
+      // next tap (mic, speak) anyway.
+      try { await Promise.race([c.resume(), new Promise(done => setTimeout(done, 1200))]); } catch (_) {}
     }
     return c;
   }
