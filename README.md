@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.013 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.014 (stable)
 
+- s3.5.014: Translate: when you open or resume a chat, the messages already there are shown but not read aloud; only new ones are spoken.
 - s3.5.013: New manual workflow Clean abandoned Translate rooms: deletes open rooms nobody joined, with their invite notifications (dry run first).
 - s3.5.012: Translate: a reopen that fails no longer makes the next new conversation skip its ad.
 - s3.5.011: Translate: reopening a conversation (Resume, reload) goes straight to the chat with no ad; the pinned chat layout respects iPhone notch and home bar and follows the keyboard.
