@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 20}
       - run: npm ci --prefix functions
+      - name: Install Firebase CLI (turns the token into credentials)
+        run: npm install -g firebase-tools
       - name: Run
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}

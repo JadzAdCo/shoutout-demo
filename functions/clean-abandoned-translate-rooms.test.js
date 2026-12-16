@@ -18,3 +18,19 @@ test("a second member, any message, a later schedule, a closed room or a young r
   assert.equal(isAbandoned({...base, status: "ended"}, NOW, MIN), false);
   assert.equal(isAbandoned({...base, createdAtMs: NOW - 5 * 60 * 1000}, NOW, MIN), false);
 });
+
+test("a scheduled room is only abandoned two hours after its start time", () => {
+  const start = NOW - 60 * 60 * 1000;
+  const scheduled = {...base, createdAtMs: NOW - 24 * 60 * 60 * 1000, scheduledStartMs: start};
+  assert.equal(isAbandoned(scheduled, NOW, MIN), false); // 1 h after start: guests may still arrive
+  assert.equal(isAbandoned({...scheduled, scheduledStartMs: NOW - 3 * 60 * 60 * 1000}, NOW, MIN), true);
+});
+
+test("the script re-checks inside a transaction and only removes a join code that still points at the room", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "..", "scripts", "clean-abandoned-translate-rooms.js"), "utf8");
+  assert.match(src, /db\.runTransaction/);
+  assert.match(src, /codeSnap\.data\(\)\.roomId === d\.id/);
+  assert.match(src, /if \(!turns\.empty\) return false/);
+  const wf = require("fs").readFileSync(require("path").join(__dirname, "..", ".github", "workflows", "clean-abandoned-translate-rooms.yml"), "utf8");
+  assert.match(wf, /npm install -g firebase-tools/);
+});

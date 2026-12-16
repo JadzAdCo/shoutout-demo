@@ -17,12 +17,17 @@ function arg(name) {
 }
 
 /** True for a room nobody joined and nothing was said in, old enough to be sure it was dropped. */
+const SCHEDULED_GRACE_MS = 2 * 60 * 60 * 1000; // guests may still arrive well after a scheduled start
+
 function isAbandoned(room, nowMs, minAgeMs) {
   if (!room || room.status !== "open") return false;
   if ((room.memberUids || []).length > 1) return false;
   if (Number(room.turnCount || 0) > 0) return false;
-  if (Number(room.scheduledStartMs || 0) > nowMs) return false;
-  return nowMs - Number(room.createdAtMs || 0) >= minAgeMs;
+  const start = Number(room.scheduledStartMs || 0);
+  if (start > nowMs) return false;
+  // A scheduled room's clock starts after its start time plus a grace period, not when it was created.
+  const since = start ? start + SCHEDULED_GRACE_MS : Number(room.createdAtMs || 0);
+  return nowMs - since >= minAgeMs;
 }
 
 async function main() {
@@ -45,21 +50,31 @@ async function main() {
       console.log(`  ${d.id}  ${r.mode || "?"}  ${Math.round((now - Number(r.createdAtMs || 0)) / 60000)} min old`);
     });
     if (!execute) return;
+    let deleted = 0;
     for (const d of rooms) {
-      const r = d.data();
-      const batch = db.batch();
-      const turns = await d.ref.collection("turns").get(); // none expected; removed anyway
-      turns.docs.forEach(t => batch.delete(t.ref));
-      batch.delete(d.ref.collection("translateRoomPrivate").doc("host"));
-      const code = (await d.ref.collection("translateRoomPrivate").doc("host").get()).data()?.code || r.code || "";
-      if (code) batch.delete(db.collection("translateRoomCodes").doc(String(code)));
-      const invites = await db.collection("inboxNotifications")
-        .where("type", "==", "translateInvite").where("link", "==", `./translate.html?invite=${encodeURIComponent(d.id)}`).get();
-      invites.docs.forEach(i => batch.delete(i.ref));
-      batch.delete(d.ref);
-      await batch.commit();
+      // Re-check inside a transaction: the room may have gained a guest or a message since the list was made.
+      const done = await db.runTransaction(async tx => {
+        const fresh = await tx.get(d.ref);
+        if (!fresh.exists || !isAbandoned(fresh.data(), Date.now(), minAgeMs)) return false;
+        const turns = await tx.get(d.ref.collection("turns").limit(1));
+        if (!turns.empty) return false; // someone spoke: never delete
+        const hostRef = d.ref.collection("translateRoomPrivate").doc("host");
+        const host = await tx.get(hostRef);
+        const code = String(host.data()?.code || fresh.data().code || "");
+        const codeRef = code ? db.collection("translateRoomCodes").doc(code) : null;
+        const codeSnap = codeRef ? await tx.get(codeRef) : null;
+        const invites = await tx.get(db.collection("inboxNotifications")
+          .where("type", "==", "translateInvite").where("link", "==", `./translate.html?invite=${encodeURIComponent(d.id)}`));
+        if (host.exists) tx.delete(hostRef);
+        // Join codes are reused after they expire: only remove the entry if it still points at this room.
+        if (codeSnap?.exists && codeSnap.data().roomId === d.id) tx.delete(codeRef);
+        invites.docs.forEach(i => tx.delete(i.ref));
+        tx.delete(d.ref);
+        return true;
+      });
+      if (done) deleted++; else console.log(`  skipped ${d.id}: changed since the list was made`);
     }
-    console.log(`Done: ${rooms.length} room(s) deleted. Reason: ${reason}`);
+    console.log(`Done: ${deleted} room(s) deleted. Reason: ${reason}`);
   } finally {
     await cleanup?.();
   }
