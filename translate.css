@@ -277,3 +277,5 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) #trStatus:empty
 #trRoom[data-phase="chat"] .tr-hear-pick .tr-select-chip{height:30px;min-height:30px;width:auto;max-width:110px;padding:2px 8px;font-size:13px}
 #trRoom[data-phase="chat"] .tr-switch{min-height:28px}
 #trRoom[data-phase="chat"] .tr-controls .tr-mic{flex-basis:60px;height:60px}
+/* s3.5.018: chat header shows the mode icon (Phone to phone / Meeting room) in place of its name */
+#trRoom[data-phase="chat"] #trRoomTitle{display:inline-block;flex:none;font-size:0;width:34px;height:26px;background:linear-gradient(135deg,var(--tr-left),var(--tr-right));-webkit-mask:var(--tr-mask) center/contain no-repeat;mask:var(--tr-mask) center/contain no-repeat}

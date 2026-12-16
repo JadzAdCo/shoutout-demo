@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.017 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.018 (stable)
 
+- s3.5.018: Translate: the chat header shows the Phone to phone icon (Meeting room icon in meetings) instead of the words.
 - s3.5.017: Translate: on iPhone the chat screen is fixed to the screen, so opening the keyboard no longer pushes the chat and the message box off the top.
 - s3.5.016: Translate: Resume and join links no longer hang on Opening your conversation on iPhone (audio start waits at most 1.2 s).
 - s3.5.015: Fixes from review: cleanup workflow installs the Firebase CLI and re-checks each room before deleting (scheduled rooms get a grace period, join codes only removed if still this room's); chat history stays silent after a cached first load.
