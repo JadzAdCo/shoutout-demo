@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.017",
+    "text": "s3.5.017: Translate: on iPhone the chat screen is fixed to the screen, so opening the keyboard no longer pushes the chat and the message box off the top.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.017: Translate: on iPhone the chat screen is fixed to the screen, so opening the keyboard no longer pushes the chat and the message box off the top."
+  },
+  {
     "id": "s3.5.016",
     "text": "s3.5.016: Translate: Resume and join links no longer hang on Opening your conversation on iPhone (audio start waits at most 1.2 s).",
     "audiences": [
