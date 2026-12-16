@@ -4,7 +4,7 @@
 
   /* CURRENT PACKAGE. Bump this whenever README CURRENT PACKAGE bumps.
      Asset cache-bust only (script/link tags). Page links never carry ?v= (owner decision Oct 10 2026). */
-  const APP_V = "s3.5.003";
+  const APP_V = "s3.5.004";
   function navT(key, fallback) {
     try {
       const fn = global.FLOQRI18n?.t;
@@ -292,14 +292,27 @@
     /** Call after DOM ready on index.html to honor ?start=search|mingl|intent|shoutout */
     applyStartPage(showPage) {
       if (typeof showPage !== "function") return;
-      const start = String(qs("start") || "").toLowerCase();
+      // s3.5.004: read ?start= once per page load and remember it. The address is cleared after use (below),
+      // but patron-app calls this again after sign-in (continueToMainCategories), which must still honour it (#323 Bugbot).
+      if (FLOQRNav._startOnce === undefined) FLOQRNav._startOnce = String(qs("start") || "").toLowerCase();
+      const start = FLOQRNav._startOnce;
       if (start === "intent" || start === "ask" || start === "wish") {
         const q = qs("q");
         global.location.replace(buildUrl("./botdee.html", q ? { q } : {}));
       }
-      else if (start === "shoutout") return;
-      else if (start === "search" || start === "categories" || start === "category") showPage("categoryPage");
-      else if (start === "mingl") showPage("minglLandingPage");
+      else if (start === "shoutout") FLOQRNav.clearStartParam();
+      else if (start === "search" || start === "categories" || start === "category") { showPage("categoryPage"); FLOQRNav.clearStartParam(); }
+      else if (start === "mingl") { showPage("minglLandingPage"); FLOQRNav.clearStartParam(); }
+    },
+    /** s3.5.004: ?start= is a one-time instruction. Remove it (replaceState, no new history entry) so Back
+     *  or a reload doesn't force the same page again (15 Dec bug report: stuck on Search after Back). */
+    clearStartParam() {
+      try {
+        const url = new URL(global.location.href);
+        if (!url.searchParams.has("start")) return;
+        url.searchParams.delete("start");
+        global.history?.replaceState?.(global.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch (_) {}
     },
     intentSearchHome() {
       return buildUrl("./botdee.html");

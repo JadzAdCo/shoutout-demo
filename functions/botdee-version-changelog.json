@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.004",
+    "text": "s3.5.004: Your own mobile no longer counts as another account, and a taken mobile keeps you signed in on the form; ?start=search no longer sticks after Back.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.004: Your own mobile no longer counts as another account, and a taken mobile keeps you signed in on the form; ?start=search no longer sticks after Back."
+  },
+  {
     "id": "s3.5.003",
     "text": "s3.5.003: Cloud Usage: getCloudUsage is added to the full-deploy list (it was missing, so the page could not load data), and the Anam plan defaults now match the Explorer plan: 250 minutes, billing period ending on the 14th, $0.14 per extra minute.",
     "audiences": [
