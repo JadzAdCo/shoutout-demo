@@ -41,7 +41,7 @@ flowchart LR
 ## Consequences
 
 - Counting starts at deploy; there is no history before it.
-- Anam's plan size and reset day default to 50 and the 10th; if the plan changes, set `cloudUsageSettings/anam` `{planMinutes, resetDay}`
+- Anam's plan size and reset day default to the Explorer plan (250 minutes, billing period ending on the 14th, $0.14 per extra minute; set 15 Dec 2026 from Anam's plan email); if the plan changes, set `cloudUsageSettings/anam` `{planMinutes, resetDay}`
   in Firestore (an edit form is a later release).
 - Owner steps: switch on the Firestore TTL policy for `cloudUsageDaily` (list in `docs/RECORD-OF-PROCESSING.md`), and for Release 2 the
   Cloud Billing export.

@@ -18,7 +18,7 @@ const GEMINI_FEATURES = Object.freeze({
 });
 
 // Anam Starter plan (owner, 11 Dec 2026): 50 included minutes, resets on the 10th. Override in cloudUsageSettings/anam.
-const ANAM_DEFAULTS = Object.freeze({planMinutes: 50, resetDay: 10, warnAt: 0.8, overagePerMinute: 0.16});
+const ANAM_DEFAULTS = Object.freeze({planMinutes: 250, resetDay: 14, warnAt: 0.8, overagePerMinute: 0.14});
 
 function dayKey(date) {
   const d = date instanceof Date ? date : new Date(date);

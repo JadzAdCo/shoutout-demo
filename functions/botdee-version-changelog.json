@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.003",
+    "text": "s3.5.003: Cloud Usage: getCloudUsage is added to the full-deploy list (it was missing, so the page could not load data), and the Anam plan defaults now match the Explorer plan: 250 minutes, billing period ending on the 14th, $0.14 per extra minute.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.003: Cloud Usage: getCloudUsage is added to the full-deploy list (it was missing, so the page could not load data), and the Anam plan defaults now match the Explorer plan: 250 minutes, billing period ending on the 14th, $0.14 per extra minute."
+  },
+  {
     "id": "s3.5.002",
     "text": "s3.5.002: Data Retention shows at a glance whether automatic deletion is on for every collection, and offers Turn on only when one is off.",
     "audiences": [

@@ -27,19 +27,24 @@ test("cloud usage: Anam plan period resets on the reset day", () => {
 
 test("cloud usage: Anam minutes, warning and overage", () => {
   const now = new Date("2026-12-14T00:00:00Z");
+  const plan = {planMinutes: 50, resetDay: 10, overagePerMinute: 0.16}; // explicit: independent of the live plan defaults
   const min = m => ({createdAt: "2026-12-11T08:00:00Z", sessionLengthMs: m * 60000});
-  const a = core.summarizeAnam([min(20), min(15), {createdAt: "2026-11-02T08:00:00Z", sessionLengthMs: 600000}], now);
+  const a = core.summarizeAnam([min(20), min(15), {createdAt: "2026-11-02T08:00:00Z", sessionLengthMs: 600000}], now, plan);
   assert.equal(a.minutesUsed, 35, "sessions before the period are not counted");
   assert.equal(a.percentUsed, 70);
   assert.equal(a.level, "ok");
-  assert.equal(core.summarizeAnam([min(41)], now).level, "warn");
-  const over = core.summarizeAnam([min(60)], now);
+  assert.equal(core.summarizeAnam([min(41)], now, plan).level, "warn");
+  const over = core.summarizeAnam([min(60)], now, plan);
   assert.equal(over.level, "over");
   assert.equal(over.minutesOver, 10);
   assert.equal(over.estimatedOverageUsd, 1.6);
-  const undated = core.summarizeAnam([{sessionLengthMs: 60000}], now);
+  const undated = core.summarizeAnam([{sessionLengthMs: 60000}], now, plan);
   assert.equal(undated.undatedSessions, 1);
-  assert.equal(core.summarizeAnam(null, now).minutesUsed, 0);
+  assert.equal(core.summarizeAnam(null, now, plan).minutesUsed, 0);
+});
+
+test("cloud usage: defaults match the Explorer plan from Anam\'s 14 Dec 2026 plan email", () => {
+  assert.deepEqual({...core.ANAM_DEFAULTS}, {planMinutes: 250, resetDay: 14, warnAt: 0.8, overagePerMinute: 0.14});
 });
 
 test("cloud usage: Gemini rows fold by feature within the window", () => {
