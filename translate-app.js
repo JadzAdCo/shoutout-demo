@@ -834,6 +834,14 @@
         new global.QRCode(qr, {text: joinUrl(code), width: 148, height: 148, colorDark: "#000000", colorLight: "#ffffff"});
       } catch (_) {}
     }
+    // s3.5.009: the QR picture is also a link (a desktop browser can't scan it).
+    qr.setAttribute("role", "link");
+    qr.tabIndex = 0;
+    qr.style.cursor = "pointer";
+    qr.setAttribute("aria-label", t("translate.r.shareQr", "Share join link"));
+    const openJoinLink = () => { global.open(joinUrl(code), "_blank", WINDOW_FLAGS); };
+    qr.onclick = openJoinLink;
+    qr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openJoinLink(); } };
     $("trRoomShare").onclick = async () => {
       const url = joinUrl(code);
       const text = t("translate.room.shareText", "Join me in FLOQR Translate. Code {code}", {code});
@@ -993,7 +1001,8 @@
       btn.classList.add("tr-flash");
     } else {
       btn.disabled = true;
-      btn.textContent = t("translate.r.getting", "Getting ready");
+      // s3.5.009: the host sees what to do (the Invite a friend button above); the guest just waits.
+      btn.textContent = isHost ? t("translate.r.inviteFirst", "Invite your friend to begin") : t("translate.r.getting", "Getting ready");
     }
   }
 
@@ -1710,8 +1719,16 @@
       li.className = "tr-resume-row";
       const label = r.mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
       const others = Object.entries(r.members || {}).filter(([uid]) => uid !== u.uid).map(([, m]) => m?.name).filter(Boolean);
-      const who = others.length ? " · " + others.slice(0, 3).join(", ") : "";
-      li.innerHTML = `<span>${esc(label + who)}</span>`;
+      const who = " · " + (others.length ? others.slice(0, 3).join(", ") : t("translate.resume.waiting", "waiting for a friend"));
+      // s3.5.009: say when the room was started, so two rooms with the same person can be told apart.
+      const startedMs = Number(r.createdAtMs || 0);
+      let when = "";
+      if (startedMs) {
+        const d = new Date(startedMs);
+        const sameDay = d.toDateString() === new Date(now).toDateString();
+        when = " · " + (sameDay ? d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}));
+      }
+      li.innerHTML = `<span>${esc(label + who + when)}</span>`;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "buttonlike tr-primary";
@@ -1825,6 +1842,10 @@
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);
+    // s3.5.009: a join or invite link opened while signed out goes to sign-in first and comes back here.
+    if ((early.join || early.invite) && global.FLOQRSessionShell?.bind) {
+      try { global.FLOQRSessionShell.bind({auth: firebase.auth(), autoRedirect: true}); } catch (_) {}
+    }
     firebase.auth().onAuthStateChanged(u => {
       if (u) onSignedIn(u).catch(() => {});
     });
