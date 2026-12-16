@@ -2182,6 +2182,14 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     return !!String(profile.floqrHandle || profile.username || "").trim();
   }
 
+  /* Wait (at most 8 seconds) until every save already sent to Firestore is acknowledged. */
+  async function settlePendingWrites() {
+    try {
+      if (typeof db.waitForPendingWrites !== "function") return;
+      await Promise.race([db.waitForPendingWrites(), new Promise(resolve => setTimeout(resolve, 8000))]);
+    } catch (_) { /* offline: the caller keeps what it has */ }
+  }
+
   async function getUserProfile() {
     if (!currentUser) return null;
     lastProfileReadError = null;
@@ -2191,7 +2199,12 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       // SMARTview opens Search in a new tab (start=search&smartvisualInvite=…).
       // A cache miss or a doc that has not yet shown profileCompleted must be
       // confirmed on the server before the blank create-profile card opens.
-      if (!profileAlreadySaved(doc.exists ? doc.data() : null)) {
+      // s3.5.006: a merge write still in flight (the page saves uiLanguage the moment it opens)
+      // makes Firestore answer with only the written fields, even from a server read, so a
+      // finished profile looked empty and the create-profile card opened. Wait for the write to
+      // settle, then read the server again.
+      if (doc.metadata?.hasPendingWrites || !profileAlreadySaved(doc.exists ? doc.data() : null)) {
+        await settlePendingWrites();
         try {
           const serverDoc = await ref.get({source: "server"});
           if (serverDoc.exists) doc = serverDoc;
