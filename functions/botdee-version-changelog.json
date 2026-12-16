@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.019",
+    "text": "s3.5.019: Translate chat: the mic is an icon in the message bar next to Send (grey when off, green when on); the Hands-free / Hold to talk switch moved into the chat settings.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.019: Translate chat: the mic is an icon in the message bar next to Send (grey when off, green when on); the Hands-free / Hold to talk switch moved into the chat settings."
+  },
+  {
     "id": "s3.5.018",
     "text": "s3.5.018: Translate: the chat header shows the Phone to phone icon (Meeting room icon in meetings) instead of the words.",
     "audiences": [
