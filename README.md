@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.011 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.012 (stable)
 
+- s3.5.012: Translate: a reopen that fails no longer makes the next new conversation skip its ad.
 - s3.5.011: Translate: reopening a conversation (Resume, reload) goes straight to the chat with no ad; the pinned chat layout respects iPhone notch and home bar and follows the keyboard.
 - s3.5.010: Translate chat: Send can no longer send the same message twice while it is being translated (the box empties at once and Send waits).
 - s3.5.009: Translate: Resume rows show who and when, the host sees what to do before a friend joins, the QR code is a tappable link, and join links ask you to sign in first.
