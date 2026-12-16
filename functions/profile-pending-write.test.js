@@ -15,13 +15,22 @@ test("getUserProfile distrusts a snapshot that has pending writes", () => {
   assert.ok(body.indexOf("settlePendingWrites()") < body.indexOf('ref.get({source: "server"})'), "settle first, then the server read");
 });
 
-test("settlePendingWrites waits on Firestore with an 8 second cap and never throws", () => {
+test("settlePendingWrites waits on Firestore with an 3 second cap and never throws", () => {
   const fn = src.slice(src.indexOf("async function settlePendingWrites()"), src.indexOf("async function getUserProfile()"));
   assert.match(fn, /db\.waitForPendingWrites\(\)/);
-  assert.match(fn, /8000/);
+  assert.match(fn, /3000/);
   assert.match(fn, /catch \(_\)/);
 });
 
 test("the gate still uses the shared completeness rule", () => {
   assert.match(src, /window\.FLOQRProfileStatus\.isComplete\(profile\)/);
+});
+
+test("I18n init saves the language only for a loaded profile whose language differs (no boot-time save)", () => {
+  const i18n = fs.readFileSync(path.join(__dirname, "..", "floqr-i18n.js"), "utf8");
+  const init = i18n.slice(i18n.indexOf("async function init(profile = {})"), i18n.indexOf("global.FLOQRI18n = {"));
+  assert.match(init, /const profileLoaded = !!profile && Object\.keys\(profile\)\.length > 0/);
+  assert.match(init, /if \(profileLoaded && normalizeCode\(profile\.uiLanguage\) !== current\) persistToUser\(current\)/);
+  assert.doesNotMatch(init.replace(/if \(profileLoaded[^\n]*\n/, ""), /persistToUser\(current\)/, "no other unconditional save");
+  assert.match(src, /FLOQRI18n\?\.init\?\.\(\{\}\)/, "the boot call still passes an empty profile, which now saves nothing");
 });

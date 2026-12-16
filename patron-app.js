@@ -2182,11 +2182,11 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     return !!String(profile.floqrHandle || profile.username || "").trim();
   }
 
-  /* Wait (at most 8 seconds) until every save already sent to Firestore is acknowledged. */
+  /* Wait (at most 3 seconds) until every save already sent to Firestore is acknowledged. */
   async function settlePendingWrites() {
     try {
       if (typeof db.waitForPendingWrites !== "function") return;
-      await Promise.race([db.waitForPendingWrites(), new Promise(resolve => setTimeout(resolve, 8000))]);
+      await Promise.race([db.waitForPendingWrites(), new Promise(resolve => setTimeout(resolve, 3000))]);
     } catch (_) { /* offline: the caller keeps what it has */ }
   }
 
