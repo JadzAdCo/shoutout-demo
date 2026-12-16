@@ -1,0 +1,41 @@
+name: Clean abandoned Translate rooms
+# Manual. Deletes Translate rooms nobody joined: open, host alone, no messages, not scheduled for later, older than the
+# minimum age. Dry run unless "execute" is true. Lists room ids only (this log is public).
+on:
+  workflow_dispatch:
+    inputs:
+      rooms:
+        description: "all, or a comma-separated list of room ids to limit it to"
+        default: "all"
+      min_age_minutes:
+        description: "Only rooms at least this old (minutes)"
+        default: "30"
+      execute:
+        description: "true = delete; false = dry run (list only)"
+        default: "false"
+      reason:
+        description: "Why (10+ characters, required to execute)"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm ci --prefix functions
+      - name: Run
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          ROOMS: ${{ inputs.rooms }}
+          MIN_AGE: ${{ inputs.min_age_minutes }}
+          EXECUTE: ${{ inputs.execute }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [ "$EXECUTE" = "true" ]; then
+            node scripts/clean-abandoned-translate-rooms.js --rooms "$ROOMS" --min-age-minutes "$MIN_AGE" --execute --confirm-project shoutoutdemo-5b402 --reason "$REASON"
+          else
+            node scripts/clean-abandoned-translate-rooms.js --rooms "$ROOMS" --min-age-minutes "$MIN_AGE"
+          fi
