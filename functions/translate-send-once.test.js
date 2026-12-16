@@ -19,6 +19,10 @@ test("a typed chat message can't be sent twice while the first is still being tr
 test("the chat screen keeps header and message bar on screen and scrolls only the conversation", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "translate.css"), "utf8");
   assert.match(css, /#trRoom\[data-phase="chat"\] > #trRoomLog\{[^}]*overflow-y:auto/);
-  assert.match(css, /main\.app\{height:var\(--tr-vh,100dvh\)/);
+  assert.match(css, /main\.app\{height:var\(--tr-vh,100dvh\);margin-top:var\(--tr-vt,0px\)/);
+  assert.match(css, /main\.app\{[^}]*env\(safe-area-inset-top,0px\)[^}]*env\(safe-area-inset-bottom,0px\)/);
   assert.match(src, /--tr-vh/);
+  assert.match(src, /--tr-vt/);
+  assert.match(src, /visualViewport\.addEventListener\("scroll"/);
+  assert.match(src, /vv\.offsetTop/);
 });

@@ -1854,11 +1854,19 @@
       show($("trModes"), false);
       status(t("translate.resume.opening", "Opening your conversation…"));
     }
-    // s3.5.010: the chat screen is as tall as what you can see, so the keyboard pushes the message bar up.
+    // s3.5.010: the chat screen matches the visible viewport (height + offsetTop), so the keyboard pushes the message bar up.
     if (global.visualViewport) {
-      const fitHeight = () => document.documentElement.style.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
-      global.visualViewport.addEventListener("resize", fitHeight);
-      fitHeight();
+      const fitViewport = () => {
+        const vv = global.visualViewport;
+        const layout = Math.max(document.documentElement.clientHeight || 0, global.innerHeight || 0);
+        const top = Math.max(0, Math.min(vv.offsetTop || 0, Math.max(0, layout - vv.height)));
+        document.documentElement.style.setProperty("--tr-vh", Math.round(vv.height) + "px");
+        document.documentElement.style.setProperty("--tr-vt", Math.round(top) + "px");
+      };
+      global.visualViewport.addEventListener("resize", fitViewport);
+      global.visualViewport.addEventListener("scroll", fitViewport);
+      global.addEventListener("resize", fitViewport);
+      fitViewport();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
