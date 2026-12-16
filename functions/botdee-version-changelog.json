@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.010",
+    "text": "s3.5.010: Translate chat: Send can no longer send the same message twice while it is being translated (the box empties at once and Send waits).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.010: Translate chat: Send can no longer send the same message twice while it is being translated (the box empties at once and Send waits)."
+  },
+  {
     "id": "s3.5.009",
     "text": "s3.5.009: Translate: Resume rows show who and when, the host sees what to do before a friend joins, the QR code is a tappable link, and join links ask you to sign in first.",
     "audiences": [

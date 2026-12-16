@@ -1622,10 +1622,24 @@
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
     $("trIdeaBtn").addEventListener("click", () => askBotDeeIdea());
+    // s3.5.010: one tap, one message. The box empties at once and Send waits, so a slow reply can't be sent twice.
+    let textSending = false;
     $("trTextForm").addEventListener("submit", async e => {
       e.preventDefault();
+      if (textSending) return;
       const input = $("trTextInput");
-      if (await sendRoomText(input.value)) input.value = "";
+      const value = input.value.trim();
+      if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return; }
+      const send = $("trTextForm").querySelector(".tr-text-send");
+      textSending = true;
+      send.disabled = true;
+      input.value = "";
+      try {
+        if (!(await sendRoomText(value)) && !input.value) input.value = value; // not sent: give the words back
+      } finally {
+        textSending = false;
+        send.disabled = false;
+      }
     });
     $("trDuoStart").addEventListener("click", async () => {
       try { await A().unlock(); } catch (_) {}
