@@ -4,7 +4,7 @@
 
   const STORAGE_KEY = "floqr.uiLanguage";
   const PROMPT_KEY = "floqr.uiLanguagePromptDone";
-  const VERSION = "s3.5.019";
+  const VERSION = "s3.5.020";
   const SUPPORTED = [
     {code: "en", label: "English", native: "English", dir: "ltr"},
     {code: "de", label: "German", native: "Deutsch", dir: "ltr"},

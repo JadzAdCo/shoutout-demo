@@ -1613,6 +1613,8 @@
     const holdStart = e => {
       if (!room.holdMode) return;
       e.preventDefault();
+      // s3.5.020: the mic is a small icon; keep the press with it even if the finger slides off the button.
+      try { mic.setPointerCapture(e.pointerId); } catch (_) {}
       startRoomMic();
     };
     const holdEnd = () => {
@@ -1622,7 +1624,7 @@
     };
     mic.addEventListener("pointerdown", holdStart);
     mic.addEventListener("pointerup", holdEnd);
-    mic.addEventListener("pointerleave", holdEnd);
+    mic.addEventListener("pointercancel", holdEnd);
     $("trHandBtn").addEventListener("click", async () => {
       const up = !room.data?.members?.[user.uid]?.handRaised;
       try { await call("updateTranslateMember", {roomId: room.id, handRaised: up}); } catch (err) { status(errorText(err), "error"); }
