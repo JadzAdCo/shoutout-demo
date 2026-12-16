@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.014",
+    "text": "s3.5.014: Translate: when you open or resume a chat, the messages already there are shown but not read aloud; only new ones are spoken.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.014: Translate: when you open or resume a chat, the messages already there are shown but not read aloud; only new ones are spoken."
+  },
+  {
     "id": "s3.5.013",
     "text": "s3.5.013: New manual workflow Clean abandoned Translate rooms: deletes open rooms nobody joined, with their invite notifications (dry run first).",
     "audiences": [
