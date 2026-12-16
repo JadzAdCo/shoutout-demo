@@ -73,8 +73,6 @@
 .tr-member .buttonlike{min-height:36px;padding:0 12px}
 .tr-empty{font-size:13px;opacity:.8}
 .tr-mic-modes{display:flex;gap:16px;font-size:14px}
-.tr-controls .tr-mic{flex:0 0 76px;height:76px;border-radius:50%;border:0;font:inherit;font-weight:800;cursor:pointer;color:#06101c;background:linear-gradient(135deg,var(--tr-left),#00c8ff);touch-action:none;user-select:none;-webkit-user-select:none}
-.tr-controls .tr-mic.tr-mic-on{box-shadow:0 0 0 6px rgba(255,46,184,.3)}
 .tr-toggle{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700}
 /* Age check (floqr-age-gate.js) */
 .floqr-age-gate{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.6)}
@@ -220,9 +218,7 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
 /* Hot mic: red seat outline, red pulsing dot and a live level bar, so nobody has to guess whether the phone is listening. */
 .tr-duo-seat.tr-hot{box-shadow:0 0 0 3px #ff3b4e}
 .tr-duo-seat.tr-hot .tr-duo-mic{border-color:#ff3b4e;color:#ff3b4e}
-.tr-duo-seat.tr-hot .tr-hot-dot,.tr-mic.tr-mic-on::before{background:#ff3b4e;opacity:1;animation:tr-hot-pulse 1s ease-in-out infinite}
-.tr-mic.tr-mic-on::before{content:"";position:absolute;top:8px;right:8px;width:12px;height:12px;border-radius:50%}
-.tr-controls .tr-mic{position:relative}
+.tr-duo-seat.tr-hot .tr-hot-dot{background:#ff3b4e;opacity:1;animation:tr-hot-pulse 1s ease-in-out infinite}
 .tr-meter{display:block;height:6px;border-radius:999px;background:var(--tr-soft);overflow:hidden;opacity:0;transition:opacity .15s}
 .tr-duo-seat.tr-hot .tr-meter{opacity:1}
 .tr-meter i{display:block;height:100%;width:0;background:#ff3b4e;transition:width .08s linear}
@@ -237,7 +233,7 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
 @keyframes tr-vibrate{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-1.5px,1px) rotate(-2deg)}50%{transform:translate(1.5px,-1px) rotate(2deg)}75%{transform:translate(-1px,-1.5px) rotate(-1deg)}100%{transform:translate(0,0) rotate(0)}}
 @keyframes tr-ripple{0%,100%{opacity:.2}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){
-  .tr-duo-seat.tr-playing .tr-speaker,.tr-duo-seat.tr-hot .tr-hot-dot,.tr-mic.tr-mic-on::before{animation:none}
+  .tr-duo-seat.tr-playing .tr-speaker,.tr-duo-seat.tr-hot .tr-hot-dot{animation:none}
   .tr-duo-seat.tr-playing .tr-wave{animation:none;opacity:1}
 }
 .tr-text-form{display:flex;gap:8px;align-items:center}
@@ -276,6 +272,10 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) #trStatus:empty
 #trRoom[data-phase="chat"] .tr-hear-pick{flex:none;flex-direction:row;display:flex;align-items:center;gap:4px;font-size:11px;height:34px}
 #trRoom[data-phase="chat"] .tr-hear-pick .tr-select-chip{height:30px;min-height:30px;width:auto;max-width:110px;padding:2px 8px;font-size:13px}
 #trRoom[data-phase="chat"] .tr-switch{min-height:28px}
-#trRoom[data-phase="chat"] .tr-controls .tr-mic{flex-basis:60px;height:60px}
 /* s3.5.018: chat header shows the mode icon (Phone to phone / Meeting room) in place of its name */
 #trRoom[data-phase="chat"] #trRoomTitle{display:inline-block;flex:none;font-size:0;width:34px;height:26px;background:linear-gradient(135deg,var(--tr-left),var(--tr-right));-webkit-mask:var(--tr-mask) center/contain no-repeat;mask:var(--tr-mask) center/contain no-repeat}
+/* s3.5.019 (owner request, 16 Dec): the mic is an icon inside the message bar, next to Send. Off = neutral, on = green.
+   The Hands-free / Hold to talk switch lives in the chat settings, so the chat screen has more room. */
+.tr-text-form .tr-mic{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:inherit;background:transparent;border:1px solid var(--tr-line);touch-action:none;user-select:none;-webkit-user-select:none}
+.tr-text-form .tr-mic.tr-mic-on{color:#22c55e;border-color:#22c55e;background:rgba(34,197,94,.14)}
+.tr-text-form .tr-mic:disabled{opacity:.4;cursor:default}
