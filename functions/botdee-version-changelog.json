@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.011",
+    "text": "s3.5.011: Translate: reopening a conversation (Resume, reload) goes straight to the chat with no ad; the pinned chat layout respects iPhone notch and home bar and follows the keyboard.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.011: Translate: reopening a conversation (Resume, reload) goes straight to the chat with no ad; the pinned chat layout respects iPhone notch and home bar and follows the keyboard."
+  },
+  {
     "id": "s3.5.010",
     "text": "s3.5.010: Translate chat: Send can no longer send the same message twice while it is being translated (the box empties at once and Send waits).",
     "audiences": [
