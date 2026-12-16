@@ -1871,9 +1871,15 @@
         const root = document.documentElement.style;
         root.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
         root.setProperty("--tr-top", Math.round(global.visualViewport.offsetTop) + "px"); // iOS may pan the page when the keyboard opens
+        // The chat screen is fixed to the screen: if iOS scrolled the page to reach the focused box, scroll it back.
+        if (global.scrollY && document.getElementById("trRoom")?.dataset.phase === "chat") global.scrollTo(0, 0);
       };
       global.visualViewport.addEventListener("resize", fitHeight);
       global.visualViewport.addEventListener("scroll", fitHeight);
+      // iOS scrolls the page as the keyboard slides up; undo it while it settles.
+      document.addEventListener("focusin", e => {
+        if (e.target?.id === "trTextInput") [60, 300, 700].forEach(ms => setTimeout(fitHeight, ms));
+      });
       fitHeight();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
