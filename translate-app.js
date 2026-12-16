@@ -723,9 +723,14 @@
   const ROOM_GATE = {gate: "trAdGate", mark: "trGateMark", title: "trGateAdTitle", body: "trGateAdBody", gam: "trGateGam", count: "trGateCount"};
   const SESS_GATE = {gate: "trSessGate", mark: "trSessGateMark", title: "trSessGateAdTitle", body: "trSessGateAdBody", gam: "trSessGateGam", count: "trSessGateCount"};
 
+  // s3.5.011: a conversation you reopen (Resume, reload, notification) goes straight to the chat; the 20-second ad
+  // belongs to the start of a conversation. Before this, Resume looked like nothing happened for 20 seconds.
+  let reopening = false;
+
   function startAdGate() {
     if (room.gateDone) return;
     room.gateDone = true;
+    if (reopening) { reopening = false; return; }
     playSessionAd(ROOM_GATE, room);
   }
 
@@ -1702,7 +1707,9 @@
               code = secret && secret.exists ? String(secret.data().code || "") : "";
             }
           }
+          reopening = true;
           await enterRoom(roomId, snap.data().mode, code);
+          reopening = false;
           opened = true;
         }
       } catch (_) {}
@@ -1856,8 +1863,13 @@
     }
     // s3.5.010: the chat screen is as tall as what you can see, so the keyboard pushes the message bar up.
     if (global.visualViewport) {
-      const fitHeight = () => document.documentElement.style.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
+      const fitHeight = () => {
+        const root = document.documentElement.style;
+        root.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
+        root.setProperty("--tr-top", Math.round(global.visualViewport.offsetTop) + "px"); // iOS may pan the page when the keyboard opens
+      };
       global.visualViewport.addEventListener("resize", fitHeight);
+      global.visualViewport.addEventListener("scroll", fitHeight);
       fitHeight();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
