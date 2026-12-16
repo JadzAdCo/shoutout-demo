@@ -55,7 +55,9 @@
       if (isPhoneInUse(error)) {
         const message = t("profile.phone.inUse", "This mobile is already on a FLOQR account. Sign in with that account. Same phone means the same person.");
         if (statusEl) statusEl.textContent = message;
-        return redirectExistingSignIn("phoneInUse", message);
+        // s3.5.004: keep this sign-in and the form. Signing out and redirecting here lost the patron's typing
+        // and, with ?start=search, sent them round in a loop (15 Dec bug report).
+        return {ok: false, phoneInUse: true, message};
       }
       if (isMergedAccount(error) && /merged/i.test(String(error?.message || ""))) {
         const message = t("profile.phone.merged", "This sign-in was merged into another FLOQR account. Sign in with that account.");

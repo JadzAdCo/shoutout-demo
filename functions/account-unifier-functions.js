@@ -206,7 +206,10 @@ async function findPhoneOwners(e164, selfUid) {
   const live = [];
   for (const uid of owners) {
     const snap = await systemCollection("users").doc(uid).get();
-    const row = snap.exists ? snap.data() : {};
+    // s3.5.004: a sign-in with no FLOQR profile (e.g. the patron's own SMS login before they made a profile)
+    // is not another account, so it never blocks the phone. Only real, unmerged profiles do.
+    if (!snap.exists) continue;
+    const row = snap.data() || {};
     if (text(row.mergedInto, 128) === selfUid || text(row.accountStatus, 20) === "merged") continue;
     live.push(uid);
   }
