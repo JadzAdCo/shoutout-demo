@@ -1853,6 +1853,12 @@
       show($("trModes"), false);
       status(t("translate.resume.opening", "Opening your conversation…"));
     }
+    // s3.5.010: the chat screen is as tall as what you can see, so the keyboard pushes the message bar up.
+    if (global.visualViewport) {
+      const fitHeight = () => document.documentElement.style.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
+      global.visualViewport.addEventListener("resize", fitHeight);
+      fitHeight();
+    }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);
