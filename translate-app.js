@@ -772,12 +772,17 @@
     if (room.code) paintInvite(room.code);
     paintSlotAd();
     room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
+    // s3.5.014: what is already in the chat when you open it is shown, not read aloud. Only turns that arrive
+    // after the first server snapshot are spoken.
+    let historyLoaded = false;
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
       .onSnapshot(snap => {
+        const history = !historyLoaded;
+        if (!snap.metadata.fromCache) historyLoaded = true;
         snap.docChanges().forEach(ch => {
           if (ch.type === "added" && !room.seen.has(ch.doc.id)) {
             room.seen.add(ch.doc.id);
-            onTurn(ch.doc.data());
+            onTurn(ch.doc.data(), !history);
           }
         });
       }, err => status(errorText(err), "error"));
@@ -1123,7 +1128,7 @@
     $("trSlotMark").dataset.mark = ad.mark;
   }
 
-  function onTurn(turn) {
+  function onTurn(turn, speak = true) {
     const mine = turn.speakerUid === user.uid;
     const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
     const text = mine ? turn.transcript : (turn.translations?.[myLang] || turn.transcript);
@@ -1134,7 +1139,7 @@
       + (mine || text === turn.transcript ? "" : `<span class="tr-heard">${esc(turn.transcript)}</span>`);
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
-    if (!mine && room.out !== "text") {
+    if (speak && !mine && room.out !== "text") {
       room.queue.push({text, lang: myLang});
       drainSpeech();
     }
