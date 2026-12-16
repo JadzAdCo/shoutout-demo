@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.012",
+    "text": "s3.5.012: Translate: a reopen that fails no longer makes the next new conversation skip its ad.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.012: Translate: a reopen that fails no longer makes the next new conversation skip its ad."
+  },
+  {
     "id": "s3.5.011",
     "text": "s3.5.011: Translate: reopening a conversation (Resume, reload) goes straight to the chat with no ad; the pinned chat layout respects iPhone notch and home bar and follows the keyboard.",
     "audiences": [

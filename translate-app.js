@@ -1708,8 +1708,7 @@
             }
           }
           reopening = true;
-          await enterRoom(roomId, snap.data().mode, code);
-          reopening = false;
+          try { await enterRoom(roomId, snap.data().mode, code); } finally { reopening = false; } // a failed reopen must not skip the next new conversation's ad
           opened = true;
         }
       } catch (_) {}
