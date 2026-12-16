@@ -1634,6 +1634,7 @@
       textSending = true;
       send.disabled = true;
       input.value = "";
+      $("trRoomState").textContent = ""; // drop an old "Type a message first." line
       try {
         if (!(await sendRoomText(value)) && !input.value) input.value = value; // not sent: give the words back
       } finally {
