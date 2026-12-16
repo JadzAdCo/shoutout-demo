@@ -769,6 +769,11 @@
     showView("trRoom");
     const label = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
     $("trRoomTitle").textContent = label;
+    // s3.5.018: in the chat the header shows the mode icon instead of the words (the lobby keeps the words).
+    $("trRoomTitle").className = mode === "meeting" ? "tr-mode-icon-meeting" : "tr-mode-icon-p2p";
+    $("trRoomTitle").setAttribute("role", "img");
+    $("trRoomTitle").setAttribute("aria-label", label);
+    $("trRoomTitle").title = label;
     if (room.code) paintInvite(room.code);
     paintSlotAd();
     room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
