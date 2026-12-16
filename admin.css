@@ -1517,3 +1517,8 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 #legalDocuments .legal-doc-preview{border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:rgba(0,0,0,.18);max-height:520px;overflow:auto;line-height:1.5}
 #legalDocuments .status.is-error,#dataRetention .status.is-error{color:#ff8a8a}
 @media(max-width:900px){#legalDocuments .legal-doc-split{grid-template-columns:1fr}}
+
+/* s3.5.002 Data Retention: automatic-deletion status at a glance */
+#retentionSummary strong.is-ok{color:#9dffb0}
+#retentionSummary strong.is-error{color:#ff9d9d}
+#retentionTtlBtn[hidden]{display:none!important}

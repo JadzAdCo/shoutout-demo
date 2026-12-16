@@ -40,15 +40,42 @@
   const SOURCE_LABEL = {firestore: "set here", env: "server setting", default: "built-in default"};
   const TTL_LABEL = {ACTIVE: "On", CREATING: "Turning on…", NEEDS_REPAIR: "Needs repair", OFF: "Off", UNKNOWN: "Couldn't check"};
 
+  /** s3.5.002: one plain status for automatic deletion, read live from Firestore each time the page loads. */
+  function ttlHeadline(s) {
+    const total = Number(s.ttlTotal) || 0;
+    const off = s.ttlOff || [];
+    const creating = s.ttlTurningOn || [];
+    const unknown = s.ttlUnknown || [];
+    const list = groups => groups.map(esc).join(", ");
+    if (!total) return {text: "—", needsButton: false, tone: ""};
+    if (off.length) {
+      return {text: `On for ${esc(s.ttlActive)} of ${total}. Off: ${list(off)}. Use Turn on below.`, needsButton: true, tone: "is-error"};
+    }
+    if (unknown.length) {
+      return {text: `On for ${esc(s.ttlActive)} of ${total}. Couldn't check: ${list(unknown)}. Refresh to try again.`, needsButton: false, tone: "is-error"};
+    }
+    if (creating.length) {
+      return {text: `Switched on. Firestore is finishing ${creating.length} (${list(creating)}); this takes minutes to hours. Nothing to do.`, needsButton: false, tone: ""};
+    }
+    return {text: `On for all ${total} collections. Nothing to do.`, needsButton: false, tone: "is-ok"};
+  }
+
   function render() {
     const s = state?.summary || {};
+    const ttlNow = ttlHeadline(s);
     const doc = state?.doc || {};
     byId("retentionSummary").innerHTML = `<div class="report-table">
       <div><span>Receipt retention in force</span><strong>${esc(s.receiptRetentionYears)} years (${esc(SOURCE_LABEL[s.source] || s.source || "—")})</strong></div>
       <div><span>Approved</span><strong>${s.confirmed ? `Yes — ${esc(doc.confirmedBy)} on ${esc(doc.confirmedAt)}` : "Not yet"}</strong></div>
       <div><span>Counsel review</span><strong>${s.counselReview === "done" ? "Reviewed" : "Review later (not blocking)"}</strong></div>
-      <div><span>Automatic deletion</span><strong>${esc(s.ttlActive)} of ${esc(s.ttlTotal)} on</strong></div>
+      <div><span>Automatic deletion</span><strong class="${ttlNow.tone}" data-ttl-headline>${ttlNow.text}</strong></div>
     </div>${(s.warnings || []).map(w => `<p class="status is-error">${esc(w)}</p>`).join("")}`;
+    const ttlBtn = byId("retentionTtlBtn");
+    if (ttlBtn) {
+      // Only offered when a collection is actually off; the label says how many.
+      ttlBtn.hidden = !ttlNow.needsButton;
+      ttlBtn.textContent = ttlNow.needsButton ? `Turn on for ${(s.ttlOff || []).length} collection${(s.ttlOff || []).length === 1 ? "" : "s"}` : "Turn on automatic deletion";
+    }
     byId("retentionYears").value = doc.receiptRetentionYears ?? s.receiptRetentionYears ?? s.defaultYears ?? 7;
     byId("retentionConfirmedBy").value = doc.confirmedBy || root.firebase.auth().currentUser?.displayName || "";
     byId("retentionConfirmedAt").value = doc.confirmedAt || new Date().toISOString().slice(0, 10);
