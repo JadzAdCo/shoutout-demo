@@ -885,6 +885,7 @@
     byId("botDeeSkillResult")?.addEventListener("input", () => renderSkillCount());
     byId("botDeeSkillText")?.addEventListener("input", () => renderSkillCount());
     byId("botDeeSkillSave")?.addEventListener("click", () => saveSkill());
+    byId("botDeeOutfitsSave")?.addEventListener("click", () => saveBotDeeOutfits());
     byId("botDeeSkillProcess")?.addEventListener("click", () => skillAction("processBotDeeSkill", "Read and translate", "Reading and translating… (up to a few minutes)"));
     byId("botDeeSkillPause")?.addEventListener("click", () => toggleSkillPause());
     byId("botDeeSkillDelete")?.addEventListener("click", () => deleteSkill());
@@ -1015,6 +1016,7 @@
     if (key === "pronunciation") loadBotDeePronunciation();
     if (key === "knowledge") loadBotDeeKnowledge();
     if (key === "skills") loadBotDeeSkills();
+    if (key === "outfits") loadBotDeeOutfits();
   }
 
   /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
@@ -1830,6 +1832,164 @@
       if (st.lastRunIso) bits.push(`Last run ${st.lastRunIso} (${st.lastTrigger}).`);
       bits.push(st.webhookConfigured ? "Webhook key set." : "No webhook key yet.");
       run.textContent = bits.join(" ");
+    }
+  }
+
+
+  /* BOT DEE Outfits (ADR 0024): outfit → Anam avatar mapping with the avatar pictures. */
+  let outfitsState = {outfits: [], avatars: []};
+
+  function outfitAvatar(id) {
+    return (outfitsState.avatars || []).find(a => a.id === id) || null;
+  }
+
+  function outfitThumb(row, id) {
+    const img = row.querySelector("img");
+    const found = outfitAvatar(id);
+    const url = found && /^https:\/\//i.test(found.imageUrl) ? found.imageUrl : "";
+    if (url) {
+      img.src = url;
+      img.alt = [found.name, found.variant].filter(Boolean).join(" · ") || "Avatar";
+      img.hidden = false;
+    } else {
+      img.removeAttribute("src");
+      img.alt = "";
+      img.hidden = true;
+    }
+    const caption = row.querySelector("[data-outfit-avatar-name]");
+    caption.textContent = found ? [found.name, found.variant].filter(Boolean).join(" · ") : (id ? "Picture not available for this id" : "");
+  }
+
+  function renderOutfits() {
+    const host = byId("botDeeOutfitRows");
+    if (!host) return;
+    host.textContent = "";
+    (outfitsState.outfits || []).forEach(o => {
+      const row = document.createElement("div");
+      row.dataset.outfitKey = o.key;
+      row.style.cssText = "display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:start;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)";
+      const img = document.createElement("img");
+      img.style.cssText = "width:72px;height:72px;object-fit:cover;border-radius:8px;background:rgba(255,255,255,.08)";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      const body = document.createElement("div");
+      const head = document.createElement("label");
+      const on = document.createElement("input");
+      on.type = "checkbox";
+      on.checked = o.enabled !== false;
+      on.dataset.outfitOn = "1";
+      const title = document.createElement("strong");
+      title.textContent = ` ${o.label}`;
+      head.append(on, title);
+      const pick = document.createElement("select");
+      pick.dataset.outfitPick = "1";
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = o.key === "default" ? "Face avatar (BOT DEE’s current face)" : "No avatar (skipped)";
+      pick.appendChild(none);
+      (outfitsState.avatars || []).forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = [a.name, a.variant].filter(Boolean).join(" · ") || a.id;
+        pick.appendChild(opt);
+      });
+      const idInput = document.createElement("input");
+      idInput.type = "text";
+      idInput.dataset.outfitId = "1";
+      idInput.maxLength = 64;
+      idInput.placeholder = "Avatar id from Anam Lab";
+      idInput.value = o.avatarId || "";
+      if (o.avatarId && !outfitAvatar(o.avatarId)) {
+        const extra = document.createElement("option");
+        extra.value = o.avatarId;
+        extra.textContent = o.avatarId;
+        pick.appendChild(extra);
+      }
+      pick.value = o.avatarId || "";
+      const name = document.createElement("span");
+      name.className = "sub small";
+      name.dataset.outfitAvatarName = "1";
+      const line = document.createElement("input");
+      line.type = "text";
+      line.dataset.outfitLine = "1";
+      line.maxLength = 160;
+      line.value = o.line || "";
+      line.placeholder = "What BOT DEE says as he changes";
+      line.hidden = o.key === "default";
+      line.setAttribute("aria-label", `${o.label}: what BOT DEE says as he changes`);
+      pick.addEventListener("change", () => { idInput.value = pick.value; outfitThumb(row, idInput.value.trim()); });
+      idInput.addEventListener("input", () => {
+        const id = idInput.value.trim();
+        if ([...pick.options].some(opt => opt.value === id)) pick.value = id;
+        outfitThumb(row, id);
+      });
+      body.append(head, document.createElement("br"), pick, idInput, name, line);
+      row.append(img, body);
+      host.appendChild(row);
+      outfitThumb(row, o.avatarId || (o.usingFaceAvatar ? outfitsState.fallbackAvatarId : ""));
+    });
+  }
+
+  function applyOutfitsData(data) {
+    outfitsState = {outfits: data.outfits || [], avatars: data.avatars || [], fallbackAvatarId: data.fallbackAvatarId || ""};
+    const set = (id, v) => { const el = byId(id); if (el) el.value = v; };
+    const on = byId("botDeeOutfitsOn");
+    if (on) on.checked = data.enabled !== false;
+    set("botDeeOutfitNightFrom", data.nightStartHour);
+    set("botDeeOutfitNightTo", data.nightEndHour);
+    set("botDeeOutfitXmasFrom", data.christmasFrom);
+    set("botDeeOutfitXmasTo", data.christmasTo);
+    renderOutfits();
+  }
+
+  async function loadBotDeeOutfits() {
+    if (!isUnlocked()) {
+      setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeOutfitsStatus", "Loading…");
+    try {
+      const data = await call("getBotDeeOutfitsAdmin", {});
+      applyOutfitsData(data);
+      setStatus("botDeeOutfitsStatus", data.avatarNote || "");
+    } catch (error) {
+      setStatus("botDeeOutfitsStatus", errorText(error));
+    }
+  }
+
+  function outfitsForm() {
+    const outfits = {};
+    document.querySelectorAll("#botDeeOutfitRows [data-outfit-key]").forEach(row => {
+      outfits[row.dataset.outfitKey] = {
+        enabled: row.querySelector("[data-outfit-on]").checked,
+        avatarId: row.querySelector("[data-outfit-id]").value.trim(),
+        line: row.querySelector("[data-outfit-line]").value.trim()
+      };
+    });
+    return {
+      enabled: !!byId("botDeeOutfitsOn")?.checked,
+      nightStartHour: Number(byId("botDeeOutfitNightFrom")?.value),
+      nightEndHour: Number(byId("botDeeOutfitNightTo")?.value),
+      christmasFrom: String(byId("botDeeOutfitXmasFrom")?.value || "").trim(),
+      christmasTo: String(byId("botDeeOutfitXmasTo")?.value || "").trim(),
+      outfits
+    };
+  }
+
+  async function saveBotDeeOutfits() {
+    if (!isUnlocked()) {
+      setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const reason = await knowledgeReason("BOT DEE outfits: save the outfit and avatar mapping");
+    if (reason === null) return;
+    setStatus("botDeeOutfitsStatus", "Saving…");
+    try {
+      const data = await call("saveBotDeeOutfits", {config: outfitsForm(), reason});
+      applyOutfitsData(data);
+      setStatus("botDeeOutfitsStatus", "Saved. New chats use it right away.");
+    } catch (error) {
+      setStatus("botDeeOutfitsStatus", errorText(error));
     }
   }
 

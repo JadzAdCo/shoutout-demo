@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.043",
+    "text": "s3.5.043: BOT DEE Outfits: map eight outfits to Anam avatars (with pictures) in Master Admin; rules pick the outfit by hour, season and how the patron talks (stage 1, no change to live voice yet).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.043: BOT DEE Outfits: map eight outfits to Anam avatars (with pictures) in Master Admin; rules pick the outfit by hour, season and how the patron talks (stage 1, no change to live voice yet)."
+  },
+  {
     "id": "s3.5.038",
     "text": "s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.",
     "audiences": [
