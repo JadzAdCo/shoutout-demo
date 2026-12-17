@@ -12,6 +12,7 @@ const whoami = require("./botdee-whoami-core");
 const knowledge = require("./botdee-knowledge-core");
 const guard = require("./botdee-privilege-guard");
 const style = require("./botdee-style-core");
+const lexicon = require("./botdee-lexicon-core");
 
 const MAX_KNOWLEDGE_CHARS = 2400;
 
@@ -40,12 +41,13 @@ function knowledgeBlock(rows = {}, lang = "en") {
  * @param {{whoamiRow?: object|null, knowledge?: object, lang?: string, question?: string}} input
  * @returns {string} system-style text placed before the reply prompt
  */
-function groundingFor({whoamiRow = null, knowledge: rows = {}, lang = "en", question = ""} = {}) {
+function groundingFor({whoamiRow = null, knowledge: rows = {}, lang = "en", question = "", lexiconRows = []} = {}) {
   return [
     persona.CHARACTER_LINE,
     persona.TONE_LINE,
     persona.IDENTITY_LINE,
     whoami.whoamiInstruction(whoamiRow),
+    lexicon.compileLexicon(lexiconRows), // s3.5.036: approved dialect lexicons (West African Pidgin), after the founder profile
     guard.PRIVILEGE_SYSTEM_INSTRUCTION,
     knowledgeBlock(rows, lang),
     question ? style.styleInstruction({history: [], prompt: question, lang}) : "",

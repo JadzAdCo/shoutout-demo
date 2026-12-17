@@ -10,6 +10,7 @@
 
 const crypto = require("crypto");
 const knowledge = require("./botdee-knowledge-core");
+const lexicon = require("./botdee-lexicon-core");
 
 const COLLECTION = "botDeeSkills";
 const SETTINGS_COLLECTION = "botDeeSkillSettings";
@@ -86,6 +87,11 @@ function houseById(id) {
   return Object.values(HOUSE_SKILLS).find(h => h.id === id) || null;
 }
 
+/** Built-in skill of any kind: a website house skill or the house lexicon (s3.5.036). */
+function isHouseId(id) {
+  return !!houseById(id) || id === lexicon.HOUSE_LEXICON_ID;
+}
+
 /* ---------- validation ---------- */
 
 function clip(value, max) {
@@ -143,6 +149,10 @@ function normalizePaths(raw) {
  * pages and keywords can be edited.
  */
 function normalizeSkillInput(input = {}, {existing = null} = {}) {
+  // s3.5.036: a dialect lexicon is a table of terms, not text or a website. Existing skills never take this branch.
+  if (input.skillType === lexicon.SKILL_TYPE || (existing && existing.skillType === lexicon.SKILL_TYPE)) {
+    return lexicon.normalizeLexiconInput(input, {existing});
+  }
   const errors = [];
   const house = existing && existing.kind === "house";
   const title = house ? existing.title : clip(input.title, MAX_TITLE);
@@ -339,6 +349,7 @@ function valuesHash(values) {
 
 /** What gets frozen when a Master Admin approves; refused when English is missing or over the cap. */
 function approvalSnapshot(row, cap) {
+  if (lexicon.isLexicon(row)) return lexicon.lexiconSnapshot(row);
   const values = {};
   LANGS.forEach(lang => {
     const v = row && row.values && row.values[lang];
@@ -351,6 +362,7 @@ function approvalSnapshot(row, cap) {
 
 /** Status shown in Master Admin. */
 function statusOf(row, house) {
+  if (lexicon.isLexicon(row)) return lexicon.lexiconStatus(row, house);
   const r = row || {};
   if (r.paused) return "paused";
   const approved = r.approved && r.approved.values && r.approved.values.en;
@@ -410,7 +422,7 @@ function matchSkill(question, rows) {
   if (q.trim().length < 3) return null;
   let best = null;
   for (const row of Array.isArray(rows) ? rows : []) {
-    if (!row || row.paused) continue;
+    if (!row || row.paused || lexicon.isLexicon(row)) continue;
     for (const k of row.keywords || []) {
       const kw = knowledge.normalizeAsk(k);
       if (kw.length >= 3 && q.includes(` ${kw} `) && (!best || kw.length > best.len)) best = {row, len: kw.length};
@@ -439,8 +451,9 @@ function houseRow(house, stored) {
 function mergeHouse(storedById) {
   const rows = [];
   Object.values(HOUSE_SKILLS).forEach(h => rows.push(houseRow(h, storedById[h.id])));
+  rows.push(lexicon.houseLexiconRow(storedById[lexicon.HOUSE_LEXICON_ID]));
   Object.entries(storedById).forEach(([id, row]) => {
-    if (!houseById(id)) rows.push({...row, id});
+    if (!isHouseId(id)) rows.push({...row, id});
   });
   return rows;
 }
@@ -499,6 +512,8 @@ module.exports = {
   HOUSE_SKILLS,
   PARTNER_PREFIX,
   houseById,
+  isHouseId,
+  lexicon,
   clampCap,
   normalizeKeywords,
   safeOrigin,
