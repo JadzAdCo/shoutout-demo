@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.024",
+    "text": "s3.5.024: Translate chat: closing the keyboard no longer jumps the chat to the newest message a moment later.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.024: Translate chat: closing the keyboard no longer jumps the chat to the newest message a moment later."
+  },
+  {
     "id": "s3.5.023",
     "text": "s3.5.023: Translate chat: the newest message stays in view when the keyboard opens and when a chat opens; Back no longer sits under the iPhone clock on the room screens.",
     "audiences": [
