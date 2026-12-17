@@ -666,6 +666,63 @@
     return !!(life && life.lifecycle(dates) === "past");
   }
 
+  function unionStrings(existingList, incomingList) {
+    const out = [];
+    const seen = new Set();
+    [...(Array.isArray(existingList) ? existingList : []), ...(Array.isArray(incomingList) ? incomingList : [])].forEach(val => {
+      const text = String(val || "").trim();
+      if (!text) return;
+      const key = text.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(text);
+    });
+    return out;
+  }
+
+  function existingVenueUpdatePayload(existingClub, venueCore, enriched, itemId) {
+    const update = {
+      approvedFromDiscoveryQueueId: itemId,
+      updatedAt: nowField()
+    };
+    const fillIfMissing = (key, value) => {
+      const current = existingClub[key];
+      const hasCurrent = typeof current === "string" ? current.trim().length > 0 : Boolean(current);
+      if (!hasCurrent && value) update[key] = value;
+    };
+    const placesId = String(enriched.placesId || "").replace(/^places\//i, "");
+    fillIfMissing("placesId", placesId);
+    [
+      "locationName", "brandName", "description", "address", "streetAddress", "addressLine1",
+      "fullAddress", "postalCode", "city", "region", "stateRegion", "country", "officialWebsite",
+      "website", "email", "telephone", "phone", "agePolicy", "dressCode", "hours", "hoursStructured", "timeZone"
+    ].forEach(key => fillIfMissing(key, venueCore[key]));
+    fillIfMissing("locationLabel", window.FLOQRAddress?.publicLocation(enriched) || [enriched.city, enriched.country].filter(Boolean).join(", "));
+    fillIfMissing("sourceUrl", enriched.sourceUrl || "");
+    const existingSocials = existingClub.socialMediaHandles || {};
+    const incomingSocials = venueCore.socialMediaHandles || {};
+    const mergedSocials = {
+      instagram: existingSocials.instagram || incomingSocials.instagram || "",
+      facebook: existingSocials.facebook || incomingSocials.facebook || "",
+      x: existingSocials.x || incomingSocials.x || "",
+      tiktok: existingSocials.tiktok || incomingSocials.tiktok || "",
+      floqrHandle: existingSocials.floqrHandle || incomingSocials.floqrHandle || ""
+    };
+    if (Object.values(mergedSocials).some(Boolean)) update.socialMediaHandles = mergedSocials;
+    const genres = unionStrings(existingClub.genres, venueCore.genres);
+    if (genres.length) update.genres = genres;
+    const categories = unionStrings(existingClub.categories, venueCore.categories);
+    if (categories.length) update.categories = categories;
+    const artists = unionStrings(existingClub.artists || existingClub.artistsOrDjs, venueCore.artistsOrDjs);
+    if (artists.length) {
+      update.artists = artists;
+      update.artistsOrDjs = artists;
+    }
+    const promoters = unionStrings(existingClub.promoters, venueCore.promoters);
+    if (promoters.length) update.promoters = promoters;
+    return update;
+  }
+
   async function publishDiscoveryRecord(edited, itemId, original = {}) {
     const api = window.FLOQRDiscoveryGates;
     const decision = api?.publishBlockers ? api.publishBlockers(edited, gateBundle()) : {
@@ -689,10 +746,12 @@
     const id = isVenue
       ? (liveClubId || slug(`${edited.proposedTitle || edited.proposedLocationName || "listing"}-${edited.city || ""}-${edited.country || ""}`))
       : slug(`${edited.proposedTitle || "event"}-${edited.city || ""}-${dates.eventDate || edited.country || ""}`);
+    const existingClubSnap = isVenue ? await db.collection("clubLocations").doc(id).get() : null;
+    const existingClub = existingClubSnap?.exists ? (existingClubSnap.data() || {}) : null;
     const venueType = proposedType.includes("beach") ? "beach-club" : proposedType.includes("rooftop") ? (proposedType.includes("bar") ? "rooftop-bar" : "rooftop-lounge") : proposedType.includes("lounge") ? "lounge" : proposedType.includes("bar") ? "bar" : "club";
     const enriched = window.FLOQRVenueDatapoints?.enrichVenueRecord?.(edited, {html: "", text: `${edited.proposedDescription || ""} ${edited.hours || ""}`}) || edited;
     const venueCore = window.FLOQRVenueDatapoints?.clubLocationPayloadFromDiscovery?.(enriched, {type: venueType}) || {};
-    const payload = isVenue ? {
+    const payload = isVenue ? (existingClub ? existingVenueUpdatePayload(existingClub, venueCore, enriched, itemId) : {
       ...venueCore,
       locationLabel:window.FLOQRAddress?.publicLocation(enriched) || [enriched.city, enriched.country].filter(Boolean).join(", "),
       activityStatus:"Approved from AI discovery",
@@ -707,7 +766,7 @@
       approvedFromDiscoveryQueueId:itemId,
       sourceUrl:enriched.sourceUrl || "",
       updatedAt:nowField()
-    } : {
+    }) : {
       eventName:edited.proposedTitle || id,
       eventDate:dates.eventDate || "",
       eventTime:dates.eventTime || "",
@@ -764,10 +823,11 @@
       updatedAt:nowField()
     }, {merge:true});
     if (window.FLOQRAIIndex) {
-      const indexRecord = isVenue ? window.FLOQRAIIndex.clubLocationIndexRecord(id, payload) : window.FLOQRAIIndex.eventIndexRecord(id, payload);
+      const indexSource = isVenue && existingClub ? {...existingClub, ...payload} : payload;
+      const indexRecord = isVenue ? window.FLOQRAIIndex.clubLocationIndexRecord(id, indexSource) : window.FLOQRAIIndex.eventIndexRecord(id, indexSource);
       await window.FLOQRAIIndex.upsertAiIndex(db, `${indexRecord.sourceType}_${id}`, indexRecord);
     }
-    writeDiscoveryLog("publish", `Published ${payload.locationName || payload.eventName || id}`, {
+    writeDiscoveryLog("publish", `Published ${payload.locationName || existingClub?.locationName || payload.eventName || id}`, {
       collection: isVenue ? "clubLocations" : "events",
       id,
       crawlType: edited.proposedType || ""

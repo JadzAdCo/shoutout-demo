@@ -234,4 +234,97 @@ test("patron search, club page and assistant load the shared event rule", () => 
   const publish = fs.readFileSync(path.join(root, "ai-discovery-service.js"), "utf8");
   assert.match(publish, /locationId:liveClubId/);
   assert.match(publish, /eventStartIso:dates\.eventStartIso/);
+  assert.match(publish, /existingVenueUpdatePayload\(existingClub/);
+});
+
+test("same-day date-only events auto-publish until local end of day", () => {
+  const start = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  const end = new Date(Date.now() + 8 * 3600 * 1000).toISOString();
+  const decision = autoApprove.processCrawledItem({
+    proposedType: "daytimeEvent",
+    entityKind: "event",
+    placesId: "ChIJ_market_today",
+    parentPlacesId: "ChIJ_market_today",
+    proposedTitle: "Sunday Flea Market and Makers Fair",
+    genres: ["Market"],
+    proposedAddress: "100 Main Plaza",
+    proposedDescription: "Outdoor daytime flea market and community festival with local food stalls, crafts, and music across the square.",
+    eventStartIso: start,
+    eventEndIso: end,
+    proposedDate: start.slice(0, 10),
+    proposedTime: "",
+    latitude: 48.8566,
+    longitude: 2.3522,
+    email: "hello@makersmarket.fr",
+    telephone: "+33144556677",
+    phone: "+33144556677",
+    instagramHandle: "makersmarketfr",
+    socialMediaHandles: {instagram: "makersmarketfr"},
+    ticketUrl: "https://www.eventbrite.com/e/makers-market",
+    officialWebsite: "https://www.makersmarket.fr",
+    sourceConfirmations: {googlePlaces: true, jsonLdEvent: true},
+    sourceName: "Google Places API",
+    city: "Paris",
+    country: "France"
+  });
+  assert.equal(decision.route, "AUTO_PUBLISH", decision.reason + " :: " + decision.failures.join(","));
+  assert.equal(decision.fieldScores.startIso, true);
+  assert.equal(decision.sanitized.lifecycleStatus, "upcoming");
+
+  const expired = autoApprove.processCrawledItem({
+    proposedType: "daytimeEvent",
+    entityKind: "event",
+    placesId: "ChIJ_market_past",
+    parentPlacesId: "ChIJ_market_past",
+    proposedTitle: "Yesterday Flea Market and Makers Fair",
+    genres: ["Market"],
+    proposedAddress: "100 Main Plaza",
+    proposedDescription: "Outdoor daytime flea market and community festival with local food stalls, crafts, and music across the square.",
+    eventStartIso: new Date(Date.now() - 36 * 3600 * 1000).toISOString(),
+    eventEndIso: new Date(Date.now() - 12 * 3600 * 1000).toISOString(),
+    latitude: 48.8566,
+    longitude: 2.3522,
+    email: "hello@makersmarket.fr",
+    telephone: "+33144556677",
+    phone: "+33144556677",
+    instagramHandle: "makersmarketfr",
+    ticketUrl: "https://www.eventbrite.com/e/makers-market",
+    officialWebsite: "https://www.makersmarket.fr",
+    sourceConfirmations: {googlePlaces: true, jsonLdEvent: true},
+    city: "Paris",
+    country: "France"
+  });
+  assert.equal(expired.route, "ADMIN_QUEUE");
+  assert.ok(expired.failures.includes("start_iso_not_future"));
+  assert.equal(expired.sanitized.lifecycleStatus, "past");
+});
+
+test("reusing a live venue id never writes unclaimed ownership or resets status", () => {
+  const decision = {
+    confidence: 0.96,
+    sanitized: {
+      entityKind: "venue",
+      proposedTitle: "Decades Nightclub",
+      proposedLocationName: "Decades Nightclub",
+      placesId: "ChIJ_decades",
+      genres: ["Hip Hop"],
+      categories: ["nightclub"],
+      city: "Washington",
+      country: "United States",
+      queueDocId: "place_ChIJ_decades"
+    }
+  };
+  const existingUpdate = autoApprove.livePayloadFromDecision(decision, {venueId: "decades-dc"});
+  assert.equal(existingUpdate.collection, "clubLocations");
+  assert.equal(existingUpdate.id, "decades-dc");
+  assert.equal("clubOwnershipStatus" in existingUpdate.payload, false);
+  assert.equal("active" in existingUpdate.payload, false);
+  assert.equal("status" in existingUpdate.payload, false);
+  assert.equal("publicProfilePublished" in existingUpdate.payload, false);
+  assert.equal("locationName" in existingUpdate.payload, false);
+
+  const brandNew = autoApprove.livePayloadFromDecision(decision, {});
+  assert.equal(brandNew.payload.clubOwnershipStatus, "unclaimed");
+  assert.equal(brandNew.payload.active, true);
+  assert.equal(brandNew.payload.status, "active");
 });

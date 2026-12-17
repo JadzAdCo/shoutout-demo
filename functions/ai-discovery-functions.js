@@ -1265,7 +1265,10 @@ async function resolveLiveLink(item = {}) {
       }
     }
   }
-  if (kind !== "event") return {venueId};
+  if (kind !== "event") {
+    if (venueId) return {blocked: `Venue is already live (${venueId}): updates to an onboarded club stay in review`};
+    return {venueId: ""};
+  }
   if (!venueId) return {blocked: "Club is not live yet: publish the club first so this event shows on its page"};
   let eventId = "";
   try {
@@ -1351,6 +1354,25 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
   const live = autoApprove.livePayloadFromDecision(decision, link);
   const liveRef = db.collection(live.collection).doc(live.id);
   const liveSnap = await liveRef.get();
+  if (live.collection === "clubLocations" && liveSnap.exists) {
+    const blockedReason = `Venue is already live (${live.id}): updates to an onboarded club stay in review`;
+    await db.collection("aiDiscoveryQueue").doc(queueDocId).set({
+      ...patch,
+      status: "pendingReview",
+      autoApproveDecision: {
+        ...patch.autoApproveDecision,
+        route: "ADMIN_QUEUE",
+        reason: blockedReason
+      }
+    }, {merge: true});
+    await writeCrawlLog({
+      action: "auto_publish_denied",
+      level: "info",
+      message: `Queued for review: ${record.proposedTitle || queueDocId}`,
+      details: {queueDocId, reason: blockedReason}
+    });
+    return {autoPublished: false, decision: {...decision, route: "ADMIN_QUEUE"}};
+  }
   await liveRef.set({
     ...live.payload,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),

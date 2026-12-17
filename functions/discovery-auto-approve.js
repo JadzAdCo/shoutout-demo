@@ -215,12 +215,26 @@ function validateDescription(description = "") {
   return {ok: !failures.length, value: cleaned, failures};
 }
 
+/**
+ * Last moment an event counts as current for auto-approve: its explicit eventEndIso
+ * (which date-only events set to the end of the local day), else its start instant.
+ */
+function eventCurrentUntilMs(record = {}, startIso = "", endIso = "") {
+  const startMs = startIso ? Date.parse(startIso) : NaN;
+  if (!Number.isFinite(startMs)) return NaN;
+  const endRaw = endIso || record.eventEndIso || "";
+  const endMs = endRaw ? Date.parse(endRaw) : NaN;
+  if (Number.isFinite(endMs) && endMs >= startMs) return endMs;
+  return startMs;
+}
+
 function fieldCompletion(record = {}, kind = "venue") {
   const weights = kind === "event" ? FIELD_WEIGHTS_EVENT : FIELD_WEIGHTS_VENUE;
   const titleOk = validateTitle(record.proposedTitle || record.proposedLocationName || "").ok;
   const startIso = toIsoStart(record.eventStartIso || `${record.proposedDate || ""} ${record.proposedTime || ""}`);
+  const currentUntil = eventCurrentUntilMs(record, startIso);
   const startOk = kind === "event"
-    ? !!(startIso && new Date(startIso).getTime() > Date.now())
+    ? !!(startIso && Number.isFinite(currentUntil) && currentUntil > Date.now())
     : true;
   const ticketOrImage = !!(record.ticketUrl || (record.extractedImages || [])[0] || record.flyerUrl || record.imageUrl);
   const latLngOk = validLatLng(record.latitude, record.longitude);
@@ -278,10 +292,14 @@ function processCrawledItem(raw = {}) {
   if (!validLatLng(raw.latitude, raw.longitude)) failures.push("lat_lng_invalid");
 
   let eventStartIso = "";
+  let eventEndIso = "";
   if (kind === "event") {
-    eventStartIso = toIsoStart(raw.eventStartIso || `${raw.proposedDate || ""}T${raw.proposedTime || "12:00:00"}`);
+    const dated = !raw.eventStartIso ? normalizeGate.eventDateFields(raw) : {};
+    eventStartIso = toIsoStart(raw.eventStartIso || dated.eventStartIso || `${raw.proposedDate || ""}T${raw.proposedTime || "12:00:00"}`);
+    eventEndIso = toIsoStart(raw.eventEndIso || dated.eventEndIso || "");
+    const currentUntil = eventCurrentUntilMs(raw, eventStartIso, eventEndIso);
     if (!eventStartIso) failures.push("start_iso_invalid");
-    else if (new Date(eventStartIso).getTime() <= Date.now()) failures.push("start_iso_not_future");
+    else if (!Number.isFinite(currentUntil) || currentUntil <= Date.now()) failures.push("start_iso_not_future");
     if (!agePolicy && /club|party|night|lounge|beach|comedy/i.test(String(raw.proposedType || ""))) {
       // Age policy required for nightlife-style events; daytime markets may be Everyone.
       if (!/daytime|market|festival|fair/i.test(String(raw.proposedType || ""))) failures.push("age_policy_missing");
@@ -295,7 +313,8 @@ function processCrawledItem(raw = {}) {
     telephone: phone,
     phone,
     instagramHandle: instagram,
-    eventStartIso: eventStartIso || raw.eventStartIso
+    eventStartIso: eventStartIso || raw.eventStartIso,
+    eventEndIso: eventEndIso || raw.eventEndIso || ""
   }, kind);
 
   const multiplier = sourceMultiplierFor(raw);
@@ -319,10 +338,11 @@ function processCrawledItem(raw = {}) {
     },
     agePolicy: agePolicy || raw.agePolicy || "",
     eventStartIso: eventStartIso || raw.eventStartIso || "",
+    ...(eventEndIso || raw.eventEndIso ? {eventEndIso: eventEndIso || raw.eventEndIso} : {}),
     eventIdentityHash: kind === "event" ? eventIdentityHash({...raw, eventStartIso, proposedTitle: titleCheck.value}) : "",
     queueDocId: resolveQueueDocId({...raw, eventStartIso, proposedTitle: titleCheck.value}),
     lifecycleStatus: kind === "event"
-      ? ((eventStartIso && new Date(eventStartIso).getTime() < Date.now()) ? "past" : "upcoming")
+      ? ((eventStartIso && normalizeGate.eventEndMs({...raw, eventStartIso, eventEndIso: eventEndIso || raw.eventEndIso || ""}) < Date.now()) ? "past" : "upcoming")
       : (raw.lifecycleStatus || "active"),
     publishConfidence: confidence,
     aiConfidenceScore: confidence
@@ -420,7 +440,19 @@ function livePayloadFromDecision(decision, link = {}) {
       }
     };
   }
-  const id = link.venueId || slugify(item.proposedTitle || item.proposedLocationName, item.city, item.country);
+  if (link.venueId) {
+    return {
+      collection: "clubLocations",
+      id: link.venueId,
+      payload: {
+        ...(item.placesId ? {placesId: String(item.placesId).replace(/^places\//i, "")} : {}),
+        ...(item.genres?.length ? {genres: item.genres} : {}),
+        ...(item.categories?.length ? {categories: item.categories} : {}),
+        approvedFromDiscoveryQueueId: item.queueDocId || ""
+      }
+    };
+  }
+  const id = slugify(item.proposedTitle || item.proposedLocationName, item.city, item.country);
   return {
     collection: "clubLocations",
     id,
