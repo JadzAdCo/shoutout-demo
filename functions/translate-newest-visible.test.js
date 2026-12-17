@@ -21,3 +21,7 @@ test("a chat opens on the newest message after the server history arrives", () =
 test("room screens leave space for the iPhone status bar", () => {
   assert.match(css, /@media\(max-width:640px\)\{body\.translate-page main\.app\{padding-top:calc\(env\(safe-area-inset-top,0px\) \+ 12px\)\}\}/);
 });
+
+test("the delayed scrolls stop once the message box has lost focus", () => {
+  assert.match(src, /setTimeout\(\(\) => \{ fitHeight\(\); if \(stickToEnd\) toEnd\(\); \}, ms\)/);
+});

@@ -1914,7 +1914,7 @@
         if (e.target?.id !== "trTextInput") return;
         stickToEnd = true;
         toEnd();
-        [60, 300, 700].forEach(ms => setTimeout(() => { fitHeight(); toEnd(); }, ms));
+        [60, 300, 700].forEach(ms => setTimeout(() => { fitHeight(); if (stickToEnd) toEnd(); }, ms)); // not after the box lost focus
       });
       document.addEventListener("focusout", e => { if (e.target?.id === "trTextInput") stickToEnd = false; });
       fitHeight();
