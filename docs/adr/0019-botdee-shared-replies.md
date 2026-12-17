@@ -21,7 +21,9 @@ chat should see what BOT DEE says, and that any member can ask BOT DEE a questio
 4. The "BOT DEE ideas" button and the asker's own public food choices and city still need the My Privacy switch. Because
    the answer is now shared, the switch counts only when ticked under the new wording: the checkbox also writes
    `botDeeChatShared`. Patrons who ticked it earlier see it unticked and must tick it again; until then their details are unused.
-5. The details themselves are still never stored or logged. The answer may hint at them, and the new wording says so.
+5. Grounding (owner, 16 Dec 2026): BOT DEE in the chat is grounded like its other sessions (shared character, tone and identity lines in `functions/botdee-persona-core.js`, the founder profile, the privilege guard, and the owner-approved published knowledge, `functions/botdee-translate-grounding.js`) but answers in plain text only: no tools, no SMART cards, no links, bookings or people lookups.
+6. The My Privacy checkbox is a tile like the others and reads "Allow Bot Dee to join private chat"; the hint under it says what it uses and that everyone in the chat sees the answers.
+7. The details themselves are still never stored or logged. The answer may hint at them, and the new wording says so.
 
 ## Legal basis and compliance (not legal advice; counsel to confirm)
 

@@ -460,6 +460,28 @@ async function aiRoutingSettings(nowMs = Date.now()) {
   return value;
 }
 
+// BOT DEE's grounding in the chat (s3.5.025): the founder profile and the owner-approved knowledge, cached 5 minutes.
+let groundingCache = {at: 0, whoamiRow: null, knowledge: {}};
+async function groundingInputs(nowMs = Date.now()) {
+  if (groundingCache.at && nowMs - groundingCache.at < 5 * 60 * 1000) return groundingCache;
+  const whoami = require("./botdee-whoami-core");
+  let whoamiRow = null;
+  let knowledge = {};
+  try {
+    const snap = await db().collection(whoami.COLLECTION).doc(whoami.DOC_ID).get();
+    whoamiRow = snap.exists ? snap.data() : null;
+  } catch (err) {
+    console.warn("translate BOT DEE whoami load failed", err?.code || "");
+  }
+  try {
+    knowledge = await require("./botdee-knowledge-functions").loadPublishedKnowledge(db(), nowMs);
+  } catch (err) {
+    console.warn("translate BOT DEE knowledge load failed", err?.code || "");
+  }
+  groundingCache = {at: nowMs, whoamiRow, knowledge};
+  return groundingCache;
+}
+
 /** BOT DEE speaks in the room (s3.5.025, ADR 0019). With no `question` it gives one idea from the asker's own public food
  *  choices and city (needs their switch). With a `question` (a message that had "@Bot Dee" in it) it answers anyone's
  *  question; the asker's details are used only if their switch is on, otherwise the answer is general.
@@ -480,7 +502,11 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   if (!question && !ctx.allowed) return {allowed: false, reason: ctx.reason};
   const me = room.members?.[uid] || {};
   const targets = tr.roomTargets(room);
+  const inputs = await groundingInputs(nowMs);
+  const askerLang = tr.normalizeLang(me.hearLanguage) || "en";
+  const grounding = require("./botdee-translate-grounding").groundingFor({whoamiRow: inputs.whoamiRow, knowledge: inputs.knowledge, lang: askerLang, question});
   const result = tr.normalizeBotReply(await askJson([{text: tr.botReplyPrompt({
+    grounding,
     question,
     food: ctx.allowed ? ctx.food : [],
     city: ctx.allowed ? ctx.city : "",

@@ -972,8 +972,10 @@
           <div class="card-subsection">
             <h3 data-i18n="pp.privacy.datapoints">Public Datapoints for Mingl and Matching</h3>
             <div id="privacyDatapointChoices" class="privacy-datapoint-grid"></div>
-            <label class="consent-checkbox"><input id="privacyBotDeeChat" type="checkbox"/><span data-i18n="pp.botDeeChat.label">Let BOT DEE use my food choices and city in my Translate chats (only the ones ticked above). Its answers are shown to everyone in the chat</span></label>
-            <p class="sub small" data-i18n="pp.botDeeChat.hint">Off by default. BOT DEE only uses your own details to write its answer. Because everyone in the chat sees its answers, an answer may hint at what you chose. You can switch this off at any time.</p>
+            <div class="privacy-datapoint-grid">
+              <label class="consent-checkbox"><input id="privacyBotDeeChat" type="checkbox"/><span data-i18n="pp.botDeeChat.label">Allow Bot Dee to join private chat</span></label>
+            </div>
+            <p class="sub small" data-i18n="pp.botDeeChat.hint">Off by default. Lets Bot Dee answer in your Translate chats, using only your own food choices and city that you ticked above. Everyone in the chat sees its answers, so an answer may hint at what you chose. You can switch this off at any time.</p>
           </div>
           <button data-i18n="pp.privacy.save" id="savePrivacyBtn" class="primary" type="button">Save Privacy Preferences</button>
           <button data-i18n="pp.privacy.download" id="exportDataBtn" type="button">Download My Data JSON</button>

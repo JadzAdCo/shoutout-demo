@@ -1265,7 +1265,7 @@
       const out = await call("translateBotDeeIdea", question ? {roomId: room.id, question} : {roomId: room.id});
       if (!out.allowed) {
         const why = {
-          switch_off: t("translate.idea.off", "Turn on “BOT DEE in Translate chat” in My Privacy to get ideas from your public food choices and city."),
+          switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
           nothing_public: t("translate.idea.nothing", "Make your food choices or city public in My Privacy first."),
           eu_ai_not_ready: t("translate.idea.region", "BOT DEE ideas aren't available in your region yet.")
         };

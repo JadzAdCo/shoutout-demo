@@ -4,31 +4,44 @@
 "use strict";
 module.exports = {
   replace: {
+    "translate.idea.off": [
+      "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city.",
+      "Activez « Autoriser Bot Dee à rejoindre le chat privé » dans Ma confidentialité pour recevoir des idées selon vos préférences culinaires publiques et votre ville.",
+      "Schalte „Bot Dee den Beitritt zum privaten Chat erlauben“ unter Meine Privatsphäre ein, um Ideen aus deinen öffentlichen Essensvorlieben und deiner Stadt zu erhalten.",
+      "Activa «Permitir que Bot Dee se una al chat privado» en Mi privacidad para recibir ideas según tus preferencias de comida públicas y tu ciudad.",
+      "Zet “Bot Dee toestaan deel te nemen aan de privéchat” aan in Mijn privacy om ideeën te krijgen op basis van je openbare eetvoorkeuren en stad.",
+      "Включите «Разрешить Bot Dee присоединяться к приватному чату» в разделе «Моя конфиденциальность», чтобы получать идеи на основе ваших публичных предпочтений в еде и города.",
+      "Attiva «Consenti a Bot Dee di unirsi alla chat privata» in La mia privacy per ricevere idee dalle tue preferenze di cibo pubbliche e dalla tua città.",
+      "Ative «Permitir que o Bot Dee entre no chat privado» em Minha privacidade para receber ideias com base nas suas preferências de comida públicas e na sua cidade.",
+      "Ενεργοποιήστε το «Να επιτρέπεται στο Bot Dee να μπαίνει στην ιδιωτική συνομιλία» στο Απόρρητό μου για ιδέες από τις δημόσιες επιλογές φαγητού και την πόλη σας.",
+      "Włącz „Zezwól Bot Dee dołączyć do prywatnego czatu” w Moja prywatność, aby dostawać pomysły na podstawie publicznych preferencji kulinarnych i miasta.",
+      "فعّل «السماح لـ Bot Dee بالانضمام إلى المحادثة الخاصة» في خصوصيتي للحصول على أفكار من اختياراتك العامة للطعام ومدينتك."
+    ],
     "pp.botDeeChat.label": [
-      "Let BOT DEE use my food choices and city in my Translate chats (only the ones ticked above). Its answers are shown to everyone in the chat",
-      "Autoriser BOT DEE à utiliser mes préférences culinaires et ma ville dans mes conversations Translate (seulement celles cochées ci-dessus). Ses réponses sont visibles par tous dans la conversation",
-      "BOT DEE darf meine Essensvorlieben und meine Stadt in meinen Translate-Chats nutzen (nur die oben angekreuzten). Seine Antworten sehen alle im Chat",
-      "Permitir que BOT DEE use mis preferencias de comida y mi ciudad en mis chats de Translate (solo las marcadas arriba). Sus respuestas las ve todo el mundo en el chat",
-      "BOT DEE mag mijn eetvoorkeuren en mijn stad gebruiken in mijn Translate-chats (alleen de hierboven aangevinkte). Zijn antwoorden zijn voor iedereen in de chat zichtbaar",
-      "Разрешить BOT DEE использовать мои предпочтения в еде и мой город в чатах Translate (только отмеченные выше). Его ответы видны всем в чате",
-      "Consenti a BOT DEE di usare le mie preferenze di cibo e la mia città nelle mie chat Translate (solo quelle spuntate sopra). Le sue risposte sono visibili a tutti nella chat",
-      "Permitir que o BOT DEE use minhas preferências de comida e minha cidade nos meus chats do Translate (só as marcadas acima). As respostas dele aparecem para todos no chat",
-      "Να επιτρέπεται στο BOT DEE να χρησιμοποιεί τις επιλογές φαγητού και την πόλη μου στις συνομιλίες Translate (μόνο τα επιλεγμένα παραπάνω). Οι απαντήσεις του εμφανίζονται σε όλους στη συνομιλία",
-      "Pozwól BOT DEE używać moich preferencji kulinarnych i mojego miasta w czatach Translate (tylko zaznaczonych powyżej). Jego odpowiedzi widzą wszyscy w czacie",
-      "السماح لـ BOT DEE باستخدام اختياراتي للطعام ومدينتي في محادثات Translate (فقط ما حددته أعلاه). تظهر إجاباته للجميع في المحادثة"
+      "Allow Bot Dee to join private chat",
+      "Autoriser Bot Dee à rejoindre le chat privé",
+      "Bot Dee den Beitritt zum privaten Chat erlauben",
+      "Permitir que Bot Dee se una al chat privado",
+      "Bot Dee toestaan deel te nemen aan de privéchat",
+      "Разрешить Bot Dee присоединяться к приватному чату",
+      "Consenti a Bot Dee di unirsi alla chat privata",
+      "Permitir que o Bot Dee entre no chat privado",
+      "Να επιτρέπεται στο Bot Dee να μπαίνει στην ιδιωτική συνομιλία",
+      "Zezwól Bot Dee dołączyć do prywatnego czatu",
+      "السماح لـ Bot Dee بالانضمام إلى المحادثة الخاصة"
     ],
     "pp.botDeeChat.hint": [
-      "Off by default. BOT DEE only uses your own details to write its answer. Because everyone in the chat sees its answers, an answer may hint at what you chose. You can switch this off at any time.",
-      "Désactivé par défaut. BOT DEE n'utilise que vos propres informations pour rédiger sa réponse. Comme tout le monde la voit dans la conversation, une réponse peut laisser deviner vos choix. Vous pouvez désactiver cette option à tout moment.",
-      "Standardmäßig aus. BOT DEE nutzt nur Ihre eigenen Angaben, um seine Antwort zu schreiben. Da alle im Chat die Antworten sehen, kann eine Antwort Rückschlüsse auf Ihre Auswahl zulassen. Sie können das jederzeit ausschalten.",
-      "Desactivado por defecto. BOT DEE solo usa tus propios datos para escribir su respuesta. Como todos en el chat la ven, una respuesta puede dejar entrever lo que elegiste. Puedes desactivarlo cuando quieras.",
-      "Standaard uit. BOT DEE gebruikt alleen je eigen gegevens om zijn antwoord te schrijven. Omdat iedereen in de chat het antwoord ziet, kan het iets verraden over wat je hebt gekozen. Je kunt dit op elk moment uitzetten.",
-      "По умолчанию выключено. BOT DEE использует только ваши данные, чтобы составить ответ. Поскольку ответ видят все в чате, он может намекать на ваш выбор. Вы можете отключить это в любой момент.",
-      "Disattivato per impostazione predefinita. BOT DEE usa solo i tuoi dati per scrivere la risposta. Poiché tutti nella chat la vedono, una risposta può lasciar intuire le tue scelte. Puoi disattivarlo in qualsiasi momento.",
-      "Desativado por padrão. O BOT DEE usa apenas os seus dados para escrever a resposta. Como todos no chat a veem, uma resposta pode sugerir o que você escolheu. Você pode desativar a qualquer momento.",
-      "Απενεργοποιημένο από προεπιλογή. Το BOT DEE χρησιμοποιεί μόνο τα δικά σας στοιχεία για να γράψει την απάντησή του. Επειδή την βλέπουν όλοι στη συνομιλία, μια απάντηση μπορεί να υπονοεί τις επιλογές σας. Μπορείτε να το απενεργοποιήσετε οποιαδήποτε στιγμή.",
-      "Domyślnie wyłączone. BOT DEE używa tylko Twoich danych, aby napisać odpowiedź. Ponieważ widzą ją wszyscy w czacie, odpowiedź może sugerować Twoje wybory. Możesz to wyłączyć w dowolnej chwili.",
-      "متوقف افتراضيًا. يستخدم BOT DEE بياناتك أنت فقط لكتابة إجابته. ولأن الجميع في المحادثة يرون الإجابة، فقد تلمّح إلى اختياراتك. يمكنك إيقاف ذلك في أي وقت."
+      "Off by default. Lets Bot Dee answer in your Translate chats, using only your own food choices and city that you ticked above. Everyone in the chat sees its answers, so an answer may hint at what you chose. You can switch this off at any time.",
+      "Désactivé par défaut. Permet à Bot Dee de répondre dans vos conversations Translate, en n'utilisant que vos préférences culinaires et votre ville cochées ci-dessus. Tout le monde voit ses réponses, une réponse peut donc laisser deviner vos choix. Vous pouvez désactiver cette option à tout moment.",
+      "Standardmäßig aus. Bot Dee darf in Ihren Translate-Chats antworten und nutzt dabei nur Ihre oben angekreuzten Essensvorlieben und Ihre Stadt. Alle im Chat sehen die Antworten, daher kann eine Antwort Rückschlüsse auf Ihre Auswahl zulassen. Sie können das jederzeit ausschalten.",
+      "Desactivado por defecto. Permite que Bot Dee responda en tus chats de Translate, usando solo tus preferencias de comida y tu ciudad marcadas arriba. Todos en el chat ven sus respuestas, así que una respuesta puede dejar entrever lo que elegiste. Puedes desactivarlo cuando quieras.",
+      "Standaard uit. Bot Dee mag antwoorden in je Translate-chats en gebruikt daarbij alleen je eigen hierboven aangevinkte eetvoorkeuren en stad. Iedereen in de chat ziet de antwoorden, dus een antwoord kan iets verraden over wat je hebt gekozen. Je kunt dit op elk moment uitzetten.",
+      "По умолчанию выключено. Позволяет Bot Dee отвечать в ваших чатах Translate, используя только ваши предпочтения в еде и город, отмеченные выше. Ответы видят все в чате, поэтому ответ может намекать на ваш выбор. Вы можете отключить это в любой момент.",
+      "Disattivato per impostazione predefinita. Permette a Bot Dee di rispondere nelle tue chat Translate, usando solo le tue preferenze di cibo e la tua città spuntate sopra. Tutti nella chat vedono le risposte, quindi una risposta può lasciar intuire le tue scelte. Puoi disattivarlo in qualsiasi momento.",
+      "Desativado por padrão. Permite que o Bot Dee responda nos seus chats do Translate, usando apenas suas preferências de comida e sua cidade marcadas acima. Todos no chat veem as respostas, então uma resposta pode sugerir o que você escolheu. Você pode desativar a qualquer momento.",
+      "Απενεργοποιημένο από προεπιλογή. Επιτρέπει στο Bot Dee να απαντά στις συνομιλίες Translate, χρησιμοποιώντας μόνο τις επιλογές φαγητού και την πόλη σας που επιλέξατε παραπάνω. Οι απαντήσεις φαίνονται σε όλους στη συνομιλία, οπότε μια απάντηση μπορεί να υπονοεί τις επιλογές σας. Μπορείτε να το απενεργοποιήσετε οποιαδήποτε στιγμή.",
+      "Domyślnie wyłączone. Pozwala Bot Dee odpowiadać w Twoich czatach Translate, używając tylko Twoich preferencji kulinarnych i miasta zaznaczonych powyżej. Odpowiedzi widzą wszyscy w czacie, więc odpowiedź może sugerować Twoje wybory. Możesz to wyłączyć w dowolnej chwili.",
+      "متوقف افتراضيًا. يتيح لـ Bot Dee الإجابة في محادثات Translate باستخدام اختياراتك للطعام ومدينتك اللتين حددتهما أعلاه فقط. يرى الجميع في المحادثة إجاباته، لذا قد تلمّح الإجابة إلى اختياراتك. يمكنك إيقاف ذلك في أي وقت."
     ],
     "pg.privacy.botDeeChatContext": [
       "BOT DEE in Translate chat: BOT DEE answers when someone types @Bot Dee in a chat or taps BOT DEE ideas. Its answer is shown to everyone in that chat and is deleted with the chat, within 24 hours. A question typed after @Bot Dee goes to the AI provider the same way as your other typed messages. Your choice, off by default: if you switch it on in My Privacy, BOT DEE may also use your own food choices and city, only the ones you made public for Mingl, to write an idea for you, so the answer everyone sees may hint at them. The details themselves are never stored by BOT DEE and are sent to the AI provider only for that reply. Until FLOQR runs this on an EU AI endpoint, your details stay unused for patrons in the EU, UK and EEA and for patrons with no country set. Switching it off, or deleting your account, stops it straight away.",
