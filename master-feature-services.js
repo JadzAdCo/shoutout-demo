@@ -1981,6 +1981,10 @@
       setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
       return;
     }
+    if (!(outfitsState.outfits || []).length) {
+      setStatus("botDeeOutfitsStatus", "The outfits have not loaded yet. Reopen this tab and try again.");
+      return;
+    }
     const reason = await knowledgeReason("BOT DEE outfits: save the outfit and avatar mapping");
     if (reason === null) return;
     setStatus("botDeeOutfitsStatus", "Saving…");

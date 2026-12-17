@@ -148,10 +148,15 @@ exports.saveBotDeeOutfits = onCall(ADMIN_OPTS, async request => {
   try {
     const actor = await assertChange(request);
     const db = getFirestore();
-    const {config, errors} = (() => {
-      const out = core.normalizeAdminInput(request.data?.config || {});
-      return {config: out.config, errors: out.errors};
-    })();
+    const sent = request.data?.config && typeof request.data.config === "object" ? request.data.config : {};
+    const sentRows = sent.outfits && typeof sent.outfits === "object" ? sent.outfits : {};
+    // A save that carries no outfit rows (the page had not loaded) must never blank the saved mapping.
+    if (!core.KEYS.some(key => sentRows[key] && typeof sentRows[key] === "object")) {
+      throw new HttpsError("failed-precondition", "The outfits have not loaded yet. Reload the tab and try again.");
+    }
+    const stored = await loadConfig(db);
+    const merged = {...sent, outfits: Object.fromEntries(core.KEYS.map(key => [key, sentRows[key] && typeof sentRows[key] === "object" ? sentRows[key] : stored.outfits[key]]))};
+    const {config, errors} = core.normalizeAdminInput(merged);
     if (errors.length) throw new HttpsError("invalid-argument", errors.join(" "));
     await ref(db).set({
       enabled: config.enabled,

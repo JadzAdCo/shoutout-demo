@@ -165,7 +165,7 @@ function escapeRe(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const MATCHER_CACHE = new Map();
+const MATCHER_CACHE = new WeakMap(); // keyed by table, so a per-call table is collected with it
 function matcherFor(table) {
   if (!MATCHER_CACHE.has(table)) {
     MATCHER_CACHE.set(table, Object.keys(table).map(term => ({
@@ -192,7 +192,8 @@ function cleanTexts(raw) {
 function lexiconPhrases(rows) {
   const out = {};
   (Array.isArray(rows) ? rows : []).forEach(row => {
-    (row?.lexicon?.entries || []).forEach(e => {
+    // Only what the owner approved (what live BOT DEE uses), never the working table or a paused row.
+    (require("./botdee-lexicon-core").approvedLexicon(row)?.entries || []).forEach(e => {
       const term = String(e?.term || "").trim().toLowerCase();
       if (term.split(/\s+/).length >= 2 && term.length <= 40 && !(term in PIDGIN_MARKERS)) out[term] = 1;
     });
@@ -241,7 +242,9 @@ function pickOutfit(input = {}) {
   const cfg = normalizeConfig(input.config);
   const eligible = eligibleKeys(cfg, input.fallbackAvatarId);
   const start = !input.current;
-  const current = KEYS.includes(input.current) && eligible.includes(input.current) ? input.current : DEFAULT_KEY;
+  const worn = KEYS.includes(input.current) ? input.current : "";
+  const wornOk = !worn || eligible.includes(worn);
+  const current = wornOk && worn ? worn : DEFAULT_KEY;
   const since = Number.isFinite(Number(input.turnsSinceChange)) ? Number(input.turnsSinceChange) : HOLD_TURNS;
   const base = baseOutfit(cfg, {hour: input.hour, mmdd: input.mmdd});
   const signals = detectSignals(input.texts, input.lexiconRows);
@@ -252,17 +255,18 @@ function pickOutfit(input = {}) {
   if (cue) {
     want = cue;
     reason = "talk";
-  } else if (!start && current !== base && !["pajamas", "christmas", DEFAULT_KEY].includes(current) && since < HOLD_TURNS) {
+  } else if (!start && wornOk && current !== base && !["pajamas", DEFAULT_KEY].includes(current) && since < HOLD_TURNS) {
     // A talk-based outfit lingers a few turns after the cue fades.
     want = current;
     reason = "hold";
   }
   if (!eligible.includes(want)) want = eligible.includes(base) ? base : DEFAULT_KEY;
-  if (!cfg.enabled) want = start ? DEFAULT_KEY : current;
+  if (!cfg.enabled) want = start ? DEFAULT_KEY : (wornOk ? current : DEFAULT_KEY);
   // No flicker: a change needs a few turns since the last one (never at session start, nothing was worn yet).
-  if (!start && want !== current && since < MIN_TURNS_BETWEEN) want = current;
+  // (An outfit that is no longer available is left at once, whatever the gap.)
+  if (!start && wornOk && want !== current && since < MIN_TURNS_BETWEEN) want = current;
 
-  const changed = !start && want !== current;
+  const changed = !start && want !== (worn || DEFAULT_KEY);
   const row = cfg.outfits[want];
   return {outfit: want, changed, line: changed ? row.line : "", reason};
 }
