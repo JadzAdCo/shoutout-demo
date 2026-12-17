@@ -98,6 +98,6 @@ test("review fixes (s3.5.026): a question is not forced toward food, and a secon
 test("review fix (s3.5.028): a queued @Bot Dee asks in the room it was typed in, and is dropped if you left", () => {
   const js = read("translate-app.js");
   assert.match(js, /const roomId = room\.id;/);
-  assert.match(js, /room\.id === roomId \? askBotDeeNow\(question, roomId, forTurnId\) : null/);
+  assert.match(js, /room\.id === roomId && !room\.unsent\.has\(forTurnId\) \? askBotDeeNow\(question, roomId, forTurnId\) : null/);
   assert.match(js, /call\("translateBotDeeIdea", question \? \{roomId, question, \.\.\.\(forTurnId \? \{forTurnId\} : \{\}\)\} : \{roomId\}\)/);
 });

@@ -538,6 +538,7 @@
     speaking: false,
     queue: [],
     seen: new Set(),
+    unsent: new Set(),  // ids of questions unsent here: a BOT DEE answer still queued for one is dropped
     turnEls: new Map(), // s3.5.031: turn id -> {li, turn}, so an edit changes the bubble in place and an unsend removes it
     phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
     holdLobby: false,   // true while someone opened the invite screen from the chat: no automatic jump back
@@ -771,6 +772,7 @@
     room.mode = mode;
     room.seen = new Set();
     room.turnEls = new Map();
+    room.unsent = new Set();
     room.code = code || "";
     room.holdLobby = false;
     room.friends = [];
@@ -1350,6 +1352,7 @@
 
   async function unsendTurn(id) {
     try {
+      room.unsent.add(id); // a BOT DEE answer still queued for this message is dropped
       await call("changeTranslateTurn", {roomId: room.id, turnId: id, action: "unsend"});
       onTurnRemoved(id);
       $("trRoomState").textContent = "";
@@ -1466,7 +1469,7 @@
   let botChain = Promise.resolve();
   function askBotDee(question = "", forTurnId = "") {
     const roomId = room.id; // a queued ask belongs to the room it was typed in
-    botChain = botChain.then(() => (room.id === roomId ? askBotDeeNow(question, roomId, forTurnId) : null)).catch(() => {});
+    botChain = botChain.then(() => (room.id === roomId && !room.unsent.has(forTurnId) ? askBotDeeNow(question, roomId, forTurnId) : null)).catch(() => {});
     return botChain;
   }
   async function askBotDeeNow(question, roomId = room.id, forTurnId = "") {
