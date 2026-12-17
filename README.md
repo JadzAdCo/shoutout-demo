@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.043 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.044 (stable)
 
+- s3.5.044: BOT DEE Outfits fixes from the Bugbot review: Save can no longer blank the avatar mapping, only approved Pidgin terms pick the African outfit, and an outfit that is switched off or unmapped is left at once.
 - s3.5.043: BOT DEE Outfits: map eight outfits to Anam avatars (with pictures) in Master Admin; rules pick the outfit by hour, season and how the patron talks (stage 1, no change to live voice yet).
 - s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.
 - s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return.

@@ -89,8 +89,8 @@ test("switched off: no change after the session starts", () => {
 });
 
 test("lexicon phrases of two or more words count as Pidgin cues", () => {
-  const rows = [{lexicon: {entries: [{term: "Oh-gah na how"}, {term: "abeg"}]}}];
-  const s = core.detectSignals(["oh-gah na how, my guy"], rows);
+  const rows = [{skillType: "dialect_lexicon", sourceKind: "lexicon", approved: {lexicon: {entries: [{term: "zip zap zop"}, {term: "abeg"}]}}}];
+  const s = core.detectSignals(["zip zap zop, my guy"], rows);
   assert.ok(s.african >= 1);
 });
 
@@ -114,4 +114,33 @@ test("wiring: callables exported, deploy-listed, Functions-only rules, classifie
   const fn = read("functions/botdee-outfits-functions.js");
   assert.doesNotMatch(fn, /console\.(info|log|warn)\([^)]*texts/, "the patron's words are never logged");
   assert.doesNotMatch(fn, /\.set\([^)]*texts/);
+});
+
+test("Bugbot s3.5.043: unapproved lexicon rows never pick an outfit; an unavailable outfit is left; Christmas talk lingers; a save cannot blank the mapping", () => {
+  // working table only (no approved snapshot) or paused → no cue
+  const draft = [{skillType: "dialect_lexicon", sourceKind: "lexicon", lexicon: {entries: [{term: "zip zap zop"}]}}];
+  assert.equal(core.detectSignals(["zip zap zop"], draft).african, 0);
+  const approved = [{skillType: "dialect_lexicon", sourceKind: "lexicon", approved: {lexicon: {entries: [{term: "zip zap zop"}]}}}];
+  assert.ok(core.detectSignals(["zip zap zop"], approved).african >= 1);
+  assert.equal(core.detectSignals(["zip zap zop"], [{...approved[0], paused: true}]).african, 0);
+  // the owner removes the avatar of the outfit being worn: it must change
+  const cfg = {outfits: {african: {avatarId: ""}}};
+  const left = core.pickOutfit({config: cfg, fallbackAvatarId: ID(99), ...NOON, texts: [], current: "african", turnsSinceChange: 0});
+  assert.equal(left.outfit, "default");
+  assert.equal(left.changed, true);
+  const off = core.pickOutfit({config: {...cfg, enabled: false}, fallbackAvatarId: ID(99), ...NOON, texts: [], current: "african", turnsSinceChange: 9});
+  assert.equal(off.changed, true, "switched off still leaves an unavailable outfit");
+  // Christmas chosen from talk in June lingers like the other talk outfits
+  const stay = pick({current: "christmas", turnsSinceChange: 3, texts: ["thanks"]});
+  assert.equal(stay.outfit, "christmas");
+  assert.equal(pick({current: "christmas", turnsSinceChange: 9, texts: ["thanks"]}).outfit, "default");
+  // in season, Christmas is the base outfit and stays
+  assert.equal(pick({current: "christmas", mmdd: "12-20", turnsSinceChange: 9, texts: ["thanks"]}).outfit, "christmas");
+  // per-call lexicon tables do not pile up in the cache
+  assert.ok(require("fs").readFileSync(path.join(__dirname, "botdee-outfits-core.js"), "utf8").includes("new WeakMap()"));
+  // save: the server refuses an empty map and keeps stored rows for missing ones; the page refuses before the load
+  const fn = require("fs").readFileSync(path.join(__dirname, "botdee-outfits-functions.js"), "utf8");
+  assert.match(fn, /have not loaded yet/);
+  assert.match(fn, /stored\.outfits\[key\]/);
+  assert.match(require("fs").readFileSync(path.join(__dirname, "..", "master-feature-services.js"), "utf8"), /outfitsState\.outfits \|\| \[\]\)\.length/);
 });
