@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.036",
+    "text": "s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page."
+  },
+  {
     "id": "s3.5.035",
     "text": "s3.5.035: Translate: no Beta pill, logo beside Back, language and join code at the top, empty Phone to phone rooms dropped after 5 minutes, long BOT DEE lines wrap.",
     "audiences": [
