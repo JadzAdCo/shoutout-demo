@@ -17,4 +17,6 @@ test("the header row is one axis with the title and mode icon centred, and the l
   assert.match(css, /data-phase="chat"\] \.tr-bar > \.global-back-btn\{[^}]*height:38px/);
   assert.match(css, /data-phase="chat"\] \.tr-brand\{flex:1;justify-content:center/);
   assert.match(css, /tr-select-chip\{height:34px;[^}]*line-height:normal/);
+  assert.match(css, /#trRoom\[data-phase="chat"\]:not\(\.hidden\)\)\s+\.tr-toprow\{display:none\}/);
+  assert.match(css, /#trRoom:not\(\.hidden\)\)\s+\.tr-logo-wrap/);
 });

@@ -339,3 +339,5 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 .tr-logo-beta{position:absolute;right:-8px;bottom:-4px;font-size:10px;line-height:1;padding:3px 6px;background:#000;color:#fff}
 .translate-page .tr-toprow .tr-hero-logo{width:64px;height:64px;max-height:64px}
 .translate-page.tr-landing .tr-logo-wrap{display:none}
+body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)) .tr-toprow{display:none}
+body.translate-page:has(#trRoom:not(.hidden)) .tr-logo-wrap,body.translate-page:has(#trRoom:not(.hidden)) .tr-toprow-pad{display:none}
