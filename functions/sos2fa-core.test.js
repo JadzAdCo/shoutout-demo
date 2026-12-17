@@ -21,7 +21,7 @@ test("SOS2FA recovery code only inside the dated window", () => {
   assert.equal(recoveryWindowOpen("", Date.now()), false);
   assert.equal(recoveryWindowOpen("not-a-date", Date.now()), false);
   const src = fs.readFileSync(path.join(__dirname, "sos2fa-functions.js"), "utf8");
-  assert.match(src, /RECOVERY_UNTIL_ISO = "2026-12-16T17:00:00Z"/);
+  assert.match(src, /RECOVERY_UNTIL_ISO = "2027-01-16T05:00:00Z"/);
 });
 
 test("SOS2FA recovery code compares exactly and refuses short secrets", () => {
