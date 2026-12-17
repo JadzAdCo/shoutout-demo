@@ -1205,7 +1205,8 @@
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
     if (speak && room.out !== "text") {
-      room.queue.push({text, lang: myLang});
+      // s3.5.032: a list of results is read as its one-line intro only; the list stays on the screen.
+      room.queue.push({text: String(text).split("\n")[0], lang: myLang});
       drainSpeech();
     }
   }
@@ -1414,6 +1415,10 @@
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
       const out = await call("translateBotDeeIdea", question ? {roomId, question, ...(forTurnId ? {forTurnId} : {})} : {roomId});
+      if (out.blocked) {
+        $("trRoomState").textContent = t("translate.bot.blocked", "BOT DEE can't help with that one here.");
+        return;
+      }
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),

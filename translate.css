@@ -305,3 +305,6 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 .tr-edit{display:flex;flex-direction:column;gap:6px}
 .tr-edit-text{width:100%;min-height:52px;box-sizing:border-box;border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;border:1px solid var(--tr-line);background:transparent;color:inherit;resize:vertical}
 .tr-edit-row{display:flex;gap:8px;justify-content:flex-end}
+
+/* s3.5.032: a BOT DEE list keeps one result per line */
+.tr-bubble.tr-bot .tr-said{white-space:pre-line}

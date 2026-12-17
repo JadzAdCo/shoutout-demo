@@ -24,11 +24,11 @@ test("prompt: the question and the details are quoted as data, one answer per la
 
 test("normalizeBotReply keeps only the room's languages and caps length", () => {
   const out = tr.normalizeBotReply({sourceLanguage: "es", answer: " hola \n mundo ", translations: {en: "hello world", fr: "x", es: "hola mundo"}}, ["en", "es"]);
-  assert.equal(out.transcript, "hola mundo");
+  assert.equal(out.transcript, "hola\nmundo"); // s3.5.032: line breaks are kept (a list has one result per line)
   assert.deepEqual(Object.keys(out.translations).sort(), ["en", "es"]);
   assert.equal(out.empty, false);
   assert.equal(tr.normalizeBotReply(null, ["en"]).empty, true);
-  assert.equal(tr.normalizeBotReply({answer: "x".repeat(900)}, []).transcript.length, 500);
+  assert.equal(tr.normalizeBotReply({answer: "x".repeat(2500)}, []).transcript.length, 1800);
 });
 
 test("@Bot Dee is found anywhere, in any case, and the page and server agree", () => {
@@ -62,7 +62,8 @@ test("translateBotDeeIdea writes a turn every member can read, gated and expirin
   assert.match(block, /isBot: true/);
   assert.match(block, /askedByUid: uid/);
   assert.match(block, /expireAt: admin\.firestore\.Timestamp\.fromMillis\(Number\(room\.expiresAtMs\)/, "expires with the room");
-  assert.doesNotMatch(block, /logger\.|console\./, "no log of the question or details");
+  assert.doesNotMatch(block, /logger\./, "no log of the question or details");
+  assert.doesNotMatch(block, /console\.[a-z]+\([^)]*(question|findings|ctx\.)/, "the question, the findings and the details are never logged (s3.5.032: the search-skipped warning logs only the error text)");
 });
 
 test("the page shows BOT DEE turns to everyone and sends @Bot Dee after the message", () => {

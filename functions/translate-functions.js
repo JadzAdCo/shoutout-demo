@@ -549,9 +549,27 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   const inputs = await groundingInputs(nowMs);
   const askerLang = tr.normalizeLang(me.hearLanguage) || "en";
   const grounding = require("./botdee-translate-grounding").groundingFor({whoamiRow: inputs.whoamiRow, knowledge: inputs.knowledge, lang: askerLang, question});
+  // s3.5.032: a question is answered like any assistant that can search: BOT DEE searches the internet first (the same
+  // owner-controlled Google Search path and safety gates as the main BOT DEE chat, Master Admin → Features Mgmt →
+  // BOT DEE → Gemini), then curates what it found. Only the question itself is searched; no personal details.
+  let findings = "";
+  if (question) {
+    try {
+      const web = require("./botdee-web-functions").__webHelpers;
+      const settings = await web.loadWebSettings();
+      if (settings.enabled === 1) {
+        const found = await web.runWebAnswer({apiKey: apiKey(), query: question, lang: askerLang, settings});
+        if (found.status === "blocked") return {allowed: true, blocked: true};
+        if (found.status === "ok") findings = String(found.answer?.text || "");
+      }
+    } catch (err) {
+      console.warn("translateBotDeeIdea web search skipped", err?.message || err); // the answer then comes without a search
+    }
+  }
   const result = tr.normalizeBotReply(await askJson([{text: tr.botReplyPrompt({
     grounding,
     question,
+    findings,
     food: ctx.allowed ? ctx.food : [],
     city: ctx.allowed ? ctx.city : "",
     targets,
