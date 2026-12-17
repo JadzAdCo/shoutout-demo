@@ -67,7 +67,9 @@ test("staticwebapp.config.json keeps mic/camera/location for BOT DEE and Transla
 
 test("Azure workflow: main → production, test → named environment, skips upload without the token", () => {
   const wf = read(".github/workflows/azure-static-web-apps.yml");
-  assert.match(wf, /branches: \[main, test\]/);
+  // s3.5.038: started by hand until the cutover; the main/test mapping below stays for when the push trigger returns.
+  assert.match(wf, /\non:\n\s+workflow_dispatch:/);
+  assert.doesNotMatch(wf, /\n\s+push:/);
   assert.match(wf, /node scripts\/stage-azure-site\.js/);
   assert.match(wf, /secrets\.AZURE_STATIC_WEB_APPS_API_TOKEN/);
   assert.match(wf, /upload skipped/);

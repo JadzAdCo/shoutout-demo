@@ -7,9 +7,9 @@
 # GitHub Pages keeps publishing main until the DNS cutover (runbook step 6); then disable publish-github-pages.yml.
 name: Azure Static Web Apps
 
+# s3.5.038 (owner, 17 Dec 2026): manual only. It no longer runs on every push to main and test; nothing reaches Azure until the
+# cutover, when the trigger is restored (docs/AZURE-MIGRATION.md, "Trigger").
 on:
-  push:
-    branches: [main, test]
   workflow_dispatch:
 
 permissions:
