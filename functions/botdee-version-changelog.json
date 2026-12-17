@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.022",
+    "text": "s3.5.022: Translate chat header on one axis: Back, centred Translate and mode icons, Settings and Close in one row; the language picker text is centred.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.022: Translate chat header on one axis: Back, centred Translate and mode icons, Settings and Close in one row; the language picker text is centred."
+  },
+  {
     "id": "s3.5.021",
     "text": "s3.5.021: Translate chat: the dark page background shows again on iPhone (it came out white after the chat screen was pinned).",
     "audiences": [
