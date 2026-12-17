@@ -94,8 +94,24 @@
     try { localStorage.setItem(HEAR_KEY, code); } catch (_) {}
   }
 
+  // s3.5.022: in the chat the Back button sits in the header row with the title, settings and close, so they share one axis.
+  // It goes back to its place under the page top everywhere else.
+  const backHome = {parent: null, next: null};
+  function placeBack(inBar) {
+    const back = $("floqrGlobalBack"), bar = document.querySelector("#trRoom .tr-bar");
+    if (!back || !bar) return;
+    if (inBar) {
+      if (back.parentNode === bar) return;
+      backHome.parent = back.parentNode; backHome.next = back.nextSibling;
+      bar.prepend(back);
+    } else if (back.parentNode === bar && backHome.parent) {
+      backHome.parent.insertBefore(back, backHome.next && backHome.next.parentNode === backHome.parent ? backHome.next : null);
+    }
+  }
+
   function showView(id) {
     ["trInviteLanding", "trJoinView", "trModes", "trPair", "trDuo", "trRoom"].forEach(v => show($(v), v === id));
+    if (id !== "trRoom") placeBack(false);
     document.body.classList.toggle("tr-landing", id === "trInviteLanding"); // the ad gets the top of the screen
     status("");
   }
@@ -577,6 +593,7 @@
   function setPhase(phase) {
     room.phase = phase;
     $("trRoom").dataset.phase = phase;
+    placeBack(phase === "chat");
     closeSheet();
     paintStatusBtn();
     if (phase === "chat") {

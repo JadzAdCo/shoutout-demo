@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.021 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.022 (stable)
 
+- s3.5.022: Translate chat header on one axis: Back, centred Translate and mode icons, Settings and Close in one row; the language picker text is centred.
 - s3.5.021: Translate chat: the dark page background shows again on iPhone (it came out white after the chat screen was pinned).
 - s3.5.020: Translate chat: keeps the centred column on desktop and tablet; Hold to talk keeps recording if the finger slides off the mic.
 - s3.5.019: Translate chat: the mic is an icon in the message bar next to Send (grey when off, green when on); the Hands-free / Hold to talk switch moved into the chat settings.
