@@ -66,3 +66,23 @@ test("the page shows one result per line, speaks only the intro line, and says w
   assert.match(js, /if \(out\.blocked\) \{/);
   assert.match(js, /translate\.bot\.blocked/);
 });
+
+test("the full search return is kept on the answer turn (https links only, size capped) and opened from a warned link", () => {
+  assert.equal(tr.searchFullRecord({text: "  "}), null);
+  const rec = tr.searchFullRecord({text: "Found:\n1. A", sources: [{uri: "https://a.example/x", title: "A"}, {uri: "http://bad.example", title: "no"}, {uri: "javascript:alert(1)", title: "no"}, {uri: "https://a.example/x", title: "dup"}]});
+  assert.deepEqual(rec.sources, [{uri: "https://a.example/x", title: "A"}]);
+  assert.equal(rec.text, "Found:\n1. A");
+  assert.equal(tr.searchFullRecord({text: "x".repeat(9000)}).text.length, tr.SEARCH_FULL_MAX);
+  const fn = read("functions/translate-functions.js");
+  assert.match(fn, /searchFull = tr\.searchFullRecord\(found\.answer\)/);
+  assert.match(fn, /\.\.\.\(searchFull && findings \? \{searchFull\} : \{\}\)/);
+  const js = read("translate-app.js");
+  assert.match(js, /if \(turn\.searchFull\?\.text\) addFullSearchLink\(li, turn\.searchFull\)/);
+  assert.match(js, /translate\.bot\.opensWindow/, "the warning comes before the window");
+  assert.match(js, /popup=yes,width=480,height=720,toolbar=no,location=no,menubar=no/);
+  assert.match(js, /x\.addEventListener\("click", \(\) => w\.close\(\)\)/, "the X closes the window");
+  assert.match(js, /p\.textContent = String\(full\.text/, "text is never written as HTML");
+  assert.match(js, /\/\^https:\\\/\\\/\/\.test\(String\(s\?\.uri/);
+  assert.doesNotMatch(js.slice(js.indexOf("function openFullSearchWindow"), js.indexOf("s3.5.031 · edit / unsend")), /innerHTML|document\.write/);
+  assert.match(read("functions/translate-privacy.js"), /fullSearch: row\.searchFull \|\| null/);
+});

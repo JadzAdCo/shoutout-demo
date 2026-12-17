@@ -80,7 +80,7 @@ async function exportTranslate(db, uid) {
       }),
       botDeeAnswersYouAskedFor: botAnswers.map(t => {
         const row = t.data() || {};
-        return {turnId: t.id, createdAtMs: row.createdAtMs || null, sourceLanguage: row.sourceLanguage || "", text: row.transcript || "", translations: row.translations || {}};
+        return {turnId: t.id, createdAtMs: row.createdAtMs || null, sourceLanguage: row.sourceLanguage || "", text: row.transcript || "", translations: row.translations || {}, fullSearch: row.searchFull || null};
       })
     });
   }

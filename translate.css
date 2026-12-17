@@ -308,3 +308,6 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 
 /* s3.5.032: a BOT DEE list keeps one result per line */
 .tr-bubble.tr-bot .tr-said{white-space:pre-line}
+
+.tr-fullsearch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+.tr-fullsearch-note{font-size:12px;opacity:.8}

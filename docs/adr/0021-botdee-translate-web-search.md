@@ -29,6 +29,7 @@ subject, and also answers natural questions.
 6. An answer may now hold line breaks and up to 1800 characters (was 500, one line). The page keeps one result per line and reads
    only the one-line intro aloud; the list stays on screen.
 7. "BOT DEE ideas" (no question) is unchanged: no search, no business names.
+8. **Full search return (owner, 17 Dec 2026):** a search-based answer carries a link, "See the full search results". Tapping it first says "This opens a new window."; Open then shows a bare pop-up window (no page chrome of ours: no header, no menus) holding everything the search found, with an X at the top right that closes it, and the source links (https only). The text is the search return in the asker's language (it is not translated for the other members). The return is stored on the answer turn as `searchFull` (max 6000 characters + up to 12 source links), so it is visible to the room and expires with it. The browser's own title bar cannot be removed by a web page. If pop-ups are blocked, a message says so.
 
 ## Data governance
 

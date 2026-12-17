@@ -321,6 +321,22 @@ function botReplyPrompt({question = "", food = [], city = "", targets = [], aske
   ].filter(Boolean).join(" ");
 }
 
+/** The full search return kept with a BOT DEE answer so anyone in the room can open it (s3.5.032): the text the search
+ *  found plus up to 12 https source links. Stored on the answer turn, so it expires with the room. Null when nothing was found. */
+const SEARCH_FULL_MAX = 6000;
+function searchFullRecord(answer) {
+  const text = cleanBlock(answer?.text, SEARCH_FULL_MAX);
+  if (!text) return null;
+  const sources = [];
+  for (const row of Array.isArray(answer?.sources) ? answer.sources : []) {
+    const uri = String(row?.uri || "");
+    if (!/^https:\/\/[^\s"'<>]{4,1500}$/.test(uri) || sources.some(x => x.uri === uri)) continue;
+    sources.push({uri, title: cleanText(row?.title, 200)});
+    if (sources.length >= 12) break;
+  }
+  return {text, sources};
+}
+
 /** The answer as a room turn: text in the asker's language plus one version per language the room hears. */
 function normalizeBotReply(reply, targets) {
   const row = reply && typeof reply === "object" ? reply : {};
@@ -621,6 +637,8 @@ function publicRoom(room, uid) {
 }
 
 module.exports = {
+  SEARCH_FULL_MAX,
+  searchFullRecord,
   BOT_ANSWER_MAX,
   cleanBlock,
   EDIT_WINDOW_MS,

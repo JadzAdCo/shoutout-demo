@@ -553,6 +553,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   // owner-controlled Google Search path and safety gates as the main BOT DEE chat, Master Admin → Features Mgmt →
   // BOT DEE → Gemini), then curates what it found. Only the question itself is searched; no personal details.
   let findings = "";
+  let searchFull = null;
   if (question) {
     try {
       const web = require("./botdee-web-functions").__webHelpers;
@@ -560,7 +561,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
       if (settings.enabled === 1) {
         const found = await web.runWebAnswer({apiKey: apiKey(), query: question, lang: askerLang, settings});
         if (found.status === "blocked") return {allowed: true, blocked: true};
-        if (found.status === "ok") findings = String(found.answer?.text || "");
+        if (found.status === "ok") { findings = String(found.answer?.text || ""); searchFull = tr.searchFullRecord(found.answer); }
       }
     } catch (err) {
       console.warn("translateBotDeeIdea web search skipped", err?.message || err); // the answer then comes without a search
@@ -584,6 +585,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
     isBot: true,
     askedByUid: uid,
     ...(tr.cleanTurnId(request.data?.forTurnId) ? {forTurnId: tr.cleanTurnId(request.data.forTurnId)} : {}),
+    ...(searchFull && findings ? {searchFull} : {}), // s3.5.032: the full search return, opened from a link in the bubble
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,
