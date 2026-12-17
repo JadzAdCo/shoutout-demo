@@ -563,3 +563,26 @@ test("every callable in translate-functions.js is exported from index.js (s3.4.0
   const index = read("functions/index.js");
   for (const n of names) assert.match(index, new RegExp(`${n}: require\\("\\./translate-functions"\\)\\.${n}`), n);
 });
+
+test("West African Pidgin (pcm) is a Translate language with its own guide (s3.5.036)", () => {
+  assert.ok(tr.LANGUAGE_CODES.includes("pcm"));
+  assert.equal(tr.languageName("pcm"), "West African Pidgin");
+  // Ghanaian, Cameroonian and plain "Pidgin" tags are the same skillset.
+  for (const tag of ["pcm", "pcm-NG", "gpe", "wes", "Pidgin", "naija"]) assert.equal(tr.normalizeLang(tag), "pcm", tag);
+  assert.equal(tr.normalizeLang("en-NG"), "en");
+  // The guide is added only when Pidgin is spoken or heard.
+  assert.equal(tr.pidginGuide(["en", "es"]), "");
+  assert.ok(tr.pidginGuide(["en", "pcm"]).includes("not Jamaican Patois"));
+  const room = tr.roomPrompt("Ade", "pcm", ["en", "pcm"]);
+  assert.ok(room.includes("WEST AFRICAN PIDGIN"));
+  assert.ok(!tr.roomPrompt("Ade", "en", ["en", "es"]).includes("WEST AFRICAN PIDGIN"));
+  assert.ok(tr.duoSystemInstruction({name: "A", language: "pcm"}, {name: "B", language: "en"}).includes("abeg"));
+  assert.ok(tr.pairSystemInstruction({name: "A", language: "en"}, {name: "B", language: "pcm"}).includes("WEST AFRICAN PIDGIN"));
+  assert.ok(!tr.pairSystemInstruction({name: "A", language: "en"}, {name: "B", language: "fr"}).includes("PIDGIN"));
+  assert.ok(tr.botReplyPrompt({targets: ["en", "pcm"], askerLang: "en"}).includes("WEST AFRICAN PIDGIN"));
+  // Speech: no Pidgin voice exists, so the prompt asks for a Nigerian accent and Pidgin rhythm.
+  assert.ok(tr.speechPrompt("Abeg, no vex", "pcm").includes("Nigerian accent"));
+  assert.equal(tr.speechPrompt("Hola", "es"), "Say this naturally in Spanish: Hola");
+  // The picker offers it, and the data stays as before (nothing stored for the language).
+  assert.ok(read("translate-app.js").includes('["pcm", "Pidgin (Naijá)"]'));
+});

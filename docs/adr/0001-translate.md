@@ -141,6 +141,13 @@ flowchart LR
 - **Erasure covers invited-only rooms.** `eraseTranslate` removes the patron's uid from `invitedUids` on rooms they never joined, so no Search SMARTnotification or room doc names them afterwards. The count is reported as `invitedRoomsCleared`.
 - No new data, field or retention period.
 
+## Update s3.5.036: West African Pidgin (17 Dec 2026)
+
+- **What.** "West African Pidgin" (code `pcm`) is a language a patron can speak or choose to hear in all three modes, in the picker as "Pidgin (Naijá)". Nigerian (Naija / Lagos) Pidgin is the default; Ghanaian and Cameroonian tags (`gpe`, `wes`) are read as the same skillset.
+- **How.** A short Pidgin guide is added to the interpreter and BOT DEE prompts only when `pcm` is spoken or heard (`pidginGuide` in `translate-core.js`). It tells the model that Pidgin is its own language (not Caribbean patois), to translate meaning, and to write natural Lagos Pidgin. For speech there is no Pidgin voice, so `speechPrompt` asks for a Nigerian accent and Pidgin rhythm.
+- **Data governance.** No new data item, field, retention period, processor or region. Same Gemini path as every other language, so the EU endpoint rule (D6) applies unchanged. The Lucidchart data-flow diagram is unchanged.
+- **Quality.** Written from the model's general knowledge of Pidgin, not checked by native speakers. A device test with Nigerian, Ghanaian and Cameroonian speakers, and a TTS listen, are listed below.
+
 ## Open items
 | Item | Who |
 |---|---|
@@ -152,3 +159,4 @@ flowchart LR
 | Counsel review of Share earbuds biometric anchors (D8); BIPA-style written policy if Illinois patrons are allowed | Owner + counsel (flag in Master Admin → Translate Anchors) |
 | Before public launch: record consent server-side (timestamp / consent event) instead of trusting the client's `consent: true`; finish the DPIA | Claude + owner |
 | Device test of two-speaker isolation: two people, one iPhone, AirPods, noisy room | Owner |
+| Native-speaker check of West African Pidgin translation and the Nigerian-accent speech (Nigerian, Ghanaian, Cameroonian speakers) | Owner |
