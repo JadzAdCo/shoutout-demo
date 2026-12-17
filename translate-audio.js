@@ -362,6 +362,8 @@
     return Math.min(30000, 3000 + String(text || "").length * 90);
   }
 
+  let activeSpeak = null; // the one utterance being read now, so stopSpeaking can settle it
+
   function speak(text, lang) {
     return new Promise(resolve => {
       const synth = global.speechSynthesis;
@@ -372,13 +374,17 @@
       if (v) u.voice = v;
       u.rate = 1;
       let done = false;
+      let timer = null;
       const finish = ok => {
         if (done) return;
         done = true;
         clearTimeout(timer);
+        if (activeSpeak && activeSpeak.finish === finish) activeSpeak = null;
         resolve(ok);
       };
-      const timer = setTimeout(() => {
+      activeSpeak = {finish};
+      timer = setTimeout(() => {
+        if (done) return; // already settled (finished or stopped): never cancel a later utterance
         try { synth.cancel(); } catch (_) {}
         finish(false);
       }, speakLimitMs(text));
@@ -389,7 +395,10 @@
   }
 
   function stopSpeaking() {
+    const current = activeSpeak;
+    activeSpeak = null;
     try { global.speechSynthesis?.cancel(); } catch (_) {}
+    if (current) current.finish(false); // settles the promise and clears its timer, even where cancel() fires no event
   }
 
   // Voices load late on some browsers; warm the list.

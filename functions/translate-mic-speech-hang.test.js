@@ -39,3 +39,25 @@ test("the page never leaves 'speaking' set, and turning the mic on starts clean"
   assert.match(start, /room\.queue\.length = 0;/);
   assert.match(start, /A\(\)\.stopSpeaking\(\); room\.speaking = false;/);
 });
+
+test("review fix (s3.5.030): stopSpeaking settles the stuck speak() and its timer never cancels a later utterance", async t => {
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  let cancelled = 0;
+  globalThis.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  globalThis.speechSynthesis = {speak() {}, cancel() { cancelled += 1; }, getVoices() { return []; }};
+  delete require.cache[require.resolve("../translate-audio.js")];
+  require("../translate-audio.js");
+  const audio = globalThis.FLOQRTranslateAudio;
+  let first = "pending";
+  audio.speak("one", "en").then(v => { first = v; });
+  audio.stopSpeaking();
+  await Promise.resolve();
+  assert.equal(first, false, "stopSpeaking settled it");
+  assert.equal(cancelled, 1);
+  audio.speak("a much longer second message ".repeat(4), "en");
+  t.mock.timers.tick(audio.speakLimitMs("one") + 1); // the first utterance's timer must be gone
+  assert.equal(cancelled, 1, "the later utterance was not cancelled by the first one's timer");
+  delete globalThis.speechSynthesis;
+  delete globalThis.SpeechSynthesisUtterance;
+  delete globalThis.FLOQRTranslateAudio;
+});
