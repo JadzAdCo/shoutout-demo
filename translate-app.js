@@ -1317,6 +1317,7 @@
     if (!bg) { room.bg.id = ""; applyBackground(""); show(ask, false); stopBgWatch(); return; }
     if (room.bg.id === bg.id) return;
     room.bg.id = bg.id;
+    stopBgWatch();
     show(ask, false);
     const mine = bg.byUid === user.uid;
     const decision = mine ? "accepted" : bgDecision(bg.id);

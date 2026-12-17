@@ -502,8 +502,10 @@ exports.proposeTranslateBackground = onCall(ROOM_OPTS, async request => {
   const source = request.data?.source;
   if (source === "remove") {
     if (!current || current.byUid !== uid) throw new HttpsError("failed-precondition", "not_your_background");
-    await ref.collection(tr.BACKGROUNDS).doc(String(current.id)).delete();
-    await ref.update({background: admin.firestore.FieldValue.delete()});
+    const batch = db().batch();
+    batch.update(ref, {background: admin.firestore.FieldValue.delete()});
+    batch.delete(ref.collection(tr.BACKGROUNDS).doc(String(current.id)));
+    await batch.commit();
     return {ok: true, removed: true};
   }
   let payload;
@@ -519,7 +521,8 @@ exports.proposeTranslateBackground = onCall(ROOM_OPTS, async request => {
   }
   const me = room.members?.[uid] || {};
   const docRef = ref.collection(tr.BACKGROUNDS).doc();
-  await docRef.set({
+  const batch = db().batch();
+  batch.set(docRef, {
     byUid: uid,
     source,
     ...payload,
@@ -527,8 +530,9 @@ exports.proposeTranslateBackground = onCall(ROOM_OPTS, async request => {
     createdAtMs: nowMs,
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   });
-  if (current?.id) { try { await ref.collection(tr.BACKGROUNDS).doc(String(current.id)).delete(); } catch (_) { /* already gone */ } }
-  await ref.update({background: {id: docRef.id, byUid: uid, byName: me.name || "Guest", source, atMs: nowMs}});
+  batch.update(ref, {background: {id: docRef.id, byUid: uid, byName: me.name || "Guest", source, atMs: nowMs}});
+  if (current?.id) batch.delete(ref.collection(tr.BACKGROUNDS).doc(String(current.id)));
+  await batch.commit();
   return {ok: true, id: docRef.id};
 });
 
