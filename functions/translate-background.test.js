@@ -78,3 +78,11 @@ test("Bugbot on #351: BOT DEE gets 120 s, stamps its answer when written, and a 
   const js = root("translate-app.js");
   assert.match(js, /if \(room\.turnEls\.has\(id\)\) room\.unsent\.delete\(id\)/);
 });
+
+test("Bugbot on #352: the room points at the new offer before the old picture is deleted, and the old answer watch stops", () => {
+  const fn = root("functions/translate-functions.js");
+  const a = fn.slice(fn.indexOf("exports.proposeTranslateBackground"), fn.indexOf("exports.respondTranslateBackground"));
+  assert.ok(a.indexOf("await ref.update({background: {id: docRef.id") < a.indexOf("if (current?.id) { try {"));
+  const js = root("translate-app.js");
+  assert.match(js, /if \(room\.bg\.id === bg\.id\) return;\n\s+stopBgWatch\(\);/);
+});

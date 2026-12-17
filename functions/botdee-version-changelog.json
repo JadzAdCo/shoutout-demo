@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.034",
+    "text": "s3.5.034: Translate chat background: a replaced offer no longer leaves a stale pointer or a stale answer watch.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.034: Translate chat background: a replaced offer no longer leaves a stale pointer or a stale answer watch."
+  },
+  {
     "id": "s3.5.033",
     "text": "s3.5.033: Translate chat: share a chat background (camera, this device or your FLOQR pictures); the others accept or reject it.",
     "audiences": [
