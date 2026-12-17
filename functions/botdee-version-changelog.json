@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.027",
+    "text": "s3.5.027: SOS2FA recovery code window extended 30 days, until 16 Jan 2027 (owner request).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.027: SOS2FA recovery code window extended 30 days, until 16 Jan 2027 (owner request)."
+  },
+  {
     "id": "s3.5.026",
     "text": "s3.5.026: Translate chat: @Bot Dee questions are no longer steered toward food, and a second @Bot Dee while the first is thinking now waits its turn.",
     "audiences": [

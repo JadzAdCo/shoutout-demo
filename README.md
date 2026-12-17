@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.026 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.027 (stable)
 
+- s3.5.027: SOS2FA recovery code window extended 30 days, until 16 Jan 2027 (owner request).
 - s3.5.026: Translate chat: @Bot Dee questions are no longer steered toward food, and a second @Bot Dee while the first is thinking now waits its turn.
 - s3.5.025: Translate chat: BOT DEE’s answers now show to everyone in the room, and anyone can type @Bot Dee to ask it a question. The My Privacy wording says so and must be ticked again.
 - s3.5.024: Translate chat: closing the keyboard no longer jumps the chat to the newest message a moment later.
