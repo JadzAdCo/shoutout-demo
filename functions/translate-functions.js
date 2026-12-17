@@ -24,6 +24,7 @@ const TEXT_MODEL = process.env.FLOQR_TRANSLATE_MODEL || process.env.FLOQR_GEMINI
 const TTS_MODEL = process.env.FLOQR_TRANSLATE_TTS_MODEL || "gemini-2.5-flash-preview-tts";
 const TTS_VOICE = process.env.FLOQR_TRANSLATE_TTS_VOICE || "Kore";
 const AI_OPTS = {region: "us-central1", timeoutSeconds: 60, memory: "512MiB", secrets: [GEMINI_API_KEY]};
+const BOT_OPTS = {...AI_OPTS, timeoutSeconds: 90};
 const ROOM_OPTS = {region: "us-central1", timeoutSeconds: 20, memory: "256MiB"};
 
 function db() {
@@ -532,7 +533,7 @@ async function groundingInputs(nowMs = Date.now()) {
  *  question; the asker's details are used only if their switch is on, otherwise the answer is general.
  *  The answer is written to the room as a turn that EVERY member sees, in the language each one hears, and it expires
  *  with the room like any other turn. The details themselves are never stored or logged. */
-exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
+exports.translateBotDeeIdea = onCall(BOT_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
@@ -579,6 +580,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
     askerLang: me.hearLanguage
   })}]), targets);
   if (result.empty) return {allowed: true, empty: true};
+  const answeredAtMs = Date.now();
   const turnRef = ref.collection(tr.TURNS).doc();
   const turnData = {
     speakerUid: "botdee",
@@ -590,8 +592,8 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,
-    createdAtMs: nowMs,
-    expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
+    createdAtMs: answeredAtMs,
+    expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || answeredAtMs + tr.ROOM_TTL_MS)
   };
   const forTurnId = tr.cleanTurnId(request.data?.forTurnId);
   if (forTurnId) {
@@ -606,7 +608,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   } else {
     await turnRef.set(turnData);
   }
-  await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
+  await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: answeredAtMs});
   return {allowed: true, empty: false, turnId: turnRef.id};
 });
 

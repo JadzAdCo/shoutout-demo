@@ -1352,8 +1352,8 @@
 
   async function unsendTurn(id) {
     try {
-      room.unsent.add(id); // a BOT DEE answer still queued for this message is dropped
       await call("changeTranslateTurn", {roomId: room.id, turnId: id, action: "unsend"});
+      room.unsent.add(id); // a BOT DEE answer still queued for this message is dropped
       onTurnRemoved(id);
       $("trRoomState").textContent = "";
     } catch (err) {

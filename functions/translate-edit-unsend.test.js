@@ -78,4 +78,6 @@ test("review fix (Bugbot on #350): an answer still being written cannot appear a
   const js = read("translate-app.js");
   assert.match(js, /room\.unsent\.add\(id\)/);
   assert.match(js, /!room\.unsent\.has\(forTurnId\)/);
+  const unsendFn = js.slice(js.indexOf("async function unsendTurn"), js.indexOf("function onTurnChanged"));
+  assert.ok(unsendFn.indexOf('call("changeTranslateTurn"') < unsendFn.indexOf("room.unsent.add(id)"), "only mark unsent after server confirms delete");
 });

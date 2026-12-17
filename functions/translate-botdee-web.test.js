@@ -56,6 +56,12 @@ test("the callable searches first through the owner-controlled web settings, hon
   assert.match(fn, /if \(question\) \{\s*try \{/, "only a question is searched, never an idea request");
   assert.match(fn, /findings,/);
   assert.doesNotMatch(fn.slice(fn.indexOf("let findings"), fn.indexOf("const result = tr.normalizeBotReply")), /ctx\.city|ctx\.food/, "no personal details go to the search");
+  assert.match(src, /const BOT_OPTS = \{\.\.\.AI_OPTS, timeoutSeconds: 90\}/);
+  assert.match(fn, /^exports\.translateBotDeeIdea = onCall\(BOT_OPTS,/);
+  const afterReply = fn.slice(fn.indexOf("if (result.empty)"));
+  assert.match(afterReply, /const answeredAtMs = Date\.now\(\);/);
+  assert.match(afterReply, /createdAtMs: answeredAtMs,/);
+  assert.match(afterReply, /lastTurnAtMs: answeredAtMs/);
 });
 
 test("the page shows one result per line, speaks only the intro line, and says when BOT DEE cannot help", () => {
