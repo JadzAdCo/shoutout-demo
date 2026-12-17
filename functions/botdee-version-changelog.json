@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.028",
+    "text": "s3.5.028: Translate chat: a queued @Bot Dee question is asked in the room it was typed in and is dropped if you have left that room.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.028: Translate chat: a queued @Bot Dee question is asked in the room it was typed in and is dropped if you have left that room."
+  },
+  {
     "id": "s3.5.027",
     "text": "s3.5.027: SOS2FA recovery code window extended 30 days, until 16 Jan 2027 (owner request).",
     "audiences": [
