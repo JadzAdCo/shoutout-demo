@@ -29,6 +29,12 @@ async function ownBotTurns(roomRef, uid) {
   return snap.docs;
 }
 
+/** s3.5.033 (ADR 0022): background offers this patron made in a room (a small picture or a link to their own public photo). */
+async function ownBackgrounds(roomRef, uid) {
+  const snap = await roomRef.collection(tr.BACKGROUNDS).where("byUid", "==", uid).limit(MAX_ROWS).get();
+  return snap.docs;
+}
+
 const MAX_PAGES = 20;
 
 /** Every Translate invite the patron received or sent. Filtered by type in the query (equality filters only,
@@ -58,6 +64,7 @@ async function exportTranslate(db, uid) {
     const room = doc.data() || {};
     const said = await ownTurns(doc.ref, uid);
     const botAnswers = await ownBotTurns(doc.ref, uid);
+    const offered = await ownBackgrounds(doc.ref, uid);
     rooms.push({
       roomId: doc.id,
       mode: room.mode || "",
@@ -77,6 +84,10 @@ async function exportTranslate(db, uid) {
           translations: row.translations || {},
           editedAtMs: row.editedAtMs || null
         };
+      }),
+      backgroundsYouOffered: offered.map(b => {
+        const row = b.data() || {};
+        return {id: b.id, createdAtMs: row.createdAtMs || null, source: row.source || "", pictureLink: row.url || null, pictureJpegBase64: row.image || null};
       }),
       botDeeAnswersYouAskedFor: botAnswers.map(t => {
         const row = t.data() || {};
@@ -106,7 +117,7 @@ async function exportTranslate(db, uid) {
 }
 
 async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
-  const counts = {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitedRoomsCleared: 0, invitesDeleted: 0, throttleDeleted: 0};
+  const counts = {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitedRoomsCleared: 0, invitesDeleted: 0, throttleDeleted: 0, backgroundsDeleted: 0};
   for (const doc of await roomsFor(db, uid)) {
     const room = doc.data() || {};
     const said = await ownTurns(doc.ref, uid);
@@ -114,6 +125,12 @@ async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
       await t.ref.delete();
       counts.turnsDeleted += 1;
     }
+    // s3.5.033: the background pictures they offered go too, and the room stops pointing at one.
+    for (const b of await ownBackgrounds(doc.ref, uid)) {
+      await b.ref.delete();
+      counts.backgroundsDeleted += 1;
+    }
+    if (room.background && room.background.byUid === uid) await doc.ref.update({background: FieldValue.delete()});
     if (room.hostUid === uid) {
       // The host's room ends; their own member row (first name) is removed too.
       await doc.ref.update({

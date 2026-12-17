@@ -62,6 +62,9 @@
       unsend_window_over: t("translate.err.unsendOver", "You can unsend a message for 15 minutes after sending it."),
       not_your_message: t("translate.err.notYours", "You can only change your own messages."),
       turn_not_found: t("translate.err.gone", "That message is already gone."),
+      bad_image: t("translate.err.bgImage", "That picture could not be used. Try another one."),
+      not_your_background: t("translate.err.bgNotYours", "Only the person who offered the background can remove it for everyone."),
+      background_gone: t("translate.err.bgGone", "That background offer is over."),
       room_busy: t("translate.err.roomBusy", "You've opened or joined a lot of rooms in a short time. Wait a few minutes and try again."),
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
@@ -538,6 +541,7 @@
     speaking: false,
     queue: [],
     seen: new Set(),
+    bg: {id: "", applied: "", cache: null, unsub: null, told: new Set()}, // s3.5.033: the shared chat background
     unsent: new Set(),  // ids of questions unsent here: a BOT DEE answer still queued for one is dropped
     turnEls: new Map(), // s3.5.031: turn id -> {li, turn}, so an edit changes the bubble in place and an unsend removes it
     phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
@@ -773,6 +777,9 @@
     room.seen = new Set();
     room.turnEls = new Map();
     room.unsent = new Set();
+    stopBgWatch();
+    room.bg = {id: "", applied: "", cache: null, unsub: null, told: new Set()};
+    applyBackground("");
     room.code = code || "";
     room.holdLobby = false;
     room.friends = [];
@@ -937,6 +944,7 @@
   function paintRoom(data) {
     if (!data) return;
     room.data = data;
+    syncBackground(data); // s3.5.033
     const me = data.members?.[user.uid] || {};
     const isHost = data.hostUid === user.uid;
     paintHearPick(me.hearLanguage || hearLang);
@@ -1273,6 +1281,174 @@
     d.body.append(x, main);
   }
 
+  // ---------------------------------------------------------------- s3.5.033 · shared chat background (ADR 0022)
+  // Anyone can offer a background: a photo from the camera or this device (shrunk here to a small JPEG), or one of their
+  // own public FLOQR pictures. Each other person sees "wants to share a chat background" and chooses Accept or Reject for
+  // themselves; the offer paints only behind the messages (#trRoomLog), never the header or the message bar.
+
+  const BG_MAX_SIDE = 1024;
+  const BG_MAX_BYTES = 240 * 1024;
+  const bgKey = () => "floqrTrBg:" + room.id;
+  function bgDecision(id) { try { const v = JSON.parse(localStorage.getItem(bgKey()) || "null"); return v && v.id === id ? v.mode : ""; } catch (_) { return ""; } }
+  function bgRemember(id, mode) { try { localStorage.setItem(bgKey(), JSON.stringify({id, mode})); } catch (_) {} }
+
+  function applyBackground(src) {
+    const log = $("trRoomLog");
+    if (!log) return;
+    log.classList.toggle("tr-has-bg", !!src);
+    log.style.backgroundImage = src ? `linear-gradient(rgba(7,12,32,.55),rgba(7,12,32,.7)), url("${String(src).replace(/"/g, "%22")}")` : "";
+    room.bg.applied = src ? room.bg.id : "";
+  }
+
+  async function loadBackgroundDoc(id) {
+    if (room.bg.cache?.id === id) return room.bg.cache;
+    const snap = await firebase.firestore().collection("translateRooms").doc(room.id).collection("translateBackgrounds").doc(id).get();
+    const d = snap.exists ? snap.data() : null;
+    if (!d) return null;
+    const src = d.image ? "data:image/jpeg;base64," + d.image : (/^https:\/\//.test(String(d.url || "")) ? d.url : "");
+    room.bg.cache = {id, src, byUid: d.byUid};
+    return room.bg.cache;
+  }
+
+  /** Called with every room snapshot: shows the offer to the people who have not answered, applies it for those who said yes. */
+  async function syncBackground(data) {
+    const bg = data?.background || null;
+    const ask = $("trBgAsk");
+    if (!bg) { room.bg.id = ""; applyBackground(""); show(ask, false); stopBgWatch(); return; }
+    if (room.bg.id === bg.id) return;
+    room.bg.id = bg.id;
+    show(ask, false);
+    const mine = bg.byUid === user.uid;
+    const decision = mine ? "accepted" : bgDecision(bg.id);
+    try {
+      const doc = await loadBackgroundDoc(bg.id);
+      if (!doc) { room.bg.id = ""; return; } // not readable yet: try again on the next update
+      if (room.bg.id !== bg.id) return;
+      if (decision === "accepted") applyBackground(doc.src);
+      else applyBackground("");
+      if (mine) watchBgAnswers(bg.id);
+      else if (!decision) {
+        $("trBgAskThumb").src = doc.src;
+        $("trBgAskText").textContent = t("translate.bg.ask", "{name} wants to share a chat background.", {name: bg.byName || ""});
+        show(ask, true);
+      }
+    } catch (_) { room.bg.id = ""; /* the offer is optional: the chat works without it */ }
+  }
+
+  async function answerBackground(accept) {
+    const id = room.bg.id;
+    if (!id) return;
+    show($("trBgAsk"), false);
+    bgRemember(id, accept ? "accepted" : "declined");
+    if (accept && room.bg.cache?.id === id) applyBackground(room.bg.cache.src);
+    try { await call("respondTranslateBackground", {roomId: room.id, backgroundId: id, accept}); } catch (_) { /* the choice already applies here */ }
+  }
+
+  /** The person who offered it sees who accepted or declined (one line in the chat status). */
+  function stopBgWatch() { try { room.bg.unsub?.(); } catch (_) {} room.bg.unsub = null; room.bg.told = new Set(); }
+  function watchBgAnswers(id) {
+    stopBgWatch();
+    room.bg.unsub = firebase.firestore().collection("translateRooms").doc(room.id).collection("translateBackgrounds").doc(id)
+      .onSnapshot(snap => {
+        const responses = snap.data()?.responses || {};
+        Object.keys(responses).forEach(uid => {
+          if (room.bg.told.has(uid)) return;
+          room.bg.told.add(uid);
+          const r = responses[uid] || {};
+          $("trRoomState").textContent = r.answer === "accepted"
+            ? t("translate.bg.theyAccepted", "{name} accepted your background.", {name: r.name || ""})
+            : t("translate.bg.theyDeclined", "{name} declined your background.", {name: r.name || ""});
+        });
+      }, () => {});
+  }
+
+  /** Shrinks a picked or photographed image to a small JPEG (longest side 1024 px, about 240 KB at most) and returns base64. */
+  async function shrinkImage(file) {
+    if (!file || !/^image\//.test(file.type || "")) throw new Error("bad_image");
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error("bad_image")); i.src = url; });
+      const scale = Math.min(1, BG_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      let quality = 0.78;
+      for (let tries = 0; tries < 6; tries++, quality -= 0.1) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", Math.max(0.3, quality)));
+        if (blob && blob.size <= BG_MAX_BYTES) {
+          return await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1] || ""); r.onerror = () => reject(new Error("bad_image")); r.readAsDataURL(blob); });
+        }
+      }
+      throw new Error("bad_image");
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function offerBackground(payload) {
+    const state = $("trBgState");
+    state.textContent = t("translate.bg.sending", "Sending…");
+    try {
+      const out = await call("proposeTranslateBackground", {roomId: room.id, ...payload});
+      state.textContent = out.removed ? "" : t("translate.bg.sent", "Sent. The others choose whether to accept it.");
+      show($("trBgLibrary"), false);
+    } catch (err) {
+      state.textContent = errorText(err);
+    }
+  }
+
+  async function pickBackgroundFile(input) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    try { await offerBackground({source: "upload", image: await shrinkImage(file)}); }
+    catch (err) { $("trBgState").textContent = t("translate.err.bgImage", "That picture could not be used. Try another one."); }
+  }
+
+  async function showBackgroundLibrary() {
+    const box = $("trBgLibrary");
+    if (!box.classList.contains("hidden")) { show(box, false); return; }
+    $("trBgState").textContent = "";
+    try {
+      const snap = await firebase.firestore().collection("users").doc(user.uid).get();
+      const d = snap.data() || {};
+      const urls = [];
+      const add = u => { const v = String(u || ""); if (/^https:\/\//.test(v) && !urls.includes(v)) urls.push(v); };
+      add(d.photoURL);
+      (Array.isArray(d.profileMediaSlots) ? d.profileMediaSlots : []).forEach(slot => { if (slot && slot.type !== "video") add(slot.url); });
+      box.innerHTML = "";
+      if (!urls.length) { $("trBgState").textContent = t("translate.bg.noLibrary", "You have no public pictures yet. Add some on your FLOQR public page."); return; }
+      urls.slice(0, 12).forEach(u => {
+        const b = document.createElement("button"); b.type = "button";
+        const img = document.createElement("img"); img.src = u; img.alt = ""; img.loading = "lazy";
+        b.appendChild(img);
+        b.addEventListener("click", () => offerBackground({source: "public", url: u}));
+        box.appendChild(b);
+      });
+      show(box, true);
+    } catch (err) { $("trBgState").textContent = errorText(err); }
+  }
+
+  /** One "Remove" for everyone: if you offered the current background it goes for all; otherwise it only hides it here. */
+  async function removeBackground() {
+    const bg = room.data?.background;
+    if (!bg) { $("trBgState").textContent = ""; return; }
+    if (bg.byUid === user.uid) { await offerBackground({source: "remove"}); return; }
+    bgRemember(bg.id, "declined");
+    applyBackground("");
+    $("trBgState").textContent = "";
+  }
+
+  function bindBackground() {
+    $("trBgCamera")?.addEventListener("click", () => $("trBgCameraInput").click());
+    $("trBgDevice")?.addEventListener("click", () => $("trBgDeviceInput").click());
+    $("trBgCameraInput")?.addEventListener("change", e => pickBackgroundFile(e.target));
+    $("trBgDeviceInput")?.addEventListener("change", e => pickBackgroundFile(e.target));
+    $("trBgLibraryBtn")?.addEventListener("click", showBackgroundLibrary);
+    $("trBgRemove")?.addEventListener("click", removeBackground);
+    $("trBgAccept")?.addEventListener("click", () => answerBackground(true));
+    $("trBgReject")?.addEventListener("click", () => answerBackground(false));
+  }
+
   // ---------------------------------------------------------------- s3.5.031 · edit / unsend your own message (ADR 0020)
   // A vertical "⋮" sits to the right of your own bubbles for 15 minutes. It opens one small menu: Edit (first 5 minutes)
   // and Unsend (15 minutes). Edit changes the words in place and marks "(edited)"; the new words are translated again for
@@ -1357,6 +1533,7 @@
       onTurnRemoved(id);
       $("trRoomState").textContent = "";
     } catch (err) {
+      if (room.turnEls.has(id)) room.unsent.delete(id); // the unsend failed and the message stays: BOT DEE may still answer it
       $("trRoomState").textContent = errorText(err);
     }
   }
@@ -1697,6 +1874,10 @@
     try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
     $("trRoomLog").innerHTML = "";
     room.turnEls = new Map();
+    stopBgWatch();
+    room.bg = {id: "", applied: "", cache: null, unsub: null, told: new Set()};
+    applyBackground("");
+    show($("trBgAsk"), false);
     $("trMicBtn").disabled = false;
     closeSheet();
     showView("trModes");
@@ -1847,6 +2028,7 @@
     $("trInviteBtn").addEventListener("click", () => openSheet("invite"));
     $("trQrBtn").addEventListener("click", () => openSheet("qr"));
     $("trSettingsBtn").addEventListener("click", () => openSheet("settings"));
+    bindBackground();
     $("trRsClose").addEventListener("click", closeSheet);
     $("trRoomSheet").addEventListener("click", e => { if (e.target === $("trRoomSheet")) closeSheet(); });
     document.querySelectorAll("#trRoomSheet [data-rs-go]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.rsGo)));

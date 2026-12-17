@@ -83,6 +83,6 @@ test("the full search return is kept on the answer turn (https links only, size 
   assert.match(js, /x\.addEventListener\("click", \(\) => w\.close\(\)\)/, "the X closes the window");
   assert.match(js, /p\.textContent = String\(full\.text/, "text is never written as HTML");
   assert.match(js, /\/\^https:\\\/\\\/\/\.test\(String\(s\?\.uri/);
-  assert.doesNotMatch(js.slice(js.indexOf("function openFullSearchWindow"), js.indexOf("s3.5.031 · edit / unsend")), /innerHTML|document\.write/);
+  assert.doesNotMatch(js.slice(js.indexOf("function openFullSearchWindow"), js.indexOf("s3.5.033 · shared chat background")), /innerHTML|document\.write/);
   assert.match(read("functions/translate-privacy.js"), /fullSearch: row\.searchFull \|\| null/);
 });

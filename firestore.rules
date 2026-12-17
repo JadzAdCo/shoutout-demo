@@ -969,6 +969,13 @@ service cloud.firestore {
  allow read: if signedIn()
  && request.auth.uid in resource.data.memberUids;
  allow write: if false;
+ // s3.5.033: the shared chat background offer (a small JPEG or a public picture link); members read it, Functions write it.
+ match /translateBackgrounds/{backgroundId} {
+ allow read: if signedIn()
+ && exists(/databases/$(database)/documents/translateRooms/$(roomId))
+ && request.auth.uid in get(/databases/$(database)/documents/translateRooms/$(roomId)).data.memberUids;
+ allow write: if false;
+ }
  // #242: the join code is for the host to share; members never read it.
  match /translateRoomPrivate/{docId} {
  allow read: if signedIn()

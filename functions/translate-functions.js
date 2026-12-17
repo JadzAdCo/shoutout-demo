@@ -487,6 +487,67 @@ exports.changeTranslateTurn = onCall(AI_OPTS, async request => {
   return {ok: true, action};
 });
 
+// ---------------------------------------------------------------- shared chat background (s3.5.033, ADR 0022)
+/** Offer a background to the room: a photo taken or chosen on the phone (already shrunk to a small JPEG), or one of the
+ *  patron's own public FLOQR pictures. The offer is stored with the room (deleted with it). Each other member then
+ *  accepts or rejects it for themselves; nobody gets it without saying yes. Or, for the member who offered it, remove it. */
+exports.proposeTranslateBackground = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  const block = tr.backgroundBlock(room, uid, nowMs);
+  if (block) throw new HttpsError(block === "not_a_member" ? "permission-denied" : "failed-precondition", block);
+  const current = room.background || null;
+  const source = request.data?.source;
+  if (source === "remove") {
+    if (!current || current.byUid !== uid) throw new HttpsError("failed-precondition", "not_your_background");
+    await ref.collection(tr.BACKGROUNDS).doc(String(current.id)).delete();
+    await ref.update({background: admin.firestore.FieldValue.delete()});
+    return {ok: true, removed: true};
+  }
+  let payload;
+  if (source === "upload") {
+    try { payload = {image: tr.readBackgroundImage(request.data?.image)}; } catch (err) { throw new HttpsError("invalid-argument", err.code || "bad_image"); }
+  } else if (source === "public") {
+    const mine = await db().collection("users").doc(uid).get();
+    const url = String(request.data?.url || "");
+    if (!tr.ownPublicPhotos(mine.exists ? mine.data() : null).includes(url)) throw new HttpsError("invalid-argument", "bad_image");
+    payload = {url};
+  } else {
+    throw new HttpsError("invalid-argument", "bad_action");
+  }
+  const me = room.members?.[uid] || {};
+  const docRef = ref.collection(tr.BACKGROUNDS).doc();
+  await docRef.set({
+    byUid: uid,
+    source,
+    ...payload,
+    responses: {},
+    createdAtMs: nowMs,
+    expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
+  });
+  if (current?.id) { try { await ref.collection(tr.BACKGROUNDS).doc(String(current.id)).delete(); } catch (_) { /* already gone */ } }
+  await ref.update({background: {id: docRef.id, byUid: uid, byName: me.name || "Guest", source, atMs: nowMs}});
+  return {ok: true, id: docRef.id};
+});
+
+/** Another member's answer to the offered background: accepted or declined. The page applies it only on "accepted". */
+exports.respondTranslateBackground = onCall(ROOM_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  const block = tr.backgroundBlock(room, uid, nowMs);
+  if (block) throw new HttpsError(block === "not_a_member" ? "permission-denied" : "failed-precondition", block);
+  const current = room.background;
+  const id = tr.cleanTurnId(request.data?.backgroundId);
+  if (!current || current.id !== id || current.byUid === uid) throw new HttpsError("failed-precondition", "background_gone");
+  const answer = request.data?.accept === true ? "accepted" : "declined";
+  await ref.collection(tr.BACKGROUNDS).doc(id).update({[`responses.${uid}`]: {answer, atMs: nowMs, name: (room.members?.[uid] || {}).name || "Guest"}});
+  return {ok: true, answer};
+});
+
 // ---------------------------------------------------------------- BOT DEE ideas in the chat (s3.4.097, ADR 0015)
 
 // Owner setting privacySettings/aiRouting.euAiReady: true only once the AI calls for EU/UK patrons run on a Vertex AI EU
@@ -532,7 +593,7 @@ async function groundingInputs(nowMs = Date.now()) {
  *  question; the asker's details are used only if their switch is on, otherwise the answer is general.
  *  The answer is written to the room as a turn that EVERY member sees, in the language each one hears, and it expires
  *  with the room like any other turn. The details themselves are never stored or logged. */
-exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
+exports.translateBotDeeIdea = onCall({...AI_OPTS, timeoutSeconds: 120}, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
@@ -590,7 +651,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,
-    createdAtMs: nowMs,
+    createdAtMs: Date.now(), // when the answer is written (after the search), so history keeps it after messages sent meanwhile
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   };
   const forTurnId = tr.cleanTurnId(request.data?.forTurnId);

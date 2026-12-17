@@ -511,6 +511,9 @@ const S038_SCRIPTS = ["legal-app.js", "botdee-portrait-app.js", "translate-audio
 // translate-app.js keeps its language menu in each language's own name and the product name.
 // translate-audio.js: the JPEG data-URL prefix is a format marker, not text.
 const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate",
+  // s3.5.033: the shared background's dark overlay is a CSS value, not UI text.
+  'linear-gradient(rgba(7,12,32,.55),rgba(7,12,32,.7)), url(" ")',
+  "data:image/jpeg;base64,",
   // s3.5.032: the full-search pop-up's window features and its style sheet are CSS and browser flags, not UI text.
   "popup=yes,width=480,height=720,toolbar=no,location=no,menubar=no,status=no,scrollbars=yes,resizable=yes",
   "html,body{margin:0;background:#0b1020;color:#f2f4ff;font:16px/1.55 system-ui,-apple-system,sans-serif}",
