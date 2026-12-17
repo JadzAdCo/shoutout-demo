@@ -127,13 +127,16 @@ test("pronunciation wiring: spoken text only, loaded per call, patron's own name
 
 test("FloqAI: never said; character and tone are BOT DEE's own (no film quotes, no celebrity, no 'god')", () => {
   const core = read("functions/bot-dee-core.js");
+  // s3.5.025: the character, tone and identity lines live in botdee-persona-core.js (shared with the Translate chat).
+  const persona = read("functions/botdee-persona-core.js");
   assert.match(core, /return renameFloqAi\(clipModelText\(stripBackendLinks/);
-  assert.match(core, /Your character: suave, eloquent and business-savvy/);
-  assert.match(core, /VIP concierge/);
-  assert.match(core, /Your tone: relaxed and unhurried/);
-  assert.match(core, /Charming, never flirtatious\./);
-  assert.doesNotMatch(core, /James Bond|Idris|like god/i);
-  assert.match(core, /FloqR = \\"Flock-ahr\\" \(it comes from the word flocker\)/);
+  assert.match(core, /require\("\.\/botdee-persona-core"\)/);
+  assert.match(persona, /Your character: suave, eloquent and business-savvy/);
+  assert.match(persona, /VIP concierge/);
+  assert.match(persona, /Your tone: relaxed and unhurried/);
+  assert.match(persona, /Charming, never flirtatious\./);
+  assert.doesNotMatch(core + persona, /James Bond|Idris|like god/i);
+  assert.match(persona, /FloqR = \\"Flock-ahr\\" \(it comes from the word flocker\)/);
   assert.match(read("botdee-voice.js"), /const MAX_SPOKEN_WORDS = 55;/);
   assert.match(read("functions/botdee-voice-core.js"), /Your manner: smooth, eloquent and relaxed/);
   assert.doesNotMatch(read("features-smartview/catalog.json"), /FloqAi/);

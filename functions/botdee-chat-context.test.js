@@ -20,20 +20,20 @@ test("off unless the switch is exactly true", () => {
 });
 
 test("on: shares only the datapoints the patron made public", () => {
-  const all = core.chatContextFor({...US, botDeeChatContext: true}, {});
+  const all = core.chatContextFor({...US, botDeeChatContext: true, botDeeChatShared: true}, {});
   assert.equal(all.allowed, true);
   assert.deepEqual(all.food, ["Sushi", "Tapas"]);
   assert.equal(all.city, "Austin");
-  const foodOnly = core.chatContextFor({...US, botDeeChatContext: true, publicMinglDatapoints: ["food"]}, {});
+  const foodOnly = core.chatContextFor({...US, botDeeChatContext: true, botDeeChatShared: true, publicMinglDatapoints: ["food"]}, {});
   assert.deepEqual(foodOnly.food, ["Sushi", "Tapas"]);
   assert.equal(foodOnly.city, "");
-  const cityOnly = core.chatContextFor({...US, botDeeChatContext: true, publicMinglDatapoints: ["location"]}, {});
+  const cityOnly = core.chatContextFor({...US, botDeeChatContext: true, botDeeChatShared: true, publicMinglDatapoints: ["location"]}, {});
   assert.deepEqual(cityOnly.food, []);
   assert.equal(cityOnly.city, "Austin");
 });
 
 test("a patron who never chose public datapoints shares nothing with BOT DEE (Mingl's own default does not count)", () => {
-  const out = core.chatContextFor({country: "Canada", city: "Toronto", foodChoices: ["Pho"], botDeeChatContext: true}, {});
+  const out = core.chatContextFor({country: "Canada", city: "Toronto", foodChoices: ["Pho"], botDeeChatContext: true, botDeeChatShared: true}, {});
   assert.equal(out.allowed, false);
   assert.equal(out.reason, "nothing_public");
 });
@@ -47,23 +47,23 @@ test("EU, UK and unknown countries stay off until the EU AI endpoint is ready", 
     {...US, country: ""},
     {...US, country: "", countryCode: ""}
   ]) {
-    const off = core.chatContextFor({...profile, botDeeChatContext: true}, {});
+    const off = core.chatContextFor({...profile, botDeeChatContext: true, botDeeChatShared: true}, {});
     assert.equal(off.reason, "eu_ai_not_ready", JSON.stringify(profile));
-    assert.equal(core.chatContextFor({...profile, botDeeChatContext: true}, {euAiReady: "yes"}).allowed, false);
-    assert.equal(core.chatContextFor({...profile, botDeeChatContext: true}, {euAiReady: true}).allowed, true);
+    assert.equal(core.chatContextFor({...profile, botDeeChatContext: true, botDeeChatShared: true}, {euAiReady: "yes"}).allowed, false);
+    assert.equal(core.chatContextFor({...profile, botDeeChatContext: true, botDeeChatShared: true}, {euAiReady: true}).allowed, true);
   }
 });
 
 test("non-EU markets do not wait for the EU endpoint", () => {
   for (const country of ["United States", "Canada", "United Arab Emirates", "Nigeria", "US", "CA"]) {
-    assert.equal(core.chatContextFor({...US, country, botDeeChatContext: true}, {}).allowed, true, country);
+    assert.equal(core.chatContextFor({...US, country, botDeeChatContext: true, botDeeChatShared: true}, {}).allowed, true, country);
   }
 });
 
 test("values are trimmed, capped and stripped of control characters", () => {
   const out = core.chatContextFor({
     country: "US",
-    botDeeChatContext: true,
+    botDeeChatContext: true, botDeeChatShared: true,
     publicMinglDatapoints: ["food", "location"],
     city: "  Aus\u0000tin\n  ",
     foodChoices: "a,b,c,d,e,f,g,h,i,j," + "x".repeat(100)

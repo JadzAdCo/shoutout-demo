@@ -1,8 +1,10 @@
 /* BOT DEE in Translate chat: what a patron's own consent lets BOT DEE use (s3.4.074, ADR 0015).
  *
  * One switch on users/{uid}: botDeeChatContext (boolean, absent = off). It lets BOT DEE use the patron's own
- * public food choices and city while the patron is in a Translate chat. It never reaches the other person in
- * the room, never covers anything the patron has not made public in "Public Datapoints for Mingl and Matching"
+ * public food choices and city while the patron is in a Translate chat. Since s3.5.025 (ADR 0019) BOT DEE's answer
+ * is shown to everyone in the chat, so the switch only counts when the patron ticked it under that wording: the second
+ * field botDeeChatShared (written by the same checkbox) must be true too, and an older switch without it stays off.
+ * It never covers anything the patron has not made public in "Public Datapoints for Mingl and Matching"
  * (publicMinglDatapoints), and never covers EU/UK/EEA patrons (or patrons whose country is unknown) until the
  * owner turns on the EU AI endpoint (Vertex AI) with setting euAiReady. Pure logic, no I/O. */
 "use strict";
@@ -10,6 +12,7 @@
 const {isEuUkCountry} = require("./discovery-crawl-core");
 
 const SWITCH_FIELD = "botDeeChatContext";
+const SHARED_FIELD = "botDeeChatShared";
 const FOOD_MAX_ITEMS = 8;
 const ITEM_MAX_CHARS = 40;
 const CITY_MAX_CHARS = 80;
@@ -33,7 +36,7 @@ function isEuUkOrUnknown(profile = {}) {
 }
 
 function switchIsOn(profile = {}) {
-  return profile[SWITCH_FIELD] === true;
+  return profile[SWITCH_FIELD] === true && profile[SHARED_FIELD] === true;
 }
 
 /** Datapoints the patron made public. Never chosen (field missing) counts as none here, whatever Mingl search does by default. */
@@ -63,4 +66,4 @@ function chatContextFor(profile = {}, settings = {}) {
   return {allowed: true, reason: "ok", food, city};
 }
 
-module.exports = {SWITCH_FIELD, chatContextFor, isEuUkOrUnknown, switchIsOn, chosenDatapoints};
+module.exports = {SWITCH_FIELD, SHARED_FIELD, chatContextFor, isEuUkOrUnknown, switchIsOn, chosenDatapoints};

@@ -23,6 +23,12 @@ async function ownTurns(roomRef, uid) {
   return snap.docs;
 }
 
+/** s3.5.025 (ADR 0019): BOT DEE's answers to this patron's questions are room turns too, marked askedByUid. */
+async function ownBotTurns(roomRef, uid) {
+  const snap = await roomRef.collection(tr.TURNS).where("askedByUid", "==", uid).limit(MAX_ROWS).get();
+  return snap.docs;
+}
+
 const MAX_PAGES = 20;
 
 /** Every Translate invite the patron received or sent. Filtered by type in the query (equality filters only,
@@ -51,6 +57,7 @@ async function exportTranslate(db, uid) {
   for (const doc of await roomsFor(db, uid)) {
     const room = doc.data() || {};
     const said = await ownTurns(doc.ref, uid);
+    const botAnswers = await ownBotTurns(doc.ref, uid);
     rooms.push({
       roomId: doc.id,
       mode: room.mode || "",
@@ -69,6 +76,10 @@ async function exportTranslate(db, uid) {
           transcript: row.transcript || "",
           translations: row.translations || {}
         };
+      }),
+      botDeeAnswersYouAskedFor: botAnswers.map(t => {
+        const row = t.data() || {};
+        return {turnId: t.id, createdAtMs: row.createdAtMs || null, sourceLanguage: row.sourceLanguage || "", text: row.transcript || "", translations: row.translations || {}};
       })
     });
   }
@@ -98,7 +109,7 @@ async function eraseTranslate(db, FieldValue, uid, nowMs = Date.now()) {
   for (const doc of await roomsFor(db, uid)) {
     const room = doc.data() || {};
     const said = await ownTurns(doc.ref, uid);
-    for (const t of said) {
+    for (const t of [...said, ...await ownBotTurns(doc.ref, uid)]) {
       await t.ref.delete();
       counts.turnsDeleted += 1;
     }
