@@ -1242,18 +1242,19 @@
       openBtn.addEventListener("click", () => { openFullSearchWindow(full); show(); }); // opened inside the tap, so it is not blocked
       cancelBtn.addEventListener("click", show);
     };
-    // s3.5.035: the link appears only when the search return is longer than what the bubble shows: more than 10 listings, or the
-    // answer takes more than 10 lines on this screen. Shorter answers just answer, with no link.
-    const listings = (String(full?.text || "").match(/^\s*\d{1,2}[.)]\s/gm) || []).length;
-    const tooLong = () => {
-      const said = li.querySelector(".tr-said");
-      if (!said) return false;
-      const lineH = parseFloat(getComputedStyle(said).lineHeight) || (parseFloat(getComputedStyle(said).fontSize) || 15) * 1.4;
-      return said.getBoundingClientRect().height > lineH * 10;
+    // s3.5.037: the link appears only when the SEARCH RETURN is long: more than 10 listings, or more than 10 lines as measured on
+    // this screen (its text laid out at the bubble's width). Anything shorter is answered in the bubble with no link.
+    const fullText = String(full?.text || "");
+    const listings = (fullText.match(/^\s*\d{1,2}[.)]\s/gm) || []).length;
+    const linesOnScreen = () => {
+      const said = li.querySelector(".tr-said") || li;
+      const px = parseFloat(getComputedStyle(said).fontSize) || 15;
+      const perLine = Math.max(8, Math.floor((said.getBoundingClientRect().width || 280) / (px * 0.5)));
+      return fullText.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
     };
     li.appendChild(wrap);
     if (listings > 10) { show(); return; }
-    requestAnimationFrame(() => { if (tooLong()) show(); else wrap.remove(); });
+    requestAnimationFrame(() => { if (linesOnScreen() > 10) show(); else wrap.remove(); });
   }
 
   function openFullSearchWindow(full) {
