@@ -527,8 +527,9 @@ exports.proposeTranslateBackground = onCall(ROOM_OPTS, async request => {
     createdAtMs: nowMs,
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   });
-  if (current?.id) { try { await ref.collection(tr.BACKGROUNDS).doc(String(current.id)).delete(); } catch (_) { /* already gone */ } }
+  // The room points at the new offer first; only then is the old picture deleted, so a failure never leaves a dangling pointer.
   await ref.update({background: {id: docRef.id, byUid: uid, byName: me.name || "Guest", source, atMs: nowMs}});
+  if (current?.id) { try { await ref.collection(tr.BACKGROUNDS).doc(String(current.id)).delete(); } catch (_) { /* already gone */ } }
   return {ok: true, id: docRef.id};
 });
 

@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.033 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.034 (stable)
 
+- s3.5.034: Translate chat background: a replaced offer no longer leaves a stale pointer or a stale answer watch.
 - s3.5.033: Translate chat: share a chat background (camera, this device or your FLOQR pictures); the others accept or reject it.
 - s3.5.032: BOT DEE in the Translate chat now searches the internet and answers with a curated top-10 list or a natural answer.
 - s3.5.031: Translate chat: edit your own message for 5 minutes and unsend it for 15 from a vertical menu beside your bubble; an unsent message vanishes for everyone.
