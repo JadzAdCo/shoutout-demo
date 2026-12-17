@@ -235,3 +235,37 @@ test("patron search, club page and assistant load the shared event rule", () => 
   assert.match(publish, /locationId:liveClubId/);
   assert.match(publish, /eventStartIso:dates\.eventStartIso/);
 });
+
+test("a date-only event can still auto-publish on its own day (Bugbot)", () => {
+  const today = new Date();
+  const zone = "Europe/Paris";
+  const day = new Intl.DateTimeFormat("en-CA", {timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit"}).format(today);
+  const fields = norm.eventDateFields({country: "France", proposedDate: day});
+  assert.ok(Date.parse(fields.eventStartIso) <= Date.now(), "starts at local midnight, already past");
+  assert.equal(autoApprove.eventStillCurrent(fields), true);
+  const decision = autoApprove.processCrawledItem({
+    proposedType: "daytimeEvent", entityKind: "event", proposedTitle: "Saint-Ouen Flea Market Day",
+    country: "France", ...fields
+  });
+  assert.ok(!decision.failures.includes("start_iso_not_future"));
+  assert.equal(decision.sanitized.lifecycleStatus, "upcoming");
+  assert.equal(autoApprove.eventStillCurrent({eventStartIso: new Date(Date.now() - 3600e3).toISOString()}), false);
+});
+
+test("publishing onto a live club never unclaims it or overwrites its fields (Bugbot)", () => {
+  const live = {clubOwnershipStatus: "claimed", status: "active", publicProfilePublished: true, telephone: "+33100000000", email: "", artistsOrDjs: ["Old DJ"]};
+  const payload = {clubOwnershipStatus: "unclaimed", status: "active", active: true, telephone: "+33144556677", email: "hello@club.fr", artistsOrDjs: ["New DJ"], publicProfileSections: {about: true}};
+  const out = autoApprove.protectLiveClub(payload, live);
+  assert.equal(out.clubOwnershipStatus, undefined);
+  assert.equal(out.status, undefined);
+  assert.equal(out.publicProfileSections, undefined);
+  assert.equal(out.telephone, undefined, "a filled live phone is kept");
+  assert.equal(out.email, "hello@club.fr", "an empty live field is filled");
+  assert.deepEqual(out.artistsOrDjs, ["New DJ"], "line-ups refresh");
+  assert.deepEqual(autoApprove.protectLiveClub(payload, null), payload, "a new club gets the full payload");
+  const src = fs.readFileSync(path.join(__dirname, "ai-discovery-functions.js"), "utf8");
+  assert.match(src, /autoApprove\.protectLiveClub\(live\.payload, liveSnap\.data\(\) \|\| \{\}\)/);
+  const client = fs.readFileSync(path.join(__dirname, "..", "ai-discovery-service.js"), "utf8");
+  assert.match(client, /writePayload = protectLiveClub\(payload, liveSnap\.data\(\) \|\| \{\}\)/);
+  assert.match(client, /"clubOwnershipStatus", "status", "active"/);
+});

@@ -1399,8 +1399,12 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
   const live = autoApprove.livePayloadFromDecision(decision, link);
   const liveRef = db.collection(live.collection).doc(live.id);
   const liveSnap = await liveRef.get();
+  // A club that is already live keeps its owner, status and every filled field.
+  const livePayload = live.collection === "clubLocations" && liveSnap.exists
+    ? autoApprove.protectLiveClub(live.payload, liveSnap.data() || {})
+    : live.payload;
   await liveRef.set({
-    ...live.payload,
+    ...livePayload,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     ...(liveSnap.exists ? {} : {createdAt: admin.firestore.FieldValue.serverTimestamp()})
   }, {merge: true});

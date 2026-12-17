@@ -623,6 +623,29 @@
     return next;
   }
 
+  /** Same rule as functions/discovery-auto-approve.js protectLiveClub — keep the two in step. */
+  const LIVE_CLUB_PROTECTED_FIELDS = [
+    "clubOwnershipStatus", "status", "active", "visibility", "publicProfileType", "publicProfilePublished",
+    "publicProfileSections", "subscriptionRequiredForPublicProfileEdits", "requiredProfileDatapointsComplete",
+    "autoApproved", "publishConfidence", "approvedFromDiscoveryQueueId", "locationId", "createdAt"
+  ];
+  const LIVE_CLUB_DYNAMIC_FIELDS = ["artistsOrDjs", "promoters", "promotionGroup", "genres", "publicSearchKeywords", "activityStatus", "updatedAt"];
+  function protectLiveClub(payload = {}, existing = {}) {
+    const out = {};
+    Object.entries(payload).forEach(([key, value]) => {
+      if (LIVE_CLUB_PROTECTED_FIELDS.includes(key)) return;
+      if (LIVE_CLUB_DYNAMIC_FIELDS.includes(key)) {
+        if (!(Array.isArray(value) && !value.length) && value !== "") out[key] = value;
+        return;
+      }
+      const current = existing[key];
+      const empty = current == null || current === "" || (Array.isArray(current) && !current.length)
+        || (typeof current === "object" && !Array.isArray(current) && !Object.keys(current).length);
+      if (empty) out[key] = value;
+    });
+    return out;
+  }
+
   /** Live club for a queue row: the onboarded listing, else the club with the same Google Places id. */
   async function liveClubIdFor(edited = {}) {
     if (edited.crawlScope === "updates-only" && edited.onboardedListingId) return edited.onboardedListingId;
@@ -751,7 +774,14 @@
       approvedFromDiscoveryQueueId:itemId,
       updatedAt:nowField()
     };
-    await db.collection(isVenue ? "clubLocations" : "events").doc(id).set(payload, {merge:true});
+    // A club that is already live (same Places id or onboarded) keeps its owner (claimed /
+    // unclaimed), status, profile switches and every field it already has; publish only fills gaps.
+    let writePayload = payload;
+    if (isVenue) {
+      const liveSnap = await db.collection("clubLocations").doc(id).get();
+      if (liveSnap.exists) writePayload = protectLiveClub(payload, liveSnap.data() || {});
+    }
+    await db.collection(isVenue ? "clubLocations" : "events").doc(id).set(writePayload, {merge:true});
     await db.collection("aiDiscoveryQueue").doc(itemId).set({
       ...edited,
       status:"approved",

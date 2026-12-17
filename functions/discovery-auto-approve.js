@@ -124,6 +124,17 @@ function normalizePhoneE164(value = "", country = "") {
   return "";
 }
 
+/**
+ * A date-only event starts at local midnight but is current until eventEndIso (end of its
+ * local day), so it can still auto-publish on the day. Timed events: start must be ahead.
+ */
+function eventStillCurrent(record = {}, now = Date.now()) {
+  const end = Date.parse(record.eventEndIso || "");
+  if (record.eventDateOnly && Number.isFinite(end)) return end > now;
+  const start = Date.parse(record.eventStartIso || "");
+  return Number.isFinite(start) && start > now;
+}
+
 function normalizeEmail(value = "") {
   const email = String(value || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return "";
@@ -220,7 +231,7 @@ function fieldCompletion(record = {}, kind = "venue") {
   const titleOk = validateTitle(record.proposedTitle || record.proposedLocationName || "").ok;
   const startIso = toIsoStart(record.eventStartIso || `${record.proposedDate || ""} ${record.proposedTime || ""}`);
   const startOk = kind === "event"
-    ? !!(startIso && new Date(startIso).getTime() > Date.now())
+    ? !!(startIso && eventStillCurrent({...record, eventStartIso: startIso}))
     : true;
   const ticketOrImage = !!(record.ticketUrl || (record.extractedImages || [])[0] || record.flyerUrl || record.imageUrl);
   const latLngOk = validLatLng(record.latitude, record.longitude);
@@ -281,7 +292,7 @@ function processCrawledItem(raw = {}) {
   if (kind === "event") {
     eventStartIso = toIsoStart(raw.eventStartIso || `${raw.proposedDate || ""}T${raw.proposedTime || "12:00:00"}`);
     if (!eventStartIso) failures.push("start_iso_invalid");
-    else if (new Date(eventStartIso).getTime() <= Date.now()) failures.push("start_iso_not_future");
+    else if (!eventStillCurrent({...raw, eventStartIso})) failures.push("start_iso_not_future");
     if (!agePolicy && /club|party|night|lounge|beach|comedy/i.test(String(raw.proposedType || ""))) {
       // Age policy required for nightlife-style events; daytime markets may be Everyone.
       if (!/daytime|market|festival|fair/i.test(String(raw.proposedType || ""))) failures.push("age_policy_missing");
@@ -322,7 +333,7 @@ function processCrawledItem(raw = {}) {
     eventIdentityHash: kind === "event" ? eventIdentityHash({...raw, eventStartIso, proposedTitle: titleCheck.value}) : "",
     queueDocId: resolveQueueDocId({...raw, eventStartIso, proposedTitle: titleCheck.value}),
     lifecycleStatus: kind === "event"
-      ? ((eventStartIso && new Date(eventStartIso).getTime() < Date.now()) ? "past" : "upcoming")
+      ? ((eventStartIso && !eventStillCurrent({...raw, eventStartIso})) ? "past" : "upcoming")
       : (raw.lifecycleStatus || "active"),
     publishConfidence: confidence,
     aiConfidenceScore: confidence
@@ -342,6 +353,41 @@ function processCrawledItem(raw = {}) {
       ? `Auto-publish: confidence ${confidence} >= ${AUTO_APPROVE_THRESHOLD} and schema gates passed`
       : `Admin queue: ${failures.slice(0, 6).join(", ") || `confidence ${confidence} < ${AUTO_APPROVE_THRESHOLD}`}`
   };
+}
+
+/**
+ * Fields a crawl or Master Admin publish must never change on a club that is already live:
+ * ownership (claimed by a subscribed Club Admin), status flags and profile switches.
+ */
+const LIVE_CLUB_PROTECTED_FIELDS = [
+  "clubOwnershipStatus", "status", "active", "visibility", "publicProfileType", "publicProfilePublished",
+  "publicProfileSections", "subscriptionRequiredForPublicProfileEdits", "requiredProfileDatapointsComplete",
+  "autoApproved", "publishConfidence", "approvedFromDiscoveryQueueId", "locationId", "createdAt"
+];
+
+/** Dynamic fields an updates-only crawl may refresh (design notes: prefer crawl for line-ups). */
+const LIVE_CLUB_DYNAMIC_FIELDS = ["artistsOrDjs", "promoters", "promotionGroup", "genres", "publicSearchKeywords", "activityStatus", "updatedAt"];
+
+/**
+ * Payload to merge onto an existing live club: protected fields dropped, dynamic fields
+ * refreshed, and every other field only fills a value the live club does not have (human edits
+ * win). New clubs get the full payload.
+ */
+function protectLiveClub(payload = {}, existing = null) {
+  if (!existing) return payload;
+  const out = {};
+  Object.entries(payload).forEach(([key, value]) => {
+    if (LIVE_CLUB_PROTECTED_FIELDS.includes(key)) return;
+    if (LIVE_CLUB_DYNAMIC_FIELDS.includes(key)) {
+      if (!(Array.isArray(value) && !value.length) && value !== "") out[key] = value;
+      return;
+    }
+    const current = existing[key];
+    const empty = current == null || current === "" || (Array.isArray(current) && !current.length)
+      || (typeof current === "object" && !Array.isArray(current) && !Object.keys(current).length);
+    if (empty) out[key] = value;
+  });
+  return out;
 }
 
 function slugify(...parts) {
@@ -481,6 +527,10 @@ module.exports = {
   stripHtmlAndScripts,
   normalizeEmail,
   normalizePhoneE164,
+  eventStillCurrent,
+  LIVE_CLUB_PROTECTED_FIELDS,
+  LIVE_CLUB_DYNAMIC_FIELDS,
+  protectLiveClub,
   normalizeInstagram,
   normalizeAgePolicy,
   validLatLng,
