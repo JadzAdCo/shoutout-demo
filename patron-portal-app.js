@@ -2279,7 +2279,8 @@
     byId("privacyAnalytics").checked = !!profile.analyticsConsent;
     byId("privacySharing").checked = !!profile.dataSharingConsent;
     if (byId("privacyDoNotSell")) byId("privacyDoNotSell").checked = !!profile.doNotSellOrShare;
-    if (byId("privacyBotDeeChat")) byId("privacyBotDeeChat").checked = profile.botDeeChatContext === true;
+    // s3.5.025: the switch counts only when it was ticked under the "shown to everyone in the chat" wording (botDeeChatShared)
+    if (byId("privacyBotDeeChat")) byId("privacyBotDeeChat").checked = profile.botDeeChatContext === true && profile.botDeeChatShared === true;
     const gpcNotice = byId("privacyGpcNotice");
     if (gpcNotice) {
       const gpcOn = !!window.FLOQRPrivacyPrefs?.detectGpc?.();
@@ -2717,6 +2718,7 @@
       smsNotifications: !!byId("privacyNotifySms")?.checked,
       publicMinglDatapoints: selectedPrivacyDatapoints(),
       botDeeChatContext: !!byId("privacyBotDeeChat")?.checked,
+      botDeeChatShared: !!byId("privacyBotDeeChat")?.checked,
       publicMinglDatapointsUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       privacyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       privacyPolicyVersionAccepted: window.FLOQRPrivacyPrefs?.POLICY_VERSION || "s3.0.103"

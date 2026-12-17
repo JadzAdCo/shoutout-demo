@@ -1,6 +1,6 @@
 # ADR 0015 — BOT DEE may use a patron's public food choices and city in a Translate chat, only with a switch
 
-- **Status:** Accepted (s3.4.074). The switch and its rules ship now. The "BOT DEE says:" suggestion shipped in s3.4.097 (`translateBotDeeIdea`, calls `chatContextFor` first).
+- **Status:** Accepted (s3.4.074). Decision 5 is replaced by ADR 0019 (s3.5.025): answers are now shown to everyone in the chat. The switch and its rules ship now. The "BOT DEE says:" suggestion shipped in s3.4.097 (`translateBotDeeIdea`, calls `chatContextFor` first).
 - **Date:** 14 Dec 2026
 - **Owner:** Don Banyong
 - **Diagram:** Lucidchart, [BOT DEE chat context: consent gate (ADR 0015)](https://lucid.app/lucidchart/c87f43a2-41a9-4354-aab2-2d5320984ccb/edit)

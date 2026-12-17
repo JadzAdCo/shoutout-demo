@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.024 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.025 (stable)
 
+- s3.5.025: Translate chat: BOT DEE’s answers now show to everyone in the room, and anyone can type @Bot Dee to ask it a question. The My Privacy wording says so and must be ticked again.
 - s3.5.024: Translate chat: closing the keyboard no longer jumps the chat to the newest message a moment later.
 - s3.5.023: Translate chat: the newest message stays in view when the keyboard opens and when a chat opens; Back no longer sits under the iPhone clock on the room screens.
 - s3.5.022: Translate chat header on one axis: Back, centred Translate and mode icons, Settings and Close in one row; the language picker text is centred.

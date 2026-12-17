@@ -148,3 +148,28 @@ test("R1 (#282): scheduling a room moves invites sent earlier to the room's new 
   assert.match(src, /\.where\("type", "==", "translateInvite"\)\s*\.where\("link", "==", `\.\/translate\.html\?invite=\$\{encodeURIComponent\(ref\.id\)\}`\)/);
   assert.match(src, /batch\.update\(inv\.ref, \{expireAt, scheduledStartMs: startMs\}\)/);
 });
+
+// s3.5.025 (ADR 0019): BOT DEE's answers are room turns marked askedByUid; the asker can export and erase them.
+const BOT_SEED = {
+  "translateRooms/rb": {mode: "meeting", status: "open", hostUid: "host", code: "QWERTY", memberUids: ["host", "ana", "ben"],
+    members: {host: {name: "Hosta"}, ana: {name: "Ana"}, ben: {name: "Ben"}}, createdAtMs: 1, expiresAtMs: 99},
+  "translateRooms/rb/turns/q1": {speakerUid: "ana", speakerName: "Ana", transcript: "@Bot Dee where to eat?", createdAtMs: 3},
+  "translateRooms/rb/turns/b1": {speakerUid: "botdee", speakerName: "BOT DEE (AI)", isBot: true, askedByUid: "ana", transcript: "Try a taqueria.", translations: {es: "Prueba una taquería."}, createdAtMs: 4},
+  "translateRooms/rb/turns/b2": {speakerUid: "botdee", speakerName: "BOT DEE (AI)", isBot: true, askedByUid: "ben", transcript: "Try ramen.", createdAtMs: 5}
+};
+
+test("export: BOT DEE answers the patron asked for are listed, other people's are not", async () => {
+  const out = await exportTranslate(fakeDb(BOT_SEED), "ana");
+  const room = out.rooms.find(r => r.roomId === "rb");
+  assert.deepEqual(room.botDeeAnswersYouAskedFor.map(a => a.text), ["Try a taqueria."]);
+  assert.equal(JSON.stringify(room).includes("ramen"), false);
+});
+
+test("erase: the patron's questions and the BOT DEE answers they asked for go; other people's answers stay", async () => {
+  const db = fakeDb(BOT_SEED);
+  const counts = await eraseTranslate(db, FV, "ana", 50);
+  assert.equal(counts.turnsDeleted, 2);
+  assert.equal(db.docs.has("translateRooms/rb/turns/q1"), false);
+  assert.equal(db.docs.has("translateRooms/rb/turns/b1"), false);
+  assert.equal(db.docs.has("translateRooms/rb/turns/b2"), true);
+});
