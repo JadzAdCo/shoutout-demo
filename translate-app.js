@@ -1250,7 +1250,10 @@
       const said = li.querySelector(".tr-said") || li;
       const px = parseFloat(getComputedStyle(said).fontSize) || 15;
       const perLine = Math.max(8, Math.floor((said.getBoundingClientRect().width || 280) / (px * 0.5)));
-      return fullText.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+      // Wide glyphs (Chinese, Japanese, Korean, full-width forms) take a full em, so they count double.
+      const wide = /[\u1100-\u11FF\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/g;
+      const width = (line) => line.length + (line.match(wide) || []).length;
+      return fullText.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(width(line) / perLine)), 0);
     };
     li.appendChild(wrap);
     if (listings > 10) { show(); return; }

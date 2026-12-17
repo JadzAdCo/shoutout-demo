@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.038 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.041 (stable)
 
+- s3.5.041: The BOT DEE full-search link line count now counts Chinese, Japanese and Korean glyphs at double width.
 - s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.
 - s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return.
 - s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page.

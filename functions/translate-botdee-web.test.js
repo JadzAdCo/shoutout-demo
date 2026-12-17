@@ -86,3 +86,9 @@ test("the full search return is kept on the answer turn (https links only, size 
   assert.doesNotMatch(js.slice(js.indexOf("function openFullSearchWindow"), js.indexOf("s3.5.033 · shared chat background")), /innerHTML|document\.write/);
   assert.match(read("functions/translate-privacy.js"), /fullSearch: row\.searchFull \|\| null/);
 });
+
+test("full-search link line count treats wide (CJK) glyphs as double width", () => {
+  const js = read("translate-app.js");
+  assert.match(js, /const wide = \/\[\\u1100-\\u11FF/);
+  assert.match(js, /Math\.ceil\(width\(line\) \/ perLine\)/);
+});
