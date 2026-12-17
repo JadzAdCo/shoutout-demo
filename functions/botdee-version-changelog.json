@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.037",
+    "text": "s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return."
+  },
+  {
     "id": "s3.5.036",
     "text": "s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page.",
     "audiences": [
