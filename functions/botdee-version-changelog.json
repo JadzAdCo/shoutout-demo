@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.021",
+    "text": "s3.5.021: Translate chat: the dark page background shows again on iPhone (it came out white after the chat screen was pinned).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.021: Translate chat: the dark page background shows again on iPhone (it came out white after the chat screen was pinned)."
+  },
+  {
     "id": "s3.5.020",
     "text": "s3.5.020: Translate chat: keeps the centred column on desktop and tablet; Hold to talk keeps recording if the finger slides off the mic.",
     "audiences": [
