@@ -356,6 +356,12 @@
   }
 
   /** Standard on-device voice. Resolves when finished (or immediately when unsupported). */
+  // s3.5.029: iPhone Safari sometimes never fires onend (most often while the mic's record session is open). Without a
+  // limit, the promise never settled, the page believed it was still speaking, and every clip from the mic was dropped.
+  function speakLimitMs(text) {
+    return Math.min(30000, 3000 + String(text || "").length * 90);
+  }
+
   function speak(text, lang) {
     return new Promise(resolve => {
       const synth = global.speechSynthesis;
@@ -365,9 +371,20 @@
       const v = pickVoice(lang);
       if (v) u.voice = v;
       u.rate = 1;
-      u.onend = () => resolve(true);
-      u.onerror = () => resolve(false);
-      synth.speak(u);
+      let done = false;
+      const finish = ok => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => {
+        try { synth.cancel(); } catch (_) {}
+        finish(false);
+      }, speakLimitMs(text));
+      u.onend = () => finish(true);
+      u.onerror = () => finish(false);
+      try { synth.speak(u); } catch (_) { finish(false); }
     });
   }
 
@@ -388,6 +405,7 @@
     playPcm16,
     tone,
     speak,
+    speakLimitMs,
     stopSpeaking,
     setAudioSession,
     __test: {downsample, wavBytes, bytesToBase64, base64ToBytes}

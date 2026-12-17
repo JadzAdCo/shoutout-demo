@@ -1188,15 +1188,21 @@
   async function drainSpeech() {
     if (room.speaking) return;
     room.speaking = true;
-    while (room.queue.length) {
-      const next = room.queue.shift();
-      await A().speak(next.text, next.lang); // standard voice; the mic ignores speech while this plays
+    try {
+      while (room.queue.length) {
+        const next = room.queue.shift();
+        await A().speak(next.text, next.lang); // standard voice; the mic ignores speech while this plays (speak() always settles)
+      }
+    } finally {
+      room.speaking = false; // s3.5.029: never left set, so a failed or hung voice cannot silence the mic
     }
-    room.speaking = false;
   }
 
   async function startRoomMic() {
     if (room.micOn) return;
+    // s3.5.029: turning the mic on starts clean: anything still queued to be read aloud is dropped.
+    room.queue.length = 0;
+    if (room.speaking) { A().stopSpeaking(); room.speaking = false; }
     room.mic = new (A().Mic)({
       onSpeechStart: () => {
         if (!room.speaking) $("trRoomState").textContent = t("translate.listening", "Listening…");
