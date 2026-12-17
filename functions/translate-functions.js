@@ -1,7 +1,7 @@
 /* Translate (beta, feature key "translate") — callables for the three modes.
  *   translateIntro / translatePairTurn / translateSpeech  → Mode 1 "Share earbuds" (stateless, nothing stored)
  *   getTranslatePairConfig                                → Mode 1 voice/camera anchor switches (Master Admin)
- *   createTranslateRoom / joinTranslateRoom / translateRoomTurn / updateTranslateMember /
+ *   createTranslateRoom / joinTranslateRoom / translateRoomTurn / changeTranslateTurn / updateTranslateMember /
  *   hostTranslateRoom / leaveTranslateRoom                → Modes 2 "Phone to phone" and 3 "Meeting room"
  * Gates: Auth + Features & Services "translate" (test feature: Master Admins + granted beta testers only).
  * Audio is processed in memory and never stored. Room turns keep text only, for 24 h (expireAt).
@@ -442,6 +442,50 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   return {turnId: turnRef.id, empty: false};
 });
 
+// ---------------------------------------------------------------- edit / unsend your own message (s3.5.031, ADR 0020)
+/** Edit (within 5 minutes) or unsend (within 15 minutes) a message you sent. The server clock decides.
+ *  Edit: the new text is translated again for everyone and the bubble changes in place, marked "(edited)".
+ *  Unsend: the message is DELETED (text and every translation), together with any BOT DEE answer it asked for.
+ *  Nothing is kept: no placeholder, no history of the old text. */
+exports.changeTranslateTurn = onCall(AI_OPTS, async request => {
+  const uid = await assertAccess(request);
+  const nowMs = Date.now();
+  await consumeThrottle(uid, nowMs);
+  const action = request.data?.action === "unsend" ? "unsend" : request.data?.action === "edit" ? "edit" : "";
+  if (!action) throw new HttpsError("invalid-argument", "bad_action");
+  const turnId = tr.cleanTurnId(request.data?.turnId);
+  if (!turnId) throw new HttpsError("invalid-argument", "bad_turn");
+  const {ref, room} = await loadRoom(request.data?.roomId);
+  const turnRef = ref.collection(tr.TURNS).doc(turnId);
+  const snap = await turnRef.get();
+  const turn = snap.exists ? snap.data() : null;
+  const block = tr.turnChangeBlock(room, turn, uid, action, nowMs);
+  if (block) throw new HttpsError(block === "not_a_member" || block === "not_your_message" ? "permission-denied" : "failed-precondition", block);
+  if (action === "unsend") {
+    const batch = db().batch();
+    batch.delete(turnRef);
+    // The BOT DEE answers this message asked for go with it (one equality query on a single field).
+    const answers = await ref.collection(tr.TURNS).where("forTurnId", "==", turnId).get();
+    answers.docs.forEach(d => { if (d.data()?.isBot === true) batch.delete(d.ref); });
+    await batch.commit();
+    return {ok: true, action, removed: 1 + answers.size};
+  }
+  const text = typedOrThrow(request.data?.text);
+  if (text === turn.transcript) return {ok: true, action, unchanged: true};
+  const me = room.members[uid] || {};
+  const targets = tr.roomTargets(room);
+  const reply = await askJson([{text: tr.roomPrompt(me.name, me.hearLanguage, targets, {typed: true})}, {text}]);
+  const result = tr.normalizeRoomResult(reply, targets);
+  if (result.empty) return {ok: false, empty: true};
+  await turnRef.update({
+    sourceLanguage: result.sourceLanguage,
+    transcript: result.transcript,
+    translations: result.translations,
+    editedAtMs: nowMs
+  });
+  return {ok: true, action};
+});
+
 // ---------------------------------------------------------------- BOT DEE ideas in the chat (s3.4.097, ADR 0015)
 
 // Owner setting privacySettings/aiRouting.euAiReady: true only once the AI calls for EU/UK patrons run on a Vertex AI EU
@@ -521,6 +565,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
     speakerName: "BOT DEE (AI)",
     isBot: true,
     askedByUid: uid,
+    ...(tr.cleanTurnId(request.data?.forTurnId) ? {forTurnId: tr.cleanTurnId(request.data.forTurnId)} : {}),
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,

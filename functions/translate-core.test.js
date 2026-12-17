@@ -142,7 +142,7 @@ test("Firestore rules: rooms and turns member-read, everything Functions-write",
 test("callables are exported and in the [firebase-deploy-translate] subset", () => {
   const index = read("functions/index.js");
   const ci = read(".github/workflows/functions-ci.yml");
-  for (const name of ["translateIntro", "translatePairTurn", "translateSpeech", "getTranslatePairConfig", "createTranslateRoom", "joinTranslateRoom", "translateRoomTurn", "updateTranslateMember", "hostTranslateRoom", "leaveTranslateRoom", "listTranslateFriends", "inviteTranslateFriend", "getAgeBand", "setAgeBand"]) {
+  for (const name of ["translateIntro", "translatePairTurn", "translateSpeech", "getTranslatePairConfig", "createTranslateRoom", "joinTranslateRoom", "translateRoomTurn", "changeTranslateTurn", "updateTranslateMember", "hostTranslateRoom", "leaveTranslateRoom", "listTranslateFriends", "inviteTranslateFriend", "getAgeBand", "setAgeBand"]) {
     const mod = name.endsWith("AgeBand") ? "age-gate-functions" : "translate-functions";
     assert.match(index, new RegExp(`${name}: require\\("./${mod}"\\)\\.${name}`));
     assert.match(ci, new RegExp(`\\b${name}\\b`));
@@ -154,7 +154,7 @@ test("every callable checks the translate feature gate", () => {
   const src = read("functions/translate-functions.js");
   const handlers = src.match(/exports\.\w+ = onCall\(/g) || [];
   const gates = src.match(/await assertAccess\(request\)/g) || [];
-  assert.equal(handlers.length, 15); // s3.4.057: + scheduleTranslateRoom, listTranslateNotifications; s3.4.097: + translateBotDeeIdea
+  assert.equal(handlers.length, 16); // s3.4.057: + scheduleTranslateRoom, listTranslateNotifications; s3.4.097: + translateBotDeeIdea; s3.5.031: + changeTranslateTurn
   assert.equal(gates.length, handlers.length);
   assert.match(src, /audit\.assertFeatureAccess\(request\.auth, tr\.FEATURE_KEY, request\)/);
 });

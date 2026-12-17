@@ -496,6 +496,30 @@ function speakBlock(room, uid, nowMs) {
   return "";
 }
 
+/** s3.5.031: how long after sending a patron may edit (5 minutes) or unsend (15 minutes) their own message. */
+const EDIT_WINDOW_MS = 5 * 60 * 1000;
+const UNSEND_WINDOW_MS = 15 * 60 * 1000;
+
+/** Returns why this patron may not change this message ("edit" or "unsend"), or "". The server clock decides. */
+function turnChangeBlock(room, turn, uid, action, nowMs) {
+  if (!room) return "room_not_found";
+  if (room.status !== "open") return "room_ended";
+  if (Number(room.expiresAtMs || 0) <= nowMs) return "room_expired";
+  if (!(room.memberUids || []).includes(uid)) return "not_a_member";
+  if (!turn) return "turn_not_found";
+  if (turn.isBot === true || turn.speakerUid !== uid) return "not_your_message";
+  if (action === "edit" && Number(room.members?.[uid]?.muted) === 1) return "muted";
+  const limit = action === "edit" ? EDIT_WINDOW_MS : UNSEND_WINDOW_MS;
+  if (nowMs - Number(turn.createdAtMs || 0) > limit) return action === "edit" ? "edit_window_over" : "unsend_window_over";
+  return "";
+}
+
+/** A bot answer is tied to the message that asked for it by this id (letters, digits, - and _ only), or "". */
+function cleanTurnId(value) {
+  const id = String(value || "");
+  return /^[A-Za-z0-9_-]{1,40}$/.test(id) ? id : "";
+}
+
 function nextThrottle(row, nowMs, limit = THROTTLE_LIMIT) {
   const start = Number(row?.windowStartMs || 0);
   const fresh = !start || nowMs - start >= THROTTLE_WINDOW_MS;
@@ -582,6 +606,10 @@ function publicRoom(room, uid) {
 }
 
 module.exports = {
+  EDIT_WINDOW_MS,
+  UNSEND_WINDOW_MS,
+  turnChangeBlock,
+  cleanTurnId,
   FEATURE_KEY,
   ROOMS,
   CODES,

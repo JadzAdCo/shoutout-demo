@@ -117,5 +117,14 @@
     return String(text || "").replace(BOT_MENTION, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
   }
 
-  return {mentionsBotDee, botQuestion, usCaNumber, worldNumber, isEmail, smsHrefTo, whatsAppHrefTo, mailHref, SMS_REGIONS, smsHref, whatsAppHref, localeRegion, smsAllowed, filterFriends, localInputValue, parseLocalInput, whenLabel};
+  /** s3.5.031: you may edit your own message for 5 minutes and unsend it for 15 (the server decides; this only shows the menu). */
+  const EDIT_WINDOW_MS = 5 * 60 * 1000;
+  const UNSEND_WINDOW_MS = 15 * 60 * 1000;
+  function turnActions(turn, uid, nowMs) {
+    if (!turn || turn.isBot === true || !uid || turn.speakerUid !== uid) return {edit: false, unsend: false};
+    const age = Number(nowMs) - Number(turn.createdAtMs || 0);
+    return {edit: age <= EDIT_WINDOW_MS, unsend: age <= UNSEND_WINDOW_MS};
+  }
+
+  return {EDIT_WINDOW_MS, UNSEND_WINDOW_MS, turnActions, mentionsBotDee, botQuestion, usCaNumber, worldNumber, isEmail, smsHrefTo, whatsAppHrefTo, mailHref, SMS_REGIONS, smsHref, whatsAppHref, localeRegion, smsAllowed, filterFriends, localInputValue, parseLocalInput, whenLabel};
 });
