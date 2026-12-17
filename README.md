@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.023 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.024 (stable)
 
+- s3.5.024: Translate chat: closing the keyboard no longer jumps the chat to the newest message a moment later.
 - s3.5.023: Translate chat: the newest message stays in view when the keyboard opens and when a chat opens; Back no longer sits under the iPhone clock on the room screens.
 - s3.5.022: Translate chat header on one axis: Back, centred Translate and mode icons, Settings and Close in one row; the language picker text is centred.
 - s3.5.021: Translate chat: the dark page background shows again on iPhone (it came out white after the chat screen was pinned).
