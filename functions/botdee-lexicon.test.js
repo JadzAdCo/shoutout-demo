@@ -205,3 +205,27 @@ test("wiring: chat and Translate get the lexicon, the existing Skills page gets 
   assert.match(ui, /skillType: "dialect_lexicon"/);
   assert.match(ui, /data-lex-remove/);
 });
+
+test("review fixes: the hash ignores key order, interpreters never get the answer-greetings rule, text skills stay text", () => {
+  // Firestore returns map keys sorted: a seed approved in code order must still read back as "live", not "waiting".
+  const seeded = lex.houseSeedDoc("2026-12-17T00:00:00.000Z");
+  const sortKeys = o => Array.isArray(o) ? o.map(sortKeys) : o && typeof o === "object" ? Object.fromEntries(Object.keys(o).sort().map(k => [k, sortKeys(o[k])])) : o;
+  const readBack = sortKeys(JSON.parse(JSON.stringify(seeded)));
+  assert.notDeepEqual(Object.keys(seeded.lexicon.entries[0]), Object.keys(readBack.lexicon.entries[0]), "the read-back really has other key order");
+  assert.equal(lex.hashLexicon(readBack.lexicon), readBack.approved.hash);
+  assert.equal(skills.statusOf(lex.houseLexiconRow(readBack), true), "live");
+  assert.equal(skills.statusOf(lex.houseLexiconRow(null), true), "live");
+  // The interpreter version translates greetings and never answers them (Translate's rules forbid replying).
+  const row = lex.houseLexiconRow(null);
+  const chat = lex.compileLexicon([row]);
+  const interp = lex.compileLexicon([row], {interpreter: true});
+  assert.match(chat, /answer in kind in Pidgin/);
+  assert.doesNotMatch(interp, /answer in kind/);
+  assert.match(interp, /never answered/);
+  assert.match(interp, /"Oh-gah na how"/, "the terms are still there");
+  assert.match(read("functions/translate-functions.js"), /compileLexicon\(inputs\.lexiconRows, \{interpreter: true\}\)/);
+  // An existing text skill cannot be turned into a lexicon through the server call.
+  const textRow = {id: "sk_abc", kind: "partner", title: "Lounge", sourceKind: "text", keywords: ["lounge"], sourceText: "x".repeat(60)};
+  const out = skills.normalizeSkillInput({skillType: "dialect_lexicon", title: "Lounge", entries: [{term: "abeg", meaning: "please"}]}, {existing: textRow});
+  assert.ok(out.errors.length && /cannot be changed/.test(out.errors[0]));
+});

@@ -638,7 +638,7 @@ async function lexiconFor(codes) {
   if (!tr.pidginGuide(codes)) return "";
   try {
     const inputs = await groundingInputs();
-    const text = require("./botdee-lexicon-core").compileLexicon(inputs.lexiconRows);
+    const text = require("./botdee-lexicon-core").compileLexicon(inputs.lexiconRows, {interpreter: true});
     return text ? `\n\n${text}` : "";
   } catch (err) {
     return "";

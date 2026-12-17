@@ -151,6 +151,8 @@ function normalizePaths(raw) {
 function normalizeSkillInput(input = {}, {existing = null} = {}) {
   // s3.5.036: a dialect lexicon is a table of terms, not text or a website. Existing skills never take this branch.
   if (input.skillType === lexicon.SKILL_TYPE || (existing && existing.skillType === lexicon.SKILL_TYPE)) {
+    // An existing text or website skill never becomes a lexicon (the editor blocks it; the server refuses it too).
+    if (existing && existing.skillType !== lexicon.SKILL_TYPE) return {skill: {}, errors: ["A text or website skill cannot be changed into a dialect lexicon. Create a new skill."]};
     return lexicon.normalizeLexiconInput(input, {existing});
   }
   const errors = [];

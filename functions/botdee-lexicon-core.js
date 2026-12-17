@@ -108,9 +108,12 @@ function isLexicon(row) {
   return !!row && row.skillType === SKILL_TYPE;
 }
 
+/** Hash of a table that does not depend on key order: Firestore hands maps back with sorted keys, so the hash
+ *  must pick the fields in a fixed order (a seed approved in code order must still equal its read-back). */
 function hashLexicon(lex) {
   const l = lex || {};
-  return crypto.createHash("sha256").update(JSON.stringify({c: l.languageCode || "", r: l.region || "", e: l.entries || []})).digest("hex").slice(0, 24);
+  const rows = (l.entries || []).map(x => [x.term || "", x.meaning || "", x.entryType || "", x.region || "", (x.aliases || []).slice(), x.direction || "", x.contextNote || ""]);
+  return crypto.createHash("sha256").update(JSON.stringify({c: l.languageCode || "", r: l.region || "", e: rows})).digest("hex").slice(0, 24);
 }
 
 /** What gets frozen when a Master Admin approves a lexicon; refused when empty. */
@@ -172,13 +175,18 @@ function approvedLexicon(row) {
 }
 
 /** The lexicon block of the system instruction for every live lexicon row, phrases first, within the cap. "" when none. */
-function compileLexicon(rows, {maxChars = COMPILED_CAP} = {}) {
+function compileLexicon(rows, {maxChars = COMPILED_CAP, interpreter = false} = {}) {
   const live = (Array.isArray(rows) ? rows : []).map(row => ({row, lex: approvedLexicon(row)})).filter(x => x.lex);
   if (!live.length) return "";
   const out = [];
   let used = 0;
   let dropped = 0;
-  const head = ["DIALECT LEXICON (owner-approved; use it when the speaker uses, or you write, one of these languages):", ...LEXICON_RULES.map(r => `• ${r}`)].join("\n");
+  // An interpreter translates and never answers: it gets the reference and the matching rules, not the "answer greetings" rule.
+  const rules = interpreter ? LEXICON_RULES.filter(r => !/^Speaker greetings/.test(r)) : LEXICON_RULES;
+  const intro = interpreter
+    ? "DIALECT LEXICON (owner-approved reference for translating these languages; a greeting is translated like any other sentence, never answered):"
+    : "DIALECT LEXICON (owner-approved; use it when the speaker uses, or you write, one of these languages):";
+  const head = [intro, ...rules.map(r => `• ${r}`)].join("\n");
   used += head.length;
   for (const {row, lex} of live) {
     const title = `${row.title || lex.languageCode} (language code ${lex.languageCode}):`;
