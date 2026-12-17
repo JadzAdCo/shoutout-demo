@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.038",
+    "text": "s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure."
+  },
+  {
     "id": "s3.5.037",
     "text": "s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return.",
     "audiences": [
