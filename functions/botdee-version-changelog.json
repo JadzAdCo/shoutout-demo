@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.026",
+    "text": "s3.5.026: Translate chat: @Bot Dee questions are no longer steered toward food, and a second @Bot Dee while the first is thinking now waits its turn.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.026: Translate chat: @Bot Dee questions are no longer steered toward food, and a second @Bot Dee while the first is thinking now waits its turn."
+  },
+  {
     "id": "s3.5.025",
     "text": "s3.5.025: Translate chat: BOT DEE’s answers now show to everyone in the room, and anyone can type @Bot Dee to ask it a question. The My Privacy wording says so and must be ticked again.",
     "audiences": [
