@@ -67,3 +67,21 @@ test("the browser helper mirrors the server windows", () => {
   assert.deepEqual(S.turnActions(turn(), "ben", NOW), {edit: false, unsend: false});
   assert.deepEqual(S.turnActions(turn({isBot: true}), "ana", NOW), {edit: false, unsend: false});
 });
+
+test("unsend cannot leave behind a late or queued BOT DEE answer", () => {
+  const fn = read("functions/translate-functions.js");
+  const unsend = fn.slice(fn.indexOf("exports.changeTranslateTurn"), fn.indexOf("// ---------------------------------------------------------------- BOT DEE ideas in the chat"));
+  assert.ok(unsend.indexOf("await batch.commit()") < unsend.lastIndexOf('where("forTurnId", "==", turnId)'), "sweeps late BOT DEE turns after deleting the question");
+  const bot = fn.slice(fn.indexOf("exports.translateBotDeeIdea"), fn.indexOf("exports.updateTranslateMember"));
+  assert.ok(bot.indexOf("sourceRef.get()") < bot.indexOf("askJson"), "skips generation if the question was already unsent");
+  assert.match(bot, /db\(\)\.runTransaction\(async tx => \{[\s\S]*tx\.get\(sourceRef\)[\s\S]*tx\.set\(turnRef, turnDoc\)/, "checks the source turn still exists atomically when writing the answer");
+  assert.match(bot, /cancelled: true/);
+
+  const js = read("translate-app.js");
+  const unsendFn = js.slice(js.indexOf("async function unsendTurn"), js.indexOf("function onTurnChanged"));
+  assert.match(unsendFn, /room\.unsent\.add\(id\)/);
+  const askFn = js.slice(js.indexOf("async function askBotDeeNow"), js.indexOf("Mode 4 · Face to face"));
+  assert.match(askFn, /if \(forTurnId && room\.unsent\.has\(forTurnId\)\) return;/);
+  assert.match(askFn, /out\.cancelled \|\| \(forTurnId && room\.unsent\.has\(forTurnId\)\)/);
+});
+

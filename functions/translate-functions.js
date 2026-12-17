@@ -466,9 +466,20 @@ exports.changeTranslateTurn = onCall(AI_OPTS, async request => {
     batch.delete(turnRef);
     // The BOT DEE answers this message asked for go with it (one equality query on a single field).
     const answers = await ref.collection(tr.TURNS).where("forTurnId", "==", turnId).get();
-    answers.docs.forEach(d => { if (d.data()?.isBot === true) batch.delete(d.ref); });
+    let removed = 1;
+    answers.docs.forEach(d => { if (d.data()?.isBot === true) { batch.delete(d.ref); removed += 1; } });
     await batch.commit();
-    return {ok: true, action, removed: 1 + answers.size};
+    // Sweep any BOT DEE answer that committed between the query above and the delete commit; once turnRef is gone,
+    // translateBotDeeIdea's transaction will see it missing and will not write another.
+    const late = await ref.collection(tr.TURNS).where("forTurnId", "==", turnId).get();
+    const lateBots = late.docs.filter(d => d.data()?.isBot === true);
+    if (lateBots.length) {
+      const cleanup = db().batch();
+      lateBots.forEach(d => cleanup.delete(d.ref));
+      await cleanup.commit();
+      removed += lateBots.length;
+    }
+    return {ok: true, action, removed};
   }
   const text = typedOrThrow(request.data?.text);
   if (text === turn.transcript) return {ok: true, action, unchanged: true};
@@ -536,11 +547,14 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
   const question = request.data?.question != null ? typedOrThrow(request.data.question) : "";
+  const forTurnId = tr.cleanTurnId(request.data?.forTurnId);
   const {ref, room} = await loadRoom(request.data?.roomId);
   if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
   if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
   const block = tr.speakBlock(room, uid, nowMs); // a muted member, or someone without the floor, cannot post through BOT DEE
   if (block) throw new HttpsError("failed-precondition", block);
+  const sourceRef = forTurnId ? ref.collection(tr.TURNS).doc(forTurnId) : null;
+  if (sourceRef && !(await sourceRef.get()).exists) return {allowed: true, empty: false, cancelled: true};
   const snap = await db().collection("users").doc(uid).get();
   const ctx = require("./botdee-chat-context-core").chatContextFor(snap.exists ? snap.data() : {}, await aiRoutingSettings(nowMs));
   if (!question && !ctx.allowed) return {allowed: false, reason: ctx.reason};
@@ -560,18 +574,29 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   })}]), targets);
   if (result.empty) return {allowed: true, empty: true};
   const turnRef = ref.collection(tr.TURNS).doc();
-  await turnRef.set({
+  const turnDoc = {
     speakerUid: "botdee",
     speakerName: "BOT DEE (AI)",
     isBot: true,
     askedByUid: uid,
-    ...(tr.cleanTurnId(request.data?.forTurnId) ? {forTurnId: tr.cleanTurnId(request.data.forTurnId)} : {}),
+    ...(forTurnId ? {forTurnId} : {}),
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,
     createdAtMs: nowMs,
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
-  });
+  };
+  if (sourceRef) {
+    const written = await db().runTransaction(async tx => {
+      if (!(await tx.get(sourceRef)).exists) return false;
+      tx.set(turnRef, turnDoc);
+      tx.update(ref, {turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
+      return true;
+    });
+    if (!written) return {allowed: true, empty: false, cancelled: true};
+    return {allowed: true, empty: false, turnId: turnRef.id};
+  }
+  await turnRef.set(turnDoc);
   await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
   return {allowed: true, empty: false, turnId: turnRef.id};
 });

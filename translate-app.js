@@ -539,6 +539,7 @@
     queue: [],
     seen: new Set(),
     turnEls: new Map(), // s3.5.031: turn id -> {li, turn}, so an edit changes the bubble in place and an unsend removes it
+    unsent: new Set(),  // turn ids unsent in this room, so queued/in-flight BOT DEE asks for them are dropped
     phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
     holdLobby: false,   // true while someone opened the invite screen from the chat: no automatic jump back
     code: "",           // join code, host only
@@ -771,6 +772,7 @@
     room.mode = mode;
     room.seen = new Set();
     room.turnEls = new Map();
+    room.unsent = new Set();
     room.code = code || "";
     room.holdLobby = false;
     room.friends = [];
@@ -1288,11 +1290,13 @@
   }
 
   async function unsendTurn(id) {
+    room.unsent.add(id);
     try {
       await call("changeTranslateTurn", {roomId: room.id, turnId: id, action: "unsend"});
       onTurnRemoved(id);
       $("trRoomState").textContent = "";
     } catch (err) {
+      room.unsent.delete(id);
       $("trRoomState").textContent = errorText(err);
     }
   }
@@ -1309,6 +1313,7 @@
   }
 
   function onTurnRemoved(id) {
+    room.unsent.add(id);
     const entry = room.turnEls.get(id);
     if (!entry) return;
     entry.li.remove();
@@ -1409,11 +1414,17 @@
     return botChain;
   }
   async function askBotDeeNow(question, roomId = room.id, forTurnId = "") {
+    if (forTurnId && room.unsent.has(forTurnId)) return;
     const btn = $("trIdeaBtn");
     if (btn) btn.disabled = true;
-    $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
+    const thinking = t("translate.idea.thinking", "BOT DEE is thinking…");
+    $("trRoomState").textContent = thinking;
     try {
       const out = await call("translateBotDeeIdea", question ? {roomId, question, ...(forTurnId ? {forTurnId} : {})} : {roomId});
+      if (out.cancelled || (forTurnId && room.unsent.has(forTurnId))) {
+        if ($("trRoomState").textContent === thinking) $("trRoomState").textContent = "";
+        return;
+      }
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
@@ -1425,6 +1436,10 @@
       }
       $("trRoomState").textContent = out.empty ? t("translate.idea.empty", "BOT DEE has no idea right now. Try again.") : "";
     } catch (err) {
+      if (forTurnId && room.unsent.has(forTurnId)) {
+        if ($("trRoomState").textContent === thinking) $("trRoomState").textContent = "";
+        return;
+      }
       $("trRoomState").textContent = errorText(err);
     } finally {
       if (btn) btn.disabled = false;
@@ -1629,6 +1644,7 @@
     try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
     $("trRoomLog").innerHTML = "";
     room.turnEls = new Map();
+    room.unsent = new Set();
     $("trMicBtn").disabled = false;
     closeSheet();
     showView("trModes");
