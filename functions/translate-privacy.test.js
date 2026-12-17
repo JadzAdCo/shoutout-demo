@@ -45,7 +45,7 @@ test("export: the patron's rooms (own row only), what they said, invites both wa
 test("erase: leaves rooms, ends hosted rooms, deletes own turns, invites, throttle; leaves others alone", async () => {
   const db = fakeDb(SEED);
   const counts = await eraseTranslate(db, FV, "ana", 50);
-  assert.deepEqual(counts, {roomsLeft: 1, roomsEnded: 1, turnsDeleted: 2, invitedRoomsCleared: 0, invitesDeleted: 2, throttleDeleted: 1});
+  assert.deepEqual(counts, {roomsLeft: 1, roomsEnded: 1, turnsDeleted: 2, invitedRoomsCleared: 0, invitesDeleted: 2, throttleDeleted: 1, backgroundsDeleted: 0});
   const r1 = db.docs.get("translateRooms/r1");
   assert.deepEqual(r1.memberUids, ["host", "ben"]);
   assert.equal(r1.members.ana, undefined);
@@ -78,7 +78,7 @@ test("erase releases the code of a hosted room whose code is in the host-only do
 test("erase is safe to run twice", async () => {
   const db = fakeDb(SEED);
   await eraseTranslate(db, FV, "ana");
-  assert.deepEqual(await eraseTranslate(db, FV, "ana"), {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitedRoomsCleared: 0, invitesDeleted: 0, throttleDeleted: 0});
+  assert.deepEqual(await eraseTranslate(db, FV, "ana"), {roomsLeft: 0, roomsEnded: 0, turnsDeleted: 0, invitedRoomsCleared: 0, invitesDeleted: 0, throttleDeleted: 0, backgroundsDeleted: 0});
 });
 
 test("DSAR callables wire Translate export/erase, the recipientUid inbox field, and clear the age band", () => {
@@ -172,4 +172,20 @@ test("erase: the patron's questions and the BOT DEE answers they asked for go; o
   assert.equal(db.docs.has("translateRooms/rb/turns/q1"), false);
   assert.equal(db.docs.has("translateRooms/rb/turns/b1"), false);
   assert.equal(db.docs.has("translateRooms/rb/turns/b2"), true);
+});
+
+test("s3.5.033: the background offers a patron made are exported and erased with the room's pointer", async () => {
+  const seed = {...SEED,
+    "translateRooms/r1": {...SEED["translateRooms/r1"], background: {id: "b1", byUid: "ana", byName: "Ana"}},
+    "translateRooms/r1/translateBackgrounds/b1": {byUid: "ana", source: "public", url: "https://x.test/a.jpg", createdAtMs: 9},
+    "translateRooms/r2/translateBackgrounds/b2": {byUid: "ben", source: "upload", image: "AAAA", createdAtMs: 9}};
+  const out = await exportTranslate(fakeDb(seed), "ana");
+  assert.deepEqual(out.rooms.find(r => r.roomId === "r1").backgroundsYouOffered.map(b => b.id), ["b1"]);
+  assert.equal(out.rooms.find(r => r.roomId === "r2").backgroundsYouOffered.length, 0, "someone else's offer is not in Ana's export");
+  const db = fakeDb(seed);
+  const counts = await eraseTranslate(db, FV, "ana", 50);
+  assert.equal(counts.backgroundsDeleted, 1);
+  assert.equal(db.docs.has("translateRooms/r1/translateBackgrounds/b1"), false);
+  assert.equal(db.docs.get("translateRooms/r1").background, undefined);
+  assert.equal(db.docs.has("translateRooms/r2/translateBackgrounds/b2"), true);
 });
