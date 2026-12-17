@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.030",
+    "text": "s3.5.030: Translate chat: stopping the voice now settles it and its time limit can no longer cancel a later message being read aloud.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.030: Translate chat: stopping the voice now settles it and its time limit can no longer cancel a later message being read aloud."
+  },
+  {
     "id": "s3.5.029",
     "text": "s3.5.029: Translate chat: the mic no longer goes quiet when the phone voice reading a message aloud never reports finished; the voice now has a time limit and turning the mic on starts clean.",
     "audiences": [
