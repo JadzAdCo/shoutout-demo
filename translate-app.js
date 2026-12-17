@@ -1897,6 +1897,8 @@
       const logEl = () => document.getElementById("trRoomLog");
       const toEnd = () => { const l = logEl(); if (l) l.scrollTop = l.scrollHeight; };
       let stickToEnd = false; // set while the message box is focused
+      let focusTimers = [];
+      const clearFocusTimers = () => { focusTimers.forEach(clearTimeout); focusTimers = []; };
       const fitHeight = () => {
         const root = document.documentElement.style;
         const l = logEl();
@@ -1912,11 +1914,16 @@
       // iOS scrolls the page as the keyboard slides up; undo it while it settles.
       document.addEventListener("focusin", e => {
         if (e.target?.id !== "trTextInput") return;
+        clearFocusTimers();
         stickToEnd = true;
         toEnd();
-        [60, 300, 700].forEach(ms => setTimeout(() => { fitHeight(); toEnd(); }, ms));
+        focusTimers = [60, 300, 700].map(ms => setTimeout(() => { fitHeight(); if (stickToEnd) toEnd(); }, ms));
       });
-      document.addEventListener("focusout", e => { if (e.target?.id === "trTextInput") stickToEnd = false; });
+      document.addEventListener("focusout", e => {
+        if (e.target?.id !== "trTextInput") return;
+        stickToEnd = false;
+        clearFocusTimers();
+      });
       fitHeight();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
