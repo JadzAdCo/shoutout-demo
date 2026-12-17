@@ -94,6 +94,10 @@ function eventLifecycle(event = {}, nowMs = Date.now()) {
   const life = text(event.lifecycleStatus, 40).toLowerCase();
   if (HIDDEN_LIFECYCLE.has(life)) return life;
   const startMs = eventStartMs(event);
+  // Same rule as floqr-event-lifecycle.js: current until eventEndIso (date-only crawl events end
+  // at the end of their local day), else start + 12 h.
+  const endMs = Date.parse(event.eventEndIso || "");
+  if (Number.isFinite(endMs)) return endMs < nowMs ? "past" : "upcoming";
   if (startMs && startMs < nowMs - 12 * 60 * 60 * 1000) return "past";
   if (life === "past") return "past";
   return "upcoming";
@@ -117,14 +121,13 @@ function mapPublicEvent(event, startMs) {
 
 function eventsView(events = [], nowMs = Date.now(), club = {}) {
   if (!sectionOn(club, "upcomingEvents")) return [];
-  const cutoff = nowMs - 12 * 60 * 60 * 1000;
   const seen = new Set();
   return (Array.isArray(events) ? events : [])
     .filter(event => event && !HIDDEN_EVENT_STATUSES.has(text(event.status, 30).toLowerCase()) && event.active !== false)
     .filter(event => !HIDDEN_LIFECYCLE.has(text(event.lifecycleStatus, 40).toLowerCase()))
     .filter(event => !seen.has(event.id) && seen.add(event.id))
     .map(event => ({event, startMs: eventStartMs(event), life: eventLifecycle(event, nowMs)}))
-    .filter(row => row.life === "upcoming" && (!row.startMs || row.startMs >= cutoff))
+    .filter(row => row.life === "upcoming")
     .sort((a, b) => (a.startMs || Infinity) - (b.startMs || Infinity))
     .slice(0, 30)
     .map(({event, startMs}) => mapPublicEvent(event, startMs));

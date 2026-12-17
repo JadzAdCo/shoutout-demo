@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.035 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.039 (stable)
 
+- s3.5.039: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.
 - s3.5.035: Translate: no Beta pill, logo beside Back, language and join code at the top, empty Phone to phone rooms dropped after 5 minutes, long BOT DEE lines wrap.
 - s3.5.034: Translate chat background: a replaced offer no longer leaves a stale pointer or a stale answer watch.
 - s3.5.033: Translate chat: share a chat background (camera, this device or your FLOQR pictures); the others accept or reject it.

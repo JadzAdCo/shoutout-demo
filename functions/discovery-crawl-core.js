@@ -13,6 +13,7 @@
 "use strict";
 
 const crypto = require("crypto");
+const normalizeGate = require("./discovery-normalize");
 
 const CRAWL_USER_AGENT = "FLOQR public discovery bot/1.0 (+https://floqr.app)";
 const PLACES_JOB_CONCURRENCY = 3;
@@ -243,13 +244,17 @@ function extractJsonLdEventsFromHtml(html = "") {
     if (!node || typeof node !== "object") return;
     if (!isJsonLdEventType(jsonLdTypeText(node))) return;
     const title = String(node.name || "").trim();
-    const startIso = toIsoStart(node.startDate || node.doorTime || "");
+    const startRaw = String(node.startDate || node.doorTime || "").trim();
+    const startIso = toIsoStart(startRaw);
     if (!title || !startIso) return;
-    const key = `${normalizedKey(title)}|${startIso}`;
+    const key = `${normalizedKey(title)}|${startRaw}`;
     if (seen.has(key)) return;
     seen.add(key);
+    // Provisional UTC reading; attachEventsFromHtml re-reads startRaw at the venue's
+    // time zone (a page time without an offset is local wall-clock, not UTC).
     const {proposedDate, proposedTime} = splitDateTime(startIso);
-    const endIso = toIsoStart(node.endDate || "");
+    const endRaw = String(node.endDate || "").trim();
+    const endIso = toIsoStart(endRaw);
     const typeText = jsonLdTypeText(node);
     let proposedType = "event";
     if (/comedy/i.test(typeText) || /comedy/i.test(title)) proposedType = "comedyShow";
@@ -260,6 +265,8 @@ function extractJsonLdEventsFromHtml(html = "") {
       proposedDescription: String(node.description || "").slice(0, 2000),
       eventStartIso: startIso,
       eventEndIso: endIso || "",
+      eventStartRaw: startRaw,
+      eventEndRaw: endRaw,
       proposedDate,
       proposedTime,
       ticketUrl: offerUrl(node) || "",
@@ -287,7 +294,19 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
     };
   }
   const parentPlacesId = String(venueRecord.placesId || "").replace(/^places\//i, "");
-  const childEvents = events.map(evt => {
+  const childEvents = events.map(rawEvt => {
+    // Dates at the venue's zone: eventStartIso (UTC instant), eventDate / eventTime (local).
+    const dated = normalizeGate.eventDateFields({
+      ...rawEvt,
+      country: venueRecord.country || "",
+      stateRegion: venueRecord.stateRegion || "",
+      city: venueRecord.city || "",
+      timeZone: venueRecord.timeZone || ""
+    });
+    const evt = {...rawEvt, ...dated};
+    if (dated.eventStartIso) {
+      evt.lifecycleStatus = normalizeGate.eventEndMs(evt) < Date.now() ? "past" : "upcoming";
+    }
     const merged = {
       ...evt,
       parentPlacesId,

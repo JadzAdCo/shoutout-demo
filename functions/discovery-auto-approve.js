@@ -21,6 +21,7 @@ const {
   toIsoStart
 } = require("./discovery-crawl-core");
 const gatesCore = require("./discovery-gates-core");
+const normalizeGate = require("./discovery-normalize");
 
 const AUTO_APPROVE_THRESHOLD = 0.92;
 
@@ -104,10 +105,16 @@ function normalizeInstagram(value = "") {
   return handle;
 }
 
-function normalizePhoneE164(value = "") {
+/**
+ * E.164 for the record's country (libphonenumber-js via discovery-normalize).
+ * Without a country, a bare 10-digit number is no longer assumed to be US/CA:
+ * "01 44 55 66 77" (Paris) used to become "+10144556677".
+ */
+function normalizePhoneE164(value = "", country = "") {
   const raw = String(value || "").trim();
   if (!raw) return "";
   if (E164_RE.test(raw)) return raw;
+  if (country) return normalizeGate.normalizePhone(raw, country).e164 || "";
   const digits = raw.replace(/[^\d+]/g, "");
   if (E164_RE.test(digits)) return digits;
   // US/CA 10-digit fallback
@@ -218,7 +225,7 @@ function fieldCompletion(record = {}, kind = "venue") {
   const ticketOrImage = !!(record.ticketUrl || (record.extractedImages || [])[0] || record.flyerUrl || record.imageUrl);
   const latLngOk = validLatLng(record.latitude, record.longitude);
   const emailOk = !!normalizeEmail(record.email || "");
-  const phoneOk = !!normalizePhoneE164(record.telephone || record.phone || "");
+  const phoneOk = !!normalizePhoneE164(record.telephone || record.phone || "", record.country || "");
   const igOk = !!normalizeInstagram(record.instagramHandle || record.socialMediaHandles?.instagram || "");
 
   const flags = {
@@ -252,11 +259,13 @@ function processCrawledItem(raw = {}) {
   if (!descCheck.ok) failures.push(...descCheck.failures.map(f => `${kind}_${f}`));
 
   const email = normalizeEmail(raw.email || "");
-  const phone = normalizePhoneE164(raw.telephone || raw.phone || "");
+  const phone = normalizePhoneE164(raw.telephone || raw.phone || "", raw.country || "");
   const instagram = normalizeInstagram(raw.instagramHandle || raw.socialMediaHandles?.instagram || "");
   const agePolicy = normalizeAgePolicy(raw.agePolicy || "");
 
   if (raw.duplicateFlag) failures.push("possible_duplicate");
+  // An onboarded venue is updates-only: never auto-publish it again as a new club.
+  if (kind === "venue" && raw.crawlScope === "updates-only") failures.push("already_onboarded_updates_only");
   if (!hasIdentityAnchor(raw, kind)) failures.push("identity_anchor_missing");
   const gateBundle = raw.publishingRulesSnapshot
     ? {publishingRules: raw.publishingRulesSnapshot, ...raw.importGatesSnapshot}
@@ -344,24 +353,39 @@ function slugify(...parts) {
     .slice(0, 80) || `listing-${Date.now()}`;
 }
 
-function livePayloadFromDecision(decision) {
+/**
+ * Live doc for an auto-published decision.
+ * Events carry locationId (the club's clubLocations id) so they show on the club's public
+ * page and club website feed, plus local eventDate / eventTime and the UTC eventStartIso.
+ * @param {Object} decision processCrawledItem result
+ * @param {{locationId?: string, eventId?: string, venueId?: string}} link resolved by the caller
+ */
+function livePayloadFromDecision(decision, link = {}) {
   const item = decision.sanitized || {};
   const kind = item.entityKind || (isTimedEventRecord(item) ? "event" : "venue");
   if (kind === "event") {
-    const id = slugify(item.proposedTitle, item.city, (item.eventStartIso || "").slice(0, 10));
+    const dated = normalizeGate.eventDateFields(item);
+    const eventDate = dated.eventDate || item.eventDate || item.proposedDate || (item.eventStartIso || "").slice(0, 10);
+    const id = link.eventId || slugify(item.proposedTitle, item.city, eventDate);
+    const artists = normalizeGate.uniqueFolded(item.artistsOrDjs || item.artists || []);
     return {
       collection: "events",
       id,
       payload: {
         eventName: item.proposedTitle,
-        eventDate: item.proposedDate || (item.eventStartIso || "").slice(0, 10),
-        eventTime: item.proposedTime || "",
-        eventStartIso: item.eventStartIso || "",
-        eventEndIso: item.eventEndIso || "",
+        locationId: link.locationId || item.locationId || "",
+        clubLocationId: link.locationId || item.locationId || "",
+        eventDate,
+        eventTime: dated.eventTime ?? item.eventTime ?? "",
+        eventDay: dated.eventDay || item.eventDay || "",
+        eventTimeZone: dated.eventTimeZone || item.eventTimeZone || "",
+        eventStartIso: dated.eventStartIso || item.eventStartIso || "",
+        eventEndIso: dated.eventEndIso || item.eventEndIso || "",
         description: item.proposedDescription || "",
         locationName: item.proposedLocationName || "",
         address: item.proposedAddress || "",
         city: item.city || "",
+        region: item.stateRegion || "",
         stateRegion: item.stateRegion || "",
         country: item.country || "",
         latitude: item.latitude ?? null,
@@ -375,11 +399,13 @@ function livePayloadFromDecision(decision) {
         instagramHandle: item.instagramHandle || "",
         genres: item.genres || [],
         categories: item.categories || [],
-        artistsOrDjs: item.artistsOrDjs || [],
+        artistsOrDjs: artists,
+        artists,
         promoters: item.promoters || [],
         agePolicy: item.agePolicy || "",
         ticketUrl: item.ticketUrl || "",
         ticketProvider: item.ticketProvider || "",
+        imageUrl: (item.extractedImages || [])[0] || item.imageUrl || "",
         sourceUrl: item.sourceUrl || "",
         placesId: item.placesId || item.parentPlacesId || "",
         crawlerDateSource: item.crawlerDateSource || "",
@@ -394,7 +420,7 @@ function livePayloadFromDecision(decision) {
       }
     };
   }
-  const id = slugify(item.proposedTitle || item.proposedLocationName, item.city, item.country);
+  const id = link.venueId || slugify(item.proposedTitle || item.proposedLocationName, item.city, item.country);
   return {
     collection: "clubLocations",
     id,
@@ -420,9 +446,10 @@ function livePayloadFromDecision(decision) {
       genres: item.genres || [],
       categories: item.categories || [],
       agePolicy: item.agePolicy || "",
-      placesId: item.placesId || "",
+      placesId: String(item.placesId || "").replace(/^places\//i, ""),
       hours: item.hours || "",
       hoursStructured: item.hoursStructured || null,
+      timeZone: normalizeGate.timeZoneFor(item),
       description: item.proposedDescription || item.aiSummary || "",
       autoApproved: true,
       publishConfidence: decision.confidence,
