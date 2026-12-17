@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.020",
+    "text": "s3.5.020: Translate chat: keeps the centred column on desktop and tablet; Hold to talk keeps recording if the finger slides off the mic.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.020: Translate chat: keeps the centred column on desktop and tablet; Hold to talk keeps recording if the finger slides off the mic."
+  },
+  {
     "id": "s3.5.019",
     "text": "s3.5.019: Translate chat: the mic is an icon in the message bar next to Send (grey when off, green when on); the Hands-free / Hold to talk switch moved into the chat settings.",
     "audiences": [
