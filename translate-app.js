@@ -1316,6 +1316,7 @@
     const ask = $("trBgAsk");
     if (!bg) { room.bg.id = ""; applyBackground(""); show(ask, false); stopBgWatch(); return; }
     if (room.bg.id === bg.id) return;
+    stopBgWatch(); // a replaced offer must not keep reporting answers for the old one
     room.bg.id = bg.id;
     show(ask, false);
     const mine = bg.byUid === user.uid;
