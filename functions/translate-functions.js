@@ -462,12 +462,13 @@ exports.changeTranslateTurn = onCall(AI_OPTS, async request => {
   const block = tr.turnChangeBlock(room, turn, uid, action, nowMs);
   if (block) throw new HttpsError(block === "not_a_member" || block === "not_your_message" ? "permission-denied" : "failed-precondition", block);
   if (action === "unsend") {
-    const batch = db().batch();
-    batch.delete(turnRef);
-    // The BOT DEE answers this message asked for go with it (one equality query on a single field).
+    // The message goes first. A BOT DEE answer that is still being written checks, inside a transaction, that its
+    // question still exists, so it cannot appear after this delete (Cursor Bugbot, #350). Then the answers already written go.
+    await turnRef.delete();
     const answers = await ref.collection(tr.TURNS).where("forTurnId", "==", turnId).get();
+    const batch = db().batch();
     answers.docs.forEach(d => { if (d.data()?.isBot === true) batch.delete(d.ref); });
-    await batch.commit();
+    if (answers.size) await batch.commit();
     return {ok: true, action, removed: 1 + answers.size};
   }
   const text = typedOrThrow(request.data?.text);
@@ -549,9 +550,28 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   const inputs = await groundingInputs(nowMs);
   const askerLang = tr.normalizeLang(me.hearLanguage) || "en";
   const grounding = require("./botdee-translate-grounding").groundingFor({whoamiRow: inputs.whoamiRow, knowledge: inputs.knowledge, lang: askerLang, question});
+  // s3.5.032: a question is answered like any assistant that can search: BOT DEE searches the internet first (the same
+  // owner-controlled Google Search path and safety gates as the main BOT DEE chat, Master Admin → Features Mgmt →
+  // BOT DEE → Gemini), then curates what it found. Only the question itself is searched; no personal details.
+  let findings = "";
+  let searchFull = null;
+  if (question) {
+    try {
+      const web = require("./botdee-web-functions").__webHelpers;
+      const settings = await web.loadWebSettings();
+      if (settings.enabled === 1) {
+        const found = await web.runWebAnswer({apiKey: apiKey(), query: question, lang: askerLang, settings});
+        if (found.status === "blocked") return {allowed: true, blocked: true};
+        if (found.status === "ok") { findings = String(found.answer?.text || ""); searchFull = tr.searchFullRecord(found.answer); }
+      }
+    } catch (err) {
+      console.warn("translateBotDeeIdea web search skipped", err?.message || err); // the answer then comes without a search
+    }
+  }
   const result = tr.normalizeBotReply(await askJson([{text: tr.botReplyPrompt({
     grounding,
     question,
+    findings,
     food: ctx.allowed ? ctx.food : [],
     city: ctx.allowed ? ctx.city : "",
     targets,
@@ -560,18 +580,32 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   })}]), targets);
   if (result.empty) return {allowed: true, empty: true};
   const turnRef = ref.collection(tr.TURNS).doc();
-  await turnRef.set({
+  const turnData = {
     speakerUid: "botdee",
     speakerName: "BOT DEE (AI)",
     isBot: true,
     askedByUid: uid,
     ...(tr.cleanTurnId(request.data?.forTurnId) ? {forTurnId: tr.cleanTurnId(request.data.forTurnId)} : {}),
+    ...(searchFull && findings ? {searchFull} : {}), // s3.5.032: the full search return, opened from a link in the bubble
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,
     createdAtMs: nowMs,
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
-  });
+  };
+  const forTurnId = tr.cleanTurnId(request.data?.forTurnId);
+  if (forTurnId) {
+    // The question may have been unsent while BOT DEE was thinking: then there is nothing to answer, and nothing is written.
+    const written = await db().runTransaction(async tx => {
+      const question = await tx.get(ref.collection(tr.TURNS).doc(forTurnId));
+      if (!question.exists) return false;
+      tx.set(turnRef, turnData);
+      return true;
+    });
+    if (!written) return {allowed: true, empty: true, gone: true};
+  } else {
+    await turnRef.set(turnData);
+  }
   await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
   return {allowed: true, empty: false, turnId: turnRef.id};
 });

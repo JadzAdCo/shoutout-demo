@@ -510,7 +510,13 @@ test("s3.4.028: repaired older keys no longer show English in other languages", 
 const S038_SCRIPTS = ["legal-app.js", "botdee-portrait-app.js", "translate-audio.js", "floqr-age-gate.js"];
 // translate-app.js keeps its language menu in each language's own name and the product name.
 // translate-audio.js: the JPEG data-URL prefix is a format marker, not text.
-const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate"]), "translate-audio.js": new Set(["data:image/jpeg;base64,"])};
+const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate",
+  // s3.5.032: the full-search pop-up's window features and its style sheet are CSS and browser flags, not UI text.
+  "popup=yes,width=480,height=720,toolbar=no,location=no,menubar=no,status=no,scrollbars=yes,resizable=yes",
+  "html,body{margin:0;background:#0b1020;color:#f2f4ff;font:16px/1.55 system-ui,-apple-system,sans-serif}",
+  "main{padding:62px 18px 30px;max-width:720px;margin:0 auto}h1{font-size:18px;margin:0 0 14px}",
+  "p{white-space:pre-wrap;margin:0 0 18px;overflow-wrap:anywhere}h2{font-size:14px;margin:0 0 8px;opacity:.8}",
+  "ul{padding-left:20px;margin:0}li{margin:0 0 8px;overflow-wrap:anywhere}a{color:#8fd3ff}"]), "translate-audio.js": new Set(["data:image/jpeg;base64,"])};
 
 test("s3.4.038: new patron scripts write no English without a translation key", () => {
   const found = {};

@@ -538,6 +538,7 @@
     speaking: false,
     queue: [],
     seen: new Set(),
+    unsent: new Set(),  // ids of questions unsent here: a BOT DEE answer still queued for one is dropped
     turnEls: new Map(), // s3.5.031: turn id -> {li, turn}, so an edit changes the bubble in place and an unsend removes it
     phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
     holdLobby: false,   // true while someone opened the invite screen from the chat: no automatic jump back
@@ -771,6 +772,7 @@
     room.mode = mode;
     room.seen = new Set();
     room.turnEls = new Map();
+    room.unsent = new Set();
     room.code = code || "";
     room.holdLobby = false;
     room.friends = [];
@@ -1202,12 +1204,73 @@
     li.className = "tr-bubble tr-bot";
     if (id) { li.dataset.turnId = id; room.turnEls.set(id, {li, turn}); }
     li.innerHTML = `<span class="tr-who">${esc(t("translate.idea.says", "BOT DEE (AI) says:"))}</span><span class="tr-said">${esc(text)}</span>`;
+    if (turn.searchFull?.text) addFullSearchLink(li, turn.searchFull);
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
     if (speak && room.out !== "text") {
-      room.queue.push({text, lang: myLang});
+      // s3.5.032: a list of results is read as its one-line intro only; the list stays on the screen.
+      room.queue.push({text: String(text).split("\n")[0], lang: myLang});
       drainSpeech();
     }
+  }
+
+  // ---------------------------------------------------------------- s3.5.032 · the full search return (ADR 0021)
+  // A BOT DEE answer built from a web search carries a link to everything the search found. Tapping it first says it opens
+  // another window; "Open" then shows a bare window (no page chrome of ours) holding the full return, with an X at the top
+  // right to close it. Everything shown is plain text; only https source links are clickable.
+
+  function addFullSearchLink(li, full) {
+    const wrap = document.createElement("div");
+    wrap.className = "tr-fullsearch";
+    const show = () => {
+      wrap.innerHTML = `<button type="button" class="tr-link">${esc(t("translate.bot.fullSearch", "See the full search results"))}</button>`;
+      wrap.querySelector("button").addEventListener("click", ask);
+    };
+    const ask = () => {
+      wrap.innerHTML = `<span class="tr-fullsearch-note">${esc(t("translate.bot.opensWindow", "This opens a new window."))}</span>`
+        + `<button type="button" class="tr-link tr-fullsearch-open">${esc(t("translate.bot.open", "Open"))}</button>`
+        + `<button type="button" class="tr-link">${esc(t("translate.room.cancel", "Cancel"))}</button>`;
+      const [openBtn, cancelBtn] = wrap.querySelectorAll("button");
+      openBtn.addEventListener("click", () => { openFullSearchWindow(full); show(); }); // opened inside the tap, so it is not blocked
+      cancelBtn.addEventListener("click", show);
+    };
+    show();
+    li.appendChild(wrap);
+  }
+
+  function openFullSearchWindow(full) {
+    const w = global.open("", "_blank", "popup=yes,width=480,height=720,toolbar=no,location=no,menubar=no,status=no,scrollbars=yes,resizable=yes");
+    if (!w) { $("trRoomState").textContent = t("translate.bot.popupBlocked", "Your browser blocked the new window. Allow pop-ups for this site and try again."); return; }
+    try { w.opener = null; } catch (_) {}
+    const d = w.document;
+    d.title = t("translate.bot.fullTitle", "Full search results");
+    const style = d.createElement("style");
+    style.textContent = "html,body{margin:0;background:#0b1020;color:#f2f4ff;font:16px/1.55 system-ui,-apple-system,sans-serif}"
+      + ".x{position:fixed;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer}"
+      + "main{padding:62px 18px 30px;max-width:720px;margin:0 auto}h1{font-size:18px;margin:0 0 14px}"
+      + "p{white-space:pre-wrap;margin:0 0 18px;overflow-wrap:anywhere}h2{font-size:14px;margin:0 0 8px;opacity:.8}"
+      + "ul{padding-left:20px;margin:0}li{margin:0 0 8px;overflow-wrap:anywhere}a{color:#8fd3ff}";
+    d.head.appendChild(style);
+    const x = d.createElement("button");
+    x.type = "button"; x.className = "x"; x.textContent = "\u00D7";
+    x.setAttribute("aria-label", t("translate.bot.closeWindow", "Close"));
+    x.addEventListener("click", () => w.close());
+    const main = d.createElement("main");
+    const h1 = d.createElement("h1"); h1.textContent = t("translate.bot.fullTitle", "Full search results");
+    const p = d.createElement("p"); p.textContent = String(full.text || "");
+    main.append(h1, p);
+    const sources = (full.sources || []).filter(s => /^https:\/\//.test(String(s?.uri || "")));
+    if (sources.length) {
+      const h2 = d.createElement("h2"); h2.textContent = t("translate.bot.sources", "Sources");
+      const ul = d.createElement("ul");
+      sources.forEach(s => {
+        const li = d.createElement("li"); const a = d.createElement("a");
+        a.href = s.uri; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = String(s.title || s.uri);
+        li.appendChild(a); ul.appendChild(li);
+      });
+      main.append(h2, ul);
+    }
+    d.body.append(x, main);
   }
 
   // ---------------------------------------------------------------- s3.5.031 · edit / unsend your own message (ADR 0020)
@@ -1289,6 +1352,7 @@
 
   async function unsendTurn(id) {
     try {
+      room.unsent.add(id); // a BOT DEE answer still queued for this message is dropped
       await call("changeTranslateTurn", {roomId: room.id, turnId: id, action: "unsend"});
       onTurnRemoved(id);
       $("trRoomState").textContent = "";
@@ -1405,7 +1469,7 @@
   let botChain = Promise.resolve();
   function askBotDee(question = "", forTurnId = "") {
     const roomId = room.id; // a queued ask belongs to the room it was typed in
-    botChain = botChain.then(() => (room.id === roomId ? askBotDeeNow(question, roomId, forTurnId) : null)).catch(() => {});
+    botChain = botChain.then(() => (room.id === roomId && !room.unsent.has(forTurnId) ? askBotDeeNow(question, roomId, forTurnId) : null)).catch(() => {});
     return botChain;
   }
   async function askBotDeeNow(question, roomId = room.id, forTurnId = "") {
@@ -1414,6 +1478,10 @@
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
       const out = await call("translateBotDeeIdea", question ? {roomId, question, ...(forTurnId ? {forTurnId} : {})} : {roomId});
+      if (out.blocked) {
+        $("trRoomState").textContent = t("translate.bot.blocked", "BOT DEE can't help with that one here.");
+        return;
+      }
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
