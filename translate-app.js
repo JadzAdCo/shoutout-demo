@@ -1248,9 +1248,21 @@
     const listings = (fullText.match(/^\s*\d{1,2}[.)]\s/gm) || []).length;
     const linesOnScreen = () => {
       const said = li.querySelector(".tr-said") || li;
-      const px = parseFloat(getComputedStyle(said).fontSize) || 15;
-      const perLine = Math.max(8, Math.floor((said.getBoundingClientRect().width || 280) / (px * 0.5)));
-      return fullText.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+      const cs = getComputedStyle(said);
+      const px = parseFloat(cs.fontSize) || 15;
+      const lineH = parseFloat(cs.lineHeight) || px * 1.4;
+      const width = said.getBoundingClientRect().width || 280;
+      const probe = document.createElement("span");
+      Object.assign(probe.style, {
+        position: "fixed", top: "0", left: "0", visibility: "hidden", pointerEvents: "none", display: "block",
+        width: `${width}px`, boxSizing: "border-box", whiteSpace: "pre-line", overflowWrap: "anywhere", wordBreak: "break-word",
+        fontFamily: cs.fontFamily, fontSize: cs.fontSize || `${px}px`, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
+        lineHeight: `${lineH}px`, letterSpacing: cs.letterSpacing, direction: cs.direction
+      });
+      probe.textContent = fullText;
+      document.body.appendChild(probe);
+      try { return Math.round(probe.getBoundingClientRect().height / lineH); }
+      finally { probe.remove(); }
     };
     li.appendChild(wrap);
     if (listings > 10) { show(); return; }
