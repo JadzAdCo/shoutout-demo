@@ -590,6 +590,16 @@ function backgroundBlock(room, uid, nowMs) {
   return "";
 }
 
+/** s3.5.035: a Phone to phone room nobody joined, with no message, not scheduled for later: dropped after 5 minutes. */
+const EMPTY_ROOM_MS = 5 * 60 * 1000;
+function isEmptyUnlinkedRoom(room, nowMs) {
+  if (!room || room.status !== "open" || room.mode !== "p2p") return false;
+  if ((room.memberUids || []).length > 1) return false;
+  if (Number(room.turnCount || 0) > 0) return false;
+  if (Number(room.scheduledStartMs || 0) > 0) return false;
+  return nowMs - Number(room.createdAtMs || 0) >= EMPTY_ROOM_MS;
+}
+
 function nextThrottle(row, nowMs, limit = THROTTLE_LIMIT) {
   const start = Number(row?.windowStartMs || 0);
   const fresh = !start || nowMs - start >= THROTTLE_WINDOW_MS;
@@ -676,6 +686,8 @@ function publicRoom(room, uid) {
 }
 
 module.exports = {
+  EMPTY_ROOM_MS,
+  isEmptyUnlinkedRoom,
   BACKGROUNDS,
   MAX_BG_BYTES,
   readBackgroundImage,

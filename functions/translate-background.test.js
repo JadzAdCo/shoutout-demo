@@ -86,3 +86,34 @@ test("Bugbot on #352: the room points at the new offer before the old picture is
   const js = root("translate-app.js");
   assert.match(js, /if \(room\.bg\.id === bg\.id\) return;\n\s+stopBgWatch\(\);/);
 });
+
+test("s3.5.035: empty Phone to phone rooms, header axis, join info at the top, wrap, no Beta pill", () => {
+  const core = require("./translate-core");
+  const now = 10 * 60 * 1000;
+  const base = {status: "open", mode: "p2p", memberUids: ["a"], turnCount: 0, createdAtMs: 0};
+  assert.equal(core.isEmptyUnlinkedRoom(base, now), true);
+  assert.equal(core.isEmptyUnlinkedRoom(base, 4 * 60 * 1000), false, "younger than 5 minutes");
+  assert.equal(core.isEmptyUnlinkedRoom({...base, memberUids: ["a", "b"]}, now), false);
+  assert.equal(core.isEmptyUnlinkedRoom({...base, turnCount: 1}, now), false, "a prior chat stays");
+  assert.equal(core.isEmptyUnlinkedRoom({...base, scheduledStartMs: now + 1}, now), false, "a scheduled room stays");
+  assert.equal(core.isEmptyUnlinkedRoom({...base, mode: "meeting"}, now), false);
+  const fn = root("functions/translate-functions.js");
+  assert.match(fn, /exports\.cleanTranslateEmptyRooms = onSchedule\(\{[^}]*every 5 minutes/);
+  const html = root("translate.html");
+  assert.doesNotMatch(html, /floqr-page-title"><span/, "the written Translate title is gone");
+  assert.match(html, /tr-logo-wrap[^\n]*tr-logo-beta/, "Beta sits on the logo");
+  assert.ok(html.indexOf('id="trHearLang"') < html.indexOf('id="trResume"'));
+  assert.ok(html.indexOf('id="trJoinForm"') < html.indexOf('id="trResume"'));
+  assert.match(html, /class="tr-toprow">\s*<a id="floqrGlobalBack"[\s\S]*tr-hero-logo/);
+  assert.match(root("translate-app.js"), /empty Phone to phone rooms are dropped after 5 minutes/);
+});
+
+test("s3.5.035: the full-search link shows only for more than 10 listings or more than 10 lines; scheduled rooms say so", () => {
+  const js = root("translate-app.js");
+  assert.match(js, /listings > 10/);
+  assert.match(js, /lineH \* 10/);
+  assert.match(js, /else wrap\.remove\(\)/);
+  assert.match(js, /translate\.resume\.scheduled/);
+  assert.match(root("functions/translate-functions.js"), /empty Phone to phone|isEmptyUnlinkedRoom/);
+  assert.equal(require("./translate-core").isEmptyUnlinkedRoom({status: "open", mode: "p2p", memberUids: ["a"], turnCount: 0, createdAtMs: 0, scheduledStartMs: 5}, 1e9), false);
+});
