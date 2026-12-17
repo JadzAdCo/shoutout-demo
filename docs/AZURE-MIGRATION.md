@@ -51,3 +51,7 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
 
 ## Later (EU/US data)
 The Standard plan serves static files from Azure's global edge; the page files hold no personal data. Patron data residency is handled in Firestore/Functions regions and the Azure Blob likeness vault, not here.
+
+
+## Trigger (s3.5.038)
+`.github/workflows/azure-static-web-apps.yml` runs **only by hand** (Actions → Azure Static Web Apps → Run workflow). Before s3.5.038 it ran on every push to `main` and `test`: it staged the site, loaded the `Azure/static-web-apps-deploy@v1` action and skipped the upload because `AZURE_STATIC_WEB_APPS_API_TOKEN` was not set, so nothing reached Azure. At the cutover (step 6), put `push: branches: [main, test]` back under `on:` in the same PR that sets the token.
