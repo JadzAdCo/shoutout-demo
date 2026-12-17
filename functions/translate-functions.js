@@ -685,7 +685,7 @@ exports.translateBotDeeIdea = onCall({...AI_OPTS, timeoutSeconds: 120}, async re
     isBot: true,
     askedByUid: uid,
     ...(tr.cleanTurnId(request.data?.forTurnId) ? {forTurnId: tr.cleanTurnId(request.data.forTurnId)} : {}),
-    ...(searchFull && findings && String(result.transcript || "").includes("\n") ? {searchFull} : {}), // only a curated list carries the link // s3.5.032: the full search return, opened from a link in the bubble
+    ...(searchFull && findings ? {searchFull} : {}), // s3.5.035: the page shows the link only for more than 10 listings or 10 lines
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,

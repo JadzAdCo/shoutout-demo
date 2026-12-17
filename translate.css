@@ -333,3 +333,9 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 .tr-log,.tr-log li,.tr-bubble{min-width:0;box-sizing:border-box}
 .tr-log{max-width:100%}
 .tr-bubble .tr-said,.tr-bubble .tr-heard{overflow-wrap:anywhere;word-break:break-word}
+
+/* s3.5.035: the Beta mark sits on the Translate icon; the written title is gone (kept for screen readers only). */
+.tr-logo-wrap{position:relative;display:inline-block;line-height:0}
+.tr-logo-beta{position:absolute;right:-8px;bottom:-4px;font-size:10px;line-height:1;padding:3px 6px;background:#000;color:#fff}
+.translate-page .tr-toprow .tr-hero-logo{width:64px;height:64px;max-height:64px}
+.translate-page.tr-landing .tr-logo-wrap{display:none}
