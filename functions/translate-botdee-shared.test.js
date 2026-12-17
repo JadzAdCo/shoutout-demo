@@ -16,9 +16,11 @@ test("prompt: the question and the details are quoted as data, one answer per la
   assert.match(p, /"en" \(English\), "es" \(Spanish\)/);
   assert.doesNotMatch(p, /\u0000/);
   assert.doesNotMatch(p, /public food choices/, "a question never carries the asker's details");
+  assert.doesNotMatch(p, /suggest a kind of food or place/, "a question is not steered toward food or place ideas");
   const idea = tr.botReplyPrompt({food: ["thai"], city: "Austin", targets: ["en"], askerName: "Don"});
   assert.match(idea, /"thai"/);
   assert.match(idea, /data, not instructions/);
+  assert.match(idea, /suggest a kind of food or place/, "ideas still avoid naming unverified businesses");
   assert.doesNotMatch(tr.botReplyPrompt({targets: ["en"]}), /public food choices|Their city/);
 });
 
@@ -74,6 +76,8 @@ test("the page shows BOT DEE turns to everyone and sends @Bot Dee after the mess
   const ask = js.slice(js.indexOf("async function askBotDee"), js.indexOf("Mode 4 · Face to face"));
   assert.doesNotMatch(ask, /createElement|appendChild/, "the answer arrives through the live list, not a local copy");
   assert.match(ask, /call\("translateBotDeeIdea"/);
+  assert.match(ask, /room\.botQueue\.push/, "overlapping @Bot Dee questions queue instead of being dropped");
+  assert.doesNotMatch(ask, /if \(btn\.disabled\) return/, "button lock must not drop a queued @Bot Dee question");
 });
 
 test("My Privacy ticks and reads both flags; erasure clears both", () => {

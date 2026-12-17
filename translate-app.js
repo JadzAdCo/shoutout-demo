@@ -533,6 +533,8 @@
     holdMode: false,
     speaking: false,
     queue: [],
+    botBusy: false,
+    botQueue: [],
     seen: new Set(),
     phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
     holdLobby: false,   // true while someone opened the invite screen from the chat: no automatic jump back
@@ -764,6 +766,7 @@
     room.unsubTurns = null;
     room.id = roomId;
     room.mode = mode;
+    room.botQueue = [];
     room.seen = new Set();
     room.code = code || "";
     room.holdLobby = false;
@@ -1258,24 +1261,37 @@
    *  it expires with the room. It arrives through the same live list as every other message. */
   async function askBotDee(question = "") {
     const btn = $("trIdeaBtn");
-    if (btn.disabled) return;
+    if (!room.id) return;
+    if (!question && room.botBusy) return;
+    room.botQueue.push({roomId: room.id, question});
+    if (room.botBusy) return;
+    room.botBusy = true;
     btn.disabled = true;
-    $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
-      const out = await call("translateBotDeeIdea", question ? {roomId: room.id, question} : {roomId: room.id});
-      if (!out.allowed) {
-        const why = {
-          switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
-          nothing_public: t("translate.idea.nothing", "Make your food choices or city public in My Privacy first."),
-          eu_ai_not_ready: t("translate.idea.region", "BOT DEE ideas aren't available in your region yet.")
-        };
-        $("trRoomState").textContent = why[out.reason] || why.switch_off;
-        return;
+      while (room.botQueue.length) {
+        const next = room.botQueue.shift();
+        if (!next.roomId || next.roomId !== room.id) continue;
+        $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
+        try {
+          const out = await call("translateBotDeeIdea", next.question ? {roomId: next.roomId, question: next.question} : {roomId: next.roomId});
+          if (next.roomId !== room.id) break;
+          if (!out.allowed) {
+            const why = {
+              switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
+              nothing_public: t("translate.idea.nothing", "Make your food choices or city public in My Privacy first."),
+              eu_ai_not_ready: t("translate.idea.region", "BOT DEE ideas aren't available in your region yet.")
+            };
+            $("trRoomState").textContent = why[out.reason] || why.switch_off;
+            continue;
+          }
+          $("trRoomState").textContent = out.empty ? t("translate.idea.empty", "BOT DEE has no idea right now. Try again.") : "";
+        } catch (err) {
+          if (next.roomId !== room.id) break;
+          $("trRoomState").textContent = errorText(err);
+        }
       }
-      $("trRoomState").textContent = out.empty ? t("translate.idea.empty", "BOT DEE has no idea right now. Try again.") : "";
-    } catch (err) {
-      $("trRoomState").textContent = errorText(err);
     } finally {
+      room.botBusy = false;
       btn.disabled = false;
     }
   }
@@ -1465,6 +1481,7 @@
     stopRoomMic();
     // Empty the queue first: cancelling the current utterance lets drainSpeech move on to the next turn.
     room.queue = [];
+    room.botQueue = [];
     A().stopSpeaking();
     room.unsubRoom?.();
     room.unsubTurns?.();
