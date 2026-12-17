@@ -1256,10 +1256,15 @@
    *  city (needs your switch in My Privacy); with a question (typed after "@Bot Dee") it answers anyone's question.
    *  Either way the answer is saved as a message that EVERYONE in the room sees, in the language each person hears, and
    *  it expires with the room. It arrives through the same live list as every other message. */
-  async function askBotDee(question = "") {
+  // Asks go one after another: a second "@Bot Dee" while the first is thinking waits its turn instead of being dropped.
+  let botChain = Promise.resolve();
+  function askBotDee(question = "") {
+    botChain = botChain.then(() => askBotDeeNow(question)).catch(() => {});
+    return botChain;
+  }
+  async function askBotDeeNow(question) {
     const btn = $("trIdeaBtn");
-    if (btn.disabled) return;
-    btn.disabled = true;
+    if (btn) btn.disabled = true;
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
       const out = await call("translateBotDeeIdea", question ? {roomId: room.id, question} : {roomId: room.id});
@@ -1276,7 +1281,7 @@
     } catch (err) {
       $("trRoomState").textContent = errorText(err);
     } finally {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -1674,7 +1679,7 @@
       if (uid) host("giveFloor", {targetUid: uid});
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
-    $("trIdeaBtn").addEventListener("click", () => askBotDee());
+    $("trIdeaBtn").addEventListener("click", () => { if (!$("trIdeaBtn").disabled) askBotDee(); });
     // s3.5.010: one tap, one message. The box empties at once and Send waits, so a slow reply can't be sent twice.
     let textSending = false;
     $("trTextForm").addEventListener("submit", async e => {

@@ -83,3 +83,13 @@ test("My Privacy ticks and reads both flags; erasure clears both", () => {
   assert.equal((read("functions/privacy-dsar-functions.js").match(/botDeeChatShared: false/g) || []).length, 2);
   assert.match(read("functions/data-classification-core.js"), /"botDeeChatShared"/);
 });
+
+test("review fixes (s3.5.026): a question is not forced toward food, and a second @Bot Dee waits instead of being dropped", () => {
+  const q = tr.botReplyPrompt({question: "what is the capital of France?", targets: ["en"], askerName: "Don"});
+  assert.doesNotMatch(q, /suggest a kind of food or place/);
+  assert.match(tr.botReplyPrompt({targets: ["en"]}), /suggest a kind of food or place/, "ideas keep the food rule");
+  const js = read("translate-app.js");
+  assert.match(js, /botChain = botChain\.then\(\(\) => askBotDeeNow\(question\)\)/);
+  const now = js.slice(js.indexOf("async function askBotDeeNow"), js.indexOf("Mode 4 · Face to face"));
+  assert.doesNotMatch(now, /if \(btn\.disabled\) return/, "no silent drop");
+});
