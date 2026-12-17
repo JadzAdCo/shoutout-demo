@@ -93,3 +93,10 @@ test("review fixes (s3.5.026): a question is not forced toward food, and a secon
   const now = js.slice(js.indexOf("async function askBotDeeNow"), js.indexOf("Mode 4 · Face to face"));
   assert.doesNotMatch(now, /if \(btn\.disabled\) return/, "no silent drop");
 });
+
+test("review fix (s3.5.028): a queued @Bot Dee asks in the room it was typed in, and is dropped if you left", () => {
+  const js = read("translate-app.js");
+  assert.match(js, /const roomId = room\.id;/);
+  assert.match(js, /room\.id === roomId \? askBotDeeNow\(question, roomId\) : null/);
+  assert.match(js, /call\("translateBotDeeIdea", question \? \{roomId, question\} : \{roomId\}\)/);
+});

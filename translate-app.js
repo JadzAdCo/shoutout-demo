@@ -1259,15 +1259,16 @@
   // Asks go one after another: a second "@Bot Dee" while the first is thinking waits its turn instead of being dropped.
   let botChain = Promise.resolve();
   function askBotDee(question = "") {
-    botChain = botChain.then(() => askBotDeeNow(question)).catch(() => {});
+    const roomId = room.id; // a queued ask belongs to the room it was typed in
+    botChain = botChain.then(() => (room.id === roomId ? askBotDeeNow(question, roomId) : null)).catch(() => {});
     return botChain;
   }
-  async function askBotDeeNow(question) {
+  async function askBotDeeNow(question, roomId = room.id) {
     const btn = $("trIdeaBtn");
     if (btn) btn.disabled = true;
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
-      const out = await call("translateBotDeeIdea", question ? {roomId: room.id, question} : {roomId: room.id});
+      const out = await call("translateBotDeeIdea", question ? {roomId, question} : {roomId});
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
