@@ -322,3 +322,14 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 .tr-bg-ask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;border:1px solid var(--tr-line);background:var(--tr-soft);font-size:13px}
 .tr-bg-ask img{width:40px;height:40px;border-radius:8px;object-fit:cover}
 .tr-bg-ask span{flex:1;min-width:120px}
+
+/* s3.5.035: Back, the Translate logo and a balancing spacer share one horizontal axis; no Beta pill in the title. */
+.tr-toprow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.tr-toprow .global-back-btn{margin:0}
+.translate-page .tr-toprow .tr-hero-logo{width:56px;height:56px;max-height:56px;margin:0;border-radius:14px}
+.tr-toprow-pad{display:block;width:78px;flex:none}
+/* a long BOT DEE list line wraps inside the bubble and never widens the page */
+.translate-page{overflow-x:hidden}
+.tr-log,.tr-log li,.tr-bubble{min-width:0;box-sizing:border-box}
+.tr-log{max-width:100%}
+.tr-bubble .tr-said,.tr-bubble .tr-heard{overflow-wrap:anywhere;word-break:break-word}

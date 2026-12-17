@@ -75,7 +75,7 @@ test("the full search return is kept on the answer turn (https links only, size 
   assert.equal(tr.searchFullRecord({text: "x".repeat(9000)}).text.length, tr.SEARCH_FULL_MAX);
   const fn = read("functions/translate-functions.js");
   assert.match(fn, /searchFull = tr\.searchFullRecord\(found\.answer\)/);
-  assert.match(fn, /\.\.\.\(searchFull && findings \? \{searchFull\} : \{\}\)/);
+  assert.match(fn, /\.\.\.\(searchFull && findings && String\(result\.transcript \|\| \"\"\)\.includes\(\"\\n\"\) \? \{searchFull\} : \{\}\)/);
   const js = read("translate-app.js");
   assert.match(js, /if \(turn\.searchFull\?\.text\) addFullSearchLink\(li, turn\.searchFull\)/);
   assert.match(js, /translate\.bot\.opensWindow/, "the warning comes before the window");

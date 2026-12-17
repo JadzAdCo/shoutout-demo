@@ -20,20 +20,23 @@
       }
     }catch(_){}
   </script>
-  <link rel="stylesheet" href="./styles.css?v=s3.5.034"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.5.034"/>
-  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.5.034"/>
-  <link rel="stylesheet" href="./translate.css?v=s3.5.034"/></head>
+  <link rel="stylesheet" href="./styles.css?v=s3.5.035"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.5.035"/>
+  <link rel="stylesheet" href="./floqr-feature-landing.css?v=s3.5.035"/>
+  <link rel="stylesheet" href="./translate.css?v=s3.5.035"/></head>
 <body class="translate-page" data-floqr-feature="translate">
 <main class="app admin-shell">
-  <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./" data-i18n="nav.backShort">&lt; Back</a>
+  <div class="tr-toprow">
+    <a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./" data-i18n="nav.backShort">&lt; Back</a>
+    <img data-floqr-chrome-icon="translate" src="./images/chrome/translate-nightlife.png" alt="Translate" class="product-logo feature-landing-hero-logo tr-hero-logo"/>
+    <span class="tr-toprow-pad" aria-hidden="true"></span>
+  </div>
   <section class="page active product-page feature-landing-page" data-feature-landing="1">
     <header class="topbar">
       <div class="product-brand-stack">
-        <img data-floqr-chrome-icon="translate" src="./images/chrome/translate-nightlife.png" alt="Translate" class="product-logo feature-landing-hero-logo tr-hero-logo"/>
       </div>
       <div class="floqr-page-title-row feature-landing-title-row">
-        <h1 class="floqr-page-title"><span data-i18n="translate.title">Translate</span> <span class="tr-beta" data-i18n="cat.betaPill">Beta</span></h1>
+        <h1 class="floqr-page-title"><span data-i18n="translate.title">Translate</span></h1>
       </div>
     </header>
 
@@ -73,6 +76,15 @@
 
     <!-- 0 · Choose a mode -->
     <section id="trModes" class="tr-view">
+      <!-- s3.5.035: the language you hear and the join code sit at the top of the landing page, above the open conversations -->
+      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
+        <select id="trHearLang" class="tr-select"></select>
+      </label>
+      <form id="trJoinForm" class="tr-join-row">
+        <label for="trJoinCode" data-i18n="translate.join.label">Got a code?</label>
+        <input id="trJoinCode" class="tr-input" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="ABC234"/>
+        <button type="submit" class="buttonlike" data-i18n="translate.join.btn">Join</button>
+      </form>
       <!-- s3.4.069: open conversations this patron is in (Phone to phone, Meeting room), so they can go back in -->
       <div id="trResume" class="tr-card tr-resume hidden">
         <strong data-i18n="translate.resume.title">Your open conversations</strong>
@@ -96,14 +108,6 @@
         <span class="tr-mode-icon tr-mode-icon-meeting" aria-hidden="true"></span>
         <span class="tr-mode-text"><strong data-i18n="translate.modes.meeting">Meeting room</strong><span data-i18n="translate.modes.meetingSub">Up to 8 people. Everyone picks the language they hear and gets every speaker translated.</span></span>
       </button>
-      <label class="tr-hear-row"><span data-i18n="translate.youHear">You hear</span>
-        <select id="trHearLang" class="tr-select"></select>
-      </label>
-      <form id="trJoinForm" class="tr-join-row">
-        <label for="trJoinCode" data-i18n="translate.join.label">Got a code?</label>
-        <input id="trJoinCode" class="tr-input" maxlength="7" autocomplete="off" autocapitalize="characters" placeholder="ABC234"/>
-        <button type="submit" class="buttonlike" data-i18n="translate.join.btn">Join</button>
-      </form>
       <p class="tr-fineprint" data-i18n="translate.privacy">Nothing you say is recorded. Translations are kept as text for 24 hours, only for the people in your room.</p>
     </section>
 
@@ -437,24 +441,24 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.5.034"></script>
-<script src="./floqr-i18n.js?v=s3.5.034"></script>
-<script src="./floqr-session-shell.js?v=s3.5.034"></script>
-<script src="./floqr-feature-services.js?v=s3.5.034"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.5.034"></script>
-<script src="./floqr-chrome-audit.js?v=s3.5.034"></script>
-<script src="./floqr-nav.js?v=s3.5.034"></script>
-<script src="./floqr-qrcode-lib.js?v=s3.5.034"></script>
-<script src="./floqr-age-gate.js?v=s3.5.034"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.5.034"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.5.034"></script>
-<script src="./floqr-ad-pricing.js?v=s3.5.034"></script>
-<script src="./ad-campaigns.js?v=s3.5.034"></script>
-<script src="./floqr-ad-tracking.js?v=s3.5.034"></script>
-<script src="./floqr-gam-test.js?v=s3.5.034"></script>
-<script src="./floqr-ad-sources.js?v=s3.5.034"></script>
-<script src="./translate-share.js?v=s3.5.034"></script>
-  <script src="./translate-invite-ad.js?v=s3.5.034"></script>
-<script src="./translate-audio.js?v=s3.5.034"></script>
-<script src="./translate-app.js?v=s3.5.034"></script></body>
+<script src="./firebase-config.js?v=s3.5.035"></script>
+<script src="./floqr-i18n.js?v=s3.5.035"></script>
+<script src="./floqr-session-shell.js?v=s3.5.035"></script>
+<script src="./floqr-feature-services.js?v=s3.5.035"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.5.035"></script>
+<script src="./floqr-chrome-audit.js?v=s3.5.035"></script>
+<script src="./floqr-nav.js?v=s3.5.035"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.5.035"></script>
+<script src="./floqr-age-gate.js?v=s3.5.035"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.5.035"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.5.035"></script>
+<script src="./floqr-ad-pricing.js?v=s3.5.035"></script>
+<script src="./ad-campaigns.js?v=s3.5.035"></script>
+<script src="./floqr-ad-tracking.js?v=s3.5.035"></script>
+<script src="./floqr-gam-test.js?v=s3.5.035"></script>
+<script src="./floqr-ad-sources.js?v=s3.5.035"></script>
+<script src="./translate-share.js?v=s3.5.035"></script>
+  <script src="./translate-invite-ad.js?v=s3.5.035"></script>
+<script src="./translate-audio.js?v=s3.5.035"></script>
+<script src="./translate-app.js?v=s3.5.035"></script></body>
 </html>

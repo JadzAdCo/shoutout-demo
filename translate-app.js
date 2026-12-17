@@ -2183,6 +2183,7 @@
     const rows = snap.docs
       .map(d => ({id: d.id, ...d.data()}))
       .filter(r => r.status === "open" && Number(r.expiresAtMs || 0) > now)
+      .filter(r => !(r.mode === "p2p" && (r.memberUids || []).length <= 1 && !Number(r.turnCount || 0) && !Number(r.scheduledStartMs || 0) && now - Number(r.createdAtMs || 0) >= 5 * 60 * 1000)) // s3.5.035: empty Phone to phone rooms are dropped after 5 minutes
       .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
       .slice(0, 5);
     list.innerHTML = "";
