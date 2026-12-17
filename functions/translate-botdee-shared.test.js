@@ -89,7 +89,13 @@ test("review fixes (s3.5.026): a question is not forced toward food, and a secon
   assert.doesNotMatch(q, /suggest a kind of food or place/);
   assert.match(tr.botReplyPrompt({targets: ["en"]}), /suggest a kind of food or place/, "ideas keep the food rule");
   const js = read("translate-app.js");
-  assert.match(js, /botChain = botChain\.then\(\(\) => askBotDeeNow\(question\)\)/);
+  assert.match(js, /botChain = botChain\.then\(\(\) => askBotDeeNow\(question, roomId, gen\)\)/);
   const now = js.slice(js.indexOf("async function askBotDeeNow"), js.indexOf("Mode 4 · Face to face"));
   assert.doesNotMatch(now, /if \(btn\.disabled\) return/, "no silent drop");
+  assert.match(now, /if \(gen !== botGen \|\| !roomId \|\| room\.id !== roomId\) return;/, "drops queued ask after room change");
+  assert.doesNotMatch(now, /roomId:\s*room\.id/, "uses captured roomId, not live room.id");
+  const enter = js.slice(js.indexOf("async function enterRoom"), js.indexOf("async function loadFriends"));
+  const leave = js.slice(js.indexOf("async function leaveRoom"), js.indexOf("function wait("));
+  assert.match(enter, /resetBotChain\(\);/);
+  assert.match(leave, /resetBotChain\(\);/);
 });

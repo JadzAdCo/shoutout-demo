@@ -762,6 +762,7 @@
     room.unsubTurns?.();
     room.unsubRoom = null;
     room.unsubTurns = null;
+    resetBotChain();
     room.id = roomId;
     room.mode = mode;
     room.seen = new Set();
@@ -1240,14 +1241,17 @@
     const asksBot = S().mentionsBotDee(value);
     const question = asksBot ? S().botQuestion(value) : "";
     if (asksBot && !question) { $("trRoomState").textContent = t("translate.bot.needQuestion", "Type your question after @Bot Dee."); return false; }
+    const roomId = room.id;
+    const gen = botGen;
     $("trRoomState").textContent = t("translate.translating", "Translating…");
     try {
       const out = await call("translateRoomTurn", {roomId: room.id, text: value});
+      if (gen !== botGen || room.id !== roomId) return false;
       $("trRoomState").textContent = out.empty ? t("translate.notHeard", "I didn't catch that.") : "";
       if (asksBot && !out.empty) askBotDee(question); // not awaited: the message box is free again at once
       return !out.empty;
     } catch (err) {
-      $("trRoomState").textContent = errorText(err);
+      if (gen === botGen && room.id === roomId) $("trRoomState").textContent = errorText(err);
       return false;
     }
   }
@@ -1258,16 +1262,28 @@
    *  it expires with the room. It arrives through the same live list as every other message. */
   // Asks go one after another: a second "@Bot Dee" while the first is thinking waits its turn instead of being dropped.
   let botChain = Promise.resolve();
+  let botGen = 0;
+  function resetBotChain() {
+    botGen += 1;
+    botChain = Promise.resolve();
+    const btn = $("trIdeaBtn");
+    if (btn) btn.disabled = false;
+  }
   function askBotDee(question = "") {
-    botChain = botChain.then(() => askBotDeeNow(question)).catch(() => {});
+    const roomId = room.id;
+    const gen = botGen;
+    if (!roomId) return botChain;
+    botChain = botChain.then(() => askBotDeeNow(question, roomId, gen)).catch(() => {});
     return botChain;
   }
-  async function askBotDeeNow(question) {
+  async function askBotDeeNow(question, roomId, gen) {
+    if (gen !== botGen || !roomId || room.id !== roomId) return;
     const btn = $("trIdeaBtn");
     if (btn) btn.disabled = true;
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
-      const out = await call("translateBotDeeIdea", question ? {roomId: room.id, question} : {roomId: room.id});
+      const out = await call("translateBotDeeIdea", question ? {roomId, question} : {roomId});
+      if (gen !== botGen || room.id !== roomId) return;
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
@@ -1279,9 +1295,9 @@
       }
       $("trRoomState").textContent = out.empty ? t("translate.idea.empty", "BOT DEE has no idea right now. Try again.") : "";
     } catch (err) {
-      $("trRoomState").textContent = errorText(err);
+      if (gen === botGen && room.id === roomId) $("trRoomState").textContent = errorText(err);
     } finally {
-      if (btn) btn.disabled = false;
+      if (btn && gen === botGen && room.id === roomId) btn.disabled = false;
     }
   }
 
@@ -1468,6 +1484,7 @@
   async function leaveRoom() {
     stopAdGate();
     stopRoomMic();
+    resetBotChain();
     // Empty the queue first: cancelling the current utterance lets drainSpeech move on to the next turn.
     room.queue = [];
     A().stopSpeaking();
