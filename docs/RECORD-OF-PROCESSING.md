@@ -220,7 +220,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -228,7 +228,7 @@ gcloud firestore fields ttls list
 
 | Collection group | Why it's safe |
 |---|---|
-| `translateRooms`, `translateRoomCodes`, `translateThrottle` | Translate-only collections |
+| `translateRooms`, `translateRoomCodes`, `translateThrottle`, `translateBackgrounds` | Translate-only collections |
 | `turns` | BOT DEE rooms also have a `turns` subcollection, but none of those documents carry `expireAt`, so only Translate turns are deleted |
 | `venueFloorMapDrafts` | Only Spatial Studio floor-map drafts; every draft carries `expireAt` (180 days) |
 | `venueFloorMaps` | Only maps a venue admin turned off carry `expireAt` (180 days after Turn off); live maps have none |

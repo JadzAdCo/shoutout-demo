@@ -1533,6 +1533,7 @@
       onTurnRemoved(id);
       $("trRoomState").textContent = "";
     } catch (err) {
+      if (room.turnEls.has(id)) room.unsent.delete(id); // the unsend failed and the message stays: BOT DEE may still answer it
       $("trRoomState").textContent = errorText(err);
     }
   }

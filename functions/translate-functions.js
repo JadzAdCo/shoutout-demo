@@ -593,7 +593,7 @@ async function groundingInputs(nowMs = Date.now()) {
  *  question; the asker's details are used only if their switch is on, otherwise the answer is general.
  *  The answer is written to the room as a turn that EVERY member sees, in the language each one hears, and it expires
  *  with the room like any other turn. The details themselves are never stored or logged. */
-exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
+exports.translateBotDeeIdea = onCall({...AI_OPTS, timeoutSeconds: 120}, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
@@ -651,7 +651,7 @@ exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,
-    createdAtMs: nowMs,
+    createdAtMs: Date.now(), // when the answer is written (after the search), so history keeps it after messages sent meanwhile
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   };
   const forTurnId = tr.cleanTurnId(request.data?.forTurnId);

@@ -70,3 +70,11 @@ test("the page paints only the chat area, asks the others, and offers all four s
   assert.match(js, /decision === "accepted"/);
   assert.match(css, /#trRoomLog\.tr-has-bg/);
 });
+
+test("Bugbot on #351: BOT DEE gets 120 s, stamps its answer when written, and a failed unsend lets it answer", () => {
+  const fn = root("functions/translate-functions.js");
+  assert.match(fn, /exports\.translateBotDeeIdea = onCall\(\{\.\.\.AI_OPTS, timeoutSeconds: 120\}/);
+  assert.match(fn, /createdAtMs: Date\.now\(\), \/\/ when the answer is written/);
+  const js = root("translate-app.js");
+  assert.match(js, /if \(room\.turnEls\.has\(id\)\) room\.unsent\.delete\(id\)/);
+});
