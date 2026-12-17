@@ -362,6 +362,8 @@
     return Math.min(30000, 3000 + String(text || "").length * 90);
   }
 
+  const activeSpeaks = new Set();
+
   function speak(text, lang) {
     return new Promise(resolve => {
       const synth = global.speechSynthesis;
@@ -376,12 +378,16 @@
         if (done) return;
         done = true;
         clearTimeout(timer);
+        activeSpeaks.delete(finish);
+        u.onend = null;
+        u.onerror = null;
         resolve(ok);
       };
       const timer = setTimeout(() => {
         try { synth.cancel(); } catch (_) {}
         finish(false);
       }, speakLimitMs(text));
+      activeSpeaks.add(finish);
       u.onend = () => finish(true);
       u.onerror = () => finish(false);
       try { synth.speak(u); } catch (_) { finish(false); }
@@ -389,6 +395,7 @@
   }
 
   function stopSpeaking() {
+    for (const finish of [...activeSpeaks]) finish(false);
     try { global.speechSynthesis?.cancel(); } catch (_) {}
   }
 
