@@ -67,9 +67,9 @@ test("translateBotDeeIdea writes a turn every member can read, gated and expirin
 
 test("the page shows BOT DEE turns to everyone and sends @Bot Dee after the message", () => {
   const js = read("translate-app.js");
-  assert.match(js, /if \(turn\.isBot === true\) \{ onBotTurn\(turn, speak\); return; \}/);
+  assert.match(js, /if \(turn\.isBot === true\) \{ onBotTurn\(turn, speak, id\); return; \}/);
   const send = js.slice(js.indexOf("async function sendRoomText"), js.indexOf("async function askBotDee"));
-  assert.ok(send.indexOf('call("translateRoomTurn"') < send.indexOf("askBotDee(question)"), "the question is sent first");
+  assert.ok(send.indexOf('call("translateRoomTurn"') < send.indexOf("askBotDee(question, out.turnId"), "the question is sent first");
   assert.match(send, /translate\.bot\.needQuestion/);
   const ask = js.slice(js.indexOf("async function askBotDee"), js.indexOf("Mode 4 · Face to face"));
   assert.doesNotMatch(ask, /createElement|appendChild/, "the answer arrives through the live list, not a local copy");
@@ -97,6 +97,6 @@ test("review fixes (s3.5.026): a question is not forced toward food, and a secon
 test("review fix (s3.5.028): a queued @Bot Dee asks in the room it was typed in, and is dropped if you left", () => {
   const js = read("translate-app.js");
   assert.match(js, /const roomId = room\.id;/);
-  assert.match(js, /room\.id === roomId \? askBotDeeNow\(question, roomId\) : null/);
-  assert.match(js, /call\("translateBotDeeIdea", question \? \{roomId, question\} : \{roomId\}\)/);
+  assert.match(js, /room\.id === roomId \? askBotDeeNow\(question, roomId, forTurnId\) : null/);
+  assert.match(js, /call\("translateBotDeeIdea", question \? \{roomId, question, \.\.\.\(forTurnId \? \{forTurnId\} : \{\}\)\} : \{roomId\}\)/);
 });
