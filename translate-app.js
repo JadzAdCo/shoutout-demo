@@ -8,7 +8,7 @@
   const LANGS = [
     ["en", "English"], ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["pt", "Português"],
     ["nl", "Nederlands"], ["pl", "Polski"], ["el", "Ελληνικά"], ["ru", "Русский"], ["ar", "العربية"], ["tr", "Türkçe"],
-    ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"], ["yo", "Yorùbá"], ["sw", "Kiswahili"]
+    ["hi", "हिन्दी"], ["ja", "日本語"], ["ko", "한국어"], ["zh", "中文"], ["yo", "Yorùbá"], ["sw", "Kiswahili"], ["pcm", "Pidgin (Naijá)"]
   ];
   const LOW_CONFIDENCE = 0.45;
   const HEAR_KEY = "floqr.translate.hear";

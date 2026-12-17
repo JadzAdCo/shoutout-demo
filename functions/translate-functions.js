@@ -259,7 +259,7 @@ exports.translateSpeech = onCall(AI_OPTS, async request => {
   try {
     response = await ai.models.generateContent({
       model: TTS_MODEL,
-      contents: [{role: "user", parts: [{text: `Say this naturally in ${tr.languageName(lang) || "the language it is written in"}: ${text}`}]}],
+      contents: [{role: "user", parts: [{text: tr.speechPrompt(text, lang)}]}],
       config: {
         responseModalities: ["AUDIO"],
         speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: TTS_VOICE}}}
