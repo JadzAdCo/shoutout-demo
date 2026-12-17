@@ -460,21 +460,49 @@ async function aiRoutingSettings(nowMs = Date.now()) {
   return value;
 }
 
-/** One idea for the asking patron only, from their own public food choices and city, and only with their switch on.
- *  Nothing is stored or logged, and nothing is written to the room. */
+/** BOT DEE speaks in the room (s3.5.025, ADR 0019). With no `question` it gives one idea from the asker's own public food
+ *  choices and city (needs their switch). With a `question` (a message that had "@Bot Dee" in it) it answers anyone's
+ *  question; the asker's details are used only if their switch is on, otherwise the answer is general.
+ *  The answer is written to the room as a turn that EVERY member sees, in the language each one hears, and it expires
+ *  with the room like any other turn. The details themselves are never stored or logged. */
 exports.translateBotDeeIdea = onCall(AI_OPTS, async request => {
   const uid = await assertAccess(request);
   const nowMs = Date.now();
   await consumeThrottle(uid, nowMs);
-  const {room} = await loadRoom(request.data?.roomId);
+  const question = request.data?.question != null ? typedOrThrow(request.data.question) : "";
+  const {ref, room} = await loadRoom(request.data?.roomId);
   if (!(room.memberUids || []).includes(uid)) throw new HttpsError("permission-denied", "not_a_member");
   if (room.status !== "open" || Number(room.expiresAtMs || 0) <= nowMs) throw new HttpsError("failed-precondition", "room_ended");
+  const block = tr.speakBlock(room, uid, nowMs); // a muted member, or someone without the floor, cannot post through BOT DEE
+  if (block) throw new HttpsError("failed-precondition", block);
   const snap = await db().collection("users").doc(uid).get();
   const ctx = require("./botdee-chat-context-core").chatContextFor(snap.exists ? snap.data() : {}, await aiRoutingSettings(nowMs));
-  if (!ctx.allowed) return {allowed: false, reason: ctx.reason};
-  const language = room.members?.[uid]?.hearLanguage || "en";
-  const idea = tr.normalizeIdea(await askJson([{text: tr.ideaPrompt({food: ctx.food, city: ctx.city, language})}]));
-  return idea ? {allowed: true, idea, language} : {allowed: true, empty: true};
+  if (!question && !ctx.allowed) return {allowed: false, reason: ctx.reason};
+  const me = room.members?.[uid] || {};
+  const targets = tr.roomTargets(room);
+  const result = tr.normalizeBotReply(await askJson([{text: tr.botReplyPrompt({
+    question,
+    food: ctx.allowed ? ctx.food : [],
+    city: ctx.allowed ? ctx.city : "",
+    targets,
+    askerName: me.name,
+    askerLang: me.hearLanguage
+  })}]), targets);
+  if (result.empty) return {allowed: true, empty: true};
+  const turnRef = ref.collection(tr.TURNS).doc();
+  await turnRef.set({
+    speakerUid: "botdee",
+    speakerName: "BOT DEE (AI)",
+    isBot: true,
+    askedByUid: uid,
+    sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
+    transcript: result.transcript,
+    translations: result.translations,
+    createdAtMs: nowMs,
+    expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
+  });
+  await ref.update({turnCount: admin.firestore.FieldValue.increment(1), lastTurnAtMs: nowMs});
+  return {allowed: true, empty: false, turnId: turnRef.id};
 });
 
 exports.updateTranslateMember = onCall(ROOM_OPTS, async request => {

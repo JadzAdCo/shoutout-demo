@@ -249,10 +249,10 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
 - **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._
 - **People:** signed-in patrons aged 18+ who switch it on.
-- **Data:** one boolean `users/{uid}.botDeeChatContext`. When BOT DEE answers, the patron's own public food choices and city are sent to the AI provider for that one reply; BOT DEE keeps no copy.
+- **Data:** two booleans `users/{uid}.botDeeChatContext` and `botDeeChatShared` (s3.5.025, ticked together under the "shown to everyone in the chat" wording). BOT DEE's answer is a room turn (`isBot`, `askedByUid`) kept with the room, 24 hours at most; a question typed after @Bot Dee is a typed message (A-Translate). When BOT DEE answers, the patron's own public food choices and city are sent to the AI provider for that one reply; BOT DEE keeps no copy.
 - **Not collected:** anything not ticked public in Mingl, exact location, details of the other person.
-- **Recipients:** Google Gemini as processor, for the single reply. Never shown to the other person in the room.
+- **Recipients:** Google Gemini as processor, for the single reply. Since s3.5.025 the answer is shown to everyone in the room (ADR 0019); the details behind it are not stored.
 - **Transfers:** US today. Off for EU, UK, EEA, Switzerland and unknown country until the EU AI endpoint (Vertex AI) is live and the owner sets `euAiReady` (`privacySettings/aiRouting`). Live since s3.4.097 as the "BOT DEE ideas" button (`translateBotDeeIdea`).
 - **Retention:** the switch lasts as long as the account; no new stored patron data, so no new TTL. Conversation logs follow GRC per market.
-- **Rights:** export includes the switch with the profile; erasure sets it to false.
-- **ADR:** `docs/adr/0015-botdee-chat-context.md`.
+- **Rights:** export includes the switch with the profile and the BOT DEE answers the patron asked for; erasure sets both switches to false and deletes those answers.
+- **ADR:** `docs/adr/0015-botdee-chat-context.md`, `docs/adr/0019-botdee-shared-replies.md`.

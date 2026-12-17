@@ -107,5 +107,15 @@
     return "mailto:" + String(address || "").trim() + "?subject=" + encodeURIComponent(subject || "") + "&body=" + encodeURIComponent(body(text, url));
   }
 
-  return {usCaNumber, worldNumber, isEmail, smsHrefTo, whatsAppHrefTo, mailHref, SMS_REGIONS, smsHref, whatsAppHref, localeRegion, smsAllowed, filterFriends, localInputValue, parseLocalInput, whenLabel};
+  /** "@Bot Dee" anywhere in a message asks BOT DEE (s3.5.025, ADR 0019). Same rule as functions/translate-core.js. */
+  const BOT_MENTION = /@\s?bot[\s_-]?dee\b[:,]?/gi;
+  function mentionsBotDee(text) {
+    BOT_MENTION.lastIndex = 0;
+    return BOT_MENTION.test(String(text || ""));
+  }
+  function botQuestion(text) {
+    return String(text || "").replace(BOT_MENTION, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
+  }
+
+  return {mentionsBotDee, botQuestion, usCaNumber, worldNumber, isEmail, smsHrefTo, whatsAppHrefTo, mailHref, SMS_REGIONS, smsHref, whatsAppHref, localeRegion, smsAllowed, filterFriends, localInputValue, parseLocalInput, whenLabel};
 });

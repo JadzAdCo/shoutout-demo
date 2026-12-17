@@ -1153,6 +1153,8 @@
   }
 
   function onTurn(turn, speak = true) {
+    // s3.5.025: BOT DEE's answers are turns everyone in the room sees, in the language each person hears.
+    if (turn.isBot === true) { onBotTurn(turn, speak); return; }
     const mine = turn.speakerUid === user.uid;
     const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
     const text = mine ? turn.transcript : (turn.translations?.[myLang] || turn.transcript);
@@ -1164,6 +1166,20 @@
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
     if (speak && !mine && room.out !== "text") {
+      room.queue.push({text, lang: myLang});
+      drainSpeech();
+    }
+  }
+
+  function onBotTurn(turn, speak) {
+    const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
+    const text = turn.translations?.[myLang] || turn.transcript;
+    const li = document.createElement("li");
+    li.className = "tr-bubble tr-bot";
+    li.innerHTML = `<span class="tr-who">${esc(t("translate.idea.says", "BOT DEE (AI) says:"))}</span><span class="tr-said">${esc(text)}</span>`;
+    $("trRoomLog").appendChild(li);
+    li.scrollIntoView({block: "end", behavior: "smooth"});
+    if (speak && room.out !== "text") {
       room.queue.push({text, lang: myLang});
       drainSpeech();
     }
@@ -1220,10 +1236,15 @@
   async function sendRoomText(text) {
     const value = String(text || "").trim();
     if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return false; }
+    // s3.5.025: "@Bot Dee <question>" is sent like any message, then BOT DEE answers it for the whole room.
+    const asksBot = S().mentionsBotDee(value);
+    const question = asksBot ? S().botQuestion(value) : "";
+    if (asksBot && !question) { $("trRoomState").textContent = t("translate.bot.needQuestion", "Type your question after @Bot Dee."); return false; }
     $("trRoomState").textContent = t("translate.translating", "Translating…");
     try {
       const out = await call("translateRoomTurn", {roomId: room.id, text: value});
       $("trRoomState").textContent = out.empty ? t("translate.notHeard", "I didn't catch that.") : "";
+      if (asksBot && !out.empty) askBotDee(question); // not awaited: the message box is free again at once
       return !out.empty;
     } catch (err) {
       $("trRoomState").textContent = errorText(err);
@@ -1231,15 +1252,17 @@
     }
   }
 
-  /** "BOT DEE says:" (ADR 0015). Ideas come from the asking patron's own public food choices and city, only with their
-   *  switch on in My Privacy. The idea shows on this phone only: it is never written to the room and never stored. */
-  async function askBotDeeIdea() {
+  /** BOT DEE speaks in the room (ADR 0019). With no question it gives one idea from your own public food choices and
+   *  city (needs your switch in My Privacy); with a question (typed after "@Bot Dee") it answers anyone's question.
+   *  Either way the answer is saved as a message that EVERYONE in the room sees, in the language each person hears, and
+   *  it expires with the room. It arrives through the same live list as every other message. */
+  async function askBotDee(question = "") {
     const btn = $("trIdeaBtn");
     if (btn.disabled) return;
     btn.disabled = true;
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
-      const out = await call("translateBotDeeIdea", {roomId: room.id});
+      const out = await call("translateBotDeeIdea", question ? {roomId: room.id, question} : {roomId: room.id});
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “BOT DEE in Translate chat” in My Privacy to get ideas from your public food choices and city."),
@@ -1249,13 +1272,7 @@
         $("trRoomState").textContent = why[out.reason] || why.switch_off;
         return;
       }
-      if (out.empty || !out.idea) { $("trRoomState").textContent = t("translate.idea.empty", "BOT DEE has no idea right now. Try again."); return; }
-      $("trRoomState").textContent = "";
-      const li = document.createElement("li");
-      li.className = "tr-bubble tr-bot";
-      li.innerHTML = `<span class="tr-who">${esc(t("translate.idea.says", "BOT DEE (AI) says:"))}</span><span class="tr-said">${esc(out.idea)}</span>`;
-      $("trRoomLog").appendChild(li);
-      li.scrollIntoView({block: "end", behavior: "smooth"});
+      $("trRoomState").textContent = out.empty ? t("translate.idea.empty", "BOT DEE has no idea right now. Try again.") : "";
     } catch (err) {
       $("trRoomState").textContent = errorText(err);
     } finally {
@@ -1657,7 +1674,7 @@
       if (uid) host("giveFloor", {targetUid: uid});
     });
     $("trLeaveBtn").addEventListener("click", () => leaveRoom());
-    $("trIdeaBtn").addEventListener("click", () => askBotDeeIdea());
+    $("trIdeaBtn").addEventListener("click", () => askBotDee());
     // s3.5.010: one tap, one message. The box empties at once and Send waits, so a slow reply can't be sent twice.
     let textSending = false;
     $("trTextForm").addEventListener("submit", async e => {
