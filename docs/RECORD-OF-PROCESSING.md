@@ -254,6 +254,15 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Rights:** export includes `editedAtMs` with what the patron said; erasure already deletes the patron's own turns and the BOT DEE answers they asked for.
 - **ADR:** `docs/adr/0020-translate-edit-unsend.md`.
 
+### A18. Shared chat background in a Translate chat (s3.5.033)
+- **Purpose:** let members of a Translate chat share a background picture behind the messages.
+- **Legal basis:** consent of each viewer (Art. 6(1)(a)): every other member is asked and chooses Accept or Reject for themselves; the offering patron chooses to send it. _Counsel to confirm._
+- **Data:** one JPEG of at most 300 KB (shrunk on the phone) or a link to one of the offering patron's own public FLOQR pictures; who offered it; each member's answer (accepted or declined) with their display name. The picture may show faces or other personal data, so it is shown only to room members and applies to a member only after they accept. Nothing is scanned.
+- **Stored in:** `translateRooms/{room}/translateBackgrounds` (Functions-write, member-read) and a small `background` marker on the room (no picture data).
+- **Retention:** `expireAt` = the room's expiry (24 hours at most); a new offer replaces the old picture at once; the offerer can remove it for everyone. Deletion with the room is enforced by the Firestore TTL group `translateBackgrounds` (Master Admin → Legal & Retention → Data Retention shows whether it is on).
+- **Rights:** export and erasure cover the patron's own offers; the patron can remove their offer at any time.
+- **ADR:** `docs/adr/0022-translate-shared-background.md`.
+
 ### A14. BOT DEE in Translate chat: public food choices and city (s3.4.074)
 - **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
 - **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._

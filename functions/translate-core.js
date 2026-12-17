@@ -551,6 +551,45 @@ function cleanTurnId(value) {
   return /^[A-Za-z0-9_-]{1,40}$/.test(id) ? id : "";
 }
 
+/** s3.5.033: a shared chat background (ADR 0022). A phone sends one small JPEG (already shrunk to at most about 1024 px);
+ *  it lives in translateRooms/{room}/translateBackgrounds with the room's expireAt, so it is deleted with the room. */
+const BACKGROUNDS = "translateBackgrounds";
+const MAX_BG_BYTES = 300 * 1024;
+
+/** Reads a base64 JPEG for a background. Throws {code} on anything else (a real JPEG only, at most 300 KB). */
+function readBackgroundImage(value) {
+  const raw = String(value == null ? "" : value).replace(/^data:image\/jpeg;base64,/i, "");
+  if (!raw || raw.length > Math.ceil(MAX_BG_BYTES / 3) * 4 + 8 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+    const err = new Error("bad_image"); err.code = "bad_image"; throw err;
+  }
+  const bytes = Buffer.from(raw, "base64");
+  if (bytes.length < 200 || bytes.length > MAX_BG_BYTES || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+    const err = new Error("bad_image"); err.code = "bad_image"; throw err;
+  }
+  return raw;
+}
+
+/** The https pictures a patron has made public on their own FLOQR page: photo slots (not videos) and the profile photo. */
+function ownPublicPhotos(userDoc) {
+  const d = userDoc && typeof userDoc === "object" ? userDoc : {};
+  const urls = [];
+  const add = u => { const v = String(u || ""); if (/^https:\/\/[^\s"'<>]{4,1500}$/.test(v) && !urls.includes(v)) urls.push(v); };
+  add(d.photoURL);
+  for (const slot of Array.isArray(d.profileMediaSlots) ? d.profileMediaSlots : []) {
+    if (slot && slot.type !== "video") add(slot.url);
+  }
+  return urls.slice(0, 12);
+}
+
+/** Why this patron may not change the room background right now, or "". */
+function backgroundBlock(room, uid, nowMs) {
+  if (!room) return "room_not_found";
+  if (room.status !== "open") return "room_ended";
+  if (Number(room.expiresAtMs || 0) <= nowMs) return "room_expired";
+  if (!(room.memberUids || []).includes(uid)) return "not_a_member";
+  return "";
+}
+
 function nextThrottle(row, nowMs, limit = THROTTLE_LIMIT) {
   const start = Number(row?.windowStartMs || 0);
   const fresh = !start || nowMs - start >= THROTTLE_WINDOW_MS;
@@ -637,6 +676,11 @@ function publicRoom(room, uid) {
 }
 
 module.exports = {
+  BACKGROUNDS,
+  MAX_BG_BYTES,
+  readBackgroundImage,
+  ownPublicPhotos,
+  backgroundBlock,
   SEARCH_FULL_MAX,
   searchFullRecord,
   BOT_ANSWER_MAX,
