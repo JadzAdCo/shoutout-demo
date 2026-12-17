@@ -148,6 +148,10 @@ exports.saveBotDeeOutfits = onCall(ADMIN_OPTS, async request => {
   try {
     const actor = await assertChange(request);
     const db = getFirestore();
+    const rawOutfits = request.data?.config?.outfits;
+    if (!rawOutfits || typeof rawOutfits !== "object" || !core.KEYS.every(k => Object.prototype.hasOwnProperty.call(rawOutfits, k))) {
+      throw new HttpsError("invalid-argument", "Load all outfits before saving.");
+    }
     const {config, errors} = (() => {
       const out = core.normalizeAdminInput(request.data?.config || {});
       return {config: out.config, errors: out.errors};

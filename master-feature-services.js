@@ -1837,7 +1837,7 @@
 
 
   /* BOT DEE Outfits (ADR 0024): outfit → Anam avatar mapping with the avatar pictures. */
-  let outfitsState = {outfits: [], avatars: []};
+  let outfitsState = {outfits: [], avatars: [], loaded: false};
 
   function outfitAvatar(id) {
     return (outfitsState.avatars || []).find(a => a.id === id) || null;
@@ -1931,7 +1931,8 @@
   }
 
   function applyOutfitsData(data) {
-    outfitsState = {outfits: data.outfits || [], avatars: data.avatars || [], fallbackAvatarId: data.fallbackAvatarId || ""};
+    const list = Array.isArray(data.outfits) ? data.outfits : [];
+    outfitsState = {outfits: list, avatars: data.avatars || [], fallbackAvatarId: data.fallbackAvatarId || "", loaded: list.length > 0};
     const set = (id, v) => { const el = byId(id); if (el) el.value = v; };
     const on = byId("botDeeOutfitsOn");
     if (on) on.checked = data.enabled !== false;
@@ -1940,19 +1941,25 @@
     set("botDeeOutfitXmasFrom", data.christmasFrom);
     set("botDeeOutfitXmasTo", data.christmasTo);
     renderOutfits();
+    const save = byId("botDeeOutfitsSave");
+    if (save) save.disabled = !outfitsState.loaded;
   }
 
   async function loadBotDeeOutfits() {
+    const save = byId("botDeeOutfitsSave");
     if (!isUnlocked()) {
+      if (save) save.disabled = true;
       setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
       return;
     }
+    if (save) save.disabled = true;
     setStatus("botDeeOutfitsStatus", "Loading…");
     try {
       const data = await call("getBotDeeOutfitsAdmin", {});
       applyOutfitsData(data);
       setStatus("botDeeOutfitsStatus", data.avatarNote || "");
     } catch (error) {
+      if (save) save.disabled = !outfitsState.loaded;
       setStatus("botDeeOutfitsStatus", errorText(error));
     }
   }
@@ -1981,15 +1988,24 @@
       setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
       return;
     }
+    const form = outfitsForm();
+    if (!outfitsState.loaded || !Object.keys(form.outfits).length) {
+      setStatus("botDeeOutfitsStatus", "Load the outfits before saving.");
+      return;
+    }
     const reason = await knowledgeReason("BOT DEE outfits: save the outfit and avatar mapping");
     if (reason === null) return;
+    const save = byId("botDeeOutfitsSave");
+    if (save) save.disabled = true;
     setStatus("botDeeOutfitsStatus", "Saving…");
     try {
-      const data = await call("saveBotDeeOutfits", {config: outfitsForm(), reason});
+      const data = await call("saveBotDeeOutfits", {config: form, reason});
       applyOutfitsData(data);
       setStatus("botDeeOutfitsStatus", "Saved. New chats use it right away.");
     } catch (error) {
       setStatus("botDeeOutfitsStatus", errorText(error));
+    } finally {
+      if (save) save.disabled = !outfitsState.loaded;
     }
   }
 

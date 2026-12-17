@@ -15,6 +15,7 @@
 "use strict";
 
 const style = require("./botdee-style-core");
+const lexicon = require("./botdee-lexicon-core");
 
 const COLLECTION = "botDeeOutfits";
 const DOC = "default";
@@ -98,6 +99,7 @@ function normalizeAdminInput(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
   const errors = [];
   const rows = input.outfits && typeof input.outfits === "object" ? input.outfits : {};
+  if (!Object.keys(rows).length) errors.push("Load the outfits before saving.");
   Object.keys(rows).forEach(key => {
     if (!KEYS.includes(key)) {
       errors.push(`Unknown outfit "${key}".`);
@@ -165,7 +167,7 @@ function escapeRe(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-const MATCHER_CACHE = new Map();
+const MATCHER_CACHE = new WeakMap();
 function matcherFor(table) {
   if (!MATCHER_CACHE.has(table)) {
     MATCHER_CACHE.set(table, Object.keys(table).map(term => ({
@@ -179,8 +181,10 @@ function matcherFor(table) {
 
 /** Sum of weights of distinct cue terms found anywhere in the given texts. */
 function cueScore(texts, table) {
+  const matchers = matcherFor(table);
+  if (!matchers.length) return 0;
   const seen = new Set();
-  texts.forEach(text => matcherFor(table).forEach(m => { if (m.re.test(text)) seen.add(m.term); }));
+  texts.forEach(text => matchers.forEach(m => { if (m.re.test(text)) seen.add(m.term); }));
   return [...seen].reduce((sum, term) => sum + table[term], 0);
 }
 
@@ -188,16 +192,20 @@ function cleanTexts(raw) {
   return (Array.isArray(raw) ? raw : [raw]).map(t => String(t == null ? "" : t).normalize("NFC").slice(0, MAX_TEXT_CHARS)).filter(Boolean).slice(0, MAX_TEXTS);
 }
 
+let lastLexicon = {key: "", table: Object.freeze({})};
 /** Pidgin terms from owner-approved lexicon rows that are two or more words (clear Pidgin, not one English word). */
 function lexiconPhrases(rows) {
   const out = {};
   (Array.isArray(rows) ? rows : []).forEach(row => {
-    (row?.lexicon?.entries || []).forEach(e => {
+    const lex = lexicon.approvedLexicon(row);
+    (lex ? lex.entries : []).forEach(e => {
       const term = String(e?.term || "").trim().toLowerCase();
       if (term.split(/\s+/).length >= 2 && term.length <= 40 && !(term in PIDGIN_MARKERS)) out[term] = 1;
     });
   });
-  return out;
+  const key = Object.keys(out).sort().join("\0");
+  if (key !== lastLexicon.key) lastLexicon = {key, table: Object.freeze(out)};
+  return lastLexicon.table;
 }
 
 /**
@@ -240,8 +248,10 @@ function baseOutfit(config, {hour, mmdd} = {}) {
 function pickOutfit(input = {}) {
   const cfg = normalizeConfig(input.config);
   const eligible = eligibleKeys(cfg, input.fallbackAvatarId);
-  const start = !input.current;
-  const current = KEYS.includes(input.current) && eligible.includes(input.current) ? input.current : DEFAULT_KEY;
+  const worn = cleanKey(input.current);
+  const start = !worn;
+  const wornEligible = !start && eligible.includes(worn);
+  const current = wornEligible ? worn : DEFAULT_KEY;
   const since = Number.isFinite(Number(input.turnsSinceChange)) ? Number(input.turnsSinceChange) : HOLD_TURNS;
   const base = baseOutfit(cfg, {hour: input.hour, mmdd: input.mmdd});
   const signals = detectSignals(input.texts, input.lexiconRows);
@@ -252,17 +262,17 @@ function pickOutfit(input = {}) {
   if (cue) {
     want = cue;
     reason = "talk";
-  } else if (!start && current !== base && !["pajamas", "christmas", DEFAULT_KEY].includes(current) && since < HOLD_TURNS) {
+  } else if (wornEligible && current !== base && !["pajamas", DEFAULT_KEY].includes(current) && since < HOLD_TURNS) {
     // A talk-based outfit lingers a few turns after the cue fades.
     want = current;
     reason = "hold";
   }
   if (!eligible.includes(want)) want = eligible.includes(base) ? base : DEFAULT_KEY;
-  if (!cfg.enabled) want = start ? DEFAULT_KEY : current;
-  // No flicker: a change needs a few turns since the last one (never at session start, nothing was worn yet).
-  if (!start && want !== current && since < MIN_TURNS_BETWEEN) want = current;
+  if (!cfg.enabled) want = wornEligible ? worn : DEFAULT_KEY;
+  // No flicker: a change needs a few turns since the last one (never at session start, or when leaving an ineligible outfit).
+  if (wornEligible && want !== worn && since < MIN_TURNS_BETWEEN) want = worn;
 
-  const changed = !start && want !== current;
+  const changed = !start && want !== worn;
   const row = cfg.outfits[want];
   return {outfit: want, changed, line: changed ? row.line : "", reason};
 }

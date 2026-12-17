@@ -15,9 +15,11 @@ test("eight outfits in the owner's order", () => {
   assert.equal(core.labelOf("streetwear"), "Streetwear");
 });
 
-test("config: bad ids, unknown outfits and bad windows are refused or ignored", () => {
+test("config: bad ids, unknown outfits, empty outfits and bad windows are refused or ignored", () => {
   const out = core.normalizeAdminInput({outfits: {african: {avatarId: "../x"}, cape: {avatarId: ID(1)}}, nightStartHour: 30, christmasFrom: "13-40"});
   assert.equal(out.errors.length, 4);
+  assert.ok(core.normalizeAdminInput({}).errors.length >= 1, "empty config refused");
+  assert.ok(core.normalizeAdminInput({outfits: {}}).errors.length >= 1, "empty outfits map refused");
   const cfg = core.normalizeConfig({outfits: {african: {avatarId: "../x"}}, nightStartHour: 30, christmasFrom: "13-40"});
   assert.equal(cfg.outfits.african.avatarId, "");
   assert.equal(cfg.nightStartHour, 22);
@@ -75,10 +77,23 @@ test("an unmapped outfit is skipped; the base outfit stays", () => {
 test("no flicker: a change needs two turns, a cue outfit lingers, then BOT DEE returns to the base outfit", () => {
   assert.equal(pick({current: "default", turnsSinceChange: 1, texts: ["abeg wetin dey oga"]}).outfit, "default");
   assert.equal(pick({current: "african", turnsSinceChange: 3, texts: ["thanks"]}).outfit, "african", "lingers");
+  assert.equal(pick({current: "christmas", turnsSinceChange: 3, texts: ["thanks"]}).outfit, "christmas", "talk-selected Christmas lingers too");
   const back = pick({current: "african", turnsSinceChange: 9, texts: ["thanks"]});
   assert.equal(back.outfit, "default");
   assert.equal(back.changed, true);
   assert.equal(back.line, "", "default has no excuse line");
+  assert.equal(pick({current: "christmas", turnsSinceChange: 9, texts: ["thanks"]}).outfit, "default");
+});
+
+test("ineligible current outfit forces a change back to an eligible outfit", () => {
+  const unmapped = {outfits: {african: {avatarId: ""}}};
+  const r = core.pickOutfit({config: unmapped, fallbackAvatarId: ID(99), ...NOON, texts: [], current: "african", turnsSinceChange: 1});
+  assert.equal(r.outfit, "default");
+  assert.equal(r.changed, true);
+  const disabled = {outfits: {african: {avatarId: ID(2), enabled: false}}};
+  const r2 = core.pickOutfit({config: disabled, fallbackAvatarId: ID(99), ...NOON, texts: [], current: "african", turnsSinceChange: 0});
+  assert.equal(r2.outfit, "default");
+  assert.equal(r2.changed, true);
 });
 
 test("switched off: no change after the session starts", () => {
@@ -88,10 +103,14 @@ test("switched off: no change after the session starts", () => {
   assert.equal(r.changed, false);
 });
 
-test("lexicon phrases of two or more words count as Pidgin cues", () => {
-  const rows = [{lexicon: {entries: [{term: "Oh-gah na how"}, {term: "abeg"}]}}];
-  const s = core.detectSignals(["oh-gah na how, my guy"], rows);
-  assert.ok(s.african >= 1);
+test("only approved, unpaused lexicon phrases of two or more words count as Pidgin cues", () => {
+  const baseline = core.detectSignals(["oh-gah na how, my guy"], []).african;
+  const approved = [{skillType: "dialect_lexicon", approved: {lexicon: {entries: [{term: "Oh-gah na how"}, {term: "abeg"}]}}}];
+  assert.equal(core.detectSignals(["oh-gah na how, my guy"], approved).african, baseline + 1);
+  const draft = [{skillType: "dialect_lexicon", lexicon: {entries: [{term: "Oh-gah na how"}]}}];
+  assert.equal(core.detectSignals(["oh-gah na how, my guy"], draft).african, baseline, "draft lexicon ignored");
+  const paused = [{skillType: "dialect_lexicon", paused: true, approved: {lexicon: {entries: [{term: "Oh-gah na how"}]}}}];
+  assert.equal(core.detectSignals(["oh-gah na how, my guy"], paused).african, baseline, "paused lexicon ignored");
 });
 
 test("clock input is validated and only known outfit keys pass", () => {
