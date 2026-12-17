@@ -29,6 +29,9 @@ const pastEvents = require("./discovery-past-events");
 const gatesCore = require("./discovery-gates-core");
 const crawlLog = require("./discovery-log-core");
 const normalizeGate = require("./discovery-normalize");
+const htmlClean = require("./discovery-html-clean");
+const geminiExtract = require("./discovery-gemini-extract");
+const usageMeter = require("./cloud-usage-meter");
 const {sendSystemMail} = require("./mail-log");
 const {
   looksLikeBrokenDemoEmail,
@@ -194,6 +197,7 @@ async function beginCrawlContext() {
       importGates,
       publishingRules,
       pastEventPolicy,
+      geminiExtraction: {enabled: data.geminiExtraction?.enabled === true},
       duplicateUniverse: [...live, ...events, ...queue],
       autoPublished: [],
       ignoredPast: 0,
@@ -205,6 +209,7 @@ async function beginCrawlContext() {
       importGates: gatesCore.defaultImportGates(),
       publishingRules: gatesCore.defaultPublishingRules(),
       pastEventPolicy: gatesCore.DEFAULT_PAST_EVENT_POLICY,
+      geminiExtraction: {enabled: false},
       duplicateUniverse: crawlContext.duplicateUniverse || [],
       autoPublished: [],
       ignoredPast: 0,
@@ -752,13 +757,53 @@ function needsSecondaryContactCrawl(record = {}) {
   return !(socials.instagram && (record.email || record.telephone || record.phone));
 }
 
-async function enrichRecordFromPublicWebsite(record = {}) {
+/**
+ * Gemini reads the pages already fetched (Markdown, links kept) and fills contacts, socials and
+ * line-up. Off unless Master Admin → AI Crawling → Rules turns it on, or an operator asks for it
+ * on one URL. Values not found in the page are dropped (discovery-gemini-extract.js).
+ */
+const GEMINI_CALLS_PER_RUN = 40;
+
+async function applyGeminiExtraction(record = {}, pages = [], {force = false} = {}) {
+  if (!force && !crawlContext.geminiExtraction?.enabled) return record;
+  // Keep a run inside its timeout and budget: at most GEMINI_CALLS_PER_RUN venues per crawl run.
+  if (!force && (crawlContext.geminiCalls || 0) >= GEMINI_CALLS_PER_RUN) {
+    return {...record, geminiExtraction: {used: false, reason: "run-cap-reached"}};
+  }
+  const apiKey = optionalGeminiSecretValue();
+  if (!apiKey) return {...record, geminiExtraction: {used: false, error: "GEMINI_API_KEY is not set on this function"}};
+  const markdown = htmlClean.pagesToMarkdown(pages);
+  const result = await geminiExtract.extractAndMerge(record, {
+    markdown,
+    apiKey,
+    isAggregatorEmail: venueDatapoints.isAggregatorEmail || (() => false),
+    onUsage: response => usageMeter.recordGeminiUsage("discoveryCrawl", response)
+  });
+  crawlContext.geminiCalls = (crawlContext.geminiCalls || 0) + 1;
+  if (!result.ok && result.error !== "no-page-text" && !crawlContext.geminiFailureLogged) {
+    crawlContext.geminiFailureLogged = true;
+    try {
+      await geminiAccessLog.logGeminiApiAccess(db, {
+        ok: false,
+        operation: "discovery-extract",
+        provider: "gemini",
+        model: geminiExtract.CRAWL_GEMINI_MODEL,
+        failureReason: result.error,
+        message: `AI Crawling Gemini extraction failed (regex result kept): ${result.error}`
+      });
+    } catch (_e) { /* logging must not stop the crawl */ }
+  }
+  return normalizeGate.normalizeDiscoveryRecord(result.record);
+}
+
+async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} = {}) {
   const site = String(record.officialWebsite || record.website || record.sourceUrl || "").trim();
   if (!/^https?:\/\//i.test(site) || /google\.(com|maps)|maps\.app\.goo\.gl/i.test(site)) {
     return {venue: record, childEvents: [], combinedHtml: ""};
   }
   let next = {...record};
   const pagesFetched = [];
+  const pages = [];
   let combinedHtml = "";
   const venueContext = {
     venueName: next.proposedTitle || next.proposedLocationName || "",
@@ -767,6 +812,7 @@ async function enrichRecordFromPublicWebsite(record = {}) {
   try {
     const html = await fetchPublicSource(site);
     pagesFetched.push(site);
+    pages.push({url: site, html});
     combinedHtml += `\n${html}`;
     next = venueDatapoints.enrichVenueRecord(next, {html, text: stripTags(html)});
     next.sourceConfirmations = {
@@ -792,6 +838,7 @@ async function enrichRecordFromPublicWebsite(record = {}) {
       try {
         const html2 = await fetchPublicSource(url);
         pagesFetched.push(url);
+        pages.push({url, html: html2});
         combinedHtml += `\n${html2}`;
         next = venueDatapoints.enrichVenueRecord(next, {html: html2, text: stripTags(html2)});
         if (!venueDatapoints.isAggregatorWebsite?.(url) && /^https?:\/\//i.test(url)) {
@@ -812,6 +859,7 @@ async function enrichRecordFromPublicWebsite(record = {}) {
     return {venue: record, childEvents: [], combinedHtml: ""};
   }
   next.socialPagesFetched = pagesFetched;
+  next = await applyGeminiExtraction(next, pages, {force: forceGemini});
   next.extractionMethod = `${record.extractionMethod || "public-page"}+website-social-pass`;
   if (hasUsefulSocialHandles(next)) {
     next.aiRatingReasons = uniqueListLocal([...(next.aiRatingReasons || []), "Social handles from venue website / footer"]);
@@ -1798,7 +1846,7 @@ async function uploadEnhancedGeminiImage({bucket, outputPath, buffer, contentTyp
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(outputPath)}?alt=media&token=${encodeURIComponent(token)}`;
 }
 
-exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY]}, async () => {
+exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY]}, async () => {
   const schedules = await db.collection("aiCrawlerSchedules").where("enabled", "==", true).get();
   for (const schedule of schedules.docs) await runScheduledCrawl(schedule);
   return null;
@@ -1870,7 +1918,7 @@ exports.previewDiscoveryAutoApprove = onCall({region: "us-central1"}, async requ
 
 exports.runFloqrDiscoveryCrawl = onCall({
   region:"us-central1",
-  secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY],
+  secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY],
   timeoutSeconds:240,
   memory:"512MiB"
 }, async request => {
@@ -1935,7 +1983,7 @@ exports.runFloqrDiscoveryCrawl = onCall({
  */
 exports.runInstantDiscoveryCrawl = onCall({
   region: "us-central1",
-  secrets: [GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY],
+  secrets: [GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY],
   timeoutSeconds: 300,
   memory: "512MiB"
 }, async request => {
@@ -2296,11 +2344,20 @@ exports.aiSearch = functions.https.onCall(async (data, context) => {
   return {answer:"AI search backend is scaffolded. Static local search remains active.", results:[], suggestedActions:[]};
 });
 
-exports.aiExtractPublicSourceUrl = functions.https.onCall(async (data, context) => {
-  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
-  const sourceUrl = String(data?.sourceUrl || "").trim();
-  const sourceText = String(data?.sourceText || "").slice(0, 50000);
-  if (!sourceUrl) throw new functions.https.HttpsError("invalid-argument", "sourceUrl is required.");
+// firebase-functions 6: the root https.onCall is v2 and passes (request), so the old
+// (data, context) signature always answered "Sign in required". Master Admin only, because a
+// call can spend Gemini tokens.
+exports.aiExtractPublicSourceUrl = onCall({
+  region: "us-central1",
+  secrets: [GEMINI_API_KEY],
+  timeoutSeconds: 120,
+  memory: "512MiB"
+}, async request => {
+  await assertMasterAdmin(request);
+  const data = request.data || {};
+  const sourceUrl = String(data.sourceUrl || "").trim();
+  const sourceText = String(data.sourceText || "").slice(0, 50000);
+  if (!sourceUrl) throw new HttpsError("invalid-argument", "sourceUrl is required.");
   if (isSearchResultsUrl(sourceUrl)) {
     const record = searchResultsRecord(sourceUrl, sourceText);
     return {
@@ -2310,6 +2367,7 @@ exports.aiExtractPublicSourceUrl = functions.https.onCall(async (data, context) 
       missingDatapoints:record.missingDatapoints || []
     };
   }
+  await beginCrawlContext();
   const html = await fetchPublicSource(sourceUrl);
   let record = extractDiscoveryRecordFromHtml(sourceUrl, html, sourceText);
   const enriched = await enrichRecordFromPublicWebsite({
@@ -2317,7 +2375,7 @@ exports.aiExtractPublicSourceUrl = functions.https.onCall(async (data, context) 
     officialWebsite: record.officialWebsite || sourceUrl,
     website: record.website || sourceUrl,
     sourceUrl
-  });
+  }, {forceGemini: data.useGemini !== false});
   record = await applyOnboardedUpdatePolicy(enriched.venue || record);
   record.missingDatapoints = missingDatapoints(record);
   record.crawlResultStatus = record.missingDatapoints.length ? "missing-required-datapoints" : "ready-for-approval";

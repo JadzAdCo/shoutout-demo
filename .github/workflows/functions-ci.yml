@@ -348,7 +348,8 @@ jobs:
               retirePastCrawledEvents \
               runFloqrDiscoveryCrawl \
               runInstantDiscoveryCrawl \
-              previewDiscoveryAutoApprove
+              previewDiscoveryAutoApprove \
+              aiExtractPublicSourceUrl
             echo "Crawl-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-smartvisuals\]'; then

@@ -1249,6 +1249,7 @@
     if (byId("aiDiscoveryIgnorePast")) byId("aiDiscoveryIgnorePast").checked = pastEventPolicy.ignoreOnCrawl !== 0;
     if (byId("aiDiscoveryRetireDays")) byId("aiDiscoveryRetireDays").value = String(pastEventPolicy.retireAfterDays ?? 14);
     if (byId("aiDiscoveryRemoveDays")) byId("aiDiscoveryRemoveDays").value = String(pastEventPolicy.removeAfterDays ?? 14);
+    if (byId("aiDiscoveryGeminiOn")) byId("aiDiscoveryGeminiOn").checked = criteria.geminiExtraction?.enabled === true;
     renderImportGateCheckboxes(criteria.importGates || DEFAULT_CRITERIA.importGates);
   }
 
@@ -1401,6 +1402,19 @@
     setStatus("Past-event policy saved. The crawler ignores past dates when Ignore is on.");
   }
 
+  /** Master Admin → AI Crawling → Rules: Gemini reads venue pages on every crawl run (off by default). */
+  async function saveGeminiExtractionSetting() {
+    const enabled = !!byId("aiDiscoveryGeminiOn")?.checked;
+    await db.collection("aiDiscoveryRatingCriteria").doc("defaultNightlifeRating").set({
+      geminiExtraction: {enabled, model: "gemini-3.8-flash", updatedByUid: auth.currentUser?.uid || ""},
+      updatedAt: nowField()
+    }, {merge: true});
+    writeDiscoveryLog("gemini_setting", `Gemini on crawl runs ${enabled ? "on" : "off"}`, {enabled});
+    setStatus(enabled
+      ? "Gemini is on: the next crawl run reads venue pages with Gemini 3.8 Flash (up to 40 venues per run)."
+      : "Gemini is off for crawl runs. Fill missing with Gemini still works on a single card.");
+  }
+
   async function withBusyButton(button, work, busyText) {
     if (!button) return work();
     if (button.classList.contains("is-busy")) return;
@@ -1505,6 +1519,7 @@
         });
         byId("aiDiscoveryCsvImportBtn")?.addEventListener("click", importDiscoveryCsv);
         byId("saveAiDiscoveryPastPolicyBtn")?.addEventListener("click", savePastEventPolicy);
+        byId("saveAiDiscoveryGeminiBtn")?.addEventListener("click", saveGeminiExtractionSetting);
         byId("aiDiscoveryCleanPastBtn")?.addEventListener("click", cleanPastEventsNow);
         byId("aiDiscoveryCriteriaJson")?.addEventListener("change", () => {
           try {

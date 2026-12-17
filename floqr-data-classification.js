@@ -55,7 +55,7 @@
     ["aiCrawlRuns", "master", 0, "AI Crawling run history"],
     ["aiDiagnosticsReports", "master", 0, "Diagnostics reports"],
     ["masterAdminRollups", "master", 0, "Precomputed Master Admin summary datapoints (5 min schedule; counts only)"],
-    ["aiDiscoveryQueue", "master", 1, "AI Crawling review queue (venue contacts: E.164 telephone + telephoneRaw as found on the public page, lower-case email and handles; venue-local event dates eventDate/eventTime/eventTimeZone + UTC eventStartIso; duplicateMatch, entityKind)"],
+    ["aiDiscoveryQueue", "master", 1, "AI Crawling review queue (venue contacts: E.164 telephone + telephoneRaw as found on the public page, lower-case email and handles; venue-local event dates eventDate/eventTime/eventTimeZone + UTC eventStartIso; geminiExtraction audit (model, fields filled, confidence, dropped count; no page text) + geminiConfidence; duplicateMatch, entityKind)"],
     ["aiDiscoveryRatingCriteria", "master", 0, "AI Crawling rating weights, publishing rules, past-event policy"],
     ["aiDiscoverySources", "master", 0, "AI Crawling source websites"],
     ["aiIndex", "internal", 0, "Search index of published venues and events"],
