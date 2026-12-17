@@ -174,6 +174,7 @@ module.exports = {
   joinTranslateRoom: require("./translate-functions").joinTranslateRoom,
   translateRoomTurn: require("./translate-functions").translateRoomTurn,
   changeTranslateTurn: require("./translate-functions").changeTranslateTurn,
+  cleanTranslateEmptyRooms: require("./translate-functions").cleanTranslateEmptyRooms,
   proposeTranslateBackground: require("./translate-functions").proposeTranslateBackground,
   respondTranslateBackground: require("./translate-functions").respondTranslateBackground,
   updateTranslateMember: require("./translate-functions").updateTranslateMember,

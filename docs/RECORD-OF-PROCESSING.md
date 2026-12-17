@@ -263,6 +263,11 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Rights:** export and erasure cover the patron's own offers; the patron can remove their offer at any time.
 - **ADR:** `docs/adr/0022-translate-shared-background.md`.
 
+### A19. Empty Phone to phone rooms dropped after 5 minutes (s3.5.035)
+- **Purpose:** data minimisation: a room nobody joined, with no message and no schedule, is deleted after 5 minutes (room, host-only code doc, join code, invite notices). Rooms with a second member, a message or a schedule are kept (24 hours at most, as before).
+- **Mechanism:** scheduled function `cleanTranslateEmptyRooms` every 5 minutes; logs a count only.
+- **ADR:** `docs/adr/0023-translate-empty-rooms-and-landing.md`.
+
 ### A14. BOT DEE in Translate chat: public food choices and city (s3.4.074)
 - **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
 - **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._

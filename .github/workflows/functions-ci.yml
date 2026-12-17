@@ -394,6 +394,7 @@ jobs:
               joinTranslateRoom \
               translateRoomTurn \
               changeTranslateTurn \
+              cleanTranslateEmptyRooms \
               proposeTranslateBackground \
               respondTranslateBackground \
               updateTranslateMember \

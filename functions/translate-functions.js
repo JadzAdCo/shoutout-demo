@@ -11,6 +11,7 @@
 
 const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {defineSecret} = require("firebase-functions/params");
 const {GoogleGenAI} = require("@google/genai");
 const tr = require("./translate-core");
@@ -487,6 +488,42 @@ exports.changeTranslateTurn = onCall(AI_OPTS, async request => {
   return {ok: true, action};
 });
 
+// ---------------------------------------------------------------- empty Phone to phone rooms (s3.5.035, ADR 0023)
+/** Every 5 minutes: a Phone to phone room that nobody joined, with no message and no schedule, is deleted once it is 5 minutes
+ *  old, with its host-only code doc, its join code and the invite notices sent for it. A room with a second member, a message
+ *  (a prior chat) or a scheduled start is never touched. Nothing is logged but a count. */
+exports.cleanTranslateEmptyRooms = onSchedule({region: "us-central1", schedule: "every 5 minutes", timeZone: "UTC", timeoutSeconds: 120, memory: "256MiB"}, async () => {
+  const snap = await db().collection(tr.ROOMS).where("status", "==", "open").where("mode", "==", "p2p").limit(300).get();
+  let deleted = 0;
+  for (const d of snap.docs) {
+    if (!tr.isEmptyUnlinkedRoom(d.data(), Date.now())) continue;
+    try {
+      const done = await db().runTransaction(async tx => {
+        const fresh = await tx.get(d.ref);
+        if (!fresh.exists || !tr.isEmptyUnlinkedRoom(fresh.data(), Date.now())) return false;
+        const turns = await tx.get(d.ref.collection(tr.TURNS).limit(1));
+        if (!turns.empty) return false;
+        const hostRef = hostSecretRef(d.ref);
+        const host = await tx.get(hostRef);
+        const code = tr.normalizeCode(host.data()?.code || fresh.data().code || "");
+        const codeRef = code ? db().collection(tr.CODES).doc(code) : null;
+        const codeSnap = codeRef ? await tx.get(codeRef) : null;
+        const invites = await tx.get(db().collection("inboxNotifications")
+          .where("type", "==", "translateInvite").where("link", "==", `./translate.html?invite=${encodeURIComponent(d.id)}`));
+        if (host.exists) tx.delete(hostRef);
+        if (codeSnap?.exists && tr.codeBelongsTo(codeSnap.data(), d.id)) tx.delete(codeRef);
+        invites.docs.forEach(i => tx.delete(i.ref));
+        tx.delete(d.ref);
+        return true;
+      });
+      if (done) deleted += 1;
+    } catch (err) {
+      console.warn("Translate empty-room cleanup skipped one room", err?.code || "");
+    }
+  }
+  if (deleted) console.log(`Translate empty rooms deleted: ${deleted}`);
+});
+
 // ---------------------------------------------------------------- shared chat background (s3.5.033, ADR 0022)
 /** Offer a background to the room: a photo taken or chosen on the phone (already shrunk to a small JPEG), or one of the
  *  patron's own public FLOQR pictures. The offer is stored with the room (deleted with it). Each other member then
@@ -648,7 +685,7 @@ exports.translateBotDeeIdea = onCall({...AI_OPTS, timeoutSeconds: 120}, async re
     isBot: true,
     askedByUid: uid,
     ...(tr.cleanTurnId(request.data?.forTurnId) ? {forTurnId: tr.cleanTurnId(request.data.forTurnId)} : {}),
-    ...(searchFull && findings ? {searchFull} : {}), // s3.5.032: the full search return, opened from a link in the bubble
+    ...(searchFull && findings ? {searchFull} : {}), // s3.5.035: the page shows the link only for more than 10 listings or 10 lines
     sourceLanguage: result.sourceLanguage || tr.normalizeLang(me.hearLanguage) || "en",
     transcript: result.transcript,
     translations: result.translations,

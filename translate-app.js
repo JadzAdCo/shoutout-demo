@@ -1242,8 +1242,18 @@
       openBtn.addEventListener("click", () => { openFullSearchWindow(full); show(); }); // opened inside the tap, so it is not blocked
       cancelBtn.addEventListener("click", show);
     };
-    show();
+    // s3.5.035: the link appears only when the search return is longer than what the bubble shows: more than 10 listings, or the
+    // answer takes more than 10 lines on this screen. Shorter answers just answer, with no link.
+    const listings = (String(full?.text || "").match(/^\s*\d{1,2}[.)]\s/gm) || []).length;
+    const tooLong = () => {
+      const said = li.querySelector(".tr-said");
+      if (!said) return false;
+      const lineH = parseFloat(getComputedStyle(said).lineHeight) || (parseFloat(getComputedStyle(said).fontSize) || 15) * 1.4;
+      return said.getBoundingClientRect().height > lineH * 10;
+    };
     li.appendChild(wrap);
+    if (listings > 10) { show(); return; }
+    requestAnimationFrame(() => { if (tooLong()) show(); else wrap.remove(); });
   }
 
   function openFullSearchWindow(full) {
@@ -2183,6 +2193,7 @@
     const rows = snap.docs
       .map(d => ({id: d.id, ...d.data()}))
       .filter(r => r.status === "open" && Number(r.expiresAtMs || 0) > now)
+      .filter(r => !(r.mode === "p2p" && (r.memberUids || []).length <= 1 && !Number(r.turnCount || 0) && !Number(r.scheduledStartMs || 0) && now - Number(r.createdAtMs || 0) >= 5 * 60 * 1000)) // s3.5.035: empty Phone to phone rooms are dropped after 5 minutes
       .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
       .slice(0, 5);
     list.innerHTML = "";
@@ -2199,6 +2210,11 @@
         const d = new Date(startedMs);
         const sameDay = d.toDateString() === new Date(now).toDateString();
         when = " · " + (sameDay ? d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : d.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}));
+      }
+      const scheduledMs = Number(r.scheduledStartMs || 0);
+      if (scheduledMs > 0) { // s3.5.035: a scheduled room says so, with its start time
+        const sd = new Date(scheduledMs);
+        when = " · " + t("translate.resume.scheduled", "Scheduled") + " " + sd.toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
       }
       li.innerHTML = `<span>${esc(label + who + when)}</span>`;
       const btn = document.createElement("button");
