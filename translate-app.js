@@ -799,6 +799,12 @@
     room.data = first.data();
     setPhase(startPhase(first.data()));
     showView("trRoom");
+    // s3.5.042: "You hear", "Got a code?" and your open conversations sit on the Phone to phone page
+    show($("trLobbyLanding"), mode === "p2p");
+    if (mode === "p2p") {
+      $("trHearLang").value = first.data()?.members?.[user.uid]?.hearLanguage || hearLang;
+      loadResumable(user).catch(() => {});
+    }
     const label = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
     $("trRoomTitle").textContent = label;
     // s3.5.018: in the chat the header shows the mode icon instead of the words (the lobby keeps the words).
@@ -1903,7 +1909,7 @@
 
   function bind() {
     fillLanguageSelect($("trHearLang"), hearLang);
-    $("trHearLang").addEventListener("change", e => setHear(e.target.value));
+    $("trHearLang").addEventListener("change", e => { setHear(e.target.value); changeRoomHear(e.target.value); }); // s3.5.042: the select lives on the Phone to phone page, so it also updates your language in that room
     fillLanguageSelect($("trRoomHear"), hearLang);
     $("trRoomHear").addEventListener("change", e => changeRoomHear(e.target.value));
 
@@ -2194,6 +2200,7 @@
     const rows = snap.docs
       .map(d => ({id: d.id, ...d.data()}))
       .filter(r => r.status === "open" && Number(r.expiresAtMs || 0) > now)
+      .filter(r => r.id !== room.id) // s3.5.042: not the room you are standing in
       .filter(r => !(r.mode === "p2p" && (r.memberUids || []).length <= 1 && !Number(r.turnCount || 0) && !Number(r.scheduledStartMs || 0) && now - Number(r.createdAtMs || 0) >= 5 * 60 * 1000)) // s3.5.035: empty Phone to phone rooms are dropped after 5 minutes
       .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
       .slice(0, 5);

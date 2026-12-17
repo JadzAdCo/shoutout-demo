@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.038 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.042 (stable)
 
+- s3.5.042: The Phone to phone page now holds You hear, Got a code and your open conversations.
 - s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.
 - s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return.
 - s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page.

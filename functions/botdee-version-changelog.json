@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.042",
+    "text": "s3.5.042: The Phone to phone page now holds You hear, Got a code and your open conversations.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.042: The Phone to phone page now holds You hear, Got a code and your open conversations."
+  },
+  {
     "id": "s3.5.038",
     "text": "s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.",
     "audiences": [
