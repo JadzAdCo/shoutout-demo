@@ -393,6 +393,7 @@ jobs:
               createTranslateRoom \
               joinTranslateRoom \
               translateRoomTurn \
+              changeTranslateTurn \
               updateTranslateMember \
               hostTranslateRoom \
               leaveTranslateRoom \

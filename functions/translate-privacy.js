@@ -74,7 +74,8 @@ async function exportTranslate(db, uid) {
           createdAtMs: row.createdAtMs || null,
           sourceLanguage: row.sourceLanguage || "",
           transcript: row.transcript || "",
-          translations: row.translations || {}
+          translations: row.translations || {},
+          editedAtMs: row.editedAtMs || null
         };
       }),
       botDeeAnswersYouAskedFor: botAnswers.map(t => {

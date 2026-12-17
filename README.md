@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.030 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.031 (stable)
 
+- s3.5.031: Translate chat: edit your own message for 5 minutes and unsend it for 15 from a vertical menu beside your bubble; an unsent message vanishes for everyone.
 - s3.5.030: Translate chat: stopping the voice now settles it and its time limit can no longer cancel a later message being read aloud.
 - s3.5.029: Translate chat: the mic no longer goes quiet when the phone voice reading a message aloud never reports finished; the voice now has a time limit and turning the mic on starts clean.
 - s3.5.028: Translate chat: a queued @Bot Dee question is asked in the room it was typed in and is dropped if you have left that room.

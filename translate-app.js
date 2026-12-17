@@ -58,6 +58,10 @@
       pair_session_exists: t("translate.err.pairSession", "You and this person already have a conversation open. Taking you back to it."),
       text_too_long: t("translate.err.textTooLong", "That message is too long. Keep it under 500 characters."),
       bad_text: t("translate.err.badText", "Type a message first."),
+      edit_window_over: t("translate.err.editOver", "You can edit a message for 5 minutes after sending it."),
+      unsend_window_over: t("translate.err.unsendOver", "You can unsend a message for 15 minutes after sending it."),
+      not_your_message: t("translate.err.notYours", "You can only change your own messages."),
+      turn_not_found: t("translate.err.gone", "That message is already gone."),
       room_busy: t("translate.err.roomBusy", "You've opened or joined a lot of rooms in a short time. Wait a few minutes and try again."),
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
@@ -534,6 +538,7 @@
     speaking: false,
     queue: [],
     seen: new Set(),
+    turnEls: new Map(), // s3.5.031: turn id -> {li, turn}, so an edit changes the bubble in place and an unsend removes it
     phase: "lobby",     // "lobby" = room status, "chat" = the active conversation
     holdLobby: false,   // true while someone opened the invite screen from the chat: no automatic jump back
     code: "",           // join code, host only
@@ -765,6 +770,7 @@
     room.id = roomId;
     room.mode = mode;
     room.seen = new Set();
+    room.turnEls = new Map();
     room.code = code || "";
     room.holdLobby = false;
     room.friends = [];
@@ -805,7 +811,11 @@
         snap.docChanges().forEach(ch => {
           if (ch.type === "added" && !room.seen.has(ch.doc.id)) {
             room.seen.add(ch.doc.id);
-            onTurn(ch.doc.data(), !history);
+            onTurn(ch.doc.data(), !history, ch.doc.id);
+          } else if (ch.type === "modified") {
+            onTurnChanged(ch.doc.id, ch.doc.data()); // s3.5.031: someone edited their message
+          } else if (ch.type === "removed") {
+            onTurnRemoved(ch.doc.id); // s3.5.031: someone unsent a message: it vanishes completely
           }
         });
         if (firstServer) setTimeout(() => { const l = $("trRoomLog"); if (l) l.scrollTop = l.scrollHeight; }, 50); // open on the newest message
@@ -1152,18 +1162,32 @@
     $("trSlotMark").dataset.mark = ad.mark;
   }
 
-  function onTurn(turn, speak = true) {
-    // s3.5.025: BOT DEE's answers are turns everyone in the room sees, in the language each person hears.
-    if (turn.isBot === true) { onBotTurn(turn, speak); return; }
-    const mine = turn.speakerUid === user.uid;
+  /** The words a patron sees in a human message: their own words, or the translation into the language they hear. */
+  function turnText(turn, mine) {
     const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
-    const text = mine ? turn.transcript : (turn.translations?.[myLang] || turn.transcript);
+    return {myLang, text: mine ? turn.transcript : (turn.translations?.[myLang] || turn.transcript)};
+  }
+
+  function turnBodyHtml(turn, mine) {
+    const {text} = turnText(turn, mine);
+    return `<span class="tr-who">${esc(mine ? t("translate.room.you", "you") : turn.speakerName)}</span>`
+      + `<span class="tr-said">${esc(text)}</span>`
+      + (mine || text === turn.transcript ? "" : `<span class="tr-heard">${esc(turn.transcript)}</span>`)
+      + (turn.editedAtMs ? `<span class="tr-edited">${esc(t("translate.room.edited", "(edited)"))}</span>` : "");
+  }
+
+  function onTurn(turn, speak = true, id = "") {
+    // s3.5.025: BOT DEE's answers are turns everyone in the room sees, in the language each person hears.
+    if (turn.isBot === true) { onBotTurn(turn, speak, id); return; }
+    const mine = turn.speakerUid === user.uid;
+    const {myLang, text} = turnText(turn, mine);
     const li = document.createElement("li");
     li.className = "tr-bubble " + (mine ? "tr-mine" : "tr-theirs");
-    li.innerHTML = `<span class="tr-who">${esc(mine ? t("translate.room.you", "you") : turn.speakerName)}</span>`
-      + `<span class="tr-said">${esc(text)}</span>`
-      + (mine || text === turn.transcript ? "" : `<span class="tr-heard">${esc(turn.transcript)}</span>`);
+    if (id) li.dataset.turnId = id;
+    li.innerHTML = turnBodyHtml(turn, mine);
     $("trRoomLog").appendChild(li);
+    if (id) room.turnEls.set(id, {li, turn});
+    if (mine && id) addMoreButton(li, id);
     li.scrollIntoView({block: "end", behavior: "smooth"});
     if (speak && !mine && room.out !== "text") {
       room.queue.push({text, lang: myLang});
@@ -1171,11 +1195,12 @@
     }
   }
 
-  function onBotTurn(turn, speak) {
+  function onBotTurn(turn, speak, id = "") {
     const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
     const text = turn.translations?.[myLang] || turn.transcript;
     const li = document.createElement("li");
     li.className = "tr-bubble tr-bot";
+    if (id) { li.dataset.turnId = id; room.turnEls.set(id, {li, turn}); }
     li.innerHTML = `<span class="tr-who">${esc(t("translate.idea.says", "BOT DEE (AI) says:"))}</span><span class="tr-said">${esc(text)}</span>`;
     $("trRoomLog").appendChild(li);
     li.scrollIntoView({block: "end", behavior: "smooth"});
@@ -1184,6 +1209,120 @@
       drainSpeech();
     }
   }
+
+  // ---------------------------------------------------------------- s3.5.031 · edit / unsend your own message (ADR 0020)
+  // A vertical "⋮" sits to the right of your own bubbles for 15 minutes. It opens one small menu: Edit (first 5 minutes)
+  // and Unsend (15 minutes). Edit changes the words in place and marks "(edited)"; the new words are translated again for
+  // everyone but are not read aloud again. Unsend deletes the message for everyone, with no placeholder.
+
+  function addMoreButton(li, id) {
+    const actions = S().turnActions(room.turnEls.get(id)?.turn, user.uid, Date.now());
+    if (!actions.unsend || li.querySelector(".tr-more")) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tr-more";
+    b.textContent = "\u22EE";
+    b.setAttribute("aria-label", t("translate.room.msgOptions", "Message options"));
+    b.setAttribute("aria-haspopup", "menu");
+    b.addEventListener("click", e => { e.stopPropagation(); toggleMenu(li, id); });
+    li.appendChild(b);
+  }
+
+  function closeMenus() { document.querySelectorAll(".tr-msg-menu").forEach(m => m.remove()); }
+
+  function toggleMenu(li, id) {
+    const open = li.querySelector(".tr-msg-menu");
+    closeMenus();
+    if (open) return;
+    const entry = room.turnEls.get(id);
+    const actions = S().turnActions(entry?.turn, user.uid, Date.now());
+    if (!actions.unsend) { li.querySelector(".tr-more")?.remove(); return; } // the 15 minutes ran out while it was open
+    const menu = document.createElement("div");
+    menu.className = "tr-msg-menu";
+    menu.setAttribute("role", "menu");
+    menu.innerHTML = (actions.edit ? `<button type="button" role="menuitem" data-act="edit">${esc(t("translate.room.edit", "Edit"))}</button>` : "")
+      + `<button type="button" role="menuitem" data-act="unsend">${esc(t("translate.room.unsend", "Unsend"))}</button>`;
+    menu.addEventListener("click", e => {
+      const act = e.target?.dataset?.act;
+      if (!act) return;
+      e.stopPropagation();
+      closeMenus();
+      if (act === "edit") startEdit(li, id);
+      else unsendTurn(id);
+    });
+    li.appendChild(menu);
+  }
+
+  function startEdit(li, id) {
+    const entry = room.turnEls.get(id);
+    if (!entry || li.dataset.editing) return;
+    li.dataset.editing = "1";
+    const said = li.querySelector(".tr-said");
+    const box = document.createElement("div");
+    box.className = "tr-edit";
+    box.innerHTML = `<textarea class="tr-edit-text" rows="2" maxlength="500" aria-label="${esc(t("translate.room.edit", "Edit"))}"></textarea>`
+      + `<div class="tr-edit-row"><button type="button" class="tr-link" data-edit="cancel">${esc(t("translate.room.cancel", "Cancel"))}</button>`
+      + `<button type="button" class="tr-link tr-edit-save" data-edit="save">${esc(t("translate.room.save", "Save"))}</button></div>`;
+    said.replaceWith(box);
+    const ta = box.querySelector("textarea");
+    ta.value = entry.turn.transcript || "";
+    ta.focus();
+    const done = () => { delete li.dataset.editing; li.innerHTML = turnBodyHtml(entry.turn, true); addMoreButton(li, id); };
+    box.querySelector("[data-edit=cancel]").addEventListener("click", done);
+    box.querySelector("[data-edit=save]").addEventListener("click", async () => {
+      const value = ta.value.trim();
+      if (!value) { $("trRoomState").textContent = t("translate.err.badText", "Type a message first."); return; }
+      if (value === entry.turn.transcript) { done(); return; }
+      box.querySelectorAll("button,textarea").forEach(el => { el.disabled = true; });
+      $("trRoomState").textContent = t("translate.translating", "Translating…");
+      try {
+        const out = await call("changeTranslateTurn", {roomId: room.id, turnId: id, action: "edit", text: value});
+        $("trRoomState").textContent = out.empty ? t("translate.notHeard", "I didn't catch that.") : "";
+        if (out.empty) box.querySelectorAll("button,textarea").forEach(el => { el.disabled = false; });
+        else done(); // the live list then brings the new words (onTurnChanged)
+      } catch (err) {
+        $("trRoomState").textContent = errorText(err);
+        box.querySelectorAll("button,textarea").forEach(el => { el.disabled = false; });
+      }
+    });
+  }
+
+  async function unsendTurn(id) {
+    try {
+      await call("changeTranslateTurn", {roomId: room.id, turnId: id, action: "unsend"});
+      onTurnRemoved(id);
+      $("trRoomState").textContent = "";
+    } catch (err) {
+      $("trRoomState").textContent = errorText(err);
+    }
+  }
+
+  function onTurnChanged(id, turn) {
+    const entry = room.turnEls.get(id);
+    if (!entry || turn.isBot === true) return;
+    const same = entry.turn.transcript === turn.transcript && Number(entry.turn.editedAtMs || 0) === Number(turn.editedAtMs || 0);
+    entry.turn = turn;
+    if (same || entry.li.dataset.editing) return; // metadata-only change, or this phone is still typing its own edit
+    const mine = turn.speakerUid === user.uid;
+    entry.li.innerHTML = turnBodyHtml(turn, mine);
+    if (mine) addMoreButton(entry.li, id);
+  }
+
+  function onTurnRemoved(id) {
+    const entry = room.turnEls.get(id);
+    if (!entry) return;
+    entry.li.remove();
+    room.turnEls.delete(id);
+  }
+
+  /** Drop the "⋮" from your own bubbles once their 15 minutes are over. */
+  function expireMoreButtons() {
+    room.turnEls.forEach((entry, id) => {
+      if (!S().turnActions(entry.turn, user.uid, Date.now()).unsend) entry.li.querySelector(".tr-more")?.remove();
+    });
+  }
+  setInterval(expireMoreButtons, 20000);
+  document.addEventListener("click", closeMenus);
 
   async function drainSpeech() {
     if (room.speaking) return;
@@ -1250,7 +1389,7 @@
     try {
       const out = await call("translateRoomTurn", {roomId: room.id, text: value});
       $("trRoomState").textContent = out.empty ? t("translate.notHeard", "I didn't catch that.") : "";
-      if (asksBot && !out.empty) askBotDee(question); // not awaited: the message box is free again at once
+      if (asksBot && !out.empty) askBotDee(question, out.turnId || ""); // not awaited: the message box is free again at once
       return !out.empty;
     } catch (err) {
       $("trRoomState").textContent = errorText(err);
@@ -1264,17 +1403,17 @@
    *  it expires with the room. It arrives through the same live list as every other message. */
   // Asks go one after another: a second "@Bot Dee" while the first is thinking waits its turn instead of being dropped.
   let botChain = Promise.resolve();
-  function askBotDee(question = "") {
+  function askBotDee(question = "", forTurnId = "") {
     const roomId = room.id; // a queued ask belongs to the room it was typed in
-    botChain = botChain.then(() => (room.id === roomId ? askBotDeeNow(question, roomId) : null)).catch(() => {});
+    botChain = botChain.then(() => (room.id === roomId ? askBotDeeNow(question, roomId, forTurnId) : null)).catch(() => {});
     return botChain;
   }
-  async function askBotDeeNow(question, roomId = room.id) {
+  async function askBotDeeNow(question, roomId = room.id, forTurnId = "") {
     const btn = $("trIdeaBtn");
     if (btn) btn.disabled = true;
     $("trRoomState").textContent = t("translate.idea.thinking", "BOT DEE is thinking…");
     try {
-      const out = await call("translateBotDeeIdea", question ? {roomId, question} : {roomId});
+      const out = await call("translateBotDeeIdea", question ? {roomId, question, ...(forTurnId ? {forTurnId} : {})} : {roomId});
       if (!out.allowed) {
         const why = {
           switch_off: t("translate.idea.off", "Turn on “Allow Bot Dee to join private chat” in My Privacy to get ideas from your public food choices and city."),
@@ -1489,6 +1628,7 @@
     room.holdLobby = false;
     try { history.replaceState(null, "", "./translate.html"); } catch (_) {}
     $("trRoomLog").innerHTML = "";
+    room.turnEls = new Map();
     $("trMicBtn").disabled = false;
     closeSheet();
     showView("trModes");

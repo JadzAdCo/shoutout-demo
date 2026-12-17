@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.031",
+    "text": "s3.5.031: Translate chat: edit your own message for 5 minutes and unsend it for 15 from a vertical menu beside your bubble; an unsent message vanishes for everyone.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.031: Translate chat: edit your own message for 5 minutes and unsend it for 15 from a vertical menu beside your bubble; an unsent message vanishes for everyone."
+  },
+  {
     "id": "s3.5.030",
     "text": "s3.5.030: Translate chat: stopping the voice now settles it and its time limit can no longer cancel a later message being read aloud.",
     "audiences": [

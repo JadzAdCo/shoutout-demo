@@ -245,6 +245,15 @@ gcloud firestore fields ttls list
 
 Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
 
+### A17. Edit and unsend a Translate message (s3.5.031)
+- **Purpose:** let a patron correct (within 5 minutes) or take back (within 15 minutes) a message they sent in a Translate chat.
+- **Legal basis:** contract (the chat the patron asked for) and the patron's own wish to correct or erase their words; also supports Art. 16 (rectification) and Art. 17 (erasure) inside the chat.
+- **Data:** no new data about the patron. An edit rewrites the existing turn (`transcript`, `translations`) and sets `editedAtMs`; the new typed words go to the AI provider (Google Gemini, processor) to be translated, like any typed message. A BOT DEE answer carries `forTurnId`.
+- **Unsend:** the turn is deleted outright, with the BOT DEE answers it asked for. No placeholder, no copy of the old words.
+- **Retention:** unchanged: every turn still expires with the room, 24 hours at most (`expireAt`).
+- **Rights:** export includes `editedAtMs` with what the patron said; erasure already deletes the patron's own turns and the BOT DEE answers they asked for.
+- **ADR:** `docs/adr/0020-translate-edit-unsend.md`.
+
 ### A14. BOT DEE in Translate chat: public food choices and city (s3.4.074)
 - **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
 - **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._
