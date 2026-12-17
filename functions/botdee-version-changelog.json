@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.023",
+    "text": "s3.5.023: Translate chat: the newest message stays in view when the keyboard opens and when a chat opens; Back no longer sits under the iPhone clock on the room screens.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.023: Translate chat: the newest message stays in view when the keyboard opens and when a chat opens; Back no longer sits under the iPhone clock on the room screens."
+  },
+  {
     "id": "s3.5.022",
     "text": "s3.5.022: Translate chat header on one axis: Back, centred Translate and mode icons, Settings and Close in one row; the language picker text is centred.",
     "audiences": [

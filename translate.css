@@ -290,3 +290,6 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 #trRoom[data-phase="chat"] .tr-brand{flex:1;justify-content:center;align-items:center}
 #trRoom[data-phase="chat"] .tr-brand-top{opacity:1}
 #trRoom[data-phase="chat"] .tr-hear-pick .tr-select-chip{height:34px;min-height:34px;padding:0 10px;line-height:normal;display:inline-block;box-sizing:border-box}
+/* s3.5.023 (owner screenshot, 16 Dec): on iPhone the Back button sat under the clock on the room screens when the page runs under the status bar.
+   The chat screen has its own top padding above. */
+@media(max-width:640px){body.translate-page main.app{padding-top:calc(env(safe-area-inset-top,0px) + 12px)}}

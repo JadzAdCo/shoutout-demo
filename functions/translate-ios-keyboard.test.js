@@ -13,5 +13,5 @@ test("the chat screen is fixed to the screen, so iOS scrolling the page for the 
 
 test("the page scroll iOS adds when the keyboard opens is undone", () => {
   assert.match(src, /global\.scrollY && document\.getElementById\("trRoom"\)\?\.dataset\.phase === "chat"\) global\.scrollTo\(0, 0\)/);
-  assert.match(src, /addEventListener\("focusin"[\s\S]*trTextInput[\s\S]*setTimeout\(fitHeight/);
+  assert.match(src, /addEventListener\("focusin"[\s\S]*trTextInput[\s\S]*setTimeout\(\(\) => \{ fitHeight\(\)/);
 });

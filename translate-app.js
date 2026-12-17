@@ -800,6 +800,7 @@
     room.unsubTurns = ref.collection("turns").where("createdAtMs", ">=", room.joinedAtMs).orderBy("createdAtMs")
       .onSnapshot({includeMetadataChanges: true}, snap => { // metadata events tell us when the server snapshot has arrived
         const history = !historyLoaded;
+        const firstServer = !historyLoaded && !snap.metadata.fromCache;
         if (!snap.metadata.fromCache) historyLoaded = true;
         snap.docChanges().forEach(ch => {
           if (ch.type === "added" && !room.seen.has(ch.doc.id)) {
@@ -807,6 +808,7 @@
             onTurn(ch.doc.data(), !history);
           }
         });
+        if (firstServer) setTimeout(() => { const l = $("trRoomLog"); if (l) l.scrollTop = l.scrollHeight; }, 50); // open on the newest message
       }, err => status(errorText(err), "error"));
     try { history.replaceState(null, "", "./translate.html?room=" + encodeURIComponent(roomId)); } catch (_) {}
     loadFriends();
@@ -1891,19 +1893,30 @@
     }
     // s3.5.010: the chat screen is as tall as what you can see, so the keyboard pushes the message bar up.
     if (global.visualViewport) {
+      // s3.5.023: when the keyboard opens the newest messages stay in view, right above the message bar.
+      const logEl = () => document.getElementById("trRoomLog");
+      const toEnd = () => { const l = logEl(); if (l) l.scrollTop = l.scrollHeight; };
+      let stickToEnd = false; // set while the message box is focused
       const fitHeight = () => {
         const root = document.documentElement.style;
+        const l = logEl();
+        const wasAtEnd = !!l && (stickToEnd || l.scrollHeight - l.scrollTop - l.clientHeight < 80);
         root.setProperty("--tr-vh", Math.round(global.visualViewport.height) + "px");
         root.setProperty("--tr-top", Math.round(global.visualViewport.offsetTop) + "px"); // iOS may pan the page when the keyboard opens
         // The chat screen is fixed to the screen: if iOS scrolled the page to reach the focused box, scroll it back.
         if (global.scrollY && document.getElementById("trRoom")?.dataset.phase === "chat") global.scrollTo(0, 0);
+        if (wasAtEnd) toEnd();
       };
       global.visualViewport.addEventListener("resize", fitHeight);
       global.visualViewport.addEventListener("scroll", fitHeight);
       // iOS scrolls the page as the keyboard slides up; undo it while it settles.
       document.addEventListener("focusin", e => {
-        if (e.target?.id === "trTextInput") [60, 300, 700].forEach(ms => setTimeout(fitHeight, ms));
+        if (e.target?.id !== "trTextInput") return;
+        stickToEnd = true;
+        toEnd();
+        [60, 300, 700].forEach(ms => setTimeout(() => { fitHeight(); toEnd(); }, ms));
       });
+      document.addEventListener("focusout", e => { if (e.target?.id === "trTextInput") stickToEnd = false; });
       fitHeight();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
