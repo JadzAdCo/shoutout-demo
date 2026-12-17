@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.029",
+    "text": "s3.5.029: Translate chat: the mic no longer goes quiet when the phone voice reading a message aloud never reports finished; the voice now has a time limit and turning the mic on starts clean.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.029: Translate chat: the mic no longer goes quiet when the phone voice reading a message aloud never reports finished; the voice now has a time limit and turning the mic on starts clean."
+  },
+  {
     "id": "s3.5.028",
     "text": "s3.5.028: Translate chat: a queued @Bot Dee question is asked in the room it was typed in and is dropped if you have left that room.",
     "audiences": [
