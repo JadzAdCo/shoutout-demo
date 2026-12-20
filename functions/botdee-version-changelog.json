@@ -1,11 +1,27 @@
 [
   {
-    "id": "s3.5.046",
-    "text": "s3.5.046: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting.",
+    "id": "s3.5.049",
+    "text": "s3.5.049: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.046: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting."
+    "whatsNewText": "s3.5.049: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting."
+  },
+  {
+    "id": "s3.5.048",
+    "text": "s3.5.048: AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.048: AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again."
+  },
+  {
+    "id": "s3.5.047",
+    "text": "s3.5.047: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.047: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event."
   },
   {
     "id": "s3.5.044",

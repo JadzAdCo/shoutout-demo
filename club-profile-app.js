@@ -82,6 +82,11 @@
   }
 
   function eventTime(event = {}) {
+    const life = window.FLOQREventLifecycle;
+    if (life) {
+      const ms = life.startMs(event);
+      return Number.isFinite(ms) ? ms : 0;
+    }
     const value = event.eventDate || event.date || event.startDate || event.startsAt;
     if (value?.toDate) return value.toDate().getTime();
     if (value?.seconds) return value.seconds * 1000;
@@ -220,7 +225,7 @@
   function eventCard(event, past = false) {
     const name = event.eventName || event.title || "Club Event";
     const date = event.eventDate || event.date || event.startDate || "Date announced soon";
-    const talent = event.artists || event.featuredDjs || event.djs || [];
+    const talent = event.artists || event.artistsOrDjs || event.featuredDjs || event.djs || [];
     const link = safeExternal(event.ticketUrl || event.officialUrl || event.sourceUrl);
     return `<article class="club-event-card ${past ? "past" : ""}">
       ${event.imageUrl ? `<img src="${esc(event.imageUrl)}" alt="${esc(name)}"/>` : ""}
@@ -231,9 +236,13 @@
   }
 
   function renderEvents(events) {
+    // Same rule as patron search and the club website feed (floqr-event-lifecycle.js):
+    // current until the event's end; retired / removed / inactive events never show.
+    const life = window.FLOQREventLifecycle;
     const now = Date.now() - 12 * 60 * 60 * 1000;
-    const upcoming = events.filter(event => !eventTime(event) || eventTime(event) >= now).sort((a,b) => eventTime(a) - eventTime(b));
-    const past = events.filter(event => eventTime(event) && eventTime(event) < now).sort((a,b) => eventTime(b) - eventTime(a));
+    const stage = event => life ? life.lifecycle(event) : (!eventTime(event) || eventTime(event) >= now ? "upcoming" : "past");
+    const upcoming = events.filter(event => ["upcoming", "undated"].includes(stage(event))).sort((a,b) => (eventTime(a) || Infinity) - (eventTime(b) || Infinity));
+    const past = events.filter(event => stage(event) === "past").sort((a,b) => eventTime(b) - eventTime(a));
     byId("clubUpcomingEvents").innerHTML = upcoming.length ? upcoming.slice(0,12).map(event => eventCard(event)).join("") : '<p class="sub">No upcoming events have been published yet.</p>';
     byId("clubPastEvents").innerHTML = past.length ? past.slice(0,12).map(event => eventCard(event, true)).join("") : '<p class="sub">No past events are published.</p>';
     toggleSection("clubEventsSection", sectionEnabled("upcomingEvents"));
