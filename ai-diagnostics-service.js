@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.5.053";
-  const PREVIEW_LINKS_PACKAGE = "s3.5.053";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.5.054";
+  const PREVIEW_LINKS_PACKAGE = "s3.5.054";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -2710,12 +2710,12 @@
     },
     {
       version: "v28.44-ai",
-      title: "FLOQR AI Core Layer",
+      title: "AI Core Layer",
       checks: [
         {label:"AI feature flags", file:"shared-data.js", includes:["FLOQR_AI_ENABLED", "FLOQR_AI_PROVIDER", "FLOQR_AI_FALLBACK_MODE"]},
         {label:"Local fallback search engine", file:"ai-service.js", includes:["function localContextualSearch", "function floqrSearch", "window.floqrSearch"]},
         {label:"Search record adapters", file:"ai-search-service.js", includes:["window.FLOQRAISearch", "searchRecords", "window.floqrSearch"]},
-        {label:"Assistant scaffold", file:"ai-assistant-ui.js", includes:["Ask FLOQR", "role"]},
+        {label:"BOT DEE quick ask panel", file:"ai-assistant-ui.js", includes:["Ask BOT DEE", "role"]},
         {label:"Template Studio scaffold", file:"ai-template-studio.js", includes:["patronTemplateVariants", "aiTemplatePromptHistory"]},
         {label:"AI Discovery module", file:"master-admin.html", includes:["ai-discovery-service.js"]}
       ]
@@ -11465,10 +11465,10 @@
       ["BartR", "Marketplace discovery/search", "Pass", "BartR shared frontend + US seller backend; personalized ranking still next iteration."],
       ["AI Search", "floqrSearch local fallback", hasSearch ? "Pass" : "Failed", hasSearch ? `FLOQR_AI_ENABLED=${window.FLOQR_AI_ENABLED === true}; fallback=${window.FLOQR_AI_FALLBACK_MODE || "local-contextual-search"}.` : "FLOQRSearch module was not loaded."],
       ["AI Search", "Privacy-respecting aiIndex", unsafeIndexRows.length ? "Failed" : "Pass", unsafeIndexRows.length ? `${unsafeIndexRows.length} aiIndex records need review.` : `${aiIndexRows.length} aiIndex records scanned without chat/message indexing violations.`],
-      ["AI Assistant", "Ask FLOQR scaffold", window.FLOQR_AI_ASSISTANT_ENABLED ? "Soft Fail" : "Pass", window.FLOQR_AI_ASSISTANT_ENABLED ? "Assistant flag is on; verify provider/config before production." : "Assistant remains safely disabled by default."],
+      ["AI Assistant", "BOT DEE quick ask (Gemini via aiSearch)", window.FLOQR_AI_ASSISTANT_ENABLED ? "Pass" : "Soft Fail", window.FLOQR_AI_ASSISTANT_ENABLED ? "BOT DEE quick ask is on: Gemini answers over public candidates via aiSearch, local search as fallback; no chat log is kept." : "Assistant flag is off (features ship on by default; say why if off)."],
       ["AI Notifications", "Notification preferences", collectionStatus(data, "aiUserNotificationPreferences", true), `${collectionCount(data, "aiUserNotificationPreferences")} preference records scanned.`],
       ["Templates", "Patron template variants", collectionStatus(data, "patronTemplateVariants", true), `${collectionCount(data, "patronTemplateVariants")} patron template variants scanned.`],
-      ["Templates", "FLOQR Studio background designer", window.FLOQR_AI_STUDIO_ENABLED ? "Soft Fail" : "Pass", window.FLOQR_AI_STUDIO_ENABLED ? "Studio flag on; live image generation still requires a safe provider." : "Studio is AI-ready and disabled by default."],
+      ["Templates", "FLOQR Studio background designer (Gemini)", window.FLOQR_AI_STUDIO_ENABLED ? "Pass" : "Soft Fail", window.FLOQR_AI_STUDIO_ENABLED ? "Studio is on: Design Background with AI calls aiGenerateTemplateBackground (Gemini image, 20 a day per user)." : "Studio flag is off (features ship on by default; say why if off)."],
       ["Club Profiles", "Public club profile field support", clubProfile.fieldSupportReady ? "Pass" : "Soft Fail", clubProfile.fieldSupportReady ? "Club profile schema/UI and crawler import support are available." : "Club profile schema fields are not present yet; use Master Admin > AI Crawling > Backfill Missing Field Keys."],
       ["Club Profiles", "Filled public contact values", clubProfile.contentRows.length ? "Pass" : "Soft Fail", clubProfile.contentRows.length ? `${clubProfile.contentRows.length} club profiles include filled public contact values.` : "No club records have filled website/email/social/telephone values yet. Use AI Crawling profile import drafts or Club Admin public profile editing."],
       ["Club Profiles", "Claimed club owner editing", "Soft Fail", "Club profile editing is scaffolded; production subscription/ownership enforcement needs backend rules or claims."],

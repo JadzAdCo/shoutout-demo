@@ -126,16 +126,51 @@
       const backgroundGradient = modal.querySelector("#studioBackgroundGradient")?.value || SAFE_GRADIENTS[0];
       return {backgroundType:"gradient", backgroundGradient:SAFE_GRADIENTS.includes(backgroundGradient) ? backgroundGradient : SAFE_GRADIENTS[0], backgroundColor:"", backgroundUrl:""};
     }
-    if (type === "image") return {backgroundType:"image", backgroundColor:"", backgroundGradient:"", backgroundUrl:""};
+    if (type === "image") return {backgroundType:"image", backgroundColor:"", backgroundGradient:"", backgroundUrl:modal.__aiBackground?.backgroundUrl || ""};
     const backgroundColor = modal.querySelector("#studioBackgroundColor")?.value || SAFE_COLORS[0];
     return {backgroundType:"color", backgroundColor:SAFE_COLORS.includes(backgroundColor) ? backgroundColor : SAFE_COLORS[0], backgroundGradient:"", backgroundUrl:""};
   }
 
-  function applyAiPlaceholder(modal) {
+  function applyAiPlaceholder(modal, message) {
     modal.querySelector("#studioBackgroundType").value = "gradient";
     modal.querySelector("#studioBackgroundGradient").value = SAFE_GRADIENTS[3];
-    modal.querySelector("#studioStatus").textContent = "AI generation is not live yet. A safe placeholder background is shown for preview.";
+    modal.querySelector("#studioStatus").textContent = message || "Gemini could not design a background. A safe placeholder background is shown for preview.";
     refreshPreview(modal);
+  }
+
+  // s3.5.054: "Design Background with AI" asks Gemini (aiGenerateTemplateBackground) for a
+  // text-free background. The template layout stays locked; only the background changes.
+  async function designBackgroundWithGemini(modal, baseTemplate, variantId) {
+    const button = modal.querySelector("#studioAiDesignBtn");
+    const status = modal.querySelector("#studioStatus");
+    const prompt = modal.querySelector("#studioAiPrompt")?.value.trim() || "";
+    if (!prompt) {
+      status.textContent = "Describe the background you want in AI prompt first.";
+      modal.querySelector("#studioAiPrompt")?.focus();
+      return;
+    }
+    if (!window.firebase?.functions) {
+      applyAiPlaceholder(modal, "Gemini is not reachable on this page. A safe placeholder background is shown for preview.");
+      return;
+    }
+    if (button) { button.disabled = true; button.textContent = "Designing with Gemini..."; }
+    status.textContent = "Gemini is designing your background. This takes up to a minute.";
+    try {
+      const region = window.FLOQR_AI_FUNCTIONS_REGION || "us-central1";
+      // 130s client timeout: the function may take up to 120s (Bugbot on #370; same as BOT DEE portraits).
+      const fn = firebase.app().functions(region).httpsCallable("aiGenerateTemplateBackground", {timeout: 130000});
+      const res = await fn({prompt, variantId, templateName: baseTemplate?.name || ""});
+      const url = res?.data?.backgroundUrl || "";
+      if (!url) throw new Error(res?.data?.message || "Gemini returned no image.");
+      modal.__aiBackground = {backgroundUrl: url, backgroundStoragePath: res.data.backgroundStoragePath || ""};
+      modal.querySelector("#studioBackgroundType").value = "image";
+      refreshPreview(modal, baseTemplate);
+      status.textContent = "Gemini designed this background. Save to keep it, or change the prompt and design again.";
+    } catch (e) {
+      applyAiPlaceholder(modal, `${e?.message || "Gemini could not design a background."} A safe placeholder background is shown for preview.`);
+    } finally {
+      if (button) { button.disabled = false; button.textContent = "Design Background with AI"; }
+    }
   }
 
   function refreshPreview(modal, baseTemplate) {
@@ -161,6 +196,8 @@
     const collectionName = isClubVariant ? "clubTemplateVariants" : "patronTemplateVariants";
     const modal = ensureModal();
     modal.__baseTemplate = baseTemplate;
+    modal.__aiBackground = null;
+    const pendingVariantId = services.db?.collection ? services.db.collection(collectionName).doc().id : `v${Date.now()}`;
     modal.innerHTML = `
       <div class="floqr-studio-dialog">
         <div class="floqr-studio-head">
@@ -210,13 +247,15 @@
     ["studioBackgroundType", "studioBackgroundColor", "studioBackgroundGradient"].forEach(id => {
       modal.querySelector(`#${id}`)?.addEventListener("change", () => refreshPreview(modal, baseTemplate));
     });
-    modal.querySelector("#studioAiDesignBtn")?.addEventListener("click", () => applyAiPlaceholder(modal));
+    modal.querySelector("#studioAiDesignBtn")?.addEventListener("click", () => designBackgroundWithGemini(modal, baseTemplate, pendingVariantId));
+    modal.querySelector("#studioBackgroundFile")?.addEventListener("change", () => { modal.__aiBackground = null; });
     modal.querySelector("#studioSaveBtn")?.addEventListener("click", async () => {
       try {
-        const variantRef = services.db.collection(collectionName).doc();
+        const variantRef = services.db.collection(collectionName).doc(pendingVariantId);
         const bg = selectedBackground(modal);
         const file = modal.querySelector("#studioBackgroundFile")?.files?.[0];
-        const upload = bg.backgroundType === "image" ? await uploadBackground(services.storage, user, variantRef.id, file, "uploaded") : {};
+        const aiBackground = bg.backgroundType === "image" && !file ? modal.__aiBackground : null;
+        const upload = aiBackground ? aiBackground : (bg.backgroundType === "image" ? await uploadBackground(services.storage, user, variantRef.id, file, "uploaded") : {});
         const prompt = modal.querySelector("#studioAiPrompt")?.value.trim() || "";
         const promptShared = !!modal.querySelector("#studioPromptShared")?.checked;
         const visibility = modal.querySelector("#studioVisibility")?.value || "private";
@@ -254,7 +293,7 @@
           prompt,
           promptShared,
           variantVisibility:visibility,
-          sourceType:bg.backgroundType === "image" ? "uploaded-background" : "ai-generated-background"
+          sourceType:aiBackground ? "ai-generated-background" : (bg.backgroundType === "image" ? "uploaded-background" : "selected-background")
         });
         if (visibility === "public" && window.FLOQRAIIndex) {
           const indexRecord = window.FLOQRAIIndex.templateVariantIndexRecord({id:variantRef.id, ...payload});
