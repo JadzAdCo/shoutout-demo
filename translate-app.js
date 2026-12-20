@@ -562,6 +562,13 @@
   // #242: a friend invite link carries the room id (the server checks the invite), never the code.
   let inviteRoomId = "";
 
+  /** s3.5.050 (Bugbot on #361): joining or resuming from the Phone to phone lobby must close the room you already opened. */
+  async function leaveOpenRoomBeforeSwitch(nextRoomId) {
+    const id = room.id;
+    if (!id || id === nextRoomId) return;
+    try { await call("leaveTranslateRoom", {roomId: id}); } catch (_) {}
+  }
+
   async function joinRoom(code) {
     status(t("translate.room.joining", "Joining…"));
     const byInvite = !String(code || "").trim() && inviteRoomId;
@@ -574,6 +581,7 @@
       if (again) { await again; return; }
       throw err;
     }
+    await leaveOpenRoomBeforeSwitch(out.roomId);
     await enterRoom(out.roomId, out.mode, "");
   }
 
@@ -582,7 +590,7 @@
     const id = String(err?.details?.roomId || "");
     if (!/pair_session_exists/.test(String(err?.message || err?.code || "")) || !/^[A-Za-z0-9_-]{6,40}$/.test(id)) return null;
     status(t("translate.err.pairSession", "You and this person already have a conversation open. Taking you back to it."), "warn");
-    return enterRoom(id, "p2p", "");
+    return leaveOpenRoomBeforeSwitch(id).then(() => enterRoom(id, "p2p", ""));
   }
 
   /** Server time this member joined (s3.4.031). Rules allow reading turns only from here on, and it avoids phone clock skew. */
@@ -941,6 +949,7 @@
     } catch (err) {
       setHear(before);
       $("trRoomHear").value = before;
+      $("trHearLang").value = before;
       status(errorText(err), "error");
     } finally {
       room.hearSaving = false;
@@ -2232,7 +2241,7 @@
       btn.type = "button";
       btn.className = "buttonlike tr-primary";
       btn.textContent = t("translate.resume.go", "Resume");
-      btn.addEventListener("click", () => { location.href = "./translate.html?room=" + encodeURIComponent(r.id); });
+      btn.addEventListener("click", () => { leaveOpenRoomBeforeSwitch(r.id).finally(() => { location.href = "./translate.html?room=" + encodeURIComponent(r.id); }); });
       li.appendChild(btn);
       list.appendChild(li);
     });
