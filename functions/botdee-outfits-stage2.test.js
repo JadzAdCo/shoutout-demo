@@ -28,7 +28,7 @@ test("startBotDeeCloneVoice: outfit failure never blocks the voice; hour and dat
   assert.doesNotMatch(row.slice(row.indexOf(".set({")), /localHour|localMonthDay/);
 });
 
-function harness({chooseReplies, failStart = 0}) {
+function harness({chooseReplies, failStart = 0, unappliedStart = 0, blankFirst = false}) {
   const calls = {start: [], choose: [], talk: [], anamTokens: []};
   const listeners = [];
   let clients = 0;
@@ -43,7 +43,9 @@ function harness({chooseReplies, failStart = 0}) {
       if (name === "startBotDeeCloneVoice") {
         calls.start.push(data);
         if (calls.start.length === failStart) throw new Error("avatar_unavailable");
-        const outfit = data.outfit || "default";
+        let outfit = data.outfit || "default";
+        if (blankFirst && calls.start.length === 1) outfit = ""; // the server opened with the default face
+        if (calls.start.length === unappliedStart) outfit = ""; // the server could not apply the outfit and fell back to the default face
         return {data: {anamSessionToken: `tok_${calls.start.length}`, voiceSessionId: "vs_1", outfit}};
       }
       calls.choose.push(data);
@@ -122,4 +124,56 @@ test("source: Room chats never swap, and the module keeps nothing about the patr
   assert.match(src, /state\.mode === "room"\) return;/);
   assert.match(src, /state\.recent = \[\];/);
   assert.doesNotMatch(src, /localStorage|sessionStorage/);
+});
+
+test("Bugbot on #364: a swap the server could not apply (default face returned) is rolled back, not stored", async () => {
+  const {api, calls, listeners} = harness({chooseReplies: [{ok: true, outfit: "african", changed: true, line: ""}], unappliedStart: 2});
+  await api.start({mode: "private", hooks: {}});
+  listeners[0].handlers.mh([{role: "user", content: "how far"}]);
+  await until(() => calls.start.length >= 3);
+  assert.equal(calls.start[1].outfit, "african");
+  assert.equal(calls.start[2].outfit, "default", "went back to the outfit that worked");
+  await until(() => api.phase() === "live");
+  assert.equal(api.phase(), "live");
+  await api.stop();
+});
+
+test("Bugbot on #364: a swap from the default face (empty outfit) also rolls back when it cannot connect", async () => {
+  const {api, calls, listeners} = harness({chooseReplies: [{ok: true, outfit: "pajamas", changed: true, line: ""}], blankFirst: true, failStart: 2});
+  await api.start({mode: "private", hooks: {}});
+  listeners[0].handlers.mh([{role: "user", content: "good night"}]);
+  await until(() => calls.start.length >= 3);
+  assert.equal(calls.start[1].outfit, "pajamas");
+  assert.equal(calls.start[2].outfit, undefined, "back to the default face, which asks the server to pick");
+  await until(() => api.phase() === "live");
+  assert.equal(api.phase(), "live");
+  await api.stop();
+});
+
+test("Bugbot on #364: an outfit that failed to connect is not asked for again this session", async () => {
+  const again = {ok: true, outfit: "pajamas", changed: true, line: ""};
+  const {api, calls, listeners} = harness({chooseReplies: [again, again, again], failStart: 2});
+  await api.start({mode: "private", hooks: {}});
+  listeners[0].handlers.mh([{role: "user", content: "good night"}]);
+  await until(() => calls.start.length >= 3);
+  await until(() => api.phase() === "live");
+  const startsAfterRollback = calls.start.length;
+  const history = [];
+  for (let n = 0; n < 2; n += 1) {
+    history.push({role: "user", content: "still tired " + n});
+    listeners[listeners.length - 1].handlers.mh(history.slice());
+    await until(() => calls.choose.length >= 2 + n);
+    await tick();
+  }
+  assert.ok(calls.choose.length >= 3, "the brain was still asked");
+  assert.equal(calls.start.length, startsAfterRollback, "but no further swap to the failed outfit");
+  await api.stop();
+});
+
+test("Bugbot on #364: a rejected outfit avatar never takes the voice down; the server retries with the default face", () => {
+  const src = read("functions/botdee-face-functions.js");
+  const handler = src.slice(src.indexOf("exports.startBotDeeCloneVoice"));
+  assert.match(handler, /anamCloneTokenRequest\(\{apiKey: anamKey, settings: tokenSettings\}\)/);
+  assert.match(handler, /outfit = "";\s*try \{\s*anamSessionToken = await postForToken\(face\.anamCloneTokenRequest\(\{apiKey: anamKey, settings\}\)/);
+  assert.match(handler, /cloneClientPayload\(\{settings, anamSessionToken, voiceSessionId: session\.id, mode, showFace, outfit\}\)/);
 });

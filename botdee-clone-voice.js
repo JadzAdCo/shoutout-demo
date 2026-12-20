@@ -85,6 +85,8 @@
     reconnects: 0,
     outfit: "", // outfit key BOT DEE wears now (Outfits, ADR 0026); "" = server default
     swapFrom: "", // the outfit to go back to if a swap cannot connect
+    swapping: false, // true from the moment a swap starts until it connects or rolls back (swapFrom may be "" = default face)
+    failedOutfit: "", // an outfit whose swap could not connect: not asked for again this session
     sinceChange: 0, // turns since the last outfit change
     recent: [], // the patron's last few sentences, sent for one outfit decision and never kept
     notConfigured: false,
@@ -333,7 +335,7 @@
     try {
       const data = (await fn({texts: state.recent, current: state.outfit || undefined, turnsSinceChange: state.sinceChange, ...clock()}))?.data || {};
       const next = typeof data.outfit === "string" ? data.outfit : "";
-      if (!data.changed || !next || next === state.outfit) return;
+      if (!data.changed || !next || next === state.outfit || next === state.failedOutfit) return;
       if (seq !== state.turnSeq || state.phase !== "live") return;
       // Let the answer finish, say the change line, let that finish, then swap.
       await new Promise(resolve => global.setTimeout(resolve, speakingMs(spoken)));
@@ -345,6 +347,7 @@
         if (seq !== state.turnSeq || state.phase !== "live") return;
       }
       state.swapFrom = state.outfit;
+      state.swapping = true;
       state.outfit = next;
       state.sinceChange = 0;
       await onConnectionLost();
@@ -386,7 +389,11 @@
   }
 
   async function connect() {
+    const wanted = state.swapping ? state.outfit : "";
     const conn = await requestConnection();
+    // Bugbot on #364: the server falls back to the default face when an outfit cannot be applied. A swap that did not
+    // get the outfit it asked for counts as failed, so the caller rolls back instead of storing a wrong outfit.
+    if (wanted && conn.outfit !== wanted) throw new Error("outfit_not_applied");
     state.conn = conn;
     state.voiceSessionId = conn.voiceSessionId;
     state.outfit = typeof conn.outfit === "string" ? conn.outfit : "";
@@ -434,15 +441,18 @@
         state.phase = "live";
         state.reconnects = 0;
         state.swapFrom = "";
+        state.swapping = false;
         renderFace();
         renderCamera();
         hook("onListening");
         return;
       } catch (error) {
         console.warn("BOT DEE clone voice reconnect failed", error?.message || error);
-        if (state.swapFrom !== "") { // the new outfit would not connect: go back to the one that worked
+        if (state.swapping) { // the new outfit would not connect: go back to the one that worked, and do not ask for it again
+          state.failedOutfit = state.outfit;
           state.outfit = state.swapFrom;
           state.swapFrom = "";
+          state.swapping = false;
         }
         await teardownClient();
         await new Promise(resolve => global.setTimeout(resolve, 1000 * state.reconnects));
@@ -504,6 +514,7 @@
     state.turnSeq += 1; // drop any answer still on its way
     state.recent = [];
     state.swapFrom = "";
+    state.swapping = false;
     closeCamera();
     await teardownClient();
     state.conn = null;

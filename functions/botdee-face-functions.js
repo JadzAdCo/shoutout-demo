@@ -170,15 +170,30 @@ exports.startBotDeeCloneVoice = onCall(FACE_OPTS, async request => {
   const {openOrResume} = require("./botdee-voice-functions").__botDeeVoiceHelpers;
   const session = await openOrResume(uid, request.data?.voiceSessionId, mode, nowMs);
 
-  const {outfit, tokenSettings} = await outfitForSession(settings, request.data);
+  const {outfit: pickedOutfit, tokenSettings} = await outfitForSession(settings, request.data);
 
   let anamSessionToken;
+  let outfit = pickedOutfit;
   try {
     anamSessionToken = await postForToken(face.anamCloneTokenRequest({apiKey: anamKey, settings: tokenSettings}), "sessionToken");
   } catch (err) {
-    const reason = face.providerReason(err);
-    console.error("BOT DEE clone voice Anam token failed", reason, err?.message || err);
-    throw new HttpsError("unavailable", "clone_voice_unavailable", {reason});
+    if (outfit) {
+      // Bugbot on #364: an outfit avatar the provider rejects must never take the voice down. Keep the default face and
+      // report outfit "" so the browser sees the outfit was not applied (a swap rolls back to the previous outfit).
+      console.warn("BOT DEE outfit avatar rejected; default face used", outfit, face.providerReason(err));
+      outfit = "";
+      try {
+        anamSessionToken = await postForToken(face.anamCloneTokenRequest({apiKey: anamKey, settings}), "sessionToken");
+      } catch (retryErr) {
+        const reason = face.providerReason(retryErr);
+        console.error("BOT DEE clone voice Anam token failed", reason, retryErr?.message || retryErr);
+        throw new HttpsError("unavailable", "clone_voice_unavailable", {reason});
+      }
+    } else {
+      const reason = face.providerReason(err);
+      console.error("BOT DEE clone voice Anam token failed", reason, err?.message || err);
+      throw new HttpsError("unavailable", "clone_voice_unavailable", {reason});
+    }
   }
 
   const showFace = await callerMaySeeFace(request);
