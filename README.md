@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.048 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.049 (stable)
 
+- s3.5.049: The BOT DEE full-search link line count now counts Chinese, Japanese and Korean glyphs at double width.
 - s3.5.048: AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again.
 - s3.5.047: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.
 - s3.5.044: BOT DEE Outfits fixes from the Bugbot review: Save can no longer blank the avatar mapping, only approved Pidgin terms pick the African outfit, and an outfit that is switched off or unmapped is left at once.
