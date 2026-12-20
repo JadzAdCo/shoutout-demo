@@ -287,11 +287,15 @@ function publicFieldsSnapshot(profile = {}, volunteered = null) {
   const instagram = sanitizeHandle(profile.instagramHandle || profile.instagram);
   const xHandle = sanitizeHandle(profile.xHandle || profile.twitter || profile.x);
   const city = dp.location && dp.location.city ? text(dp.location.city, 80) : "";
+  const region = dp.location && dp.location.region ? text(dp.location.region, 80) : "";
   const pageMedia = publicPageMedia(profile);
   return {
     displayName: text(profile.displayName || profile.publicName || "", 120),
     handle: text((profile.floqrHandle || profile.username || "").replace(/^@+/, ""), 80),
     city,
+    region,
+    gender: shared.includes("gender") ? text(dp.gender, 40) : "",
+    ageRange: shared.includes("ageRange") ? text(dp.ageRange, 20) : "",
     instagram,
     xHandle,
     music: listOf(dp.music),
@@ -368,6 +372,10 @@ function publicFieldsHash(snapshot) {
   delete copy.photoCount;
   delete copy.hero;
   delete copy.genderTone;
+  /* Card-only display fields: changing them must not regenerate the SMARTsummary. */
+  delete copy.region;
+  delete copy.gender;
+  delete copy.ageRange;
   return sha256(JSON.stringify(copy));
 }
 
@@ -778,6 +786,10 @@ function peopleV2Payload({
     verified: snap.verified === true,
     genderTone: snap.genderTone || "unknown",
     city: snap.city || "",
+    region: snap.region || "",
+    gender: snap.gender || "",
+    ageRange: snap.ageRange || "",
+    music: Array.isArray(snap.music) ? snap.music.slice(0, 4) : [],
     bio: snap.bio || "",
     lookingToMeet: datingVisible ? (snap.lookingToMeet || "") : "",
     handles,
