@@ -196,7 +196,7 @@ test("s3.5.053: AI features ship on (owner rule) and an empty aiSearch answer fa
   assert.doesNotMatch(ai, /return res\?\.data\?\.results \|\| \[\];/);
 });
 
-test("s3.5.054: FLOQR Studio and Ask FLOQR are on and call Gemini", () => {
+test("s3.5.054: FLOQR Studio and Ask BOT DEE are on and call Gemini", () => {
   const root = path.join(__dirname, "..");
   const shared = fs.readFileSync(path.join(root, "shared-data.js"), "utf8");
   assert.match(shared, /window\.FLOQR_AI_STUDIO_ENABLED = true;/);
@@ -212,7 +212,7 @@ test("s3.5.054: FLOQR Studio and Ask FLOQR are on and call Gemini", () => {
   const search = src.slice(src.indexOf("exports.aiSearch = "), src.indexOf("exports.aiSearch = ") + 2200);
   assert.match(search, /secrets:\[GEMINI_API_KEY\]/);
   assert.match(search, /filter\(id => allowed\.has\(id\)\)/, "Gemini may only pick ids it was given");
-  assert.match(search, /callGeminiJson\(prompt, "Ask FLOQR"\)/);
+  assert.match(search, /callGeminiJson\(prompt, "Ask BOT DEE"\)/);
   const studio = fs.readFileSync(path.join(root, "ai-template-studio.js"), "utf8");
   assert.match(studio, /httpsCallable\("aiGenerateTemplateBackground"\)/);
   assert.doesNotMatch(studio, /AI generation is not live yet/);

@@ -1,4 +1,4 @@
-/* Ask FLOQR assistant shell. Flag-gated and local-context only by default. */
+/* Ask BOT DEE quick panel (the assistant is BOT DEE). Gemini via aiSearch, local search fallback. */
 (function () {
   "use strict";
 
@@ -111,14 +111,14 @@
     if (gemini) {
       const picks = gemini.results.slice(0, 5);
       return {
-        answer: gemini.answer || (picks.length ? `I found ${picks.length} public or shared FLOQR matches.` : "I did not find a public or shared match yet."),
+        answer: gemini.answer || (picks.length ? `I found ${picks.length} public or shared FloqR matches.` : "I did not find a public or shared match yet."),
         results: picks,
         actions: picks.map(item => suggestedAction(item)).filter(Boolean)
       };
     }
     const top = records.slice(0, 5);
     return {
-      answer: top.length ? `I found ${top.length} public or shared FLOQR matches.` : "I did not find a public or shared match yet.",
+      answer: top.length ? `I found ${top.length} public or shared FloqR matches.` : "I did not find a public or shared match yet.",
       results: top,
       actions: top.map(item => suggestedAction(item)).filter(Boolean)
     };
@@ -155,16 +155,17 @@
     shell.id = "floqrAssistantShell";
     shell.className = "floqr-assistant-shell";
     shell.innerHTML = `
-      <button id="floqrAssistantToggle" class="floqr-assistant-toggle" type="button">Ask FLOQR</button>
+      <button id="floqrAssistantToggle" class="floqr-assistant-toggle" type="button">Ask BOT DEE</button>
       <aside id="floqrAssistantPanel" class="floqr-assistant-panel hidden" aria-live="polite">
         <div class="floqr-assistant-head">
-          <div><p class="eyebrow">FLOQR AI</p><h2>Ask FLOQR</h2></div>
-          <button id="floqrAssistantClose" type="button" aria-label="Close assistant">x</button>
+          <div><p class="eyebrow">BOT DEE</p><h2>Ask BOT DEE</h2></div>
+          <button id="floqrAssistantClose" type="button" aria-label="Close BOT DEE">x</button>
         </div>
         <div class="tag-row">${examples.map(x => `<button type="button" class="ai-example">${esc(x)}</button>`).join("")}</div>
         <label>Ask a question<input id="floqrAssistantInput" placeholder="Try: hiphop clubs in Barcelona"/></label>
-        <button id="floqrAssistantAsk" class="primary" type="button">Ask FLOQR</button>
-        <div id="floqrAssistantAnswer" class="selected-summary">Assistant responses are role-aware and use public/shared data only.</div>
+        <button id="floqrAssistantAsk" class="primary" type="button">Ask BOT DEE</button>
+        <div id="floqrAssistantAnswer" class="selected-summary">BOT DEE answers from public and shared FloqR data only.</div>
+        <p class="sub small"><a href="./botdee.html">Open the full BOT DEE chat</a></p>
       </aside>`;
     document.body.appendChild(shell);
     byId("floqrAssistantToggle")?.addEventListener("click", () => byId("floqrAssistantPanel")?.classList.toggle("hidden"));
@@ -178,7 +179,7 @@
       const answer = byId("floqrAssistantAnswer");
       const query = input?.value.trim();
       if (!query) return;
-      answer.innerHTML = "Searching FLOQR context...";
+      answer.innerHTML = "BOT DEE is looking...";
       const response = await askAssistant(query, user, profile);
       // s3.5.054: no chat log is kept (data minimisation; the old log had no retention period). The question goes to Gemini for the answer only.
       answer.innerHTML = renderResultList(response);

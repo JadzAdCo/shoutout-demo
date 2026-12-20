@@ -1,19 +1,19 @@
 [
   {
     "id": "s3.5.054",
-    "text": "s3.5.054: FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask FLOQR answers with Gemini over public venues, events and templates; both are on. Ask FLOQR keeps no chat log.",
+    "text": "s3.5.054: FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask BOT DEE answers with Gemini over public venues, events and templates; both are on. Ask BOT DEE keeps no chat log.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.054: FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask FLOQR answers with Gemini over public venues, events and templates; both are on. Ask FLOQR keeps no chat log."
+    "whatsNewText": "s3.5.054: FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask BOT DEE answers with Gemini over public venues, events and templates; both are on. Ask BOT DEE keeps no chat log."
   },
   {
     "id": "s3.5.053",
-    "text": "s3.5.053: AI features on by default: FLOQR AI (Gemini location ranking on patron search) is on, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search.",
+    "text": "s3.5.053: AI features on by default: Gemini ranks venues on patron search, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.053: AI features on by default: FLOQR AI (Gemini location ranking on patron search) is on, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search."
+    "whatsNewText": "s3.5.053: AI features on by default: Gemini ranks venues on patron search, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search."
   },
   {
     "id": "s3.5.052",

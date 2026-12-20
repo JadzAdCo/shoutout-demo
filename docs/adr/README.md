@@ -23,4 +23,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0024](0024-crawl-event-dates-and-contact-normalization.md) | Crawled events: venue-local dates, current-only search, club linking, no duplicates, E.164 contacts, full past-event cleanup | Proposed (s3.5.047) | — |
 | [0025](0025-crawl-gemini-extraction.md) | AI Crawling: Gemini 3.8 Flash reads venue pages (Markdown pre-cleaning, structured output, every value checked against the page), off by default | Proposed (s3.5.048) | — |
 | [0026](0026-botdee-outfits.md) | BOT DEE Outfits: eight Anam avatars chosen by the hour, the season and how the patron talks; no patron data stored | Proposed (s3.5.043) | — |
-| [0027](0027-gemini-studio-and-ask-floqr.md) | FLOQR Studio backgrounds and Ask FLOQR use Gemini; both on by default; no chat log kept | Proposed (s3.5.054) | — |
+| [0027](0027-gemini-studio-and-ask-botdee.md) | FLOQR Studio backgrounds and Ask BOT DEE use Gemini; both on by default; no chat log kept | Proposed (s3.5.054) | — |

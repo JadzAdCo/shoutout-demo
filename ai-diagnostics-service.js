@@ -2710,12 +2710,12 @@
     },
     {
       version: "v28.44-ai",
-      title: "FLOQR AI Core Layer",
+      title: "AI Core Layer",
       checks: [
         {label:"AI feature flags", file:"shared-data.js", includes:["FLOQR_AI_ENABLED", "FLOQR_AI_PROVIDER", "FLOQR_AI_FALLBACK_MODE"]},
         {label:"Local fallback search engine", file:"ai-service.js", includes:["function localContextualSearch", "function floqrSearch", "window.floqrSearch"]},
         {label:"Search record adapters", file:"ai-search-service.js", includes:["window.FLOQRAISearch", "searchRecords", "window.floqrSearch"]},
-        {label:"Assistant scaffold", file:"ai-assistant-ui.js", includes:["Ask FLOQR", "role"]},
+        {label:"BOT DEE quick ask panel", file:"ai-assistant-ui.js", includes:["Ask BOT DEE", "role"]},
         {label:"Template Studio scaffold", file:"ai-template-studio.js", includes:["patronTemplateVariants", "aiTemplatePromptHistory"]},
         {label:"AI Discovery module", file:"master-admin.html", includes:["ai-discovery-service.js"]}
       ]
@@ -11465,7 +11465,7 @@
       ["BartR", "Marketplace discovery/search", "Pass", "BartR shared frontend + US seller backend; personalized ranking still next iteration."],
       ["AI Search", "floqrSearch local fallback", hasSearch ? "Pass" : "Failed", hasSearch ? `FLOQR_AI_ENABLED=${window.FLOQR_AI_ENABLED === true}; fallback=${window.FLOQR_AI_FALLBACK_MODE || "local-contextual-search"}.` : "FLOQRSearch module was not loaded."],
       ["AI Search", "Privacy-respecting aiIndex", unsafeIndexRows.length ? "Failed" : "Pass", unsafeIndexRows.length ? `${unsafeIndexRows.length} aiIndex records need review.` : `${aiIndexRows.length} aiIndex records scanned without chat/message indexing violations.`],
-      ["AI Assistant", "Ask FLOQR (Gemini via aiSearch)", window.FLOQR_AI_ASSISTANT_ENABLED ? "Pass" : "Soft Fail", window.FLOQR_AI_ASSISTANT_ENABLED ? "Assistant is on: Gemini answers over public candidates via aiSearch, local search as fallback; no chat log is kept." : "Assistant flag is off (features ship on by default; say why if off)."],
+      ["AI Assistant", "BOT DEE quick ask (Gemini via aiSearch)", window.FLOQR_AI_ASSISTANT_ENABLED ? "Pass" : "Soft Fail", window.FLOQR_AI_ASSISTANT_ENABLED ? "BOT DEE quick ask is on: Gemini answers over public candidates via aiSearch, local search as fallback; no chat log is kept." : "Assistant flag is off (features ship on by default; say why if off)."],
       ["AI Notifications", "Notification preferences", collectionStatus(data, "aiUserNotificationPreferences", true), `${collectionCount(data, "aiUserNotificationPreferences")} preference records scanned.`],
       ["Templates", "Patron template variants", collectionStatus(data, "patronTemplateVariants", true), `${collectionCount(data, "patronTemplateVariants")} patron template variants scanned.`],
       ["Templates", "FLOQR Studio background designer (Gemini)", window.FLOQR_AI_STUDIO_ENABLED ? "Pass" : "Soft Fail", window.FLOQR_AI_STUDIO_ENABLED ? "Studio is on: Design Background with AI calls aiGenerateTemplateBackground (Gemini image, 20 a day per user)." : "Studio flag is off (features ship on by default; say why if off)."],

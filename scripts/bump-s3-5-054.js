@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.5.054";
 const NEXT_NUM = "3.5.054";
-const NOTE = "FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask FLOQR answers with Gemini over public venues, events and templates; both are on. Ask FLOQR keeps no chat log.";
+const NOTE = "FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask BOT DEE answers with Gemini over public venues, events and templates; both are on. Ask BOT DEE keeps no chat log.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
@@ -43,7 +43,7 @@ function run(root) {
   edit("functions/i18n-coverage.test.js", src => src
     .replace(/floqr-i18n and help VERSION are s3\.\d+\.\d+/g, `floqr-i18n and help VERSION are ${NEXT}`)
     .replace(/const VERSION\\s\*=\\s\*"s3\.\d+\.\d+"/g, `const VERSION\\s*=\\s*"${NEXT}"`)
-    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} (Gemini Studio + Ask FLOQR)`)
+    .replace(/assert\.equal\(chrome\.enKeys, \d+\)[^\n]*/, `assert.equal(chrome.enKeys, ${enKeys}); // ${NEXT} (Gemini Studio + Ask BOT DEE)`)
     .replace(/assert\.equal\(help\.canonical, \d+\)[^\n]*/, () => {
       const n = analyze().help.canonical;
       return `assert.equal(help.canonical, ${n}); // ${NEXT} help ids`;

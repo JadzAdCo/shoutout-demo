@@ -139,7 +139,7 @@ async function emailAutoPublishedDigest({runId = "", trigger = "crawl"} = {}) {
   if (!rows.length) return {sent: false, count: 0};
   const to = MASTER_ADMIN_EMAILS[0] || "bans.don@gmail.com";
   const from = EMAIL_OTP_FROM;
-  const subject = `FLOQR AI Crawling — ${rows.length} auto-published listing(s)`;
+  const subject = `FloqR AI Crawling — ${rows.length} auto-published listing(s)`;
   const lines = rows.map(row => `- ${row.title} (${row.collection}/${row.id}) · ${row.city || ""} ${row.country || ""} · ${row.crawlType || ""}`);
   const textBody = [`Auto-published from ${trigger} run ${runId || "(none)"}:`, "", ...lines, "", "Review: Master Admin → AI Crawling → Approved."].join("\n");
   const htmlBody = `<p>${rows.length} listing(s) were auto-published from <strong>${escapeHtmlLite(trigger)}</strong>.</p>
@@ -2360,7 +2360,7 @@ exports.assignClubAdmin = onCall({region:"us-central1"}, async request => {
 
 // s3.5.053: v2 signature. firebase-functions 6 passes (request, response) to the root
 // https.onCall, so the old (data, context) form refused every call with "Sign in required".
-// s3.5.054: Gemini answers over the public candidates the caller sends (Ask FLOQR assistant).
+// s3.5.054: Gemini answers over the public candidates the caller sends (Ask BOT DEE assistant).
 // It may only pick ids from that list; an empty answer makes ai-service.js use local search.
 function compactSearchCandidate(item = {}) {
   return {
@@ -2388,7 +2388,7 @@ exports.aiSearch = onCall({
   const empty = {answer:"", results:[], suggestedActions:[], provider:"local-fallback"};
   if (!query || !candidates.length || !optionalGeminiSecretValue()) return empty;
   const prompt = [
-    "You are Ask FLOQR, the nightlife assistant in the FLOQR app.",
+    "You are BOT DEE, the nightlife assistant in the FloqR app.",
     "Answer the user's question using ONLY the public FLOQR candidates below. Never invent venues, events, dates or prices.",
     "Return only JSON: {\"answer\":\"one or two friendly sentences\",\"rankedIds\":[\"best match first\"]}.",
     "rankedIds: up to 5 ids copied exactly from the candidates that best answer the question; [] if none fit.",
@@ -2397,12 +2397,12 @@ exports.aiSearch = onCall({
     `Candidates JSON: ${JSON.stringify(candidates)}`
   ].join("\n");
   try {
-    const json = await callGeminiJson(prompt, "Ask FLOQR");
+    const json = await callGeminiJson(prompt, "Ask BOT DEE");
     const allowed = new Set(candidates.map(item => item.id));
     const results = (Array.isArray(json?.rankedIds) ? json.rankedIds.map(String) : []).filter(id => allowed.has(id)).slice(0, 5);
     return {answer:clampText(json?.answer, 400), results, suggestedActions:[], provider:"gemini", model:GEMINI_TEXT_MODEL};
   } catch (error) {
-    console.warn("Ask FLOQR Gemini fallback:", error.message);
+    console.warn("Ask BOT DEE Gemini fallback:", error.message);
     return empty;
   }
 });
@@ -2728,7 +2728,7 @@ exports.aiSuggestShoutOut = onCall({
     }))
     : [];
   const prompt = [
-    "You are FLOQR AI helping write public LED-safe ShoutOut copy.",
+    "You are BOT DEE helping write public LED-safe ShoutOut copy.",
     "Return only JSON with keys: mainText, subText, tone, safetyStatus.",
     `mainText must be ${mainLimit} visible characters or fewer, arranged in no more than ${lineCount} lines with about ${perLine} characters per line. subText must be ${subLimit} characters or fewer.`,
     "Prefer short familiar words that wrap cleanly. Never depend on clipping, ellipsis, or automatic font shrinking.",
