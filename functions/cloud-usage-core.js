@@ -14,6 +14,7 @@ const GEMINI_FEATURES = Object.freeze({
   translateSpeech: "Translate (spoken reply)",
   botDeeWeb: "BOT DEE web answers",
   portrait: "My AI portrait",
+  discoveryCrawl: "AI Crawling (contacts and line-ups)",
   other: "Other"
 });
 

@@ -2092,6 +2092,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       snap.forEach(doc => {
         const data = doc.data() || {};
         if (String(data.status || "active") === "deleted") return;
+        if (window.FLOQREventLifecycle && !window.FLOQREventLifecycle.isCurrentOrUpcoming(data)) return;
         if (country && data.country && data.country !== country) return;
         if (region && data.region && data.region !== region) return;
         if (city && data.city && data.city !== city) return;
@@ -3128,7 +3129,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     region.innerHTML = `<option value="">${esc(tt("listing.filter.allRegions", {}, "All states / regions"))}</option>`;
     city.innerHTML = `<option value="">${esc(tt("listing.filter.allCities", {}, "All cities"))}</option>`;
     genre.innerHTML = `<option value="">${esc(tt("listing.filter.allGenres", {}, "All genres"))}</option>`;
-    const source = byId("listingType").value === "events" ? Object.values(events) : Object.values(locations);
+    const source = byId("listingType").value === "events"
+      ? Object.values(events).filter(e => window.FLOQRAISearch?.isSearchableEvent ? window.FLOQRAISearch.isSearchableEvent(e) : true)
+      : Object.values(locations);
     const Place = window.FLOQRPlaceI18n;
     unique(source.map(x => x.country)).forEach(x => country.append(new Option(Place?.optionLabel?.("country", x) || x, x)));
     unique(source.map(x => x.region)).forEach(x => region.append(new Option(Place?.optionLabel?.("region", x) || x, x)));
@@ -4639,12 +4642,16 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const residual = parsed ? [parsed.residual, ...parsed.when].filter(Boolean).join(" ") : s;
     const textQuery = listingSearchText(residual, null) || residual;
     const venueAction = listingVenueAction(s, byId("listingType")?.value || "events");
-    const sourceRecords = window.FLOQRAISearch ? window.FLOQRAISearch.eventsToRecords(events) : Object.entries(events).map(([id,e]) => ({id, data:e, title:e.eventName || id}));
+    // Only current or future events (floqr-event-lifecycle.js via eventsToRecords); never past, retired or removed.
+    const lifecycle = window.FLOQREventLifecycle;
+    const sourceRecords = window.FLOQRAISearch
+      ? window.FLOQRAISearch.eventsToRecords(events)
+      : Object.entries(events).filter(([, e]) => !lifecycle || lifecycle.isCurrentOrUpcoming(e)).map(([id,e]) => ({id, data:e, title:e.eventName || id}));
     const searched = window.floqrSearch ? await window.floqrSearch(textQuery, {records:sourceRecords, db, currentUser, profile:cachedUserProfile, role:"patron", source:"events"}) : sourceRecords;
     const context = await userLocationContext();
     const filtered = searched
       .map(record => [record.id, record.data || events[record.id]])
-      .filter(([id,e]) => e && (!country || e.country === country) && (!region || e.region === region) && (!city || e.city === city) && (!genre || (e.genres||[]).includes(genre)))
+      .filter(([id,e]) => e && (!lifecycle || lifecycle.isCurrentOrUpcoming(e)) && (!country || e.country === country) && (!region || e.region === region) && (!city || e.city === city) && (!genre || (e.genres||[]).includes(genre)))
       .filter(([id,e]) => !parsed || window.FLOQRVenueQuery.matchesFilters(parsed, e, getLocation(e.locationId)?.locationName || ""));
     const coordsOfEvent = ([id,e]) => window.FLOQRGeoSearch?.recordCoordinates(e) || window.FLOQRGeoSearch?.recordCoordinates(getLocation(e.locationId)) || null;
     const matches = sortListingNearest(filtered, context, coordsOfEvent, ([id,e]) => e.eventName || id);
@@ -4660,7 +4667,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const eventCta = venueAction.mode === "navigate"
         ? (window.FLOQRVenueActions?.ctaLabel?.(venueAction, (key, _vars, fallback) => tt(key, {}, fallback)) || venueAction.ctaFallback)
         : tt("listing.buyTicketShoutout", {}, "Buy Ticket / ShoutOut");
-      card.innerHTML = `<div><div class="club-option-head"><div><h3>${esc(e.eventName)}</h3><p>${esc(loc.locationName || e.locationId)} • ${esc(publicLocation)}</p></div><strong>${esc(e.eventDay || "")}</strong></div><p class="dj">${esc(genreLine)}</p><div class="badge-row"><span>${esc(e.eventDate || "")}</span><span>${esc(e.eventTime || "")}</span>${(e.artists||[]).slice(0,2).map(a=>`<span>${esc(a)}</span>`).join("")}</div></div><button class="primary" type="button" data-venue-action="${esc(venueAction.id || "")}">${esc(eventCta)}</button>`;
+      card.innerHTML = `<div><div class="club-option-head"><div><h3>${esc(e.eventName)}</h3><p>${esc(loc.locationName || e.locationId)} • ${esc(publicLocation)}</p></div><strong>${esc(e.eventDay || "")}</strong></div><p class="dj">${esc(genreLine)}</p><div class="badge-row"><span>${esc(e.eventDate || "")}</span><span>${esc(e.eventTime || "")}</span>${(e.artists||e.artistsOrDjs||[]).slice(0,2).map(a=>`<span>${esc(a)}</span>`).join("")}</div></div><button class="primary" type="button" data-venue-action="${esc(venueAction.id || "")}">${esc(eventCta)}</button>`;
       card.querySelector("button").addEventListener("click", () => {
         if (venueAction.mode === "navigate") {
           activateListingVenue(e.locationId, {event: {id, ...e}});

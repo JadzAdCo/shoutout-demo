@@ -268,6 +268,12 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Mechanism:** scheduled function `cleanTranslateEmptyRooms` every 5 minutes; logs a count only.
 - **ADR:** `docs/adr/0023-translate-empty-rooms-and-landing.md`.
 
+### A20. BOT DEE Outfits (s3.5.043, ADR 0026)
+- **Purpose:** BOT DEE's face changes outfit by the patron's hour, the season and how the patron talks.
+- **Data:** `botDeeOutfits/default` only (outfit → Anam avatar id, windows, change lines, saving admin's email). Configuration, no patron data, Functions-only, no TTL needed.
+- **Transient:** the patron's recent words, local hour and date are used in memory for one decision; not stored, not logged. Nothing is inferred about the patron; no voice, face or camera data is used.
+- **Processors:** unchanged (Anam, Google; ADR 0011). Erasure and export: nothing per patron.
+
 ### A14. BOT DEE in Translate chat: public food choices and city (s3.4.074)
 - **Purpose:** let BOT DEE suggest food and places during a Translate chat, using details the patron already made public in Mingl.
 - **Legal basis:** consent, Art. 6(1)(a): a separate switch in My Privacy, off by default. _Counsel to confirm._

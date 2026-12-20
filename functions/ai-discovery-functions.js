@@ -28,6 +28,10 @@ const autoApprove = require("./discovery-auto-approve");
 const pastEvents = require("./discovery-past-events");
 const gatesCore = require("./discovery-gates-core");
 const crawlLog = require("./discovery-log-core");
+const normalizeGate = require("./discovery-normalize");
+const htmlClean = require("./discovery-html-clean");
+const geminiExtract = require("./discovery-gemini-extract");
+const usageMeter = require("./cloud-usage-meter");
 const {sendSystemMail} = require("./mail-log");
 const {
   looksLikeBrokenDemoEmail,
@@ -193,6 +197,7 @@ async function beginCrawlContext() {
       importGates,
       publishingRules,
       pastEventPolicy,
+      geminiExtraction: {enabled: data.geminiExtraction?.enabled === true},
       duplicateUniverse: [...live, ...events, ...queue],
       autoPublished: [],
       ignoredPast: 0,
@@ -204,6 +209,7 @@ async function beginCrawlContext() {
       importGates: gatesCore.defaultImportGates(),
       publishingRules: gatesCore.defaultPublishingRules(),
       pastEventPolicy: gatesCore.DEFAULT_PAST_EVENT_POLICY,
+      geminiExtraction: {enabled: false},
       duplicateUniverse: crawlContext.duplicateUniverse || [],
       autoPublished: [],
       ignoredPast: 0,
@@ -751,13 +757,62 @@ function needsSecondaryContactCrawl(record = {}) {
   return !(socials.instagram && (record.email || record.telephone || record.phone));
 }
 
-async function enrichRecordFromPublicWebsite(record = {}) {
+/**
+ * Gemini reads the pages already fetched (Markdown, links kept) and fills contacts, socials and
+ * line-up. Off unless Master Admin → AI Crawling → Rules turns it on, or an operator asks for it
+ * on one URL. Values not found in the page are dropped (discovery-gemini-extract.js).
+ */
+const GEMINI_CALLS_PER_RUN = 40;
+// When the running function must finish (ms since epoch). Each crawl entry point sets it from its own
+// timeout, so Gemini reads stop in time and the rest of the run still saves (Bugbot on #359).
+let geminiDeadlineMs = 0;
+function startGeminiBudget(timeoutSeconds = 60) {
+  geminiDeadlineMs = Date.now() + Number(timeoutSeconds || 60) * 1000;
+}
+
+async function applyGeminiExtraction(record = {}, pages = [], {force = false} = {}) {
+  if (!force && !crawlContext.geminiExtraction?.enabled) return record;
+  // Keep a run inside its timeout and budget: at most GEMINI_CALLS_PER_RUN venues per crawl run.
+  if (!force && (crawlContext.geminiCalls || 0) >= GEMINI_CALLS_PER_RUN) {
+    return {...record, geminiExtraction: {used: false, reason: "run-cap-reached"}};
+  }
+  if (!force && !geminiExtract.hasTimeForGeminiCall(Date.now(), geminiDeadlineMs)) {
+    return {...record, geminiExtraction: {used: false, reason: "time-budget-reached"}};
+  }
+  const apiKey = optionalGeminiSecretValue();
+  if (!apiKey) return {...record, geminiExtraction: {used: false, error: "GEMINI_API_KEY is not set on this function"}};
+  const markdown = htmlClean.pagesToMarkdown(pages);
+  const result = await geminiExtract.extractAndMerge(record, {
+    markdown,
+    apiKey,
+    isAggregatorEmail: venueDatapoints.isAggregatorEmail || (() => false),
+    onUsage: response => usageMeter.recordGeminiUsage("discoveryCrawl", response)
+  });
+  crawlContext.geminiCalls = (crawlContext.geminiCalls || 0) + 1;
+  if (!result.ok && result.error !== "no-page-text" && !crawlContext.geminiFailureLogged) {
+    crawlContext.geminiFailureLogged = true;
+    try {
+      await geminiAccessLog.logGeminiApiAccess(db, {
+        ok: false,
+        operation: "discovery-extract",
+        provider: "gemini",
+        model: geminiExtract.CRAWL_GEMINI_MODEL,
+        failureReason: result.error,
+        message: `AI Crawling Gemini extraction failed (regex result kept): ${result.error}`
+      });
+    } catch (_e) { /* logging must not stop the crawl */ }
+  }
+  return normalizeGate.normalizeDiscoveryRecord(result.record);
+}
+
+async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} = {}) {
   const site = String(record.officialWebsite || record.website || record.sourceUrl || "").trim();
   if (!/^https?:\/\//i.test(site) || /google\.(com|maps)|maps\.app\.goo\.gl/i.test(site)) {
     return {venue: record, childEvents: [], combinedHtml: ""};
   }
   let next = {...record};
   const pagesFetched = [];
+  const pages = [];
   let combinedHtml = "";
   const venueContext = {
     venueName: next.proposedTitle || next.proposedLocationName || "",
@@ -766,6 +821,7 @@ async function enrichRecordFromPublicWebsite(record = {}) {
   try {
     const html = await fetchPublicSource(site);
     pagesFetched.push(site);
+    pages.push({url: site, html});
     combinedHtml += `\n${html}`;
     next = venueDatapoints.enrichVenueRecord(next, {html, text: stripTags(html)});
     next.sourceConfirmations = {
@@ -791,6 +847,7 @@ async function enrichRecordFromPublicWebsite(record = {}) {
       try {
         const html2 = await fetchPublicSource(url);
         pagesFetched.push(url);
+        pages.push({url, html: html2});
         combinedHtml += `\n${html2}`;
         next = venueDatapoints.enrichVenueRecord(next, {html: html2, text: stripTags(html2)});
         if (!venueDatapoints.isAggregatorWebsite?.(url) && /^https?:\/\//i.test(url)) {
@@ -811,6 +868,7 @@ async function enrichRecordFromPublicWebsite(record = {}) {
     return {venue: record, childEvents: [], combinedHtml: ""};
   }
   next.socialPagesFetched = pagesFetched;
+  next = await applyGeminiExtraction(next, pages, {force: forceGemini});
   next.extractionMethod = `${record.extractionMethod || "public-page"}+website-social-pass`;
   if (hasUsefulSocialHandles(next)) {
     next.aiRatingReasons = uniqueListLocal([...(next.aiRatingReasons || []), "Social handles from venue website / footer"]);
@@ -1238,6 +1296,51 @@ async function classifyDiscoveryRecord(record) {
   return classified;
 }
 
+/**
+ * Where an auto-published record lands, so it never duplicates a live doc:
+ * - venue: an existing clubLocations doc with the same placesId keeps its id.
+ * - event: locationId = the live club (by placesId / onboarded listing). An event whose
+ *   club is not live stays in review, because the club page and club website feed only
+ *   show events by locationId. An existing live event (same club, title, start ±26 h)
+ *   keeps its id.
+ */
+async function resolveLiveLink(item = {}) {
+  const kind = item.entityKind || (crawlCore.isTimedEventRecord(item) ? "event" : "venue");
+  const placesId = String(item.parentPlacesId || item.placesId || "").replace(/^places\//i, "");
+  const liveClubs = (crawlContext.duplicateUniverse || []).filter(row => row.collection === "clubLocations");
+  let venueId = "";
+  if (item.onboardedListingId) venueId = String(item.onboardedListingId);
+  if (!venueId && placesId) {
+    const hit = liveClubs.find(row => String(row.placesId || "").replace(/^places\//i, "") === placesId);
+    if (hit) venueId = hit.id;
+    if (!venueId) {
+      try {
+        const snap = await db.collection("clubLocations").where("placesId", "==", placesId).limit(1).get();
+        if (!snap.empty) venueId = snap.docs[0].id;
+      } catch (error) {
+        console.warn("Live club lookup skipped:", error.message);
+      }
+    }
+  }
+  if (kind !== "event") return {venueId};
+  if (!venueId) return {blocked: "Club is not live yet: publish the club first so this event shows on its page"};
+  let eventId = "";
+  try {
+    const snap = await db.collection("events").where("locationId", "==", venueId).limit(300).get();
+    const same = snap.docs.find(doc => {
+      const data = doc.data() || {};
+      return String(data.status || "active") !== "deleted" && isSameEvent(
+        {...item, parentPlacesId: venueId},
+        {proposedTitle: data.eventName || data.title, eventStartIso: data.eventStartIso, locationId: venueId}
+      );
+    });
+    if (same) eventId = same.id;
+  } catch (error) {
+    console.warn("Live event de-dup lookup skipped:", error.message);
+  }
+  return {locationId: venueId, eventId};
+}
+
 async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
   const decision = autoApprove.processCrawledItem(record);
   const patch = {
@@ -1283,11 +1386,36 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
     }, {merge: true});
     return {autoPublished: false, decision: {...decision, route: "ADMIN_QUEUE"}};
   }
-  const live = autoApprove.livePayloadFromDecision(decision);
-  await db.collection(live.collection).doc(live.id).set({
-    ...live.payload,
+  const link = await resolveLiveLink(decision.sanitized || record);
+  if (link.blocked) {
+    await db.collection("aiDiscoveryQueue").doc(queueDocId).set({
+      ...patch,
+      status: "pendingReview",
+      autoApproveDecision: {
+        ...patch.autoApproveDecision,
+        route: "ADMIN_QUEUE",
+        reason: link.blocked
+      }
+    }, {merge: true});
+    await writeCrawlLog({
+      action: "auto_publish_denied",
+      level: "info",
+      message: `Queued for review: ${record.proposedTitle || queueDocId}`,
+      details: {queueDocId, reason: link.blocked}
+    });
+    return {autoPublished: false, decision: {...decision, route: "ADMIN_QUEUE"}};
+  }
+  const live = autoApprove.livePayloadFromDecision(decision, link);
+  const liveRef = db.collection(live.collection).doc(live.id);
+  const liveSnap = await liveRef.get();
+  // A club that is already live keeps its owner, status and every filled field.
+  const livePayload = live.collection === "clubLocations" && liveSnap.exists
+    ? autoApprove.protectLiveClub(live.payload, liveSnap.data() || {})
+    : live.payload;
+  await liveRef.set({
+    ...livePayload,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
+    ...(liveSnap.exists ? {} : {createdAt: admin.firestore.FieldValue.serverTimestamp()})
   }, {merge: true});
   await db.collection("aiDiscoveryQueue").doc(queueDocId).set({
     ...decision.sanitized,
@@ -1320,8 +1448,47 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
   return {autoPublished: true, decision, live};
 }
 
+/**
+ * Same venue + same normalized title + starts within 26 h = the same event.
+ * Catches re-crawls whose start moved (e.g. the s3.5.047 time-zone fix re-reads
+ * "23:00" as venue-local instead of UTC) so they update the existing queue doc.
+ */
+function sameEventKey(row = {}) {
+  return {
+    venue: String(row.parentPlacesId || row.placesId || row.onboardedListingId || row.locationId || "").replace(/^places\//i, ""),
+    title: crawlCore.normalizedKey(row.proposedTitle || row.eventName || ""),
+    start: Date.parse(row.eventStartIso || "")
+  };
+}
+
+function isSameEvent(a = {}, b = {}) {
+  const left = sameEventKey(a);
+  const right = sameEventKey(b);
+  if (!left.venue || left.venue !== right.venue || !left.title || left.title !== right.title) return false;
+  if (!Number.isFinite(left.start) || !Number.isFinite(right.start)) return false;
+  return Math.abs(left.start - right.start) <= 26 * 3600 * 1000;
+}
+
+async function findExistingQueueEvent(record = {}) {
+  const {venue} = sameEventKey(record);
+  if (!venue) return null;
+  const pool = (crawlContext.duplicateUniverse || []).filter(row => row.collection === "aiDiscoveryQueue");
+  const hit = pool.find(row => isSameEvent(record, row));
+  if (hit) return hit.id;
+  try {
+    const snap = await db.collection("aiDiscoveryQueue").where("parentPlacesId", "==", venue).limit(200).get();
+    const doc = snap.docs.find(d => isSameEvent(record, d.data() || {}));
+    return doc ? doc.id : null;
+  } catch (error) {
+    console.warn("Queue event de-dup lookup skipped:", error.message);
+    return null;
+  }
+}
+
 async function writeDiscoveryQueueItem(record) {
   const collectedAtIso = record.collectedAtIso || new Date().toISOString();
+  // Normalization gate: E.164 phones, lower-case emails / handles, venue-local event dates.
+  record = normalizeGate.normalizeDiscoveryRecord(record);
   const stamped = pastEvents.stampCrawlerDateSource({
     ...record,
     collectedAtIso,
@@ -1342,9 +1509,17 @@ async function writeDiscoveryQueueItem(record) {
     });
     return "";
   }
-  const docId = crawlCore.resolveQueueDocId(stamped);
-  const ref = db.collection("aiDiscoveryQueue").doc(docId);
-  const existingSnap = await ref.get();
+  let docId = crawlCore.resolveQueueDocId(stamped);
+  let ref = db.collection("aiDiscoveryQueue").doc(docId);
+  let existingSnap = await ref.get();
+  if (!existingSnap.exists && stamped.entityKind === "event") {
+    const sameId = await findExistingQueueEvent(stamped);
+    if (sameId && sameId !== docId) {
+      docId = sameId;
+      ref = db.collection("aiDiscoveryQueue").doc(docId);
+      existingSnap = await ref.get();
+    }
+  }
   const incoming = {
     ...stamped,
     queueDocId: docId,
@@ -1684,7 +1859,9 @@ async function uploadEnhancedGeminiImage({bucket, outputPath, buffer, contentTyp
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(outputPath)}?alt=media&token=${encodeURIComponent(token)}`;
 }
 
-exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY]}, async () => {
+const SCHEDULED_CRAWL_TIMEOUT_SECONDS = 540;
+exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY], timeoutSeconds: SCHEDULED_CRAWL_TIMEOUT_SECONDS, memory: "512MiB"}, async () => {
+  startGeminiBudget(SCHEDULED_CRAWL_TIMEOUT_SECONDS);
   const schedules = await db.collection("aiCrawlerSchedules").where("enabled", "==", true).get();
   for (const schedule of schedules.docs) await runScheduledCrawl(schedule);
   return null;
@@ -1694,21 +1871,25 @@ exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", tim
 exports.scheduledRetirePastCrawledEvents = onSchedule({
   schedule: "every 24 hours",
   timeZone: "UTC",
-  region: "us-central1"
+  region: "us-central1",
+  timeoutSeconds: 540,
+  memory: "512MiB"
 }, async () => {
   await beginCrawlContext();
   const policy = crawlContext.pastEventPolicy || gatesCore.DEFAULT_PAST_EVENT_POLICY;
-  await pastEvents.markPastInCollection(db, "events", {limit: 400});
-  await pastEvents.markPastInCollection(db, "aiDiscoveryQueue", {limit: 400});
+  // Walks every events / aiDiscoveryQueue doc (paged), not just the first 400 by id.
+  const hideFromSearch = ids => pastEvents.hideRemovedFromSearchIndex(db, ids);
+  await pastEvents.markPastInCollection(db, "events");
+  await pastEvents.markPastInCollection(db, "aiDiscoveryQueue");
   const retired = await pastEvents.retirePastCrawledEvents(db, {
     mode: "retire",
     olderThanHours: Math.max(0, Number(policy.retireAfterDays || 0)) * 24,
-    limit: 400
+    onRemoved: hideFromSearch
   });
   const removed = await pastEvents.retirePastCrawledEvents(db, {
     mode: "remove",
     olderThanHours: Math.max(0, Number(policy.removeAfterDays || 14)) * 24,
-    limit: 400
+    onRemoved: hideFromSearch
   });
   await writeCrawlLog({
     action: "past_event_cleaned",
@@ -1723,14 +1904,15 @@ exports.scheduledRetirePastCrawledEvents = onSchedule({
  *  data.mode = "retire" | "remove"
  *  data.olderThanHours = number (0 = anything already past)
  */
-exports.retirePastCrawledEvents = onCall({region: "us-central1"}, async request => {
+exports.retirePastCrawledEvents = onCall({region: "us-central1", timeoutSeconds: 300}, async request => {
   await assertMasterAdmin(request);
   const mode = String(request.data?.mode || "retire") === "remove" ? "remove" : "retire";
   const olderThanHours = Math.max(0, Number(request.data?.olderThanHours || 0));
   const summary = await pastEvents.retirePastCrawledEvents(db, {
     mode,
     olderThanHours,
-    limit: Math.max(1, Math.min(500, Number(request.data?.limit || 300)))
+    limit: Math.max(1, Math.min(5000, Number(request.data?.limit || 2000))),
+    onRemoved: ids => pastEvents.hideRemovedFromSearchIndex(db, ids)
   });
   await writeCrawlLog({
     action: "past_event_cleaned",
@@ -1751,10 +1933,11 @@ exports.previewDiscoveryAutoApprove = onCall({region: "us-central1"}, async requ
 
 exports.runFloqrDiscoveryCrawl = onCall({
   region:"us-central1",
-  secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY],
+  secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY],
   timeoutSeconds:240,
   memory:"512MiB"
 }, async request => {
+  startGeminiBudget(240);
   await assertMasterAdmin(request);
   await beginCrawlContext();
   crawlContext.correlationId = String(request.data?.runId || `manual_${Date.now()}`);
@@ -1816,10 +1999,11 @@ exports.runFloqrDiscoveryCrawl = onCall({
  */
 exports.runInstantDiscoveryCrawl = onCall({
   region: "us-central1",
-  secrets: [GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY],
+  secrets: [GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY],
   timeoutSeconds: 300,
   memory: "512MiB"
 }, async request => {
+  startGeminiBudget(300);
   await assertMasterAdmin(request);
   const jobLimit = Math.max(1, Math.min(12, Number(request.data?.jobLimit || 8)));
   const scheduleSnap = await db.collection("aiCrawlerSchedules").doc("default").get();
@@ -2177,11 +2361,20 @@ exports.aiSearch = functions.https.onCall(async (data, context) => {
   return {answer:"AI search backend is scaffolded. Static local search remains active.", results:[], suggestedActions:[]};
 });
 
-exports.aiExtractPublicSourceUrl = functions.https.onCall(async (data, context) => {
-  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
-  const sourceUrl = String(data?.sourceUrl || "").trim();
-  const sourceText = String(data?.sourceText || "").slice(0, 50000);
-  if (!sourceUrl) throw new functions.https.HttpsError("invalid-argument", "sourceUrl is required.");
+// firebase-functions 6: the root https.onCall is v2 and passes (request), so the old
+// (data, context) signature always answered "Sign in required". Master Admin only, because a
+// call can spend Gemini tokens.
+exports.aiExtractPublicSourceUrl = onCall({
+  region: "us-central1",
+  secrets: [GEMINI_API_KEY],
+  timeoutSeconds: 120,
+  memory: "512MiB"
+}, async request => {
+  await assertMasterAdmin(request);
+  const data = request.data || {};
+  const sourceUrl = String(data.sourceUrl || "").trim();
+  const sourceText = String(data.sourceText || "").slice(0, 50000);
+  if (!sourceUrl) throw new HttpsError("invalid-argument", "sourceUrl is required.");
   if (isSearchResultsUrl(sourceUrl)) {
     const record = searchResultsRecord(sourceUrl, sourceText);
     return {
@@ -2191,6 +2384,7 @@ exports.aiExtractPublicSourceUrl = functions.https.onCall(async (data, context) 
       missingDatapoints:record.missingDatapoints || []
     };
   }
+  await beginCrawlContext();
   const html = await fetchPublicSource(sourceUrl);
   let record = extractDiscoveryRecordFromHtml(sourceUrl, html, sourceText);
   const enriched = await enrichRecordFromPublicWebsite({
@@ -2198,7 +2392,7 @@ exports.aiExtractPublicSourceUrl = functions.https.onCall(async (data, context) 
     officialWebsite: record.officialWebsite || sourceUrl,
     website: record.website || sourceUrl,
     sourceUrl
-  });
+  }, {forceGemini: data.useGemini !== false});
   record = await applyOnboardedUpdatePolicy(enriched.venue || record);
   record.missingDatapoints = missingDatapoints(record);
   record.crawlResultStatus = record.missingDatapoints.length ? "missing-required-datapoints" : "ready-for-approval";

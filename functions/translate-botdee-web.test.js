@@ -87,7 +87,13 @@ test("the full search return is kept on the answer turn (https links only, size 
   assert.match(read("functions/translate-privacy.js"), /fullSearch: row\.searchFull \|\| null/);
 });
 
-test("s3.5.042: You hear, Got a code and open conversations sit on the Phone to phone page, not the start page", () => {
+test("full-search link line count treats wide (CJK) glyphs as double width", () => {
+  const js = read("translate-app.js");
+  assert.match(js, /const wide = \/\[\\u1100-\\u11FF/);
+  assert.match(js, /Math\.ceil\(width\(line\) \/ perLine\)/);
+});
+
+test("s3.5.050: You hear, Got a code and open conversations sit on the Phone to phone page, not the start page", () => {
   const html = read("translate.html");
   const modes = html.slice(html.indexOf('<section id="trModes"'), html.indexOf('<!-- Mode 1'));
   for (const id of ["trHearLang", "trJoinForm", "trResume"]) assert.doesNotMatch(modes, new RegExp('id="' + id + '"'));
