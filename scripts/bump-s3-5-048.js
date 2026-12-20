@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.5.040";
-const NEXT_NUM = "3.5.040";
+const NEXT = "s3.5.048";
+const NEXT_NUM = "3.5.048";
 const NOTE = "AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;

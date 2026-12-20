@@ -1,6 +1,6 @@
 # ADR 0025 — AI Crawling: Gemini 3.8 Flash reads venue pages (structured output, page-checked)
 
-- **Status:** Proposed (s3.5.040). Builds on ADR 0024.
+- **Status:** Proposed (s3.5.048). Builds on ADR 0024.
 - **Date:** 17 Dec 2026
 - **Owner:** Don Banyong
 
