@@ -1568,6 +1568,16 @@ function geminiSecretValue() {
   return value;
 }
 
+// s3.5.054: plain sentences (keeps punctuation, drops control characters and angle brackets).
+// clampText below is for short LED ShoutOut copy and strips commas, quotes and slashes.
+function plainText(value = "", max = 400) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u001f\u007f<>]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
 function clampText(value = "", max = 80) {
   return String(value || "")
     .replace(/[^\p{L}\p{N} @!?.'&:-]+/gu, " ")
@@ -2364,14 +2374,15 @@ exports.assignClubAdmin = onCall({region:"us-central1"}, async request => {
 // It may only pick ids from that list; an empty answer makes ai-service.js use local search.
 function compactSearchCandidate(item = {}) {
   return {
-    id:clampText(item.id, 160),
-    type:clampText(item.type, 40),
-    title:clampText(item.title, 120),
-    city:clampText(item.city, 60),
-    country:clampText(item.country, 60),
-    date:clampText(item.date, 40),
-    tags:Array.isArray(item.tags) ? item.tags.slice(0, 10).map(value => clampText(value, 40)) : [],
-    summary:clampText(item.summary, 240)
+    // ids are compared, never shown: keep them exactly (Bugbot on #370).
+    id:String(item.id == null ? "" : item.id).slice(0, 160),
+    type:plainText(item.type, 40),
+    title:plainText(item.title, 120),
+    city:plainText(item.city, 60),
+    country:plainText(item.country, 60),
+    date:plainText(item.date, 40),
+    tags:Array.isArray(item.tags) ? item.tags.slice(0, 10).map(value => plainText(value, 40)) : [],
+    summary:plainText(item.summary, 240)
   };
 }
 
@@ -2382,14 +2393,14 @@ exports.aiSearch = onCall({
   memory:"512MiB"
 }, async request => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
-  const query = clampText(request.data?.query, 300);
+  const query = plainText(request.data?.query, 300);
   const candidates = (Array.isArray(request.data?.candidates) ? request.data.candidates : [])
     .slice(0, 60).map(compactSearchCandidate).filter(item => item.id);
   const empty = {answer:"", results:[], suggestedActions:[], provider:"local-fallback"};
   if (!query || !candidates.length || !optionalGeminiSecretValue()) return empty;
   const prompt = [
     "You are BOT DEE, the nightlife assistant in the FloqR app.",
-    "Answer the user's question using ONLY the public FLOQR candidates below. Never invent venues, events, dates or prices.",
+    "Answer the user's question using ONLY the public FloqR candidates below. Never invent venues, events, dates or prices.",
     "Return only JSON: {\"answer\":\"one or two friendly sentences\",\"rankedIds\":[\"best match first\"]}.",
     "rankedIds: up to 5 ids copied exactly from the candidates that best answer the question; [] if none fit.",
     "If nothing fits, say so plainly in answer.",
@@ -2400,7 +2411,7 @@ exports.aiSearch = onCall({
     const json = await callGeminiJson(prompt, "Ask BOT DEE");
     const allowed = new Set(candidates.map(item => item.id));
     const results = (Array.isArray(json?.rankedIds) ? json.rankedIds.map(String) : []).filter(id => allowed.has(id)).slice(0, 5);
-    return {answer:clampText(json?.answer, 400), results, suggestedActions:[], provider:"gemini", model:GEMINI_TEXT_MODEL};
+    return {answer:plainText(json?.answer, 400), results, suggestedActions:[], provider:"gemini", model:GEMINI_TEXT_MODEL};
   } catch (error) {
     console.warn("Ask BOT DEE Gemini fallback:", error.message);
     return empty;
@@ -2945,8 +2956,8 @@ function templateBackgroundPrompt(userPrompt = "", templateName = "") {
     "It is only a background: text, names and photos are placed on top of it later.",
     "Rules: no words, letters, numbers, logos, watermarks or brand marks; no real or recognisable people;",
     "no nudity, weapons, drugs or gore; keep the centre calm and lower in contrast so overlaid text stays readable.",
-    templateName ? `Template: ${clampText(templateName, 80)}.` : "",
-    `The patron's idea: ${clampText(userPrompt, 500)}`
+    templateName ? `Template: ${plainText(templateName, 80)}.` : "",
+    `The patron's idea: ${plainText(userPrompt, 500)}`
   ].filter(Boolean).join("\n");
 }
 

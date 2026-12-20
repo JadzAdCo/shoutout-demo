@@ -157,7 +157,8 @@
     status.textContent = "Gemini is designing your background. This takes up to a minute.";
     try {
       const region = window.FLOQR_AI_FUNCTIONS_REGION || "us-central1";
-      const fn = firebase.app().functions(region).httpsCallable("aiGenerateTemplateBackground");
+      // 130s client timeout: the function may take up to 120s (Bugbot on #370; same as BOT DEE portraits).
+      const fn = firebase.app().functions(region).httpsCallable("aiGenerateTemplateBackground", {timeout: 130000});
       const res = await fn({prompt, variantId, templateName: baseTemplate?.name || ""});
       const url = res?.data?.backgroundUrl || "";
       if (!url) throw new Error(res?.data?.message || "Gemini returned no image.");

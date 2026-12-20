@@ -214,7 +214,11 @@ test("s3.5.054: FLOQR Studio and Ask BOT DEE are on and call Gemini", () => {
   assert.match(search, /filter\(id => allowed\.has\(id\)\)/, "Gemini may only pick ids it was given");
   assert.match(search, /callGeminiJson\(prompt, "Ask BOT DEE"\)/);
   const studio = fs.readFileSync(path.join(root, "ai-template-studio.js"), "utf8");
-  assert.match(studio, /httpsCallable\("aiGenerateTemplateBackground"\)/);
+  // Bugbot on #370: client waits longer than the 120s function, ids kept exact, answers keep punctuation.
+  assert.match(studio, /httpsCallable\("aiGenerateTemplateBackground", \{timeout: 130000\}\)/);
+  assert.match(src, /id:String\(item\.id == null \? "" : item\.id\)\.slice\(0, 160\)/);
+  assert.match(search, /answer:plainText\(json\?\.answer, 400\)/);
+  assert.doesNotMatch(search, /clampText\(/);
   assert.doesNotMatch(studio, /AI generation is not live yet/);
   const assistant = fs.readFileSync(path.join(root, "ai-assistant-ui.js"), "utf8");
   assert.match(assistant, /askGeminiOverRecords/);
