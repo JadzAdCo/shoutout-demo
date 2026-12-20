@@ -865,6 +865,7 @@
     byId("botDeeCitySave")?.addEventListener("click", () => saveBotDeeCityToken());
     byId("botDeeCityReload")?.addEventListener("click", () => loadBotDeeCityTokens());
     byId("botDeeFounderSave")?.addEventListener("click", () => saveBotDeeFounderBio());
+    byId("botDeeCurrentFactsSave")?.addEventListener("click", () => saveBotDeeCurrentFacts());
     byId("botDeePronunciationSave")?.addEventListener("click", () => saveBotDeePronunciation());
     byId("botDeePronunciationReload")?.addEventListener("click", () => loadBotDeePronunciation());
     byId("botDeeKnowledgeDoc")?.addEventListener("change", () => renderKnowledge());
@@ -895,6 +896,7 @@
     byId("botDeeSkillWebhook")?.addEventListener("click", () => rotateSkillWebhook());
     byId("botDeeSkillNotify")?.addEventListener("change", event => setSkillNotify(event.target));
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
+    byId("botDeeCurrentFactsReload")?.addEventListener("click", () => loadBotDeeCurrentFacts());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
     byId("botDeeGeminiSave")?.addEventListener("click", () => saveBotDeeGeminiSettings());
@@ -1014,7 +1016,10 @@
     if (key === "personalization") loadBotDeeFounderBio();
     if (key === "gemini") loadBotDeeGeminiSettings();
     if (key === "pronunciation") loadBotDeePronunciation();
-    if (key === "knowledge") loadBotDeeKnowledge();
+    if (key === "knowledge") {
+      loadBotDeeKnowledge();
+      loadBotDeeCurrentFacts();
+    }
     if (key === "skills") loadBotDeeSkills();
     if (key === "outfits") loadBotDeeOutfits();
   }
@@ -1453,6 +1458,76 @@
       setStatus("botDeeFounderStatus", "Saved. BOT DEE uses the new bio within 5 minutes.");
     } catch (error) {
       setStatus("botDeeFounderStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE current facts (botDeeKnowledge/BOT-DEE_currentFacts, s3.5.055) — Functions only, SOS2FA + reason. */
+  let currentFactsLoaded = null;
+
+  function currentFactsFromInput() {
+    return String(byId("botDeeCurrentFacts")?.value || "").split(/\n+/).map(line => line.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
+  }
+
+  function renderCurrentFactsMeta(data) {
+    const meta = byId("botDeeCurrentFactsMeta");
+    if (meta) {
+      meta.textContent = data && !data.isDefault && data.updatedAtIso
+        ? `Revision ${data.revision || 0} · ${Array.isArray(data.facts) ? data.facts.length : 0} facts · saved ${data.updatedAtIso}${data.updatedByEmail ? ` by ${data.updatedByEmail}` : ""}`
+        : "Built-in facts (not edited yet).";
+    }
+    const clock = byId("botDeeCurrentFactsClock");
+    if (clock && data?.clock) clock.textContent = `What Gemini is told now: ${String(data.clock).split(" Use it for")[0]}`;
+  }
+
+  async function loadBotDeeCurrentFacts() {
+    if (!isUnlocked()) {
+      setStatus("botDeeCurrentFactsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeCurrentFactsStatus", "Loading current facts…");
+    try {
+      const data = await call("getBotDeeCurrentFacts", {});
+      currentFactsLoaded = Array.isArray(data.facts) ? data.facts : [];
+      const box = byId("botDeeCurrentFacts");
+      if (box) box.value = currentFactsLoaded.join("\n");
+      renderCurrentFactsMeta(data);
+      setStatus("botDeeCurrentFactsStatus", "");
+    } catch (error) {
+      setStatus("botDeeCurrentFactsStatus", errorText(error));
+    }
+  }
+
+  async function saveBotDeeCurrentFacts() {
+    if (!isUnlocked()) {
+      setStatus("botDeeCurrentFactsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    const facts = currentFactsFromInput();
+    if (!facts.length) {
+      setStatus("botDeeCurrentFactsStatus", "Add at least one fact, one per line.");
+      return;
+    }
+    const promptApi = root.FLOQRReasonPrompt;
+    if (!promptApi?.ask) {
+      setStatus("botDeeCurrentFactsStatus", "Reason prompt is unavailable — nothing was saved.");
+      return;
+    }
+    const reason = await promptApi.ask({
+      summary: `BOT DEE current facts: ${facts.length} fact(s)`,
+      minLength: REASON_MIN
+    });
+    if (reason === null) {
+      setStatus("botDeeCurrentFactsStatus", "Cancelled — nothing was saved.");
+      return;
+    }
+    setStatus("botDeeCurrentFactsStatus", "Saving…");
+    try {
+      const data = await call("setBotDeeCurrentFacts", {facts, reason});
+      currentFactsLoaded = data.facts;
+      renderCurrentFactsMeta(data);
+      setStatus("botDeeCurrentFactsStatus", "Saved. BOT DEE uses the new facts within 5 minutes.");
+    } catch (error) {
+      setStatus("botDeeCurrentFactsStatus", errorText(error));
     }
   }
 

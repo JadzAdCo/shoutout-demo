@@ -83,8 +83,10 @@ function thinkingConfigForModel(model = CRAWL_GEMINI_MODEL) {
   return /gemini-2\.5/i.test(String(model)) ? {thinkingBudget: 0} : {thinkingLevel: "LOW"};
 }
 
-function buildPrompt({venueName = "", website = "", city = "", country = "", markdown = ""} = {}) {
+function buildPrompt({venueName = "", website = "", city = "", country = "", markdown = "", nowMs = Date.now()} = {}) {
   return [
+    // s3.5.055: Gemini does not know today's date on its own; line-ups and dates are read against it.
+    `Today (server clock, UTC): ${new Date(Number(nowMs) || Date.now()).toISOString().slice(0, 10)}`,
     `Venue: ${venueName || "unknown"}`,
     `Official website: ${website || "unknown"}`,
     `Location: ${[city, country].filter(Boolean).join(", ") || "unknown"}`,

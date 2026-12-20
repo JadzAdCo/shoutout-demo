@@ -224,12 +224,15 @@
 
   function eventCard(event, past = false) {
     const name = event.eventName || event.title || "Club Event";
-    const date = event.eventDate || event.date || event.startDate || "Date announced soon";
+    const life = window.FLOQREventLifecycle;
+    const lang = window.FLOQRI18n?.getLanguage?.() || navigator.language || "en";
+    const date = (life?.displayDate && (life.localDay(event) ? life.displayDate(event, lang) : "")) || event.eventDate || event.date || event.startDate || "Date announced soon";
+    const time = life?.displayTime ? life.displayTime(event, lang) : (event.eventTime || "");
     const talent = event.artists || event.artistsOrDjs || event.featuredDjs || event.djs || [];
     const link = safeExternal(event.ticketUrl || event.officialUrl || event.sourceUrl);
     return `<article class="club-event-card ${past ? "past" : ""}">
       ${event.imageUrl ? `<img src="${esc(event.imageUrl)}" alt="${esc(name)}"/>` : ""}
-      <div><small>${esc(date)}${event.eventTime ? ` · ${esc(event.eventTime)}` : ""}</small><h3>${esc(name)}</h3>
+      <div><small>${esc(date)}${time ? ` · ${esc(time)}` : ""}</small><h3>${esc(name)}</h3>
       ${talent.length ? `<p>${esc(talent.slice(0,4).join(" · "))}</p>` : ""}
       ${past ? "" : `<div class="button-row"><a class="buttonlike primary" data-event-shoutout href="${esc(shoutoutHref(event.id))}">${esc(tr("page.clubProfile.shoutout", "Throw a ShoutOut"))}</a>${link ? `<a class="buttonlike" target="_blank" rel="noopener" href="${esc(link)}">Tickets / Details</a>` : ""}</div>`}</div>
     </article>`;

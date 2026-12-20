@@ -21,6 +21,7 @@ const smart = require("./botdee-smartview-core");
 const peopleCards = require("./botdee-smartcard-functions");
 const execution = require("./botdee-execution");
 const whoami = require("./botdee-whoami-core");
+const currentFacts = require("./botdee-current-facts-core");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {__botDeeHelpers} = require("./data-classification-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
@@ -128,6 +129,21 @@ async function loadWhoami(nowMs = Date.now()) {
   return row;
 }
 
+/* s3.5.055: owner-checked current facts (botDeeKnowledge/BOT-DEE_currentFacts), 5-minute cache. */
+let currentFactsCache = {row: null, atMs: 0};
+async function loadCurrentFacts(nowMs = Date.now()) {
+  if (currentFactsCache.atMs && nowMs - currentFactsCache.atMs < 5 * 60 * 1000) return currentFactsCache.row;
+  let row = null;
+  try {
+    const snap = await db.collection(currentFacts.COLLECTION).doc(currentFacts.DOC_ID).get();
+    row = snap.exists ? snap.data() : null;
+  } catch (err) {
+    console.warn("BOT DEE current facts load failed", err?.message || err);
+  }
+  currentFactsCache = {row, atMs: nowMs};
+  return row;
+}
+
 async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch, visionFrame}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
@@ -158,6 +174,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   if (webSearch) declarations.push(webCore.webToolDeclaration());
   const tools = [{functionDeclarations: declarations}];
   const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
+  // s3.5.055: Gemini gets the real date and the owner's current facts on every turn (training data is older).
+  const groundingLine = currentFacts.groundingInstruction(await loadCurrentFacts());
   // s3.5.036: approved dialect lexicons (West African Pidgin) go into the system instruction, after the founder bio.
   let lexiconLine = "";
   try {
@@ -179,6 +197,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
       config: {
         systemInstruction: [
           bot.systemInstruction(role, lang, allowed, personalization),
+          groundingLine,
           whoamiLine,
           lexiconLine,
           hints.whoamiMore ? whoami.moreInstruction() : "",
@@ -3245,6 +3264,82 @@ exports.setBotDeeFounderBio = onCall(ADMIN_CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, bio: after.bio, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/** Master Admin → Features Mgmt → BOT DEE → Knowledge → Current facts (botDeeKnowledge/BOT-DEE_currentFacts). */
+exports.getBotDeeCurrentFacts = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const snap = await db.collection(currentFacts.COLLECTION).doc(currentFacts.DOC_ID).get();
+    const raw = snap.exists ? snap.data() || {} : null;
+    const row = currentFacts.normalizeFacts(raw);
+    return {
+      ok: true,
+      facts: row.facts,
+      isDefault: row.isDefault,
+      clock: currentFacts.clockLine(),
+      revision: Number(raw?.revision) || 0,
+      updatedAtIso: String(raw?.updatedAtIso || ""),
+      updatedByEmail: String(raw?.updatedByEmail || ""),
+      limits: {maxFacts: currentFacts.MAX_FACTS, maxFactChars: currentFacts.MAX_FACT_CHARS}
+    };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+const CURRENT_FACTS_ERRORS = {
+  facts_empty: "Add at least one fact, one per line.",
+  facts_too_many: `Use at most ${currentFacts.MAX_FACTS} facts.`,
+  fact_too_long: `Each fact can be at most ${currentFacts.MAX_FACT_CHARS} characters.`
+};
+
+exports.setBotDeeCurrentFacts = onCall(ADMIN_CALL_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) {
+      throw new HttpsError(
+        "invalid-argument",
+        `Enter a reason of at least ${REASON_MIN} characters. It is saved in the audit trail.`
+      );
+    }
+    const checked = currentFacts.validateEdit(request.data?.facts);
+    if (!checked.ok) throw new HttpsError("invalid-argument", CURRENT_FACTS_ERRORS[checked.error] || "Invalid facts.");
+    const ref = db.collection(currentFacts.COLLECTION).doc(currentFacts.DOC_ID);
+    const snap = await ref.get();
+    const prev = snap.exists ? snap.data() || {} : {};
+    const before = currentFacts.normalizeFacts(snap.exists ? prev : null);
+    if (!before.isDefault && JSON.stringify(before.facts) === JSON.stringify(checked.facts)) {
+      throw new HttpsError("failed-precondition", "Nothing changed.");
+    }
+    const nowMs = Date.now();
+    const after = {
+      facts: checked.facts,
+      revision: (Number(prev.revision) || 0) + 1,
+      updatedAtMs: nowMs,
+      updatedAtIso: new Date(nowMs).toISOString(),
+      updatedByUid: request.auth.uid,
+      updatedByEmail: email || request.auth.token?.email || "",
+      lastChangeReason: reason.slice(0, 500),
+      sos2faSessionHash: String(sessionId || "").slice(0, 16)
+    };
+    await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
+    currentFactsCache = {row: null, atMs: 0};
+    console.info(JSON.stringify({
+      event: "botdee.current_facts_changed",
+      actorEmail: after.updatedByEmail,
+      revision: after.revision,
+      facts: after.facts.length,
+      reason: after.lastChangeReason
+    }));
+    return {ok: true, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
   } catch (error) {
     throw asHttps(error);
   }

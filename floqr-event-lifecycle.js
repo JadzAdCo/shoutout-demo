@@ -168,6 +168,47 @@
     };
   }
 
+  /* ---- Display (patron cards, club page, Master Admin). Stored eventDate stays YYYY-MM-DD. ---- */
+
+  /** Local event day YYYY-MM-DD: eventDate when set, else eventStartIso shown at the venue. */
+  function localDay(event) {
+    var day = dateOnly(event);
+    if (day) return day;
+    var iso = (event || {}).eventStartIso;
+    var fields = iso ? instantDateFields(iso, zoneFor(event)) : null;
+    return fields ? fields.eventDate : "";
+  }
+
+  /**
+   * "Sat, Jul 25" in the reader's language, with the year when it is not this year.
+   * opts.weekday === false drops the weekday (cards that already show it). Undated → raw text or "".
+   */
+  function displayDate(event, locale, opts, now) {
+    opts = opts || {};
+    var day = localDay(event);
+    if (!day) return String((event && (event.eventDate || event.date)) || "");
+    var date = new Date(day + "T12:00:00Z");
+    var thisYear = new Date(now == null ? Date.now() : now).getUTCFullYear();
+    var fmt = {timeZone: "UTC", month: "short", day: "numeric"};
+    if (opts.weekday !== false) fmt.weekday = "short";
+    if (date.getUTCFullYear() !== thisYear || opts.year) fmt.year = "numeric";
+    try { return new Intl.DateTimeFormat(locale || "en-US", fmt).format(date); } catch (e) {
+      return new Intl.DateTimeFormat("en-US", fmt).format(date);
+    }
+  }
+
+  /** "9:30 PM" (en-US) / "21:30" (de) from eventTime ("21:30" or "9:30 PM"); other text is returned as is. */
+  function displayTime(event, locale) {
+    var raw = String((event && event.eventTime) || "").trim();
+    var hhmm = to24h(raw);
+    if (!hhmm) return raw;
+    var p = hhmm.split(":");
+    var d = new Date(Date.UTC(2000, 0, 1, Number(p[0]), Number(p[1])));
+    try { return new Intl.DateTimeFormat(locale || "en-US", {timeZone: "UTC", hour: "numeric", minute: "2-digit"}).format(d); } catch (e) {
+      return raw;
+    }
+  }
+
   var api = {
     zoneFor: zoneFor,
     instantDateFields: instantDateFields,
@@ -177,7 +218,10 @@
     endMs: endMs,
     isHidden: isHidden,
     lifecycle: lifecycle,
-    isCurrentOrUpcoming: isCurrentOrUpcoming
+    isCurrentOrUpcoming: isCurrentOrUpcoming,
+    localDay: localDay,
+    displayDate: displayDate,
+    displayTime: displayTime
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root) root.FLOQREventLifecycle = api;

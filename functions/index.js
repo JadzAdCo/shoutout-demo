@@ -64,6 +64,8 @@ module.exports = {
   setBotDeeSettings: require("./bot-dee-functions").setBotDeeSettings,
   getBotDeeFounderBio: require("./bot-dee-functions").getBotDeeFounderBio,
   setBotDeeFounderBio: require("./bot-dee-functions").setBotDeeFounderBio,
+  getBotDeeCurrentFacts: require("./bot-dee-functions").getBotDeeCurrentFacts,
+  setBotDeeCurrentFacts: require("./bot-dee-functions").setBotDeeCurrentFacts,
   getBotDeePronunciation: require("./bot-dee-functions").getBotDeePronunciation,
   getBotDeePronunciationAdmin: require("./bot-dee-functions").getBotDeePronunciationAdmin,
   setBotDeePronunciationAdmin: require("./bot-dee-functions").setBotDeePronunciationAdmin,
