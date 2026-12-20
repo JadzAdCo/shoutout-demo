@@ -92,14 +92,30 @@
         actions: [{label:"Start ShoutOut", href:"#shoutout"}]
       };
     }
-    const records = await window.floqrSearch(query, {
-      records: localRecords(),
+    const all = localRecords();
+    const searchContext = {
+      records: all,
       db,
       currentUser: user,
       profile,
       role,
       source: "assistant"
-    });
+    };
+    const records = await window.floqrSearch(query, searchContext);
+    // s3.5.054: Gemini (aiSearch) answers in plain words and picks from public candidates:
+    // keyword matches first, then the rest, so a question with no keyword hit still works.
+    const visible = all.filter(record => window.FLOQRAI?.isVisibleRecord ? window.FLOQRAI.isVisibleRecord(record, searchContext) : true);
+    const gemini = window.FLOQRAI?.askGeminiOverRecords
+      ? await window.FLOQRAI.askGeminiOverRecords(query, [...records, ...visible], searchContext)
+      : null;
+    if (gemini) {
+      const picks = gemini.results.slice(0, 5);
+      return {
+        answer: gemini.answer || (picks.length ? `I found ${picks.length} public or shared FLOQR matches.` : "I did not find a public or shared match yet."),
+        results: picks,
+        actions: picks.map(item => suggestedAction(item)).filter(Boolean)
+      };
+    }
     const top = records.slice(0, 5);
     return {
       answer: top.length ? `I found ${top.length} public or shared FLOQR matches.` : "I did not find a public or shared match yet.",
@@ -114,28 +130,6 @@
     if (item.type === "event") return {label:`View ${item.title}`, href:shoutoutLink({eventId:item.id})};
     if (item.type === "publicTemplateVariant" || item.type === "officialTemplate") return {label:"Search templates", href:"./"};
     return null;
-  }
-
-  async function saveAssistantMessage(user, role, message, response) {
-    if (!db || !user) return;
-    try {
-      const sessionRef = db.collection("aiAssistantSessions").doc(user.uid);
-      await sessionRef.set({
-        uid:user.uid,
-        role,
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      }, {merge:true});
-      await db.collection("aiAssistantMessages").add({
-        uid:user.uid,
-        sessionId:user.uid,
-        role,
-        message:String(message || "").slice(0, 1000),
-        responseSummary:String(response?.answer || "").slice(0, 1000),
-        createdAt:firebase.firestore.FieldValue.serverTimestamp()
-      });
-    } catch(e) {
-      console.warn("Assistant message log skipped:", e.message);
-    }
   }
 
   function renderResultList(result) {
@@ -186,7 +180,7 @@
       if (!query) return;
       answer.innerHTML = "Searching FLOQR context...";
       const response = await askAssistant(query, user, profile);
-      await saveAssistantMessage(user, role, query, response);
+      // s3.5.054: no chat log is kept (data minimisation; the old log had no retention period). The question goes to Gemini for the answer only.
       answer.innerHTML = renderResultList(response);
     });
   }

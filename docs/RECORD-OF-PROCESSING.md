@@ -16,7 +16,7 @@ Started 11 Dec 2026 (s3.4.033) under the owner's data-governance rule (`.cursor/
 | Processor | Used for | Location today | Plan |
 |---|---|---|---|
 | Google Firebase / Google Cloud (Auth, Firestore, Functions, Storage) | Whole platform | `us-central1` | EU patron data to EU region (`gdpr-data-residency.mdc`) |
-| Google Gemini (API key) | Translate, BOT DEE, discovery, patron search ranking (city and stated preferences only) | Not limited to the EU | Vertex AI EU endpoint for EU patrons before public launch (ADR 0001 D6) |
+| Google Gemini (API key) | Translate, BOT DEE, discovery, patron search ranking (city and stated preferences only), Ask FLOQR questions over public data, FLOQR Studio background prompts (not stored) | Not limited to the EU | Vertex AI EU endpoint for EU patrons before public launch (ADR 0001 D6) |
 | Twilio / Meta WhatsApp | OTP sign-in | US | — |
 | SendGrid | System email | US | — |
 | Stripe | Payments | US/EU | — |

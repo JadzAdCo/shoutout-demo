@@ -177,8 +177,8 @@ test("s3.5.053: no callable keeps the v1 (data, context) signature under the v2 
     assert.doesNotMatch(src, /functions\.https\.onCall\(\s*async\s*\(\s*data\s*,\s*context\s*\)/, `${file} still uses (data, context)`);
   }
   const src = fs.readFileSync(path.join(dir, "ai-discovery-functions.js"), "utf8");
-  assert.match(src, /exports\.aiSearch = onCall\(\{region:"us-central1"\}, async request =>/);
-  assert.match(src, /exports\.aiGenerateTemplateBackground = onCall\(\{region:"us-central1"\}, async request =>/);
+  assert.match(src, /exports\.aiSearch = onCall\(\{\s*region:"us-central1"[\s\S]{0,120}\}, async request =>/);
+  assert.match(src, /exports\.aiGenerateTemplateBackground = onCall\(\{\s*region:"us-central1"[\s\S]{0,120}\}, async request =>/);
 });
 
 test("s3.5.053: AI features ship on (owner rule) and an empty aiSearch answer falls back to local search", () => {
@@ -192,6 +192,34 @@ test("s3.5.053: AI features ship on (owner rule) and an empty aiSearch answer fa
   const fallback = crawl.slice(crawl.indexOf('console.warn("Discovery crawl context load failed:"'));
   assert.match(fallback.slice(0, 600), /geminiExtraction: \{enabled: false\}/);
   const ai = fs.readFileSync(path.join(root, "ai-service.js"), "utf8");
-  assert.match(ai, /if \(results\.length\) return results;/);
+  assert.match(ai, /if \(gemini\?\.results\?\.length\) return gemini\.results;\s*return local;/);
   assert.doesNotMatch(ai, /return res\?\.data\?\.results \|\| \[\];/);
+});
+
+test("s3.5.054: FLOQR Studio and Ask FLOQR are on and call Gemini", () => {
+  const root = path.join(__dirname, "..");
+  const shared = fs.readFileSync(path.join(root, "shared-data.js"), "utf8");
+  assert.match(shared, /window\.FLOQR_AI_STUDIO_ENABLED = true;/);
+  assert.match(shared, /window\.FLOQR_AI_ASSISTANT_ENABLED = true;/);
+  const src = fs.readFileSync(path.join(__dirname, "ai-discovery-functions.js"), "utf8");
+  const gen = src.slice(src.indexOf("exports.aiGenerateTemplateBackground = "), src.indexOf("exports.aiModifyTemplateBackground"));
+  assert.match(gen, /secrets:\[GEMINI_API_KEY\]/);
+  assert.match(gen, /request\.auth/);
+  assert.match(gen, /templateBackgroundsToday\(uid\) >= TEMPLATE_BACKGROUND_DAILY_CAP/);
+  assert.match(gen, /callGeminiImageEdit\(\{prompt:templateBackgroundPrompt/);
+  assert.match(gen, /template-backgrounds\/\$\{uid\}\//);
+  assert.match(src, /no words, letters, numbers, logos/);
+  const search = src.slice(src.indexOf("exports.aiSearch = "), src.indexOf("exports.aiSearch = ") + 2200);
+  assert.match(search, /secrets:\[GEMINI_API_KEY\]/);
+  assert.match(search, /filter\(id => allowed\.has\(id\)\)/, "Gemini may only pick ids it was given");
+  assert.match(search, /callGeminiJson\(prompt, "Ask FLOQR"\)/);
+  const studio = fs.readFileSync(path.join(root, "ai-template-studio.js"), "utf8");
+  assert.match(studio, /httpsCallable\("aiGenerateTemplateBackground"\)/);
+  assert.doesNotMatch(studio, /AI generation is not live yet/);
+  const assistant = fs.readFileSync(path.join(root, "ai-assistant-ui.js"), "utf8");
+  assert.match(assistant, /askGeminiOverRecords/);
+  assert.doesNotMatch(assistant, /collection\("aiAssistantMessages"\)/, "no chat log without retention");
+  const ai = fs.readFileSync(path.join(root, "ai-service.js"), "utf8");
+  assert.match(ai, /if \(visibility === "private"\) return null;/, "private items never go to Gemini");
+  assert.match(ai, /httpsCallable\("aiSearch"\)/);
 });

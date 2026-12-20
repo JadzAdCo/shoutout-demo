@@ -233,17 +233,64 @@
     return scored;
   }
 
+  // s3.5.054: public, non-private records only, compacted for the aiSearch callable.
+  function aiCandidate(record = {}) {
+    const data = record.data || {};
+    const visibility = normalizeQuery(record.visibility || data.visibility || "public");
+    if (visibility === "private") return null;
+    const list = value => (Array.isArray(value) ? value : String(value || "").split(",")).map(x => String(x).trim()).filter(Boolean);
+    return {
+      id: String(record.id || ""),
+      type: String(record.type || record.sourceType || ""),
+      title: String(record.title || data.locationName || data.eventName || data.name || ""),
+      city: String(data.city || data.locationLabel || ""),
+      country: String(data.country || ""),
+      date: String(data.eventDate || ""),
+      tags: [...list(data.genres), ...list(data.categories), ...list(data.tags)].slice(0, 10),
+      summary: String(data.description || data.shortDescription || data.type || "").slice(0, 240)
+    };
+  }
+
+  // Ask Gemini (aiSearch) to pick the best of up to 60 public candidates.
+  // Returns {answer, results:[records]} or null when Gemini is not available.
+  async function askGeminiOverRecords(query, records = [], context = {}) {
+    if (!AI_FLAGS.enabled() || !window.firebase?.functions) return null;
+    const byId = new Map();
+    const candidates = [];
+    for (const record of records) {
+      const candidate = aiCandidate(record);
+      if (!candidate || !candidate.id || byId.has(candidate.id)) continue;
+      byId.set(candidate.id, record);
+      candidates.push(candidate);
+      if (candidates.length >= 60) break;
+    }
+    if (!candidates.length) return null;
+    try {
+      const region = context.functionsRegion || window.FLOQR_AI_FUNCTIONS_REGION || "us-central1";
+      const fn = firebase.app().functions(region).httpsCallable("aiSearch");
+      const res = await fn({ query, candidates, context: { source: context.source, role: context.role } });
+      const ids = Array.isArray(res?.data?.results) ? res.data.results : [];
+      const results = ids.map(id => byId.get(String(id))).filter(Boolean)
+        .map(record => Object.assign({}, record, { _matchMode: "gemini-ask-floqr" }));
+      if (!results.length && !res?.data?.answer) return null;
+      return { answer: String(res?.data?.answer || ""), results };
+    } catch(e) {
+      console.warn("FLOQR Gemini search unavailable, using local fallback:", e.message);
+      return null;
+    }
+  }
+
   async function aiSemanticSearch(query, context = {}) {
     if (!AI_FLAGS.enabled()) return localContextualSearch(query, context);
     try {
       if (context.callableSearch) return context.callableSearch(query, context);
       if (window.firebase?.functions && context.functionsRegion) {
-        const fn = firebase.app().functions(context.functionsRegion).httpsCallable("aiSearch");
-        const res = await fn({ query, context: { source: context.source, role: context.role } });
-        const results = Array.isArray(res?.data?.results) ? res.data.results : [];
-        // The aiSearch backend has no index yet and answers with no results: never show an
-        // empty search because of that; fall through to the local contextual search.
-        if (results.length) return results;
+        const records = (Array.isArray(context.records) ? context.records : []).filter(record => isVisibleRecord(record, context));
+        const local = await localContextualSearch(query, context);
+        const gemini = await askGeminiOverRecords(query, [...local, ...records], context);
+        // An empty Gemini answer never empties a search: fall through to local results.
+        if (gemini?.results?.length) return gemini.results;
+        return local;
       }
     } catch(e) {
       console.warn("FLOQR AI provider unavailable, using local fallback:", e.message);
@@ -371,6 +418,7 @@
     normalizeQuery,
     floqrSearch,
     aiSemanticSearch,
+    askGeminiOverRecords,
     localContextualSearch,
     isVisibleRecord,
     scoreRecord,

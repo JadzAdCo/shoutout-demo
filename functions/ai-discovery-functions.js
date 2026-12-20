@@ -1805,10 +1805,11 @@ async function callGeminiImageEdit({buffer, contentType, prompt}) {
     },
     body:JSON.stringify({
       model:GEMINI_IMAGE_EDIT_MODEL,
-      input:[
+      // s3.5.054: no buffer = generate from text only (FLOQR Studio backgrounds).
+      input:buffer ? [
         {type:"text", text:prompt},
         {type:"image", mime_type:contentType, data:buffer.toString("base64")}
-      ]
+      ] : [{type:"text", text:prompt}]
     })
   });
   const bodyText = await response.text();
@@ -2359,11 +2360,51 @@ exports.assignClubAdmin = onCall({region:"us-central1"}, async request => {
 
 // s3.5.053: v2 signature. firebase-functions 6 passes (request, response) to the root
 // https.onCall, so the old (data, context) form refused every call with "Sign in required".
-// The server has no search index yet: it answers with no results, and ai-service.js then uses
-// the local contextual search, so turning FLOQR_AI_ENABLED on never empties a search.
-exports.aiSearch = onCall({region:"us-central1"}, async request => {
+// s3.5.054: Gemini answers over the public candidates the caller sends (Ask FLOQR assistant).
+// It may only pick ids from that list; an empty answer makes ai-service.js use local search.
+function compactSearchCandidate(item = {}) {
+  return {
+    id:clampText(item.id, 160),
+    type:clampText(item.type, 40),
+    title:clampText(item.title, 120),
+    city:clampText(item.city, 60),
+    country:clampText(item.country, 60),
+    date:clampText(item.date, 40),
+    tags:Array.isArray(item.tags) ? item.tags.slice(0, 10).map(value => clampText(value, 40)) : [],
+    summary:clampText(item.summary, 240)
+  };
+}
+
+exports.aiSearch = onCall({
+  region:"us-central1",
+  secrets:[GEMINI_API_KEY],
+  timeoutSeconds:45,
+  memory:"512MiB"
+}, async request => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
-  return {answer:"AI search backend is scaffolded. Static local search remains active.", results:[], suggestedActions:[]};
+  const query = clampText(request.data?.query, 300);
+  const candidates = (Array.isArray(request.data?.candidates) ? request.data.candidates : [])
+    .slice(0, 60).map(compactSearchCandidate).filter(item => item.id);
+  const empty = {answer:"", results:[], suggestedActions:[], provider:"local-fallback"};
+  if (!query || !candidates.length || !optionalGeminiSecretValue()) return empty;
+  const prompt = [
+    "You are Ask FLOQR, the nightlife assistant in the FLOQR app.",
+    "Answer the user's question using ONLY the public FLOQR candidates below. Never invent venues, events, dates or prices.",
+    "Return only JSON: {\"answer\":\"one or two friendly sentences\",\"rankedIds\":[\"best match first\"]}.",
+    "rankedIds: up to 5 ids copied exactly from the candidates that best answer the question; [] if none fit.",
+    "If nothing fits, say so plainly in answer.",
+    `Question: ${query}`,
+    `Candidates JSON: ${JSON.stringify(candidates)}`
+  ].join("\n");
+  try {
+    const json = await callGeminiJson(prompt, "Ask FLOQR");
+    const allowed = new Set(candidates.map(item => item.id));
+    const results = (Array.isArray(json?.rankedIds) ? json.rankedIds.map(String) : []).filter(id => allowed.has(id)).slice(0, 5);
+    return {answer:clampText(json?.answer, 400), results, suggestedActions:[], provider:"gemini", model:GEMINI_TEXT_MODEL};
+  } catch (error) {
+    console.warn("Ask FLOQR Gemini fallback:", error.message);
+    return empty;
+  }
 });
 
 // firebase-functions 6: the root https.onCall is v2 and passes (request), so the old
@@ -2892,10 +2933,66 @@ exports.aiRankLocations = onCall({
   }
 });
 
-// s3.5.053: v2 signature (see aiSearch). No image provider is wired yet.
-exports.aiGenerateTemplateBackground = onCall({region:"us-central1"}, async request => {
+// s3.5.054: FLOQR Studio "Design Background with AI" generates a background with Gemini
+// (GEMINI_API_KEY, the AI Studio key in Firebase secrets). The template layout stays locked:
+// only a text-free background image is made. The prompt is not stored server-side.
+const TEMPLATE_BACKGROUND_DAILY_CAP = 20;
+const TEMPLATE_BACKGROUND_OPERATION = "templateBackground";
+
+function templateBackgroundPrompt(userPrompt = "", templateName = "") {
+  return [
+    "Create a background image for a nightlife ShoutOut display screen (16:9 landscape).",
+    "It is only a background: text, names and photos are placed on top of it later.",
+    "Rules: no words, letters, numbers, logos, watermarks or brand marks; no real or recognisable people;",
+    "no nudity, weapons, drugs or gore; keep the centre calm and lower in contrast so overlaid text stays readable.",
+    templateName ? `Template: ${clampText(templateName, 80)}.` : "",
+    `The patron's idea: ${clampText(userPrompt, 500)}`
+  ].filter(Boolean).join("\n");
+}
+
+async function templateBackgroundsToday(uid) {
+  const startOfDay = new Date();
+  startOfDay.setUTCHours(0, 0, 0, 0);
+  const snap = await db.collection("geminiApiAccessLogs")
+    .where("uid", "==", uid)
+    .where("operation", "==", TEMPLATE_BACKGROUND_OPERATION)
+    .get();
+  return snap.docs.filter(doc => doc.get("ok") === true && Number(doc.get("createdAtMs") || 0) >= startOfDay.getTime()).length;
+}
+
+exports.aiGenerateTemplateBackground = onCall({
+  region:"us-central1",
+  secrets:[GEMINI_API_KEY],
+  timeoutSeconds:120,
+  memory:"1GiB"
+}, async request => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
-  return {status:"notConfigured", message:"Configure Firebase AI Logic, Gemini, Imagen, or an approved image provider server-side."};
+  const uid = request.auth.uid;
+  const data = request.data || {};
+  const prompt = String(data.prompt || "").trim();
+  if (prompt.length < 3) throw new HttpsError("invalid-argument", "Describe the background you want.");
+  const variantKey = String(data.variantId || "ai").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 60) || "ai";
+  if (await templateBackgroundsToday(uid) >= TEMPLATE_BACKGROUND_DAILY_CAP) {
+    throw new HttpsError("resource-exhausted", `You can design ${TEMPLATE_BACKGROUND_DAILY_CAP} AI backgrounds a day. Try again tomorrow.`);
+  }
+  try {
+    const image = await callGeminiImageEdit({prompt:templateBackgroundPrompt(prompt, data.templateName)});
+    const bucket = admin.storage().bucket();
+    const outputPath = `template-backgrounds/${uid}/${variantKey}/ai/gemini-${Date.now()}.${contentTypeToExtension(image.contentType)}`;
+    const backgroundUrl = await uploadEnhancedGeminiImage({bucket, outputPath, buffer:image.data, contentType:image.contentType});
+    await geminiAccessLog.logGeminiApiAccess(db, {
+      ok:true, uid, operation:TEMPLATE_BACKGROUND_OPERATION, model:GEMINI_IMAGE_EDIT_MODEL,
+      mediaStoragePath:outputPath, message:"FLOQR Studio background generated"
+    });
+    return {status:"ok", provider:"gemini", model:GEMINI_IMAGE_EDIT_MODEL, backgroundUrl, backgroundStoragePath:outputPath};
+  } catch (error) {
+    await geminiAccessLog.logGeminiApiAccess(db, {
+      ok:false, uid, operation:TEMPLATE_BACKGROUND_OPERATION, model:GEMINI_IMAGE_EDIT_MODEL,
+      failureReason:String(error?.message || error).slice(0, 400), errorCode:error?.code || "gemini_error"
+    }).catch(() => {});
+    if (error instanceof HttpsError) throw error;
+    throw new HttpsError("unavailable", "Gemini could not design a background right now. Try again in a moment.");
+  }
 });
 
 exports.aiModifyTemplateBackground = exports.aiGenerateTemplateBackground;
