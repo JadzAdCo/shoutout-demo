@@ -529,12 +529,79 @@ function sameEstablishment(a = {}, b = {}) {
   };
 }
 
+/** Local event day (YYYY-MM-DD) from a queue row or a live event; "" when unknown. */
+function eventDayOf(record = {}) {
+  const raw = String(record.eventDate || record.proposedDate || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const iso = String(record.eventStartIso || "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : "";
+}
+
+/** Two events on different known days are different nights: a weekly party is not a duplicate. */
+function differentEventDays(a = {}, b = {}) {
+  const x = eventDayOf(a);
+  const y = eventDayOf(b);
+  return !!(x && y && x !== y);
+}
+
+/*
+ * Duplicate index (s3.5.055). sameEstablishment only matches on an equal Places id, phone, address
+ * or name key, and nameKey / addressKey build dozens of RegExps per call. Comparing every queue row
+ * with every club and event (500 x 1,700 pairs) froze Master Admin for over a minute. The keys are
+ * now computed once per candidate and candidates are looked up by key, which finds exactly the same matches.
+ */
+// Keyed by the candidates array. The crawl pushes new rows into the same array as it goes,
+// so the index grows with it; a shorter array (replaced contents) is re-indexed from scratch.
+const DUPLICATE_INDEX_CACHE = typeof WeakMap === "function" ? new WeakMap() : null;
+
+function duplicateKeysOf(row = {}) {
+  return {
+    places: row.placesId ? String(row.placesId) : "",
+    phone: phoneKey(row),
+    address: addressKey(row),
+    name: nameKey(row)
+  };
+}
+
+function duplicateIndexFor(candidates = []) {
+  let index = DUPLICATE_INDEX_CACHE ? DUPLICATE_INDEX_CACHE.get(candidates) : null;
+  if (!index || index.size > candidates.length) {
+    index = {size: 0, places: new Map(), phone: new Map(), address: new Map(), name: new Map()};
+    if (DUPLICATE_INDEX_CACHE) DUPLICATE_INDEX_CACHE.set(candidates, index);
+  }
+  for (let i = index.size; i < candidates.length; i += 1) {
+    const row = candidates[i];
+    if (!row) continue;
+    const keys = duplicateKeysOf(row);
+    ["places", "phone", "address", "name"].forEach(kind => {
+      if (!keys[kind]) return;
+      if (!index[kind].has(keys[kind])) index[kind].set(keys[kind], []);
+      index[kind].get(keys[kind]).push(i);
+    });
+  }
+  index.size = candidates.length;
+  return index;
+}
+
+/** Only the candidates that share a Places id, phone, address or name key with the record, in list order. */
+function duplicateCandidates(record = {}, candidates = []) {
+  if (!Array.isArray(candidates) || !candidates.length) return [];
+  const index = duplicateIndexFor(candidates);
+  const keys = duplicateKeysOf(record);
+  const hits = new Set();
+  ["places", "phone", "address", "name"].forEach(kind => {
+    if (keys[kind]) (index[kind].get(keys[kind]) || []).forEach(i => hits.add(i));
+  });
+  return [...hits].sort((a, b) => a - b).map(i => candidates[i]);
+}
+
 function findDuplicates(record = {}, candidates = []) {
   const matches = [];
   const recordIsEvent = isEventRecord(record);
-  (candidates || []).forEach(other => {
+  duplicateCandidates(record, candidates || []).forEach(other => {
     if (!other) return;
     if (recordIsEvent !== isEventRecord(other)) return;
+    if (recordIsEvent && differentEventDays(record, other)) return;
     const otherCollection = String(other.collection || other._collection || "");
     const sameQueueRow = (record.id && other.id && record.id === other.id)
       || (record.queueDocId && other.queueDocId && record.queueDocId === other.queueDocId)
@@ -814,6 +881,9 @@ module.exports = {
   addressKey,
   nameKey,
   sameEstablishment,
+  eventDayOf,
+  differentEventDays,
+  duplicateCandidates,
   findDuplicates,
   applyDuplicateStamp,
   proposedTypeFromJobEventType,

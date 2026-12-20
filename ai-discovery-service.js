@@ -541,7 +541,7 @@
             </tr>
           </thead>
           <tbody>
-            ${scored.map(r => `<tr class="${r.ready ? "is-ready" : ""}">
+            ${scored.slice(0, 150).map(r => `<tr class="${r.ready ? "is-ready" : ""}">
               <td>${esc(r.country)}</td>
               <td>${esc(r.city)}</td>
               <td>${esc(r.genre)}</td>
@@ -553,7 +553,7 @@
             </tr>`).join("")}
           </tbody>
         </table>
-      </div>`;
+      </div>${scored.length > 150 ? `<p class="sub small">First 150 of ${esc(scored.length)} shown. Use the City or Onboard readiness filter to narrow the list.</p>` : ""}`;
   }
 
   function renderQueueCards() {
@@ -572,7 +572,17 @@
       return true;
     });
     renderOnboardReport(allQueueRows);
-    wrap.innerHTML = queueRows.length ? queueRows.map(queueCard).join("") : "<p class='sub'>No discovery records matched.</p>";
+    const shown = queueRows.slice(0, queuePageSize);
+    const more = queueRows.length - shown.length;
+    wrap.innerHTML = queueRows.length
+      ? shown.map(queueCard).join("") + (more > 0
+        ? `<p class="queue-actions"><button type="button" data-queue-more>Show ${esc(Math.min(QUEUE_PAGE, more))} more (${esc(more)} not shown)</button></p>`
+        : "")
+      : "<p class='sub'>No discovery records matched.</p>";
+    wrap.querySelector("[data-queue-more]")?.addEventListener("click", () => {
+      queuePageSize += QUEUE_PAGE;
+      renderQueueCards();
+    });
     wrap.querySelectorAll("[data-discovery-action]").forEach(button => {
       const card = button.closest(".ai-discovery-item");
       const item = queueRows[Number(card.dataset.queueIndex)];
@@ -817,10 +827,12 @@
       }, {merge:true});
       setStatus(`Cannot publish yet. Still need: ${result.missing.join(", ")}. Save your edits, or use Needs research if you will come back later.`);
       alert(`Cannot publish yet.\n\nStill need: ${result.missing.join(", ")}\n\nSave keeps the card in review. Fill those fields, then Publish.`);
-      await loadDiscoveryQueue();
+      invalidateCrawlData();
+    await loadDiscoveryQueue();
       return;
     }
     setStatus("Published discovery record.");
+    invalidateCrawlData();
     await loadDiscoveryQueue();
   }
 
@@ -849,6 +861,7 @@
     setStatus(missing.length
       ? `Saved. Still need: ${missing.join(", ")} — not published.`
       : "Saved. Card is ready — Publish when you want it live.");
+    invalidateCrawlData();
     await loadDiscoveryQueue();
   }
 
@@ -897,6 +910,7 @@
       ? `Mass onboard complete: ${ok} published${blocked.length ? `; ${blocked.length} skipped (still missing datapoints)` : ""}.`
       : `Mass onboard skipped. Still missing datapoints on selected cards.`);
     if (blocked.length) alert(`Skipped ${blocked.length} card(s):\n\n${blocked.slice(0, 12).join("\n")}${blocked.length > 12 ? "\n…" : ""}`);
+    invalidateCrawlData();
     await loadDiscoveryQueue();
   }
 
@@ -917,6 +931,7 @@
     setStatus(missing.length
       ? `Marked for research. Still need: ${missing.join(", ")}.`
       : "Marked for research.");
+    invalidateCrawlData();
     await loadDiscoveryQueue();
   }
 
@@ -929,17 +944,464 @@
       ...extra
     }, {merge:true});
     setStatus(`Discovery record ${status}.`);
+    invalidateCrawlData();
     await loadDiscoveryQueue();
   }
 
+  /* ---------- AI Mgmt Portal → Review & import → Import to FloqR ----------
+   * Crawled clubs, venues and events, normalized and checked, picked one by one or by group,
+   * then written to the FloqR inventory through publishDiscoveryRecord (same rules as Publish).
+   * Past events and duplicates (already in FloqR, or found twice in the crawl) are never imported. */
+  const IMPORT_OPEN_STATUSES = new Set(["pendingReview", "needsResearch"]);
+  const IMPORT_KIND_LABELS = {club: "Club", venue: "Venue", event: "Event"};
+  const IMPORT_STATUS_LABELS = {ready: "Ready", live: "Already live", missing: "Missing details", past: "Past event", duplicate: "Duplicate"};
+  const IMPORT_PAGE = 150;
+  let importShowLimit = IMPORT_PAGE;
+  let importRows = [];
+  let importLoading = null;
+  let importBound = false;
+  const importSelected = new Set();
+
+  /** Same venue-or-event split as publishDiscoveryRecord, so the preview matches what Import writes. */
+  function publishIsVenue(row = {}) {
+    const type = String(row.proposedType || "").toLowerCase();
+    return row.entityKind === "venue" || /club|venue|lounge|beach|bar|rooftop/.test(type);
+  }
+
+  function importKind(row = {}) {
+    if (!publishIsVenue(row)) return "event";
+    const type = `${row.proposedType || ""} ${row.venueCategory || ""} ${row.kindLabel || ""}`.toLowerCase();
+    return /night|club|beach/.test(type) ? "club" : "venue";
+  }
+
+  function importTitleKey(value) {
+    return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/\bthe\b/g, " ").replace(/[^a-z0-9]+/g, "");
+  }
+
+  function sameEventTitle(a, b) {
+    const x = importTitleKey(a);
+    const y = importTitleKey(b);
+    if (!x || !y) return false;
+    if (x === y) return true;
+    return Math.min(x.length, y.length) >= 6 && (x.includes(y) || y.includes(x));
+  }
+
+  function importCityKey(row = {}) {
+    const gates = window.FLOQRDiscoveryGates;
+    const city = String(row.city || "");
+    return String(gates?.cityCanonical ? gates.cityCanonical(city) : city).toLowerCase().trim();
+  }
+
+  /** Venue identifiers a row or live event may carry; each kind is only compared with the same kind. */
+  function importVenueKeys(row = {}) {
+    return {
+      places: String(row.parentPlacesId || row.placesId || "").replace(/^places\//i, ""),
+      club: String(row.locationId || row.clubLocationId || ""),
+      name: importTitleKey(row.proposedLocationName || row.locationName || "")
+    };
+  }
+
+  /**
+   * Same night at the same place. When both sides carry the same kind of venue id, that id decides
+   * (different ids = different venues). Only when no id kind is shared does the same city count.
+   */
+  function sameEventPlace(a = {}, b = {}) {
+    const x = importVenueKeys(a);
+    const y = importVenueKeys(b);
+    let compared = false;
+    for (const kind of ["places", "club", "name"]) {
+      if (!x[kind] || !y[kind]) continue;
+      if (x[kind] === y[kind]) return true;
+      compared = true;
+    }
+    if (compared) return false;
+    const cx = importCityKey(a);
+    return !!cx && cx === importCityKey(b);
+  }
+
+  function importDayOf(dates = {}, row = {}) {
+    return String(dates.eventDate || row.eventDate || row.proposedDate || "").slice(0, 10);
+  }
+
+  function importRank(v) {
+    return [v.missing.length, v.row.eventStartIso ? 0 : 1, v.row.sourceUrl ? 0 : 1, String(v.row.id || "")];
+  }
+
+  function betterImportRow(a, b) {
+    const x = importRank(a);
+    const y = importRank(b);
+    for (let i = 0; i < x.length; i += 1) {
+      if (x[i] < y[i]) return a;
+      if (x[i] > y[i]) return b;
+    }
+    return a;
+  }
+
+  /** Pure: queue rows + live clubs/events → one verdict per open queue row. Exposed for tests. */
+  function buildImportRows(queue = [], clubs = [], events = [], nowMs = Date.now(), sharedUniverse = null) {
+    const life = window.FLOQREventLifecycle;
+    const universe = sharedUniverse || [
+      ...clubs.map(row => ({...row, collection: "clubLocations"})),
+      ...events.map(row => ({...row, collection: "events", entityKind: row.entityKind || "event"})),
+      ...queue.map(row => ({...row, collection: "aiDiscoveryQueue"}))
+    ];
+    const liveByDay = new Map();
+    events.forEach(ev => {
+      if (life && life.lifecycle(ev, nowMs) === "hidden") return;
+      const day = life?.localDay ? life.localDay(ev) : String(ev.eventDate || "").slice(0, 10);
+      if (!day) return;
+      if (!liveByDay.has(day)) liveByDay.set(day, []);
+      liveByDay.get(day).push(ev);
+    });
+    const clubsById = new Map(clubs.map(club => [club.id, club]));
+    const clubsByPlaces = new Map();
+    clubs.forEach(club => {
+      const places = String(club.placesId || "").replace(/^places\//i, "");
+      if (places) clubsByPlaces.set(places, club);
+    });
+    const verdicts = queue
+      .filter(row => IMPORT_OPEN_STATUSES.has(String(row.status || "pendingReview")))
+      .map(raw => {
+        const row = applyClientDiscoveryStamp({...parsedDataFallback(raw), ...raw}, universe);
+        const kind = importKind(row);
+        const places = String(row.parentPlacesId || row.placesId || "").replace(/^places\//i, "");
+        const v = {
+          id: row.id,
+          row,
+          kind,
+          missing: missingDatapoints(row),
+          dates: null,
+          status: "ready",
+          reason: "",
+          liveClub: clubsById.get(row.locationId) || clubsById.get(row.onboardedListingId) || (places && clubsByPlaces.get(places)) || null
+        };
+        if (kind === "event") {
+          v.dates = reviewedEventDates(row, row);
+          const stored = String(row.lifecycleStatus || "").toLowerCase();
+          const lifeNow = life ? life.lifecycle({...v.dates, status: "active"}, nowMs) : "";
+          if (stored === "retired" || stored === "removed" || lifeNow === "past") {
+            v.status = "past";
+            v.reason = "Past event: only today's and future events go into FloqR";
+            return v;
+          }
+          const day = importDayOf(v.dates, row);
+          const publishId = slug(`${row.proposedTitle || "event"}-${row.city || ""}-${day || row.country || ""}`);
+          const live = day ? (liveByDay.get(day) || []).find(ev =>
+            ev.id === publishId || (sameEventPlace(row, ev) && sameEventTitle(row.proposedTitle, ev.eventName || ev.title))) : null;
+          if (live) {
+            v.status = "duplicate";
+            v.reason = `Already in FloqR: ${live.eventName || live.title || live.id}`;
+            v.duplicateOf = live.id;
+          }
+        } else if (row.duplicateMatch?.kind === "live" || row.crawlScope === "updates-only") {
+          v.status = "live";
+          v.reason = `Already live in FloqR (${row.duplicateMatch?.matchName || row.onboardedListingId || "same club"}). Import only fills its empty fields.`;
+        }
+        return v;
+      });
+
+    // Found twice in this crawl: keep the most complete row, mark the others.
+    const open = verdicts.filter(v => v.status === "ready");
+    const byId = new Map(open.map(v => [v.id, v]));
+    const crawlEvents = open.filter(v => v.kind === "event");
+    for (let i = 0; i < crawlEvents.length; i += 1) {
+      const a = crawlEvents[i];
+      if (a.status !== "ready") continue;
+      for (let j = i + 1; j < crawlEvents.length; j += 1) {
+        const b = crawlEvents[j];
+        if (b.status !== "ready") continue;
+        const dayA = importDayOf(a.dates, a.row);
+        if (!dayA || dayA !== importDayOf(b.dates, b.row)) continue;
+        if (!sameEventPlace(a.row, b.row) || !sameEventTitle(a.row.proposedTitle, b.row.proposedTitle)) continue;
+        const keep = betterImportRow(a, b);
+        const drop = keep === a ? b : a;
+        drop.status = "duplicate";
+        drop.reason = `Found twice in this crawl. Keeping "${keep.row.proposedTitle || keep.id}".`;
+        drop.duplicateOf = keep.id;
+        if (drop === a) break;
+      }
+    }
+    open.filter(v => v.kind !== "event" && v.status === "ready" && v.row.duplicateFlag && v.row.duplicateMatch?.kind === "queue").forEach(v => {
+      const rivals = (v.row.duplicateCandidateIds || []).map(id => byId.get(id)).filter(r => r && r !== v && r.status === "ready");
+      const keep = rivals.reduce((best, r) => betterImportRow(best, r), v);
+      if (keep !== v) {
+        v.status = "duplicate";
+        v.reason = `Found twice in this crawl. Keeping "${keep.row.proposedTitle || keep.id}".`;
+        v.duplicateOf = keep.id;
+      }
+    });
+    verdicts.forEach(v => {
+      if (v.status === "ready" && v.missing.length) {
+        v.status = "missing";
+        v.reason = `Missing: ${v.missing.join(", ")}`;
+      }
+    });
+    return verdicts;
+  }
+
+  function importWhen(v) {
+    if (v.kind !== "event") return "—";
+    const life = window.FLOQREventLifecycle;
+    const event = {...v.row, ...v.dates};
+    const date = life?.displayDate ? life.displayDate(event, "en-US", {year: true}) : (v.dates?.eventDate || "");
+    const time = life?.displayTime ? life.displayTime(event, "en-US") : (v.dates?.eventTime || "");
+    return [date || "No date", time].filter(Boolean).join(" · ");
+  }
+
+  function importNormalized(v) {
+    const row = v.row;
+    if (v.kind === "event") {
+      const zone = v.dates?.eventTimeZone ? ` (${v.dates.eventTimeZone})` : "";
+      const club = v.liveClub ? `Linked to ${v.liveClub.locationName || v.liveClub.brandName || v.liveClub.id}` : "No live club yet: saved without a club link";
+      return `${club}${zone}`;
+    }
+    return [row.proposedAddress || row.fullAddress || row.streetAddress, row.telephone || row.phone, row.email].filter(Boolean).join(" · ") || "—";
+  }
+
+  function importGroupKey(v, mode) {
+    if (mode === "none") return "All records";
+    if (mode === "kind") return `${IMPORT_KIND_LABELS[v.kind]}s`;
+    if (mode === "venue") return v.liveClub?.locationName || v.row.proposedLocationName || (v.kind === "event" ? "Unknown venue" : (v.row.proposedTitle || "Unnamed"));
+    if (mode === "date") return v.kind === "event" ? (importWhen(v).split(" · ")[0] || "No date") : "Clubs and venues (no date)";
+    return [v.row.city, v.row.country].filter(Boolean).join(", ") || "Unknown city";
+  }
+
+  function importFilters() {
+    return {
+      kind: byId("aiImportKind")?.value || "all",
+      readiness: byId("aiImportReadiness")?.value || "ready",
+      group: byId("aiImportGroup")?.value || "city",
+      city: String(byId("aiImportCity")?.value || "").trim().toLowerCase(),
+      hidePast: byId("aiImportHidePast")?.checked !== false,
+      hideDuplicates: byId("aiImportHideDuplicates")?.checked !== false
+    };
+  }
+
+  function importVisible(v, f) {
+    if (f.kind !== "all" && v.kind !== f.kind) return false;
+    if (f.city && !`${v.row.city || ""} ${v.row.country || ""}`.toLowerCase().includes(f.city)) return false;
+    if (f.hidePast && v.status === "past") return false;
+    // Already-live clubs stay visible (never auto-selected) so they can be ticked on purpose to fill empty fields.
+    if (f.hideDuplicates && v.status === "duplicate") return false;
+    const ok = v.status === "ready" || v.status === "live";
+    if (f.readiness === "ready") return ok;
+    if (f.readiness === "blocked") return !ok;
+    return true;
+  }
+
+  function renderImportInventory() {
+    const wrap = byId("aiImportList");
+    if (!wrap) return;
+    const f = importFilters();
+    const counts = {ready: 0, live: 0, missing: 0, past: 0, duplicate: 0};
+    importRows.forEach(v => { counts[v.status] = (counts[v.status] || 0) + 1; });
+    const allVisible = importRows.filter(v => importVisible(v, f));
+    // Render a page of rows at a time; Show more adds the next page (selection is kept).
+    const visible = allVisible.slice(0, importShowLimit);
+    [...importSelected].forEach(id => {
+      const v = importRows.find(r => r.id === id);
+      if (!v || (v.status !== "ready" && v.status !== "live")) importSelected.delete(id);
+    });
+    const summary = byId("aiImportSummary");
+    if (summary) {
+      summary.innerHTML = `<span class="ai-import-pill is-ready"><strong>${esc(counts.ready)}</strong> ready</span>
+        <span class="ai-import-pill is-live"><strong>${esc(counts.live)}</strong> already live</span>
+        <span class="ai-import-pill is-missing"><strong>${esc(counts.missing)}</strong> missing details</span>
+        <span class="ai-import-pill is-past"><strong>${esc(counts.past)}</strong> past events filtered</span>
+        <span class="ai-import-pill is-duplicate"><strong>${esc(counts.duplicate)}</strong> duplicates filtered</span>
+        <span class="ai-import-pill is-selected"><strong id="aiImportSelectedCount">${esc(importSelected.size)}</strong> selected</span>`;
+    }
+    if (!importRows.length) {
+      wrap.innerHTML = "<p class='sub'>No crawled records are waiting. Run a crawl on Find → Run &amp; schedule, or add data on Find → Add data.</p>";
+      return;
+    }
+    if (!visible.length) {
+      wrap.innerHTML = "<p class='sub'>Nothing matches these filters. Set Readiness to “Ready and blocked” or untick the hide boxes to see why records are held back.</p>";
+      return;
+    }
+    const groups = new Map();
+    visible.forEach(v => {
+      const key = importGroupKey(v, f.group);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(v);
+    });
+    const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+    wrap.innerHTML = keys.map((key, gi) => {
+      const rows = groups.get(key).sort((a, b) =>
+        (a.dates?.eventStartIso || a.dates?.eventDate || "~").localeCompare(b.dates?.eventStartIso || b.dates?.eventDate || "~")
+        || String(a.row.proposedTitle || "").localeCompare(String(b.row.proposedTitle || "")));
+      const readyN = rows.filter(v => v.status === "ready").length;
+      return `<section class="ai-import-group" data-import-group-index="${gi}">
+        <label class="ai-import-group-head"><input type="checkbox" data-import-group="${gi}" ${readyN ? "" : "disabled"} aria-label="Select every ready record in ${esc(key)}"/>
+          <strong>${esc(key)}</strong> <span class="sub small">${esc(rows.length)} shown · ${esc(readyN)} ready</span></label>
+        <div class="discovery-queue-table-wrap">
+          <table class="discovery-queue-table ai-import-table">
+            <thead><tr><th></th><th>Name</th><th>Type</th><th>When</th><th>Where</th><th>Goes into FloqR as</th><th>Status</th></tr></thead>
+            <tbody>
+              ${rows.map(v => {
+                const selectable = v.status === "ready" || v.status === "live";
+                const checked = importSelected.has(v.id) ? "checked" : "";
+                const where = [v.row.proposedLocationName && v.kind === "event" ? v.row.proposedLocationName : "", v.row.city, v.row.country].filter(Boolean).join(", ");
+                return `<tr class="ai-import-row is-${esc(v.status)}">
+                  <td><input type="checkbox" data-import-id="${esc(v.id)}" data-import-status="${esc(v.status)}" ${selectable ? "" : "disabled"} ${checked} aria-label="Select ${esc(v.row.proposedTitle || v.id)}"/></td>
+                  <td class="discovery-name">${esc(v.row.proposedTitle || v.row.proposedLocationName || v.id)}</td>
+                  <td>${esc(IMPORT_KIND_LABELS[v.kind])}</td>
+                  <td>${esc(importWhen(v))}</td>
+                  <td>${esc(where || "—")}</td>
+                  <td>${esc(importNormalized(v))}</td>
+                  <td><span class="ai-import-status is-${esc(v.status)}">${esc(IMPORT_STATUS_LABELS[v.status])}</span>${v.reason ? `<div class="sub small">${esc(v.reason)}</div>` : ""}${v.status === "missing" ? `<button type="button" class="ai-import-fix" data-ai-crawl-open="review">Fix in Review queue</button>` : ""}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      </section>`;
+    }).join("");
+    if (allVisible.length > visible.length) {
+      wrap.insertAdjacentHTML("beforeend", `<p class="queue-actions"><button type="button" data-import-more>Show ${esc(Math.min(IMPORT_PAGE, allVisible.length - visible.length))} more (${esc(allVisible.length - visible.length)} not shown)</button></p>`);
+    }
+    wrap._importGroups = keys.map(key => groups.get(key));
+  }
+
+  function updateImportSelectedCount() {
+    const el = byId("aiImportSelectedCount");
+    if (el) el.textContent = String(importSelected.size);
+  }
+
+  function bindImportInventory() {
+    if (importBound) return;
+    const wrap = byId("aiImportList");
+    if (!wrap) return;
+    importBound = true;
+    wrap.addEventListener("click", event => {
+      if (!event.target?.closest?.("[data-import-more]")) return;
+      importShowLimit += IMPORT_PAGE;
+      renderImportInventory();
+    });
+    wrap.addEventListener("change", event => {
+      const box = event.target;
+      if (box?.matches?.("[data-import-id]")) {
+        if (box.checked) importSelected.add(box.dataset.importId);
+        else importSelected.delete(box.dataset.importId);
+        updateImportSelectedCount();
+        return;
+      }
+      if (box?.matches?.("[data-import-group]")) {
+        const rows = (wrap._importGroups || [])[Number(box.dataset.importGroup)] || [];
+        rows.filter(v => v.status === "ready").forEach(v => {
+          if (box.checked) importSelected.add(v.id);
+          else importSelected.delete(v.id);
+        });
+        renderImportInventory();
+      }
+    });
+    ["aiImportKind", "aiImportReadiness", "aiImportGroup", "aiImportHidePast", "aiImportHideDuplicates"].forEach(id => {
+      byId(id)?.addEventListener("change", renderImportInventory);
+    });
+    byId("aiImportCity")?.addEventListener("input", renderImportInventory);
+    byId("aiImportRefreshBtn")?.addEventListener("click", () => loadImportInventory({force: true}));
+    byId("aiImportSelectAllBtn")?.addEventListener("click", () => {
+      const f = importFilters();
+      importRows.filter(v => v.status === "ready" && importVisible(v, f)).forEach(v => importSelected.add(v.id));
+      renderImportInventory();
+    });
+    byId("aiImportClearBtn")?.addEventListener("click", () => {
+      importSelected.clear();
+      renderImportInventory();
+    });
+    byId("aiImportRunBtn")?.addEventListener("click", event => withBusyButton(event.currentTarget, importSelectedToFloqr, "Importing…"));
+  }
+
+  async function loadImportInventory(options = {}) {
+    bindImportInventory();
+    if (!db || !byId("aiImportList")) return;
+    if (importLoading) return importLoading;
+    if (importRows.length && !options.force) {
+      renderImportInventory();
+      return;
+    }
+    importLoading = (async () => {
+      const wrap = byId("aiImportList");
+      if (wrap && !importRows.length) wrap.innerHTML = "<p class='sub'>Loading crawled clubs, venues and events…</p>";
+      const data = await crawlData({force: !!options.force});
+      await yieldToBrowser();
+      importRows = buildImportRows(data.rows, data.clubs, data.events, Date.now(), crawlUniverse(data.rows, data.clubs, data.events));
+      importShowLimit = IMPORT_PAGE;
+      renderImportInventory();
+    })().finally(() => { importLoading = null; });
+    return importLoading;
+  }
+
+  async function importSelectedToFloqr() {
+    const picked = importRows.filter(v => importSelected.has(v.id) && (v.status === "ready" || v.status === "live"));
+    if (!picked.length) {
+      setStatus("Select one or more ready records on Import to FloqR first.");
+      alert("Select one or more ready records first. Tick a row, tick a group header, or press Select all ready.");
+      return;
+    }
+    const byKind = picked.reduce((acc, v) => { acc[v.kind] = (acc[v.kind] || 0) + 1; return acc; }, {});
+    const what = Object.entries(byKind).map(([kind, n]) => `${n} ${IMPORT_KIND_LABELS[kind].toLowerCase()}${n === 1 ? "" : "s"}`).join(", ");
+    if (!confirm(`Import ${what} into the FloqR inventory? They go live on FloqR search.`)) return;
+    const done = {club: 0, venue: 0, event: 0};
+    const skipped = [];
+    for (const v of picked) {
+      const edited = {...v.row};
+      if (v.kind === "event") {
+        // This page already checked the event against live events and the rest of the crawl by day.
+        edited.duplicateFlag = false;
+        edited.duplicateMatch = null;
+        if (String(edited.lifecycleStatus || "").toLowerCase() === "past") edited.lifecycleStatus = "upcoming";
+      } else if (v.status === "ready" && edited.duplicateMatch?.kind === "queue") {
+        edited.duplicateFlag = false;
+      }
+      try {
+        const result = await publishDiscoveryRecord(edited, v.id, v.row);
+        if (result.ok) {
+          done[v.kind] += 1;
+          importSelected.delete(v.id);
+        } else {
+          skipped.push(`${edited.proposedTitle || v.id}: ${(result.missing || []).join(", ")}`);
+        }
+      } catch (error) {
+        skipped.push(`${edited.proposedTitle || v.id}: ${error?.message || "write failed"}`);
+      }
+    }
+    const total = done.club + done.venue + done.event;
+    writeDiscoveryLog("inventory_import", `Imported ${total} record(s) into FloqR from Import to FloqR`, {
+      clubs: done.club, venues: done.venue, events: done.event, skipped: skipped.length
+    });
+    const report = byId("aiImportReport");
+    if (report) {
+      report.innerHTML = `<p class="sub small"><strong>Imported ${esc(total)}</strong>: ${esc(done.club)} club(s), ${esc(done.venue)} venue(s), ${esc(done.event)} event(s).${skipped.length ? ` Skipped ${esc(skipped.length)}.` : ""}</p>${skipped.length ? `<ul class="ai-crawl-steps">${skipped.slice(0, 20).map(line => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}`;
+    }
+    setStatus(`Imported ${total} record(s) into FloqR${skipped.length ? `; ${skipped.length} skipped` : ""}.`);
+    invalidateCrawlData();
+    await loadImportInventory({force: true});
+    await loadDiscoveryQueue();
+  }
+
+  /* AI Mgmt Portal: five areas, each with one to three pages (cards). Old page keys keep working. */
+  const CRAWL_GROUPS = {
+    home: {label: "Home", pages: ["overview"]},
+    find: {label: "Find", pages: ["run", "import"]},
+    review: {label: "Review & import", pages: ["review", "inventory", "handoff"]},
+    rules: {label: "Rules", pages: ["rules", "freshness"]},
+    insights: {label: "Insights", pages: ["insights", "contacts"]}
+  };
   const CRAWL_PAGE_LABELS = {
     overview: "Overview",
-    review: "Review queue",
     run: "Run & schedule",
-    rules: "Rules",
-    import: "Import",
-    insights: "Insights"
+    import: "Add data",
+    review: "Review queue",
+    inventory: "Import to FloqR",
+    handoff: "Club Admin handoff",
+    rules: "Scoring & publishing",
+    freshness: "Past events & Gemini",
+    insights: "Collected data",
+    contacts: "Contacts & listings"
   };
+  const CRAWL_PAGE_ALIASES = {schedule: "run", csv: "import", extract: "import", queue: "review", publish: "inventory", onboard: "inventory", past: "freshness", gemini: "freshness", listings: "contacts"};
   const QUEUE_STATUS_LABELS = {
     pendingReview: "Pending review",
     needsResearch: "Needs research",
@@ -949,19 +1411,47 @@
     all: "All"
   };
 
+  function crawlGroupOf(page) {
+    return Object.keys(CRAWL_GROUPS).find(key => CRAWL_GROUPS[key].pages.includes(page)) || "home";
+  }
+
+  function lastPageOfGroup(group) {
+    const pages = CRAWL_GROUPS[group]?.pages || ["overview"];
+    let last = "";
+    try { last = sessionStorage.getItem(`floqr.aiCrawlPage.${group}`) || ""; } catch (_e) { last = ""; }
+    return pages.includes(last) ? last : pages[0];
+  }
+
   function showAiCrawlPage(page) {
-    const next = CRAWL_PAGE_LABELS[page] ? page : "overview";
+    const asked = CRAWL_PAGE_ALIASES[page] || page;
+    const next = CRAWL_PAGE_LABELS[asked] ? asked : "overview";
+    const group = crawlGroupOf(next);
     document.querySelectorAll("#aiCrawling .ai-crawl-page").forEach(el => {
       const on = el.getAttribute("data-ai-crawl-page") === next;
       el.hidden = !on;
       el.classList.toggle("hidden", !on);
     });
-    document.querySelectorAll(".ai-crawl-pages [data-ai-crawl-page]").forEach(btn => {
-      const on = btn.getAttribute("data-ai-crawl-page") === next;
+    document.querySelectorAll("#aiCrawling .ai-crawl-groups [data-ai-crawl-group]").forEach(btn => {
+      const on = btn.getAttribute("data-ai-crawl-group") === group;
       btn.classList.toggle("active", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
-    try { sessionStorage.setItem("floqr.aiCrawlPage", next); } catch (_e) { /* ignore */ }
+    document.querySelectorAll("#aiCrawling .ai-crawl-pages [data-ai-crawl-page]").forEach(btn => {
+      const on = btn.getAttribute("data-ai-crawl-page") === next;
+      const inGroup = btn.getAttribute("data-ai-crawl-group") === group;
+      btn.hidden = !inGroup;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    const pagesRow = document.querySelector("#aiCrawling .ai-crawl-pages");
+    if (pagesRow) pagesRow.classList.toggle("is-single", (CRAWL_GROUPS[group]?.pages || []).length < 2);
+    const crumb = byId("aiPortalCrumb");
+    if (crumb) crumb.textContent = `AI Mgmt Portal › ${CRAWL_GROUPS[group].label} › ${CRAWL_PAGE_LABELS[next]}`;
+    try {
+      sessionStorage.setItem("floqr.aiCrawlPage", next);
+      sessionStorage.setItem(`floqr.aiCrawlPage.${group}`, next);
+    } catch (_e) { /* ignore */ }
+    if (next === "inventory") loadImportInventory();
     return next;
   }
 
@@ -972,11 +1462,17 @@
     tabs?.classList.remove("hidden");
     if (!bindAiCrawlPages.bound) {
       bindAiCrawlPages.bound = true;
-      tabs?.addEventListener("click", event => {
-        const btn = event.target?.closest?.("[data-ai-crawl-page]");
-        if (!btn) return;
+      root.querySelector(".ai-portal-nav")?.addEventListener("click", event => {
+        const pageBtn = event.target?.closest?.(".ai-crawl-pages [data-ai-crawl-page]");
+        if (pageBtn) {
+          event.preventDefault();
+          showAiCrawlPage(pageBtn.getAttribute("data-ai-crawl-page"));
+          return;
+        }
+        const groupBtn = event.target?.closest?.(".ai-crawl-groups [data-ai-crawl-group]");
+        if (!groupBtn) return;
         event.preventDefault();
-        showAiCrawlPage(btn.getAttribute("data-ai-crawl-page"));
+        showAiCrawlPage(lastPageOfGroup(groupBtn.getAttribute("data-ai-crawl-group")));
       });
       root.addEventListener("click", event => {
         const open = event.target?.closest?.("[data-ai-crawl-open]");
@@ -1037,8 +1533,13 @@
       next = api.applyDuplicateStamp(next, api.findDuplicates(next, universe));
     }
     next.missingDatapoints = missingDatapoints(next);
+    // Past = the event has ended (floqr-event-lifecycle.js), not merely started: tonight's party stays current.
+    const life = window.FLOQREventLifecycle;
     const start = Date.parse(next.eventStartIso || `${next.proposedDate || ""}T${next.proposedTime || "12:00"}`);
-    if (Number.isFinite(start) && start < Date.now() && (next.entityKind === "event" || next.proposedDate)) {
+    const ended = life
+      ? life.lifecycle({eventStartIso: next.eventStartIso, eventEndIso: next.eventEndIso, eventDate: next.eventDate || next.proposedDate, status: "active"}) === "past"
+      : (Number.isFinite(start) && start < Date.now());
+    if (ended && (next.entityKind === "event" || next.proposedDate)) {
       next.lifecycleStatus = next.lifecycleStatus === "retired" ? "retired" : "past";
     }
     if (next.duplicateFlag && next.crawlScope !== "updates-only") {
@@ -1070,7 +1571,51 @@
       <ul class="ai-crawl-steps">${work.map(item => `<li><strong>${esc(item.proposedTitle || item.proposedLocationName || item.id)}</strong> — ${esc(item.city || "—")}, ${esc(item.country || "—")} · ${esc(item.status || "pendingReview")}</li>`).join("")}</ul>`;
   }
 
-  async function loadDiscoveryQueue() {
+  /* Performance (s3.5.055): Firestore reads are shared for 2 minutes between the Review queue and
+     Import to FloqR (Refresh forces a new read), stamping yields to the browser every few rows,
+     and cards render a page at a time. */
+  const CRAWL_DATA_TTL_MS = 2 * 60 * 1000;
+  const STAMP_BATCH = 40;
+  const QUEUE_PAGE = 25;
+  let crawlDataCache = null;
+  let crawlDataLoading = null;
+  let queuePageSize = QUEUE_PAGE;
+
+  const yieldToBrowser = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  async function crawlData(options = {}) {
+    if (!options.force && crawlDataCache && Date.now() - crawlDataCache.atMs < CRAWL_DATA_TTL_MS) return crawlDataCache;
+    if (crawlDataLoading) return crawlDataLoading;
+    crawlDataLoading = (async () => {
+      const [rows, clubs, events] = await Promise.all([
+        getCollectionSafe("aiDiscoveryQueue", 500, "createdAt"),
+        getCollectionSafe("clubLocations", 800),
+        getCollectionSafe("events", 1000)
+      ]);
+      crawlDataCache = {rows, clubs, events, universe: null, atMs: Date.now()};
+      return crawlDataCache;
+    })().finally(() => { crawlDataLoading = null; });
+    return crawlDataLoading;
+  }
+
+  /** One shared array per data load, so the duplicate key index is built once and reused. */
+  function crawlUniverse(rows, clubs, events) {
+    if (crawlDataCache && crawlDataCache.rows === rows && crawlDataCache.universe) return crawlDataCache.universe;
+    const universe = [
+      ...clubs.map(row => ({...row, collection: "clubLocations"})),
+      ...events.map(row => ({...row, collection: "events", entityKind: row.entityKind || "event"})),
+      ...rows.map(row => ({...row, collection: "aiDiscoveryQueue"}))
+    ];
+    if (crawlDataCache && crawlDataCache.rows === rows) crawlDataCache.universe = universe;
+    return universe;
+  }
+
+  function invalidateCrawlData() {
+    crawlDataCache = null;
+  }
+
+  async function loadDiscoveryQueue(options = {}) {
+    if (!options || typeof options !== "object" || options.type) options = {};
     bindAiCrawlPages();
     const status = byId("aiDiscoveryStatusFilter")?.value || "pendingReview";
     const city = String(byId("aiDiscoveryCityFilter")?.value || "").toLowerCase();
@@ -1080,23 +1625,15 @@
     let clubs = [];
     let events = [];
     try {
-      [rows, clubs, events] = await Promise.all([
-        getCollectionSafe("aiDiscoveryQueue", 500, "createdAt"),
-        getCollectionSafe("clubLocations", 800),
-        getCollectionSafe("events", 400)
-      ]);
+      ({rows, clubs, events} = await crawlData(options));
     } catch (error) {
       const message = error?.message || "Could not read the discovery queue from Firestore.";
       if (wrap) wrap.innerHTML = `<p class='sub'>${esc(message)} Confirm Master Admin sign-in. Rules allow Master Admin read of aiDiscoveryQueue.</p>`;
       setStatus(message);
       return;
     }
-    const universe = [
-      ...clubs.map(row => ({...row, collection: "clubLocations"})),
-      ...events.map(row => ({...row, collection: "events", entityKind: row.entityKind || "event"})),
-      ...rows.map(row => ({...row, collection: "aiDiscoveryQueue"}))
-    ];
-    allQueueRows = rows.filter(item => {
+    const universe = crawlUniverse(rows, clubs, events);
+    const picked = rows.filter(item => {
       const rowStatus = String(item.status || "pendingReview");
       if (status === "pendingReview") {
         if (rowStatus !== "pendingReview" && rowStatus !== "needsResearch") return false;
@@ -1105,7 +1642,15 @@
       }
       if (city && !String(item.city || "").toLowerCase().includes(city)) return false;
       return true;
-    }).map(item => applyClientDiscoveryStamp(item, universe));
+    });
+    // Stamp in small batches and give the browser a turn between them, so the page never locks up.
+    const stamped = [];
+    for (let i = 0; i < picked.length; i += STAMP_BATCH) {
+      picked.slice(i, i + STAMP_BATCH).forEach(item => stamped.push(applyClientDiscoveryStamp(item, universe)));
+      if (i + STAMP_BATCH < picked.length) await yieldToBrowser();
+    }
+    allQueueRows = stamped;
+    queuePageSize = QUEUE_PAGE;
     if (wrap) wrap.dataset.loaded = "1";
     renderQueuePreview(rows);
     renderCountryTabs(allQueueRows);
@@ -1410,6 +1955,7 @@
       ]) + (blocked.length ? `<p class="sub small">${esc(blocked.slice(0, 8).join(" · "))}</p>` : "");
     }
     setStatus(`Imported ${written} CSV row(s). Duplicates and incomplete rows stay in review — they are not live.`);
+    invalidateCrawlData();
     await loadDiscoveryQueue();
   }
 
@@ -1521,10 +2067,14 @@
       window.FLOQRMasterAdminRollup?.paintForPanel?.("aiCrawling");
       if (!masterPanelBound) {
         masterPanelBound = true;
-        byId("aiDiscoveryRefreshBtn")?.addEventListener("click", loadDiscoveryQueue);
-        byId("aiDiscoveryStatusFilter")?.addEventListener("change", loadDiscoveryQueue);
+        byId("aiDiscoveryRefreshBtn")?.addEventListener("click", () => loadDiscoveryQueue({force: true}));
+        byId("aiDiscoveryStatusFilter")?.addEventListener("change", () => loadDiscoveryQueue());
         byId("aiDiscoveryReadinessFilter")?.addEventListener("change", renderQueueCards);
-        byId("aiDiscoveryCityFilter")?.addEventListener("input", loadDiscoveryQueue);
+        let cityTimer = 0;
+        byId("aiDiscoveryCityFilter")?.addEventListener("input", () => {
+          clearTimeout(cityTimer);
+          cityTimer = setTimeout(() => loadDiscoveryQueue(), 350);
+        });
         byId("aiDiscoverySelectReadyBtn")?.addEventListener("click", selectAllReadyForOnboard);
         byId("aiDiscoveryClearSelectionBtn")?.addEventListener("click", clearOnboardSelection);
         byId("aiDiscoveryMassOnboardBtn")?.addEventListener("click", massOnboardSelected);
@@ -1563,7 +2113,8 @@
         byId("listingIncludeDeleted")?.addEventListener("change", loadListingDeleteTool);
       }
       await loadCriteria();
-      await loadDiscoveryQueue();
+      invalidateCrawlData();
+    await loadDiscoveryQueue();
       await loadListingDeleteTool();
     })().finally(() => { masterPanelLoading = null; });
     return masterPanelLoading;
@@ -1573,10 +2124,13 @@
     DEFAULT_SOURCES,
     DEFAULT_CRITERIA,
     mountMasterAdminPanel,
-    loadDiscoveryQueue,
+    // Callers outside this file (crawl runs, source extract) just wrote new rows: always re-read.
+    loadDiscoveryQueue: options => loadDiscoveryQueue({force: true, ...(options && typeof options === "object" && !options.type ? options : {})}),
     jumpToStatus,
     showAiCrawlPage,
-    loadListingDeleteTool
+    loadListingDeleteTool,
+    loadImportInventory,
+    buildImportRows
   };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bindAiCrawlPages, {once: true});

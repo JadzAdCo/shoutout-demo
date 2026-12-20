@@ -4635,6 +4635,18 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     input.focus();
   }
 
+  /** Readable event date / time in the patron's language ("Sat, Jul 25", "9:30 PM"); stored eventDate stays YYYY-MM-DD. */
+  function eventDateLabel(event, opts) {
+    const life = window.FLOQREventLifecycle;
+    const lang = window.FLOQRI18n?.getLanguage?.() || navigator.language || "en";
+    return life?.displayDate ? life.displayDate(event, lang, opts) : String(event?.eventDate || event?.date || "");
+  }
+  function eventTimeLabel(event) {
+    const life = window.FLOQREventLifecycle;
+    const lang = window.FLOQRI18n?.getLanguage?.() || navigator.language || "en";
+    return life?.displayTime ? life.displayTime(event, lang) : String(event?.eventTime || "");
+  }
+
   async function renderEventGrid(grid = byId("locationGrid")) {
     const s = byId("locationSearch")?.value || "";
     const country = byId("countryFilter")?.value || "", region = byId("regionFilter")?.value || "", city = byId("cityFilter")?.value || "", genre = byId("genreFilter")?.value || "";
@@ -4667,7 +4679,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const eventCta = venueAction.mode === "navigate"
         ? (window.FLOQRVenueActions?.ctaLabel?.(venueAction, (key, _vars, fallback) => tt(key, {}, fallback)) || venueAction.ctaFallback)
         : tt("listing.buyTicketShoutout", {}, "Buy Ticket / ShoutOut");
-      card.innerHTML = `<div><div class="club-option-head"><div><h3>${esc(e.eventName)}</h3><p>${esc(loc.locationName || e.locationId)} • ${esc(publicLocation)}</p></div><strong>${esc(e.eventDay || "")}</strong></div><p class="dj">${esc(genreLine)}</p><div class="badge-row"><span>${esc(e.eventDate || "")}</span><span>${esc(e.eventTime || "")}</span>${(e.artists||e.artistsOrDjs||[]).slice(0,2).map(a=>`<span>${esc(a)}</span>`).join("")}</div></div><button class="primary" type="button" data-venue-action="${esc(venueAction.id || "")}">${esc(eventCta)}</button>`;
+      card.innerHTML = `<div><div class="club-option-head"><div><h3>${esc(e.eventName)}</h3><p>${esc(loc.locationName || e.locationId)} • ${esc(publicLocation)}</p></div><strong>${esc(e.eventDay || "")}</strong></div><p class="dj">${esc(genreLine)}</p><div class="badge-row"><span>${esc(eventDateLabel(e, {weekday:false}))}</span><span>${esc(eventTimeLabel(e))}</span>${(e.artists||e.artistsOrDjs||[]).slice(0,2).map(a=>`<span>${esc(a)}</span>`).join("")}</div></div><button class="primary" type="button" data-venue-action="${esc(venueAction.id || "")}">${esc(eventCta)}</button>`;
       card.querySelector("button").addEventListener("click", () => {
         if (venueAction.mode === "navigate") {
           activateListingVenue(e.locationId, {event: {id, ...e}});
@@ -4840,7 +4852,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const Place = window.FLOQRPlaceI18n;
     const metaPlace = Place?.placeLine?.(loc) || loc.locationLabel || "";
     const metaGenres = (Place?.genres?.(loc.genres) || loc.genres || []).join(" / ");
-    const eventLine = event ? [event.eventName || event.title, event.eventDate || event.date].filter(Boolean).join(" · ") : "";
+    const eventLine = event ? [event.eventName || event.title, eventDateLabel(event), eventTimeLabel(event)].filter(Boolean).join(" · ") : "";
     setText("selectedClubMeta", [eventLine, `${metaPlace} • ${metaGenres}`].filter(Boolean).join(" • "));
     const draft = readReuseShoutoutDraft();
     selectedTemplate = draft?.template || qs("template") || "blackwhite";

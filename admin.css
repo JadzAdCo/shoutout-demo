@@ -734,6 +734,34 @@ html.floqr-desktop-browser a.admin-tab-link.buttonlike{
   backdrop-filter:blur(8px);
 }
 .ai-crawl-pages.hidden{display:flex!important}
+/* AI Mgmt Portal: area row (groups) above the page row; the page row shows only the active area's pages. */
+.ai-portal-nav{position:sticky;top:8px;z-index:4;margin:12px 0 0}
+.ai-portal-nav .ai-crawl-pages{position:static;margin:6px 0 0;border-top-left-radius:6px;border-top-right-radius:6px}
+.ai-crawl-groups{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border:1px solid rgba(126,231,255,.28);border-radius:12px;background:rgba(8,12,22,.96);backdrop-filter:blur(8px)}
+.ai-crawl-groups .admin-subtab{min-height:42px;padding:8px 16px;font-weight:800}
+.ai-crawl-pages [data-ai-crawl-page][hidden]{display:none!important}
+.ai-crawl-pages.is-single{display:none!important}
+.ai-portal-crumb{margin:6px 2px 0;color:var(--muted)}
+.ai-portal-page-head{margin:16px 2px 8px}
+.ai-portal-page-head h2{margin:0 0 4px;font-size:20px}
+.ai-portal-page-head .sub{margin:0}
+.ai-import-toggles{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0}
+.ai-import-summary{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ai-import-pill{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);font-size:13px}
+.ai-import-pill.is-ready{border-color:rgba(110,231,183,.55)}
+.ai-import-pill.is-selected{border-color:rgba(126,231,255,.7)}
+.ai-import-pill.is-past,.ai-import-pill.is-duplicate{opacity:.85}
+.ai-import-group{margin:12px 0}
+.ai-import-group-head{display:flex;gap:10px;align-items:center;cursor:pointer;margin:0 0 6px;padding:6px 4px;white-space:nowrap}
+.ai-import-group-head input{width:auto;min-height:0;margin:0}
+.ai-import-row.is-past,.ai-import-row.is-duplicate{opacity:.6}
+.ai-import-status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.2)}
+.ai-import-status.is-ready{color:#6ee7b7;border-color:rgba(110,231,183,.5)}
+.ai-import-status.is-live{color:#7ee7ff;border-color:rgba(126,231,255,.5)}
+.ai-import-status.is-missing{color:#fcd34d;border-color:rgba(252,211,77,.5)}
+.ai-import-status.is-past,.ai-import-status.is-duplicate{color:#ffb4a8;border-color:rgba(255,180,168,.5)}
+.ai-import-table td .sub{white-space:normal;min-width:240px;max-width:360px}
+.ai-import-fix{margin-top:4px;min-height:32px;padding:4px 10px;font-size:12px}
 .ai-crawl-pages .admin-subtab{min-height:40px;padding:8px 14px}
 .ai-crawl-primary-actions{
   margin:10px 0 8px;

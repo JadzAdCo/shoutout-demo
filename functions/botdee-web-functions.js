@@ -73,7 +73,9 @@ function groundedConfig(settings, lang, withImages, signal) {
       `Write the answer in the language with code "${lang}".`,
       "Be natural and complete but not padded: short paragraphs, plain sentences, simple '- ' bullets when listing.",
       "Do not use markdown headings, tables, or code. Do not print raw URLs; sources are shown separately.",
-      "Stay neutral and factual. Do not discuss sexual content, partisan politics, or other controversial topics."
+      "Stay neutral and factual. Do not discuss sexual content, partisan politics, or other controversial topics.",
+      // s3.5.055: the real date (Gemini's training data is older); search results are newer than memory.
+      require("./botdee-current-facts-core").clockLine()
     ].join(" "),
     tools: [{googleSearch: {searchTypes}}],
     safetySettings: web.safetySettings(settings),
