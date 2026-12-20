@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.050 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.051 (stable)
 
+- s3.5.051: BOT DEE Outfits stage 2: BOT DEE now opens in the right outfit (pajamas at night, Christmas in season) and changes outfit during a voice chat, saying a short line first.
 - s3.5.050: The Phone to phone page now holds You hear, Got a code and your open conversations.
 - s3.5.049: The BOT DEE full-search link line count now counts Chinese, Japanese and Korean glyphs at double width.
 - s3.5.048: AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again.
