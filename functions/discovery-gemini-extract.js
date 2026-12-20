@@ -17,6 +17,25 @@ const normalizeGate = require("./discovery-normalize");
 
 const CRAWL_GEMINI_MODEL = process.env.FLOQR_CRAWL_GEMINI_MODEL || "gemini-3.8-flash";
 const GEMINI_TIMEOUT_MS = 25000;
+/** Time a crawl must still have before it starts a Gemini call: the call itself plus time to save. */
+const GEMINI_CALL_RESERVE_MS = GEMINI_TIMEOUT_MS + 20000;
+
+/** Can a crawl that must finish by deadlineMs still start a Gemini call? A deadline of 0 means no limit. */
+function hasTimeForGeminiCall(nowMs = Date.now(), deadlineMs = 0) {
+  if (!deadlineMs) return true;
+  return nowMs + GEMINI_CALL_RESERVE_MS <= deadlineMs;
+}
+
+/**
+ * The account name in a social value: "@club", "club", "https://instagram.com/club/",
+ * "instagram.com/club" or "www.instagram.com/club?hl=en" all give "club". A bare domain gives "".
+ */
+function handleFromSocialValue(value = "") {
+  let v = String(value || "").trim().replace(/^@/, "");
+  const url = v.match(/^(?:https?:\/\/)?(?:www\.|m\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})(?:[/?#](.*))?$/i);
+  if (url) v = url[2] || "";
+  return v.replace(/^[/@]+/, "").split(/[/?#]/)[0].replace(/^@/, "");
+}
 const MIN_CONFIDENCE = 0.5;
 
 const valueWithEvidence = (kinds) => ({
@@ -95,8 +114,8 @@ function foundInSource(value = "", source = "", kind = "text") {
     return pageDigits.includes(digits) || pageDigits.includes(digits.slice(-8));
   }
   if (kind === "handle") {
-    const handle = v.replace(/^@/, "").replace(/^https?:\/\/[^/]+\//i, "").replace(/\/.*$/, "");
-    return !!handle && foldForMatch(source).includes(foldForMatch(handle));
+    const handle = handleFromSocialValue(v);
+    return handle.length >= 2 && foldForMatch(source).includes(foldForMatch(handle));
   }
   return foldForMatch(source).includes(foldForMatch(v));
 }
@@ -263,7 +282,10 @@ async function extractAndMerge(record = {}, {markdown = "", apiKey = "", client 
 
 module.exports = {
   CRAWL_GEMINI_MODEL,
+  GEMINI_CALL_RESERVE_MS,
   MIN_CONFIDENCE,
+  hasTimeForGeminiCall,
+  handleFromSocialValue,
   RESPONSE_SCHEMA,
   SYSTEM_INSTRUCTION,
   buildPrompt,

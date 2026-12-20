@@ -763,12 +763,21 @@ function needsSecondaryContactCrawl(record = {}) {
  * on one URL. Values not found in the page are dropped (discovery-gemini-extract.js).
  */
 const GEMINI_CALLS_PER_RUN = 40;
+// When the running function must finish (ms since epoch). Each crawl entry point sets it from its own
+// timeout, so Gemini reads stop in time and the rest of the run still saves (Bugbot on #359).
+let geminiDeadlineMs = 0;
+function startGeminiBudget(timeoutSeconds = 60) {
+  geminiDeadlineMs = Date.now() + Number(timeoutSeconds || 60) * 1000;
+}
 
 async function applyGeminiExtraction(record = {}, pages = [], {force = false} = {}) {
   if (!force && !crawlContext.geminiExtraction?.enabled) return record;
   // Keep a run inside its timeout and budget: at most GEMINI_CALLS_PER_RUN venues per crawl run.
   if (!force && (crawlContext.geminiCalls || 0) >= GEMINI_CALLS_PER_RUN) {
     return {...record, geminiExtraction: {used: false, reason: "run-cap-reached"}};
+  }
+  if (!force && !geminiExtract.hasTimeForGeminiCall(Date.now(), geminiDeadlineMs)) {
+    return {...record, geminiExtraction: {used: false, reason: "time-budget-reached"}};
   }
   const apiKey = optionalGeminiSecretValue();
   if (!apiKey) return {...record, geminiExtraction: {used: false, error: "GEMINI_API_KEY is not set on this function"}};
@@ -1850,7 +1859,9 @@ async function uploadEnhancedGeminiImage({bucket, outputPath, buffer, contentTyp
   return `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(outputPath)}?alt=media&token=${encodeURIComponent(token)}`;
 }
 
-exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY]}, async () => {
+const SCHEDULED_CRAWL_TIMEOUT_SECONDS = 540;
+exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY], timeoutSeconds: SCHEDULED_CRAWL_TIMEOUT_SECONDS, memory: "512MiB"}, async () => {
+  startGeminiBudget(SCHEDULED_CRAWL_TIMEOUT_SECONDS);
   const schedules = await db.collection("aiCrawlerSchedules").where("enabled", "==", true).get();
   for (const schedule of schedules.docs) await runScheduledCrawl(schedule);
   return null;
@@ -1926,6 +1937,7 @@ exports.runFloqrDiscoveryCrawl = onCall({
   timeoutSeconds:240,
   memory:"512MiB"
 }, async request => {
+  startGeminiBudget(240);
   await assertMasterAdmin(request);
   await beginCrawlContext();
   crawlContext.correlationId = String(request.data?.runId || `manual_${Date.now()}`);
@@ -1991,6 +2003,7 @@ exports.runInstantDiscoveryCrawl = onCall({
   timeoutSeconds: 300,
   memory: "512MiB"
 }, async request => {
+  startGeminiBudget(300);
   await assertMasterAdmin(request);
   const jobLimit = Math.max(1, Math.min(12, Number(request.data?.jobLimit || 8)));
   const scheduleSnap = await db.collection("aiCrawlerSchedules").doc("default").get();

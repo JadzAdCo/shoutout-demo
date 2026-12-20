@@ -7,6 +7,7 @@ const path = require("path");
 
 const clean = require("./discovery-html-clean");
 const gx = require("./discovery-gemini-extract");
+const {foundInSource, handleFromSocialValue, hasTimeForGeminiCall, GEMINI_CALL_RESERVE_MS} = gx;
 
 const PAGE = `<!doctype html><html><head><title>Gate Club</title><style>.a{color:red}</style>
 <script>window.tracking = "spam@tracker.io";</script></head>
@@ -148,4 +149,23 @@ test("Master Admin → AI Crawling → Rules has the Gemini switch", () => {
   assert.match(html, /id="saveAiDiscoveryGeminiBtn"/);
   const svc = fs.readFileSync(path.join(__dirname, "..", "ai-discovery-service.js"), "utf8");
   assert.match(svc, /geminiExtraction: \{enabled, model: "gemini-3\.8-flash"/);
+});
+
+test("Bugbot #359: a scheme-less social URL is checked on its account name, not the domain", () => {
+  const page = "Follow us: instagram.com/realclub and facebook.com/realclub";
+  assert.equal(foundInSource("instagram.com/invented", page, "handle"), false, "invented handle on a known domain is dropped");
+  assert.equal(foundInSource("www.instagram.com/invented/", page, "handle"), false);
+  assert.equal(foundInSource("instagram.com", page, "handle"), false, "a bare domain is not a handle");
+  assert.equal(foundInSource("instagram.com/realclub", page, "handle"), true);
+  assert.equal(foundInSource("https://www.instagram.com/realclub/?hl=en", page, "handle"), true);
+  assert.equal(foundInSource("@realclub", page, "handle"), true);
+  assert.equal(handleFromSocialValue("m.facebook.com/realclub"), "realclub");
+});
+
+test("Bugbot #359: a crawl stops starting Gemini calls before its function timeout", () => {
+  const now = 1_000_000;
+  assert.equal(hasTimeForGeminiCall(now, 0), true, "no deadline means no limit");
+  assert.equal(hasTimeForGeminiCall(now, now + GEMINI_CALL_RESERVE_MS), true);
+  assert.equal(hasTimeForGeminiCall(now, now + GEMINI_CALL_RESERVE_MS - 1), false);
+  assert.ok(GEMINI_CALL_RESERVE_MS > 25000, "reserve covers the 25s call plus saving");
 });
