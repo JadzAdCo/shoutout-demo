@@ -1091,6 +1091,10 @@ service cloud.firestore {
  match /botDeeSkillSettings/{docId} {
  allow read, write: if false;
  }
+ // BOT DEE Outfits (ADR 0024): Functions-only, outfit → Anam avatar mapping, no patron data.
+ match /botDeeOutfits/{docId} {
+ allow read, write: if false;
+ }
  match /botDeeSkillUsage/{docId} {
  allow read, write: if false;
  }
