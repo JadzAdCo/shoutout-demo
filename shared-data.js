@@ -32,7 +32,7 @@ window.SHOUTOUT_MASTER_ADMIN_ALLOWED_PROVIDERS = [
 window.SHOUTOUT_MASTER_ADMIN_REQUIRE_VERIFIED_EMAIL = true;
 window.SHOUTOUT_MASTER_ADMIN_REQUIRE_MFA_NOTICE = true;
 
-window.FLOQR_AI_ENABLED = false;
+window.FLOQR_AI_ENABLED = true;
 window.FLOQR_AI_PROVIDER = "firebase-ai-logic";
 window.FLOQR_AI_FALLBACK_MODE = "local-contextual-search";
 window.FLOQR_AI_STUDIO_ENABLED = false;

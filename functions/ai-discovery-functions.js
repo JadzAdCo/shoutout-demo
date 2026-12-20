@@ -197,7 +197,7 @@ async function beginCrawlContext() {
       importGates,
       publishingRules,
       pastEventPolicy,
-      geminiExtraction: {enabled: data.geminiExtraction?.enabled === true},
+      geminiExtraction: {enabled: data.geminiExtraction?.enabled !== false},
       duplicateUniverse: [...live, ...events, ...queue],
       autoPublished: [],
       ignoredPast: 0,
@@ -209,6 +209,7 @@ async function beginCrawlContext() {
       importGates: gatesCore.defaultImportGates(),
       publishingRules: gatesCore.defaultPublishingRules(),
       pastEventPolicy: gatesCore.DEFAULT_PAST_EVENT_POLICY,
+      // Rules could not be read, so a saved "off" is unknown: stay off here (Bugbot on #369).
       geminiExtraction: {enabled: false},
       duplicateUniverse: crawlContext.duplicateUniverse || [],
       autoPublished: [],
@@ -2356,8 +2357,12 @@ exports.assignClubAdmin = onCall({region:"us-central1"}, async request => {
   return {assignmentId, clubId, patronUid, patronEmail:email, status:"active"};
 });
 
-exports.aiSearch = functions.https.onCall(async (data, context) => {
-  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+// s3.5.053: v2 signature. firebase-functions 6 passes (request, response) to the root
+// https.onCall, so the old (data, context) form refused every call with "Sign in required".
+// The server has no search index yet: it answers with no results, and ai-service.js then uses
+// the local contextual search, so turning FLOQR_AI_ENABLED on never empties a search.
+exports.aiSearch = onCall({region:"us-central1"}, async request => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
   return {answer:"AI search backend is scaffolded. Static local search remains active.", results:[], suggestedActions:[]};
 });
 
@@ -2887,8 +2892,9 @@ exports.aiRankLocations = onCall({
   }
 });
 
-exports.aiGenerateTemplateBackground = functions.https.onCall(async (data, context) => {
-  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+// s3.5.053: v2 signature (see aiSearch). No image provider is wired yet.
+exports.aiGenerateTemplateBackground = onCall({region:"us-central1"}, async request => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
   return {status:"notConfigured", message:"Configure Firebase AI Logic, Gemini, Imagen, or an approved image provider server-side."};
 });
 

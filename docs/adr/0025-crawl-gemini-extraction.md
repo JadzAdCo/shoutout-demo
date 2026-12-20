@@ -12,7 +12,7 @@ Contacts, social handles, DJs and promoters were found with regex only. The rege
 2. **Structured output** (`discovery-gemini-extract.js`): `gemini-3.8-flash` (override: `FLOQR_CRAWL_GEMINI_MODEL`), `responseJsonSchema` covering emails, phoneNumbers, socialHandles, artistsOrDjs, promoters and confidenceScore, with `temperature` 0 and thinking LOW.
 3. **Never invent:** every value must quote its evidence. The code drops any email, phone, handle or name it cannot find in the page, and drops "TBA" or "Resident DJs".
 4. **Merge:** Gemini fills blank contacts and replaces aggregator emails. Verified DJ and promoter names replace the regex hints. Contacts already found are kept. The result then goes through the ADR 0024 normalization gate. Gemini's own confidence is stored as `geminiConfidence` and never feeds the 0.92 auto-publish score.
-5. **Switch:** Master Admin → AI Crawling → Rules → "Gemini reads venue pages" is off by default, capped at 40 venues per run. "Fill missing with Gemini" and Import → Extract details always use it, for Master Admin only.
+5. **Switch:** Master Admin → AI Crawling → Rules → "Gemini reads venue pages" is on by default since s3.5.053 (owner rule, 20 Dec 2026: features ship on), capped at 40 venues per run. An explicit "off" saved in Rules still turns it off. "Fill missing with Gemini" and Import → Extract details always use it, for Master Admin only.
 6. **Monitoring:** calls are metered as `discoveryCrawl` in Cloud Usage. The first failure in a run is written to `geminiApiAccessLogs`. On any failure the regex result is kept.
 
 ## Data governance
