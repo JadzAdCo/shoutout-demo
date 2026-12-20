@@ -240,7 +240,10 @@
       if (window.firebase?.functions && context.functionsRegion) {
         const fn = firebase.app().functions(context.functionsRegion).httpsCallable("aiSearch");
         const res = await fn({ query, context: { source: context.source, role: context.role } });
-        return res?.data?.results || [];
+        const results = Array.isArray(res?.data?.results) ? res.data.results : [];
+        // The aiSearch backend has no index yet and answers with no results: never show an
+        // empty search because of that; fall through to the local contextual search.
+        if (results.length) return results;
       }
     } catch(e) {
       console.warn("FLOQR AI provider unavailable, using local fallback:", e.message);

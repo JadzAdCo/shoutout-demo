@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.053",
+    "text": "s3.5.053: AI features on by default: FLOQR AI (Gemini location ranking on patron search) is on, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.053: AI features on by default: FLOQR AI (Gemini location ranking on patron search) is on, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search."
+  },
+  {
     "id": "s3.5.052",
     "text": "s3.5.052: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting.",
     "audiences": [

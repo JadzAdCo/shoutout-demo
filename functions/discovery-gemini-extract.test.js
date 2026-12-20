@@ -137,7 +137,7 @@ test("crawl functions carry the Gemini key and the extractor is Master Admin onl
   assert.match(extract, /onCall\(\{/);
   assert.match(extract, /assertMasterAdmin\(request\)/);
   assert.doesNotMatch(extract, /async \(data, context\)/);
-  assert.match(src, /geminiExtraction: \{enabled: data\.geminiExtraction\?\.enabled === true\}/);
+  assert.match(src, /geminiExtraction: \{enabled: data\.geminiExtraction\?\.enabled !== false\}/);
   const ci = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "functions-ci.yml"), "utf8");
   const crawl = ci.slice(ci.indexOf("[firebase-deploy-crawl]"), ci.indexOf("Crawl-only deploy tagged"));
   assert.match(crawl, /aiExtractPublicSourceUrl/);
@@ -168,4 +168,28 @@ test("Bugbot #359: a crawl stops starting Gemini calls before its function timeo
   assert.equal(hasTimeForGeminiCall(now, now + GEMINI_CALL_RESERVE_MS), true);
   assert.equal(hasTimeForGeminiCall(now, now + GEMINI_CALL_RESERVE_MS - 1), false);
   assert.ok(GEMINI_CALL_RESERVE_MS > 25000, "reserve covers the 25s call plus saving");
+});
+
+test("s3.5.053: no callable keeps the v1 (data, context) signature under the v2 root import", () => {
+  const dir = __dirname;
+  for (const file of fs.readdirSync(dir).filter(name => name.endsWith(".js") && !name.endsWith(".test.js"))) {
+    const src = fs.readFileSync(path.join(dir, file), "utf8");
+    assert.doesNotMatch(src, /functions\.https\.onCall\(\s*async\s*\(\s*data\s*,\s*context\s*\)/, `${file} still uses (data, context)`);
+  }
+  const src = fs.readFileSync(path.join(dir, "ai-discovery-functions.js"), "utf8");
+  assert.match(src, /exports\.aiSearch = onCall\(\{region:"us-central1"\}, async request =>/);
+  assert.match(src, /exports\.aiGenerateTemplateBackground = onCall\(\{region:"us-central1"\}, async request =>/);
+});
+
+test("s3.5.053: AI features ship on (owner rule) and an empty aiSearch answer falls back to local search", () => {
+  const root = path.join(__dirname, "..");
+  const shared = fs.readFileSync(path.join(root, "shared-data.js"), "utf8");
+  assert.match(shared, /window\.FLOQR_AI_ENABLED = true;/);
+  const svc = fs.readFileSync(path.join(root, "ai-discovery-service.js"), "utf8");
+  assert.match(svc, /criteria\.geminiExtraction\?\.enabled !== false/);
+  const crawl = fs.readFileSync(path.join(__dirname, "ai-discovery-functions.js"), "utf8");
+  assert.match(crawl, /importGates: gatesCore\.defaultImportGates\(\),[\s\S]{0,200}geminiExtraction: \{enabled: true\}/);
+  const ai = fs.readFileSync(path.join(root, "ai-service.js"), "utf8");
+  assert.match(ai, /if \(results\.length\) return results;/);
+  assert.doesNotMatch(ai, /return res\?\.data\?\.results \|\| \[\];/);
 });
