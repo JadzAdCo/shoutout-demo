@@ -1,19 +1,51 @@
 [
   {
-    "id": "s3.5.040",
-    "text": "s3.5.040: AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again.",
+    "id": "s3.5.047",
+    "text": "s3.5.047: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.040: AI Crawling: Gemini 3.8 Flash can read venue pages for email, phone, socials, DJs and promoters (off until switched on in Rules; every value checked against the page), and Fill missing with Gemini works again."
+    "whatsNewText": "s3.5.047: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event."
   },
   {
-    "id": "s3.5.039",
-    "text": "s3.5.039: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.",
+    "id": "s3.5.044",
+    "text": "s3.5.044: BOT DEE Outfits fixes from the Bugbot review: Save can no longer blank the avatar mapping, only approved Pidgin terms pick the African outfit, and an outfit that is switched off or unmapped is left at once.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.039: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event."
+    "whatsNewText": "s3.5.044: BOT DEE Outfits fixes from the Bugbot review: Save can no longer blank the avatar mapping, only approved Pidgin terms pick the African outfit, and an outfit that is switched off or unmapped is left at once."
+  },
+  {
+    "id": "s3.5.043",
+    "text": "s3.5.043: BOT DEE Outfits: map eight outfits to Anam avatars (with pictures) in Master Admin; rules pick the outfit by hour, season and how the patron talks (stage 1, no change to live voice yet).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.043: BOT DEE Outfits: map eight outfits to Anam avatars (with pictures) in Master Admin; rules pick the outfit by hour, season and how the patron talks (stage 1, no change to live voice yet)."
+  },
+  {
+    "id": "s3.5.038",
+    "text": "s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure."
+  },
+  {
+    "id": "s3.5.037",
+    "text": "s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.037: Translate: the logo row leaves the chat view; the full-search link follows the length of the search return."
+  },
+  {
+    "id": "s3.5.036",
+    "text": "s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.036: Translate speaks and understands West African Pidgin (Naija, Ghana, Cameroon); BOT DEE gets a Pidgin lexicon skill, edited as a table on the Skills page."
   },
   {
     "id": "s3.5.035",

@@ -158,6 +158,13 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   if (webSearch) declarations.push(webCore.webToolDeclaration());
   const tools = [{functionDeclarations: declarations}];
   const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
+  // s3.5.036: approved dialect lexicons (West African Pidgin) go into the system instruction, after the founder bio.
+  let lexiconLine = "";
+  try {
+    lexiconLine = require("./botdee-context-core").lexiconInstruction(await require("./botdee-skills-functions").loadLiveLexicons(db));
+  } catch (err) {
+    console.warn("BOT DEE lexicon load failed", err?.message || err);
+  }
   let floqrActed = false;
   let lastSearch = null;
   const actionLinks = [];
@@ -173,6 +180,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
         systemInstruction: [
           bot.systemInstruction(role, lang, allowed, personalization),
           whoamiLine,
+          lexiconLine,
           hints.whoamiMore ? whoami.moreInstruction() : "",
           hints.placeGuardInstruction || "",
           webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",

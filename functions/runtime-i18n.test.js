@@ -510,7 +510,7 @@ test("s3.4.028: repaired older keys no longer show English in other languages", 
 const S038_SCRIPTS = ["legal-app.js", "botdee-portrait-app.js", "translate-audio.js", "floqr-age-gate.js"];
 // translate-app.js keeps its language menu in each language's own name and the product name.
 // translate-audio.js: the JPEG data-URL prefix is a format marker, not text.
-const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "FLOQR Translate",
+const S038_ALLOWED = {"translate-app.js": new Set(["Español", "Français", "Pidgin (Naijá)", "FLOQR Translate",
   // s3.5.033: the shared background's dark overlay is a CSS value, not UI text.
   'linear-gradient(rgba(7,12,32,.55),rgba(7,12,32,.7)), url(" ")',
   "data:image/jpeg;base64,",

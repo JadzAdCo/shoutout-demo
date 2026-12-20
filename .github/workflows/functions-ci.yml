@@ -448,6 +448,9 @@ jobs:
               recordBotDeeVerbalConsent \
               forgetBotDeeName \
               getBotDeeSkillsAdmin \
+              getBotDeeOutfitsAdmin \
+              saveBotDeeOutfits \
+              chooseBotDeeOutfit \
               saveBotDeeSkill \
               processBotDeeSkill \
               saveBotDeeSkillTranslation \
