@@ -21,6 +21,7 @@ const {
   toIsoStart
 } = require("./discovery-crawl-core");
 const gatesCore = require("./discovery-gates-core");
+const normalizeGate = require("./discovery-normalize");
 
 const AUTO_APPROVE_THRESHOLD = 0.92;
 
@@ -104,10 +105,16 @@ function normalizeInstagram(value = "") {
   return handle;
 }
 
-function normalizePhoneE164(value = "") {
+/**
+ * E.164 for the record's country (libphonenumber-js via discovery-normalize).
+ * Without a country, a bare 10-digit number is no longer assumed to be US/CA:
+ * "01 44 55 66 77" (Paris) used to become "+10144556677".
+ */
+function normalizePhoneE164(value = "", country = "") {
   const raw = String(value || "").trim();
   if (!raw) return "";
   if (E164_RE.test(raw)) return raw;
+  if (country) return normalizeGate.normalizePhone(raw, country).e164 || "";
   const digits = raw.replace(/[^\d+]/g, "");
   if (E164_RE.test(digits)) return digits;
   // US/CA 10-digit fallback
@@ -115,6 +122,17 @@ function normalizePhoneE164(value = "") {
   if (only.length === 10) return `+1${only}`;
   if (only.length === 11 && only.startsWith("1")) return `+${only}`;
   return "";
+}
+
+/**
+ * A date-only event starts at local midnight but is current until eventEndIso (end of its
+ * local day), so it can still auto-publish on the day. Timed events: start must be ahead.
+ */
+function eventStillCurrent(record = {}, now = Date.now()) {
+  const end = Date.parse(record.eventEndIso || "");
+  if (record.eventDateOnly && Number.isFinite(end)) return end > now;
+  const start = Date.parse(record.eventStartIso || "");
+  return Number.isFinite(start) && start > now;
 }
 
 function normalizeEmail(value = "") {
@@ -213,12 +231,12 @@ function fieldCompletion(record = {}, kind = "venue") {
   const titleOk = validateTitle(record.proposedTitle || record.proposedLocationName || "").ok;
   const startIso = toIsoStart(record.eventStartIso || `${record.proposedDate || ""} ${record.proposedTime || ""}`);
   const startOk = kind === "event"
-    ? !!(startIso && new Date(startIso).getTime() > Date.now())
+    ? !!(startIso && eventStillCurrent({...record, eventStartIso: startIso}))
     : true;
   const ticketOrImage = !!(record.ticketUrl || (record.extractedImages || [])[0] || record.flyerUrl || record.imageUrl);
   const latLngOk = validLatLng(record.latitude, record.longitude);
   const emailOk = !!normalizeEmail(record.email || "");
-  const phoneOk = !!normalizePhoneE164(record.telephone || record.phone || "");
+  const phoneOk = !!normalizePhoneE164(record.telephone || record.phone || "", record.country || "");
   const igOk = !!normalizeInstagram(record.instagramHandle || record.socialMediaHandles?.instagram || "");
 
   const flags = {
@@ -252,11 +270,13 @@ function processCrawledItem(raw = {}) {
   if (!descCheck.ok) failures.push(...descCheck.failures.map(f => `${kind}_${f}`));
 
   const email = normalizeEmail(raw.email || "");
-  const phone = normalizePhoneE164(raw.telephone || raw.phone || "");
+  const phone = normalizePhoneE164(raw.telephone || raw.phone || "", raw.country || "");
   const instagram = normalizeInstagram(raw.instagramHandle || raw.socialMediaHandles?.instagram || "");
   const agePolicy = normalizeAgePolicy(raw.agePolicy || "");
 
   if (raw.duplicateFlag) failures.push("possible_duplicate");
+  // An onboarded venue is updates-only: never auto-publish it again as a new club.
+  if (kind === "venue" && raw.crawlScope === "updates-only") failures.push("already_onboarded_updates_only");
   if (!hasIdentityAnchor(raw, kind)) failures.push("identity_anchor_missing");
   const gateBundle = raw.publishingRulesSnapshot
     ? {publishingRules: raw.publishingRulesSnapshot, ...raw.importGatesSnapshot}
@@ -272,7 +292,7 @@ function processCrawledItem(raw = {}) {
   if (kind === "event") {
     eventStartIso = toIsoStart(raw.eventStartIso || `${raw.proposedDate || ""}T${raw.proposedTime || "12:00:00"}`);
     if (!eventStartIso) failures.push("start_iso_invalid");
-    else if (new Date(eventStartIso).getTime() <= Date.now()) failures.push("start_iso_not_future");
+    else if (!eventStillCurrent({...raw, eventStartIso})) failures.push("start_iso_not_future");
     if (!agePolicy && /club|party|night|lounge|beach|comedy/i.test(String(raw.proposedType || ""))) {
       // Age policy required for nightlife-style events; daytime markets may be Everyone.
       if (!/daytime|market|festival|fair/i.test(String(raw.proposedType || ""))) failures.push("age_policy_missing");
@@ -313,7 +333,7 @@ function processCrawledItem(raw = {}) {
     eventIdentityHash: kind === "event" ? eventIdentityHash({...raw, eventStartIso, proposedTitle: titleCheck.value}) : "",
     queueDocId: resolveQueueDocId({...raw, eventStartIso, proposedTitle: titleCheck.value}),
     lifecycleStatus: kind === "event"
-      ? ((eventStartIso && new Date(eventStartIso).getTime() < Date.now()) ? "past" : "upcoming")
+      ? ((eventStartIso && !eventStillCurrent({...raw, eventStartIso})) ? "past" : "upcoming")
       : (raw.lifecycleStatus || "active"),
     publishConfidence: confidence,
     aiConfidenceScore: confidence
@@ -335,6 +355,41 @@ function processCrawledItem(raw = {}) {
   };
 }
 
+/**
+ * Fields a crawl or Master Admin publish must never change on a club that is already live:
+ * ownership (claimed by a subscribed Club Admin), status flags and profile switches.
+ */
+const LIVE_CLUB_PROTECTED_FIELDS = [
+  "clubOwnershipStatus", "status", "active", "visibility", "publicProfileType", "publicProfilePublished",
+  "publicProfileSections", "subscriptionRequiredForPublicProfileEdits", "requiredProfileDatapointsComplete",
+  "autoApproved", "publishConfidence", "approvedFromDiscoveryQueueId", "locationId", "createdAt"
+];
+
+/** Dynamic fields an updates-only crawl may refresh (design notes: prefer crawl for line-ups). */
+const LIVE_CLUB_DYNAMIC_FIELDS = ["artistsOrDjs", "promoters", "promotionGroup", "genres", "publicSearchKeywords", "activityStatus", "updatedAt"];
+
+/**
+ * Payload to merge onto an existing live club: protected fields dropped, dynamic fields
+ * refreshed, and every other field only fills a value the live club does not have (human edits
+ * win). New clubs get the full payload.
+ */
+function protectLiveClub(payload = {}, existing = null) {
+  if (!existing) return payload;
+  const out = {};
+  Object.entries(payload).forEach(([key, value]) => {
+    if (LIVE_CLUB_PROTECTED_FIELDS.includes(key)) return;
+    if (LIVE_CLUB_DYNAMIC_FIELDS.includes(key)) {
+      if (!(Array.isArray(value) && !value.length) && value !== "") out[key] = value;
+      return;
+    }
+    const current = existing[key];
+    const empty = current == null || current === "" || (Array.isArray(current) && !current.length)
+      || (typeof current === "object" && !Array.isArray(current) && !Object.keys(current).length);
+    if (empty) out[key] = value;
+  });
+  return out;
+}
+
 function slugify(...parts) {
   return parts
     .join(" ")
@@ -344,24 +399,39 @@ function slugify(...parts) {
     .slice(0, 80) || `listing-${Date.now()}`;
 }
 
-function livePayloadFromDecision(decision) {
+/**
+ * Live doc for an auto-published decision.
+ * Events carry locationId (the club's clubLocations id) so they show on the club's public
+ * page and club website feed, plus local eventDate / eventTime and the UTC eventStartIso.
+ * @param {Object} decision processCrawledItem result
+ * @param {{locationId?: string, eventId?: string, venueId?: string}} link resolved by the caller
+ */
+function livePayloadFromDecision(decision, link = {}) {
   const item = decision.sanitized || {};
   const kind = item.entityKind || (isTimedEventRecord(item) ? "event" : "venue");
   if (kind === "event") {
-    const id = slugify(item.proposedTitle, item.city, (item.eventStartIso || "").slice(0, 10));
+    const dated = normalizeGate.eventDateFields(item);
+    const eventDate = dated.eventDate || item.eventDate || item.proposedDate || (item.eventStartIso || "").slice(0, 10);
+    const id = link.eventId || slugify(item.proposedTitle, item.city, eventDate);
+    const artists = normalizeGate.uniqueFolded(item.artistsOrDjs || item.artists || []);
     return {
       collection: "events",
       id,
       payload: {
         eventName: item.proposedTitle,
-        eventDate: item.proposedDate || (item.eventStartIso || "").slice(0, 10),
-        eventTime: item.proposedTime || "",
-        eventStartIso: item.eventStartIso || "",
-        eventEndIso: item.eventEndIso || "",
+        locationId: link.locationId || item.locationId || "",
+        clubLocationId: link.locationId || item.locationId || "",
+        eventDate,
+        eventTime: dated.eventTime ?? item.eventTime ?? "",
+        eventDay: dated.eventDay || item.eventDay || "",
+        eventTimeZone: dated.eventTimeZone || item.eventTimeZone || "",
+        eventStartIso: dated.eventStartIso || item.eventStartIso || "",
+        eventEndIso: dated.eventEndIso || item.eventEndIso || "",
         description: item.proposedDescription || "",
         locationName: item.proposedLocationName || "",
         address: item.proposedAddress || "",
         city: item.city || "",
+        region: item.stateRegion || "",
         stateRegion: item.stateRegion || "",
         country: item.country || "",
         latitude: item.latitude ?? null,
@@ -375,11 +445,13 @@ function livePayloadFromDecision(decision) {
         instagramHandle: item.instagramHandle || "",
         genres: item.genres || [],
         categories: item.categories || [],
-        artistsOrDjs: item.artistsOrDjs || [],
+        artistsOrDjs: artists,
+        artists,
         promoters: item.promoters || [],
         agePolicy: item.agePolicy || "",
         ticketUrl: item.ticketUrl || "",
         ticketProvider: item.ticketProvider || "",
+        imageUrl: (item.extractedImages || [])[0] || item.imageUrl || "",
         sourceUrl: item.sourceUrl || "",
         placesId: item.placesId || item.parentPlacesId || "",
         crawlerDateSource: item.crawlerDateSource || "",
@@ -394,7 +466,7 @@ function livePayloadFromDecision(decision) {
       }
     };
   }
-  const id = slugify(item.proposedTitle || item.proposedLocationName, item.city, item.country);
+  const id = link.venueId || slugify(item.proposedTitle || item.proposedLocationName, item.city, item.country);
   return {
     collection: "clubLocations",
     id,
@@ -420,9 +492,10 @@ function livePayloadFromDecision(decision) {
       genres: item.genres || [],
       categories: item.categories || [],
       agePolicy: item.agePolicy || "",
-      placesId: item.placesId || "",
+      placesId: String(item.placesId || "").replace(/^places\//i, ""),
       hours: item.hours || "",
       hoursStructured: item.hoursStructured || null,
+      timeZone: normalizeGate.timeZoneFor(item),
       description: item.proposedDescription || item.aiSummary || "",
       autoApproved: true,
       publishConfidence: decision.confidence,
@@ -454,6 +527,10 @@ module.exports = {
   stripHtmlAndScripts,
   normalizeEmail,
   normalizePhoneE164,
+  eventStillCurrent,
+  LIVE_CLUB_PROTECTED_FIELDS,
+  LIVE_CLUB_DYNAMIC_FIELDS,
+  protectLiveClub,
   normalizeInstagram,
   normalizeAgePolicy,
   validLatLng,

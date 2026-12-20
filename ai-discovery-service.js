@@ -623,7 +623,73 @@
     return next;
   }
 
-  async function publishDiscoveryRecord(edited, itemId) {
+  /** Same rule as functions/discovery-auto-approve.js protectLiveClub — keep the two in step. */
+  const LIVE_CLUB_PROTECTED_FIELDS = [
+    "clubOwnershipStatus", "status", "active", "visibility", "publicProfileType", "publicProfilePublished",
+    "publicProfileSections", "subscriptionRequiredForPublicProfileEdits", "requiredProfileDatapointsComplete",
+    "autoApproved", "publishConfidence", "approvedFromDiscoveryQueueId", "locationId", "createdAt"
+  ];
+  const LIVE_CLUB_DYNAMIC_FIELDS = ["artistsOrDjs", "promoters", "promotionGroup", "genres", "publicSearchKeywords", "activityStatus", "updatedAt"];
+  function protectLiveClub(payload = {}, existing = {}) {
+    const out = {};
+    Object.entries(payload).forEach(([key, value]) => {
+      if (LIVE_CLUB_PROTECTED_FIELDS.includes(key)) return;
+      if (LIVE_CLUB_DYNAMIC_FIELDS.includes(key)) {
+        if (!(Array.isArray(value) && !value.length) && value !== "") out[key] = value;
+        return;
+      }
+      const current = existing[key];
+      const empty = current == null || current === "" || (Array.isArray(current) && !current.length)
+        || (typeof current === "object" && !Array.isArray(current) && !Object.keys(current).length);
+      if (empty) out[key] = value;
+    });
+    return out;
+  }
+
+  /** Live club for a queue row: the onboarded listing, else the club with the same Google Places id. */
+  async function liveClubIdFor(edited = {}) {
+    if (edited.crawlScope === "updates-only" && edited.onboardedListingId) return edited.onboardedListingId;
+    if (edited.locationId) return edited.locationId;
+    const placesId = String(edited.parentPlacesId || edited.placesId || "").replace(/^places\//i, "");
+    if (!placesId) return "";
+    try {
+      const snap = await db.collection("clubLocations").where("placesId", "==", placesId).limit(1).get();
+      return snap.empty ? "" : snap.docs[0].id;
+    } catch (error) {
+      return "";
+    }
+  }
+
+  /**
+   * Canonical event dates from what the reviewer sees: local date + time at the venue.
+   * Keeps the crawler's eventStartIso when the reviewer did not change the date or time.
+   */
+  function reviewedEventDates(edited = {}, original = {}) {
+    const life = window.FLOQREventLifecycle;
+    const date = String(edited.proposedDate || "").trim();
+    const time = String(edited.proposedTime || "").trim();
+    const unchanged = date === String(original.proposedDate || "").trim() && time === String(original.proposedTime || "").trim();
+    if (unchanged && edited.eventStartIso && edited.eventDate && edited.eventTimeZone) {
+      return {
+        eventDate: edited.eventDate, eventTime: edited.eventTime || "", eventDay: edited.eventDay || "",
+        eventTimeZone: edited.eventTimeZone, eventStartIso: edited.eventStartIso, eventEndIso: edited.eventEndIso || ""
+      };
+    }
+    // Older queue rows stored the time as "22:00 UTC": keep their instant, show it in venue-local time.
+    if (unchanged && time && edited.eventStartIso && life?.instantDateFields) {
+      const fromInstant = life.instantDateFields(edited.eventStartIso, life.zoneFor(edited), edited.eventEndIso || "");
+      if (fromInstant) return fromInstant;
+    }
+    const fields = life?.localDateFields ? life.localDateFields(date, time, life.zoneFor(edited)) : null;
+    return fields || {eventDate: date, eventTime: time, eventDay: "", eventTimeZone: "", eventStartIso: "", eventEndIso: ""};
+  }
+
+  function eventStartedLongAgo(dates = {}) {
+    const life = window.FLOQREventLifecycle;
+    return !!(life && life.lifecycle(dates) === "past");
+  }
+
+  async function publishDiscoveryRecord(edited, itemId, original = {}) {
     const api = window.FLOQRDiscoveryGates;
     const decision = api?.publishBlockers ? api.publishBlockers(edited, gateBundle()) : {
       ok: !missingDatapoints(edited).length && !(edited.duplicateFlag && edited.crawlScope !== "updates-only"),
@@ -635,9 +701,17 @@
     }
     const proposedType = String(edited.proposedType || "").toLowerCase();
     const isVenue = edited.entityKind === "venue" || /club|venue|lounge|beach|bar|rooftop/.test(proposedType);
-    const id = (edited.crawlScope === "updates-only" && edited.onboardedListingId)
-      ? edited.onboardedListingId
-      : slug(`${edited.proposedTitle || edited.proposedLocationName || "listing"}-${edited.city || ""}-${edited.country || ""}`);
+    const liveClubId = await liveClubIdFor(edited);
+    const dates = isVenue ? {} : reviewedEventDates(edited, original);
+    if (!isVenue && eventStartedLongAgo(dates)) {
+      writeDiscoveryLog("publish_blocked", `Blocked past event ${edited.proposedTitle || itemId}`, {id: itemId, eventDate: dates.eventDate});
+      return {ok: false, missing: ["Date is in the past (only current or future events can be published)"]};
+    }
+    // Venues: an existing club with the same Google Places id keeps its id (no second listing).
+    // Events: the date is part of the id so a weekly night never overwrites last week's.
+    const id = isVenue
+      ? (liveClubId || slug(`${edited.proposedTitle || edited.proposedLocationName || "listing"}-${edited.city || ""}-${edited.country || ""}`))
+      : slug(`${edited.proposedTitle || "event"}-${edited.city || ""}-${dates.eventDate || edited.country || ""}`);
     const venueType = proposedType.includes("beach") ? "beach-club" : proposedType.includes("rooftop") ? (proposedType.includes("bar") ? "rooftop-bar" : "rooftop-lounge") : proposedType.includes("lounge") ? "lounge" : proposedType.includes("bar") ? "bar" : "club";
     const enriched = window.FLOQRVenueDatapoints?.enrichVenueRecord?.(edited, {html: "", text: `${edited.proposedDescription || ""} ${edited.hours || ""}`}) || edited;
     const venueCore = window.FLOQRVenueDatapoints?.clubLocationPayloadFromDiscovery?.(enriched, {type: venueType}) || {};
@@ -658,10 +732,19 @@
       updatedAt:nowField()
     } : {
       eventName:edited.proposedTitle || id,
-      eventDate:edited.proposedDate || "",
-      eventTime:edited.proposedTime || "",
-      eventDay:edited.proposedDate || "",
-      locationId:edited.locationId || "",
+      eventDate:dates.eventDate || "",
+      eventTime:dates.eventTime || "",
+      eventDay:dates.eventDay || "",
+      eventTimeZone:dates.eventTimeZone || "",
+      eventStartIso:dates.eventStartIso || "",
+      eventEndIso:dates.eventEndIso || "",
+      lifecycleStatus:"upcoming",
+      locationId:liveClubId || "",
+      clubLocationId:liveClubId || "",
+      artistsOrDjs:edited.artistsOrDjs || [],
+      artists:edited.artistsOrDjs || [],
+      promoters:edited.promoters || [],
+      placesId:String(edited.parentPlacesId || edited.placesId || "").replace(/^places\//i, ""),
       locationName:edited.proposedLocationName || "",
       description:edited.proposedDescription || edited.aiSummary || "",
       address:edited.proposedAddress || "",
@@ -691,7 +774,14 @@
       approvedFromDiscoveryQueueId:itemId,
       updatedAt:nowField()
     };
-    await db.collection(isVenue ? "clubLocations" : "events").doc(id).set(payload, {merge:true});
+    // A club that is already live (same Places id or onboarded) keeps its owner (claimed /
+    // unclaimed), status, profile switches and every field it already has; publish only fills gaps.
+    let writePayload = payload;
+    if (isVenue) {
+      const liveSnap = await db.collection("clubLocations").doc(id).get();
+      if (liveSnap.exists) writePayload = protectLiveClub(payload, liveSnap.data() || {});
+    }
+    await db.collection(isVenue ? "clubLocations" : "events").doc(id).set(writePayload, {merge:true});
     await db.collection("aiDiscoveryQueue").doc(itemId).set({
       ...edited,
       status:"approved",
@@ -717,7 +807,7 @@
 
   async function approveQueueItem(card, item) {
     const edited = readEditedQueueItem(card, item);
-    const result = await publishDiscoveryRecord(edited, item.id);
+    const result = await publishDiscoveryRecord(edited, item.id, item);
     if (!result.ok) {
       await db.collection("aiDiscoveryQueue").doc(item.id).set({
         ...edited,
@@ -799,7 +889,7 @@
       const item = queueRows[Number(card.dataset.queueIndex)];
       if (!item?.id) continue;
       const edited = readEditedQueueItem(card, item);
-      const result = await publishDiscoveryRecord(edited, item.id);
+      const result = await publishDiscoveryRecord(edited, item.id, item);
       if (result.ok) ok += 1;
       else blocked.push(`${edited.proposedTitle || item.id}: ${result.missing.join(", ")}`);
     }
@@ -1189,6 +1279,7 @@
     if (byId("aiDiscoveryIgnorePast")) byId("aiDiscoveryIgnorePast").checked = pastEventPolicy.ignoreOnCrawl !== 0;
     if (byId("aiDiscoveryRetireDays")) byId("aiDiscoveryRetireDays").value = String(pastEventPolicy.retireAfterDays ?? 14);
     if (byId("aiDiscoveryRemoveDays")) byId("aiDiscoveryRemoveDays").value = String(pastEventPolicy.removeAfterDays ?? 14);
+    if (byId("aiDiscoveryGeminiOn")) byId("aiDiscoveryGeminiOn").checked = criteria.geminiExtraction?.enabled === true;
     renderImportGateCheckboxes(criteria.importGates || DEFAULT_CRITERIA.importGates);
   }
 
@@ -1341,6 +1432,19 @@
     setStatus("Past-event policy saved. The crawler ignores past dates when Ignore is on.");
   }
 
+  /** Master Admin → AI Crawling → Rules: Gemini reads venue pages on every crawl run (off by default). */
+  async function saveGeminiExtractionSetting() {
+    const enabled = !!byId("aiDiscoveryGeminiOn")?.checked;
+    await db.collection("aiDiscoveryRatingCriteria").doc("defaultNightlifeRating").set({
+      geminiExtraction: {enabled, model: "gemini-3.8-flash", updatedByUid: auth.currentUser?.uid || ""},
+      updatedAt: nowField()
+    }, {merge: true});
+    writeDiscoveryLog("gemini_setting", `Gemini on crawl runs ${enabled ? "on" : "off"}`, {enabled});
+    setStatus(enabled
+      ? "Gemini is on: the next crawl run reads venue pages with Gemini 3.8 Flash (up to 40 venues per run)."
+      : "Gemini is off for crawl runs. Fill missing with Gemini still works on a single card.");
+  }
+
   async function withBusyButton(button, work, busyText) {
     if (!button) return work();
     if (button.classList.contains("is-busy")) return;
@@ -1445,6 +1549,7 @@
         });
         byId("aiDiscoveryCsvImportBtn")?.addEventListener("click", importDiscoveryCsv);
         byId("saveAiDiscoveryPastPolicyBtn")?.addEventListener("click", savePastEventPolicy);
+        byId("saveAiDiscoveryGeminiBtn")?.addEventListener("click", saveGeminiExtractionSetting);
         byId("aiDiscoveryCleanPastBtn")?.addEventListener("click", cleanPastEventsNow);
         byId("aiDiscoveryCriteriaJson")?.addEventListener("change", () => {
           try {

@@ -32,8 +32,15 @@
     ));
   }
 
+  /** Only current or future events are searchable (floqr-event-lifecycle.js). */
+  function isSearchableEvent(event) {
+    const life = window.FLOQREventLifecycle;
+    if (!event) return false;
+    return life ? life.isCurrentOrUpcoming(event) : String(event.status || "active") !== "deleted";
+  }
+
   function eventsToRecords(events = {}) {
-    return Object.entries(events).map(([id, event]) => record(
+    return Object.entries(events).filter(([, event]) => isSearchableEvent(event)).map(([id, event]) => record(
       "event",
       id,
       event.eventName || event.title || id,
@@ -101,6 +108,7 @@
     record,
     locationsToRecords,
     eventsToRecords,
+    isSearchableEvent,
     profilesToRecords,
     templatesToRecords,
     searchRecords
