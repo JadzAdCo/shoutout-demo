@@ -1,6 +1,6 @@
 # ADR 0024 — Crawled events: venue-local dates, current-only search, club linking, contact normalization
 
-- **Status:** Proposed (s3.5.039).
+- **Status:** Proposed (s3.5.047).
 - **Date:** 17 Dec 2026
 - **Owner:** Don Banyong
 

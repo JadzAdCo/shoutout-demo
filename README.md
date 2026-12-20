@@ -1,6 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.044 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.047 (stable)
 
-- s3.5.039: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.
+- s3.5.047: AI Crawling: event dates in the venue's local time, only current or future events in search, crawled events linked to their club page, phones in international format, no duplicate events, and the old-event cleanup now covers every event.
 - s3.5.044: BOT DEE Outfits fixes from the Bugbot review: Save can no longer blank the avatar mapping, only approved Pidgin terms pick the African outfit, and an outfit that is switched off or unmapped is left at once.
 - s3.5.043: BOT DEE Outfits: map eight outfits to Anam avatars (with pictures) in Master Admin; rules pick the outfit by hour, season and how the patron talks (stage 1, no change to live voice yet).
 - s3.5.038: The Azure Static Web Apps workflow now runs only by hand until the cutover; nothing else calls Azure.

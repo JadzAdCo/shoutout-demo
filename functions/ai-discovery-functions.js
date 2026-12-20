@@ -1393,7 +1393,7 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
 
 /**
  * Same venue + same normalized title + starts within 26 h = the same event.
- * Catches re-crawls whose start moved (e.g. the s3.5.039 time-zone fix re-reads
+ * Catches re-crawls whose start moved (e.g. the s3.5.047 time-zone fix re-reads
  * "23:00" as venue-local instead of UTC) so they update the existing queue doc.
  */
 function sameEventKey(row = {}) {
