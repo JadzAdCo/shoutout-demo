@@ -212,7 +212,8 @@ jobs:
           # Batch like deploy-reconcile.ps1 (size 20, cool-down, 3 retries).
           # Subset tags are independent (union): [firebase-deploy-spatial] and
           # [firebase-deploy-features] in one commit deploy both lists.
-          # [firebase-deploy-crawl] deploys only AI Crawling callables/schedules (includes
+          # [firebase-deploy-crawl] deploys only AI Crawling callables/schedules, plus the club website
+          # feed (venuePublicFeed, publicVenueCalendar) that shows crawled events (includes
           # first-time scheduledRetirePastCrawledEvents, which functions:list cannot see yet).
           # [firebase-deploy-smartvisuals] deploys SMARTvisuals Studio callables (first-time
           # names that functions:list cannot see yet).
@@ -348,7 +349,10 @@ jobs:
               retirePastCrawledEvents \
               runFloqrDiscoveryCrawl \
               runInstantDiscoveryCrawl \
-              previewDiscoveryAutoApprove
+              previewDiscoveryAutoApprove \
+              aiExtractPublicSourceUrl \
+              venuePublicFeed \
+              publicVenueCalendar
             echo "Crawl-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-smartvisuals\]'; then
