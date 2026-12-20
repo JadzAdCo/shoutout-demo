@@ -2007,6 +2007,7 @@ function peopleMiniSmartView(fullView) {
     miniLine: people.displayName || compact.title || "",
     heroUrl: hero,
     genderTone: ["male", "female"].includes(people.genderTone) ? people.genderTone : "unknown",
+    locationLine: [people.city, people.region].map(part => String(part || "").trim()).filter(Boolean).join(", ").slice(0, 120),
     peopleView: compact
   };
 }

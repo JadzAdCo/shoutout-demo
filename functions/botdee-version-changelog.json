@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.046",
+    "text": "s3.5.046: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.046: SMARTview refresh: mini cards are label-free link buttons with a flashing arrow, a picture placeholder, the full name and City / State (People and Venue); the People card shows direct data (gender and City / State when shared, music, social media) instead of the SMARTsummary button; Age range waits on its own opt-in setting."
+  },
+  {
     "id": "s3.5.044",
     "text": "s3.5.044: BOT DEE Outfits fixes from the Bugbot review: Save can no longer blank the avatar mapping, only approved Pidgin terms pick the African outfit, and an outfit that is switched off or unmapped is left at once.",
     "audiences": [

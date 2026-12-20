@@ -40,6 +40,7 @@ function miniFromFull(view) {
       heroUrl: str(pd.venueHeroUrl, 500) || firstImage(view),
       logoUrl: str(pd.venueLogoUrl, 500),
       address: str(pd.address || [pd.city, pd.country].filter(Boolean).join(", "), 180),
+      locationLine: str([pd.city, pd.region || pd.state].filter(Boolean).join(", "), 120),
       placeView: view
     };
   }
@@ -71,6 +72,7 @@ function miniFromFull(view) {
       miniLine: str(people.displayName || title, 140),
       heroUrl: str(people.photo && people.photo.url, 500),
       genderTone: ["male", "female"].includes(people.genderTone) ? people.genderTone : "unknown",
+      locationLine: str([people.city, people.region].filter(Boolean).join(", "), 120),
       peopleView: view
     };
   }

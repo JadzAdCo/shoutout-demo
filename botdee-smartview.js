@@ -440,30 +440,61 @@
     return `${esc(name)}${people.verified ? " <span class=\"botdee-sv-tick\" aria-hidden=\"true\">◆</span>" : ""}`;
   }
 
+  /** City / State line for the People card and minis (patron-shared location only). */
+  function peopleLocationLine(people) {
+    return [people && people.city, people && people.region]
+      .map(part => String(part || "").trim())
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  function peopleMusicLine(people) {
+    const direct = Array.isArray(people && people.music) ? people.music : [];
+    const tagged = people && people.categories && people.categories.Social && Array.isArray(people.categories.Social.Music)
+      ? people.categories.Social.Music
+      : [];
+    return (direct.length ? direct : tagged)
+      .map(item => String(item || "").trim())
+      .filter(Boolean)
+      .slice(0, 4)
+      .join(", ");
+  }
+
+  /** Direct data on the People card (no summary text): Age range, Gender, City / State, Music, Social media. */
+  function peopleDataHtml(people) {
+    const items = [
+      [t("botdee.sv.ageRange", "Age range"), String((people && people.ageRange) || "").trim()],
+      [t("botdee.sv.gender", "Gender"), String((people && people.gender) || "").trim()],
+      [t("botdee.sv.cityState", "City / State"), peopleLocationLine(people)],
+      [t("botdee.sv.music", "Music"), peopleMusicLine(people)]
+    ].filter(row => row[1]);
+    const grid = items.length
+      ? `<dl class="botdee-sv-data">${items.map(row => `<div class="botdee-sv-data-item"><dt>${esc(row[0])}</dt><dd>${esc(row[1])}</dd></div>`).join("")}</dl>`
+      : "";
+    const socials = (Array.isArray(people && people.handles) ? people.handles : []).filter(row => row && String(row.handle || "").trim());
+    const chips = socials.map(row => {
+      const href = resolveSameOriginHref(row.href || "");
+      const network = socialNetworkLabel(row);
+      const label = network ? `${network} ${row.handle}` : row.handle;
+      return href
+        ? `<a class="botdee-sv-chip" href="${esc(href)}" rel="noopener noreferrer" target="_blank">${esc(label)}</a>`
+        : `<span class="botdee-sv-chip">${esc(label)}</span>`;
+    }).join("");
+    const social = chips
+      ? `<div class="botdee-sv-data-social"><span class="botdee-sv-data-label">${esc(t("botdee.sv.socialMedia", "Social media"))}</span><div class="botdee-sv-chips">${chips}</div></div>`
+      : "";
+    return grid + social;
+  }
+
   function peopleFactsHtml(people) {
     const rows = [];
     const bio = String(people?.bio || "").trim();
     if (bio) {
       rows.push(`<dt>${esc(t("botdee.sv.bio", "Bio"))}</dt><dd>${esc(bio)}</dd>`);
     }
-    const city = String(people?.city || "").trim();
-    if (city) {
-      rows.push(`<dt>${esc(t("botdee.sv.location", "Location"))}</dt><dd>${esc(city)}</dd>`);
-    }
     const meet = lookingToMeetOf(people);
     if (meet) {
       rows.push(`<dt>${esc(t("botdee.sv.lookingToMeet", "Looking to meet"))}</dt><dd>${esc(meet)}</dd>`);
-    }
-    const socials = (Array.isArray(people?.handles) ? people.handles : []).filter(row => row && String(row.handle || "").trim());
-    if (socials.length) {
-      const links = socials.map(row => {
-        const href = resolveSameOriginHref(row.href || "");
-        const network = socialNetworkLabel(row);
-        const label = network ? `${network} ${row.handle}` : row.handle;
-        if (!href) return `<span>${esc(label)}</span>`;
-        return `<a href="${esc(href)}" rel="noopener noreferrer" target="_blank">${esc(label)}</a>`;
-      }).join("");
-      rows.push(`<dt>${esc(t("botdee.sv.socials", "Socials"))}</dt><dd><div class="botdee-sv-socials">${links}</div></dd>`);
     }
     if (!rows.length) return "";
     return `<dl class="botdee-sv-facts">${rows.join("")}</dl>`;
@@ -514,8 +545,6 @@
     const count = hero.count;
     const profileHref = resolveSameOriginHref(people.profileHref || "./patron-portal.html?tab=profile");
     const minglHref = resolveSameOriginHref(people.minglHref || "./?start=search");
-    const summaryText = people.summary?.text || people.summary?.excerpt || "";
-    const localeNote = statusLabel(people.summary);
     const uid = people.subjectUid || "";
     const hasMedia = !!(photo || videoHero);
     return `<article class="botdee-sv-people" data-kind="patron" data-primary="${esc(primary)}" data-secondary="${esc(secondary)}" data-subject-uid="${esc(uid)}">
@@ -525,20 +554,16 @@
       </div>
       ${mock ? `<p class="botdee-sv-mock">${esc(t("botdee.smartviewMockBadge", "Mock / not live licensed data"))}</p>` : ""}
       <div class="botdee-sv-identity">
-        <button type="button" class="botdee-sv-portrait" data-sv-open="media" ${hasMedia ? "" : "hidden"} aria-label="${esc(t("botdee.sv.openMedia", "View shared photos and videos"))}">
-          ${photo ? `<img src="${esc(photo)}" alt="${esc(people.displayName || "")}"/>` : (videoHero ? `<video src="${esc(videoHero)}" muted playsinline preload="metadata" aria-hidden="true"></video>` : "")}
+        ${hasMedia ? `<button type="button" class="botdee-sv-portrait" data-sv-open="media" aria-label="${esc(t("botdee.sv.openMedia", "View shared photos and videos"))}">
+          ${photo ? `<img src="${esc(photo)}" alt="${esc(people.displayName || "")}"/>` : `<video src="${esc(videoHero)}" muted playsinline preload="metadata" aria-hidden="true"></video>`}
           ${count ? `<span class="botdee-sv-counter">${esc(String(Math.min(1, count)))}/${esc(String(count))}</span>` : ""}
-        </button>
+        </button>` : `<span class="botdee-sv-portrait is-empty" aria-hidden="true">${MINI_PERSON_ICON}</span>`}
         <div class="botdee-sv-id">
           <div class="botdee-sv-name">${peopleNameHtml(people, payload)}</div>
           ${peopleHandleHtml(people)}
         </div>
-        <button type="button" class="botdee-sv-summary-btn" data-sv-open="summary" aria-label="${esc(t("botdee.sv.smartSummary", "SMARTsummary"))}">
-          <span class="botdee-sv-summary-kicker">${esc(t("botdee.sv.smartSummary", "SMARTsummary"))}</span>
-          <span class="botdee-sv-summary-text">${esc(summaryText)}</span>
-          ${localeNote ? `<span class="botdee-sv-locale">${localeNote}</span>` : ""}
-        </button>
       </div>
+      ${peopleDataHtml(people)}
       ${peopleFactsHtml(people)}
       <div class="botdee-sv-primary" role="tablist" aria-label="${esc(t("botdee.sv.categories", "SMARTview categories"))}">${PRIMARY_META.map(tab => (
         `<button type="button" class="botdee-sv-tab" role="tab" data-sv-primary="${esc(tab.id)}" aria-selected="${tab.id === primary ? "true" : "false"}"><span class="botdee-sv-tab-ico" aria-hidden="true">${tab.icon}</span> ${esc(t(tab.key, tab.label))}</button>`
@@ -798,6 +823,11 @@
     return !!(payload && typeof payload === "object" && payload.kind === "botDeePeopleMini");
   }
 
+  /* Mini cards are link buttons: no type label, a flashing arrow, a picture placeholder when there is no picture. */
+  const MINI_ARROW = '<svg class="botdee-sv-mini-arrow" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>';
+  const MINI_PERSON_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
+  const MINI_BUILDING_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-5h6v5"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01"/></svg>';
+
   function placeMiniHeroStyle(view) {
     const url = String(view.heroUrl || "").trim();
     return url ? ` style="--botdee-place-mini-bg:url('${esc(url)}')"` : "";
@@ -812,7 +842,7 @@
       <button type="button" class="botdee-sv-place-mini-hit" data-session-open="place" aria-label="${esc(label)}">
         <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
         <span class="botdee-sv-place-mini-line">${line}</span>
-        <span class="botdee-sv-place-mini-kind">${esc(t("botdee.pop.placeTitle", "Place SMARTview"))}</span>
+        ${MINI_ARROW}
       </button>
     </article>`;
   }
@@ -839,17 +869,18 @@
     const label = t("botdee.place.openPerson", "Open People SMARTview for {name}").replace("{name}", name || "…");
     const tone = peopleMiniTone(view);
     const photo = String(view.heroUrl || "").trim();
-    const initial = esc((name || "?").charAt(0).toUpperCase());
+    const where = String(view.locationLine || "").trim();
     const avatar = photo
       ? `<span class="botdee-sv-people-mini-photo" style="background-image:url('${esc(photo)}')" aria-hidden="true"></span>`
-      : `<span class="botdee-sv-people-mini-photo is-initial" aria-hidden="true">${initial}</span>`;
+      : `<span class="botdee-sv-people-mini-photo is-placeholder" aria-hidden="true">${MINI_PERSON_ICON}</span>`;
     return `<article class="botdee-sv-people-mini botdee-sv-mini-tone-${tone}" data-kind="botDeePeopleMini" data-mini="people" data-gender-tone="${tone}">
       <button type="button" class="botdee-sv-people-mini-hit" data-session-open="people" aria-label="${esc(label)}">
         ${avatar}
         <span class="botdee-sv-mini-text">
           <span class="botdee-sv-people-mini-line">${line}</span>
-          <span class="botdee-sv-people-mini-kind">${esc(t("botdee.sc.cardLabel", "People SMARTcard"))}</span>
+          ${where ? `<span class="botdee-sv-mini-sub">${esc(where)}</span>` : ""}
         </span>
+        ${MINI_ARROW}
       </button>
     </article>`;
   }
@@ -903,12 +934,12 @@
     return `<article class="botdee-sv-venue-mini" data-kind="botDeeVenueMini" data-mini="venue"${style}>
       <button type="button" class="botdee-sv-venue-mini-hit" data-session-open="venue" aria-label="${esc(label)}">
         <span class="botdee-sv-place-mini-wash" aria-hidden="true"></span>
-        ${logo ? `<img class="botdee-sv-venue-mini-logo" src="${esc(logo)}" alt="" width="44" height="44" loading="lazy"/>` : ""}
+        ${logo ? `<img class="botdee-sv-venue-mini-logo" src="${esc(logo)}" alt="" width="44" height="44" loading="lazy"/>` : `<span class="botdee-sv-venue-mini-logo is-placeholder" aria-hidden="true">${MINI_BUILDING_ICON}</span>`}
         <span class="botdee-sv-mini-text">
           <span class="botdee-sv-place-mini-line">${esc(name || t("botdee.mini.venue", "Venue SMARTview"))}</span>
-          ${view.address ? `<span class="botdee-sv-mini-sub">${esc(view.address)}</span>` : ""}
-          <span class="botdee-sv-place-mini-kind">${esc(t("botdee.mini.venue", "Venue SMARTview"))}</span>
+          ${(view.locationLine || view.address) ? `<span class="botdee-sv-mini-sub">${esc(view.locationLine || view.address)}</span>` : ""}
         </span>
+        ${MINI_ARROW}
       </button>
     </article>`;
   }
@@ -926,8 +957,8 @@
           <span class="botdee-sv-place-mini-line">${esc(name || t("botdee.mini.event", "Event SMARTview"))}</span>
           ${view.timeLine ? `<span class="botdee-sv-mini-sub">${esc(view.timeLine)}</span>` : ""}
           ${view.address ? `<span class="botdee-sv-mini-sub">${esc(view.address)}</span>` : ""}
-          <span class="botdee-sv-place-mini-kind">${esc(t("botdee.mini.event", "Event SMARTview"))}</span>
         </span>
+        ${MINI_ARROW}
       </button>
     </article>`;
   }
@@ -945,6 +976,7 @@
         heroUrl: pd.venueHeroUrl || (Array.isArray(payload.images) && payload.images[0] && (payload.images[0].url || payload.images[0])) || "",
         logoUrl: pd.venueLogoUrl || "",
         address: String(pd.address || [pd.city, pd.country].filter(Boolean).join(", ")).slice(0, 180),
+        locationLine: [pd.city, pd.region || pd.state].map(part => String(part || "").trim()).filter(Boolean).join(", ").slice(0, 120),
         placeView: payload
       };
     }
@@ -977,6 +1009,7 @@
         miniLine: people.displayName || title,
         heroUrl: people.photo && people.photo.url ? people.photo.url : "",
         genderTone: people.genderTone || "unknown",
+        locationLine: peopleLocationLine(people).slice(0, 120),
         peopleView: payload
       };
     }

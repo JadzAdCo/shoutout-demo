@@ -756,11 +756,10 @@ test("vm people card HTML has no duplicate Music heading and uses escaped text",
   assert.doesNotMatch(html, /<script>/);
   const portraitAt = html.indexOf("botdee-sv-portrait");
   const nameAt = html.indexOf("botdee-sv-name");
-  const summaryAt = html.indexOf("botdee-sv-summary-btn");
-  const factsAt = html.indexOf("botdee-sv-facts");
+  const dataAt = html.indexOf("botdee-sv-data");
   assert.ok(portraitAt > 0 && portraitAt < nameAt, "photo stacks above name");
-  assert.ok(nameAt < summaryAt, "name stacks above SMARTsummary");
-  assert.ok(summaryAt < factsAt, "facts sit below SMARTsummary");
+  assert.doesNotMatch(html, /botdee-sv-summary-btn/, "no SMARTsummary on the People card: direct data instead");
+  assert.ok(nameAt < dataAt, "direct data sits below the name");
   assert.match(html, /botdee-sv-id/);
   assert.match(html, /@amaraj/);
   assert.match(html, /Washington, DC/);
@@ -829,4 +828,49 @@ test("compact SMARTview paints a video hero when the first filled public slot is
   });
   assert.match(html, /<video src="https:\/\/example\.test\/clip\.mp4"/);
   assert.doesNotMatch(html, /<img src="https:\/\/example\.test\/clip\.mp4"/);
+});
+
+test("SMARTview refresh: label-free link-button minis with flashing arrow, placeholder, name and City / State", () => {
+  const code = fs.readFileSync(path.join(__dirname, "..", "botdee-smartview.js"), "utf8");
+  const sandbox = {window: {FLOQRI18n: {t: (k, f) => f}, FLOQRNav: null, location: {href: "https://example.test/x"}}, document: {}};
+  sandbox.global = sandbox.window;
+  vm.runInNewContext(code, sandbox);
+  const sv = sandbox.window.FLOQRBotDeeSmartView;
+  const people = sv.renderCard({kind: "botDeePeopleMini", title: "Marcus Bell", miniLine: "Marcus Bell", genderTone: "male", locationLine: "Atlanta, GA"});
+  assert.match(people, /Marcus Bell/);
+  assert.match(people, /Atlanta, GA/);
+  assert.match(people, /botdee-sv-mini-arrow/);
+  assert.match(people, /is-placeholder/, "picture placeholder when there is no photo");
+  assert.doesNotMatch(people, /People SMARTcard<\/span>|botdee-sv-people-mini-kind/, "no label verbiage on a mini");
+  const venue = sv.renderVenueMiniCard({kind: "botDeeVenueMini", title: "Aurelia", miniLine: "Aurelia", locationLine: "Washington, DC"});
+  assert.match(venue, /Aurelia/);
+  assert.match(venue, /Washington, DC/);
+  assert.match(venue, /is-placeholder/);
+  assert.match(venue, /botdee-sv-mini-arrow/);
+  assert.doesNotMatch(venue, /Venue SMARTview<\/span>/);
+  const css = fs.readFileSync(path.join(__dirname, "..", "botdee-smartview.css"), "utf8");
+  assert.match(css, /@keyframes svflash/);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.botdee-sv-mini-arrow \{ animation: none; \}/);
+});
+
+test("SMARTview refresh: People card shows only shared direct data and publicFieldsHash ignores display-only fields", () => {
+  const core = require("./botdee-smartview-v2-core");
+  const code = fs.readFileSync(path.join(__dirname, "..", "botdee-smartview.js"), "utf8");
+  const sandbox = {window: {FLOQRI18n: {t: (k, f) => f}, FLOQRNav: null, location: {href: "https://example.test/x"}}, document: {}};
+  sandbox.global = sandbox.window;
+  vm.runInNewContext(code, sandbox);
+  const sv = sandbox.window.FLOQRBotDeeSmartView;
+  const shared = core.publicFieldsSnapshot({displayName: "Sam Rivera"}, {datapoints: {location: {city: "Brooklyn", region: "NY"}, gender: "Non-binary", music: ["House"]}, sharedDatapoints: ["location", "gender", "music"]});
+  const hidden = core.publicFieldsSnapshot({displayName: "Sam Rivera"}, {datapoints: {location: {city: "Brooklyn", region: "NY"}, gender: "Non-binary", music: ["House"]}, sharedDatapoints: ["location", "music"]});
+  assert.equal(shared.gender, "Non-binary");
+  assert.equal(hidden.gender, "", "gender is not shown unless the patron shared it");
+  assert.equal(shared.ageRange, "", "age range stays empty until its opt-in datapoint exists and is shared");
+  assert.equal(core.publicFieldsHash(shared), core.publicFieldsHash(hidden), "display-only fields never regenerate the SMARTsummary");
+  const payload = core.peopleV2Payload({subjectUid: "u1", snap: shared, analysis: {}, viewerUid: "u2", viewerLocale: "en"});
+  assert.equal(payload.region, "NY");
+  assert.equal(payload.gender, "Non-binary");
+  const html = sv.renderCard({kind: "patron", title: "Sam Rivera", floqrPublicData: {peopleV2: payload}});
+  assert.match(html, /Brooklyn, NY/);
+  assert.match(html, /Non-binary/);
+  assert.doesNotMatch(html, /Age range/, "an item that is not shared is omitted, not left blank");
 });
