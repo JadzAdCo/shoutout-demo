@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.051",
+    "text": "s3.5.051: BOT DEE Outfits stage 2: BOT DEE now opens in the right outfit (pajamas at night, Christmas in season) and changes outfit during a voice chat, saying a short line first.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.051: BOT DEE Outfits stage 2: BOT DEE now opens in the right outfit (pajamas at night, Christmas in season) and changes outfit during a voice chat, saying a short line first."
+  },
+  {
     "id": "s3.5.050",
     "text": "s3.5.050: The Phone to phone page now holds You hear, Got a code and your open conversations.",
     "audiences": [

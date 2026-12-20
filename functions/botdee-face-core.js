@@ -171,7 +171,7 @@ function anamCloneTokenRequest({apiKey, settings} = {}) {
 }
 
 /** Browser payload for the cloned-voice path. showFace = the caller may see the face (botDeeFace access). */
-function cloneClientPayload({settings, anamSessionToken, voiceSessionId, mode, showFace} = {}) {
+function cloneClientPayload({settings, anamSessionToken, voiceSessionId, mode, showFace, outfit} = {}) {
   const s = settings || {};
   const room = mode === "room";
   return {
@@ -179,6 +179,7 @@ function cloneClientPayload({settings, anamSessionToken, voiceSessionId, mode, s
     engine: "anam",
     anamSessionToken,
     voiceSessionId,
+    outfit: String(outfit || ""),
     mode: room ? "room" : "private",
     showFace: !!showFace && (!room || s.faceInRooms === true),
     // Camera: private chats only (a Room shares turns with friends).
