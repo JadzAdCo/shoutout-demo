@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.5.053";
 const NEXT_NUM = "3.5.053";
-const NOTE = "AI features on by default: FLOQR AI (Gemini location ranking on patron search) is on, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search.";
+const NOTE = "AI features on by default: Gemini ranks venues on patron search, and Master Admin → AI Crawling → Rules → Gemini reads venue pages is on unless switched off; aiSearch and aiGenerateTemplateBackground moved to the firebase-functions v2 signature so they stop refusing signed-in users; an empty aiSearch answer falls back to local search.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
