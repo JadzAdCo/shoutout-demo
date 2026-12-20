@@ -28,6 +28,15 @@ function firstImage(view) {
   return str(typeof row === "string" ? row : row.url, 500);
 }
 
+/** City / State line for minis. A city that already ends with its state ("Washington, DC") is not repeated. */
+function joinCityRegion(city, region) {
+  const c = String(city || "").trim();
+  const r = String(region || "").trim();
+  if (!c || !r) return c || r;
+  const tail = c.split(",").pop().trim().toLowerCase();
+  return tail === r.toLowerCase() ? c : `${c}, ${r}`;
+}
+
 function miniFromFull(view) {
   if (!view || typeof view !== "object" || isMini(view)) return null;
   const pd = view.floqrPublicData || {};
@@ -40,6 +49,7 @@ function miniFromFull(view) {
       heroUrl: str(pd.venueHeroUrl, 500) || firstImage(view),
       logoUrl: str(pd.venueLogoUrl, 500),
       address: str(pd.address || [pd.city, pd.country].filter(Boolean).join(", "), 180),
+      locationLine: str(joinCityRegion(pd.city, pd.region || pd.state), 120),
       placeView: view
     };
   }
@@ -71,6 +81,7 @@ function miniFromFull(view) {
       miniLine: str(people.displayName || title, 140),
       heroUrl: str(people.photo && people.photo.url, 500),
       genderTone: ["male", "female"].includes(people.genderTone) ? people.genderTone : "unknown",
+      locationLine: str(joinCityRegion(people.city, people.region), 120),
       peopleView: view
     };
   }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "floqr.smartViewMock/export",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-20",
   "views": [
     {
       "schemaVersion": "floqr.smartView/1",
@@ -407,6 +407,15 @@
           "verified": true,
           "genderTone": "unknown",
           "city": "Washington, DC",
+          "region": "",
+          "gender": "",
+          "ageRange": "",
+          "music": [
+            "Afrobeats",
+            "Amapiano",
+            "Tech House",
+            "EDM"
+          ],
           "bio": "Public-within-FLOQR bio",
           "lookingToMeet": "",
           "handles": [

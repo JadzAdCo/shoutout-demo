@@ -1988,6 +1988,15 @@ function placeMiniSmartView(fullView) {
   };
 }
 
+/** City / State line for minis. A city that already ends with its state ("Washington, DC") is not repeated. */
+function joinCityRegionLine(city, region) {
+  const c = String(city || "").trim();
+  const r = String(region || "").trim();
+  if (!c || !r) return c || r;
+  const tail = c.split(",").pop().trim().toLowerCase();
+  return tail === r.toLowerCase() ? c : `${c}, ${r}`;
+}
+
 function peopleMiniSmartView(fullView) {
   if (!fullView) return null;
   const cards = require("./botdee-smartcard-core");
@@ -2007,6 +2016,7 @@ function peopleMiniSmartView(fullView) {
     miniLine: people.displayName || compact.title || "",
     heroUrl: hero,
     genderTone: ["male", "female"].includes(people.genderTone) ? people.genderTone : "unknown",
+    locationLine: joinCityRegionLine(people.city, people.region).slice(0, 120),
     peopleView: compact
   };
 }
