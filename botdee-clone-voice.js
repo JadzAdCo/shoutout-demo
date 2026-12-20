@@ -83,6 +83,10 @@
     answered: 0,
     turnSeq: 0,
     reconnects: 0,
+    outfit: "", // outfit key BOT DEE wears now (Outfits, ADR 0026); "" = server default
+    swapFrom: "", // the outfit to go back to if a swap cannot connect
+    sinceChange: 0, // turns since the last outfit change
+    recent: [], // the patron's last few sentences, sent for one outfit decision and never kept
     notConfigured: false,
     hooks: {},
     goodbyeTimer: 0,
@@ -296,6 +300,7 @@
     if (state.mode === "room") text = roomUtterance(text);
     if (text.length < 2) return;
     cancelGoodbyeClose(); // they spoke again: they changed their mind
+    state.recent = state.recent.concat(text.slice(0, 600)).slice(-6);
     hook("onActivity");
     const seq = ++state.turnSeq;
     const visionFrame = captureFrame(); // right as the patron stops talking
@@ -316,6 +321,36 @@
     hook("onActivity", speakingMs(spoken));
     if (voiceAction && voiceAction.type === "close" && seq === state.turnSeq) armGoodbyeClose(spoken, voiceAction);
     hook("onListening");
+    if (!voiceAction) await maybeChangeOutfit(seq, spoken);
+  }
+
+  /* Outfits (ADR 0026): after BOT DEE has answered, ask whether he should change. If so he excuses himself in his own
+     words, then the face reconnects with the other avatar (the reconnect path below). Never blocks or fails a turn. */
+  async function maybeChangeOutfit(seq, spoken) {
+    state.sinceChange += 1;
+    const fn = callable("chooseBotDeeOutfit");
+    if (!fn || state.mode === "room") return;
+    try {
+      const data = (await fn({texts: state.recent, current: state.outfit || undefined, turnsSinceChange: state.sinceChange, ...clock()}))?.data || {};
+      const next = typeof data.outfit === "string" ? data.outfit : "";
+      if (!data.changed || !next || next === state.outfit) return;
+      if (seq !== state.turnSeq || state.phase !== "live") return;
+      // Let the answer finish, say the change line, let that finish, then swap.
+      await new Promise(resolve => global.setTimeout(resolve, speakingMs(spoken)));
+      if (seq !== state.turnSeq || state.phase !== "live") return;
+      const line = String(data.line || "").trim();
+      if (line) {
+        await speak(line, seq);
+        await new Promise(resolve => global.setTimeout(resolve, speakingMs(line) + 300));
+        if (seq !== state.turnSeq || state.phase !== "live") return;
+      }
+      state.swapFrom = state.outfit;
+      state.outfit = next;
+      state.sinceChange = 0;
+      await onConnectionLost();
+    } catch (error) {
+      console.info("BOT DEE outfit change skipped", error?.message || error);
+    }
   }
 
   function onHistory(messages) {
@@ -327,10 +362,17 @@
 
   /* ---------- session ---------- */
 
+  /** The patron's own clock, for the night and Christmas outfits. Sent for one decision, never stored. */
+  function clock() {
+    const d = new Date();
+    const two = n => String(n).padStart(2, "0");
+    return {localHour: d.getHours(), localMonthDay: `${two(d.getMonth() + 1)}-${two(d.getDate())}`};
+  }
+
   async function requestConnection() {
     const fn = callable("startBotDeeCloneVoice");
     if (!fn) throw new Error("functions_unavailable");
-    const data = (await fn({mode: state.mode, voiceSessionId: state.voiceSessionId || undefined}))?.data || {};
+    const data = (await fn({mode: state.mode, voiceSessionId: state.voiceSessionId || undefined, ...clock(), outfit: state.outfit || undefined}))?.data || {};
     if (!data.anamSessionToken || !data.voiceSessionId) throw new Error("token_missing");
     return data;
   }
@@ -347,6 +389,7 @@
     const conn = await requestConnection();
     state.conn = conn;
     state.voiceSessionId = conn.voiceSessionId;
+    state.outfit = typeof conn.outfit === "string" ? conn.outfit : "";
     const anam = await withTimeout(global.FLOQRBotDeeFace.loadSdk(), CONNECT_TIMEOUT_MS, "sdk_timeout");
     const client = anam.createClient(conn.anamSessionToken);
     state.client = client;
@@ -390,12 +433,17 @@
         }
         state.phase = "live";
         state.reconnects = 0;
+        state.swapFrom = "";
         renderFace();
         renderCamera();
         hook("onListening");
         return;
       } catch (error) {
         console.warn("BOT DEE clone voice reconnect failed", error?.message || error);
+        if (state.swapFrom !== "") { // the new outfit would not connect: go back to the one that worked
+          state.outfit = state.swapFrom;
+          state.swapFrom = "";
+        }
         await teardownClient();
         await new Promise(resolve => global.setTimeout(resolve, 1000 * state.reconnects));
       }
@@ -418,6 +466,10 @@
     state.voiceSessionId = String(voiceSessionId || "");
     state.reconnects = 0;
     state.turnSeq = 0;
+    state.outfit = "";
+    state.swapFrom = "";
+    state.sinceChange = 0;
+    state.recent = [];
     state.phase = "starting";
     renderFace();
     try {
@@ -450,6 +502,8 @@
     cancelGoodbyeClose();
     state.phase = "off";
     state.turnSeq += 1; // drop any answer still on its way
+    state.recent = [];
+    state.swapFrom = "";
     closeCamera();
     await teardownClient();
     state.conn = null;

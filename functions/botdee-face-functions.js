@@ -9,6 +9,9 @@
    s3.4.022 callable startBotDeeCloneVoice (owner-approved Dec 10 2026): BOT DEE Voice on the owner's cloned Anam
    voice. Gates: Auth + botDee + botDeeVoice (botDeeFace only decides whether the face is shown). Opens or resumes
    the same botDeeVoiceSessions row as Gemini Live, then returns a short-lived Anam token in custom-LLM mode.
+   s3.5.045 (owner-approved Dec 19 2026): Outfits stage 2. startBotDeeCloneVoice also takes localHour, localMonthDay and
+   an optional outfit key, and builds the Anam token with that outfit's avatar (ADR 0026). A failure there never blocks
+   the voice: BOT DEE keeps the default face avatar.
    Wiring: docs/FEATURE-WIRING.md → "BOT DEE Face (beta)". */
 "use strict";
 
@@ -131,6 +134,25 @@ async function callerMaySeeFace(request) {
   }
 }
 
+/** Outfits (ADR 0026): which avatar this session opens with. The patron's hour and date are used once, never stored. */
+async function outfitForSession(settings, data) {
+  try {
+    const outfits = require("./botdee-outfits-functions").__botDeeOutfitHelpers;
+    const asked = require("./botdee-outfits-core").cleanKey(data?.outfit);
+    let pick = null;
+    if (asked) {
+      const avatarId = await outfits.avatarForOutfit(db(), asked);
+      if (avatarId) pick = {outfit: asked, avatarId};
+    }
+    if (!pick) pick = await outfits.openingOutfit(db(), data);
+    if (!pick?.avatarId) return {outfit: "", tokenSettings: settings};
+    return {outfit: pick.outfit, tokenSettings: {...settings, avatarId: pick.avatarId}};
+  } catch (err) {
+    console.warn("BOT DEE outfit not applied; default face used", err?.message || err);
+    return {outfit: "", tokenSettings: settings};
+  }
+}
+
 exports.startBotDeeCloneVoice = onCall(FACE_OPTS, async request => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to talk to BOT DEE.");
   await audit.assertFeatureAccess(request.auth, "botDee", request);
@@ -148,9 +170,11 @@ exports.startBotDeeCloneVoice = onCall(FACE_OPTS, async request => {
   const {openOrResume} = require("./botdee-voice-functions").__botDeeVoiceHelpers;
   const session = await openOrResume(uid, request.data?.voiceSessionId, mode, nowMs);
 
+  const {outfit, tokenSettings} = await outfitForSession(settings, request.data);
+
   let anamSessionToken;
   try {
-    anamSessionToken = await postForToken(face.anamCloneTokenRequest({apiKey: anamKey, settings}), "sessionToken");
+    anamSessionToken = await postForToken(face.anamCloneTokenRequest({apiKey: anamKey, settings: tokenSettings}), "sessionToken");
   } catch (err) {
     const reason = face.providerReason(err);
     console.error("BOT DEE clone voice Anam token failed", reason, err?.message || err);
@@ -169,7 +193,7 @@ exports.startBotDeeCloneVoice = onCall(FACE_OPTS, async request => {
     expiresAt: admin.firestore.Timestamp.fromMillis(nowMs + face.SESSION_TTL_MS)
   }, {merge: true});
 
-  return face.cloneClientPayload({settings, anamSessionToken, voiceSessionId: session.id, mode, showFace});
+  return face.cloneClientPayload({settings, anamSessionToken, voiceSessionId: session.id, mode, showFace, outfit});
 });
 
 exports.__botDeeFaceHelpers = {assertFaceAccess, loadSettings};
