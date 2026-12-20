@@ -83,7 +83,7 @@
     container.innerHTML = `
       <div class="card">
         <h2>AI Notification Preferences</h2>
-        <p class="sub small">FLOQR AI uses only public, shared, or permissioned data for discovery and in-app recommendations.</p>
+        <p class="sub small">BOT DEE uses only public, shared, or permissioned data for discovery and in-app recommendations.</p>
         ${checkbox("enabled", "Enable in-app AI recommendations", prefs.enabled)}
         <div class="profile-grid">
           <label>Interests<input id="aiPrefInterests" value="${escapeAttr(joinCSV(prefs.interests || profile?.musicInterests || []))}" placeholder="Afrobeats, hip hop, VIP, fast cars"/></label>
