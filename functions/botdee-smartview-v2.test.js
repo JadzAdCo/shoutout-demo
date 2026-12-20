@@ -874,3 +874,18 @@ test("SMARTview refresh: People card shows only shared direct data and publicFie
   assert.match(html, /Non-binary/);
   assert.doesNotMatch(html, /Age range/, "an item that is not shared is omitted, not left blank");
 });
+
+test("SMARTview refresh: City / State line does not repeat a state already in the city", () => {
+  const code = fs.readFileSync(path.join(__dirname, "..", "botdee-smartview.js"), "utf8");
+  const sandbox = {window: {FLOQRI18n: {t: (k, f) => f}, FLOQRNav: null, location: {href: "https://example.test/x"}}, document: {}};
+  sandbox.global = sandbox.window;
+  vm.runInNewContext(code, sandbox);
+  const sv = sandbox.window.FLOQRBotDeeSmartView;
+  const mini = sv.miniFromFull({kind: "people", title: "Dee", floqrPublicData: {peopleV2: {presentation: "peopleSmartCard", displayName: "Dee", city: "Washington, DC", region: "DC"}}});
+  assert.equal(mini.locationLine, "Washington, DC");
+  const plain = sv.miniFromFull({kind: "people", title: "Dee", floqrPublicData: {peopleV2: {presentation: "peopleSmartCard", displayName: "Dee", city: "Atlanta", region: "GA"}}});
+  assert.equal(plain.locationLine, "Atlanta, GA");
+  const policy = require("./botdee-mini-policy");
+  const server = policy.miniFromFull({kind: "people", title: "Dee", floqrPublicData: {peopleV2: {presentation: "peopleSmartCard", displayName: "Dee", city: "Washington, DC", region: "DC"}}});
+  assert.equal(server.locationLine, "Washington, DC");
+});

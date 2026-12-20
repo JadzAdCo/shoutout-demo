@@ -440,12 +440,17 @@
     return `${esc(name)}${people.verified ? " <span class=\"botdee-sv-tick\" aria-hidden=\"true\">◆</span>" : ""}`;
   }
 
-  /** City / State line for the People card and minis (patron-shared location only). */
+  /** City / State line for the People card and minis. A city that already ends with its state ("Washington, DC") is not repeated. */
+  function joinCityRegion(city, region) {
+    const c = String(city || "").trim();
+    const r = String(region || "").trim();
+    if (!c || !r) return c || r;
+    const tail = c.split(",").pop().trim().toLowerCase();
+    return tail === r.toLowerCase() ? c : `${c}, ${r}`;
+  }
+
   function peopleLocationLine(people) {
-    return [people && people.city, people && people.region]
-      .map(part => String(part || "").trim())
-      .filter(Boolean)
-      .join(", ");
+    return joinCityRegion(people && people.city, people && people.region);
   }
 
   function peopleMusicLine(people) {
@@ -976,7 +981,7 @@
         heroUrl: pd.venueHeroUrl || (Array.isArray(payload.images) && payload.images[0] && (payload.images[0].url || payload.images[0])) || "",
         logoUrl: pd.venueLogoUrl || "",
         address: String(pd.address || [pd.city, pd.country].filter(Boolean).join(", ")).slice(0, 180),
-        locationLine: [pd.city, pd.region || pd.state].map(part => String(part || "").trim()).filter(Boolean).join(", ").slice(0, 120),
+        locationLine: joinCityRegion(pd.city, pd.region || pd.state).slice(0, 120),
         placeView: payload
       };
     }
