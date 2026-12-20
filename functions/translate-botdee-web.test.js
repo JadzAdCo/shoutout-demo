@@ -92,3 +92,20 @@ test("full-search link line count treats wide (CJK) glyphs as double width", () 
   assert.match(js, /const wide = \/\[\\u1100-\\u11FF/);
   assert.match(js, /Math\.ceil\(width\(line\) \/ perLine\)/);
 });
+
+test("s3.5.050: You hear, Got a code and open conversations sit on the Phone to phone page, not the start page", () => {
+  const html = read("translate.html");
+  const modes = html.slice(html.indexOf('<section id="trModes"'), html.indexOf('<!-- Mode 1'));
+  for (const id of ["trHearLang", "trJoinForm", "trResume"]) assert.doesNotMatch(modes, new RegExp('id="' + id + '"'));
+  const lobby = html.slice(html.indexOf('id="trLobbyLanding"'), html.indexOf('id="trLobbyMembers"'));
+  for (const id of ["trHearLang", "trJoinForm", "trResume"]) assert.match(lobby, new RegExp('id="' + id + '"'));
+  const js = read("translate-app.js");
+  assert.match(js, /show\(\$\("trLobbyLanding"\), mode === "p2p"\)/);
+  assert.match(js, /\.filter\(r => r\.id !== room\.id\)/);
+  // Bugbot on #361: joining or resuming closes the room already open, and a failed language save puts the lobby select back.
+  assert.match(js, /async function leaveOpenRoomBeforeSwitch\(nextRoomId\)/);
+  assert.match(js, /await leaveOpenRoomBeforeSwitch\(out\.roomId\);\s*await enterRoom\(out\.roomId, out\.mode, ""\)/);
+  assert.match(js, /leaveOpenRoomBeforeSwitch\(id\)\.then\(\(\) => enterRoom\(id, "p2p", ""\)\)/);
+  assert.match(js, /leaveOpenRoomBeforeSwitch\(r\.id\)\.finally/);
+  assert.match(js, /\$\("trRoomHear"\)\.value = before;\s*\$\("trHearLang"\)\.value = before;/);
+});
