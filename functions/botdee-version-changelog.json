@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.055",
+    "text": "s3.5.055: AI Crawling is now the AI Mgmt Portal in Master Admin, with five areas and their own pages, plus a new Import to FloqR page: pick crawled clubs, venues and events one by one or by group and import them, with past events and duplicates left out. Event dates now read like dates (Sat, Dec 26 · 9:30 PM). BOT DEE knows today's date and answers current facts from a list the FloqR team keeps up to date.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.055: AI Crawling is now the AI Mgmt Portal in Master Admin, with five areas and their own pages, plus a new Import to FloqR page: pick crawled clubs, venues and events one by one or by group and import them, with past events and duplicates left out. Event dates now read like dates (Sat, Dec 26 · 9:30 PM). BOT DEE knows today's date and answers current facts from a list the FloqR team keeps up to date."
+  },
+  {
     "id": "s3.5.054",
     "text": "s3.5.054: FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask BOT DEE answers with Gemini over public venues, events and templates; both are on. Ask BOT DEE keeps no chat log.",
     "audiences": [

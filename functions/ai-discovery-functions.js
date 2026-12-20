@@ -1700,6 +1700,8 @@ async function callGeminiJson(prompt, schemaHint = "") {
     method:"POST",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({
+      // s3.5.055: Gemini does not know today's date on its own.
+      systemInstruction:{parts:[{text:require("./botdee-current-facts-core").clockLine()}]},
       contents:[{role:"user", parts:[{text:prompt}]}],
       generationConfig:{
         responseMimeType:"application/json",

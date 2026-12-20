@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.5.054"/>
-  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.5.054"/>  <script>    try{
+<link rel="stylesheet" href="./styles.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.5.055"/>
+  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.5.055"/>  <script>    try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
@@ -2051,6 +2051,27 @@
             <button type="button" id="botDeeKnowledgeApprove" class="primary" data-i18n="master.botDeeKnowledgeApprove">Approve for patrons</button>
           </p>
         </div>
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="knowledge" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-current-facts"
+            data-floqr-help-title="BOT DEE current facts"
+            data-floqr-help-search="current facts|today's date|president|who is the president|facts|date|gemini date"
+            data-floqr-help-body="Gemini's training data is older than today, so it can be wrong about things that changed since, such as who the US president is. BOT DEE answers questions about these facts from this list, not from memory, and never contradicts it. Every BOT DEE chat also gets today's date and time from the server clock. One fact per line, up to 40. Saving needs SOS2FA and a reason, and takes effect within 5 minutes."
+            data-i18n="master.botDeeCurrentFactsTitle"
+          >Current facts</h3>
+          <p class="sub small" data-i18n="master.botDeeCurrentFactsNote">Facts that changed after Gemini was trained. BOT DEE answers from this list instead of its memory. It also gets today's date from the server clock on every chat.</p>
+          <p class="sub small" id="botDeeCurrentFactsClock"></p>
+          <p id="botDeeCurrentFactsStatus" class="status" aria-live="polite"></p>
+          <label data-i18n="master.botDeeCurrentFactsLabel">Facts (one per line)
+            <textarea id="botDeeCurrentFacts" rows="6"></textarea>
+          </label>
+          <p class="button-row">
+            <button type="button" id="botDeeCurrentFactsSave" class="primary" data-i18n="app.save">Save</button>
+            <button type="button" id="botDeeCurrentFactsReload" class="buttonlike" data-i18n="dataClass.reload">Reload</button>
+          </p>
+          <p class="sub small" id="botDeeCurrentFactsMeta"></p>
+        </div>
         <!-- BOT DEE Outfits (ADR 0024) -->
         <div class="card botdee-mgmt-page hidden" data-botdee-page="outfits" hidden>
           <h3
@@ -2400,13 +2421,13 @@
         <!-- Design notes: .cursor/rules/design-notes-ai-discovery-crawl.mdc -->
         <div class="card ai-crawl-workspace">
           <h2 class="help-label">
-            <span data-i18n="master.aiCrawling">AI Crawling</span>
+            <span data-i18n="master.aiPortal">AI Mgmt Portal</span>
             <details class="help-popout inline-help-popout" data-help-id="help-venue-crawl-datapoints">
               <summary aria-label="Help">?</summary>
-              <div class="help-popout-body">Use the tabs on this page. Overview is status. Review queue is daily work (Save vs Publish). Run &amp; schedule starts a crawl. Rules set what “ready” means. Import is CSV and Gemini page extract. Insights are reports. Diagnostics → AI Crawling holds categorized logs.</div>
+              <div class="help-popout-body">The AI Mgmt Portal runs AI Crawling in five areas. <strong>Home</strong> shows status. <strong>Find</strong> runs and schedules crawls and adds data from a CSV or one web page. <strong>Review &amp; import</strong> is the daily work: fix cards in the Review queue, then pick clubs, venues and events on Import to FloqR (past events and duplicates are filtered out). <strong>Rules</strong> sets scoring, the publishing rule, past events and Gemini. <strong>Insights</strong> holds reports, contacts and listings. Logs are under Diagnostics → AI Crawling.</div>
             </details>
           </h2>
-          <p class="sub small">Search the internet for clubs and events, review the queue, then publish. Ticketmaster confirmation is later.</p>
+          <p class="sub small">AI Crawling searches the internet for clubs, venues and events. Review what it found, then import the clean, current records into the FloqR inventory.</p>
           <div id="aiCrawlingSummary" class="report-block ai-crawl-kpis"></div>
           <div id="aiCrawlLastRun" class="ai-crawl-last-run" role="status">Last crawl — open Overview after sign-in.</div>
           <p id="aiDiscoveryStatus" class="status" role="status"></p>
@@ -2416,17 +2437,32 @@
             <button type="button" data-ai-crawl-open="run">Schedule &amp; search plan</button>
           </div>
           <p class="sub small">Instant Crawl greys out as soon as you click, then says the function received the job. Stay signed in as Master Admin. Open <strong>Run &amp; schedule</strong> only to change cities or the automatic slots.</p>
-          <div class="ai-crawl-pages" role="tablist" aria-label="AI Crawling sections">
-            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-page="overview" data-i18n="master.aiCrawlOverview">Overview</button>
-            <button type="button" class="admin-subtab active" role="tab" aria-selected="true" data-ai-crawl-page="review" data-i18n="master.aiCrawlReview">Review queue</button>
-            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-page="run" data-i18n="master.aiCrawlRun">Run &amp; schedule</button>
-            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-page="rules" data-i18n="master.aiCrawlRules">Rules</button>
-            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-page="import" data-i18n="master.aiCrawlImport">Import</button>
-            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-page="insights" data-i18n="master.aiCrawlInsights">Insights</button>
-          </div>
+          <nav class="ai-portal-nav" aria-label="AI Mgmt Portal">
+            <div class="ai-crawl-groups" role="tablist" aria-label="AI Mgmt Portal areas">
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="home" data-i18n="master.aiPortalHome">Home</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="find" data-i18n="master.aiPortalFind">Find</button>
+              <button type="button" class="admin-subtab active" role="tab" aria-selected="true" data-ai-crawl-group="review" data-i18n="master.aiPortalReview">Review &amp; import</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-i18n="master.aiPortalRules">Rules</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-i18n="master.aiPortalInsights">Insights</button>
+            </div>
+            <div class="ai-crawl-pages" role="tablist" aria-label="AI Crawling sections">
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="home" data-ai-crawl-page="overview" data-i18n="master.aiCrawlOverview">Overview</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="find" data-ai-crawl-page="run" data-i18n="master.aiCrawlRun">Run &amp; schedule</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="find" data-ai-crawl-page="import" data-i18n="master.aiCrawlAddData">Add data</button>
+              <button type="button" class="admin-subtab active" role="tab" aria-selected="true" data-ai-crawl-group="review" data-ai-crawl-page="review" data-i18n="master.aiCrawlReview">Review queue</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="inventory" data-i18n="master.aiCrawlInventory">Import to FloqR</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="handoff" data-i18n="master.aiCrawlHandoff">Club Admin handoff</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-ai-crawl-page="rules" data-i18n="master.aiCrawlScoring">Scoring &amp; publishing</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-ai-crawl-page="freshness" data-i18n="master.aiCrawlFreshness">Past events &amp; Gemini</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-ai-crawl-page="insights" data-i18n="master.aiCrawlCollected">Collected data</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-ai-crawl-page="contacts" data-i18n="master.aiCrawlContacts">Contacts &amp; listings</button>
+            </div>
+            <p class="ai-portal-crumb sub small" id="aiPortalCrumb" aria-live="polite">AI Mgmt Portal › Review &amp; import › Review queue</p>
+          </nav>
         </div>
 
-        <div class="ai-crawl-page hidden" data-ai-crawl-page="overview" hidden>
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="overview" data-ai-crawl-group="home" hidden>
+          <header class="ai-portal-page-head"><h2>Overview</h2><p class="sub small">Status of the crawler and how Gemini helps on each crawl.</p></header>
           <div class="card">
             <h2>How it works</h2>
             <div id="aiDiscoverySummary" class="report-block"></div>
@@ -2455,45 +2491,8 @@
           </div>
         </div>
 
-        <div class="ai-crawl-page" data-ai-crawl-page="review">
-        <div class="card">
-          <h2>Review Discovery Queue</h2>
-          <p class="sub small">Fill in missing details on the card, then Save to keep the draft or Publish when it is ready. Needs research if someone must look up contacts later. You do not need to edit technical data dumps.</p>
-          <div id="aiDiscoveryCountryTabs" class="admin-subtabs discovery-country-tabs" role="tablist" aria-label="Filter by country"></div>
-          <div class="profile-grid">
-            <label>Status
-              <select id="aiDiscoveryStatusFilter">
-                <option value="pendingReview">Pending review</option>
-                <option value="needsResearch">Needs research</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-                <option value="deleted">Deleted</option>
-                <option value="all">All</option>
-              </select>
-            </label>
-            <label>Onboard readiness
-              <select id="aiDiscoveryReadinessFilter">
-                <option value="all">All</option>
-                <option value="duplicates">Possible duplicates</option>
-                <option value="ready">Ready to onboard</option>
-                <option value="notReady">Not ready (show missing)</option>
-              </select>
-            </label>
-            <label>City<input id="aiDiscoveryCityFilter" placeholder="Barcelona, Washington DC, Seattle, Miami"/></label>
-          </div>
-          <div class="queue-actions">
-            <button id="aiDiscoveryRefreshBtn" type="button">Refresh Discovery Queue</button>
-            <button id="aiDiscoverySelectReadyBtn" type="button">Select all ready</button>
-            <button id="aiDiscoveryClearSelectionBtn" type="button">Clear selection</button>
-            <button id="aiDiscoveryMassOnboardBtn" class="primary" type="button">Onboard selected (ready only)</button>
-          </div>
-          <p class="sub small">Mass onboard publishes only selected cards that already pass the Publishing rule for their crawl type. Save on a card keeps edits without publishing. Promoter(s) and Instagram stay optional unless ticked. Possible duplicates and past events cannot onboard as a new listing.</p>
-          <div id="aiDiscoveryOnboardReport" class="report-block"></div>
-          <div id="aiDiscoveryQueueList" class="report-block"></div>
-        </div>
-        </div>
-
-        <div class="ai-crawl-page hidden" data-ai-crawl-page="run" hidden>
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="run" data-ai-crawl-group="find" hidden>
+          <header class="ai-portal-page-head"><h2>Run &amp; schedule</h2><p class="sub small">Set what to search for and when. The activity report shows what the last runs found.</p></header>
         <div class="card crawler-engine-card">
           <h2>Refined Discovery Search</h2>
           <p class="sub small">Master Admin defines city, genre, and venue-or-event type. FLOQR runs a crawl (Google Places + public pages today). Ticketmaster Discovery API will be added later for extra confirmation — not required now.</p>
@@ -2536,7 +2535,149 @@
         </div>
         </div>
 
-        <div class="ai-crawl-page hidden" data-ai-crawl-page="rules" hidden>
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="import" data-ai-crawl-group="find" hidden>
+          <header class="ai-portal-page-head"><h2>Add data</h2><p class="sub small">Bring in records the crawler missed: a CSV file, or one public web page read by Gemini.</p></header>
+        <div class="card">
+          <h2>CSV mass import / export</h2>
+          <p class="sub small">One template for unpublished crawl rows and for mass import. Download the sample, fill rows, then import. Publishing still checks duplicates and the publishing rule for each crawl type.</p>
+          <div class="queue-actions">
+            <button id="aiDiscoveryCsvTemplateBtn" type="button">Download sample CSV</button>
+            <button id="aiDiscoveryCsvExportBtn" type="button">Export unpublished CSV</button>
+            <label class="file-button">Import CSV<input id="aiDiscoveryCsvFile" type="file" accept=".csv,text/csv"/></label>
+            <button id="aiDiscoveryCsvImportBtn" class="primary" type="button">Import CSV to queue</button>
+          </div>
+          <div id="aiDiscoveryCsvReport" class="report-block"></div>
+        </div>
+        <div class="card">
+          <h2>Source Detail Extraction</h2>
+          <p class="sub small">Add one club or event from a public webpage when the automatic crawl missed details. Gemini reads that page for DJ, promoter, and contact — it must not invent names.</p>
+          <ol class="crawl-extract-steps sub small">
+            <li>Open <strong>one</strong> specific Eventbrite, Ticketmaster, venue, or comedy <strong>detail</strong> page (not a search list).</li>
+            <li>Copy that page’s address into Source URL.</li>
+            <li>Optional: paste the visible title, date, address, phone, and links.</li>
+            <li>Extract, review the summary, then Save when it looks right.</li>
+          </ol>
+          <label>Source URL<input id="sourceExtractUrl" placeholder="https://www.eventbrite.com/e/... (one event page, not a search list)"/></label>
+          <p id="sourceExtractUrlHint" class="sub small" aria-live="polite"></p>
+          <label>Copied page details (optional)<textarea id="sourceExtractText" rows="7" placeholder="Title, date, time, address, phone, website, ticket link, description…"></textarea></label>
+          <div class="queue-actions">
+            <button id="extractSourceDetailsBtn" type="button">Extract details</button>
+            <button id="saveExtractedDiscoveryBtn" class="primary" type="button">Save for review</button>
+            <button id="testGeminiSourceExtractorBtn" type="button">Test Gemini Source Extractor</button>
+          </div>
+          <div id="sourceExtractionReport" class="report-block"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page" data-ai-crawl-page="review" data-ai-crawl-group="review">
+          <header class="ai-portal-page-head"><h2>Review queue</h2><p class="sub small">Fix missing details on each card, then Save or Publish one at a time.</p></header>
+        <div class="card">
+          <h2>Review Discovery Queue</h2>
+          <p class="sub small">Fill in missing details on the card, then Save to keep the draft or Publish when it is ready. Needs research if someone must look up contacts later. You do not need to edit technical data dumps.</p>
+          <div id="aiDiscoveryCountryTabs" class="admin-subtabs discovery-country-tabs" role="tablist" aria-label="Filter by country"></div>
+          <div class="profile-grid">
+            <label>Status
+              <select id="aiDiscoveryStatusFilter">
+                <option value="pendingReview">Pending review</option>
+                <option value="needsResearch">Needs research</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="deleted">Deleted</option>
+                <option value="all">All</option>
+              </select>
+            </label>
+            <label>Onboard readiness
+              <select id="aiDiscoveryReadinessFilter">
+                <option value="all">All</option>
+                <option value="duplicates">Possible duplicates</option>
+                <option value="ready">Ready to onboard</option>
+                <option value="notReady">Not ready (show missing)</option>
+              </select>
+            </label>
+            <label>City<input id="aiDiscoveryCityFilter" placeholder="Barcelona, Washington DC, Seattle, Miami"/></label>
+          </div>
+          <div class="queue-actions">
+            <button id="aiDiscoveryRefreshBtn" type="button">Refresh Discovery Queue</button>
+            <button id="aiDiscoverySelectReadyBtn" type="button">Select all ready</button>
+            <button id="aiDiscoveryClearSelectionBtn" type="button">Clear selection</button>
+            <button id="aiDiscoveryMassOnboardBtn" class="primary" type="button">Onboard selected (ready only)</button>
+          </div>
+          <p class="sub small">Mass onboard publishes only selected cards that already pass the Publishing rule for their crawl type. Save on a card keeps edits without publishing. Promoter(s) and Instagram stay optional unless ticked. Possible duplicates and past events cannot onboard as a new listing.</p>
+          <div id="aiDiscoveryOnboardReport" class="report-block"></div>
+          <div id="aiDiscoveryQueueList" class="report-block"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="inventory" data-ai-crawl-group="review" hidden>
+          <header class="ai-portal-page-head"><h2>Import to FloqR</h2><p class="sub small">Pick crawled clubs, venues and events, alone or by group, and import the normalized data into the FloqR inventory. Past events and duplicates are filtered out.</p></header>
+        <div class="card ai-import-card">
+          <h2 class="help-label">
+            <span>Choose what goes into FloqR</span>
+            <details class="help-popout inline-help-popout" data-help-id="help-ai-crawl-inventory-import">
+              <summary aria-label="Help">?</summary>
+              <div class="help-popout-body">Each row is a crawled club, venue or event, already normalized: venue-local date and time, club link, address and E.164 phone. Tick rows one by one, tick a group header to take the whole group, or press Select all ready. Import writes them to the FloqR inventory (clubs and venues to clubLocations, events to events) with the same checks as Publish. Past events and duplicates can never be imported: a duplicate is an event already in FloqR on the same day at the same venue, the same event found twice in the crawl, or a club that is already live. A live club can still be ticked on purpose: import then only fills its empty fields.</div>
+            </details>
+          </h2>
+          <div class="profile-grid">
+            <label>Show
+              <select id="aiImportKind">
+                <option value="all">Clubs, venues and events</option>
+                <option value="club">Clubs</option>
+                <option value="venue">Venues</option>
+                <option value="event">Events</option>
+              </select>
+            </label>
+            <label>Readiness
+              <select id="aiImportReadiness">
+                <option value="ready">Ready to import</option>
+                <option value="all">Ready and blocked</option>
+                <option value="blocked">Blocked only (show why)</option>
+              </select>
+            </label>
+            <label>Group by
+              <select id="aiImportGroup">
+                <option value="city">City</option>
+                <option value="venue">Venue</option>
+                <option value="kind">Type</option>
+                <option value="date">Event date</option>
+                <option value="none">No grouping</option>
+              </select>
+            </label>
+            <label>City<input id="aiImportCity" placeholder="Washington, DC, Barcelona, Miami"/></label>
+          </div>
+          <div class="ai-import-toggles">
+            <label class="consent-line"><input id="aiImportHidePast" type="checkbox" checked/> Hide past events</label>
+            <label class="consent-line"><input id="aiImportHideDuplicates" type="checkbox" checked/> Hide duplicates</label>
+          </div>
+          <div id="aiImportSummary" class="ai-import-summary" role="status"></div>
+          <div class="queue-actions">
+            <button id="aiImportRefreshBtn" type="button">Refresh</button>
+            <button id="aiImportSelectAllBtn" type="button">Select all ready</button>
+            <button id="aiImportClearBtn" type="button">Clear selection</button>
+            <button id="aiImportRunBtn" class="primary" type="button">Import selected to FloqR</button>
+          </div>
+          <div id="aiImportReport" class="report-block"></div>
+          <div id="aiImportList" class="report-block"><p class="sub">Open this page while signed in as Master Admin to load crawled records.</p></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="handoff" data-ai-crawl-group="review" hidden>
+          <header class="ai-portal-page-head"><h2>Club Admin handoff</h2><p class="sub small">Turn reviewed records into drafts a Club Admin can finish on their public profile.</p></header>
+        <div class="card">
+          <h2>Club Admin profile handoff</h2>
+          <p class="sub small">Turn reviewed public club/event details into import drafts. Send a Club Admin link so they can fill only missing fields on their public profile — no technical editing required.</p>
+          <div class="queue-actions">
+            <button id="generateClubProfileJsonBtn" type="button">Prepare Club Admin imports</button>
+            <button id="saveClubProfileImportDraftsBtn" class="primary" type="button">Save import drafts</button>
+            <button id="backfillClubProfileFieldsBtn" type="button">Backfill missing field keys</button>
+          </div>
+          <details class="admin-detail json-disclosure"><summary>Advanced: generated data (engineers)</summary><label>Generated import data<textarea id="clubProfileImportJson" rows="10"></textarea></label></details>
+          <div id="clubProfileDiagnosticsReport" class="report-block"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="rules" data-ai-crawl-group="rules" hidden>
+          <header class="ai-portal-page-head"><h2>Scoring &amp; publishing</h2><p class="sub small">How cards are scored and which fields must be filled before anything goes live.</p></header>
         <div class="card">
           <h2>Rating Criteria</h2>
           <p class="sub small">Adjust how strongly each factor counts toward the 1–5 star score. Higher numbers matter more. Total does not need to equal 100.</p>
@@ -2576,6 +2717,10 @@
           <p class="sub small" id="aiDiscoveryPublishRuleHint"></p>
           <button id="saveAiDiscoveryImportGatesBtn" class="primary" type="button">Save publishing rule</button>
         </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="freshness" data-ai-crawl-group="rules" hidden>
+          <header class="ai-portal-page-head"><h2>Past events &amp; Gemini</h2><p class="sub small">Keep FloqR current: skip and retire past events, and choose whether Gemini reads venue pages.</p></header>
         <div class="card">
           <h2>Past events</h2>
           <p class="sub small">The crawler ignores already-past events. Live events move off upcoming rails, then FLOQR removes them after the window you set.</p>
@@ -2601,59 +2746,8 @@
         </div>
         </div>
 
-        <div class="ai-crawl-page hidden" data-ai-crawl-page="import" hidden>
-        <div class="card">
-          <h2>CSV mass import / export</h2>
-          <p class="sub small">One template for unpublished crawl rows and for mass import. Download the sample, fill rows, then import. Publishing still checks duplicates and the publishing rule for each crawl type.</p>
-          <div class="queue-actions">
-            <button id="aiDiscoveryCsvTemplateBtn" type="button">Download sample CSV</button>
-            <button id="aiDiscoveryCsvExportBtn" type="button">Export unpublished CSV</button>
-            <label class="file-button">Import CSV<input id="aiDiscoveryCsvFile" type="file" accept=".csv,text/csv"/></label>
-            <button id="aiDiscoveryCsvImportBtn" class="primary" type="button">Import CSV to queue</button>
-          </div>
-          <div id="aiDiscoveryCsvReport" class="report-block"></div>
-        </div>
-        <div class="card">
-          <h2>Source Detail Extraction</h2>
-          <p class="sub small">Add one club or event from a public webpage when the automatic crawl missed details. Gemini reads that page for DJ, promoter, and contact — it must not invent names.</p>
-          <ol class="crawl-extract-steps sub small">
-            <li>Open <strong>one</strong> specific Eventbrite, Ticketmaster, venue, or comedy <strong>detail</strong> page (not a search list).</li>
-            <li>Copy that page’s address into Source URL.</li>
-            <li>Optional: paste the visible title, date, address, phone, and links.</li>
-            <li>Extract, review the summary, then Save when it looks right.</li>
-          </ol>
-          <label>Source URL<input id="sourceExtractUrl" placeholder="https://www.eventbrite.com/e/... (one event page, not a search list)"/></label>
-          <p id="sourceExtractUrlHint" class="sub small" aria-live="polite"></p>
-          <label>Copied page details (optional)<textarea id="sourceExtractText" rows="7" placeholder="Title, date, time, address, phone, website, ticket link, description…"></textarea></label>
-          <div class="queue-actions">
-            <button id="extractSourceDetailsBtn" type="button">Extract details</button>
-            <button id="saveExtractedDiscoveryBtn" class="primary" type="button">Save for review</button>
-            <button id="testGeminiSourceExtractorBtn" type="button">Test Gemini Source Extractor</button>
-          </div>
-          <div id="sourceExtractionReport" class="report-block"></div>
-        </div>
-        <div class="card">
-          <h2>Club Admin profile handoff</h2>
-          <p class="sub small">Turn reviewed public club/event details into import drafts. Send a Club Admin link so they can fill only missing fields on their public profile — no technical editing required.</p>
-          <div class="queue-actions">
-            <button id="generateClubProfileJsonBtn" type="button">Prepare Club Admin imports</button>
-            <button id="saveClubProfileImportDraftsBtn" class="primary" type="button">Save import drafts</button>
-            <button id="backfillClubProfileFieldsBtn" type="button">Backfill missing field keys</button>
-          </div>
-          <details class="admin-detail json-disclosure"><summary>Advanced: generated data (engineers)</summary><label>Generated import data<textarea id="clubProfileImportJson" rows="10"></textarea></label></details>
-          <div id="clubProfileDiagnosticsReport" class="report-block"></div>
-        </div>
-        </div>
-
-        <div class="ai-crawl-page hidden" data-ai-crawl-page="insights" hidden>
-        <div class="card">
-          <h2>Crawl Contact Export</h2>
-          <p class="sub small">Formatted club and event crawl contacts for review and CSV download.</p>
-          <div class="queue-actions">
-            <button id="downloadCrawlContactsCsvBtn" type="button">Download Crawl Contacts CSV</button>
-          </div>
-          <div id="crawlContactExportReport" class="report-block"></div>
-        </div>
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="insights" data-ai-crawl-group="insights" hidden>
+          <header class="ai-portal-page-head"><h2>Collected data</h2><p class="sub small">What the crawler has gathered, grouped by establishment, with address conflicts flagged.</p></header>
         <div class="card">
           <h2>Consolidated Discovery Records</h2>
           <p class="sub small">Groups matching clubs/events together and flags address conflicts before anything is approved or imported.</p>
@@ -2662,6 +2756,27 @@
         <div class="card">
           <h2>Collected Data Analytics</h2>
           <div id="crawlAnalyticsInsights" class="report-block"></div>
+        </div>
+        <div class="card ai-portal-related">
+          <h2>Related tools</h2>
+          <p class="sub small">These live in other Master Admin areas and work on the same crawl data.</p>
+          <div class="queue-actions">
+            <a class="buttonlike" href="#diagnosticsAiCrawl">Diagnostics → AI Crawling logs</a>
+            <a class="buttonlike" href="#staleRecordCleanup">Stale Record Cleanup</a>
+            <a class="buttonlike" href="#duplicateRecords">Duplicate Records</a>
+          </div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="contacts" data-ai-crawl-group="insights" hidden>
+          <header class="ai-portal-page-head"><h2>Contacts &amp; listings</h2><p class="sub small">Download crawl contacts, and hide or restore live listings.</p></header>
+        <div class="card">
+          <h2>Crawl Contact Export</h2>
+          <p class="sub small">Formatted club and event crawl contacts for review and CSV download.</p>
+          <div class="queue-actions">
+            <button id="downloadCrawlContactsCsvBtn" type="button">Download Crawl Contacts CSV</button>
+          </div>
+          <div id="crawlContactExportReport" class="report-block"></div>
         </div>
         <div class="card">
           <h2>Delete / Restore Listings</h2>
@@ -2673,6 +2788,7 @@
           <div id="listingDeleteResults" class="report-block"></div>
         </div>
         </div>
+
       </section>
 
 <section id="staleRecordCleanup" class="admin-panel-section">
@@ -3006,79 +3122,79 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./floqr-i18n.js?v=s3.5.054"></script>
-<script src="./firebase-config.js?v=s3.5.054"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.5.054"></script>
-<script src="./floqr-chrome-audit.js?v=s3.5.054"></script>
-<script src="./floqr-app-check.js?v=s3.5.054"></script>
-<script src="./floqr-nav.js?v=s3.5.054"></script>
-<script src="./floqr-save-busy.js?v=s3.5.054"></script>
-<script src="./global-profile-status.js?v=s3.5.054"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.5.054"></script>
-<script src="./shared-data.js?v=s3.5.054"></script>
-<script src="./feature-gates.js?v=s3.5.054"></script>
-<script src="./sos2fa.js?v=s3.5.054"></script>
-<script src="./entity-management.js?v=s3.5.054"></script>
-<script src="./ai-service.js?v=s3.5.054"></script>
-<script src="./ai-index-service.js?v=s3.5.054"></script>
-<script src="./floqr-event-lifecycle.js?v=s3.5.054"></script>
-<script src="./ai-search-service.js?v=s3.5.054"></script>
-<script src="./floqr-venue-datapoints.js?v=s3.5.054"></script>
-<script src="./floqr-discovery-gates.js?v=s3.5.054"></script>
-<script src="./ai-discovery-service.js?v=s3.5.054"></script>
-<script src="./floqr-action-feedback.js?v=s3.5.054"></script>
-<script src="./floqr-help-loader.js?v=s3.5.054" data-floqr-help-audience="masterAdmin"></script>
-<script src="./help-attach.js?v=s3.5.054"></script>
-<script src="./helper-popouts.js?v=s3.5.054"></script>
-<script src="./floqr-ad-pricing.js?v=s3.5.054"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.5.054"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.5.054"></script>
-<script src="./ad-campaigns.js?v=s3.5.054"></script>
-<script src="./ai-diagnostics-service.js?v=s3.5.054"></script>
-<script src="./master-admin-rollup.js?v=s3.5.054"></script>
-<script src="./duplicate-record-service.js?v=s3.5.054"></script>
-<script src="./patron-account-merge.js?v=s3.5.054"></script>
-<script src="./floqr-logger.js?v=s3.5.054"></script>
-<script src="./payment-service.js?v=s3.5.054"></script>
-<script src="./floqr-access-notice.js?v=s3.5.054"></script>
-<script src="./master-admin-app.js?v=s3.5.054"></script>
-<script src="./floqr-gam-test.js?v=s3.5.054"></script>
-<script src="./floqr-ad-sources.js?v=s3.5.054"></script>
-<script src="./master-ad-management.js?v=s3.5.054"></script>
-<script src="./master-admin-translation-overrides.js?v=s3.5.054"></script>
-<script src="./floqr-legal-docs.js?v=s3.5.054"></script>
-<script src="./master-legal-documents.js?v=s3.5.054"></script>
-<script src="./master-data-retention.js?v=s3.5.054"></script>
-<script src="./master-age-rules.js?v=s3.5.054"></script>
-<script src="./master-cloud-usage.js?v=s3.5.054"></script>
-<script src="./master-translate-anchors.js?v=s3.5.054"></script>
-<script src="./floqr-feature-services.js?v=s3.5.054"></script>
-<script src="./floqr-reason-prompt.js?v=s3.5.054"></script>
-<script src="./botdee-smartview.js?v=s3.5.054"></script>
-<script src="./features-smartview-core.js?v=s3.5.054"></script>
-<script src="./floqr-features-smartview.js?v=s3.5.054"></script>
-<script src="./smartvisuals-resolver.js?v=s3.5.054"></script>
-<script src="./smartvisuals-view.js?v=s3.5.054"></script>
-<script src="./smartvisuals-studio.js?v=s3.5.054"></script>
-<script src="./smartvisuals-place-content.js?v=s3.5.054"></script>
-<script src="./smartview-studio-v2.js?v=s3.5.054"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.5.054"></script>
-<script src="./master-feature-services.js?v=s3.5.054"></script>
-<script src="./master-demo-employees.js?v=s3.5.054"></script>
-<script src="./floqr-data-classification.js?v=s3.5.054"></script>
-<script src="./master-data-classification.js?v=s3.5.054"></script>
-<script src="./master-admin-shoutouts.js?v=s3.5.054"></script>
-<script src="./floqr-critical-log-blink.js?v=s3.5.054"></script>
-<script src="./master-display-security.js?v=s3.5.054"></script>
-<script src="./master-diagnostics-panels.js?v=s3.5.054"></script>
-<script src="./master-services-extension.js?v=s3.5.054"></script>
-<script src="./master-logging-extension.js?v=s3.5.054"></script>
-<script src="./master-floqcast-logging.js?v=s3.5.054"></script>
-<script src="./master-shoutout-logging.js?v=s3.5.054"></script>
-<script src="./master-aicrawl-logging.js?v=s3.5.054"></script>
-<script src="./master-mail-logging.js?v=s3.5.054"></script>
-<script src="./master-twilio-logging.js?v=s3.5.054"></script>
-<script src="./notification-center.js?v=s3.5.054"></script>
-<script src="./floqr-profile-status.js?v=s3.5.054"></script><script src="./profile-access-guard.js?v=s3.5.054"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
+<script src="./floqr-i18n.js?v=s3.5.055"></script>
+<script src="./firebase-config.js?v=s3.5.055"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.5.055"></script>
+<script src="./floqr-chrome-audit.js?v=s3.5.055"></script>
+<script src="./floqr-app-check.js?v=s3.5.055"></script>
+<script src="./floqr-nav.js?v=s3.5.055"></script>
+<script src="./floqr-save-busy.js?v=s3.5.055"></script>
+<script src="./global-profile-status.js?v=s3.5.055"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.5.055"></script>
+<script src="./shared-data.js?v=s3.5.055"></script>
+<script src="./feature-gates.js?v=s3.5.055"></script>
+<script src="./sos2fa.js?v=s3.5.055"></script>
+<script src="./entity-management.js?v=s3.5.055"></script>
+<script src="./ai-service.js?v=s3.5.055"></script>
+<script src="./ai-index-service.js?v=s3.5.055"></script>
+<script src="./floqr-event-lifecycle.js?v=s3.5.055"></script>
+<script src="./ai-search-service.js?v=s3.5.055"></script>
+<script src="./floqr-venue-datapoints.js?v=s3.5.055"></script>
+<script src="./floqr-discovery-gates.js?v=s3.5.055"></script>
+<script src="./ai-discovery-service.js?v=s3.5.055"></script>
+<script src="./floqr-action-feedback.js?v=s3.5.055"></script>
+<script src="./floqr-help-loader.js?v=s3.5.055" data-floqr-help-audience="masterAdmin"></script>
+<script src="./help-attach.js?v=s3.5.055"></script>
+<script src="./helper-popouts.js?v=s3.5.055"></script>
+<script src="./floqr-ad-pricing.js?v=s3.5.055"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.5.055"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.5.055"></script>
+<script src="./ad-campaigns.js?v=s3.5.055"></script>
+<script src="./ai-diagnostics-service.js?v=s3.5.055"></script>
+<script src="./master-admin-rollup.js?v=s3.5.055"></script>
+<script src="./duplicate-record-service.js?v=s3.5.055"></script>
+<script src="./patron-account-merge.js?v=s3.5.055"></script>
+<script src="./floqr-logger.js?v=s3.5.055"></script>
+<script src="./payment-service.js?v=s3.5.055"></script>
+<script src="./floqr-access-notice.js?v=s3.5.055"></script>
+<script src="./master-admin-app.js?v=s3.5.055"></script>
+<script src="./floqr-gam-test.js?v=s3.5.055"></script>
+<script src="./floqr-ad-sources.js?v=s3.5.055"></script>
+<script src="./master-ad-management.js?v=s3.5.055"></script>
+<script src="./master-admin-translation-overrides.js?v=s3.5.055"></script>
+<script src="./floqr-legal-docs.js?v=s3.5.055"></script>
+<script src="./master-legal-documents.js?v=s3.5.055"></script>
+<script src="./master-data-retention.js?v=s3.5.055"></script>
+<script src="./master-age-rules.js?v=s3.5.055"></script>
+<script src="./master-cloud-usage.js?v=s3.5.055"></script>
+<script src="./master-translate-anchors.js?v=s3.5.055"></script>
+<script src="./floqr-feature-services.js?v=s3.5.055"></script>
+<script src="./floqr-reason-prompt.js?v=s3.5.055"></script>
+<script src="./botdee-smartview.js?v=s3.5.055"></script>
+<script src="./features-smartview-core.js?v=s3.5.055"></script>
+<script src="./floqr-features-smartview.js?v=s3.5.055"></script>
+<script src="./smartvisuals-resolver.js?v=s3.5.055"></script>
+<script src="./smartvisuals-view.js?v=s3.5.055"></script>
+<script src="./smartvisuals-studio.js?v=s3.5.055"></script>
+<script src="./smartvisuals-place-content.js?v=s3.5.055"></script>
+<script src="./smartview-studio-v2.js?v=s3.5.055"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.5.055"></script>
+<script src="./master-feature-services.js?v=s3.5.055"></script>
+<script src="./master-demo-employees.js?v=s3.5.055"></script>
+<script src="./floqr-data-classification.js?v=s3.5.055"></script>
+<script src="./master-data-classification.js?v=s3.5.055"></script>
+<script src="./master-admin-shoutouts.js?v=s3.5.055"></script>
+<script src="./floqr-critical-log-blink.js?v=s3.5.055"></script>
+<script src="./master-display-security.js?v=s3.5.055"></script>
+<script src="./master-diagnostics-panels.js?v=s3.5.055"></script>
+<script src="./master-services-extension.js?v=s3.5.055"></script>
+<script src="./master-logging-extension.js?v=s3.5.055"></script>
+<script src="./master-floqcast-logging.js?v=s3.5.055"></script>
+<script src="./master-shoutout-logging.js?v=s3.5.055"></script>
+<script src="./master-aicrawl-logging.js?v=s3.5.055"></script>
+<script src="./master-mail-logging.js?v=s3.5.055"></script>
+<script src="./master-twilio-logging.js?v=s3.5.055"></script>
+<script src="./notification-center.js?v=s3.5.055"></script>
+<script src="./floqr-profile-status.js?v=s3.5.055"></script><script src="./profile-access-guard.js?v=s3.5.055"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
 </body>
 </html>

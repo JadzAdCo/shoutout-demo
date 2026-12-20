@@ -437,6 +437,8 @@ jobs:
               setBotDeeSettings \
               getBotDeeFounderBio \
               setBotDeeFounderBio \
+              getBotDeeCurrentFacts \
+              setBotDeeCurrentFacts \
               getBotDeePronunciation \
               getBotDeePronunciationAdmin \
               setBotDeePronunciationAdmin \
