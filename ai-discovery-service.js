@@ -1279,7 +1279,7 @@
     if (byId("aiDiscoveryIgnorePast")) byId("aiDiscoveryIgnorePast").checked = pastEventPolicy.ignoreOnCrawl !== 0;
     if (byId("aiDiscoveryRetireDays")) byId("aiDiscoveryRetireDays").value = String(pastEventPolicy.retireAfterDays ?? 14);
     if (byId("aiDiscoveryRemoveDays")) byId("aiDiscoveryRemoveDays").value = String(pastEventPolicy.removeAfterDays ?? 14);
-    if (byId("aiDiscoveryGeminiOn")) byId("aiDiscoveryGeminiOn").checked = criteria.geminiExtraction?.enabled === true;
+    if (byId("aiDiscoveryGeminiOn")) byId("aiDiscoveryGeminiOn").checked = criteria.geminiExtraction?.enabled !== false;
     renderImportGateCheckboxes(criteria.importGates || DEFAULT_CRITERIA.importGates);
   }
 
@@ -1432,7 +1432,7 @@
     setStatus("Past-event policy saved. The crawler ignores past dates when Ignore is on.");
   }
 
-  /** Master Admin → AI Crawling → Rules: Gemini reads venue pages on every crawl run (off by default). */
+  /** Master Admin → AI Crawling → Rules: Gemini reads venue pages on every crawl run (on by default since s3.5.053: features ship on). */
   async function saveGeminiExtractionSetting() {
     const enabled = !!byId("aiDiscoveryGeminiOn")?.checked;
     await db.collection("aiDiscoveryRatingCriteria").doc("defaultNightlifeRating").set({
