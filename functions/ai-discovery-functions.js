@@ -28,6 +28,7 @@ const autoApprove = require("./discovery-auto-approve");
 const pastEvents = require("./discovery-past-events");
 const gatesCore = require("./discovery-gates-core");
 const crawlLog = require("./discovery-log-core");
+const normalizeGate = require("./discovery-normalize");
 const {sendSystemMail} = require("./mail-log");
 const {
   looksLikeBrokenDemoEmail,
@@ -1238,6 +1239,51 @@ async function classifyDiscoveryRecord(record) {
   return classified;
 }
 
+/**
+ * Where an auto-published record lands, so it never duplicates a live doc:
+ * - venue: an existing clubLocations doc with the same placesId keeps its id.
+ * - event: locationId = the live club (by placesId / onboarded listing). An event whose
+ *   club is not live stays in review, because the club page and club website feed only
+ *   show events by locationId. An existing live event (same club, title, start ±26 h)
+ *   keeps its id.
+ */
+async function resolveLiveLink(item = {}) {
+  const kind = item.entityKind || (crawlCore.isTimedEventRecord(item) ? "event" : "venue");
+  const placesId = String(item.parentPlacesId || item.placesId || "").replace(/^places\//i, "");
+  const liveClubs = (crawlContext.duplicateUniverse || []).filter(row => row.collection === "clubLocations");
+  let venueId = "";
+  if (item.onboardedListingId) venueId = String(item.onboardedListingId);
+  if (!venueId && placesId) {
+    const hit = liveClubs.find(row => String(row.placesId || "").replace(/^places\//i, "") === placesId);
+    if (hit) venueId = hit.id;
+    if (!venueId) {
+      try {
+        const snap = await db.collection("clubLocations").where("placesId", "==", placesId).limit(1).get();
+        if (!snap.empty) venueId = snap.docs[0].id;
+      } catch (error) {
+        console.warn("Live club lookup skipped:", error.message);
+      }
+    }
+  }
+  if (kind !== "event") return {venueId};
+  if (!venueId) return {blocked: "Club is not live yet: publish the club first so this event shows on its page"};
+  let eventId = "";
+  try {
+    const snap = await db.collection("events").where("locationId", "==", venueId).limit(300).get();
+    const same = snap.docs.find(doc => {
+      const data = doc.data() || {};
+      return String(data.status || "active") !== "deleted" && isSameEvent(
+        {...item, parentPlacesId: venueId},
+        {proposedTitle: data.eventName || data.title, eventStartIso: data.eventStartIso, locationId: venueId}
+      );
+    });
+    if (same) eventId = same.id;
+  } catch (error) {
+    console.warn("Live event de-dup lookup skipped:", error.message);
+  }
+  return {locationId: venueId, eventId};
+}
+
 async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
   const decision = autoApprove.processCrawledItem(record);
   const patch = {
@@ -1283,11 +1329,36 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
     }, {merge: true});
     return {autoPublished: false, decision: {...decision, route: "ADMIN_QUEUE"}};
   }
-  const live = autoApprove.livePayloadFromDecision(decision);
-  await db.collection(live.collection).doc(live.id).set({
-    ...live.payload,
+  const link = await resolveLiveLink(decision.sanitized || record);
+  if (link.blocked) {
+    await db.collection("aiDiscoveryQueue").doc(queueDocId).set({
+      ...patch,
+      status: "pendingReview",
+      autoApproveDecision: {
+        ...patch.autoApproveDecision,
+        route: "ADMIN_QUEUE",
+        reason: link.blocked
+      }
+    }, {merge: true});
+    await writeCrawlLog({
+      action: "auto_publish_denied",
+      level: "info",
+      message: `Queued for review: ${record.proposedTitle || queueDocId}`,
+      details: {queueDocId, reason: link.blocked}
+    });
+    return {autoPublished: false, decision: {...decision, route: "ADMIN_QUEUE"}};
+  }
+  const live = autoApprove.livePayloadFromDecision(decision, link);
+  const liveRef = db.collection(live.collection).doc(live.id);
+  const liveSnap = await liveRef.get();
+  // A club that is already live keeps its owner, status and every filled field.
+  const livePayload = live.collection === "clubLocations" && liveSnap.exists
+    ? autoApprove.protectLiveClub(live.payload, liveSnap.data() || {})
+    : live.payload;
+  await liveRef.set({
+    ...livePayload,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
+    ...(liveSnap.exists ? {} : {createdAt: admin.firestore.FieldValue.serverTimestamp()})
   }, {merge: true});
   await db.collection("aiDiscoveryQueue").doc(queueDocId).set({
     ...decision.sanitized,
@@ -1320,8 +1391,47 @@ async function maybeAutoPublishRecord(record = {}, queueDocId = "") {
   return {autoPublished: true, decision, live};
 }
 
+/**
+ * Same venue + same normalized title + starts within 26 h = the same event.
+ * Catches re-crawls whose start moved (e.g. the s3.5.047 time-zone fix re-reads
+ * "23:00" as venue-local instead of UTC) so they update the existing queue doc.
+ */
+function sameEventKey(row = {}) {
+  return {
+    venue: String(row.parentPlacesId || row.placesId || row.onboardedListingId || row.locationId || "").replace(/^places\//i, ""),
+    title: crawlCore.normalizedKey(row.proposedTitle || row.eventName || ""),
+    start: Date.parse(row.eventStartIso || "")
+  };
+}
+
+function isSameEvent(a = {}, b = {}) {
+  const left = sameEventKey(a);
+  const right = sameEventKey(b);
+  if (!left.venue || left.venue !== right.venue || !left.title || left.title !== right.title) return false;
+  if (!Number.isFinite(left.start) || !Number.isFinite(right.start)) return false;
+  return Math.abs(left.start - right.start) <= 26 * 3600 * 1000;
+}
+
+async function findExistingQueueEvent(record = {}) {
+  const {venue} = sameEventKey(record);
+  if (!venue) return null;
+  const pool = (crawlContext.duplicateUniverse || []).filter(row => row.collection === "aiDiscoveryQueue");
+  const hit = pool.find(row => isSameEvent(record, row));
+  if (hit) return hit.id;
+  try {
+    const snap = await db.collection("aiDiscoveryQueue").where("parentPlacesId", "==", venue).limit(200).get();
+    const doc = snap.docs.find(d => isSameEvent(record, d.data() || {}));
+    return doc ? doc.id : null;
+  } catch (error) {
+    console.warn("Queue event de-dup lookup skipped:", error.message);
+    return null;
+  }
+}
+
 async function writeDiscoveryQueueItem(record) {
   const collectedAtIso = record.collectedAtIso || new Date().toISOString();
+  // Normalization gate: E.164 phones, lower-case emails / handles, venue-local event dates.
+  record = normalizeGate.normalizeDiscoveryRecord(record);
   const stamped = pastEvents.stampCrawlerDateSource({
     ...record,
     collectedAtIso,
@@ -1342,9 +1452,17 @@ async function writeDiscoveryQueueItem(record) {
     });
     return "";
   }
-  const docId = crawlCore.resolveQueueDocId(stamped);
-  const ref = db.collection("aiDiscoveryQueue").doc(docId);
-  const existingSnap = await ref.get();
+  let docId = crawlCore.resolveQueueDocId(stamped);
+  let ref = db.collection("aiDiscoveryQueue").doc(docId);
+  let existingSnap = await ref.get();
+  if (!existingSnap.exists && stamped.entityKind === "event") {
+    const sameId = await findExistingQueueEvent(stamped);
+    if (sameId && sameId !== docId) {
+      docId = sameId;
+      ref = db.collection("aiDiscoveryQueue").doc(docId);
+      existingSnap = await ref.get();
+    }
+  }
   const incoming = {
     ...stamped,
     queueDocId: docId,
@@ -1694,21 +1812,25 @@ exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", tim
 exports.scheduledRetirePastCrawledEvents = onSchedule({
   schedule: "every 24 hours",
   timeZone: "UTC",
-  region: "us-central1"
+  region: "us-central1",
+  timeoutSeconds: 540,
+  memory: "512MiB"
 }, async () => {
   await beginCrawlContext();
   const policy = crawlContext.pastEventPolicy || gatesCore.DEFAULT_PAST_EVENT_POLICY;
-  await pastEvents.markPastInCollection(db, "events", {limit: 400});
-  await pastEvents.markPastInCollection(db, "aiDiscoveryQueue", {limit: 400});
+  // Walks every events / aiDiscoveryQueue doc (paged), not just the first 400 by id.
+  const hideFromSearch = ids => pastEvents.hideRemovedFromSearchIndex(db, ids);
+  await pastEvents.markPastInCollection(db, "events");
+  await pastEvents.markPastInCollection(db, "aiDiscoveryQueue");
   const retired = await pastEvents.retirePastCrawledEvents(db, {
     mode: "retire",
     olderThanHours: Math.max(0, Number(policy.retireAfterDays || 0)) * 24,
-    limit: 400
+    onRemoved: hideFromSearch
   });
   const removed = await pastEvents.retirePastCrawledEvents(db, {
     mode: "remove",
     olderThanHours: Math.max(0, Number(policy.removeAfterDays || 14)) * 24,
-    limit: 400
+    onRemoved: hideFromSearch
   });
   await writeCrawlLog({
     action: "past_event_cleaned",
@@ -1723,14 +1845,15 @@ exports.scheduledRetirePastCrawledEvents = onSchedule({
  *  data.mode = "retire" | "remove"
  *  data.olderThanHours = number (0 = anything already past)
  */
-exports.retirePastCrawledEvents = onCall({region: "us-central1"}, async request => {
+exports.retirePastCrawledEvents = onCall({region: "us-central1", timeoutSeconds: 300}, async request => {
   await assertMasterAdmin(request);
   const mode = String(request.data?.mode || "retire") === "remove" ? "remove" : "retire";
   const olderThanHours = Math.max(0, Number(request.data?.olderThanHours || 0));
   const summary = await pastEvents.retirePastCrawledEvents(db, {
     mode,
     olderThanHours,
-    limit: Math.max(1, Math.min(500, Number(request.data?.limit || 300)))
+    limit: Math.max(1, Math.min(5000, Number(request.data?.limit || 2000))),
+    onRemoved: ids => pastEvents.hideRemovedFromSearchIndex(db, ids)
   });
   await writeCrawlLog({
     action: "past_event_cleaned",
