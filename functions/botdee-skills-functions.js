@@ -100,14 +100,20 @@ async function readSkill(db, id) {
   if (!/^[\w-]{3,64}$/.test(key)) throw new HttpsError("invalid-argument", "Unknown skill.");
   const snap = await skillsRef(db).doc(key).get();
   const house = core.houseById(key);
-  if (!snap.exists && !house) throw new HttpsError("not-found", "Unknown skill.");
+  const lexHouse = key === core.lexicon.HOUSE_LEXICON_ID;
+  if (!snap.exists && !house && !lexHouse) throw new HttpsError("not-found", "Unknown skill.");
   const stored = snap.exists ? snap.data() || {} : {};
+  if (lexHouse) return core.lexicon.houseLexiconRow(stored);
   return house ? core.houseRow(house, stored) : {...stored, id: key};
 }
 
 function adminView(row, cap, usage) {
-  const house = !!core.houseById(row.id);
+  const house = core.isHouseId(row.id);
+  const lex = core.lexicon.isLexicon(row);
   return {
+    skillType: lex ? core.lexicon.SKILL_TYPE : "text",
+    lexicon: lex ? row.lexicon || {languageCode: "pcm", region: "general", entries: []} : null,
+    approvedLexiconEntries: lex && row.approved && row.approved.lexicon ? row.approved.lexicon.entries.length : 0,
     id: row.id,
     kind: row.kind || (house ? "house" : "partner"),
     house,
@@ -115,7 +121,7 @@ function adminView(row, cap, usage) {
     partnerName: row.partnerName || "",
     keywords: row.keywords || [],
     sourceKind: row.sourceKind || "text",
-    sourceText: row.sourceText || (house ? core.houseById(row.id).defaultText : ""),
+    sourceText: row.sourceText || (core.houseById(row.id) ? core.houseById(row.id).defaultText : ""),
     website: row.website || "",
     paths: row.paths || [],
     values: row.values || {},
@@ -143,6 +149,18 @@ async function allRows(db) {
   const byId = {};
   snap.forEach(d => { byId[d.id] = d.data() || {}; });
   return core.mergeHouse(byId);
+}
+
+/** Fields a built-in skill keeps when it is first written (approve, pause). The house lexicon keeps its table. */
+function houseExtra(row) {
+  if (core.lexicon.isLexicon(row)) return {skillType: core.lexicon.SKILL_TYPE, kind: "house", sourceKind: "lexicon", title: row.title, lexicon: row.lexicon, keywords: []};
+  if (core.houseById(row.id)) return {kind: "house", title: row.title, sourceKind: "website", website: row.website, paths: row.paths, keywords: row.keywords};
+  return {};
+}
+
+/** A lexicon is edited as a table and approved as it is: it is never read, summarized or translated by Gemini. */
+function refuseLexicon(row, what) {
+  if (core.lexicon.isLexicon(row)) throw new HttpsError("failed-precondition", `A dialect lexicon is edited as a table; ${what} does not apply to it.`);
 }
 
 /* ---------- website reading ---------- */
@@ -288,6 +306,7 @@ exports.getBotDeeSkillsAdmin = onCall(ADMIN_OPTS, async request => {
   try {
     assertAdmin(request);
     const db = getFirestore();
+    await seedHouseLexicons(db);
     const settings = await readSettings(db);
     const rows = await allRows(db);
     const usageSnaps = await Promise.all(rows.map(r => db.collection(core.USAGE_COLLECTION).doc(core.usageDocId(r.id, Date.now())).get()));
@@ -339,6 +358,7 @@ exports.processBotDeeSkill = onCall(PROCESS_OPTS, async request => {
     const actor = await assertChange(request);
     const db = getFirestore();
     const row = await readSkill(db, request.data?.skillId);
+    refuseLexicon(row, "reading and translating");
     const settings = await readSettings(db);
     const out = await processSkill({db, row, cap: settings.charCap, trigger: "manual", actorEmail: actor.email, force: true});
     audit("process", actor, {skillId: row.id, status: out.status});
@@ -353,6 +373,7 @@ exports.saveBotDeeSkillTranslation = onCall(ADMIN_OPTS, async request => {
     const actor = await assertChange(request);
     const db = getFirestore();
     const row = await readSkill(db, request.data?.skillId);
+    refuseLexicon(row, "saving a translation");
     const lang = String(request.data?.lang || "");
     if (!core.LANGS.includes(lang)) throw new HttpsError("invalid-argument", "Unknown language.");
     const settings = await readSettings(db);
@@ -376,7 +397,7 @@ exports.approveBotDeeSkill = onCall(ADMIN_OPTS, async request => {
     const row = await readSkill(db, request.data?.skillId);
     const settings = await readSettings(db);
     const snap = core.approvalSnapshot(row, settings.charCap);
-    const extra = core.houseById(row.id) ? {kind: "house", title: row.title, sourceKind: "website", website: row.website, paths: row.paths, keywords: row.keywords} : {};
+    const extra = houseExtra(row);
     await skillsRef(db).doc(row.id).set({
       ...extra,
       approved: {...snap, atIso: new Date().toISOString(), byEmail: actor.email},
@@ -397,7 +418,7 @@ exports.setBotDeeSkillPaused = onCall(ADMIN_OPTS, async request => {
     const db = getFirestore();
     const row = await readSkill(db, request.data?.skillId);
     const paused = request.data?.paused === true;
-    const extra = core.houseById(row.id) ? {kind: "house", title: row.title, sourceKind: "website", website: row.website, paths: row.paths, keywords: row.keywords} : {};
+    const extra = houseExtra(row);
     await skillsRef(db).doc(row.id).set({...extra, paused, updatedByEmail: actor.email, updatedAt: FieldValue.serverTimestamp()}, {merge: true});
     audit(paused ? "pause" : "resume", actor, {skillId: row.id});
     resetCache();
@@ -413,7 +434,7 @@ exports.deleteBotDeeSkill = onCall(ADMIN_OPTS, async request => {
     const actor = await assertChange(request);
     const db = getFirestore();
     const row = await readSkill(db, request.data?.skillId);
-    if (core.houseById(row.id)) throw new HttpsError("failed-precondition", "House skills can be paused, not deleted.");
+    if (core.isHouseId(row.id)) throw new HttpsError("failed-precondition", "House skills can be paused, not deleted.");
     const usage = await db.collection(core.USAGE_COLLECTION).where("skillId", "==", row.id).limit(100).get();
     const batch = db.batch();
     usage.forEach(d => batch.delete(d.ref));
@@ -526,6 +547,28 @@ async function recordSkillUsage(db, skillId, {voice = false, nowMs = Date.now()}
   }
 }
 
+/** Creates the house lexicon (West African Pidgin) the first time, approved as the owner asked. Never overwrites: a stored
+ *  row (edited or not) is left exactly as it is. Safe to call on every admin load. Returns true when it created the row. */
+async function seedHouseLexicons(db, nowIso = new Date().toISOString()) {
+  try {
+    await skillsRef(db).doc(core.lexicon.HOUSE_LEXICON_ID).create({...core.lexicon.houseSeedDoc(nowIso), updatedAt: FieldValue.serverTimestamp()});
+    resetCache();
+    return true;
+  } catch (error) {
+    if (error && (error.code === 6 || /already exists/i.test(String(error.message || "")))) return false;
+    console.warn("BOT DEE lexicon seed failed", error?.message || error);
+    return false;
+  }
+}
+
+/** The live dialect lexicons for the system instruction. Same 5-minute cache as the other skills; on error the built-in one. */
+async function loadLiveLexicons(db) {
+  const rows = await loadLiveSkills(db);
+  return rows.filter(r => core.lexicon.isLexicon(r));
+}
+
+exports.seedHouseLexicons = seedHouseLexicons;
+exports.loadLiveLexicons = loadLiveLexicons;
 exports.loadLiveSkills = loadLiveSkills;
 exports.recordSkillUsage = recordSkillUsage;
 exports.__test = {processSkill, runRefresh, readSite, adminView, privateAddress, resetCache};

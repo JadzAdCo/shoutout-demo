@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.5.039"/>
-  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.5.039"/>  <script>    try{
+<link rel="stylesheet" href="./styles.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.5.044"/>
+  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.5.044"/>  <script>    try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
@@ -1805,6 +1805,7 @@
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="pronunciation" data-i18n="master.botDeeSubPronunciation">Pronunciation</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="knowledge" data-i18n="master.botDeeSubKnowledge">Knowledge</button>
             <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="skills" data-i18n="master.botDeeSubSkills">Skills</button>
+            <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-botdee-page="outfits" data-i18n="master.botDeeSubOutfits">Outfits</button>
           </div>
         </div>
         <div class="card botdee-mgmt-page" data-botdee-page="pause">
@@ -2050,6 +2051,32 @@
             <button type="button" id="botDeeKnowledgeApprove" class="primary" data-i18n="master.botDeeKnowledgeApprove">Approve for patrons</button>
           </p>
         </div>
+        <!-- BOT DEE Outfits (ADR 0024) -->
+        <div class="card botdee-mgmt-page hidden" data-botdee-page="outfits" hidden>
+          <h3
+            class="brand-mixed-case"
+            data-floqr-help-id="help-botdee-outfits"
+            data-floqr-help-title="BOT DEE outfits"
+            data-floqr-help-search="outfits|outfit|avatar|anam|pajamas|streetwear|african|christmas|chic|business|professional"
+            data-floqr-help-body="Each outfit is another avatar made in Anam Lab. Pick the avatar for each outfit (its picture shows next to it) or paste its id. BOT DEE wears Pajamas at night, the Christmas Outfit in the Christmas window, the African Outfit when a patron talks Pidgin or Naija, Streetwear when a patron talks street slang, Business or Professional when the talk is about deals or work, and Chic for fashion or going out. An outfit with no avatar is skipped. When the outfit changes mid-chat, BOT DEE excuses himself with the line you set. Nothing about a patron is stored."
+            data-i18n="master.botDeeOutfitsTitle"
+          >Outfits</h3>
+          <p class="sub small" data-i18n="master.botDeeOutfitsNote">Match each outfit to an Anam avatar. BOT DEE changes outfit by the hour, the season and how the patron talks.</p>
+          <p id="botDeeOutfitsStatus" class="status" aria-live="polite"></p>
+          <div class="grid-two">
+            <label><input type="checkbox" id="botDeeOutfitsOn" checked /> <span data-i18n="master.botDeeOutfitsOn">Outfit changes on</span></label>
+            <label data-i18n="master.botDeeOutfitsNight">Night (patron’s clock), from hour and to hour
+              <span class="button-row"><input type="number" id="botDeeOutfitNightFrom" min="0" max="23" step="1" size="3" /><input type="number" id="botDeeOutfitNightTo" min="0" max="23" step="1" size="3" /></span>
+            </label>
+            <label data-i18n="master.botDeeOutfitsXmas">Christmas window, month-day to month-day
+              <span class="button-row"><input type="text" id="botDeeOutfitXmasFrom" maxlength="5" size="6" placeholder="12-01" /><input type="text" id="botDeeOutfitXmasTo" maxlength="5" size="6" placeholder="12-26" /></span>
+            </label>
+          </div>
+          <div id="botDeeOutfitRows" class="botdee-outfit-rows"></div>
+          <div class="button-row">
+            <button type="button" id="botDeeOutfitsSave" class="buttonlike" data-i18n="master.botDeeOutfitsSave">Save outfits</button>
+          </div>
+        </div>
         <!-- BOT DEE Skills, Phase 1 (ADR 0012) -->
         <div class="card botdee-mgmt-page hidden" data-botdee-page="skills" hidden>
           <h3
@@ -2072,13 +2099,14 @@
           <label data-i18n="master.botDeeSkillsName">Name
             <input id="botDeeSkillTitle" type="text" maxlength="80"/>
           </label>
-          <label data-i18n="master.botDeeSkillsKeywords">Words patrons use to ask about it (comma-separated)
+          <label id="botDeeSkillKeywordsBox" data-i18n="master.botDeeSkillsKeywords">Words patrons use to ask about it (comma-separated)
             <input id="botDeeSkillKeywords" type="text" maxlength="600"/>
           </label>
           <label data-i18n="master.botDeeSkillsSource">Source
             <select id="botDeeSkillSourceKind">
               <option value="text" data-i18n="master.botDeeSkillsSourceText">Typed text</option>
               <option value="website" data-i18n="master.botDeeSkillsSourceWebsite">Website (re-read every Monday)</option>
+              <option value="lexicon">Dialect lexicon (table of terms)</option>
             </select>
           </label>
           <div id="botDeeSkillWebsiteBox">
@@ -2089,6 +2117,28 @@
               <input id="botDeeSkillPaths" type="text" placeholder="/, /about"/>
             </label>
           </div>
+          <div id="botDeeSkillLexiconBox" hidden>
+            <div class="button-row">
+              <label>Language code
+                <input id="botDeeLexCode" type="text" maxlength="3" size="4" placeholder="pcm"/>
+              </label>
+              <label>Default region
+                <select id="botDeeLexRegion">
+                  <option value="general">General</option>
+                  <option value="nigeria">Nigeria</option>
+                  <option value="cameroon">Cameroon</option>
+                </select>
+              </label>
+              <button type="button" id="botDeeLexAdd" class="buttonlike">Add term</button>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="data-table" id="botDeeLexTable">
+                <thead><tr><th>Term</th><th>Meaning</th><th>Type</th><th>Region</th><th>Direction</th><th>Aliases (comma-separated)</th><th>Context note</th><th></th></tr></thead>
+                <tbody id="botDeeLexBody"></tbody>
+              </table>
+            </div>
+            <p class="sub small" id="botDeeLexCount" aria-live="polite"></p>
+          </div>
           <label id="botDeeSkillTextBox" data-i18n="master.botDeeSkillsText">Text
             <textarea id="botDeeSkillText" rows="6" spellcheck="true" maxlength="5000"></textarea>
           </label>
@@ -2098,10 +2148,10 @@
             <button type="button" id="botDeeSkillPause" class="buttonlike" data-i18n="master.botDeeSkillsPause">Pause</button>
             <button type="button" id="botDeeSkillDelete" class="buttonlike danger" data-i18n="master.botDeeSkillsDelete">Delete</button>
           </p>
-          <label data-i18n="master.botDeeKnowledgeLang">Language
+          <label id="botDeeSkillLangBox" data-i18n="master.botDeeKnowledgeLang">Language
             <select id="botDeeSkillLang"></select>
           </label>
-          <label data-i18n="master.botDeeSkillsResult">What BOT DEE will say in this language
+          <label id="botDeeSkillResultBox" data-i18n="master.botDeeSkillsResult">What BOT DEE will say in this language
             <textarea id="botDeeSkillResult" rows="6" spellcheck="true"></textarea>
           </label>
           <p class="sub small" id="botDeeSkillCount" aria-live="polite"></p>

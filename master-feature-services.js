@@ -876,10 +876,16 @@
     byId("botDeeSkillPick")?.addEventListener("change", () => renderSkill());
     byId("botDeeSkillNew")?.addEventListener("click", () => newSkill());
     byId("botDeeSkillSourceKind")?.addEventListener("change", () => renderSkillSourceKind());
+    byId("botDeeLexAdd")?.addEventListener("click", () => { lexAddRow({}); lexCount(); });
+    byId("botDeeLexBody")?.addEventListener("click", event => {
+      const btn = event.target.closest?.("[data-lex-remove]");
+      if (btn) { btn.closest("tr")?.remove(); lexCount(); }
+    });
     byId("botDeeSkillLang")?.addEventListener("change", () => renderSkillLang());
     byId("botDeeSkillResult")?.addEventListener("input", () => renderSkillCount());
     byId("botDeeSkillText")?.addEventListener("input", () => renderSkillCount());
     byId("botDeeSkillSave")?.addEventListener("click", () => saveSkill());
+    byId("botDeeOutfitsSave")?.addEventListener("click", () => saveBotDeeOutfits());
     byId("botDeeSkillProcess")?.addEventListener("click", () => skillAction("processBotDeeSkill", "Read and translate", "Reading and translating… (up to a few minutes)"));
     byId("botDeeSkillPause")?.addEventListener("click", () => toggleSkillPause());
     byId("botDeeSkillDelete")?.addEventListener("click", () => deleteSkill());
@@ -1010,6 +1016,7 @@
     if (key === "pronunciation") loadBotDeePronunciation();
     if (key === "knowledge") loadBotDeeKnowledge();
     if (key === "skills") loadBotDeeSkills();
+    if (key === "outfits") loadBotDeeOutfits();
   }
 
   /* BOT DEE web answers beta — Gemini tab. Mirrors functions/botdee-web-core.js (TOPICS, DEFAULT_SETTINGS). */
@@ -1630,8 +1637,101 @@
     renderSkill();
   }
 
+  /* s3.5.036: dialect lexicon skills (ADR 0012 update): a table of terms inside the same Skills page. */
+  const LEX_TYPES = ["word", "phrase", "greeting"];
+  const LEX_REGIONS = ["general", "nigeria", "cameroon"];
+  const LEX_DIRECTIONS = [["both", "Both ways"], ["to_pidgin", "To Pidgin"], ["from_pidgin", "From Pidgin"]];
+
+  function isLexSkill(skill) {
+    return !!skill && skill.skillType === "dialect_lexicon";
+  }
+
+  function lexCell(tr, control) {
+    const td = document.createElement("td");
+    td.appendChild(control);
+    tr.appendChild(td);
+    return control;
+  }
+
+  function lexInput(label, value, max, width) {
+    const el = document.createElement("input");
+    el.type = "text";
+    el.value = value || "";
+    el.maxLength = max;
+    el.setAttribute("aria-label", label);
+    if (width) el.style.width = width;
+    return el;
+  }
+
+  function lexSelect(label, options, value) {
+    const el = document.createElement("select");
+    el.setAttribute("aria-label", label);
+    options.forEach(o => {
+      const opt = document.createElement("option");
+      opt.value = Array.isArray(o) ? o[0] : o;
+      opt.textContent = Array.isArray(o) ? o[1] : o.charAt(0).toUpperCase() + o.slice(1);
+      el.appendChild(opt);
+    });
+    el.value = value;
+    return el;
+  }
+
+  function lexAddRow(entry) {
+    const body = byId("botDeeLexBody");
+    if (!body) return;
+    const e = entry || {};
+    const tr = document.createElement("tr");
+    lexCell(tr, lexInput("Term", e.term, 80, "9em")).dataset.lex = "term";
+    lexCell(tr, lexInput("Meaning", e.meaning, 160, "11em")).dataset.lex = "meaning";
+    lexCell(tr, lexSelect("Type", LEX_TYPES, e.entryType || "word")).dataset.lex = "entryType";
+    lexCell(tr, lexSelect("Region", LEX_REGIONS, e.region || byId("botDeeLexRegion")?.value || "general")).dataset.lex = "region";
+    lexCell(tr, lexSelect("Direction", LEX_DIRECTIONS, e.direction || "both")).dataset.lex = "direction";
+    lexCell(tr, lexInput("Aliases", (e.aliases || []).join(", "), 400, "11em")).dataset.lex = "aliases";
+    lexCell(tr, lexInput("Context note", e.contextNote, 200, "11em")).dataset.lex = "contextNote";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "buttonlike danger";
+    remove.textContent = "×";
+    remove.setAttribute("data-lex-remove", "1");
+    remove.setAttribute("aria-label", "Remove this term");
+    lexCell(tr, remove);
+    body.appendChild(tr);
+  }
+
+  function lexRows() {
+    return Array.from(byId("botDeeLexBody")?.querySelectorAll("tr") || []).map(tr => {
+      const row = {};
+      tr.querySelectorAll("[data-lex]").forEach(el => { row[el.dataset.lex] = el.value; });
+      return row;
+    }).filter(r => (r.term || "").trim() || (r.meaning || "").trim());
+  }
+
+  function lexCount() {
+    const out = byId("botDeeLexCount");
+    if (out) out.textContent = `${lexRows().length} terms. BOT DEE uses a term only after you press Approve and push live; the longest phrase matches first.`;
+  }
+
+  function renderLexicon(skill) {
+    const body = byId("botDeeLexBody");
+    if (!body) return;
+    body.textContent = "";
+    const lex = skill && skill.lexicon ? skill.lexicon : {languageCode: "pcm", region: "general", entries: []};
+    const set = (id, value) => { const el = byId(id); if (el) el.value = value; };
+    set("botDeeLexCode", lex.languageCode || "pcm");
+    set("botDeeLexRegion", lex.region || "general");
+    (lex.entries || []).forEach(entry => lexAddRow(entry));
+    lexCount();
+  }
+
   function renderSkillSourceKind() {
     const kind = byId("botDeeSkillSourceKind")?.value || "text";
+    const lexMode = kind === "lexicon";
+    // A lexicon is a table, approved as it is: no keywords, website, text, translation or Gemini step.
+    [["botDeeSkillLexiconBox", lexMode], ["botDeeSkillKeywordsBox", !lexMode], ["botDeeSkillLangBox", !lexMode], ["botDeeSkillResultBox", !lexMode],
+      ["botDeeSkillProcess", !lexMode], ["botDeeSkillSaveLang", !lexMode], ["botDeeSkillCount", !lexMode]].forEach(([id, show]) => {
+      const el = byId(id);
+      if (el) el.hidden = !show;
+    });
     const web = byId("botDeeSkillWebsiteBox");
     const text = byId("botDeeSkillTextBox");
     if (web) web.hidden = kind !== "website";
@@ -1652,14 +1752,20 @@
     const set = (id, value) => { const el = byId(id); if (el) el.value = value; };
     set("botDeeSkillTitle", skill ? skill.title : "");
     set("botDeeSkillKeywords", skill ? (skill.keywords || []).join(", ") : "");
-    set("botDeeSkillSourceKind", skill ? skill.sourceKind : "text");
+    set("botDeeSkillSourceKind", isLexSkill(skill) ? "lexicon" : (skill ? skill.sourceKind : "text"));
+    renderLexicon(isLexSkill(skill) ? skill : null);
     set("botDeeSkillWebsite", skill ? skill.website : "");
     set("botDeeSkillPaths", skill ? (skill.paths || []).join(", ") : "/");
     set("botDeeSkillText", skill && skill.sourceKind === "text" ? skill.sourceText : "");
     const title = byId("botDeeSkillTitle");
     if (title) title.disabled = !!(skill && skill.house);
     const kindSel = byId("botDeeSkillSourceKind");
-    if (kindSel) kindSel.disabled = !!(skill && skill.house);
+    if (kindSel) {
+      kindSel.disabled = !!(skill && (skill.house || isLexSkill(skill)));
+      // An existing text or website skill cannot become a lexicon (and the other way round); a new skill can be either.
+      const lexOpt = kindSel.querySelector('option[value="lexicon"]');
+      if (lexOpt) lexOpt.disabled = !!(skill && !isLexSkill(skill));
+    }
     renderSkillSourceKind();
     const meta = byId("botDeeSkillMeta");
     if (meta) {
@@ -1667,7 +1773,8 @@
       if (skill) {
         bits.push(SKILL_STATUS[skill.status] || skill.status);
         bits.push(skill.house ? "House skill" : "Partner skill (introduced as partner info)");
-        bits.push(`This month: ${skill.usageThisMonth?.chat || 0} chat and ${skill.usageThisMonth?.voice || 0} voice answers`);
+        if (isLexSkill(skill)) bits.push(`Dialect lexicon: ${(skill.lexicon?.entries || []).length} terms, ${skill.approvedLexiconEntries || 0} live`);
+        else bits.push(`This month: ${skill.usageThisMonth?.chat || 0} chat and ${skill.usageThisMonth?.voice || 0} voice answers`);
         if (skill.missing?.length) bits.push(`Not translated yet: ${skill.missing.join(", ")}`);
         if (skill.approvedAtIso) bits.push(`Approved ${skill.approvedAtIso}${skill.approvedByEmail ? ` by ${skill.approvedByEmail}` : ""}`);
         if (skill.siteFetchedAtIso) bits.push(`Read from ${(skill.siteUrls || []).join(", ")} on ${skill.siteFetchedAtIso} (${skill.refreshedBy || "refresh"})`);
@@ -1728,6 +1835,168 @@
     }
   }
 
+
+  /* BOT DEE Outfits (ADR 0024): outfit → Anam avatar mapping with the avatar pictures. */
+  let outfitsState = {outfits: [], avatars: []};
+
+  function outfitAvatar(id) {
+    return (outfitsState.avatars || []).find(a => a.id === id) || null;
+  }
+
+  function outfitThumb(row, id) {
+    const img = row.querySelector("img");
+    const found = outfitAvatar(id);
+    const url = found && /^https:\/\//i.test(found.imageUrl) ? found.imageUrl : "";
+    if (url) {
+      img.src = url;
+      img.alt = [found.name, found.variant].filter(Boolean).join(" · ") || "Avatar";
+      img.hidden = false;
+    } else {
+      img.removeAttribute("src");
+      img.alt = "";
+      img.hidden = true;
+    }
+    const caption = row.querySelector("[data-outfit-avatar-name]");
+    caption.textContent = found ? [found.name, found.variant].filter(Boolean).join(" · ") : (id ? "Picture not available for this id" : "");
+  }
+
+  function renderOutfits() {
+    const host = byId("botDeeOutfitRows");
+    if (!host) return;
+    host.textContent = "";
+    (outfitsState.outfits || []).forEach(o => {
+      const row = document.createElement("div");
+      row.dataset.outfitKey = o.key;
+      row.style.cssText = "display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:start;padding:6px 0;border-top:1px solid rgba(255,255,255,.12)";
+      const img = document.createElement("img");
+      img.style.cssText = "width:72px;height:72px;object-fit:cover;border-radius:8px;background:rgba(255,255,255,.08)";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      const body = document.createElement("div");
+      const head = document.createElement("label");
+      const on = document.createElement("input");
+      on.type = "checkbox";
+      on.checked = o.enabled !== false;
+      on.dataset.outfitOn = "1";
+      const title = document.createElement("strong");
+      title.textContent = ` ${o.label}`;
+      head.append(on, title);
+      const pick = document.createElement("select");
+      pick.dataset.outfitPick = "1";
+      const none = document.createElement("option");
+      none.value = "";
+      none.textContent = o.key === "default" ? "Face avatar (BOT DEE’s current face)" : "No avatar (skipped)";
+      pick.appendChild(none);
+      (outfitsState.avatars || []).forEach(a => {
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = [a.name, a.variant].filter(Boolean).join(" · ") || a.id;
+        pick.appendChild(opt);
+      });
+      const idInput = document.createElement("input");
+      idInput.type = "text";
+      idInput.dataset.outfitId = "1";
+      idInput.maxLength = 64;
+      idInput.placeholder = "Avatar id from Anam Lab";
+      idInput.value = o.avatarId || "";
+      if (o.avatarId && !outfitAvatar(o.avatarId)) {
+        const extra = document.createElement("option");
+        extra.value = o.avatarId;
+        extra.textContent = o.avatarId;
+        pick.appendChild(extra);
+      }
+      pick.value = o.avatarId || "";
+      const name = document.createElement("span");
+      name.className = "sub small";
+      name.dataset.outfitAvatarName = "1";
+      const line = document.createElement("input");
+      line.type = "text";
+      line.dataset.outfitLine = "1";
+      line.maxLength = 160;
+      line.value = o.line || "";
+      line.placeholder = "What BOT DEE says as he changes";
+      line.hidden = o.key === "default";
+      line.setAttribute("aria-label", `${o.label}: what BOT DEE says as he changes`);
+      pick.addEventListener("change", () => { idInput.value = pick.value; outfitThumb(row, idInput.value.trim()); });
+      idInput.addEventListener("input", () => {
+        const id = idInput.value.trim();
+        if ([...pick.options].some(opt => opt.value === id)) pick.value = id;
+        outfitThumb(row, id);
+      });
+      body.append(head, document.createElement("br"), pick, idInput, name, line);
+      row.append(img, body);
+      host.appendChild(row);
+      outfitThumb(row, o.avatarId || (o.usingFaceAvatar ? outfitsState.fallbackAvatarId : ""));
+    });
+  }
+
+  function applyOutfitsData(data) {
+    outfitsState = {outfits: data.outfits || [], avatars: data.avatars || [], fallbackAvatarId: data.fallbackAvatarId || ""};
+    const set = (id, v) => { const el = byId(id); if (el) el.value = v; };
+    const on = byId("botDeeOutfitsOn");
+    if (on) on.checked = data.enabled !== false;
+    set("botDeeOutfitNightFrom", data.nightStartHour);
+    set("botDeeOutfitNightTo", data.nightEndHour);
+    set("botDeeOutfitXmasFrom", data.christmasFrom);
+    set("botDeeOutfitXmasTo", data.christmasTo);
+    renderOutfits();
+  }
+
+  async function loadBotDeeOutfits() {
+    if (!isUnlocked()) {
+      setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    setStatus("botDeeOutfitsStatus", "Loading…");
+    try {
+      const data = await call("getBotDeeOutfitsAdmin", {});
+      applyOutfitsData(data);
+      setStatus("botDeeOutfitsStatus", data.avatarNote || "");
+    } catch (error) {
+      setStatus("botDeeOutfitsStatus", errorText(error));
+    }
+  }
+
+  function outfitsForm() {
+    const outfits = {};
+    document.querySelectorAll("#botDeeOutfitRows [data-outfit-key]").forEach(row => {
+      outfits[row.dataset.outfitKey] = {
+        enabled: row.querySelector("[data-outfit-on]").checked,
+        avatarId: row.querySelector("[data-outfit-id]").value.trim(),
+        line: row.querySelector("[data-outfit-line]").value.trim()
+      };
+    });
+    return {
+      enabled: !!byId("botDeeOutfitsOn")?.checked,
+      nightStartHour: Number(byId("botDeeOutfitNightFrom")?.value),
+      nightEndHour: Number(byId("botDeeOutfitNightTo")?.value),
+      christmasFrom: String(byId("botDeeOutfitXmasFrom")?.value || "").trim(),
+      christmasTo: String(byId("botDeeOutfitXmasTo")?.value || "").trim(),
+      outfits
+    };
+  }
+
+  async function saveBotDeeOutfits() {
+    if (!isUnlocked()) {
+      setStatus("botDeeOutfitsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    if (!(outfitsState.outfits || []).length) {
+      setStatus("botDeeOutfitsStatus", "The outfits have not loaded yet. Reopen this tab and try again.");
+      return;
+    }
+    const reason = await knowledgeReason("BOT DEE outfits: save the outfit and avatar mapping");
+    if (reason === null) return;
+    setStatus("botDeeOutfitsStatus", "Saving…");
+    try {
+      const data = await call("saveBotDeeOutfits", {config: outfitsForm(), reason});
+      applyOutfitsData(data);
+      setStatus("botDeeOutfitsStatus", "Saved. New chats use it right away.");
+    } catch (error) {
+      setStatus("botDeeOutfitsStatus", errorText(error));
+    }
+  }
+
   async function loadBotDeeSkills() {
     if (!isUnlocked()) {
       setStatus("botDeeSkillsStatus", "Unlock with SOS2FA to manage BOT DEE.");
@@ -1753,6 +2022,16 @@
   }
 
   function skillForm() {
+    if (byId("botDeeSkillSourceKind")?.value === "lexicon") {
+      return {
+        skillType: "dialect_lexicon",
+        title: byId("botDeeSkillTitle")?.value || "",
+        languageCode: byId("botDeeLexCode")?.value || "",
+        region: byId("botDeeLexRegion")?.value || "general",
+        entries: lexRows(),
+        kind: "partner"
+      };
+    }
     return {
       title: byId("botDeeSkillTitle")?.value || "",
       keywords: byId("botDeeSkillKeywords")?.value || "",

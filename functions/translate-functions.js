@@ -196,7 +196,7 @@ exports.translatePairTurn = onCall(AI_OPTS, async request => {
       ? [{text: "Typed message to translate:"}, {text: typedText}]
       : [{text: "New speech to handle:"}, {inlineData: {mimeType: clip.mimeType, data: clip.data}}];
     const duoReply = await askJson(duoParts, {
-      systemInstruction: tr.duoSystemInstruction(left, right, {speaker: who, typed: !!typedText}),
+      systemInstruction: tr.duoSystemInstruction(left, right, {speaker: who, typed: !!typedText}) + await lexiconFor([left?.language, right?.language]),
       schema: tr.PAIR_SCHEMA
     });
     duoReply.speaker = `SPEAKER_${who.toUpperCase()}`;
@@ -241,7 +241,7 @@ exports.translatePairTurn = onCall(AI_OPTS, async request => {
     voice: voiceUsed,
     camera: cameraUsed || frames.length > 0,
     forceSpeaker: force
-  });
+  }) + await lexiconFor([left?.language, right?.language]);
   const reply = await askJson(parts, {systemInstruction, schema: tr.PAIR_SCHEMA});
   if (force) reply.speaker = `SPEAKER_${force.toUpperCase()}`;
   return tr.normalizePairResult(reply, left, right);
@@ -259,7 +259,7 @@ exports.translateSpeech = onCall(AI_OPTS, async request => {
   try {
     response = await ai.models.generateContent({
       model: TTS_MODEL,
-      contents: [{role: "user", parts: [{text: `Say this naturally in ${tr.languageName(lang) || "the language it is written in"}: ${text}`}]}],
+      contents: [{role: "user", parts: [{text: tr.speechPrompt(text, lang)}]}],
       config: {
         responseModalities: ["AUDIO"],
         speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: TTS_VOICE}}}
@@ -415,8 +415,8 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
   const me = room.members[uid] || {};
   const targets = tr.roomTargets(room);
   const reply = await askJson(typedText
-    ? [{text: tr.roomPrompt(me.name, me.hearLanguage, targets, {typed: true})}, {text: typedText}]
-    : [{text: tr.roomPrompt(me.name, me.hearLanguage, targets)}, {inlineData: {mimeType: clip.mimeType, data: clip.data}}]);
+    ? [{text: tr.roomPrompt(me.name, me.hearLanguage, targets, {typed: true}) + await lexiconFor([me.hearLanguage, ...targets])}, {text: typedText}]
+    : [{text: tr.roomPrompt(me.name, me.hearLanguage, targets) + await lexiconFor([me.hearLanguage, ...targets])}, {inlineData: {mimeType: clip.mimeType, data: clip.data}}]);
   const result = tr.normalizeRoomResult(reply, targets);
   if (result.empty) return {empty: true};
   // Board T4: skip another phone's loudspeaker replaying this speaker's own words (and exact double sends).
@@ -476,7 +476,7 @@ exports.changeTranslateTurn = onCall(AI_OPTS, async request => {
   if (text === turn.transcript) return {ok: true, action, unchanged: true};
   const me = room.members[uid] || {};
   const targets = tr.roomTargets(room);
-  const reply = await askJson([{text: tr.roomPrompt(me.name, me.hearLanguage, targets, {typed: true})}, {text}]);
+  const reply = await askJson([{text: tr.roomPrompt(me.name, me.hearLanguage, targets, {typed: true}) + await lexiconFor([me.hearLanguage, ...targets])}, {text}]);
   const result = tr.normalizeRoomResult(reply, targets);
   if (result.empty) return {ok: false, empty: true};
   await turnRef.update({
@@ -605,7 +605,7 @@ async function aiRoutingSettings(nowMs = Date.now()) {
 }
 
 // BOT DEE's grounding in the chat (s3.5.025): the founder profile and the owner-approved knowledge, cached 5 minutes.
-let groundingCache = {at: 0, whoamiRow: null, knowledge: {}};
+let groundingCache = {at: 0, whoamiRow: null, knowledge: {}, lexiconRows: []};
 async function groundingInputs(nowMs = Date.now()) {
   if (groundingCache.at && nowMs - groundingCache.at < 5 * 60 * 1000) return groundingCache;
   const whoami = require("./botdee-whoami-core");
@@ -622,8 +622,27 @@ async function groundingInputs(nowMs = Date.now()) {
   } catch (err) {
     console.warn("translate BOT DEE knowledge load failed", err?.code || "");
   }
-  groundingCache = {at: nowMs, whoamiRow, knowledge};
+  let lexiconRows = [];
+  try {
+    lexiconRows = await require("./botdee-skills-functions").loadLiveLexicons(db());
+  } catch (err) {
+    console.warn("translate BOT DEE lexicon load failed", err?.code || "");
+  }
+  groundingCache = {at: nowMs, whoamiRow, knowledge, lexiconRows};
   return groundingCache;
+}
+
+/** s3.5.036: the approved dialect lexicon (West African Pidgin) for an interpreter prompt, only when Pidgin is spoken or heard.
+ *  "" otherwise, or when the lexicon cannot be read (the Pidgin guide in the prompt still applies). */
+async function lexiconFor(codes) {
+  if (!tr.pidginGuide(codes)) return "";
+  try {
+    const inputs = await groundingInputs();
+    const text = require("./botdee-lexicon-core").compileLexicon(inputs.lexiconRows, {interpreter: true});
+    return text ? `\n\n${text}` : "";
+  } catch (err) {
+    return "";
+  }
 }
 
 /** BOT DEE speaks in the room (s3.5.025, ADR 0019). With no `question` it gives one idea from the asker's own public food
@@ -648,7 +667,7 @@ exports.translateBotDeeIdea = onCall({...AI_OPTS, timeoutSeconds: 120}, async re
   const targets = tr.roomTargets(room);
   const inputs = await groundingInputs(nowMs);
   const askerLang = tr.normalizeLang(me.hearLanguage) || "en";
-  const grounding = require("./botdee-translate-grounding").groundingFor({whoamiRow: inputs.whoamiRow, knowledge: inputs.knowledge, lang: askerLang, question});
+  const grounding = require("./botdee-translate-grounding").groundingFor({whoamiRow: inputs.whoamiRow, knowledge: inputs.knowledge, lang: askerLang, question, lexiconRows: inputs.lexiconRows});
   // s3.5.032: a question is answered like any assistant that can search: BOT DEE searches the internet first (the same
   // owner-controlled Google Search path and safety gates as the main BOT DEE chat, Master Admin → Features Mgmt →
   // BOT DEE → Gemini), then curates what it found. Only the question itself is searched; no personal details.

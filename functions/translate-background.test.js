@@ -111,7 +111,8 @@ test("s3.5.035: empty Phone to phone rooms, header axis, join info at the top, w
 test("s3.5.035: the full-search link shows only for more than 10 listings or more than 10 lines; scheduled rooms say so", () => {
   const js = root("translate-app.js");
   assert.match(js, /listings > 10/);
-  assert.match(js, /lineH \* 10/);
+  assert.match(js, /linesOnScreen\(\) > 10/);
+  assert.match(root("translate.css"), /main:has\(#trRoom:not\(\.hidden\)\) \.tr-toprow \.tr-logo-wrap/);
   assert.match(js, /else wrap\.remove\(\)/);
   assert.match(js, /translate\.resume\.scheduled/);
   assert.match(root("functions/translate-functions.js"), /empty Phone to phone|isEmptyUnlinkedRoom/);

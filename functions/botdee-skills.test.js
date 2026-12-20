@@ -10,8 +10,10 @@ const ROOT = path.join(__dirname, "..");
 const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 test("three house skills, each with its own website, keywords and built-in text", () => {
-  const rows = c.mergeHouse({});
-  assert.deepEqual(rows.map(r => r.id), ["house-floqmedia", "house-jadz", "house-spaavs"]);
+  const all = c.mergeHouse({});
+  // s3.5.036: the built-in West African Pidgin lexicon is the fourth house skill; it is a table, not a website.
+  assert.deepEqual(all.map(r => r.id), ["house-floqmedia", "house-jadz", "house-spaavs", "house_skill_west_african_pidgin"]);
+  const rows = all.filter(r => !c.lexicon.isLexicon(r));
   rows.forEach(r => {
     assert.equal(r.kind, "house");
     assert.equal(r.sourceKind, "website");
