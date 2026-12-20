@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.050",
+    "text": "s3.5.050: The Phone to phone page now holds You hear, Got a code and your open conversations.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.050: The Phone to phone page now holds You hear, Got a code and your open conversations."
+  },
+  {
     "id": "s3.5.049",
     "text": "s3.5.049: The BOT DEE full-search link line count now counts Chinese, Japanese and Korean glyphs at double width.",
     "audiences": [

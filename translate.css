@@ -343,3 +343,6 @@ body.translate-page:has(#trRoom[data-phase="chat"]:not(.hidden)){min-height:100v
 /* s3.5.037 (Bugbot on #354): inside a room the logo row gives way like the old header; Back stays where it is, and an empty row vanishes. */
 main:has(#trRoom:not(.hidden)) .tr-toprow .tr-logo-wrap,main:has(#trRoom:not(.hidden)) .tr-toprow .tr-toprow-pad{display:none}
 .tr-toprow:not(:has(.global-back-btn)){display:none}
+/* s3.5.042: the three blocks moved from the Translate start page to the Phone to phone page */
+.tr-lobby-landing{display:flex;flex-direction:column;gap:12px;margin:0 0 12px}
+.tr-lobby-landing .tr-resume{margin-bottom:0}
