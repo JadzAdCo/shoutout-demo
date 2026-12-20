@@ -1,6 +1,6 @@
 # ADR 0026 — BOT DEE Outfits: the face changes with the hour, the season and how the patron talks
 
-- **Status:** Proposed (s3.5.043). Stage 1 (admin mapping, picker, patron callable) is built; stage 2 (the live outfit change inside a voice session) waits on the owner's OK to edit the review-locked voice and face files.
+- **Status:** Accepted (s3.5.045). Stage 1 (admin mapping, picker, patron callable) shipped in s3.5.043. Stage 2 (the live outfit change inside a voice session) is built in s3.5.045 with the owner's OK of Dec 19 2026 to edit the review-locked voice and face files.
 - **Date:** 17 Dec 2026
 - **Owner:** Don Banyong
 - **Diagram:** Lucidchart, to be added with the stage 2 release.
@@ -24,5 +24,5 @@ BOT DEE's face is an Anam avatar (`botDeeFaceSettings/default.avatarId`). The ow
 
 ## Consequences and open items
 - The owner makes the avatars in Anam Lab (Default exists; seven more) and maps them in the tab. Until then BOT DEE looks as today.
-- Stage 2 edits review-locked files (`botdee-face-functions.js`, `botdee-face-core.js`, `botdee-clone-voice.js`). It waits for the owner's go-ahead.
+- Stage 2 edits review-locked files (`botdee-face-functions.js`, `botdee-face-core.js`, `botdee-clone-voice.js`), with the owner's go-ahead (Dec 19 2026). If the new outfit's avatar cannot connect, the browser returns to the outfit that worked. Room chats never swap. An outfit lookup failure at session start leaves the default face.
 - Each outfit swap restarts the Anam session; watch the minutes on the Cloud Usage page.

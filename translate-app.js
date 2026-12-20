@@ -562,6 +562,13 @@
   // #242: a friend invite link carries the room id (the server checks the invite), never the code.
   let inviteRoomId = "";
 
+  /** s3.5.050 (Bugbot on #361): joining or resuming from the Phone to phone lobby must close the room you already opened. */
+  async function leaveOpenRoomBeforeSwitch(nextRoomId) {
+    const id = room.id;
+    if (!id || id === nextRoomId) return;
+    try { await call("leaveTranslateRoom", {roomId: id}); } catch (_) {}
+  }
+
   async function joinRoom(code) {
     status(t("translate.room.joining", "Joining…"));
     const byInvite = !String(code || "").trim() && inviteRoomId;
@@ -574,6 +581,7 @@
       if (again) { await again; return; }
       throw err;
     }
+    await leaveOpenRoomBeforeSwitch(out.roomId);
     await enterRoom(out.roomId, out.mode, "");
   }
 
@@ -582,7 +590,7 @@
     const id = String(err?.details?.roomId || "");
     if (!/pair_session_exists/.test(String(err?.message || err?.code || "")) || !/^[A-Za-z0-9_-]{6,40}$/.test(id)) return null;
     status(t("translate.err.pairSession", "You and this person already have a conversation open. Taking you back to it."), "warn");
-    return enterRoom(id, "p2p", "");
+    return leaveOpenRoomBeforeSwitch(id).then(() => enterRoom(id, "p2p", ""));
   }
 
   /** Server time this member joined (s3.4.031). Rules allow reading turns only from here on, and it avoids phone clock skew. */
@@ -799,6 +807,12 @@
     room.data = first.data();
     setPhase(startPhase(first.data()));
     showView("trRoom");
+    // s3.5.042: "You hear", "Got a code?" and your open conversations sit on the Phone to phone page
+    show($("trLobbyLanding"), mode === "p2p");
+    if (mode === "p2p") {
+      $("trHearLang").value = first.data()?.members?.[user.uid]?.hearLanguage || hearLang;
+      loadResumable(user).catch(() => {});
+    }
     const label = mode === "meeting" ? t("translate.modes.meeting", "Meeting room") : t("translate.modes.p2p", "Phone to phone");
     $("trRoomTitle").textContent = label;
     // s3.5.018: in the chat the header shows the mode icon instead of the words (the lobby keeps the words).
@@ -935,6 +949,7 @@
     } catch (err) {
       setHear(before);
       $("trRoomHear").value = before;
+      $("trHearLang").value = before;
       status(errorText(err), "error");
     } finally {
       room.hearSaving = false;
@@ -1250,7 +1265,10 @@
       const said = li.querySelector(".tr-said") || li;
       const px = parseFloat(getComputedStyle(said).fontSize) || 15;
       const perLine = Math.max(8, Math.floor((said.getBoundingClientRect().width || 280) / (px * 0.5)));
-      return fullText.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / perLine)), 0);
+      // Wide glyphs (Chinese, Japanese, Korean, full-width forms) take a full em, so they count double.
+      const wide = /[\u1100-\u11FF\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/g;
+      const width = (line) => line.length + (line.match(wide) || []).length;
+      return fullText.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(width(line) / perLine)), 0);
     };
     li.appendChild(wrap);
     if (listings > 10) { show(); return; }
@@ -1903,7 +1921,7 @@
 
   function bind() {
     fillLanguageSelect($("trHearLang"), hearLang);
-    $("trHearLang").addEventListener("change", e => setHear(e.target.value));
+    $("trHearLang").addEventListener("change", e => { setHear(e.target.value); changeRoomHear(e.target.value); }); // s3.5.042: the select lives on the Phone to phone page, so it also updates your language in that room
     fillLanguageSelect($("trRoomHear"), hearLang);
     $("trRoomHear").addEventListener("change", e => changeRoomHear(e.target.value));
 
@@ -2194,6 +2212,7 @@
     const rows = snap.docs
       .map(d => ({id: d.id, ...d.data()}))
       .filter(r => r.status === "open" && Number(r.expiresAtMs || 0) > now)
+      .filter(r => r.id !== room.id) // s3.5.042: not the room you are standing in
       .filter(r => !(r.mode === "p2p" && (r.memberUids || []).length <= 1 && !Number(r.turnCount || 0) && !Number(r.scheduledStartMs || 0) && now - Number(r.createdAtMs || 0) >= 5 * 60 * 1000)) // s3.5.035: empty Phone to phone rooms are dropped after 5 minutes
       .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
       .slice(0, 5);
@@ -2222,7 +2241,7 @@
       btn.type = "button";
       btn.className = "buttonlike tr-primary";
       btn.textContent = t("translate.resume.go", "Resume");
-      btn.addEventListener("click", () => { location.href = "./translate.html?room=" + encodeURIComponent(r.id); });
+      btn.addEventListener("click", () => { leaveOpenRoomBeforeSwitch(r.id).finally(() => { location.href = "./translate.html?room=" + encodeURIComponent(r.id); }); });
       li.appendChild(btn);
       list.appendChild(li);
     });
