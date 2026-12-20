@@ -188,7 +188,9 @@ test("s3.5.053: AI features ship on (owner rule) and an empty aiSearch answer fa
   const svc = fs.readFileSync(path.join(root, "ai-discovery-service.js"), "utf8");
   assert.match(svc, /criteria\.geminiExtraction\?\.enabled !== false/);
   const crawl = fs.readFileSync(path.join(__dirname, "ai-discovery-functions.js"), "utf8");
-  assert.match(crawl, /importGates: gatesCore\.defaultImportGates\(\),[\s\S]{0,200}geminiExtraction: \{enabled: true\}/);
+  // Bugbot on #369: when the Rules doc cannot be read, a saved "off" is unknown, so Gemini stays off.
+  const fallback = crawl.slice(crawl.indexOf('console.warn("Discovery crawl context load failed:"'));
+  assert.match(fallback.slice(0, 600), /geminiExtraction: \{enabled: false\}/);
   const ai = fs.readFileSync(path.join(root, "ai-service.js"), "utf8");
   assert.match(ai, /if \(results\.length\) return results;/);
   assert.doesNotMatch(ai, /return res\?\.data\?\.results \|\| \[\];/);

@@ -209,7 +209,8 @@ async function beginCrawlContext() {
       importGates: gatesCore.defaultImportGates(),
       publishingRules: gatesCore.defaultPublishingRules(),
       pastEventPolicy: gatesCore.DEFAULT_PAST_EVENT_POLICY,
-      geminiExtraction: {enabled: true},
+      // Rules could not be read, so a saved "off" is unknown: stay off here (Bugbot on #369).
+      geminiExtraction: {enabled: false},
       duplicateUniverse: crawlContext.duplicateUniverse || [],
       autoPublished: [],
       ignoredPast: 0,
