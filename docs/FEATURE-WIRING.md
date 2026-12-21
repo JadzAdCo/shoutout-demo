@@ -442,7 +442,7 @@ Cache-bust: `display.css` / `display-app.js` `?v=s3.2.94`. Manual test: `s3-2-94
 | Layer | Wiring |
 |---|---|
 | Surface | `index.html` `#templateSelectPage` — `#templateSearchForm` / `#templateSearch` + `#templateSearchGo.category-botdee-lens` (always visible) |
-| Client | `patron-app.js` — `templateLedPreviewHtml`, `mountTemplateLedPreviews`, `primaryTemplateFormat`; cards Use-only |
+| Client | `patron-app.js` — `templateLedPreviewHtml`, `mountTemplateLedPreviews`, `primaryTemplateFormat`; cards have Use, plus Customize Background (opens FLOQR Studio) when the template and club allow it (s3.5.057) |
 | Preview | `floqr-template-preview.js` `previewUrl` + `sampleFor` stock text/media; `floqr-board-frame.js` mounts native aspect |
 | Format | Venue `primaryDisplayScreenFormatId` (fallback overlapping formats); label on card head with template name |
 | Search scope | Official / club-approved / personal / community via `floqrSearch` + tags/description/popularity ranking |
