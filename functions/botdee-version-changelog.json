@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.057",
+    "text": "s3.5.057: Patrons can open FLOQR Studio again: an editable template card on Search now has Customize Background, which opens Design Background with AI (Gemini). Club rules and locked templates still apply.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.057: Patrons can open FLOQR Studio again: an editable template card on Search now has Customize Background, which opens Design Background with AI (Gemini). Club rules and locked templates still apply."
+  },
+  {
     "id": "s3.5.056",
     "text": "s3.5.056: BOT DEE Current facts in Master Admin → Features Mgmt → BOT DEE → Knowledge can be loaded and saved again: the two server functions behind it are now included in every full deploy.",
     "audiences": [
