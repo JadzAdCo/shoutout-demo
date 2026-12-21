@@ -60,3 +60,12 @@ test("Current facts admin card, callables exported and deployed with the BOT DEE
   assert.match(ui, /call\("getBotDeeCurrentFacts"/);
   assert.match(ui, /call\("setBotDeeCurrentFacts", \{facts, reason\}\)/);
 });
+
+test("s3.5.056: a full deploy also creates the Current facts callables (functions:list cannot see new names)", () => {
+  const ci = read(".github/workflows/functions-ci.yml");
+  const fullList = ci.slice(ci.indexOf('if [ "$SUBSET" = "0" ]; then'));
+  const loop = fullList.slice(fullList.indexOf("for f in \\"), fullList.indexOf("; do"));
+  for (const name of ["getBotDeeCurrentFacts", "setBotDeeCurrentFacts"]) {
+    assert.match(loop, new RegExp(`\\b${name} \\\\`), `${name} missing from the full-deploy first-time list`);
+  }
+});

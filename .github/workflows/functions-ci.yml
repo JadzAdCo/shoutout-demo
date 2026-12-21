@@ -562,6 +562,7 @@ jobs:
               FNS+=("scheduledRetirePastCrawledEvents")
             fi
             # First-time BOT DEE six-phase callables (functions:list cannot see them yet).
+            # s3.5.056: first-time BOT DEE Current facts callables (the s3.5.055 subset deploy was replaced by a full one).
             # Redeploy from origin/main after Instant Crawl merge cancelled the first batch run.
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
@@ -575,6 +576,8 @@ jobs:
               setSmartVisualOverride \
               getSmartVisualAdPolicy \
               executeBotSession \
+              getBotDeeCurrentFacts \
+              setBotDeeCurrentFacts \
               getBotDeeThread \
               renameBotDeeChat \
               getBotDeeAccess \

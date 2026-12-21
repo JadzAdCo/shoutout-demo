@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.056",
+    "text": "s3.5.056: BOT DEE Current facts in Master Admin → Features Mgmt → BOT DEE → Knowledge can be loaded and saved again: the two server functions behind it are now included in every full deploy.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.056: BOT DEE Current facts in Master Admin → Features Mgmt → BOT DEE → Knowledge can be loaded and saved again: the two server functions behind it are now included in every full deploy."
+  },
+  {
     "id": "s3.5.055",
     "text": "s3.5.055: AI Crawling is now the AI Mgmt Portal in Master Admin, with five areas and their own pages, plus a new Import to FloqR page: pick crawled clubs, venues and events one by one or by group and import them, with past events and duplicates left out. Event dates now read like dates (Sat, Dec 26 · 9:30 PM). BOT DEE knows today's date and answers current facts from a list the FloqR team keeps up to date.",
     "audiences": [
