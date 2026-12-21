@@ -134,7 +134,8 @@ test("Template select LED preview, Use-only, tag search and roles are wired", ()
   assert.match(app, /primaryTemplateFormat/);
   assert.match(app, /data-template-open="\$\{esc\(template\.id\)\}"/);
   assert.doesNotMatch(app, /data-template-preview="\$\{esc\(template\.id\)\}"/);
-  assert.doesNotMatch(app, /data-template-customize="\$\{esc\(template\.id\)\}"/);
+  // s3.5.057 (owner, 21 Dec 2026: "make patrons have access"): editable cards also offer Customize Background.
+  assert.match(app, /templateBackgroundCanBeCustomized\(template\) \? `<button type="button" data-template-customize="\$\{esc\(template\.id\)\}"/);
   assert.match(app, /FLOQRTemplatePreview\.previewUrl/);
   assert.match(app, /FLOQRBoardFrame\.mount/);
   assert.match(app, /\$\{venueTagsFor\(t\)\.join\(" "\)\}/);

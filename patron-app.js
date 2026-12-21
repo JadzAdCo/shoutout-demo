@@ -5074,6 +5074,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       <div class="tag-row template-select-meta">${chars.map(c => `<span>${esc(c)}</span>`).join("")}${sizeChips.map(label => `<span>${esc(label)}</span>`).join("")}${letterChips.map(label => `<span title="${esc(tt("template.letterFitHint", {}, "Max letters for ~1–3 m viewing on this LED size"))}">${esc(label)}</span>`).join("")}</div>
       <div class="button-row template-card-actions">
         <button type="button" class="primary" data-template-open="${esc(template.id)}">${esc(tt("template.use", {}, "Use"))}</button>
+        ${templateBackgroundCanBeCustomized(template) ? `<button type="button" data-template-customize="${esc(template.id)}">${esc(tt("template.customizeBackground", {}, "Customize Background"))}</button>` : ""}
       </div>
     </article>`;
   }
@@ -5223,6 +5224,13 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
       updateTemplateSummary();
       goToEditor();
+    }));
+    // s3.5.057: patrons open FLOQR Studio (Design Background with AI) from a template card.
+    grid.querySelectorAll("[data-template-customize]").forEach(btn => btn.addEventListener("click", async event => {
+      event.stopPropagation();
+      const template = getTemplate(btn.dataset.templateCustomize);
+      if (!template) return;
+      await openStudioForTemplate(template);
     }));
     grid.querySelectorAll("[data-variant-open]").forEach(btn => btn.addEventListener("click", event => {
       event.stopPropagation();

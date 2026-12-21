@@ -227,3 +227,10 @@ test("s3.5.054: FLOQR Studio and Ask BOT DEE are on and call Gemini", () => {
   assert.match(ai, /if \(visibility === "private"\) return null;/, "private items never go to Gemini");
   assert.match(ai, /httpsCallable\("aiSearch"\)/);
 });
+
+test("s3.5.057: patrons can open FLOQR Studio (Design Background with AI) from a template card", () => {
+  const app = fs.readFileSync(path.join(__dirname, "..", "patron-app.js"), "utf8");
+  assert.match(app, /templateBackgroundCanBeCustomized\(template\) \? `<button type="button" data-template-customize=/);
+  assert.match(app, /tt\("template\.customizeBackground", \{\}, "Customize Background"\)/);
+  assert.match(app, /querySelectorAll\("\[data-template-customize\]"\)[\s\S]{0,300}await openStudioForTemplate\(template\)/);
+});

@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.056 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.057 (stable)
 
+- s3.5.057: Patrons can open FLOQR Studio again: an editable template card on Search now has Customize Background, which opens Design Background with AI (Gemini). Club rules and locked templates still apply.
 - s3.5.056: BOT DEE Current facts in Master Admin → Features Mgmt → BOT DEE → Knowledge can be loaded and saved again: the two server functions behind it are now included in every full deploy.
 - s3.5.055: AI Crawling is now the AI Mgmt Portal in Master Admin, with five areas and their own pages, plus a new Import to FloqR page: pick crawled clubs, venues and events one by one or by group and import them, with past events and duplicates left out. Event dates now read like dates (Sat, Dec 26 · 9:30 PM). BOT DEE knows today's date and answers current facts from a list the FloqR team keeps up to date.
 - s3.5.054: FLOQR Studio Design Background with AI now makes a real background with Gemini (no text or logos, 20 a day per user) and Ask BOT DEE answers with Gemini over public venues, events and templates; both are on. Ask BOT DEE keeps no chat log.
