@@ -63,7 +63,7 @@ test("Master Admin: Entities, Templates and Ads tabs drop the word Management", 
   assert.match(nav, /data-i18n="master\.entityManagement">Entities<\/button>/);
   assert.match(nav, /data-i18n="master\.templates">Templates<\/button>/);
   assert.match(nav, /data-i18n="master\.adManagement">Ads<\/button>/);
-  assert.doesNotMatch(nav, /Management/);
+  assert.doesNotMatch(nav.replace(/<[^>]+>/g, " "), /Management/, "no visible tab text says Management");
   for (const key of ["master.entityManagement", "master.templates", "master.adManagement"]) {
     const rows = [...i18n.matchAll(new RegExp(`"${key.replace(".", "\\.")}": "([^"\\n]*)"`, "g"))].map(m => m[1]);
     assert.equal(rows.length, 11);
