@@ -15,9 +15,10 @@ function aiCrawlingSection() {
   return html.slice(start, end);
 }
 
-test("AI Mgmt Portal: five areas, each page in exactly one area, 1 to 3 sections per page", () => {
+test("AI Portal: five areas, each page in exactly one area, 1 to 3 sections per page", () => {
   const section = aiCrawlingSection();
-  assert.match(section, /AI Mgmt Portal/);
+  assert.match(section, /AI Portal/);
+  assert.doesNotMatch(section, /Mgmt/);
   const groups = [...section.matchAll(/class="ai-crawl-groups"[\s\S]*?<\/div>/g)][0][0];
   const groupKeys = [...groups.matchAll(/data-ai-crawl-group="([a-z]+)"/g)].map(m => m[1]);
   assert.deepEqual(groupKeys, ["home", "find", "review", "rules", "insights"]);

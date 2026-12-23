@@ -60,7 +60,8 @@
 .admin-tab.active{background:linear-gradient(90deg,var(--hot),var(--accent));color:#06101c;border:0}
 /* White/Black: never grey/black fill on active tabs (hides text) — Tiffany thin border */
 html[data-floqr-chrome="whiteBlack"] .admin-tab.active,
-html[data-floqr-chrome="whiteBlack"] .admin-subtab.active{
+html[data-floqr-chrome="whiteBlack"] .admin-subtab.active,
+html[data-floqr-chrome="whiteBlack"] .admin-l3tab.active{
   background:#fff!important;
   background-image:none!important;
   color:#0a0a0a!important;
@@ -121,6 +122,32 @@ button.metric-card{font:inherit;color:inherit;text-align:left;width:100%;appeara
   background:rgba(0,0,0,.18);
 }
 .admin-subtabs.hidden{display:none!important}
+.admin-l3tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  flex-basis:100%;
+  padding:6px 0 0;
+  margin-top:2px;
+  border-top:1px solid rgba(255,255,255,.12);
+}
+.admin-l3tabs.hidden{display:none!important}
+.admin-l3tab{
+  appearance:none;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.06);
+  color:inherit;
+  border-radius:999px;
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+}
+.admin-l3tab.active{
+  background:linear-gradient(90deg,var(--hot),var(--accent));
+  color:#06101c;
+  border-color:transparent;
+}
 .admin-subpanel.hidden{display:none!important}
 .admin-nested-group{
   display:inline-flex;

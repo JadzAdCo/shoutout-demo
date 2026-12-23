@@ -64,32 +64,15 @@
       <nav class="admin-tabs">
         <button class="admin-tab active" data-panel="networkDashboard" type="button" data-i18n="master.networkDashboard">Network Dashboard</button>
         <div class="admin-tab-group" data-tab-group="entityManagement" data-default-panel="entityManagement">
-          <button class="admin-tab admin-tab-parent" data-group="entityManagement" type="button" aria-expanded="false" data-i18n="master.entityManagement">Entity Management</button>
-          <div class="admin-subtabs hidden" id="entityManagementSubtabs" role="group" aria-label="Entity Management pages">
+          <button class="admin-tab admin-tab-parent" data-group="entityManagement" type="button" aria-expanded="false" data-i18n="master.entityManagement">Entities</button>
+          <div class="admin-subtabs hidden" id="entityManagementSubtabs" role="group" aria-label="Entities pages">
             <button class="admin-subtab" data-panel="entityManagement" type="button" data-i18n="master.manageEntities">Manage Entities</button>
             <button class="admin-subtab" data-panel="clubAdminUrls" type="button" data-i18n="master.venueLinks">Venue Links</button>
             <button class="admin-subtab" data-panel="allQueues" type="button" data-i18n="master.allQueues">All ShoutOut Queues</button>
             <button class="admin-subtab" data-panel="clubOnboarding" type="button" data-i18n="master.onboarding">Entity Onboarding</button>
-            <button class="admin-subtab" data-panel="templateManagement" type="button" data-i18n="master.templates">Template Management</button>
+            <button class="admin-subtab" data-panel="templateManagement" type="button" data-i18n="master.templates">Templates</button>
             <button class="admin-subtab" data-panel="recommendationModeration" type="button" data-i18n="master.recommendations">Unapproved Recommendations</button>
-            <button class="admin-subtab" data-panel="demoEmployees" type="button" data-i18n="master.demoEmployees">Demo Worker Mgmt</button>
-          </div>
-        </div>
-        <div class="admin-tab-group" data-tab-group="shoutouts" data-default-panel="shoutoutCompletedLog">
-          <button class="admin-tab admin-tab-parent" data-group="shoutouts" type="button" aria-expanded="false" data-i18n="master.shoutouts">ShoutOut Mgmt</button>
-          <div class="admin-subtabs hidden" data-subtabs-for="shoutouts">
-            <button class="admin-subtab" data-panel="shoutoutCompletedLog" type="button" data-i18n="master.shoutoutCompletedLog">Completed Log</button>
-            <button class="admin-subtab" data-panel="shoutoutRetention" type="button" data-i18n="master.shoutoutRetention">Retention</button>
-          </div>
-        </div>
-        <div class="admin-tab-group" data-tab-group="twilio" data-default-panel="twilioSmsLogs">
-          <button class="admin-tab admin-tab-parent" data-group="twilio" type="button" aria-expanded="false" data-i18n="master.twilio">Twilio / SendGrid Mgmt</button>
-          <div class="admin-subtabs hidden" id="twilioSubtabs" role="group" aria-label="Twilio log types">
-            <button class="admin-subtab" data-panel="twilioSmsLogs" type="button" data-i18n="master.twilioSmsLogs">SMS Logs</button>
-            <button class="admin-subtab" data-panel="twilioWhatsAppLogs" type="button" data-i18n="master.twilioWhatsAppLogs">WhatsApp Logs</button>
-            <button class="admin-subtab" data-panel="twilioFeatureLogs" type="button" data-i18n="master.twilioFeatureLogs">Feature Logs</button>
-            <button class="admin-subtab" data-panel="twilioComplianceLogs" type="button" data-i18n="master.twilioComplianceLogs">Compliance Logs</button>
-            <button class="admin-subtab" data-panel="twilio_sendgridMailLogs" type="button" data-i18n="master.twilioSendgridMailLogs">SendGrid Mail Logs</button>
+            <button class="admin-subtab" data-panel="demoEmployees" type="button" data-i18n="master.demoEmployees">Demo Workers</button>
           </div>
         </div>
         <div class="admin-tab-group" data-tab-group="security">
@@ -112,8 +95,8 @@
           </div>
         </div>
         <div class="admin-tab-group" data-tab-group="adManagement" data-default-panel="adApprovalQueue">
-          <button class="admin-tab admin-tab-parent" data-group="adManagement" type="button" aria-expanded="false" data-i18n="master.adManagement">Ad Management</button>
-          <div class="admin-subtabs hidden" id="adManagementSubtabs" role="group" aria-label="Ad Management pages">
+          <button class="admin-tab admin-tab-parent" data-group="adManagement" type="button" aria-expanded="false" data-i18n="master.adManagement">Ads</button>
+          <div class="admin-subtabs hidden" id="adManagementSubtabs" role="group" aria-label="Ads pages">
             <button class="admin-subtab" data-panel="adApprovalQueue" type="button" data-i18n="master.adApprovalQueue">Approval queue</button>
             <button class="admin-subtab" data-panel="adLiveCampaigns" type="button" data-i18n="master.adLiveCampaigns">Live &amp; scheduled</button>
             <button class="admin-subtab" data-panel="adStatsPanel" type="button" data-i18n="master.adStats">Ad stats</button>
@@ -138,18 +121,36 @@
         <button class="admin-tab" data-panel="networkReconciliation" type="button" data-i18n="master.reconciliation">Network Reconciliation</button>
         <button class="admin-tab" data-panel="servicesCommerce" type="button" data-i18n="master.services">Services & Commerce</button>
         <div class="admin-tab-group" data-tab-group="featuresServices" data-default-panel="featuresReleaseControl">
-          <button class="admin-tab admin-tab-parent" data-group="featuresServices" type="button" aria-expanded="false" data-i18n="master.featuresServices">Features Mgmt</button>
-          <div class="admin-subtabs hidden" id="featuresServicesSubtabs" role="group" aria-label="Features Mgmt pages">
+          <button class="admin-tab admin-tab-parent" data-group="featuresServices" type="button" aria-expanded="false" data-i18n="master.featuresServices">Features</button>
+          <div class="admin-subtabs hidden" id="featuresServicesSubtabs" role="group" aria-label="Features pages">
             <button class="admin-subtab" data-panel="featuresReleaseControl" type="button" data-i18n="master.featuresReleaseControl">Release Control</button>
             <button class="admin-subtab" data-panel="featuresBetaTesting" type="button" data-i18n="master.featuresBetaTesting">Beta &amp; Testing</button>
             <button class="admin-subtab" data-panel="featuresPatronAccess" type="button" data-i18n="master.featuresPatronAccess">Patron Access</button>
             <button class="admin-subtab" data-panel="featuresVipPayments" type="button" data-i18n="master.featuresVipPayments">VIP reserV Payments</button>
             <button class="admin-subtab" data-panel="featuresBotDee" type="button" data-i18n="master.featuresBotDee">BOT DEE</button>
             <button class="admin-subtab" data-panel="featuresAuditTrail" type="button" data-i18n="master.featuresAuditTrail">Audit Trail</button>
+            <button class="admin-subtab" data-l3-target="shoutouts" data-default-panel="shoutoutCompletedLog" type="button" aria-expanded="false" data-i18n="master.shoutouts">ShoutOut</button>
+            <button class="admin-subtab" data-l3-target="twilio" data-default-panel="twilioSmsLogs" type="button" aria-expanded="false" data-i18n="master.twilio">Twilio / SendGrid</button>
+            <div class="admin-l3tabs hidden" data-l3-row="shoutouts" role="group" aria-label="ShoutOut pages">
+              <button class="admin-l3tab" data-panel="shoutoutCompletedLog" type="button" data-i18n="master.shoutoutCompletedLog">Completed Log</button>
+              <button class="admin-l3tab" data-panel="shoutoutRetention" type="button" data-i18n="master.shoutoutRetention">Retention</button>
+            </div>
+            <div class="admin-l3tabs hidden" data-l3-row="twilio" role="group" aria-label="Twilio / SendGrid pages">
+              <button class="admin-l3tab" data-panel="twilioSmsLogs" type="button" data-i18n="master.twilioSmsLogs">SMS Logs</button>
+              <button class="admin-l3tab" data-panel="twilioWhatsAppLogs" type="button" data-i18n="master.twilioWhatsAppLogs">WhatsApp Logs</button>
+              <button class="admin-l3tab" data-panel="twilioFeatureLogs" type="button" data-i18n="master.twilioFeatureLogs">Feature Logs</button>
+              <button class="admin-l3tab" data-panel="twilioComplianceLogs" type="button" data-i18n="master.twilioComplianceLogs">Compliance Logs</button>
+              <button class="admin-l3tab" data-panel="twilio_sendgridMailLogs" type="button" data-i18n="master.twilioSendgridMailLogs">SendGrid Mail Logs</button>
+            </div>
           </div>
         </div>
-        <button class="admin-tab" data-panel="smartvisualStudio" type="button" data-i18n="master.smartvisualStudio">SMARTvisual Studio</button>
-        <button class="admin-tab" data-panel="smartviewStudioV2" type="button" data-i18n="master.smartviewStudioV2">SMARTview Studio β</button>
+        <div class="admin-tab-group" data-tab-group="smart" data-default-panel="smartvisualStudio">
+          <button class="admin-tab admin-tab-parent" data-group="smart" type="button" aria-expanded="false">SMART</button>
+          <div class="admin-subtabs hidden" id="smartSubtabs" role="group" aria-label="SMART pages">
+            <button class="admin-subtab" data-panel="smartvisualStudio" type="button" data-i18n="master.smartvisualStudio">SMARTvisual Studio</button>
+            <button class="admin-subtab" data-panel="smartviewStudioV2" type="button" data-i18n="master.smartviewStudioV2">SMARTview Studio β</button>
+          </div>
+        </div>
         <div class="admin-tab-group" data-tab-group="diagnostics">
           <button class="admin-tab admin-tab-parent" data-group="diagnostics" type="button" aria-expanded="false" data-i18n="master.diagnostics">Diagnostics</button>
           <div class="admin-subtabs hidden" id="diagnosticsSubtabs" role="group" aria-label="Diagnostics pages">
@@ -762,7 +763,7 @@
           <p class="sub small">
             One secret per board (Display 1 = ShoutOut, Display 2 = FloqCAST). Tokens are created at club onboarding and shown <strong>once</strong> there for Xibo.
             This Security portal shows <strong>obfuscated</strong> values only. Use <em>Generate / rotate</em> to issue a new one-time full URL, then paste it into the Xibo Webpage widget.
-            Entity Management → Venue Links (SOS2FA) can reveal live <code>?k=</code> paste URLs for ops — do not share those outside Master Admin. Do not add <code>?v=</code> to Display URLs.
+            Entities → Venue Links (SOS2FA) can reveal live <code>?k=</code> paste URLs for ops — do not share those outside Master Admin. Do not add <code>?v=</code> to Display URLs.
           </p>
           <div class="queue-actions">
             <button id="reissueBothDisplayTokensBtn" class="primary" type="button">Re-issue BOTH Display tokens (one-time reveal)</button>
@@ -936,7 +937,7 @@
         <div id="templateManagementRollup" class="report-block" aria-live="polite"></div>
         <div class="card">
           <p class="eyebrow">Entity management · templates</p>
-          <h2>ShoutOut Template Management</h2>
+          <h2>ShoutOut Templates</h2>
           <p class="sub small">Writable by Master Admin or an assigned FloqR Admin. Create or edit official template metadata, tags, media support, character limits, and compatible screen formats. Per-size letter maxima for ~1–3 m viewing come from <code>FLOQRTextLayout</code> (shown on patron cards as tags like <code>96×48: 3×15=45</code>). Deactivated templates are hidden from patrons without deleting historical ShoutOut records.</p>
           <div class="profile-grid">
             <label>Template ID<input id="templateManageId" placeholder="birthday-wide"/></label>
@@ -1019,7 +1020,7 @@
             data-floqr-help-title="Demo sign-in code"
             data-floqr-help-search="demo worker mgmt|demo worker management|demo employee code|temp code|demo sign in|sign in as demo|demo sign-in code|demo service member|floqr-demo"
             data-floqr-help-body="Use this when email codes are not arriving and you need to sign in as a demo worker (temp_role_number@floqr-demo.com). Find or pick the demo worker, press Generate code and give a reason. The code is shown once, works for 10 minutes and only for that demo account. Then open a private (incognito) window, go to Search → Continue with your own Email, type the demo email, press I already have a code, enter the code and press Verify and Continue. Every code issued is written to the Features &amp; Services audit trail. Real patron accounts cannot get a code here. Same-mobile Find patron, Preview merge, and Merge patron accounts are on this tab under Patron accounts (same mobile)."
-          >Demo Worker Mgmt</h2>
+          >Demo Workers</h2>
           <p id="demoEmpStatus" class="status" aria-live="polite"></p>
           <div class="demo-emp-search-row">
             <label data-i18n="master.demoEmployees.find">Find demo worker
@@ -1453,7 +1454,7 @@
 
       <section id="adApprovalQueue" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · approval</p>
+          <p class="eyebrow">Ads · approval</p>
           <h2
             data-floqr-help-id="help-master-ad-approval"
             data-floqr-help-title="Ad approval queue"
@@ -1466,7 +1467,7 @@
 
       <section id="adLiveCampaigns" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · live</p>
+          <p class="eyebrow">Ads · live</p>
           <h2
             data-floqr-help-id="help-master-ad-live"
             data-floqr-help-title="Live and scheduled ads"
@@ -1479,7 +1480,7 @@
 
       <section id="adStatsPanel" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · measurement</p>
+          <p class="eyebrow">Ads · measurement</p>
           <h2
             data-floqr-help-id="help-master-ad-stats"
             data-floqr-help-title="Ad stats"
@@ -1492,7 +1493,7 @@
 
       <section id="adIntakePanel" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · SMS / WhatsApp</p>
+          <p class="eyebrow">Ads · SMS / WhatsApp</p>
           <h2
             data-floqr-help-id="help-master-ad-intake"
             data-floqr-help-title="SMS and WhatsApp ad intake"
@@ -1505,7 +1506,7 @@
 
       <section id="adSettingsPanel" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · settings</p>
+          <p class="eyebrow">Ads · settings</p>
           <h2
             data-floqr-help-id="help-master-ad-settings"
             data-floqr-help-title="Ad settings and billing"
@@ -1518,7 +1519,7 @@
 
       <section id="doohSimFeed" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · test only</p>
+          <p class="eyebrow">Ads · test only</p>
           <h2
             data-floqr-help-id="help-master-dooh-sim-feed"
             data-floqr-help-title="DOOH test feed"
@@ -1531,7 +1532,7 @@
 
       <section id="sinemaListingQueue" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · Si-nema</p>
+          <p class="eyebrow">Ads · Si-nema</p>
           <h2
             data-floqr-help-id="help-master-sinema-listings"
             data-floqr-help-title="Si-nema listings review"
@@ -1545,7 +1546,7 @@
 
       <section id="adCampaignManagement" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · packaged demos</p>
+          <p class="eyebrow">Ads · packaged demos</p>
           <h2
             data-i18n="master.adPackagedDemos"
             data-floqr-help-title="Packaged demos"
@@ -1690,7 +1691,7 @@
             data-floqr-help-id="help-features-services"
             data-floqr-help-title="Release Control"
             data-floqr-help-search="features mgmt|features and services|feature flags|enable feature|enable beta feature|disable feature|test feature|beta tester|IsFeatureEnabled|IsTestFeature|feature links|revision|promote test to live|release control|site chrome|isSiteChrome"
-            data-floqr-help-body="Only ShoutOut is live by default. Features Mgmt has three pages: Release Control (flags + Test → live), Beta & Testing (invites), and Audit Trail. Enable Feature (IsFeatureEnabled) = 0 turns a feature off for everyone. With Enable Feature = 1 and Enable Beta Feature (IsTestFeature) = 0, every patron can use it. With both = 1, only granted beta testers (and Master Admins for QA) can use it. Site chrome is the Nightlife / Traditional site theme beta: grant it here, then invite testers under Beta & Testing with Chrome ticked. Active look is users.isSiteChrome (0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green). Save asks for a reason (min 8 characters) under SOS2FA and writes the audit trail."
+            data-floqr-help-body="Only ShoutOut is live by default. Features has three pages: Release Control (flags + Test → live), Beta & Testing (invites), and Audit Trail. Enable Feature (IsFeatureEnabled) = 0 turns a feature off for everyone. With Enable Feature = 1 and Enable Beta Feature (IsTestFeature) = 0, every patron can use it. With both = 1, only granted beta testers (and Master Admins for QA) can use it. Site chrome is the Nightlife / Traditional site theme beta: grant it here, then invite testers under Beta & Testing with Chrome ticked. Active look is users.isSiteChrome (0 Nightlife, 1 Traditional, 2 Black Tiffany, 3 White/Black, 4 Purple & White, 5 Black & Dark Green). Save asks for a reason (min 8 characters) under SOS2FA and writes the audit trail."
           >Release Control</h2>
           <p id="featureServicesStatus" class="status" aria-live="polite"></p>
           <div class="report-block feature-flags-wrap">
@@ -1733,7 +1734,7 @@
            for everyone except Super Admin, live and test features alike. ADR 0014. -->
       <section id="featuresPatronAccess" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Features Mgmt</p>
+          <p class="eyebrow">Features</p>
           <h2>Patron Access</h2>
           <p class="sub small">Turn a feature off for patrons. Super Admin and beta testers granted that feature keep it. This works on live and test features. Release Control still decides whether a feature is live, in test or off.</p>
           <div id="globalPatronGatesForm" class="privacy-datapoint-grid" aria-live="polite"></div>
@@ -2421,10 +2422,10 @@
         <!-- Design notes: .cursor/rules/design-notes-ai-discovery-crawl.mdc -->
         <div class="card ai-crawl-workspace">
           <h2 class="help-label">
-            <span data-i18n="master.aiPortal">AI Mgmt Portal</span>
+            <span data-i18n="master.aiPortal">AI Portal</span>
             <details class="help-popout inline-help-popout" data-help-id="help-venue-crawl-datapoints">
               <summary aria-label="Help">?</summary>
-              <div class="help-popout-body">The AI Mgmt Portal runs AI Crawling in five areas. <strong>Home</strong> shows status. <strong>Find</strong> runs and schedules crawls and adds data from a CSV or one web page. <strong>Review &amp; import</strong> is the daily work: fix cards in the Review queue, then pick clubs, venues and events on Import to FloqR (past events and duplicates are filtered out). <strong>Rules</strong> sets scoring, the publishing rule, past events and Gemini. <strong>Insights</strong> holds reports, contacts and listings. Logs are under Diagnostics → AI Crawling.</div>
+              <div class="help-popout-body">The AI Portal runs AI Crawling in five areas. <strong>Home</strong> shows status. <strong>Find</strong> runs and schedules crawls and adds data from a CSV or one web page. <strong>Review &amp; import</strong> is the daily work: fix cards in the Review queue, then pick clubs, venues and events on Import to FloqR (past events and duplicates are filtered out). <strong>Rules</strong> sets scoring, the publishing rule, past events and Gemini. <strong>Insights</strong> holds reports, contacts and listings. Logs are under Diagnostics → AI Crawling.</div>
             </details>
           </h2>
           <p class="sub small">AI Crawling searches the internet for clubs, venues and events. Review what it found, then import the clean, current records into the FloqR inventory.</p>
@@ -2437,8 +2438,8 @@
             <button type="button" data-ai-crawl-open="run">Schedule &amp; search plan</button>
           </div>
           <p class="sub small">Instant Crawl greys out as soon as you click, then says the function received the job. Stay signed in as Master Admin. Open <strong>Run &amp; schedule</strong> only to change cities or the automatic slots.</p>
-          <nav class="ai-portal-nav" aria-label="AI Mgmt Portal">
-            <div class="ai-crawl-groups" role="tablist" aria-label="AI Mgmt Portal areas">
+          <nav class="ai-portal-nav" aria-label="AI Portal">
+            <div class="ai-crawl-groups" role="tablist" aria-label="AI Portal areas">
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="home" data-i18n="master.aiPortalHome">Home</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="find" data-i18n="master.aiPortalFind">Find</button>
               <button type="button" class="admin-subtab active" role="tab" aria-selected="true" data-ai-crawl-group="review" data-i18n="master.aiPortalReview">Review &amp; import</button>
@@ -2457,7 +2458,7 @@
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-ai-crawl-page="insights" data-i18n="master.aiCrawlCollected">Collected data</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-ai-crawl-page="contacts" data-i18n="master.aiCrawlContacts">Contacts &amp; listings</button>
             </div>
-            <p class="ai-portal-crumb sub small" id="aiPortalCrumb" aria-live="polite">AI Mgmt Portal › Review &amp; import › Review queue</p>
+            <p class="ai-portal-crumb sub small" id="aiPortalCrumb" aria-live="polite">AI Portal › Review &amp; import › Review queue</p>
           </nav>
         </div>
 
@@ -3038,7 +3039,7 @@
             data-floqr-help-id="help-mail-logging"
             data-floqr-help-title="SendGrid Mail Logs"
             data-floqr-help-search="sendgrid mail logs|twilio_sendgridMailLogs|mail logging|email log|sendgrid|system mail|preview links email|tls 1.3|mail delivery"
-            data-floqr-help-body="Master Admin → Twilio / SendGrid Mgmt → SendGrid Mail Logs. Every FLOQR system-generated SendGrid email is logged here: queued, accepted, failed, and later delivery (delivered, bounce, drop). Covers preview links, OTP, SOS2FA, receipts, schedule invites, and club ops. Search by status, kind, address, subject, or message id. Open a row for headers, body, TLS 1.3 on the SendGrid API hop, and provider delivery events. OTP digits are redacted. Retention is 90 days."
+            data-floqr-help-body="Master Admin → Features → Twilio / SendGrid → SendGrid Mail Logs. Every FLOQR system-generated SendGrid email is logged here: queued, accepted, failed, and later delivery (delivered, bounce, drop). Covers preview links, OTP, SOS2FA, receipts, schedule invites, and club ops. Search by status, kind, address, subject, or message id. Open a row for headers, body, TLS 1.3 on the SendGrid API hop, and provider delivery events. OTP digits are redacted. Retention is 90 days."
           >SendGrid Mail Logs</h2>
           <div class="profile-grid">
             <label>Status

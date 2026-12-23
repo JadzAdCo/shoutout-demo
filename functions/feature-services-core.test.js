@@ -411,7 +411,7 @@ test("Master Admins cannot become beta testers; feature grants and denials are l
   assert.match(rules, /match \/featureServiceAccessThrottle\/\{uid\}\s*\{\s*allow read, write: if false;/);
 });
 
-test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => {
+test("Master Admin Features tab is SOS2FA gated with lazy sub-tabs", () => {
   const html = read("master-admin.html");
   assert.match(html, /data-group="featuresServices"/);
   assert.match(html, /data-panel="featuresReleaseControl"/);
@@ -423,7 +423,8 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(html, /master-feature-services\.js\?v=s3\.\d+\.\d+/);
   assert.match(html, /id="betaInviteFeatures"/);
   assert.match(html, /id="betaInviteSubmitBtn"/);
-  assert.match(html, /Features Mgmt/);
+  assert.match(html, /<p class="eyebrow">Features<\/p>/);
+  assert.doesNotMatch(html, /Features Mgmt/);
   assert.match(html, /Test → live/);
   assert.match(html, /class="beta-invite-find"/);
   assert.match(html, /class="beta-invite-actions"/);
@@ -449,7 +450,7 @@ test("Master Admin Features Mgmt tab is SOS2FA gated with lazy sub-tabs", () => 
   assert.match(read("sos2fa.js"), /"featuresBetaTesting"/);
   assert.match(read("sos2fa.js"), /"featuresAuditTrail"/);
   assert.match(read("master-admin-app.js"), /FEATURES_MGMT_PANEL_IDS/);
-  assert.match(read("master-admin-app.js"), /Features Mgmt/);
+  assert.match(read("master-admin-app.js"), /featuresServices: "Features"/);
   assert.match(read("master-admin-app.js"), /panelId === "featuresServices"/);
   assert.match(read("master-admin-app.js"), /featuresReleaseControl/);
   assert.match(read("master-admin-app.js"), /loadLightLocations/);
