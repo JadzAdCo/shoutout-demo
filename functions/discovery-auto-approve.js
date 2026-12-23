@@ -413,7 +413,7 @@ function livePayloadFromDecision(decision, link = {}) {
     const dated = normalizeGate.eventDateFields(item);
     const eventDate = dated.eventDate || item.eventDate || item.proposedDate || (item.eventStartIso || "").slice(0, 10);
     const id = link.eventId || slugify(item.proposedTitle, item.city, eventDate);
-    const artists = normalizeGate.uniqueFolded(item.artistsOrDjs || item.artists || []);
+    const artists = normalizeGate.uniqueFolded(gatesCore.artistNames(item.artistsOrDjs || item.artists || []));
     return {
       collection: "events",
       id,

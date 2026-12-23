@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.061",
+    "text": "s3.5.061: AI Crawling saves only real DJ and artist names: page code, file names and sentence pieces are left out. Clubs and events that were deleted or switched off no longer show in main Search.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.061: AI Crawling saves only real DJ and artist names: page code, file names and sentence pieces are left out. Clubs and events that were deleted or switched off no longer show in main Search."
+  },
+  {
     "id": "s3.5.060",
     "text": "s3.5.060: Searching a city, country or music style on main Search shows every matching club instead of the nearest four, and a club whose name is exactly what was typed comes first.",
     "audiences": [
