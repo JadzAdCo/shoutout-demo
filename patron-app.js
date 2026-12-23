@@ -4768,6 +4768,20 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     return VA.resolve({query, listingType});
   }
 
+  /** Nothing typed that narrows the list: only then is it cut to the nearest few. "clubs in Paris" shows every match. */
+  function listingQueryIsOpen(textQuery, parsed) {
+    return !String(textQuery || "").trim() && !parsed?.place && !parsed?.genres?.length;
+  }
+
+  /** A venue whose name is exactly what was typed comes first ("Le Klub" also matches every "club"). */
+  function exactNameFirst(items, query, nameOf) {
+    const fold = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const wanted = fold(query);
+    if (!wanted) return items;
+    const exact = items.filter(item => fold(nameOf(item)) === wanted);
+    return exact.length ? [...exact, ...items.filter(item => !exact.includes(item))] : items;
+  }
+
   function listingSearchText(query, parsed) {
     const raw = parsed ? parsed.residual : query;
     const stripped = window.FLOQRVenueActions?.stripFeatureTokens?.(raw);
@@ -4808,9 +4822,10 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       return l && typeOk && (!country || l.country === country) && (!region || l.region === region) && (!city || l.city === city) && (!genre || (l.genres||[]).includes(genre))
         && (!parsed || window.FLOQRVenueQuery.matchesFilters(parsed, l));
     });
-    const matches = sortListingNearest(filtered, context, ([id,l]) => window.FLOQRGeoSearch?.recordCoordinates(l) || null, ([id,l]) => l.locationName || id);
+    const nearest = sortListingNearest(filtered, context, ([id,l]) => window.FLOQRGeoSearch?.recordCoordinates(l) || null, ([id,l]) => l.locationName || id);
+    const matches = exactNameFirst(nearest, s, ([id,l]) => l.locationName || id);
     const FL = window.FLOQRFeatureLanding;
-    const emptyQuery = !String(textQuery || "").trim() && !parsed?.city && !parsed?.country;
+    const emptyQuery = listingQueryIsOpen(textQuery, parsed);
     const shown = emptyQuery && FL?.NEARBY_TOP ? matches.slice(0, FL.NEARBY_TOP) : matches;
     const featureKey = type === "shoutout"
       ? (FL?.FEATURES?.SHOUTOUT || "shoutOut")

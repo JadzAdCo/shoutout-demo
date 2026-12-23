@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.060",
+    "text": "s3.5.060: Searching a city, country or music style on main Search shows every matching club instead of the nearest four, and a club whose name is exactly what was typed comes first.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.060: Searching a city, country or music style on main Search shows every matching club instead of the nearest four, and a club whose name is exactly what was typed comes first."
+  },
+  {
     "id": "s3.5.058",
     "text": "s3.5.058: Main Search finds imported clubs and events by name: live clubs and current events now load into Search by themselves, and the country, region and city lists include them.",
     "audiences": [
