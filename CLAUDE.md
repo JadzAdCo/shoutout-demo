@@ -48,7 +48,7 @@ Several Claude and Cursor sessions work in this repo at the same time and can't 
 
 ## BOT DEE administration (owner rule, Dec 13 2026)
 
-All BOT DEE administration lives under **Master Admin → Features Mgmt → BOT DEE** (subtabs such as Personalization, Pronunciation and Knowledge, in `master-admin.html` section `featuresBotDee`). Put new BOT DEE admin pages there, and always write the full path in docs, PRs and messages to the owner.
+All BOT DEE administration lives under **Master Admin → Features → BOT DEE** (subtabs such as Personalization, Pronunciation and Knowledge, in `master-admin.html` section `featuresBotDee`). Put new BOT DEE admin pages there, and always write the full path in docs, PRs and messages to the owner.
 
 ## Release basics
 - Versioning: `.cursor/rules/package-versioning.mdc` (PATCH 001–100, then the minor rolls; next number from `origin/main`).

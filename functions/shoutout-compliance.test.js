@@ -93,7 +93,7 @@ test("shouldIndexShoutout covers submitted and rejected lifecycle", () => {
 
 test("master admin html nests ShoutOuts completed log and retention", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "master-admin.html"), "utf8");
-  assert.match(html, /data-tab-group="shoutouts"/);
+  assert.match(html, /data-l3-row="shoutouts"/);
   assert.match(html, /data-panel="shoutoutCompletedLog"/);
   assert.match(html, /data-panel="shoutoutRetention"/);
   assert.match(html, /Completed Log/);
