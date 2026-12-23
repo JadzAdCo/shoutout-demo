@@ -713,6 +713,7 @@
     const isVenue = edited.entityKind === "venue" || /club|venue|lounge|beach|bar|rooftop/.test(proposedType);
     const liveClubId = await liveClubIdFor(edited);
     const dates = isVenue ? {} : reviewedEventDates(edited, original);
+    const artists = api?.artistNames ? api.artistNames(edited.artistsOrDjs || []) : (edited.artistsOrDjs || []);
     if (!isVenue && eventStartedLongAgo(dates)) {
       writeDiscoveryLog("publish_blocked", `Blocked past event ${edited.proposedTitle || itemId}`, {id: itemId, eventDate: dates.eventDate});
       return {ok: false, missing: ["Date is in the past (only current or future events can be published)"]};
@@ -751,8 +752,8 @@
       lifecycleStatus:"upcoming",
       locationId:liveClubId || "",
       clubLocationId:liveClubId || "",
-      artistsOrDjs:edited.artistsOrDjs || [],
-      artists:edited.artistsOrDjs || [],
+      artistsOrDjs:artists,
+      artists,
       promoters:edited.promoters || [],
       placesId:String(edited.parentPlacesId || edited.placesId || "").replace(/^places\//i, ""),
       locationName:edited.proposedLocationName || "",

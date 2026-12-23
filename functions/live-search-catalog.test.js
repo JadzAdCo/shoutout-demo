@@ -48,7 +48,7 @@ function boot(data, {listingOpen = true} = {}) {
     refreshFilterOptions: () => { calls.refresh += 1; },
     renderGrid: () => { calls.render += 1; }
   });
-  vm.runInContext(`let locations = {packaged: {id: "packaged", locationName: "Packaged"}}; let events = {};\n${block}
+  vm.runInContext(`let locations = {packaged: {id: "packaged", locationName: "Packaged"}}; let events = {packagedNight: {eventName: "Packaged"}};\n${block}
     globalThis.api = {load: loadLiveCatalog, locations: () => locations, events: () => events};`, context);
   return {calls, api: context.api};
 }
@@ -78,7 +78,17 @@ test("only current, future and recurring events join main search", async () => {
     off: {eventName: "Off", eventDate: day(5), active: false}
   }});
   await api.load();
-  assert.deepEqual(Object.keys(api.events()).sort(), ["soon", "weekly"]);
+  assert.deepEqual(Object.keys(api.events()).sort(), ["packagedNight", "soon", "weekly"]);
+});
+
+test("a packaged club or event that was deleted or switched off leaves search", async () => {
+  const {api} = boot({
+    clubLocations: {packaged: {active: false, status: "deleted"}, live: {active: true}},
+    events: {packagedNight: {active: false, status: "deleted"}}
+  });
+  await api.load();
+  assert.deepEqual(Object.keys(api.locations()), ["live"]);
+  assert.deepEqual(Object.keys(api.events()), []);
 });
 
 test("reads every page once, and does not redraw a page the patron has left", async () => {
@@ -87,7 +97,7 @@ test("reads every page once, and does not redraw a page the patron has left", as
   await Promise.all([api.load(), api.load()]);
   await api.load();
   assert.equal(Object.keys(api.locations()).length, 1101);
-  assert.equal(calls.reads.filter(name => name === "clubLocations").length, 3);
+  assert.equal(calls.reads.filter(name => name === "clubLocations").length, 4); // 3 pages of active clubs + 1 of removed ones
   assert.equal(calls.render, 0);
 });
 
@@ -95,7 +105,7 @@ test("a failed read keeps the rest of search working and is retried", async () =
   const data = {clubLocations: new Error("offline"), events: {soon: {eventDate: day(2)}}};
   const {api} = boot(data);
   await api.load();
-  assert.deepEqual(Object.keys(api.events()), ["soon"]);
+  assert.deepEqual(Object.keys(api.events()).sort(), ["packagedNight", "soon"]);
   data.clubLocations = {bounce: {active: true}};
   await api.load();
   assert.ok(api.locations().bounce);
