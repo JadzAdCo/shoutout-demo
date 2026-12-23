@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.062",
+    "text": "s3.5.062: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.062: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages."
+  },
+  {
     "id": "s3.5.060",
     "text": "s3.5.060: Searching a city, country or music style on main Search shows every matching club instead of the nearest four, and a club whose name is exactly what was typed comes first.",
     "audiences": [

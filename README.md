@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.060 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.062 (stable)
 
+- s3.5.062: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.
 - s3.5.060: Searching a city, country or music style on main Search shows every matching club instead of the nearest four, and a club whose name is exactly what was typed comes first.
 - s3.5.059: Master Admin tabs are tidier: a new SMART tab holds SMARTvisual Studio and SMARTview Studio, ShoutOut and Twilio / SendGrid now sit under Features (each with its own row of pages), and "Mgmt" is gone from every Master Admin tab and page name, in all 11 languages. Old links to these pages still open the right page.
 - s3.5.058: Main Search finds imported clubs and events by name: live clubs and current events now load into Search by themselves, and the country, region and city lists include them.
