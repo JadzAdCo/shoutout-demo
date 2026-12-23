@@ -1,11 +1,27 @@
 [
   {
-    "id": "s3.5.063",
-    "text": "s3.5.063: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.",
+    "id": "s3.5.066",
+    "text": "s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.063: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar."
+    "whatsNewText": "s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar."
+  },
+  {
+    "id": "s3.5.065",
+    "text": "s3.5.065: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.065: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages."
+  },
+  {
+    "id": "s3.5.064",
+    "text": "s3.5.064: AI Crawling waits for a crawl you start by hand to finish. Before, it showed Failed after 70 seconds while the crawl was still running.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.064: AI Crawling waits for a crawl you start by hand to finish. Before, it showed Failed after 70 seconds while the crawl was still running."
   },
   {
     "id": "s3.5.061",

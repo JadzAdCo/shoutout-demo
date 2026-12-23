@@ -2019,3 +2019,2030 @@ html.botdee-web-pop-open body {
 .botdee-tiles:has(> .botdee-camera-dock:not([hidden])) > .botdee-tiles-more {
   display: block;
 }
+/* BOT DEE chat shell on botdee.html — chrome icon left, compact Back, max transcript space. */
+
+body.botdee-page,
+body.botdee-standalone.botdee-page {
+  min-height: 100vh;
+  color: var(--text);
+}
+
+html:not([data-floqr-chrome]) body.botdee-page,
+html[data-floqr-chrome="nightlife"] body.botdee-page {
+  background:
+    radial-gradient(circle at 18% 8%, rgba(255, 46, 184, 0.34), transparent 32%),
+    radial-gradient(circle at 82% 18%, rgba(0, 200, 255, 0.36), transparent 36%),
+    radial-gradient(circle at 50% 70%, rgba(91, 45, 255, 0.22), transparent 42%),
+    linear-gradient(135deg, #000000, #07101c 42%, #0a1238 68%, #090b12) !important;
+}
+
+html[data-floqr-chrome="traditional"] body.botdee-page {
+  background:
+    radial-gradient(circle at 16% 10%, rgba(0, 200, 255, 0.10), transparent 34%),
+    radial-gradient(circle at 84% 18%, rgba(255, 46, 184, 0.08), transparent 38%),
+    linear-gradient(165deg, #3a3a3a 0%, #2a2a2a 42%, #141414 100%) !important;
+}
+
+html[data-floqr-chrome="blackTiffany"] body.botdee-page {
+  background:
+    radial-gradient(circle at 20% 12%, rgba(0, 200, 255, 0.22), transparent 36%),
+    radial-gradient(circle at 80% 70%, rgba(26, 122, 255, 0.16), transparent 40%),
+    #000 !important;
+}
+
+html[data-floqr-chrome="whiteBlack"] body.botdee-page {
+  background: #ffffff !important;
+  color: #0a0a0a !important;
+}
+
+html[data-floqr-chrome="purpleWhite"] body.botdee-page {
+  background:
+    radial-gradient(circle at 18% 14%, rgba(91, 45, 255, 0.28), transparent 36%),
+    radial-gradient(circle at 82% 72%, rgba(255, 77, 106, 0.18), transparent 40%),
+    #000 !important;
+}
+
+html[data-floqr-chrome="blackDarkGreen"] body.botdee-page {
+  background:
+    radial-gradient(circle at 18% 14%, rgba(34, 110, 68, 0.32), transparent 36%),
+    radial-gradient(circle at 82% 72%, rgba(45, 138, 90, 0.18), transparent 40%),
+    #000 !important;
+}
+
+.botdee-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  /* s3.4.025 (owner design, Dec 11 2026): only the phone's safe area below the composer. */
+  padding: 8px 14px calc(4px + env(safe-area-inset-bottom, 0px) + var(--botdee-kb, 0px));
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+}
+
+/* s3.4.025: Back is a round arrow in the title row (one header row, ~70 px more chat).
+   The link keeps its words ("← Back to Search") as its accessible name; they are just not painted. */
+.botdee-shell > #floqrGlobalBack.global-back-btn {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  z-index: 41;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px !important;
+  max-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 999px;
+  font-size: 0 !important;
+  line-height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.botdee-shell > #floqrGlobalBack.global-back-btn::before {
+  content: "←";
+  font-size: 22px;
+  line-height: 1;
+}
+
+[dir="rtl"] .botdee-shell > #floqrGlobalBack.global-back-btn::before {
+  content: "→";
+}
+
+html:not(.floqr-embed-mode) body:not(.floqr-embed-mode) .botdee-shell:has(> #floqrGlobalBack:not([hidden])) .botdee-chat-header-main {
+  padding-inline-start: 54px;
+}
+
+.botdee-chat-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 8px;
+  overflow: hidden;
+}
+
+/* Beat styles.css `.page.active { display:block; min-height:100vh }`.
+   Without this, the transcript has no bounded height, .botdee-chat-page
+   overflow:hidden clips the People SMARTview, and neither the card nor
+   the transcript can scroll to View Full Profile / Mingl. */
+.page.botdee-chat-page.active {
+  display: flex !important;
+  flex-direction: column;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+
+.botdee-chat-header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  position: relative;
+  z-index: 40;
+}
+
+/* Icon + title. Name / demeanor / recap live in My Profile → My BOT DEE, not on this canvas. */
+.botdee-chat-header-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.botdee-chat-icon {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 14px;
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 1px rgba(0, 212, 254, 0.35);
+}
+
+.botdee-chat-header .botdee-title-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-start; /* beside title, not centered across the page */
+  width: auto;
+  max-width: 100%;
+}
+
+.botdee-chat-title {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.botdee-chats-toggle {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0, 212, 254, 0.18);
+}
+
+.botdee-chats-toggle:focus-visible {
+  outline: 2px solid var(--floqr-tiffany, #00d4fe);
+  outline-offset: 2px;
+}
+
+.botdee-chats-toggle[aria-expanded="true"] {
+  background: rgba(0, 212, 254, 0.16);
+  border-color: rgba(0, 212, 254, 0.5);
+}
+
+.botdee-chats-toggle-mark {
+  display: block;
+  pointer-events: none;
+}
+
+.botdee-chats-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--floqr-tiffany, #00d4fe);
+  color: #041018;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+}
+
+.botdee-chats-badge[hidden] {
+  display: none !important;
+}
+
+.botdee-chats-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: transparent;
+}
+
+.botdee-chats-backdrop[hidden] {
+  display: none !important;
+}
+
+.botdee-chats-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  width: min(360px, calc(100vw - 28px));
+  max-height: 60vh;
+  box-sizing: border-box;
+}
+
+.botdee-chats-panel[hidden] {
+  display: none !important;
+}
+
+.botdee-chats-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 12px 12px 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, #0b0b0b 82%, transparent);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.38);
+}
+
+.botdee-chats-handle {
+  display: none;
+  width: 44px;
+  height: 5px;
+  margin: 0 auto 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.botdee-chats-title {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.botdee-chats-hint {
+  margin: 0 0 10px;
+  opacity: 0.8;
+}
+
+.botdee-chats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.botdee-chats-item {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.botdee-chats-row {
+  min-height: 44px;
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.botdee-chats-rename {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.botdee-chats-row-primary {
+  background: linear-gradient(135deg, var(--hot, #ff2eb8), var(--accent, #00c8ff));
+  border-color: transparent;
+  color: #fff;
+}
+
+.botdee-chats-row-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.botdee-chats-empty {
+  margin: 0;
+  opacity: 0.85;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-chats-toggle {
+  background: #fff;
+  border-color: #111;
+  color: #0a0a0a;
+  box-shadow: none;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-chats-toggle[aria-expanded="true"] {
+  background: rgba(0, 212, 254, 0.12);
+  border-color: #00d4fe;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-chats-sheet {
+  background: #fff;
+  border-color: #d0d0d0;
+  color: #0a0a0a;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-chats-row,
+html[data-floqr-chrome="whiteBlack"] .botdee-chats-rename {
+  background: #f3f3f3;
+  border-color: #d0d0d0;
+  color: #0a0a0a;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-chats-handle {
+  background: #bbb;
+}
+
+/* Full-width under the title row — never squeeze into a 1-char column on mobile. */
+.botdee-scope-note {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  opacity: 0.85;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-height: 1.35;
+}
+
+.botdee-chat-header,
+.botdee-chat-header-main {
+  overflow: visible;
+}
+
+.botdee-help-popout {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 30;
+  /* Prefer open leftward — ? is near the left; left:0 would push a 320px panel off-screen on phone.
+     helper-popouts.js fitHelpPopoutInViewport still flips via data-help-align when needed. */
+  --help-anchor: end;
+}
+
+.botdee-help-popout > .help-popout-body,
+.botdee-help-popout > div:not(summary) {
+  left: auto;
+  right: 0;
+  width: min(320px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  box-sizing: border-box;
+}
+
+.botdee-transcript {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px 12px;
+  scroll-padding-bottom: 16px;
+  padding: 10px 2px 6px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.botdee-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 0 auto;
+  min-height: min-content;
+  overflow: visible;
+}
+
+.botdee-msg-bot {
+  align-self: stretch;
+  justify-content: flex-start;
+}
+
+.botdee-msg-user {
+  align-self: stretch;
+  justify-content: flex-end;
+}
+
+.botdee-bubble {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0; /* flex item must shrink so long first replies wrap */
+  max-width: min(92%, 34rem);
+  padding: 10px 12px;
+  border-radius: 14px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+}
+
+.botdee-bubble .botdee-sv-host {
+  overflow: visible;
+  max-height: none;
+  min-width: 0;
+}
+
+/* s3.4.025 (owner design, Dec 11 2026): each speaker owns one square corner, a 4 px cyan side bar and a short
+   cyan wedge that protrudes from that corner toward their side of the screen.
+   Patron: bottom-right square, bar on the right. BOT DEE: top-left square, bar on the left. */
+.botdee-bubble-user {
+  background: rgba(0, 212, 254, 0.18);
+  border: 1px solid rgba(0, 212, 254, 0.45);
+  border-right: 4px solid #00d4fe;
+  border-radius: 14px 14px 0 14px;
+  margin-inline-end: 8px;
+}
+
+.botdee-bubble-user::after {
+  content: "";
+  position: absolute;
+  right: -12px;
+  bottom: -1px;
+  width: 8px;
+  height: 12px;
+  background: #00d4fe;
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+  pointer-events: none;
+}
+
+.botdee-bubble-bot {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 4px solid #00d4fe;
+  border-radius: 0 14px 14px 14px;
+  margin-inline-start: 8px;
+}
+
+/* The BOT DEE wedge (span made in bot-dee-chat.js) at the square top-left corner. */
+.botdee-bubble-tail {
+  position: absolute;
+  left: -12px;
+  top: -1px;
+  width: 8px;
+  height: 12px;
+  background: #00d4fe;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+[dir="rtl"] .botdee-bubble-user {
+  border-right: 1px solid rgba(0, 212, 254, 0.45);
+  border-left: 4px solid #00d4fe;
+  border-radius: 14px 14px 14px 0;
+}
+
+[dir="rtl"] .botdee-bubble-user::after {
+  right: auto;
+  left: -12px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .botdee-bubble-bot {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-right: 4px solid #00d4fe;
+  border-radius: 14px 0 14px 14px;
+}
+
+[dir="rtl"] .botdee-bubble-tail {
+  left: auto;
+  right: -12px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* s3.4.025: 4 mm wider in total, split across both (owner, Dec 11 2026; main chat only, pop-outs keep their frame).
+   BOT DEE's edge: 27 px → 19 px from the screen (+2.1 mm). Patron's edge: 18 px → 12 px (+1.6 mm); its wedge then
+   ends 4 px from the screen, so it cannot go further without the wedge touching the edge. */
+.botdee-shell > .botdee-chat-page > .botdee-transcript {
+  margin-inline: -10px;
+}
+
+.botdee-shell > .botdee-chat-page > .botdee-transcript .botdee-bubble-bot {
+  margin-inline-start: 13px;
+}
+
+.botdee-shell > .botdee-chat-page > .botdee-transcript .botdee-bubble-user {
+  margin-inline-end: 6px;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-bubble-user {
+  background: rgba(0, 212, 254, 0.12);
+  border-color: #00d4fe;
+  color: #0a0a0a;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-bubble-bot {
+  background: #f3f3f3;
+  border-color: #d0d0d0;
+  border-left-color: #00d4fe;
+  color: #0a0a0a;
+}
+
+html[data-floqr-chrome="whiteBlack"][dir="rtl"] .botdee-bubble-bot,
+[dir="rtl"] html[data-floqr-chrome="whiteBlack"] .botdee-bubble-bot {
+  border-left-color: #d0d0d0;
+  border-right-color: #00d4fe;
+}
+
+.botdee-bubble-text {
+  font-size: 0.95rem;
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.botdee-result-links {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.botdee-result-link {
+  font-weight: 700;
+  color: var(--floqr-tiffany, #00d4fe);
+  text-decoration: underline;
+}
+
+.botdee-result-blurb {
+  display: block;
+  font-size: 0.82rem;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.botdee-photo-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+  max-width: 100%;
+}
+
+.botdee-photo {
+  margin: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.botdee-photo-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  min-height: 44px;
+}
+
+.botdee-photo-open:focus-visible {
+  outline: 2px solid var(--floqr-tiffany, #00d4fe);
+  outline-offset: 2px;
+}
+
+.botdee-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.botdee-photo-flyout {
+  position: fixed;
+  z-index: 13000;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.botdee-photo-flyout img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botdee-photo-flyout { display: none; }
+}
+
+body.botdee-photo-popout-page {
+  margin: 0;
+  min-height: 100dvh;
+  background: #000;
+  color: #fff;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+.botdee-photo-popout {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+
+.botdee-photo-popout-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.botdee-photo-popout-x,
+.botdee-photo-popout-close {
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.botdee-photo-popout-x {
+  min-width: 44px;
+  border-radius: 999px;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.botdee-photo-popout-close {
+  min-width: 88px;
+  padding: 0 16px;
+  border-radius: 12px;
+}
+
+.botdee-photo-popout-stage {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.botdee-photo-popout-img {
+  grid-column: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: calc(100dvh - 120px);
+  object-fit: contain;
+  background: #000;
+}
+
+.botdee-photo-popout-prev,
+.botdee-photo-popout-next {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.botdee-photo-popout-prev[hidden],
+.botdee-photo-popout-next[hidden] { display: none; }
+
+.botdee-photo-popout-status {
+  margin: 0;
+  text-align: center;
+  opacity: 0.85;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .botdee-photo-popout-img {
+    animation: botdeePhotoPopoutIn 0.36s cubic-bezier(0.2, 0.85, 0.2, 1);
+  }
+}
+
+@keyframes botdeePhotoPopoutIn {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: none; }
+}
+
+body.botdee-vip-popout-page {
+  margin: 0;
+  min-height: 100dvh;
+  background: #05080a;
+  color: #efffff;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.botdee-vip-popout {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+}
+.botdee-vip-popout-body {
+  min-height: 0;
+  overflow: auto;
+}
+.botdee-vip-popout-body .botdee-vip-map {
+  height: min(62vh, 28rem);
+}
+.botdee-vip-popout-page .botdee-vip-map-section {
+  min-height: 0;
+  overflow: auto;
+}
+.botdee-vip-popout-page .botdee-vip-map-section[hidden] {
+  display: none !important;
+}
+.botdee-vip-popout-page .botdee-vip-map-section .stage {
+  min-height: 220px;
+}
+.botdee-vip-popout-page .botdee-vip-popout-body h1 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+.botdee-vip-popout-terms,
+.botdee-vip-popout-pass {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.botdee-chat-status {
+  min-height: 1.2em;
+  margin: 0;
+  opacity: 0.8;
+}
+
+/* s3.4.025: once botdee-composer.js shows status lines as a toast, the line itself takes no space.
+   It stays in the page (role="status") so screen readers still hear every update. */
+.botdee-chat-status.is-toasted {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Status toast: floats just above the composer, fades after ~4 s (tap to dismiss). */
+.botdee-toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 45;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(12, 20, 36, 0.94);
+  border: 1px solid rgba(127, 219, 255, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #e8eef8;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  cursor: pointer;
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.botdee-toast[hidden] {
+  display: none;
+}
+
+.botdee-toast.is-fading {
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-toast {
+  background: #ffffff;
+  border-color: #111111;
+  color: #0a0a0a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botdee-toast {
+    transition: none;
+  }
+}
+
+/* ShoutOut SMARTpreview docks above the composer so collection
+   stays with this chat. Not a free-floating overlay. */
+.botdee-so-dock {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(46vh, calc(100dvh - 12.5rem - var(--botdee-kb, 0px)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.botdee-so-dock[hidden] {
+  display: none !important;
+}
+.botdee-so-dock.is-open {
+  padding: 0 0 2px;
+}
+.botdee-so-dock .botdee-sv-shoutout,
+.botdee-so-dock .botdee-sv-vip {
+  margin: 0;
+}
+.botdee-vip-dock.is-open {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(52vh, 24rem, calc(100dvh - 12.5rem - var(--botdee-kb, 0px)));
+  overflow: auto;
+}
+.botdee-so-dock .botdee-so-foot {
+  display: none;
+}
+body.botdee-so-dock-open .botdee-transcript,
+body.botdee-vip-dock-open .botdee-transcript {
+  flex: 1 1 auto;
+}
+
+/* s3.4.025 (owner design): input, mic, camera and Send in one row on one axis (all 44 px). The input starts as
+   one line and grows to 5 lines (botdee-composer.js), then scrolls; the buttons stay by its bottom line. */
+.botdee-chat-form {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.botdee-chat-label {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.botdee-chat-form textarea {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  max-height: 136px; /* 5 lines × 22 px + padding + border */
+  resize: none;
+  overflow-y: hidden;
+  box-sizing: border-box;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+  padding: 11px 16px;
+  font: inherit;
+  font-size: 16px; /* 16 px stops iOS zooming into the field */
+  line-height: 22px;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-chat-form textarea {
+  background: #fff;
+  border-color: #111;
+  color: #0a0a0a;
+}
+
+.botdee-chat-form .botdee-chat-send {
+  flex: 0 0 auto;
+  width: auto !important; /* styles.css makes .buttonlike full width on phones */
+  min-width: 4.5rem;
+  height: 44px;
+  min-height: 44px;
+  align-self: flex-end;
+}
+
+.botdee-voice-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+
+.botdee-voice-btn[hidden] {
+  display: none;
+}
+
+.botdee-voice-btn:hover,
+.botdee-voice-btn:focus-visible {
+  opacity: 1;
+}
+
+.botdee-voice-btn.is-on {
+  opacity: 1;
+  background: var(--hot, #d92d4b);
+  border-color: var(--hot, #d92d4b);
+  color: #fff;
+}
+
+.botdee-voice-btn.is-busy .botdee-voice-icon {
+  animation: botdee-voice-pulse 1s ease-in-out infinite;
+}
+
+.botdee-voice-beta {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 700;
+  background: var(--accent, #7c4dff);
+  color: #fff;
+}
+
+.botdee-voice-btn:not(.is-beta) .botdee-voice-beta {
+  display: none;
+}
+
+@keyframes botdee-voice-pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botdee-voice-btn.is-busy .botdee-voice-icon {
+    animation: none;
+  }
+}
+
+/* Settings bubble + memory popout (composer-below card; not a ? help popout). */
+.botdee-composer-below {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.botdee-settings-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(0, 212, 254, 0.18);
+}
+
+.botdee-settings-bubble:focus-visible {
+  outline: 2px solid var(--floqr-tiffany, #00d4fe);
+  outline-offset: 2px;
+}
+
+.botdee-settings-bubble[aria-expanded="true"] {
+  background: rgba(0, 212, 254, 0.16);
+  border-color: rgba(0, 212, 254, 0.5);
+}
+
+.botdee-settings-bubble.is-first-use {
+  box-shadow: 0 0 0 2px rgba(0, 212, 254, 0.55);
+}
+
+.botdee-settings-first-use {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.botdee-settings-first-use[hidden] {
+  display: none !important;
+}
+
+.botdee-settings-gear {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.botdee-memory-popout[hidden] {
+  display: none !important;
+}
+
+/* Never leave Saved chats as a standalone card under the composer. */
+#botDeeChatForm + #botDeeMemoryPanel,
+#botDeeChatPage > #botDeeMemoryPanel,
+.botdee-chat-form + .botdee-upgrade-panel#botDeeMemoryPanel {
+  display: none !important;
+}
+
+.botdee-memory-popout {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  z-index: 40;
+}
+
+.botdee-memory-popout-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: min(62vh, 520px);
+  overflow: auto;
+  padding: 8px 8px 4px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, #0b0b0b 78%, transparent);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+
+.botdee-memory-popout-card .botdee-upgrade-panel {
+  margin: 0;
+  padding: 0.55rem 2.6rem 0.7rem 0.7rem;
+  background: transparent;
+}
+
+.botdee-memory-popout-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.botdee-memory-popout-x:focus-visible {
+  outline: 2px solid var(--floqr-tiffany, #00d4fe);
+  outline-offset: 2px;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-settings-bubble {
+  background: #fff;
+  border-color: #111;
+  color: #0a0a0a;
+  box-shadow: none;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-settings-bubble[aria-expanded="true"] {
+  background: rgba(0, 212, 254, 0.12);
+  border-color: #00d4fe;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-memory-popout-card {
+  background: #fff;
+  border-color: #d0d0d0;
+  color: #0a0a0a;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-memory-popout-x {
+  background: #f3f3f3;
+  border-color: #111;
+  color: #0a0a0a;
+}
+
+@media (max-width: 600px) {
+  .botdee-memory-popout-card {
+    max-height: min(70dvh, 560px);
+  }
+}
+
+.botdee-intent-fallback {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 8px;
+  flex: 0 0 auto;
+}
+
+html[data-floqr-chrome="whiteBlack"] .botdee-intent-fallback {
+  border-top-color: #ddd;
+}
+
+.botdee-intent-fallback > summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 6px 2px;
+  list-style-position: outside;
+}
+
+.botdee-intent-fallback #intentSearchPage {
+  display: block;
+  padding: 8px 0 0;
+}
+
+.botdee-intent-fallback .botdee-search-panel {
+  display: block;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Saved chats / memories belong on Feature & Orders → My BOT DEE, never under the composer. */
+#botDeeChatForm + #botDeeMemoryPanel,
+#botDeeChatPage > #botDeeMemoryPanel,
+#botDeeSettingsBubble,
+#botDeeMemoryPopout,
+.botdee-composer-below,
+.botdee-settings-bubble,
+.botdee-memory-popout,
+#botDeeLibraryPanel {
+  display: none !important;
+}
+
+.botdee-prefs-row,
+.botdee-prefs-open {
+  display: none !important;
+}
+
+.botdee-pref-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 12px;
+}
+
+.botdee-pref-dialog[hidden] {
+  display: none !important;
+}
+
+.botdee-pref-card {
+  width: min(100%, 420px);
+  max-height: min(88vh, 640px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 18px 18px 12px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, #101018 88%, transparent);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+}
+
+.botdee-pref-title {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+.botdee-pref-field,
+.botdee-pref-check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  min-width: 0;
+}
+
+.botdee-pref-field label,
+.botdee-pref-check {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+}
+
+.botdee-pref-field input[type="text"] {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+  padding: 8px 12px;
+  font: inherit;
+}
+
+/* Phone: overflow-wrap:anywhere on label was stacking Socially Cool one letter per line.
+   iOS native radios also ignore width in a flex label — paint custom 22px controls on a grid. */
+.botdee-pref-dialog,
+.botdee-pref-dialog label,
+.botdee-pref-dialog legend,
+.botdee-pref-dialog span {
+  overflow-wrap: break-word;
+  word-break: normal;
+  writing-mode: horizontal-tb;
+}
+
+.botdee-pref-demeanor {
+  display: block;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  min-inline-size: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.botdee-pref-demeanor > legend {
+  display: block;
+  float: none;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 8px;
+  font-weight: 700;
+  overflow-wrap: break-word;
+  writing-mode: horizontal-tb;
+}
+
+.botdee-pref-demeanor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.botdee-pref-dialog input[type="radio"],
+.botdee-pref-dialog input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  display: block;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  max-width: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.78);
+  background: transparent;
+  overflow: hidden;
+}
+
+.botdee-pref-dialog input[type="radio"] {
+  border-radius: 50%;
+}
+
+.botdee-pref-dialog input[type="radio"]:checked {
+  border-color: #1597ff;
+  background: radial-gradient(circle, #1597ff 0 6px, transparent 7px);
+}
+
+.botdee-pref-dialog input[type="checkbox"] {
+  border-radius: 4px;
+}
+
+.botdee-pref-dialog input[type="checkbox"]:checked {
+  border-color: #1597ff;
+  background-color: #1597ff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='none' stroke='%23fff' stroke-width='2.2' d='M3 8.2l3.2 3.1L13 4.6'/></svg>");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+}
+
+.botdee-pref-demeanor-option,
+.botdee-pref-check {
+  display: grid !important;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  margin: 0;
+  min-height: 44px;
+  height: auto;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: normal;
+  writing-mode: horizontal-tb;
+  white-space: normal;
+}
+
+.botdee-pref-demeanor-option input,
+.botdee-pref-check input {
+  margin: 0 !important;
+  justify-self: center;
+}
+
+.botdee-pref-demeanor-option span,
+.botdee-pref-check span {
+  min-width: 0;
+  overflow-wrap: break-word;
+  writing-mode: horizontal-tb;
+  white-space: normal;
+}
+
+@media (min-width: 720px) {
+  .botdee-pref-demeanor-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .botdee-pref-demeanor-option {
+    width: auto;
+    flex: 1 1 12rem !important;
+    max-width: 20rem;
+  }
+}
+
+.botdee-pref-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.botdee-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.botdee-choice {
+  min-height: 44px;
+}
+
+.botdee-rename-dialog .botdee-pref-card {
+  width: min(100%, 380px);
+}
+
+@media (min-width: 601px) {
+  .botdee-pref-dialog {
+    align-items: center;
+  }
+  .botdee-pref-card {
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .botdee-chats-backdrop {
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .botdee-chats-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: var(--botdee-kb, 0px);
+    width: 100%;
+    max-height: min(70dvh, 560px);
+  }
+  .botdee-chats-sheet {
+    max-height: min(70dvh, 560px);
+    padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+  }
+  .botdee-chats-handle {
+    display: block;
+  }
+}
+
+@media (max-width: 560px) {
+  .botdee-chat-icon {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* BOT DEE Face (beta, botDeeFace) — Anam talking avatar over BOT DEE Voice. The AI badge and caption are
+   always visible while the panel shows (design: AI disclosure). Review lock: .cursor/rules/botdee-voice-review-lock.mdc */
+.botdee-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 8px auto 4px;
+  max-width: 260px;
+}
+.botdee-face[hidden] {
+  display: none;
+}
+.botdee-face-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+}
+.botdee-face-video,
+.botdee-face-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.botdee-face-video[hidden],
+.botdee-face-portrait[hidden] {
+  display: none;
+}
+.botdee-face[data-face-phase="sleeping"] .botdee-face-portrait,
+.botdee-face[data-face-phase="connecting"] .botdee-face-portrait {
+  filter: saturate(0.6);
+  opacity: 0.85;
+}
+.botdee-face[data-face-phase="connecting"] .botdee-face-frame {
+  animation: botdee-voice-pulse 1.2s ease-in-out infinite;
+}
+.botdee-face-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+}
+.botdee-face-caption {
+  margin: 0;
+  text-align: center;
+  opacity: 0.85;
+}
+.botdee-face-likeness:not(:empty)::before {
+  content: " · ";
+}
+@media (prefers-reduced-motion: reduce) {
+  .botdee-face[data-face-phase="connecting"] .botdee-face-frame {
+    animation: none;
+  }
+}
+
+/* BOT DEE Face in a Room (only when faceInRooms = true): a member-size round tile, no caption, so the room keeps its space. */
+.botdee-face[data-face-mode="room"] {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  max-width: none;
+  margin: 4px 0;
+}
+.botdee-face[data-face-mode="room"] .botdee-face-frame {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.botdee-face[data-face-mode="room"] .botdee-face-badge {
+  top: auto;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  font-size: 0.55rem;
+}
+.botdee-face[data-face-mode="room"] .botdee-face-caption {
+  font-size: 0.7rem;
+  text-align: left;
+}
+/* ---- BOT DEE web answers beta (botDeeWebSearch, s3.4.011): fixed placeholder + frameless pop-out (× only). ---- */
+.botdee-web-placeholder-row {
+  margin: 8px 0 0;
+}
+.botdee-web-placeholder {
+  display: inline-block;
+  min-height: 44px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #00d4fe);
+  font: inherit;
+  font-size: 0.92rem;
+  font-style: italic;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.botdee-web-placeholder:focus-visible {
+  outline: 2px solid var(--accent, #00d4fe);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+html.botdee-web-pop-open,
+html.botdee-web-pop-open body {
+  overflow: hidden;
+}
+.botdee-web-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: rgba(2, 6, 12, 0.72);
+}
+.botdee-web-pop[hidden] {
+  display: none;
+}
+.botdee-web-pop-sheet {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--panel, #07131b);
+  color: var(--text, #f4fbff);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+.botdee-web-pop-x {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(7, 19, 27, 0.82);
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.botdee-web-pop-body {
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+  padding-inline-end: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+.botdee-web-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.botdee-web-content p,
+.botdee-web-content ul {
+  margin: 0;
+}
+.botdee-web-content ul {
+  padding-inline-start: 1.25rem;
+}
+.botdee-web-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.botdee-web-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  object-fit: contain;
+  background: #0d1a22;
+}
+.botdee-web-figure.is-loading img {
+  min-height: 160px;
+  min-width: min(100%, 240px);
+  background: linear-gradient(90deg, #0d1a22 25%, #15303d 50%, #0d1a22 75%) 0 0 / 200% 100%;
+  animation: botdee-web-shimmer 1.4s linear infinite;
+}
+.botdee-web-figure.is-slow img {
+  animation: none;
+}
+@keyframes botdee-web-shimmer {
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .botdee-web-figure.is-loading img { animation: none; }
+}
+.botdee-web-figure figcaption,
+.botdee-web-img-missing {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.botdee-web-pop a {
+  color: var(--accent, #00d4fe);
+}
+.botdee-web-sources h3 {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+}
+.botdee-web-sources ol {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.botdee-web-suggest {
+  width: 100%;
+  height: 76px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+}
+.botdee-web-note {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.botdee-web-note.is-muted {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+.botdee-web-note.is-error {
+  color: #ffb547;
+}
+@media (max-width: 640px) {
+  .botdee-web-pop {
+    padding: 0;
+  }
+  .botdee-web-pop-sheet {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+  }
+  .botdee-web-pop-body {
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    padding-inline-end: 56px;
+  }
+  .botdee-web-pop-x {
+    top: max(6px, env(safe-area-inset-top));
+  }
+}
+
+/* ---- Card links (s3.4.011): one line per SMART card in the transcript and in the docks; full card opens in the × layer. ---- */
+.botdee-sv-link-row {
+  margin: 8px 0 0;
+}
+.botdee-sv-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #2b505a);
+  border-radius: 12px;
+  background: rgba(0, 212, 254, 0.06);
+  color: inherit;
+  font: inherit;
+  font-size: 0.92rem;
+  text-align: start;
+  cursor: pointer;
+}
+.botdee-sv-link:focus-visible {
+  outline: 2px solid var(--accent, #00d4fe);
+  outline-offset: 2px;
+}
+.botdee-sv-link-kind {
+  font-weight: 800;
+  color: var(--accent, #00d4fe);
+}
+.botdee-sv-link-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.botdee-sv-link-status {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.botdee-sv-link-open {
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.botdee-so-dock .botdee-sv-dock-link {
+  margin: 0 0 6px;
+}
+.botdee-so-dock:has(> .botdee-sv-dock-link),
+.botdee-vip-dock.is-open:has(> .botdee-sv-dock-link) {
+  max-height: none;
+  overflow: visible;
+}
+.botdee-card-pop .botdee-web-pop-body .botdee-sv-shoutout,
+.botdee-card-pop .botdee-web-pop-body .botdee-sv-vip,
+.botdee-card-pop .botdee-web-pop-body article {
+  max-height: none;
+}
+
+/* People / venue search results (s3.4.011): 1–2 minis inline, 3+ in a multiPeople / multiVenue SMARTsearch layer. */
+.botdee-sv-mini-row {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+}
+.botdee-sv-search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+.botdee-sv-search-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--accent, #00d4fe);
+}
+.botdee-sv-search-count {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.botdee-sv-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+.botdee-card-pop .botdee-sv-search-grid > article {
+  margin: 0;
+}
+
+/* ---- s3.4.012: VIP reserV floor map and door pass open in the × layer (no pop-up windows). ---- */
+.botdee-card-pop .botdee-web-pop-body.botdee-vip-map-layer {
+  padding: 0;
+  padding-inline-end: 0;
+  flex: 1 1 auto;
+  min-height: min(78vh, 720px);
+}
+.botdee-vip-map-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: min(78vh, 720px);
+  border: 0;
+  background: var(--panel, #07131b);
+}
+@media (max-width: 640px) {
+  .botdee-card-pop .botdee-web-pop-body.botdee-vip-map-layer,
+  .botdee-vip-map-frame {
+    min-height: 100%;
+    height: 100%;
+  }
+}
+.botdee-vip-pass-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.botdee-vip-pass-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+.botdee-vip-pass-facts > div {
+  display: contents;
+}
+.botdee-vip-pass-facts dt {
+  opacity: 0.75;
+}
+.botdee-vip-pass-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+.botdee-vip-pass-qr {
+  align-self: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+.botdee-vip-pass-qr[hidden] {
+  display: none;
+}
+.botdee-vip-pass-note {
+  margin: 0;
+  text-align: center;
+}
+
+/* BOT DEE Vision beta (s3.4.022): camera toggle reuses .botdee-voice-btn; live preview dock above the transcript. */
+.botdee-camera-btn .botdee-voice-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.botdee-camera-dock {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.botdee-camera-dock[hidden] {
+  display: none;
+}
+
+.botdee-camera-preview {
+  width: 120px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #000;
+}
+
+.botdee-camera-preview.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.botdee-camera-flip {
+  position: absolute;
+  left: 84px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.botdee-camera-note {
+  margin: 0;
+  max-width: 220px;
+  opacity: 0.8;
+}
+
+/* BOT DEE face + patron camera: one tile size (square, side by side), captions behind one "…more" link. The face
+   caption and camera note stay in their own elements, so the session pop-out (which moves #botDeeFace out of
+   #botDeeTiles) keeps its always-visible caption. The AI badge is never hidden. */
+.botdee-tiles {
+  --botdee-tile: min(190px, 44vw);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px 12px;
+  margin: 8px auto 4px;
+}
+.botdee-tiles:not(:has(> :not([hidden]):not(.botdee-tiles-more))) {
+  display: none;
+}
+.botdee-tiles > .botdee-face:not([data-face-mode="room"]) {
+  width: var(--botdee-tile);
+  max-width: var(--botdee-tile);
+  margin: 0;
+}
+.botdee-tiles > .botdee-camera-dock {
+  display: block;
+  width: var(--botdee-tile);
+  margin: 0;
+}
+.botdee-tiles > .botdee-camera-dock[hidden] {
+  display: none;
+}
+.botdee-tiles .botdee-camera-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+}
+.botdee-tiles .botdee-camera-flip {
+  left: auto;
+  right: 8px;
+  top: 8px;
+}
+.botdee-tiles:not([data-more="open"]) > .botdee-face:not([data-face-mode="room"]) .botdee-face-caption,
+.botdee-tiles:not([data-more="open"]) .botdee-camera-note {
+  display: none;
+}
+.botdee-tiles .botdee-camera-note {
+  max-width: none;
+  margin: 4px 0 0;
+  text-align: center;
+}
+.botdee-tiles-more {
+  display: none;
+  flex-basis: 100%;
+  margin: 0;
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  opacity: 0.85;
+  cursor: pointer;
+}
+.botdee-tiles:has(> .botdee-face:not([hidden]):not([data-face-mode="room"])) > .botdee-tiles-more,
+.botdee-tiles:has(> .botdee-camera-dock:not([hidden])) > .botdee-tiles-more {
+  display: block;
+}
+
+/* Offer-first: Yes / No, thanks under BOT DEE's "Want to see a Place SMARTview?" (one compact row). */
+.botdee-offer-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.botdee-offer-chip{appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
+.botdee-offer-chip:hover:not(:disabled){background:rgba(255,255,255,.18)}
+.botdee-offer-chip:disabled{opacity:.5;cursor:default}
