@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.065 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.066 (stable)
 
+- s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.065: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.
 - s3.5.064: AI Crawling waits for a crawl you start by hand to finish. Before, it showed Failed after 70 seconds while the crawl was still running.
 - s3.5.061: AI Crawling saves only real DJ and artist names: page code, file names and sentence pieces are left out. Clubs and events that were deleted or switched off no longer show in main Search.
