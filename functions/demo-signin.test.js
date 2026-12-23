@@ -164,14 +164,14 @@ test("Welcome-card code strings exist in all 11 chrome packs", () => {
   }
 });
 
-test("Demo Worker Mgmt is an SOS2FA-gated Entity Management subtab with help beside the heading", () => {
+test("Demo Workers is an SOS2FA-gated Entity Management subtab with help beside the heading", () => {
   const html = read("master-admin.html");
   const group = html.slice(html.indexOf('id="entityManagementSubtabs"'), html.indexOf("</div>", html.indexOf('id="entityManagementSubtabs"')));
-  assert.match(group, /data-panel="demoEmployees" type="button" data-i18n="master\.demoEmployees">Demo Worker Mgmt<\/button>/);
+  assert.match(group, /data-panel="demoEmployees" type="button" data-i18n="master\.demoEmployees">Demo Workers<\/button>/);
   const section = html.slice(html.indexOf('<section id="demoEmployees"'), html.indexOf("</section>", html.indexOf('<section id="demoEmployees"')));
   assert.match(section, /data-entity-mgmt-gated="true"/);
   assert.match(section, /data-floqr-help-id="help-master-demo-signin"/);
-  assert.match(section, />Demo Worker Mgmt</);
+  assert.match(section, />Demo Workers</);
   assert.match(section, /data-i18n="master\.demoEmployees\.find">Find demo worker/);
   assert.match(section, /data-i18n="master\.demoEmployees\.select">Select demo worker/);
   assert.match(section, /id="demoPatronAccountMerge"/);
@@ -197,7 +197,7 @@ test("Demo Worker Mgmt is an SOS2FA-gated Entity Management subtab with help bes
   const app = read("master-admin-app.js");
   assert.match(app, /raw === "demoWorkerMgmt" \|\| raw === "demoPatronAccountMerge"\) return "demoEmployees"/);
   assert.match(app, /panelId === "demoWorkerMgmt" \|\| panelId === "demoPatronAccountMerge"\) panelId = "demoEmployees"/);
-  assert.match(app, /demoEmployees: "Demo Worker Mgmt"/);
+  assert.match(app, /demoEmployees: "Demo Workers"/);
 });
 
 test("demo employee tab: SOS2FA before data, reason prompt before the callable, no code kept", () => {
@@ -238,12 +238,12 @@ test("demo employee roster: 80 packaged accounts, Firestore profiles merge in, s
   assert.equal(api.parseDemoEmail("temp_dj_1@floqr-demo.com.evil.io"), null);
 });
 
-test("Demo Worker Mgmt tab label exists in all 11 chrome packs", () => {
+test("Demo Workers tab label exists in all 11 chrome packs", () => {
   const src = read("floqr-i18n.js");
   assert.equal((src.match(/"master\.demoEmployees":/g) || []).length, 11);
   assert.equal((src.match(/"master\.demoEmployees\.find":/g) || []).length, 11);
   assert.equal((src.match(/"master\.demoEmployees\.select":/g) || []).length, 11);
-  assert.match(src, /"master\.demoEmployees": "Demo Worker Mgmt"/);
+  assert.match(src, /"master\.demoEmployees": "Demo Workers"/);
   assert.doesNotMatch(src, /"master\.demoEmployees": "Demo Svc \/ Emp Mgmt"/);
 });
 

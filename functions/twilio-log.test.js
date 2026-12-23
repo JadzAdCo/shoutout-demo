@@ -61,7 +61,7 @@ test("marketing send allows retest and does not treat dry-run as delivered", () 
 test("Master Admin exposes Twilio tab with log-type subtabs including compliance and SendGrid mail", () => {
   const html = read("master-admin.html");
   const ui = read("master-twilio-logging.js");
-  assert.match(html, /data-tab-group="twilio"/);
+  assert.match(html, /data-l3-row="twilio"/);
   assert.match(html, /data-panel="twilioSmsLogs"/);
   assert.match(html, /data-panel="twilioWhatsAppLogs"/);
   assert.match(html, /data-panel="twilioFeatureLogs"/);

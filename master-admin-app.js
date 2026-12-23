@@ -191,15 +191,22 @@
   const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "doohSimFeed", "sinemaListingQueue"];
   const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresPatronAccess", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
   const PANEL_LABELS = {
-    featuresServices: "Features Mgmt",
-    featuresReleaseControl: "Features Mgmt · Release Control",
-    featuresBetaTesting: "Features Mgmt · Beta & Testing",
-    featuresPatronAccess: "Features Mgmt · Patron Access",
-    featuresVipPayments: "Features Mgmt · VIP reserV Payments",
-    featuresBotDee: "Features Mgmt · BOT DEE",
-    featuresAuditTrail: "Features Mgmt · Audit Trail",
-    smartvisualStudio: "SMARTvisual Studio",
-    smartviewStudioV2: "SMARTview Studio β",
+    featuresServices: "Features",
+    featuresReleaseControl: "Features · Release Control",
+    featuresBetaTesting: "Features · Beta & Testing",
+    featuresPatronAccess: "Features · Patron Access",
+    featuresVipPayments: "Features · VIP reserV Payments",
+    featuresBotDee: "Features · BOT DEE",
+    featuresAuditTrail: "Features · Audit Trail",
+    smartvisualStudio: "SMART · SMARTvisual Studio",
+    smartviewStudioV2: "SMART · SMARTview Studio β",
+    shoutoutCompletedLog: "Features · ShoutOut · Completed Log",
+    shoutoutRetention: "Features · ShoutOut · Retention",
+    twilioSmsLogs: "Features · Twilio / SendGrid · SMS Logs",
+    twilioWhatsAppLogs: "Features · Twilio / SendGrid · WhatsApp Logs",
+    twilioFeatureLogs: "Features · Twilio / SendGrid · Feature Logs",
+    twilioComplianceLogs: "Features · Twilio / SendGrid · Compliance Logs",
+    twilio_sendgridMailLogs: "Features · Twilio / SendGrid · SendGrid Mail Logs",
     dataClassification: "Security · Data classification",
     adApprovalQueue: "Ad Management · Approval queue",
     adLiveCampaigns: "Ad Management · Live & scheduled",
@@ -215,7 +222,7 @@
     clubOnboarding: "Entity Onboarding",
     templateManagement: "Template Management",
     recommendationModeration: "Unapproved Recommendations",
-    demoEmployees: "Demo Worker Mgmt",
+    demoEmployees: "Demo Workers",
     networkDashboard: "Network Dashboard",
     translationOverrides: "Translation Overrides",
     legalDocuments: "Legal & Retention · Legal Documents",
@@ -328,7 +335,7 @@
     };
 
     const activatePanel = (panelId, opts = {}) => {
-      /* Legacy #featuresServices → Release Control (first Features Mgmt page). */
+      /* Legacy #featuresServices → Release Control (first Features page). */
       if (panelId === "featuresServices") panelId = "featuresReleaseControl";
       /* Card id, not a panel — Duplicate Records hosts Patron accounts (same mobile). */
       if (panelId === "patronAccountMerge") panelId = "duplicateRecords";
@@ -339,6 +346,8 @@
       document.querySelectorAll(".admin-tab:not(.admin-tab-parent)").forEach((x) => x.classList.remove("active"));
       document.querySelectorAll(".admin-tabs .admin-subtab").forEach((x) => x.classList.remove("active"));
       document.querySelectorAll(".admin-tab-parent").forEach((x) => x.classList.remove("active"));
+      document.querySelectorAll(".admin-l3tab, .admin-subtab[data-l3-target]").forEach((x) => x.classList.remove("active"));
+      document.querySelectorAll("[data-l3-row]").forEach((x) => x.classList.add("hidden"));
       byId(panelId).classList.add("active");
 
       const sub = document.querySelector(`.admin-subtab[data-panel="${panelId}"]`);
@@ -354,6 +363,25 @@
       } else if (!opts.keepSubtabs) {
         hideAllSubtabs();
         document.querySelector(`.admin-tab[data-panel="${panelId}"]`)?.classList.add("active");
+      }
+
+      /* Pages nested one level deeper (Features → ShoutOut, Features → Twilio / SendGrid): keep the parent group,
+         its page button and the third row of pages open and highlighted. */
+      const l3 = document.querySelector(`.admin-l3tab[data-panel="${panelId}"]`);
+      if (l3) {
+        l3.classList.add("active");
+        const row = l3.closest("[data-l3-row]");
+        const group = l3.closest(".admin-tab-group");
+        const parent = group?.querySelector(".admin-tab-parent");
+        hideAllSubtabs();
+        group?.querySelector(".admin-subtabs")?.classList.remove("hidden");
+        row?.classList.remove("hidden");
+        parent?.classList.add("active");
+        parent?.setAttribute("aria-expanded", "true");
+        const key = row?.getAttribute("data-l3-row") || "";
+        const l2 = group?.querySelector(`.admin-subtab[data-l3-target="${key}"]`);
+        l2?.classList.add("active");
+        l2?.setAttribute("aria-expanded", "true");
       }
 
       if (panelId === "appLogging" && window.FLOQRAppLogging) window.FLOQRAppLogging.mount();
@@ -484,8 +512,12 @@
       });
     });
 
-    document.querySelectorAll(".admin-subtab[data-panel]").forEach((btn) => {
+    document.querySelectorAll(".admin-subtab[data-panel], .admin-l3tab[data-panel]").forEach((btn) => {
       btn.addEventListener("click", () => activatePanel(btn.dataset.panel));
+    });
+
+    document.querySelectorAll(".admin-subtab[data-l3-target]").forEach((btn) => {
+      btn.addEventListener("click", () => activatePanel(btn.dataset.defaultPanel));
     });
 
     // Design notes: .cursor/rules/design-notes-master-admin-entity-mgmt.mdc
