@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.064",
+    "text": "s3.5.064: AI Crawling waits for a crawl you start by hand to finish. Before, it showed Failed after 70 seconds while the crawl was still running.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.064: AI Crawling waits for a crawl you start by hand to finish. Before, it showed Failed after 70 seconds while the crawl was still running."
+  },
+  {
     "id": "s3.5.061",
     "text": "s3.5.061: AI Crawling saves only real DJ and artist names: page code, file names and sentence pieces are left out. Clubs and events that were deleted or switched off no longer show in main Search.",
     "audiences": [
