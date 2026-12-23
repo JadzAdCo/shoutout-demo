@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.5.064";
+    return "s3.5.065";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1305,6 +1305,35 @@
     return chatGeo || undefined;
   }
 
+  function offerText(place) {
+    return t("botdee.offer.place", "Want to see a Place SMARTview for {place}?").replace("{place}", String(place || ""));
+  }
+
+  /* Offer-first: two compact answers under the offer bubble. Typing or saying yes / no works the same way. */
+  function appendOfferChips(offer) {
+    const log = byId("botDeeTranscript");
+    const bubbles = log ? log.querySelectorAll(".botdee-msg-bot .botdee-bubble-bot") : [];
+    const bubble = bubbles.length ? bubbles[bubbles.length - 1] : null;
+    if (!bubble || bubble.querySelector(".botdee-offer-chips")) return;
+    const row = document.createElement("div");
+    row.className = "botdee-offer-chips";
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", offerText(offer.place));
+    [["botdee.offer.yes", "Yes"], ["botdee.offer.no", "No, thanks"]].forEach(([key, fallback]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "botdee-offer-chip";
+      const label = t(key, fallback);
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        row.querySelectorAll("button").forEach(b => { b.disabled = true; });
+        sendMessage(label);
+      });
+      row.appendChild(button);
+    });
+    bubble.appendChild(row);
+  }
+
   function appendBubble(role, text, results, media, smartViews, peopleSearch, extra) {
     const log = byId("botDeeTranscript");
     if (!log) return;
@@ -1647,8 +1676,11 @@
       const replyVarsOk = data.replyVars && typeof data.replyVars === "object" && !Array.isArray(data.replyVars)
         && Object.keys(data.replyVars).length > 0;
       const plainReply = displayReply(data.reply);
+      const offer = data.offer && data.offer.kind === "place" && data.offer.place ? data.offer : null;
       const reply = versionCardOnly
         ? ""
+        : offer
+          ? offerText(offer.place)
         : peopleSearch?.replyKey
           ? t(peopleSearch.replyKey, plainReply)
           : plainReply
@@ -1687,7 +1719,9 @@
         };
       }
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
-      pushHistory("model", reply, !!quietVip);
+      // The offer is recognised on the next turn from BOT DEE's own English reply, so keep that text in history.
+      pushHistory("model", offer ? String(data.reply || reply) : reply, !!quietVip);
+      if (offer && !quietVip) appendOfferChips(offer);
       if (reply && !quietVip) {
         const liveTurn = {role: "model", text: reply, conversationId: liveConversationId};
         if (webAnswer && webAnswer.answerId) liveTurn.webAnswerId = webAnswer.answerId;
@@ -1799,6 +1833,9 @@
       || text === "No answer yet — try quick intent search."
     ) {
       return t("botdee.chatEmpty", "No answer yet — try asking another way.");
+    }
+    if (text === "No problem. Just ask whenever you want it.") {
+      return t("botdee.offer.declined", text);
     }
     if (text === PRIVILEGE_REFUSE_EN || PRIVILEGE_LEAK_RE.test(text)) {
       return privilegeRefuseReply();

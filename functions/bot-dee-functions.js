@@ -1716,7 +1716,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
 
     const rawMessage = request.data?.message || request.data?.prompt || "";
     const storedUserText = bot.clipStoredText(rawMessage, bot.MAX_MESSAGE_CHARS);
-    const userPrompt = bot.sanitizeUserPrompt(rawMessage);
+    let userPrompt = bot.sanitizeUserPrompt(rawMessage);
     if (!userPrompt) throw new HttpsError("invalid-argument", "Send a message for BOT DEE.");
 
     const uiLanguage = bot.normalizeUiLanguage(
@@ -1798,6 +1798,14 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       executions
     });
     history = modelContext.recentTurns;
+    // Offer-first (owner rule Dec 23 2026): hearing a city is not a request for its Place SMARTview. When BOT DEE
+    // offered one, a yes (tapped, typed or spoken, any language) shows it; a no drops it; anything else carries on.
+    const offerFirst = require("./botdee-offer-first");
+    const pendingOffer = offerFirst.pendingOffer(history);
+    const offerAnswer = pendingOffer ? offerFirst.classifyAnswer(userPrompt) : "";
+    const offerAccepted = offerAnswer === "yes";
+    const offerDeclined = offerAnswer === "no";
+    if (offerAccepted) userPrompt = offerFirst.acceptedPrompt(pendingOffer.place);
     const active = bot.conversationIsActive(
       history,
       stored.lastMessageAtMs,
@@ -1911,6 +1919,20 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     }
     stored.sessionWorkflow = sessionWorkflow;
     let outcome;
+    if (offerDeclined) {
+      outcome = {
+        reply: offerFirst.DECLINED_REPLY,
+        replyKey: "botdee.offer.declined",
+        results: [],
+        provider: "local-offer-first",
+        model: "offer-declined",
+        toolRounds: 0,
+        uiLanguage,
+        smartViews: [],
+        sessionWorkflow,
+        geminiOnView: false
+      };
+    }
     const roomDeclined = Array.isArray(request.data?.roomSmartViewDeclined)
       ? request.data.roomSmartViewDeclined.map(value => String(value || "").slice(0, 80)).filter(Boolean).slice(0, 24)
       : [];
@@ -2996,6 +3018,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         console.warn("BOT DEE mini policy skipped", error?.message || error);
       }
     }
+    offerFirst.applyOfferFirst(outcome, {userPrompt, accepted: offerAccepted});
     outcome.sessionWorkflow = sessionWorkflow;
     // s3.3.098: keep the browser classifier on the same live city catalog as the server.
     try {
@@ -3121,6 +3144,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       replyKey: outcome.replyKey || outcome.peopleSearch?.replyKey || "",
       replyVars: outcome.replyVars && typeof outcome.replyVars === "object" ? outcome.replyVars : null,
       replyAfterCards: outcome.replyAfterCards === true,
+      offer: outcome.offer || undefined,
       geminiOnView: outcome.geminiOnView === true,
       // s3.4.032: {type: "close", afterMs} on a voice goodbye — the browser ends the call after that much silence.
       voiceAction: outcome.voiceAction && outcome.voiceAction.type === "close" ? outcome.voiceAction : null,
