@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.5.062";
-  const PREVIEW_LINKS_PACKAGE = "s3.5.062";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.5.065";
+  const PREVIEW_LINKS_PACKAGE = "s3.5.065";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -10361,7 +10361,7 @@
       crawlNotice(`Instant crawl sent (${Math.min(jobLimit, plan.jobCount || plan.jobs?.length || 0)} job cap). Waiting for the function…`);
       markReceived?.();
       try {
-        const callable = firebase.app().functions("us-central1").httpsCallable("runInstantDiscoveryCrawl");
+        const callable = firebase.app().functions("us-central1").httpsCallable("runInstantDiscoveryCrawl", {timeout: CRAWL_CALL_TIMEOUT_MS});
         const result = await callable({
           criteria,
           structuredPlan: plan,
@@ -10393,6 +10393,43 @@
         await refreshDiagnostics();
       }
     }, {busyText: "Sending Instant Crawl…", receivedText: "Crawling — function received…"});
+  }
+
+  /* The Functions client gives up after 70 s by default, but a crawl runs for minutes. */
+  const CRAWL_CALL_TIMEOUT_MS = 60 * 60 * 1000;
+  /* If the answer is lost, follow the crawl's own log for up to 30 minutes from the start. */
+  const CRAWL_FOLLOW_MS = 30 * 60 * 1000;
+  const CRAWL_FOLLOW_EVERY_MS = 20 * 1000;
+
+  /** True when the answer never arrived (the crawl may still be running), not when the crawl itself failed. */
+  function crawlAnswerLost(error) {
+    const code = String(error?.code || "").replace(/^functions\//, "");
+    if (["deadline-exceeded", "unavailable", "cancelled"].includes(code)) return true;
+    /* The client reports a dropped connection as a bare lowercase "internal". */
+    return code === "internal" && String(error?.message || "") === "internal";
+  }
+
+  /** The crawl's final log line, or null if it has not finished. */
+  async function readCrawlOutcome(runId) {
+    const snap = await state.db.collection("appLogs").where("runId", "==", runId).limit(20).get();
+    const rows = snap.docs.map(doc => doc.data() || {});
+    const done = rows.find(row => row.action === "run_complete");
+    if (done) return {ok: true, created: Number(done.details?.created || 0), message: done.message || ""};
+    const failed = rows.find(row => row.action === "run_failed");
+    return failed ? {ok: false, created: 0, message: failed.message || "Crawl failed"} : null;
+  }
+
+  async function followCrawlOutcome(runId, startedMs) {
+    for (;;) {
+      try {
+        const outcome = await readCrawlOutcome(runId);
+        if (outcome) return outcome;
+      } catch (error) {
+        console.warn("Crawl log not readable yet:", error?.message || error);
+      }
+      if (Date.now() + CRAWL_FOLLOW_EVERY_MS > startedMs + CRAWL_FOLLOW_MS) return null;
+      await new Promise(resolve => setTimeout(resolve, CRAWL_FOLLOW_EVERY_MS));
+    }
   }
 
   async function runManualCrawl(event) {
@@ -10427,19 +10464,32 @@
       startedAt: fieldValue(),
       note: "Refined discovery crawl. Complete impactful datapoints before approval."
     });
+    const startedMs = Date.now();
     let createdCount = 0;
     let statusMessage = "";
     if (window.firebase?.app) {
       try {
-        const callable = firebase.app().functions("us-central1").httpsCallable("runFloqrDiscoveryCrawl");
-        const result = await callable({criteria, structuredPlan: plan, runId: runRef.id});
-        const data = result?.data || {};
+        const callable = firebase.app().functions("us-central1").httpsCallable("runFloqrDiscoveryCrawl", {timeout: CRAWL_CALL_TIMEOUT_MS});
+        let data = {};
+        try {
+          const result = await callable({criteria, structuredPlan: plan, runId: runRef.id});
+          data = result?.data || {};
+        } catch (error) {
+          if (!crawlAnswerLost(error)) throw error;
+          crawlNotice("The crawl is still running on the server. Waiting for its result…");
+          const outcome = await followCrawlOutcome(runRef.id, startedMs);
+          if (!outcome) {
+            throw Object.assign(new Error("The crawl stopped before it finished. Records it saved before that are in the review queue."), {crawlUnfinished: true});
+          }
+          if (!outcome.ok) throw new Error(outcome.message);
+          data = {created: outcome.created, message: outcome.message};
+        }
         createdCount = Number(data.created || data.createdCount || 0);
         statusMessage = data.message || `Discovery crawl wrote ${createdCount} review record(s).`;
         await runRef.set({
           status: "completed",
           createdRecordCount: createdCount,
-          placesConfigured: data.placesConfigured,
+          ...(data.placesConfigured === undefined ? {} : {placesConfigured: data.placesConfigured}),
           ticketmaster: data.ticketmaster || "later",
           completedAt: fieldValue(),
           updatedAt: fieldValue()
@@ -10459,8 +10509,8 @@
           completedAt: fieldValue(),
           updatedAt: fieldValue()
         }, {merge: true});
-        crawlNotice(
-          `Discovery crawl failed: ${error?.message || error}. Check that Functions are deployed and GOOGLE_PLACES_API_KEY is configured. No placeholder review cards were created.`
+        crawlNotice(error?.crawlUnfinished ? error.message
+          : `Discovery crawl failed: ${error?.message || error}. Check that Functions are deployed and GOOGLE_PLACES_API_KEY is configured. No placeholder review cards were created.`
         );
         await refreshDiagnostics();
         return;

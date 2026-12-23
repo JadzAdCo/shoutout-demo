@@ -1,6 +1,8 @@
 /* FLOQR venue datapoint extraction — crawl ingest → public profile shape. */
 "use strict";
 
+const {artistNames} = require("./discovery-gates-core");
+
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -572,19 +574,28 @@ function guessTimeZone(country = "") {
   return "America/New_York";
 }
 
+/** Visible words only: tags, scripts and styles never hold a line-up, and each tag ends the name before it. */
+function visibleTextOf(html = "") {
+  return String(html || "")
+    .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, "\n")
+    .replace(/<!--[\s\S]*?-->/g, "\n")
+    .replace(/<[^>]*>/g, "\n");
+}
+
+/** DJ names the text labels as such: "DJ Snake", "Line-up: Peggy Gou, Honey Dijon". Never a loose "with …". */
 function extractArtistsHint(text = "") {
-  const patterns = [
-    /(?:dj|resident(?:s)?|featuring|with|line[- ]?up|guest(?:s)?)\s*[:\-]?\s*([A-Z][A-Za-z0-9 .'-]{2,40})/gi,
-    /(?:artists?|performers?)\s*[:\-]\s*([A-Z][A-Za-z0-9 .',&\-]{2,60})/gi
-  ];
+  const source = visibleTextOf(text);
+  const word = "\\p{Lu}[\\p{L}\\p{M}0-9'’-]*(?:\\.[\\p{L}0-9]+)*";
+  const name = `(?:(?:DJ|Dj|dj) )?${word}(?: (?:${word}|[0-9]+)){0,3}`;
+  const notAName = /^(?:djs?|dj (?:booth|sets?|nights?|sessions?|bar|stage|line-?up|equipment|music|live|area|table|mix|events?|part(?:y|ies)|residents?|and|&)\b.*)$/i;
   const found = [];
-  patterns.forEach(re => {
-    const m = String(text || "").match(re) || [];
-    m.forEach(item => {
-      found.push(item.replace(/^(?:dj|resident(?:s)?|featuring|with|line[- ]?up|guest(?:s)?|artists?|performers?)\s*[:\-]?\s*/i, ""));
-    });
-  });
-  return uniqueList(found, 8);
+  for (const m of source.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:DJ|Dj|dj) (?:${word})(?: ${word}){0,2}`, "gu"))) found.push(m[0]);
+  const labels = "[Rr]esidents?(?: DJs?)?|RESIDENTS?|[Ff]eaturing|[Ll]ine[- ]?[Uu]p|LINE[- ]?UP|[Gg]uests?(?: DJs?)?|[Aa]rtists?|ARTISTS?|[Pp]erformers?|DJs|Djs";
+  for (const m of source.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${labels})\\s*:[ \\t]*(${name}(?: ?(?:,|&|/|\\+|b2b) ?${name}){0,11})`, "gu"))) {
+    found.push(...m[1].split(/\s*(?:,|&|\/|\+|\bb2b\b)\s*/));
+  }
+  const cleaned = found.map(item => item.replace(/[.'’-]+$/, "").trim()).filter(item => !notAName.test(item));
+  return uniqueList(artistNames(cleaned), 8);
 }
 
 function extractPromotersHint(text = "") {
@@ -672,7 +683,7 @@ function enrichVenueRecord(record = {}, {html = "", text: visibleText = ""} = {}
     next.hours = record.hours || hoursBlurbFromStructured(hoursStructured);
   }
   next.timeZone = record.timeZone || guessTimeZone(record.country || "");
-  next.artistsOrDjs = uniqueList([...(record.artistsOrDjs || record.artists || record.djs || []), ...extractArtistsHint(blob)]);
+  next.artistsOrDjs = uniqueList([...artistNames(record.artistsOrDjs || record.artists || record.djs || []), ...extractArtistsHint(blob)]);
   next.promoters = uniqueList([...(record.promoters || []), ...extractPromotersHint(blob)]);
   if (!next.promotionGroup && next.promoters[0]) next.promotionGroup = next.promoters[0];
   next.publicServices = uniqueList(record.publicServices || ["ShoutOut", "Guest List"]);
@@ -748,8 +759,8 @@ function clubLocationPayloadFromDiscovery(edited = {}, extras = {}) {
     featuredDjs: Array.isArray(edited.featuredDjs) ? edited.featuredDjs : [],
     featuredStaff: Array.isArray(edited.featuredStaff) ? edited.featuredStaff : [],
     promotionGroups: Array.isArray(edited.promotionGroups) ? edited.promotionGroups : [],
-    artists: uniqueList(edited.artistsOrDjs || edited.artists || edited.djs || []),
-    artistsOrDjs: uniqueList(edited.artistsOrDjs || edited.artists || edited.djs || []),
+    artists: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || edited.djs || [])),
+    artistsOrDjs: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || edited.djs || [])),
     promoters: uniqueList(edited.promoters || []),
     promotionGroup: edited.promotionGroup || "",
     logoUrl: edited.logoUrl || "",

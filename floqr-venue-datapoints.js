@@ -57,6 +57,12 @@
     return String(value == null ? "" : value).trim().slice(0, max);
   }
 
+  /** Shared rule from floqr-discovery-gates.js: page code and sentence pieces are not DJ names. */
+  function artistNames(values) {
+    const clean = global.FLOQRDiscoveryGates?.artistNames;
+    return clean ? clean(values) : values;
+  }
+
   function uniqueList(values = [], max = 24) {
     const out = [];
     const seen = new Set();
@@ -506,8 +512,8 @@
       featuredDjs: Array.isArray(edited.featuredDjs) ? edited.featuredDjs : [],
       featuredStaff: Array.isArray(edited.featuredStaff) ? edited.featuredStaff : [],
       promotionGroups: Array.isArray(edited.promotionGroups) ? edited.promotionGroups : [],
-      artists: uniqueList(edited.artistsOrDjs || edited.artists || []),
-      artistsOrDjs: uniqueList(edited.artistsOrDjs || edited.artists || []),
+      artists: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || [])),
+      artistsOrDjs: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || [])),
       promoters: uniqueList(edited.promoters || []),
       promotionGroup: edited.promotionGroup || "",
       logoUrl: edited.logoUrl || "",

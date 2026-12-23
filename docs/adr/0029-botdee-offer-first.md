@@ -1,6 +1,6 @@
 # ADR 0029: BOT DEE offers a Place SMARTview before showing one
 
-Status: accepted (owner decision, Dec 23 2026). Version: s3.5.062.
+Status: accepted (owner decision, Dec 23 2026). Version: s3.5.065.
 
 ## Context
 BOT DEE attached a full city Place SMARTview whenever a patron mentioned a city. Hearing a city is not a request to see its card.
