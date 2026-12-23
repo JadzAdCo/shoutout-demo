@@ -57,3 +57,16 @@ test("Master Admin tab script keeps the third row of pages open and highlighted"
   assert.match(app, /data-l3-target/);
   assert.match(app, /twilio_sendgridMailLogs: "Features · Twilio \/ SendGrid · SendGrid Mail Logs"/);
 });
+
+test("Master Admin: Entities, Templates and Ads tabs drop the word Management", () => {
+  const nav = navHtml();
+  assert.match(nav, /data-i18n="master\.entityManagement">Entities<\/button>/);
+  assert.match(nav, /data-i18n="master\.templates">Templates<\/button>/);
+  assert.match(nav, /data-i18n="master\.adManagement">Ads<\/button>/);
+  assert.doesNotMatch(nav, /Management/);
+  for (const key of ["master.entityManagement", "master.templates", "master.adManagement"]) {
+    const rows = [...i18n.matchAll(new RegExp(`"${key.replace(".", "\\.")}": "([^"\\n]*)"`, "g"))].map(m => m[1]);
+    assert.equal(rows.length, 11);
+    rows.forEach(v => assert.doesNotMatch(v, /Management|Gestion|Verwaltung|Gestión|beheer|Управление|Gestione|Gestão|Διαχείριση|Zarządzanie|إدارة/i, `${key}: ${v}`));
+  }
+});

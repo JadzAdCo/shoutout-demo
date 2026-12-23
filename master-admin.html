@@ -64,13 +64,13 @@
       <nav class="admin-tabs">
         <button class="admin-tab active" data-panel="networkDashboard" type="button" data-i18n="master.networkDashboard">Network Dashboard</button>
         <div class="admin-tab-group" data-tab-group="entityManagement" data-default-panel="entityManagement">
-          <button class="admin-tab admin-tab-parent" data-group="entityManagement" type="button" aria-expanded="false" data-i18n="master.entityManagement">Entity Management</button>
-          <div class="admin-subtabs hidden" id="entityManagementSubtabs" role="group" aria-label="Entity Management pages">
+          <button class="admin-tab admin-tab-parent" data-group="entityManagement" type="button" aria-expanded="false" data-i18n="master.entityManagement">Entities</button>
+          <div class="admin-subtabs hidden" id="entityManagementSubtabs" role="group" aria-label="Entities pages">
             <button class="admin-subtab" data-panel="entityManagement" type="button" data-i18n="master.manageEntities">Manage Entities</button>
             <button class="admin-subtab" data-panel="clubAdminUrls" type="button" data-i18n="master.venueLinks">Venue Links</button>
             <button class="admin-subtab" data-panel="allQueues" type="button" data-i18n="master.allQueues">All ShoutOut Queues</button>
             <button class="admin-subtab" data-panel="clubOnboarding" type="button" data-i18n="master.onboarding">Entity Onboarding</button>
-            <button class="admin-subtab" data-panel="templateManagement" type="button" data-i18n="master.templates">Template Management</button>
+            <button class="admin-subtab" data-panel="templateManagement" type="button" data-i18n="master.templates">Templates</button>
             <button class="admin-subtab" data-panel="recommendationModeration" type="button" data-i18n="master.recommendations">Unapproved Recommendations</button>
             <button class="admin-subtab" data-panel="demoEmployees" type="button" data-i18n="master.demoEmployees">Demo Workers</button>
           </div>
@@ -95,8 +95,8 @@
           </div>
         </div>
         <div class="admin-tab-group" data-tab-group="adManagement" data-default-panel="adApprovalQueue">
-          <button class="admin-tab admin-tab-parent" data-group="adManagement" type="button" aria-expanded="false" data-i18n="master.adManagement">Ad Management</button>
-          <div class="admin-subtabs hidden" id="adManagementSubtabs" role="group" aria-label="Ad Management pages">
+          <button class="admin-tab admin-tab-parent" data-group="adManagement" type="button" aria-expanded="false" data-i18n="master.adManagement">Ads</button>
+          <div class="admin-subtabs hidden" id="adManagementSubtabs" role="group" aria-label="Ads pages">
             <button class="admin-subtab" data-panel="adApprovalQueue" type="button" data-i18n="master.adApprovalQueue">Approval queue</button>
             <button class="admin-subtab" data-panel="adLiveCampaigns" type="button" data-i18n="master.adLiveCampaigns">Live &amp; scheduled</button>
             <button class="admin-subtab" data-panel="adStatsPanel" type="button" data-i18n="master.adStats">Ad stats</button>
@@ -763,7 +763,7 @@
           <p class="sub small">
             One secret per board (Display 1 = ShoutOut, Display 2 = FloqCAST). Tokens are created at club onboarding and shown <strong>once</strong> there for Xibo.
             This Security portal shows <strong>obfuscated</strong> values only. Use <em>Generate / rotate</em> to issue a new one-time full URL, then paste it into the Xibo Webpage widget.
-            Entity Management → Venue Links (SOS2FA) can reveal live <code>?k=</code> paste URLs for ops — do not share those outside Master Admin. Do not add <code>?v=</code> to Display URLs.
+            Entities → Venue Links (SOS2FA) can reveal live <code>?k=</code> paste URLs for ops — do not share those outside Master Admin. Do not add <code>?v=</code> to Display URLs.
           </p>
           <div class="queue-actions">
             <button id="reissueBothDisplayTokensBtn" class="primary" type="button">Re-issue BOTH Display tokens (one-time reveal)</button>
@@ -937,7 +937,7 @@
         <div id="templateManagementRollup" class="report-block" aria-live="polite"></div>
         <div class="card">
           <p class="eyebrow">Entity management · templates</p>
-          <h2>ShoutOut Template Management</h2>
+          <h2>ShoutOut Templates</h2>
           <p class="sub small">Writable by Master Admin or an assigned FloqR Admin. Create or edit official template metadata, tags, media support, character limits, and compatible screen formats. Per-size letter maxima for ~1–3 m viewing come from <code>FLOQRTextLayout</code> (shown on patron cards as tags like <code>96×48: 3×15=45</code>). Deactivated templates are hidden from patrons without deleting historical ShoutOut records.</p>
           <div class="profile-grid">
             <label>Template ID<input id="templateManageId" placeholder="birthday-wide"/></label>
@@ -1454,7 +1454,7 @@
 
       <section id="adApprovalQueue" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · approval</p>
+          <p class="eyebrow">Ads · approval</p>
           <h2
             data-floqr-help-id="help-master-ad-approval"
             data-floqr-help-title="Ad approval queue"
@@ -1467,7 +1467,7 @@
 
       <section id="adLiveCampaigns" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · live</p>
+          <p class="eyebrow">Ads · live</p>
           <h2
             data-floqr-help-id="help-master-ad-live"
             data-floqr-help-title="Live and scheduled ads"
@@ -1480,7 +1480,7 @@
 
       <section id="adStatsPanel" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · measurement</p>
+          <p class="eyebrow">Ads · measurement</p>
           <h2
             data-floqr-help-id="help-master-ad-stats"
             data-floqr-help-title="Ad stats"
@@ -1493,7 +1493,7 @@
 
       <section id="adIntakePanel" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · SMS / WhatsApp</p>
+          <p class="eyebrow">Ads · SMS / WhatsApp</p>
           <h2
             data-floqr-help-id="help-master-ad-intake"
             data-floqr-help-title="SMS and WhatsApp ad intake"
@@ -1506,7 +1506,7 @@
 
       <section id="adSettingsPanel" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · settings</p>
+          <p class="eyebrow">Ads · settings</p>
           <h2
             data-floqr-help-id="help-master-ad-settings"
             data-floqr-help-title="Ad settings and billing"
@@ -1519,7 +1519,7 @@
 
       <section id="doohSimFeed" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · test only</p>
+          <p class="eyebrow">Ads · test only</p>
           <h2
             data-floqr-help-id="help-master-dooh-sim-feed"
             data-floqr-help-title="DOOH test feed"
@@ -1532,7 +1532,7 @@
 
       <section id="sinemaListingQueue" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · Si-nema</p>
+          <p class="eyebrow">Ads · Si-nema</p>
           <h2
             data-floqr-help-id="help-master-sinema-listings"
             data-floqr-help-title="Si-nema listings review"
@@ -1546,7 +1546,7 @@
 
       <section id="adCampaignManagement" class="admin-panel-section">
         <div class="card">
-          <p class="eyebrow">Ad Management · packaged demos</p>
+          <p class="eyebrow">Ads · packaged demos</p>
           <h2
             data-i18n="master.adPackagedDemos"
             data-floqr-help-title="Packaged demos"

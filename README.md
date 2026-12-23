@@ -1,6 +1,7 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.5.059 (stable)
 
 - s3.5.059: Master Admin tabs are tidier: a new SMART tab holds SMARTvisual Studio and SMARTview Studio, ShoutOut and Twilio / SendGrid now sit under Features (each with its own row of pages), and "Mgmt" is gone from every Master Admin tab and page name, in all 11 languages. Old links to these pages still open the right page.
+- s3.5.058: Main Search finds imported clubs and events by name: live clubs and current events now load into Search by themselves, and the country, region and city lists include them.
 - s3.5.057: Patrons can open FLOQR Studio again: an editable template card on Search now has Customize Background, which opens Design Background with AI (Gemini). Club rules and locked templates still apply.
 - s3.5.056: BOT DEE Current facts in Master Admin → Features Mgmt → BOT DEE → Knowledge can be loaded and saved again: the two server functions behind it are now included in every full deploy.
 - s3.5.055: AI Crawling is now the AI Mgmt Portal in Master Admin, with five areas and their own pages, plus a new Import to FloqR page: pick crawled clubs, venues and events one by one or by group and import them, with past events and duplicates left out. Event dates now read like dates (Sat, Dec 26 · 9:30 PM). BOT DEE knows today's date and answers current facts from a list the FloqR team keeps up to date.
