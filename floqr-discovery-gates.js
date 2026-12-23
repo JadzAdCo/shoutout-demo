@@ -289,6 +289,16 @@ function artistNames(values = []) {
   return list.map(value => (typeof value === "string" ? value : value?.name || value?.displayName || "").trim()).filter(isArtistName);
 }
 
+/** Website software and page widgets the crawler read as "powered by …" promoters. */
+const NOT_PROMOTER_RE = /\b(?:cookies?|gdpr|plugin|slider revolution|wpbakery|page builder|drag and drop|wordpress|elementor|yoast|woocommerce|shopify|squarespace|wix|webflow|joomla|drupal|google|recaptcha|cloudflare|mailchimp|jquery|bootstrap|website|copyright)\b|https?:|www\.|[<>{}[\]=;_\\|]|\d+\.\d+\.\d+/i;
+
+/** Promoter list without website software names. Accepts an array or "A, B; C". */
+function promoterNames(values = []) {
+  const list = Array.isArray(values) ? values : String(values || "").split(/[,;|]/);
+  return list.map(value => (typeof value === "string" ? value : value?.name || value?.displayName || "").trim())
+    .filter(name => name.length > 1 && /\p{L}/u.test(name) && !NOT_PROMOTER_RE.test(name));
+}
+
 function datapointPresent(record = {}, key = "") {
   switch (key) {
     case "name":
@@ -298,7 +308,7 @@ function datapointPresent(record = {}, key = "") {
     case "artistsOrDjs":
       return hasAny(artistNames(record.artistsOrDjs || record.artists || record.djs));
     case "promoters":
-      return hasAny(record.promoters || record.promotionGroup || record.organizers);
+      return hasAny(promoterNames(record.promoters)) || hasAny(promoterNames(record.promotionGroup)) || hasAny(record.organizers);
     case "address":
       return hasAny(record.proposedAddress || record.address || record.streetAddress || record.fullAddress);
     case "city":
@@ -899,6 +909,7 @@ return {
   normalizePastEventPolicy,
   isArtistName,
   artistNames,
+  promoterNames,
   datapointPresent,
   isEventRecord,
   crawlTypeOf,

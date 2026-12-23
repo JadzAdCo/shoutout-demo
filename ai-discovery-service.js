@@ -644,6 +644,8 @@
     const out = {};
     Object.entries(payload).forEach(([key, value]) => {
       if (LIVE_CLUB_PROTECTED_FIELDS.includes(key)) return;
+      // Values the venue itself confirmed on its update form.
+      if (key === "ownerConfirmedFields" || (existing.ownerConfirmedFields || []).includes(key)) return;
       if (LIVE_CLUB_DYNAMIC_FIELDS.includes(key)) {
         if (!(Array.isArray(value) && !value.length) && value !== "") out[key] = value;
         return;

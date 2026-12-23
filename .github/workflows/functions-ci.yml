@@ -352,7 +352,10 @@ jobs:
               previewDiscoveryAutoApprove \
               aiExtractPublicSourceUrl \
               venuePublicFeed \
-              publicVenueCalendar
+              publicVenueCalendar \
+              entityPage \
+              onClubLocationEntityAddress \
+              scheduledEntityAddressSync
             echo "Crawl-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-smartvisuals\]'; then
@@ -567,6 +570,9 @@ jobs:
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
               getCloudUsage \
+              entityPage \
+              onClubLocationEntityAddress \
+              scheduledEntityAddressSync \
               getFeaturesSmartViewCatalog \
               approveFeaturesSmartViewCopy \
               rollbackFeaturesSmartViewCopy \

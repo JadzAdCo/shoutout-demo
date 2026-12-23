@@ -22,7 +22,7 @@
 "use strict";
 
 const {parsePhoneNumberFromString, getCountries} = require("libphonenumber-js");
-const {artistNames} = require("./discovery-gates-core");
+const {artistNames, promoterNames} = require("./discovery-gates-core");
 
 const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 const HANDLE_RE = /^[a-z0-9._]{1,30}$/;
@@ -349,7 +349,7 @@ function normalizeDiscoveryRecord(record = {}) {
     next.instagramHandle = next.socialMediaHandles.instagram;
   }
   ["artistsOrDjs", "promoters", "genres", "categories"].forEach(key => {
-    if (Array.isArray(record[key])) next[key] = uniqueFolded(key === "artistsOrDjs" ? artistNames(record[key]) : record[key]);
+    if (Array.isArray(record[key])) next[key] = uniqueFolded(key === "artistsOrDjs" ? artistNames(record[key]) : key === "promoters" ? promoterNames(record[key]) : record[key]);
   });
   next.timeZone = timeZoneFor(record);
   const isEventish = record.entityKind === "event" || record.eventStartIso || record.proposedDate || record.eventDate;

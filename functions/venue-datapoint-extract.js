@@ -1,7 +1,7 @@
 /* FLOQR venue datapoint extraction — crawl ingest → public profile shape. */
 "use strict";
 
-const {artistNames} = require("./discovery-gates-core");
+const {artistNames, promoterNames} = require("./discovery-gates-core");
 
 const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -601,16 +601,16 @@ function extractArtistsHint(text = "") {
 function extractPromotersHint(text = "") {
   const patterns = [
     /(?:presented by|promoted by|promotion(?:s)? by|promoter(?:s)?)\s*[:\-]?\s*([A-Z][A-Za-z0-9 .'-]{2,50})/gi,
-    /(?:in association with|powered by)\s+([A-Z][A-Za-z0-9 .'-]{2,50})/gi
+    /(?:in association with)\s+([A-Z][A-Za-z0-9 .'-]{2,50})/gi
   ];
   const found = [];
   patterns.forEach(re => {
     const m = String(text || "").match(re) || [];
     m.forEach(item => {
-      found.push(item.replace(/^(?:presented by|promoted by|promotion(?:s)? by|promoter(?:s)?|in association with|powered by)\s*[:\-]?\s*/i, ""));
+      found.push(item.replace(/^(?:presented by|promoted by|promotion(?:s)? by|promoter(?:s)?|in association with)\s*[:\-]?\s*/i, ""));
     });
   });
-  return uniqueList(found, 6);
+  return uniqueList(promoterNames(found), 6);
 }
 
 /**
@@ -684,7 +684,7 @@ function enrichVenueRecord(record = {}, {html = "", text: visibleText = ""} = {}
   }
   next.timeZone = record.timeZone || guessTimeZone(record.country || "");
   next.artistsOrDjs = uniqueList([...artistNames(record.artistsOrDjs || record.artists || record.djs || []), ...extractArtistsHint(blob)]);
-  next.promoters = uniqueList([...(record.promoters || []), ...extractPromotersHint(blob)]);
+  next.promoters = uniqueList([...promoterNames(record.promoters || []), ...extractPromotersHint(blob)]);
   if (!next.promotionGroup && next.promoters[0]) next.promotionGroup = next.promoters[0];
   next.publicServices = uniqueList(record.publicServices || ["ShoutOut", "Guest List"]);
     next.displayScreenFormatIds = Array.isArray(record.displayScreenFormatIds) && record.displayScreenFormatIds.length
@@ -761,8 +761,8 @@ function clubLocationPayloadFromDiscovery(edited = {}, extras = {}) {
     promotionGroups: Array.isArray(edited.promotionGroups) ? edited.promotionGroups : [],
     artists: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || edited.djs || [])),
     artistsOrDjs: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || edited.djs || [])),
-    promoters: uniqueList(edited.promoters || []),
-    promotionGroup: edited.promotionGroup || "",
+    promoters: uniqueList(promoterNames(edited.promoters || [])),
+    promotionGroup: promoterNames([edited.promotionGroup || ""])[0] || "",
     logoUrl: edited.logoUrl || "",
     extractedImages: Array.isArray(edited.extractedImages) ? edited.extractedImages.slice(0, 12) : [],
     displayScreenFormatIds: Array.isArray(edited.displayScreenFormatIds) && edited.displayScreenFormatIds.length
