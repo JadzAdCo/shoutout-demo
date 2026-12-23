@@ -199,7 +199,7 @@
     featuresBotDee: "Features · BOT DEE",
     featuresAuditTrail: "Features · Audit Trail",
     smartvisualStudio: "SMART · SMARTvisual Studio",
-    smartviewStudioV2: "SMART · SMARTview Studio β",
+    smartviewStudioV2: "SMART · SMARTview Studio",
     shoutoutCompletedLog: "Features · ShoutOut · Completed Log",
     shoutoutRetention: "Features · ShoutOut · Retention",
     twilioSmsLogs: "Features · Twilio / SendGrid · SMS Logs",
