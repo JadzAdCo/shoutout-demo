@@ -259,6 +259,39 @@ function citiesShareAlias(a = "", b = "") {
   return left === right;
 }
 
+const NOT_ARTIST_NAMES = new Set([
+  "n/a", "na", "none", "null", "undefined", "unknown", "tba", "tbc", "tbd", "places hours", "hours", "list", "sets", "retry",
+  "mixer", "you", "menu", "home", "events", "event", "tickets", "ticket", "contact", "booking", "bookings", "reservations",
+  "cookie", "cookies", "addon", "icon", "music", "curated music", "live music", "aux platines"
+]);
+
+/**
+ * A plausible DJ / artist name, not page code, a file name or part of a sentence.
+ * Lower-case stage names ("deadmau5", "a-trak") and long line-ups ("DJ A b2b DJ B") are allowed.
+ */
+function isArtistName(value = "") {
+  const name = String(value || "").replace(/\s+/g, " ").trim();
+  if (name.length < 2 || name.length > 80 || !/\p{L}/u.test(name)) return false;
+  if (NOT_ARTIST_NAMES.has(name.toLowerCase())) return false;
+  if (/https?|www\.|[<>{}[\]=;_\\|]|\.(?:jpe?g|png|gif|webp|svg|js|css|html?|php|style)\b/i.test(name)) return false;
+  if (/\b(?:plugin|cookies?|website|tickets?|entry|interface|background|entrance|20[12]\d)\b/i.test(name)) return false;
+  if (/^\p{Ll}[^\s-]*(?:-[^\s-]+){2,}/u.test(name) || /\b[a-z]+(?:-[a-z]+)+-[a-z0-9]{5,}$/.test(name)) return false;
+  const words = name.split(" ");
+  if (words.some(word => word.length > 24)) return false;
+  if (words.length === 1 && /^[a-z]+[A-Z]|^[A-Z][a-z]+(?:Bar|End|Start)$/.test(name)) return false;
+  if (words.length === 2 && words.every(word => /^\p{Ll}$/u.test(word))) return false;
+  if (/^(?:the|a|an|our|your|from|to|in|on|at|of|for|and|by|aux?|les?|la|des?|du) \p{Ll}/u.test(name)) return false;
+  // A sentence: "word. Word", a closing full stop after a lower-case phrase, or a run of lower-case words.
+  if (/\p{Ll}{3,}\. \p{Lu}/u.test(name) || (words.length > 2 && /^\p{Ll}.*\.$/u.test(name))) return false;
+  return words.filter(word => /^\p{Ll}{2,}/u.test(word) && !/^(?:and|b2b|the|of|de|la|vs|feat|ft)\b/.test(word)).length < 3;
+}
+
+/** Artist list with everything that is not a name taken out. Accepts an array or "A, B; C". */
+function artistNames(values = []) {
+  const list = Array.isArray(values) ? values : String(values || "").split(/[,;|]/);
+  return list.map(value => (typeof value === "string" ? value : value?.name || value?.displayName || "").trim()).filter(isArtistName);
+}
+
 function datapointPresent(record = {}, key = "") {
   switch (key) {
     case "name":
@@ -266,7 +299,7 @@ function datapointPresent(record = {}, key = "") {
     case "genres":
       return hasAny(record.genres);
     case "artistsOrDjs":
-      return hasAny(record.artistsOrDjs || record.artists || record.djs);
+      return hasAny(artistNames(record.artistsOrDjs || record.artists || record.djs));
     case "promoters":
       return hasAny(record.promoters || record.promotionGroup || record.organizers);
     case "address":
@@ -867,6 +900,8 @@ module.exports = {
   defaultPublishingRules,
   normalizePublishingRules,
   normalizePastEventPolicy,
+  isArtistName,
+  artistNames,
   datapointPresent,
   isEventRecord,
   crawlTypeOf,

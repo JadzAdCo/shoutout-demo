@@ -2068,6 +2068,14 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     });
   }
 
+  /** A packaged club or event that was deleted or switched off in Master Admin leaves search too. */
+  async function dropRemovedRows() {
+    await Promise.all([
+      eachLiveDoc(db.collection("clubLocations").where("active", "==", false), doc => { delete locations[doc.id]; }),
+      eachLiveDoc(db.collection("events").where("active", "==", false), doc => { delete events[doc.id]; })
+    ]);
+  }
+
   /** Current and future events. Text dates ("Recurring Friday") sort after ISO days, so they are included. */
   async function addLiveEvents() {
     const since = new Date(Date.now() - LIVE_EVENT_LOOKBACK_DAYS * 86400000).toISOString().slice(0, 10);
@@ -2082,7 +2090,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   /** Adds live clubs and events to main search once per catalog load; a failed read is retried the next time Search opens. */
   function loadLiveCatalog() {
     if (liveCatalogPromise) return liveCatalogPromise;
-    const run = Promise.allSettled([addLiveLocations(), addLiveEvents()]).then(results => {
+    const run = Promise.allSettled([addLiveLocations(), addLiveEvents(), dropRemovedRows()]).then(results => {
       const failed = results.filter(result => result.status === "rejected");
       failed.forEach(result => console.warn("Live search catalog skipped", result.reason?.message || result.reason));
       if (failed.length && liveCatalogPromise === run) liveCatalogPromise = null;
