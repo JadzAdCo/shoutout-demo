@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.058",
+    "text": "s3.5.058: Main Search finds imported clubs and events by name: live clubs and current events now load into Search by themselves, and the country, region and city lists include them.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.058: Main Search finds imported clubs and events by name: live clubs and current events now load into Search by themselves, and the country, region and city lists include them."
+  },
+  {
     "id": "s3.5.057",
     "text": "s3.5.057: Patrons can open FLOQR Studio again: an editable template card on Search now has Customize Background, which opens Design Background with AI (Gemini). Club rules and locked templates still apply.",
     "audiences": [

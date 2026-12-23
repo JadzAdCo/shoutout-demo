@@ -1979,9 +1979,14 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   }
 
 
-  /* Search boot: packaged shared-data only — no Firestore collection overlays.
-   * Live venues beyond the package are loaded by region/country/city query when the user filters. */
+  /* Search boot: packaged shared-data first, so sign-in never waits on Firestore.
+   * loadLiveCatalog() then adds live clubs and current events in the background, and the
+   * region/country/city query refreshes the matching venues when the user filters. */
   const REGION_QUERY_LIMIT = 120;
+  const LIVE_CATALOG_PAGE = 500;
+  const LIVE_CATALOG_MAX = 3000;
+  const LIVE_EVENT_LOOKBACK_DAYS = 7;
+  let liveCatalogPromise = null;
 
   function applyPackagedTemplates() {
     const next = {};
@@ -2042,7 +2047,55 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     events = {...(window.SHOUTOUT_EVENTS || {})};
   }
 
-  /** Bounded geo fetch when the patron picks country / region / city — not a full-collection overlay. */
+  /** Every page of a live query, up to LIVE_CATALOG_MAX documents. */
+  async function eachLiveDoc(query, visit) {
+    let last = null;
+    for (let read = 0; read < LIVE_CATALOG_MAX; read += LIVE_CATALOG_PAGE) {
+      const snap = await (last ? query.startAfter(last) : query).limit(LIVE_CATALOG_PAGE).get();
+      snap.docs.forEach(visit);
+      if (snap.docs.length < LIVE_CATALOG_PAGE) return;
+      last = snap.docs[snap.docs.length - 1];
+    }
+    console.warn(`Live search catalog stopped at ${LIVE_CATALOG_MAX} records`);
+  }
+
+  /** Clubs published after the package was built (AI Crawling import, onboarding). Packaged clubs keep their packaged row. */
+  async function addLiveLocations() {
+    await eachLiveDoc(db.collection("clubLocations").where("active", "==", true), doc => {
+      const data = doc.data() || {};
+      if (locations[doc.id] || !visibleLocationEntry([doc.id, data])) return;
+      locations[doc.id] = window.FLOQRScreenDatapoints?.applyVenue?.({id: doc.id, ...data}) || {id: doc.id, ...data};
+    });
+  }
+
+  /** Current and future events. Text dates ("Recurring Friday") sort after ISO days, so they are included. */
+  async function addLiveEvents() {
+    const since = new Date(Date.now() - LIVE_EVENT_LOOKBACK_DAYS * 86400000).toISOString().slice(0, 10);
+    await eachLiveDoc(db.collection("events").where("eventDate", ">=", since).orderBy("eventDate"), doc => {
+      const data = doc.data() || {};
+      if (events[doc.id] || data.active === false || String(data.status || "active") === "deleted") return;
+      if (window.FLOQREventLifecycle && !window.FLOQREventLifecycle.isCurrentOrUpcoming(data)) return;
+      events[doc.id] = {id: doc.id, ...data};
+    });
+  }
+
+  /** Adds live clubs and events to main search once per catalog load; a failed read is retried the next time Search opens. */
+  function loadLiveCatalog() {
+    if (liveCatalogPromise) return liveCatalogPromise;
+    const run = Promise.allSettled([addLiveLocations(), addLiveEvents()]).then(results => {
+      const failed = results.filter(result => result.status === "rejected");
+      failed.forEach(result => console.warn("Live search catalog skipped", result.reason?.message || result.reason));
+      if (failed.length && liveCatalogPromise === run) liveCatalogPromise = null;
+      if (failed.length < results.length && byId("listingPage")?.classList.contains("active")) {
+        refreshFilterOptions();
+        renderGrid();
+      }
+    });
+    liveCatalogPromise = run;
+    return run;
+  }
+
+  /** Bounded geo fetch when the patron picks country / region / city: refreshes those rows, packaged ones included. */
   async function hydrateLocationsByRegionQuery() {
     const country = String(byId("countryFilter")?.value || "").trim();
     const region = String(byId("regionFilter")?.value || "").trim();
@@ -2616,6 +2669,8 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       loadLocations(),
       loadEvents()
     ]);
+    liveCatalogPromise = null;
+    void loadLiveCatalog();
     await loadTemplateVariants();
   }
 
@@ -3138,6 +3193,12 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     unique(source.map(x => x.city)).forEach(x => city.append(new Option(Place?.optionLabel?.("city", x) || x, x)));
     unique(source.flatMap(x => x.genres || [])).forEach(x => genre.append(new Option(Place?.optionLabel?.("genre", x) || x, x)));
   }
+  /** Rebuild the options after live clubs arrive without losing what the patron already picked. */
+  function refreshFilterOptions() {
+    const picked = ["countryFilter", "regionFilter", "cityFilter", "genreFilter"].map(id => [byId(id), byId(id)?.value || ""]);
+    populateFilters();
+    picked.forEach(([el, value]) => { if (el && value) el.value = value; });
+  }
   function bindFilters() {
     ["locationSearch","countryFilter","regionFilter","cityFilter","genreFilter"].forEach(id => {
       const el = byId(id);
@@ -3156,7 +3217,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       }
     });
   }
-  function showListing() { showPage("listingPage"); populateFilters(); bindFilters(); renderGrid(); }
+  function showListing() { showPage("listingPage"); populateFilters(); bindFilters(); renderGrid(); void loadLiveCatalog(); }
 
   function renderGrid() {
     let type = byId("listingType").value || "clubs";
