@@ -191,7 +191,7 @@
         placeTabs: {
           things: things.map(title => ({title})),
           security: security.map(title => ({title})),
-          commute: []
+          commute: lines(byId("svsPlaceCommute")?.value).slice(0, 6).map(title => ({title}))
         }
       },
       actions: [],
@@ -374,6 +374,7 @@
         <label>${esc(t("svs.aliases", "Other names people type (one per line)"))}<textarea id="svsPlaceAliases" rows="3">${esc((r.aliases || []).join("\n"))}</textarea></label>
         <label>${esc(t("svs.things", "Things to do (one per line, max 8)"))}<textarea id="svsPlaceThings" rows="4">${esc((r.thingsToDo || []).join("\n"))}</textarea></label>
         <label>${esc(t("svs.security", "Security notes (one per line)"))}<textarea id="svsPlaceSecurity" rows="3">${esc(r.securityDetails || "")}</textarea></label>
+        <label>${esc(t("svs.commute", "Getting there (one per line, max 6): airport and transit with time, late-night options"))}<textarea id="svsPlaceCommute" rows="4">${esc(r.commuteDetails || "")}</textarea></label>
       </fieldset>
       ${lookHtml(t("svs.lookPlace", "Applies to this place only."))}
       <fieldset class="svs-fieldset">
@@ -401,6 +402,7 @@
       thingsToDo: things,
       IsThingstodo: things.length ? 1 : 0,
       securityDetails: lines(byId("svsPlaceSecurity")?.value).join("\n"),
+      commuteDetails: lines(byId("svsPlaceCommute")?.value).slice(0, 6).join("\n"),
       published: publish ? 1 : 0
     };
     const reason = await askReason(publish

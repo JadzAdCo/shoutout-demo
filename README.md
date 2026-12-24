@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.067 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.070 (stable)
 
+- s3.5.070: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.067: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.065: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.
