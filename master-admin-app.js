@@ -228,6 +228,7 @@
     legalDocuments: "Legal & Retention · Legal Documents",
     dataRetention: "Legal & Retention · Data Retention",
     ageRules: "Legal & Retention · Age Rules",
+    ageReviews: "Legal & Retention · Age Reviews",
     translateAnchors: "Legal & Retention · Translate Anchors"
   };
 
@@ -449,6 +450,9 @@
       }
       if (panelId === "ageRules") {
         window.FLOQRMasterAgeRules?.mount?.();
+      }
+      if (panelId === "ageReviews") {
+        window.FLOQRMasterAgeReviews?.mount?.();
       }
       if (panelId === "translateAnchors") {
         window.FLOQRMasterTranslateAnchors?.mount?.();

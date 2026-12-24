@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.079",
+    "text": "s3.5.079: A patron blocked by the age check can ask FLOQR to review their age; Master Admin has an Age Reviews tab to reset or decline after FLOQR verifies the patron.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.079: A patron blocked by the age check can ask FLOQR to review their age; Master Admin has an Age Reviews tab to reset or decline after FLOQR verifies the patron."
+  },
+  {
     "id": "s3.5.078",
     "text": "s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads.",
     "audiences": [

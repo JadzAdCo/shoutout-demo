@@ -41,10 +41,11 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 
 ### A2. Age check (age gate)
 - **Purpose:** keep features restricted to adults (BOT DEE, Translate) away from people under their country's minimum age, and block VIP reserV bookings by patrons known to be under the venue country's bookings age (s3.4.083; ages set in Master Admin → Legal & Retention → Age Rules).
-- **Legal basis:** legal obligation / provider terms (Gemini API is 18+) and legitimate interest in protecting minors. _Counsel to confirm._
+- **Legal basis:** legal obligation / provider terms (Gemini API is 18+) and legitimate interest in protecting minors. The owner decided (Dec 24 2026) that a basic confirmation, as on other websites that do not verify ID, is enough.
 - **Data:** age band (`under18`, `18-20`, `21+`), age in whole years on that day capped at 25 (`ageYears`, s3.4.083; needed for minimums such as 19 or 20), and when it was set. The birth date is used in memory only and is never stored.
 - **Retention:** life of the account; removed on account deletion.
 - **Rights:** included in export (profile); cleared on erasure. Since s3.5.078 the gate asks for a one-time confirmation of age (kept as `ageBand: "18+"`, no birth date), and My Profile shows the patron their own age on record and takes an optional year of birth (converted to a lower-bound age; the year is not stored). **ADR:** `docs/adr/0033-profile-age-setting.md`.
+- **Age review (s3.5.079):** a blocked patron can ask FLOQR to review their age. Stored on the same account record as `ageReview` (status, request and decision times, the last 5 events with the deciding Master Admin's uid and a short reason). FLOQR verifies the patron outside the app; no ID document or number is stored. A Master Admin reset clears `ageBand`, `ageYears` and `ageBandSetAtMs`, so the patron confirms again. Retention: life of the account; included in export; erased with the account. **ADR:** `docs/adr/0034-age-review.md`.
 
 ### A3. Receipt retention after account deletion (tokenization)
 - **Purpose:** keep records of sales for tax and accounting after a patron deletes their account.

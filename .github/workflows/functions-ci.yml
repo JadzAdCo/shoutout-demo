@@ -315,7 +315,7 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
             SUBSET=1
-            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getAgeRules saveAgeRules
+            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getAgeRules saveAgeRules requestAgeReview listAgeReviews resetPatronAge declineAgeReview
             echo "Privacy DSAR (export / delete) deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
@@ -388,6 +388,7 @@ jobs:
             add_fns \
               getAgeBand \
               setAgeBand \
+              requestAgeReview \
               translateIntro \
               translatePairTurn \
               translateSpeech \
