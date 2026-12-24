@@ -230,12 +230,21 @@ const PACKAGED = Object.freeze([
     }
   },
   {
-    placeId: "thailand",
-    canonicalTokens: ["thailand"],
-    consumed: ["thailand"],
+    placeId: "bangkok",
+    canonicalTokens: ["bangkok"],
+    consumed: ["bangkok", "krung", "thep"],
     aliasesByLang: {
-      en: ["thailand"], de: ["thailand"], fr: ["thaïlande"], es: ["tailandia"], it: ["thailandia"],
-      pt: ["tailândia"], ru: ["таиланд"], el: ["ταϊλάνδη"], pl: ["tajlandia"], nl: ["thailand"], ar: ["تايلاند"]
+      en: ["bangkok", "krung thep"], de: ["bangkok"], fr: ["bangkok"], es: ["bangkok"], it: ["bangkok"],
+      pt: ["bangkok"], ru: ["бангкок"], el: ["μπανγκόκ"], pl: ["bangkok"], nl: ["bangkok"], ar: ["بانكوك"]
+    }
+  },
+  {
+    placeId: "phuket",
+    canonicalTokens: ["phuket"],
+    consumed: ["phuket"],
+    aliasesByLang: {
+      en: ["phuket"], de: ["phuket"], fr: ["phuket"], es: ["phuket"], it: ["phuket"],
+      pt: ["phuket"], ru: ["пхукет"], el: ["πουκέτ"], pl: ["phuket"], nl: ["phuket"], ar: ["بوكيت", "فوكيت"]
     }
   }
 ]);
