@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.078",
+    "text": "s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads."
+  },
+  {
     "id": "s3.5.077",
     "text": "s3.5.077: BOT DEE now tells the story of its founder only once per chat or day, so asking again gets a short line instead of a repeat.",
     "audiences": [

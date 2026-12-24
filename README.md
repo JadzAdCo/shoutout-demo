@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.077 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.078 (stable)
 
+- s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads.
 - s3.5.077: BOT DEE now tells the story of its founder only once per chat or day, so asking again gets a short line instead of a repeat.
 - s3.5.075: Place SMARTview cards can rotate through several backgrounds, one picked at random each time (set in Master Admin > SMART > SMARTview Studio, Look).
 - s3.5.074: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.
