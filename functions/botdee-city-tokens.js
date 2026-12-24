@@ -30,26 +30,6 @@ const PACKAGED = Object.freeze([
     }
   },
   {
-    placeId: "chinatown",
-    canonicalTokens: ["chinatown"],
-    consumed: ["chinatown"],
-    aliasesByLang: {
-      en: ["chinatown"], de: ["chinatown"], fr: ["chinatown"], es: ["barrio chino"],
-      it: ["chinatown"], pt: ["bairro chinês"], ru: ["чайна-таун"], el: ["τσάιναταουν"],
-      pl: ["chinatown"], nl: ["chinatown"], ar: ["تشايناتاون"]
-    }
-  },
-  {
-    placeId: "dupont",
-    canonicalTokens: ["dupont"],
-    consumed: ["dupont", "circle"],
-    aliasesByLang: {
-      en: ["dupont", "dupont circle"], de: ["dupont"], fr: ["dupont"], es: ["dupont"],
-      it: ["dupont"], pt: ["dupont"], ru: ["дюпон"], el: ["ντιπόν"], pl: ["dupont"],
-      nl: ["dupont"], ar: ["دوبونت"]
-    }
-  },
-  {
     placeId: "new-york",
     canonicalTokens: ["new york", "nyc", "manhattan"],
     consumed: ["new", "york", "nyc", "manhattan", "city"],
