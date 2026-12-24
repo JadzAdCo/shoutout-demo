@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
 const places = require("./smartview-places-core");
 const city = require("./botdee-city-tokens");
 const bot = require("./bot-dee-core");
@@ -96,4 +98,32 @@ test("placeTabsFromDoc maps things and security lists", () => {
   });
   assert.equal(tabs.things.length, 2);
   assert.equal(tabs.security.length, 2);
+});
+test("Place record keeps commute lines and turns them into the Commute tab", () => {
+  const sanitized = places.sanitizePlaceDoc({
+    canonicalId: "paris",
+    displayName: "Paris",
+    commuteDetails: "CDG airport to centre: RER B, about 35 min\nLate night: Noctilien night buses\n\n"
+  }, "paris");
+  assert.equal(sanitized.ok, true);
+  assert.match(sanitized.row.commuteDetails, /RER B/);
+  const tabs = places.placeTabsFromDoc({commuteDetails: sanitized.row.commuteDetails});
+  assert.equal(tabs.commute.length, 2);
+  assert.equal(tabs.commute[0].title, "CDG airport to centre: RER B, about 35 min");
+  const many = places.placeTabsFromDoc({commuteDetails: Array.from({length: 9}, (_, i) => `Line ${i + 1}`).join("\n")});
+  assert.equal(many.commute.length, 6);
+  assert.deepEqual(places.placeTabsFromDoc({}).commute, []);
+});
+
+test("published slice carries commute copy; drafts stay hidden", () => {
+  const live = places.publicPatronSlice({canonicalId: "paris", displayName: "Paris", published: 1, commuteDetails: "RER B from CDG"});
+  assert.equal(live.commuteDetails, "RER B from CDG");
+  assert.equal(places.publicPatronSlice({canonicalId: "paris", published: 0, commuteDetails: "x"}), null);
+});
+
+test("Studio editors and the card merge are wired for commute", () => {
+  const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+  assert.ok(read("smartview-studio-v2.js").includes("svsPlaceCommute"));
+  assert.ok(read("smartvisuals-place-content.js").includes("svPlaceCommute"));
+  assert.ok(read("functions/bot-dee-tools.js").includes("tabs.commute.length"));
 });

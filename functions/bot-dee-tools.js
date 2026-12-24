@@ -1950,11 +1950,11 @@ function applySmartViewPlaceDoc(dest, placeDoc) {
   if (placeDoc.securityDetails) pd.securityDetails = placeDoc.securityDetails;
   if (placeDoc.smartViewCss) pd.smartViewCss = placeDoc.smartViewCss;
   const tabs = require("./smartview-places-core").placeTabsFromDoc(placeDoc);
-  if (tabs.things.length || tabs.security.length) {
-    pd.placeTabs = Object.assign({}, pd.placeTabs || {}, {
-      things: tabs.things,
-      security: tabs.security
-    });
+  if (tabs.things.length || tabs.security.length || tabs.commute.length) {
+    const next = {things: tabs.things, security: tabs.security};
+    /* Curated city commute (airport, transit, late night) beats the venue-address rows. */
+    if (tabs.commute.length) next.commute = tabs.commute;
+    pd.placeTabs = Object.assign({}, pd.placeTabs || {}, next);
   }
   dest.floqrPublicData = pd;
   return dest;
