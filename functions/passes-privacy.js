@@ -21,13 +21,16 @@ async function allFor(db, uid) {
 }
 
 async function exportPasses(db, uid) {
+  // Tickets someone asked to hand on to this patron (by FloqR friend).
+  const named = (await rowsFor(db, "transferRequest.friendUid", uid))
+    .map(doc => ({passId: doc.id, askedToReceive: true, askedAtMs: doc.data()?.transferRequest?.askedAtMs || 0}));
   return (await allFor(db, uid)).map(doc => {
     const row = {...(doc.data() || {})};
     delete row.qrTokenHash;
     delete row.shareLog;
     if (row.expireAt?.toMillis) row.expireAt = row.expireAt.toMillis();
     return {passId: doc.id, ...row};
-  });
+  }).concat(named);
 }
 
 async function erasePasses(db, uid) {
@@ -45,6 +48,9 @@ async function erasePasses(db, uid) {
       }, {merge: true});
       anonymised += 1;
     }
+  }
+  for (const doc of await rowsFor(db, "transferRequest.friendUid", uid)) {
+    await doc.ref.set({transferRequest: null}, {merge: true});
   }
   return {deleted, anonymised};
 }

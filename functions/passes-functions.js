@@ -68,6 +68,16 @@ function assertPassLive(row, {allowUsed = true} = {}) {
 
 const GUEST_ROWS_MAX = 500;
 
+/* s3.5.080 (ADR 0033): tickets can be transferred unless the venue turned it off, for every date or for one. */
+async function transferRules(clubLocationId) {
+  const id = text(clubLocationId, 120);
+  const snap = id ? await db.collection("passTransferSettings").doc(id).get() : null;
+  const data = (snap?.exists && snap.data()) || {};
+  return {off: data.off === true, offNights: Array.isArray(data.offNights) ? data.offNights : []};
+}
+const transferOn = (rules, night) => !rules.off && !rules.offNights.includes(text(night, 40));
+const TRANSFERS_OFF = "Ticket transfers are off for this venue or date.";
+
 function requireAuth(auth) {
   if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
   return auth.uid;
@@ -326,7 +336,13 @@ exports.listMyPasses = onCall(CALL_OPTS, async request => {
     db.collection("passes").where("issuedByUid", "==", uid).limit(GUEST_ROWS_MAX).get()
   ]);
   const byId = new Map();
-  mine.docs.concat(sent.docs).forEach(d => byId.set(d.id, publicPass(d.id, d.data() || {})));
+  const rulesBy = new Map();
+  for (const d of mine.docs.concat(sent.docs)) {
+    const row = d.data() || {};
+    const club = text(row.clubLocationId, 120);
+    if (!rulesBy.has(club)) rulesBy.set(club, await transferRules(club));
+    byId.set(d.id, {...publicPass(d.id, row), transferable: transferOn(rulesBy.get(club), row.night), transferRequest: publicTransferRequest(row)});
+  }
   const rows = Array.from(byId.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
   return {passes: rows};
 });
@@ -493,7 +509,11 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
   // A re-send keeps the code. Sending to someone other than the named guest changes it, so the earlier copy stops.
   const otherContact = [["toPhone", row.guestPhone], ["toEmail", row.guestEmail]]
     .some(([field, known]) => text(request.data?.[field], 160) && text(request.data?.[field], 160) !== text(known, 160));
-  const qrVersion = (Number(row.qrVersion) || 0) + (otherContact && row.shareLog?.length ? 1 : 0);
+  const moved = otherContact && !!row.shareLog?.length;
+  if (moved && row.kind === "vipGuest" && !transferOn(await transferRules(row.clubLocationId), row.night)) {
+    throw new HttpsError("failed-precondition", TRANSFERS_OFF);
+  }
+  const qrVersion = (Number(row.qrVersion) || 0) + (moved ? 1 : 0);
   const token = passQrToken(await passQrKey(), passId, qrVersion);
   if (row.qrTokenHash !== hashToken(token) || row.qrStable !== true) {
     await snap.ref.set({qrTokenHash: hashToken(token), qrStable: true, qrVersion, updatedAtMs: Date.now()}, {merge: true});
@@ -609,6 +629,8 @@ exports.revokePass = onCall(CALL_OPTS, async request => {
   if (life.state === "used") throw new HttpsError("failed-precondition", "This pass was already used at the door.");
   const now = Date.now();
   const patch = {status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: text(request.data?.reason, 300), updatedAtMs: now};
+  // s3.5.080 (ADR 0033): revoked by the table owner while transfers are off, so the seat stays used up.
+  if (ownerOk && !clubOk && !transferOn(await transferRules(row.clubLocationId), row.night)) patch.seatLocked = true;
   await snap.ref.set(patch, {merge: true});
   let children = 0;
   const kids = await db.collection("passes").where("parentPassId", "==", passId).limit(GUEST_ROWS_MAX).get();
@@ -641,13 +663,6 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   assertPassLive(row);
   // s3.5.071: a FloqR friend is checked here, and their name comes from their profile, not the browser.
   const friendUid = text(request.data?.friendUid, 120);
-  let friend = null;
-  if (friendUid) {
-    friend = (await listFriends(uid)).find(f => f.uid === friendUid) || null;
-    if (!friend) throw new HttpsError("permission-denied", "You can only send to your FloqR friends.");
-  }
-  const guestName = text(friend ? (friend.displayName || friend.name) : request.data?.guestName, 120);
-  if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
   const party = Math.floor(Number(row.partySize) || 0);
   const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(GUEST_ROWS_MAX).get();
   // s3.5.080 (ADR 0033): reassigning swaps one unused guest pass for a new one; the old one stops only once the new one exists.
@@ -656,7 +671,21 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   if (replacePassId && (!replaced || passLifecycle(replaced.data() || {}).state !== "unused")) {
     throw new HttpsError("failed-precondition", "Only an unused guest pass from this table can be reassigned.");
   }
-  const live = sent.docs.filter(d => d.id !== replacePassId && text(d.data()?.status, 40) !== "void").length;
+  const transfers = transferOn(await transferRules(row.clubLocationId), row.night);
+  if (replaced && !transfers) throw new HttpsError("failed-precondition", TRANSFERS_OFF);
+  let friend = null;
+  if (friendUid) {
+    // A guest's approved hand-on names the guest's friend, who was checked when the guest asked.
+    const asked = replaced?.data()?.transferRequest;
+    friend = asked?.friendUid === friendUid ? {uid: friendUid, name: asked.guestName}
+      : (await listFriends(uid)).find(f => f.uid === friendUid) || null;
+    if (!friend) throw new HttpsError("permission-denied", "You can only send to your FloqR friends.");
+  }
+  const guestName = text(friend ? (friend.displayName || friend.name) : request.data?.guestName, 120);
+  if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
+  // With transfers off, a ticket the owner revoked stays used up, so revoke and re-send cannot move it.
+  const live = sent.docs.filter(d => d.id !== replacePassId &&
+    (text(d.data()?.status, 40) !== "void" || d.data()?.seatLocked === true)).length;
   if (party > 0 && live >= party - 1) {
     throw new HttpsError("failed-precondition", `Your party is ${party}; you have already sent ${live} guest pass${live === 1 ? "" : "es"}. Revoke one to send another.`);
   }
@@ -678,9 +707,93 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   });
   if (replaced) {
     const now = Date.now();
-    await replaced.ref.set({status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: "Reassigned", updatedAtMs: now}, {merge: true});
+    await replaced.ref.set({status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: "Reassigned", transferRequest: admin.firestore.FieldValue.delete(), updatedAtMs: now}, {merge: true});
   }
   return publicPass(id, child, {includePassToken: true, passToken: token, origin: pagesOrigin(request)});
+});
+
+function publicTransferRequest(row) {
+  const asked = row.transferRequest;
+  if (!asked) return null;
+  return {
+    guestName: text(asked.guestName, 120), channel: text(asked.channel, 20), friendUid: text(asked.friendUid, 120),
+    to: text(asked.to, 160), askedAtMs: Number(asked.askedAtMs) || 0
+  };
+}
+
+/* s3.5.080 (ADR 0033): a guest asks to hand their ticket on; the table owner approves (distributePass) or declines.
+   Venue managers read and set whether tickets can be transferred. */
+exports.passTransfer = onCall(CALL_OPTS, async request => {
+  await assertFeatureAccess(request.auth, "passes", request);
+  const uid = requireAuth(request.auth);
+  const action = text(request.data?.action, 20);
+
+  if (action === "settings" || action === "setSettings") {
+    const clubLocationId = text(request.data?.clubLocationId, 120);
+    if (!clubLocationId) throw new HttpsError("invalid-argument", "clubLocationId is required.");
+    await requireClubIssuer(request.auth, clubLocationId, {promoterOk: false});
+    const night = text(request.data?.night, 40);
+    const rules = await transferRules(clubLocationId);
+    if (action === "setSettings") {
+      if (typeof request.data?.off === "boolean") rules.off = request.data.off;
+      if (night && typeof request.data?.nightOff === "boolean") {
+        const rest = rules.offNights.filter(n => n !== night);
+        rules.offNights = (request.data.nightOff ? rest.concat(night) : rest).sort().slice(-200);
+      }
+      await db.collection("passTransferSettings").doc(clubLocationId).set({...rules, updatedAtMs: Date.now()});
+    }
+    return {off: rules.off, nightOff: rules.offNights.includes(night)};
+  }
+
+  const passId = text(request.data?.passId, 120);
+  if (!passId) throw new HttpsError("invalid-argument", "passId is required.");
+  const snap = await db.collection("passes").doc(passId).get();
+  if (!snap.exists) throw new HttpsError("not-found", "Pass not found.");
+  const row = snap.data() || {};
+  const holder = text(row.patronUid, 120) === uid;
+  const owner = text(row.issuedByUid, 120) === uid;
+  if (row.kind !== "vipGuest" || !(holder || owner)) throw new HttpsError("permission-denied", "Not allowed to transfer this pass.");
+
+  if (action === "cancel" || action === "decline") {
+    if (action === "cancel" ? !holder : !owner) throw new HttpsError("permission-denied", "Not allowed to change this request.");
+    await snap.ref.set({transferRequest: admin.firestore.FieldValue.delete(), updatedAtMs: Date.now()}, {merge: true});
+    return {ok: true};
+  }
+  if (action !== "request") throw new HttpsError("invalid-argument", "Unknown action.");
+  if (!holder) throw new HttpsError("permission-denied", "Only the ticket holder can ask to hand it on.");
+  assertPassLive(row, {allowUsed: false});
+  if (!transferOn(await transferRules(row.clubLocationId), row.night)) throw new HttpsError("failed-precondition", TRANSFERS_OFF);
+  const channel = text(request.data?.channel, 20);
+  if (!["friend", "sms", "whatsapp", "email"].includes(channel)) throw new HttpsError("invalid-argument", "Choose how to reach them.");
+  let friendUid = "";
+  let guestName = text(request.data?.guestName, 120);
+  let to = text(request.data?.to, 160);
+  if (channel === "friend") {
+    const friend = (await listFriends(uid)).find(f => f.uid === text(request.data?.friendUid, 120));
+    if (!friend) throw new HttpsError("permission-denied", "You can only send to your FloqR friends.");
+    friendUid = friend.uid;
+    guestName = text(friend.displayName || friend.name, 120);
+    to = "";
+  } else if (!to) {
+    throw new HttpsError("invalid-argument", "Add a phone number or email.");
+  }
+  if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
+  const now = Date.now();
+  await snap.ref.set({transferRequest: {guestName, channel, friendUid, to, askedAtMs: now}, updatedAtMs: now}, {merge: true});
+  // One notice per ticket: asking again replaces it.
+  await db.collection("inboxNotifications").doc(`pass-transfer-${passId}`).set({
+    recipientUid: text(row.issuedByUid, 120),
+    type: "door-pass",
+    title: `Ticket transfer request · ${text(row.venueName, 160) || "your table"}`,
+    body: `${text(row.guestName, 120) || "A guest"} asks to give their ticket to ${guestName}. Approve or decline it in Passes Vault.`,
+    link: `${pagesOrigin(request)}/patron-portal.html`,
+    linkLabel: "Open Passes Vault",
+    createdAtMs: now,
+    read: false,
+    from: "passes",
+    expireAt: admin.firestore.Timestamp.fromMillis(guestPassDeleteAtMs(row, now))
+  });
+  return {ok: true};
 });
 
 /** Internal helper for VIP fulfillment / getVipReservationPass. */

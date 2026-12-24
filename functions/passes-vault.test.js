@@ -88,3 +88,15 @@ test("showing or re-sending a pass keeps its code, and the key stays server-only
   assert.doesNotMatch(read("firestore.rules"), /serverSecrets[\s\S]{0,80}if true/);
   assert.equal(core.publicPass("x", {qrStable: true}).qrStable, true);
 });
+
+test("ticket transfers are on unless the venue turns them off (ADR 0033)", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "passes-functions.js"), "utf8");
+  // No settings row means on: only an explicit off flag or listed date stops a transfer.
+  assert.match(src, /off: data\.off === true/);
+  assert.match(src, /!rules\.off && !rules\.offNights\.includes/);
+  assert.match(src, /if \(replaced && !transfers\) throw/);
+  assert.match(src, /requireClubIssuer\(request\.auth, clubLocationId, \{promoterOk: false\}\)/);
+  assert.match(src, /Only the ticket holder can ask to hand it on/);
+});

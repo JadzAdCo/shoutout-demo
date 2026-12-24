@@ -537,6 +537,7 @@ jobs:
               sharePass \
               resolvePassToken \
               revokePass \
+              passTransfer \
               distributePass \
               listPassFriends \
               getVipReservationPass \
@@ -646,6 +647,7 @@ jobs:
               sharePass \
               resolvePassToken \
               revokePass \
+              passTransfer \
               distributePass \
               listPassFriends \
               getVipReservationPass \

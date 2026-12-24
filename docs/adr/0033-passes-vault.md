@@ -12,12 +12,12 @@ Owner, Dec 24 2026: every patron has a pass or ticket vault. A booking that need
 - Each ticket is a wallet-style pass. Tapping it opens its details, where Show QR, Assign, Reassign and Revoke live.
 - **Select** picks several tickets of one booking for **Send to group** (same send options, one person per ticket, sent one at a time) or bulk **Revoke**.
 - **Assign** and **Reassign** use the ADR 0031 send form. Reassign (`distributePass` with `replacePassId`) stops the old pass only after the new one exists. Used passes cannot be reassigned.
-- Only the table owner assigns, reassigns or revokes. A guest holding a pass cannot pass it on.
+- Only the table owner assigns, reassigns or revokes. A guest holding a pass can ask the owner to pass it on (see Transfers).
 - The QR, Assign and Revoke moved here from Guest List & reserV, which now shows booking status only.
 - Guest-pass queries read up to 500 rows (were 40 and 80): reassigning leaves voided rows behind, and a small limit could miss a live pass.
 
 ## Data protection
-No new collection or field. The vault shows the patron's own passes, and to a table owner the guest name and contact they entered. A reassigned pass is a voided guest pass and keeps its 30-day TTL (ADR 0031, Record of Processing A21). Export and erasure are unchanged. Open: retention of table passes, which the vault lists under past passes.
+`passTransferSettings/{venue}` holds only the on/off setting and dates, with no personal data. A guest's request is stored on their guest pass as `transferRequest` (new holder's name, and contact or FloqR friend id), removed when approved, declined or cancelled, and otherwise deleted with the pass by its 30-day TTL. The owner's Inbox notice carries the same `expireAt`. Export and erasure cover the person named in a request. The vault shows the patron's own passes, and to a table owner the guest name and contact they entered. A reassigned pass is a voided guest pass and keeps its 30-day TTL (ADR 0031, Record of Processing A21). Export and erasure are unchanged. Open: retention of table passes, which the vault lists under past passes.
 
 ## Flow
 Lucidchart: https://lucid.app/lucidchart/82ff4d5c-4cf5-4a57-9172-b4cd3a540b55/edit
@@ -38,6 +38,27 @@ flowchart LR
 - Owner and guest hold the same code. The door admits it once.
 - The code holds no personal data. The pass record names the table owner who issued it.
 - Guest passes made before this change have no Show QR button in the vault; reassigning one gives it the new kind of code.
+
+## Transfers
+
+- Owner, Dec 24 2026: a guest can hand their ticket on once the table owner approves. Tickets and passes are transferable at every club, venue and event unless its managers turn it off.
+- Venue managers set it in Club Admin, Passes: for the whole venue, or for one date (passes are not linked to event records, so an event is set by its date).
+- With transfers off, nobody can reassign a named ticket, hand it on, or re-send it to a different contact. A ticket the owner revokes stays used up, so revoke and re-send cannot move it. Assigning a never-used seat still works.
+- A guest asks from their own ticket (FloqR friend, text message, WhatsApp or email). The owner is told in their FLOQR Inbox and approves or declines on that ticket. Approving makes a new pass and stops the old one.
+- Only guests who hold the ticket in their own vault (sent to them as a FloqR friend) can ask. A guest who was sent only a link cannot yet.
+
+Lucidchart: https://lucid.app/lucidchart/2e4cacfb-5f9c-4c8a-9638-e18b023401f3/edit
+
+```mermaid
+flowchart LR
+  G[Guest opens own ticket] --> T{Transfers on for venue and date?}
+  T -->|no| X[Ticket stays with the guest]
+  T -->|yes, default| R[Hand on: ask the table owner]
+  R --> O{Table owner decides}
+  O -->|Decline or guest cancels| K[Request removed]
+  O -->|Approve| N[New pass sent to new holder]
+  N --> V[Old pass stops working]
+```
 
 ## Roadmap
 
