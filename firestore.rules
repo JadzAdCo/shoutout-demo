@@ -1072,6 +1072,11 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // BOT DEE founder story told marker per patron (s3.5.077, ADR 0033). Functions-only; TTL 24 h on expireAt; DSAR export + erase.
+ match /botDeeFounderTold/{uid} {
+ allow read, write: if false;
+ }
+
  // BOT DEE patron feedback (s3.4.046, ADR 0008): sent copies + per-patron draft. Functions-only; TTL; DSAR.
  match /botDeePatronFeedback/{docId} {
  allow read, write: if false;
