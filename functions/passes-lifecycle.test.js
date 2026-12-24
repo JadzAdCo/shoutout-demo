@@ -186,3 +186,28 @@ test("#230 review: cancelling or marking no-show again retries the void; a missi
   assert.match(fns, /if \(!parent\.exists\) throw new HttpsError\("failed-precondition", "This pass was revoked\."\);/);
   assert.equal(core.publicPass("p", {status: "revoked", voidReason: "cancelledRefunded"}).voidReason, "cancelledRefunded");
 });
+
+test("s3.5.071: send to friends, text, WhatsApp and email", async () => {
+  const core = require("./passes-core");
+  const day = 86400000;
+  assert.equal(core.guestPassDeleteAtMs({expiresAtMs: 10 * day}, 0), 40 * day);
+  assert.equal(core.guestPassDeleteAtMs({expiresAtMs: day}, 5 * day), 35 * day);
+  const src = read("functions/passes-functions.js");
+  assert.match(src, /You can only send to your FloqR friends/);
+  assert.match(src, /const toUid = text\(row\.patronUid, 120\);/, "Inbox passes go only to the pass holder");
+  assert.match(src, /sendSystemMail\(/);
+  assert.doesNotMatch(src, /mailOutbox/);
+  assert.match(src, /!!result\?\.ok && !result\?\.dryRun/);
+  assert.match(read("patron-portal-app.js"), /value="friend"/);
+  assert.match(read("pass.html"), /id="passSend" class="buttonlike hidden"/);
+});
+
+test("s3.5.071: erasure removes guest passes and strips the table pass", async () => {
+  const {erasePasses} = require("./passes-privacy");
+  const rows = {g: {kind: "vipGuest", issuedByUid: "u"}, t: {kind: "vipReservation", patronUid: "u", ownerName: "A"}};
+  const doc = id => ({id, data: () => rows[id], ref: {delete: async () => { delete rows[id]; }, set: async patch => Object.assign(rows[id], patch)}});
+  const db = {collection: () => ({where: (field, _op, uid) => ({limit: () => ({get: async () => ({docs: Object.keys(rows).filter(id => rows[id][field] === uid).map(doc)})})})})};
+  assert.deepEqual(await erasePasses(db, "u"), {deleted: 1, anonymised: 1});
+  assert.equal(rows.t.ownerName, "");
+  assert.equal(rows.t.status, "void");
+});
