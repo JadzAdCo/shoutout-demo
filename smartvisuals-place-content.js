@@ -44,6 +44,7 @@
     const aliases = Array.isArray(row?.aliases) ? row.aliases.join("\n") : "";
     const things = Array.isArray(row?.thingsToDo) ? row.thingsToDo.join("\n") : "";
     const security = row?.securityDetails || "";
+    const commute = row?.commuteDetails || "";
     const published = row?.published === 1;
     host.innerHTML = `
       <section class="sv-studio-place-content card" data-place-content="${esc(canonicalId)}">
@@ -63,6 +64,9 @@
         </label>
         <label>${esc(t("sv.placeSecurity", "Security tab"))}
           <textarea id="svPlaceSecurity" rows="4">${esc(security)}</textarea>
+        </label>
+        <label>${esc(t("sv.placeCommute", "Commute tab (one per line, max 6)"))}
+          <textarea id="svPlaceCommute" rows="4">${esc(commute)}</textarea>
         </label>
         <p class="button-row">
           <button type="button" class="buttonlike primary" data-sv-place-save="1">${esc(t("sv.placeContentSave", "Save Place content"))}</button>
@@ -98,6 +102,7 @@
       aliases,
       thingsToDo,
       securityDetails: String(byId("svPlaceSecurity")?.value || "").trim(),
+      commuteDetails: String(byId("svPlaceCommute")?.value || "").trim(),
       IsThingstodo: thingsToDo.length ? 1 : 0,
       published: publish ? 1 : 0
     };
