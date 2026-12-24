@@ -11,17 +11,18 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 test("public origin defaults to GitHub Pages until FLOQR_PUBLIC_ORIGIN is set", () => {
   assert.equal(site.publicOrigin({}), "https://jadzadco.github.io/shoutout-demo");
-  assert.equal(site.publicOrigin({FLOQR_PUBLIC_ORIGIN: "https://www.floqr.app/"}), "https://www.floqr.app");
+  assert.equal(site.publicOrigin({FLOQR_PUBLIC_ORIGIN: "https://floqr.app/"}), "https://floqr.app");
 });
 
 test("known origins keep Pages during cutover and add the Azure hosts", () => {
-  const env = {FLOQR_PUBLIC_ORIGIN: "https://www.floqr.app", FLOQR_EXTRA_ORIGINS: "https://red-sky-123.azurestaticapps.net, https://red-sky-123-test.eastus2.azurestaticapps.net, javascript:alert(1)"};
+  const env = {FLOQR_PUBLIC_ORIGIN: "https://floqr.app", FLOQR_EXTRA_ORIGINS: "https://red-sky-123.azurestaticapps.net, https://red-sky-123-test.eastus2.azurestaticapps.net, javascript:alert(1)"};
   const list = site.knownOrigins(env);
   assert.deepEqual(list, [
-    "https://www.floqr.app",
+    "https://floqr.app",
     "https://red-sky-123.azurestaticapps.net",
     "https://red-sky-123-test.eastus2.azurestaticapps.net",
-    "https://jadzadco.github.io/shoutout-demo"
+    "https://jadzadco.github.io/shoutout-demo",
+    "https://www.floqr.app"
   ]);
 });
 
@@ -75,4 +76,35 @@ test("Azure workflow: main → production, test → named environment, skips upl
   assert.match(wf, /upload skipped/);
   assert.match(wf, /deployment_environment: test/);
   assert.match(wf, /skip_app_build: true/);
+});
+
+test("BOT DEE consent links follow FLOQR_PUBLIC_ORIGIN: live Pages address now, floqr.app after the move", () => {
+  const consent = require("./botdee-name-consent-core");
+  const before = process.env.FLOQR_PUBLIC_ORIGIN;
+  try {
+    delete process.env.FLOQR_PUBLIC_ORIGIN;
+    assert.equal(consent.manageUrl("x1"), "https://jadzadco.github.io/shoutout-demo/botdee-name-consent.html?manage=x1");
+    process.env.FLOQR_PUBLIC_ORIGIN = "https://floqr.app";
+    assert.equal(consent.manageUrl("x1"), "https://floqr.app/botdee-name-consent.html?manage=x1");
+  } finally {
+    if (before === undefined) delete process.env.FLOQR_PUBLIC_ORIGIN; else process.env.FLOQR_PUBLIC_ORIGIN = before;
+  }
+});
+
+test("no server file writes a page address on the site's own domain (use public-origin.js)", () => {
+  // The OIDC issuer is an identifier, and demo-seed writes demo records; both are listed in docs/AZURE-MIGRATION.md.
+  const exempt = new Set(["public-origin.js", "floqr-oidc-core.js", "demo-seed-functions.js"]);
+  const hits = [];
+  for (const file of fs.readdirSync(__dirname).filter(name => name.endsWith(".js") && !name.endsWith(".test.js") && !exempt.has(name))) {
+    const src = fs.readFileSync(path.join(__dirname, file), "utf8");
+    for (const m of src.matchAll(/https:\/\/(?:jadzadco\.github\.io\/shoutout-demo|(?:www\.)?floqr\.app\/[\w-]+\.html)/g)) hits.push(`${file}: ${m[0]}`);
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("sign-in help names the address the patron is on, not a fixed one", () => {
+  for (const file of ["patron-app.js", "patron-portal-app.js", "admin-app.js", "master-admin-app.js"]) {
+    assert.doesNotMatch(read(file), /(?:popups for|Add) jadzadco\.github\.io/, file);
+  }
+  assert.doesNotMatch(read("floqr-i18n.js"), /jadzadco\.github\.io/);
 });

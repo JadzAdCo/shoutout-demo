@@ -3027,7 +3027,7 @@ exports.emailV290914TestLinks = onRequest({
       return;
     }
     const toEmail = "bans.don@gmail.com";
-    const base = "https://jadzadco.github.io/shoutout-demo";
+    const base = require("./public-origin").publicOrigin();
     const v = "29.09.14";
     const links = [
       ["Master seed (spot ads + Lucy/Cobra BartR)", `${base}/seed-v29-09-14.html?v=${v}`],
@@ -3110,7 +3110,7 @@ exports.emailFloqrThreeDayTestPlan = onRequest({
     }
     const toEmail = "bans.don@gmail.com";
     const fromEmail = "bans.don@gmail.com";
-    const base = "https://jadzadco.github.io/shoutout-demo";
+    const base = require("./public-origin").publicOrigin();
     const vMingl = "29.09.16";
     const v = "29.09.14";
     const items = [
@@ -3259,7 +3259,7 @@ exports.emailMobileTestChecklist = onRequest({
     }
     const toEmail = "bans.don@gmail.com";
     const fromEmail = "bans.don@gmail.com";
-    const base = "https://jadzadco.github.io/shoutout-demo";
+    const base = require("./public-origin").publicOrigin();
     const checklistV = "29.09.20";
     const checklistUrl = `${base}/mobile-test-checklist.html?v=${checklistV}`;
     const bullets = [
@@ -3418,7 +3418,7 @@ exports.submitMobileTestResults = onCall({
 
 const PREVIEW_LINKS_DEFAULT_TO = "bans.don@gmail.com";
 const PREVIEW_LINKS_DEFAULT_FROM = "bans.don@gmail.com";
-const PREVIEW_LINKS_DEFAULT_BASE = "https://jadzadco.github.io/shoutout-demo";
+const PREVIEW_LINKS_DEFAULT_BASE = require("./public-origin").publicOrigin();
 
 function defaultFloqrPreviewLinks(v = "s3.0.102") {
   const base = PREVIEW_LINKS_DEFAULT_BASE;

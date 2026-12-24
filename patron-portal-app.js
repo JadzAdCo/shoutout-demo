@@ -843,7 +843,7 @@
           await auth.signInWithRedirect(provider);
           return;
         } catch (redirectErr) {
-          setText("portalStatus", `${redirectErr.code || "error"}: ${redirectErr.message || redirectErr}. Allow popups for jadzadco.github.io, or use Email OTP on Search.`);
+          setText("portalStatus", `${redirectErr.code || "error"}: ${redirectErr.message || redirectErr}. Allow popups for ${location.host}, or use Email OTP on Search.`);
           return;
         }
       }
