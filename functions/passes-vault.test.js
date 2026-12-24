@@ -59,3 +59,12 @@ test("reassigning keeps the old pass until the new one exists, and the QR is in 
   assert.doesNotMatch(src, /parentPassId", "==", [\w.]+\)\.limit\(40\)/);
   assert.doesNotMatch(app, /data-vip-pass="/);
 });
+
+const vaultParsePeople = new Function(`${grab("vaultParsePeople")} return vaultParsePeople;`)();
+
+test("a group list is one person per line, and one bad line stops the whole send", () => {
+  assert.deepEqual(vaultParsePeople("Sam, +1 555 010 0100\n\nKim, Jr, 5550101234", "sms"),
+    [{guestName: "Sam", to: "+1 555 010 0100"}, {guestName: "Kim, Jr", to: "5550101234"}]);
+  assert.equal(vaultParsePeople("Sam, sam@x.co\nKim", "email"), null);
+  assert.deepEqual(vaultParsePeople("Sam\nKim", "link").map(p => p.guestName), ["Sam", "Kim"]);
+});

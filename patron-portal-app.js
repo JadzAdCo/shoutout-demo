@@ -637,48 +637,37 @@
     return day.toLocaleDateString(window.FLOQRI18n?.getLanguage?.() || "en", {weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
   }
 
-  function vaultTicketHtml(booking, seat, index) {
-    const {pass, seats} = booking;
-    const live = vaultState(pass) === "unused";
-    const own = index === 0;
-    const state = seat ? vaultState(seat) : "";
-    const holder = own ? pt("portal.vault.you", "You") : seat ? seat.guestName || pt("portal.passes.guest", "Guest") : pt("portal.vault.unassigned", "Not assigned");
-    const contact = own ? "" : [seat?.guestPhone, seat?.guestEmail].filter(Boolean).join(" · ");
-    const from = own && pass.kind === "vipGuest" && pass.ownerName ? vaultFill("portal.vault.from", "From {name}", {name: pass.ownerName}) : "";
-    const button = (attr, key, fallback) => `<button type="button" class="buttonlike" ${attr}>${esc(pt(key, fallback))}</button>`;
-    let actions = "";
-    if (own && state === "unused") actions = button("data-vault-qr", "portal.vault.showQr", "Show QR");
-    else if (!own && live && !seat) actions = button(`data-vault-assign=""`, "portal.vault.assign", "Assign");
-    else if (!own && live && state === "unused") {
-      actions = button(`data-vault-assign="${esc(seat.passId)}"`, "portal.vault.reassign", "Reassign") +
-        button(`data-vault-revoke="${esc(seat.passId)}"`, "portal.passes.revoke", "Revoke");
-    }
-    return `<article class="vault-pass" data-vault-seat="${index}">` +
-      `<div class="vault-pass-head"><span class="sub small">${esc(vaultFill("portal.vault.ticketN", "Ticket {n} of {total}", {n: index + 1, total: seats.length}))}</span>${seat && window.FLOQRPassStatus ? window.FLOQRPassStatus.chip(seat) : ""}</div>` +
-      `<strong>${esc(holder)}</strong>` +
-      [contact, from].filter(Boolean).map(line => `<p class="sub small">${esc(line)}</p>`).join("") +
-      (actions ? `<div class="vault-pass-actions">${actions}</div>` : "") +
-      (own ? `<div class="hidden vault-qr" data-vault-qr-panel><div class="floqr-qr" data-vip-qr></div><p class="sub small"><a data-vip-pass-link href="#" target="_blank" rel="noopener">${esc(pt("pp.vip.openFullPass", "Open full pass"))}</a></p></div>` : "") +
-      `</article>`;
-  }
+  /* A ticket a table owner may give away: a free seat, or a guest pass not used yet. Never ticket 1. */
+  const vaultAssignable = (booking, index) => index > 0 && vaultState(booking.pass) === "unused" &&
+    (!booking.seats[index] || vaultState(booking.seats[index]) === "unused");
 
-  function vaultSendFormHtml() {
-    return `<div class="hidden vault-send" data-vault-send-panel><p><strong data-vault-send-title></strong></p>` +
-      `<label>${esc(pt("portal.passes.sendBy", "Send by"))}<select data-vip-guest-channel>` +
-      `<option value="friend">${esc(pt("portal.passes.friend", "FloqR friend"))}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
-      `<label data-vip-friend-field>${esc(pt("portal.passes.friend", "FloqR friend"))}<select data-vip-guest-friend></select></label>` +
-      `<label data-vip-name-field>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
-      `<label data-vip-to-field>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>` +
-      `<p><button type="button" class="buttonlike" data-vip-guest-send>${esc(pt("portal.passes.guestSend", "Send guest pass"))}</button></p></div>`;
+  const vaultHolder = (seat, index) => index === 0 ? pt("portal.vault.you", "You")
+    : seat ? seat.guestName || pt("portal.passes.guest", "Guest") : pt("portal.vault.unassigned", "Not assigned");
+
+  const vaultTicketNo = (booking, index) => vaultFill("portal.vault.ticketN", "Ticket {n} of {total}", {n: index + 1, total: booking.seats.length});
+
+  const vaultButton = (attr, key, fallback) => `<button type="button" class="buttonlike" ${attr}>${esc(pt(key, fallback))}</button>`;
+
+  /* A wallet-style pass. The whole card is the button; every action lives in its details. */
+  function vaultTicketHtml(booking, seat, index) {
+    const {pass} = booking;
+    const state = seat ? vaultState(seat) : "";
+    const kind = !seat ? " is-free" : state === "unused" ? "" : " is-dead";
+    return `<button type="button" class="vault-ticket${kind}" data-vault-seat="${index}" aria-pressed="false">` +
+      `<span class="vault-ticket-head"><strong>${esc(pass.venueName || pass.clubLocationId || "")}</strong>${seat && window.FLOQRPassStatus ? window.FLOQRPassStatus.chip(seat) : ""}</span>` +
+      `<span class="vault-ticket-body"><span class="vault-ticket-holder">${esc(vaultHolder(seat, index))}</span>` +
+      `<span class="vault-ticket-meta">${esc([vaultDate(pass.night || ""), pass.label].filter(Boolean).join(" · "))}</span>` +
+      `<span class="vault-ticket-meta">${esc(vaultTicketNo(booking, index))}</span></span></button>`;
   }
 
   function vaultBookingHtml(booking, index) {
     const {pass, seats} = booking;
     const meta = [pass.label, pass.partySize > 1 ? vaultFill("pass.page.partyOf", "Party of {n}", {n: pass.partySize}) : ""].filter(Boolean).join(" · ");
+    const group = seats.filter((_, i) => vaultAssignable(booking, i)).length > 1;
     return `<section class="vault-booking" data-vault-booking="${index}" data-vault-res="${esc(pass.sourceReservationId || "")}">` +
-      (meta ? `<p class="sub small">${esc(meta)}</p>` : "") +
+      `<div class="vault-booking-head"><span class="sub small">${esc(meta)}</span>${group ? vaultButton("data-vault-select", "portal.vault.select", "Select") : ""}</div>` +
+      (group ? `<div class="hidden vault-bulk" data-vault-bulk><button type="button" class="buttonlike" data-vault-group></button><button type="button" class="buttonlike" data-vault-revoke-many></button></div>` : "") +
       `<div class="vault-grid">${seats.map((seat, i) => vaultTicketHtml(booking, seat, i)).join("")}</div>` +
-      (seats.length > 1 ? vaultSendFormHtml() : "") +
       `</section>`;
   }
 
@@ -691,115 +680,294 @@
     return made.passToken || "";
   }
 
-  function bindVaultBooking(section, booking) {
-    const {pass} = booking;
+  /* One dialog for ticket details and group actions: a bottom sheet on phones, centred on wider screens. */
+  function openVaultSheet(title, html) {
+    closeVaultSheet();
+    const sheet = document.createElement("dialog");
+    sheet.id = "passVaultSheet";
+    sheet.className = "vault-sheet";
+    sheet.innerHTML = `<div class="vault-sheet-head"><h3>${esc(title)}</h3>${vaultButton("data-vault-close", "portal.vault.close", "Close")}</div>${html}<p class="status" role="status" data-vault-sheet-status></p>`;
+    document.body.appendChild(sheet);
+    sheet.querySelector("[data-vault-close]").addEventListener("click", closeVaultSheet);
+    sheet.addEventListener("close", () => sheet.remove());
+    sheet.showModal();
+    return sheet;
+  }
+
+  function closeVaultSheet() {
+    const sheet = byId("passVaultSheet");
+    if (!sheet) return;
+    sheet.close();
+    sheet.remove();
+  }
+
+  const vaultSheetSay = (sheet, message) => { sheet.querySelector("[data-vault-sheet-status]").textContent = message; };
+
+  function vaultDetailHtml(booking, index) {
+    const {pass, seats} = booking;
+    const seat = seats[index];
+    const own = index === 0;
+    const state = seat ? vaultState(seat) : "";
+    const rows = [
+      [pt("portal.vault.dDate", "Date"), vaultDate(pass.night || "")],
+      [pt("portal.vault.dTable", "Table"), pass.label],
+      [pt("portal.vault.dHolder", "Holder"), vaultHolder(seat, index)],
+      [pt("portal.vault.dContact", "Contact"), own ? "" : [seat?.guestPhone, seat?.guestEmail].filter(Boolean).join(" · ")]
+    ].filter(([, value]) => value);
+    let actions = "";
+    if (own && state === "unused") actions = vaultButton("data-vault-qr", "portal.vault.showQr", "Show QR");
+    else if (vaultAssignable(booking, index)) {
+      actions = seat
+        ? vaultButton("data-vault-assign", "portal.vault.reassign", "Reassign") + vaultButton("data-vault-revoke", "portal.passes.revoke", "Revoke")
+        : vaultButton("data-vault-assign", "portal.vault.assign", "Assign");
+    }
+    const from = own && pass.kind === "vipGuest" && pass.ownerName ? vaultFill("portal.vault.from", "From {name}", {name: pass.ownerName}) : "";
+    return `<div class="vault-detail">` +
+      `<p>${seat && window.FLOQRPassStatus ? window.FLOQRPassStatus.chip(seat) : ""} <span class="sub small">${esc(vaultTicketNo(booking, index))}</span></p>` +
+      `<dl>${rows.map(([label, value]) => `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`).join("")}</dl>` +
+      (from ? `<p class="sub small">${esc(from)}</p>` : "") +
+      (actions ? `<div class="vault-pass-actions">${actions}</div>` : "") +
+      `<div class="hidden vault-qr" data-vault-qr-panel><div class="floqr-qr" data-vip-qr></div><p class="sub small"><a data-vip-pass-link href="#" target="_blank" rel="noopener">${esc(pt("pp.vip.openFullPass", "Open full pass"))}</a></p></div>` +
+      `</div>`;
+  }
+
+  /* The ADR 0031 send options, for one ticket or for a group of people. */
+  function vaultSendFormHtml(group) {
+    return `<div class="hidden vault-send" data-vault-send-panel>` +
+      `<label>${esc(pt("portal.passes.sendBy", "Send by"))}<select data-vip-guest-channel>` +
+      `<option value="friend">${esc(pt("portal.passes.friend", "FloqR friend"))}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
+      (group
+        ? `<div class="vault-friends" data-vip-friend-field></div>` +
+          `<label data-vip-people-field><span data-vault-people-label></span><textarea data-vault-people rows="5"></textarea></label>`
+        : `<label data-vip-friend-field>${esc(pt("portal.passes.friend", "FloqR friend"))}<select data-vip-guest-friend></select></label>` +
+          `<label data-vip-name-field>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
+          `<label data-vip-to-field>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>`) +
+      `<p><button type="button" class="buttonlike" data-vip-guest-send>${esc(pt("portal.passes.guestSend", "Send guest pass"))}</button></p></div>`;
+  }
+
+  async function vaultFriends(sheet) {
+    try {
+      return (await vaultCall("listPassFriends")({})).data?.friends || [];
+    } catch (error) {
+      console.warn("listPassFriends", error?.message || error);
+      vaultSheetSay(sheet, error?.message || String(error));
+      return [];
+    }
+  }
+
+  /** Makes one guest pass and sends it. {url, delivered}; delivered false means hand the link over yourself. */
+  async function vaultSendTicket(pass, {replacePassId, channel, friendUid = "", guestName = "", to = ""}) {
+    if (!pass.passId) await openTablePass(pass);
+    const phone = channel === "sms" || channel === "whatsapp" ? to : "";
+    const email = channel === "email" ? to : "";
+    const made = await vaultCall("distributePass")({
+      passId: pass.passId, reservationId: pass.sourceReservationId, replacePassId, friendUid, guestName, guestPhone: phone, guestEmail: email
+    });
+    let url = made.data?.passUrl || "";
+    if (channel === "link") return {url, delivered: true};
+    // The guest pass already exists here, so a failed send still hands the owner the link.
+    try {
+      const shared = await vaultCall("sharePass")({passId: made.data?.passId, channel: channel === "friend" ? "inbox" : channel, toPhone: phone, toEmail: email});
+      return {url: shared.data?.passUrl || url, delivered: shared.data?.delivery?.ok !== false};
+    } catch (error) {
+      console.warn("sharePass", error?.message || error);
+      return {url, delivered: false};
+    }
+  }
+
+  const vaultLink = url => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`;
+
+  /* Result line above the vault: what was sent, and every link the owner still has to pass on. */
+  async function vaultFinish(html) {
+    closeVaultSheet();
     const notice = byId("passVaultNotice");
-    const fail = err => { if (notice) notice.textContent = err?.message || String(err); };
-    section.querySelector("[data-vault-qr]")?.addEventListener("click", async () => {
+    if (notice) notice.innerHTML = html;
+    await loadPassesVault();
+    notice?.scrollIntoView({block: "nearest"});
+  }
+
+  function openVaultTicket(booking, index) {
+    const {pass} = booking;
+    const seat = booking.seats[index];
+    const sheet = openVaultSheet(pass.venueName || pass.clubLocationId || "", vaultDetailHtml(booking, index) + vaultSendFormHtml(false));
+    const fail = err => vaultSheetSay(sheet, err?.message || String(err));
+    sheet.querySelector("[data-vault-qr]")?.addEventListener("click", async () => {
       try {
         const token = pass.passId ? (await vaultCall("revealPass")({passId: pass.passId})).data?.passToken || "" : await openTablePass(pass);
         if (!token) return;
-        const panel = section.querySelector("[data-vault-qr-panel]");
+        const panel = sheet.querySelector("[data-vault-qr-panel]");
         panel.classList.remove("hidden");
-        window.FLOQRQr?.render?.(panel.querySelector("[data-vip-qr]"), token, {size: 180});
+        window.FLOQRQr?.render?.(panel.querySelector("[data-vip-qr]"), token, {size: 200});
         panel.querySelector("[data-vip-pass-link]").href = `./pass.html?t=${encodeURIComponent(token)}`;
       } catch (err) { fail(err); }
     });
-    section.querySelectorAll("[data-vault-revoke]").forEach(btn => btn.addEventListener("click", async () => {
-      if (btn.getAttribute("data-confirm") !== "1") {
-        btn.setAttribute("data-confirm", "1");
-        btn.textContent = pt("portal.passes.revokeConfirm", "Tap again to revoke");
+    const revoke = sheet.querySelector("[data-vault-revoke]");
+    revoke?.addEventListener("click", async () => {
+      if (revoke.getAttribute("data-confirm") !== "1") {
+        revoke.setAttribute("data-confirm", "1");
+        revoke.textContent = pt("portal.passes.revokeConfirm", "Tap again to revoke");
         return;
       }
-      btn.disabled = true;
+      revoke.disabled = true;
       try {
-        await vaultCall("revokePass")({passId: btn.getAttribute("data-vault-revoke"), reason: "Table owner revoke"});
-        await loadPassesVault();
-      } catch (err) { fail(err); btn.disabled = false; }
-    }));
-
-    const panel = section.querySelector("[data-vault-send-panel]");
-    if (!panel) return;
+        await vaultCall("revokePass")({passId: seat.passId, reason: "Table owner revoke"});
+        await vaultFinish("");
+      } catch (err) { fail(err); revoke.disabled = false; }
+    });
+    const assign = sheet.querySelector("[data-vault-assign]");
+    if (!assign) return;
+    const panel = sheet.querySelector("[data-vault-send-panel]");
     const channelEl = panel.querySelector("[data-vip-guest-channel]");
     const friendEl = panel.querySelector("[data-vip-guest-friend]");
     const send = panel.querySelector("[data-vip-guest-send]");
     const showFields = () => {
-      const channel = channelEl.value || "friend";
-      panel.querySelector("[data-vip-friend-field]").classList.toggle("hidden", channel !== "friend");
-      panel.querySelector("[data-vip-name-field]").classList.toggle("hidden", channel === "friend");
-      panel.querySelector("[data-vip-to-field]").classList.toggle("hidden", channel === "friend" || channel === "link");
+      panel.querySelector("[data-vip-friend-field]").classList.toggle("hidden", channelEl.value !== "friend");
+      panel.querySelector("[data-vip-name-field]").classList.toggle("hidden", channelEl.value === "friend");
+      panel.querySelector("[data-vip-to-field]").classList.toggle("hidden", channelEl.value === "friend" || channelEl.value === "link");
     };
     channelEl.addEventListener("change", showFields);
     showFields();
-    let replacePassId = "";
-    let friendsAsked = false;
-    section.querySelectorAll("[data-vault-assign]").forEach(btn => btn.addEventListener("click", () => {
-      replacePassId = btn.getAttribute("data-vault-assign") || "";
-      const ticket = btn.closest("[data-vault-seat]");
-      panel.querySelector("[data-vault-send-title]").textContent = `${btn.textContent} · ${ticket.querySelector(".vault-pass-head span").textContent}`;
-      // The form opens right under the ticket it is for.
-      ticket.after(panel);
+    assign.addEventListener("click", async () => {
+      assign.classList.add("hidden");
       panel.classList.remove("hidden");
-      if (friendsAsked) return;
-      friendsAsked = true;
-      vaultCall("listPassFriends")({}).then(res => {
-        const friends = res.data?.friends || [];
-        friendEl.innerHTML = friends.length
-          ? friends.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join("")
-          : `<option value="">${esc(pt("portal.passes.noFriends", "No FloqR friends yet"))}</option>`;
-      }).catch(error => console.warn("listPassFriends", error?.message || error));
-    }));
-
+      const friends = await vaultFriends(sheet);
+      friendEl.innerHTML = friends.length
+        ? friends.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join("")
+        : `<option value="">${esc(pt("portal.passes.noFriends", "No FloqR friends yet"))}</option>`;
+    });
     send.addEventListener("click", async () => {
       const channel = channelEl.value || "link";
       const friendUid = channel === "friend" ? String(friendEl.value || "") : "";
       const guestName = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-name]").value || "").trim();
-      const to = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-to]").value || "").trim();
-      const say = text => { if (notice) notice.textContent = text; };
-      if (channel === "friend" && !friendUid) return say(pt("portal.passes.needFriend", "Pick a friend."));
-      if (channel !== "friend" && !guestName) return say(pt("portal.passes.needName", "Add the guest's name."));
-      if (channel !== "link" && channel !== "friend" && !to) return say(pt("portal.passes.needTo", "Add a phone number or email."));
+      const to = channel === "friend" || channel === "link" ? "" : String(panel.querySelector("[data-vip-guest-to]").value || "").trim();
+      if (channel === "friend" && !friendUid) return vaultSheetSay(sheet, pt("portal.passes.needFriend", "Pick a friend."));
+      if (channel !== "friend" && !guestName) return vaultSheetSay(sheet, pt("portal.passes.needName", "Add the guest's name."));
+      if (channel !== "link" && channel !== "friend" && !to) return vaultSheetSay(sheet, pt("portal.passes.needTo", "Add a phone number or email."));
       send.disabled = true;
       try {
-        if (!pass.passId) await openTablePass(pass);
-        const made = await vaultCall("distributePass")({
-          passId: pass.passId,
-          reservationId: pass.sourceReservationId,
-          replacePassId,
-          friendUid,
-          guestName,
-          guestPhone: channel === "sms" || channel === "whatsapp" ? to : "",
-          guestEmail: channel === "email" ? to : ""
-        });
-        let url = made.data?.passUrl || "";
-        let delivered = true;
-        if (channel !== "link") {
-          // The guest pass already exists here, so a failed send still hands the owner the link.
-          try {
-            const shared = await vaultCall("sharePass")({
-              passId: made.data?.passId,
-              channel: channel === "friend" ? "inbox" : channel,
-              toPhone: channel === "sms" || channel === "whatsapp" ? to : "",
-              toEmail: channel === "email" ? to : ""
-            });
-            url = shared.data?.passUrl || url;
-            delivered = shared.data?.delivery?.ok !== false;
-          } catch (error) {
-            console.warn("sharePass", error?.message || error);
-            delivered = false;
-          }
+        const {url, delivered} = await vaultSendTicket(pass, {replacePassId: seat?.passId || "", channel, friendUid, guestName, to});
+        await vaultFinish(channel === "link" || !delivered
+          ? `${esc(delivered ? pt("portal.passes.linkReady", "Guest pass ready:") : pt("portal.passes.notSent", "Could not send it. Share this link yourself:"))} ${vaultLink(url)}`
+          : esc(pt("portal.passes.sent", "Guest pass sent.")));
+      } catch (err) { fail(err); send.disabled = false; }
+    });
+  }
+
+  /** One person per line, "name, phone or email" (name only for a link). Returns null if any line is incomplete. */
+  function vaultParsePeople(value, channel) {
+    const people = String(value || "").split("\n").map(line => line.trim()).filter(Boolean).map(line => {
+      if (channel === "link") return {guestName: line, to: ""};
+      const cut = line.lastIndexOf(",");
+      const guestName = cut > 0 ? line.slice(0, cut).trim() : "";
+      const to = cut > 0 ? line.slice(cut + 1).trim() : "";
+      const reachable = channel === "email" ? /^[^\s@]+@[^\s@]+$/.test(to) : to.replace(/\D/g, "").length >= 7;
+      return guestName && reachable ? {guestName, to} : null;
+    });
+    return people.includes(null) ? null : people;
+  }
+
+  async function openVaultGroupSend(booking, picked) {
+    const assigned = picked.filter(i => booking.seats[i]).length;
+    const sheet = openVaultSheet(vaultFill("portal.vault.sendGroup", "Send to group ({n})", {n: picked.length}),
+      (assigned ? `<p class="sub small">${esc(vaultFill("portal.vault.replaceWarn", "Already assigned: {n}. Their current passes will stop working.", {n: assigned}))}</p>` : "") +
+      vaultSendFormHtml(true));
+    const panel = sheet.querySelector("[data-vault-send-panel]");
+    panel.classList.remove("hidden");
+    const channelEl = panel.querySelector("[data-vip-guest-channel]");
+    const friendsEl = panel.querySelector("[data-vip-friend-field]");
+    const people = panel.querySelector("[data-vault-people]");
+    const send = panel.querySelector("[data-vip-guest-send]");
+    const showFields = () => {
+      friendsEl.classList.toggle("hidden", channelEl.value !== "friend");
+      panel.querySelector("[data-vip-people-field]").classList.toggle("hidden", channelEl.value === "friend");
+      panel.querySelector("[data-vault-people-label]").textContent = channelEl.value === "link"
+        ? pt("portal.vault.names", "Guest names, one per line")
+        : pt("portal.vault.people", "One person per line: name, phone or email");
+    };
+    channelEl.addEventListener("change", showFields);
+    showFields();
+    send.addEventListener("click", async () => {
+      const channel = channelEl.value || "link";
+      const list = channel === "friend"
+        ? Array.from(friendsEl.querySelectorAll("input:checked"), box => ({friendUid: box.value, guestName: box.dataset.name, to: ""}))
+        : vaultParsePeople(people.value, channel);
+      if (!list) return vaultSheetSay(sheet, pt("portal.passes.needTo", "Add a phone number or email."));
+      if (!list.length) return vaultSheetSay(sheet, channel === "friend" ? pt("portal.passes.needFriend", "Pick a friend.") : pt("portal.passes.needName", "Add the guest's name."));
+      if (list.length > picked.length) return vaultSheetSay(sheet, vaultFill("portal.vault.tooMany", "Choose no more people than tickets: {n}.", {n: picked.length}));
+      send.disabled = true;
+      const lines = [];
+      let sent = 0;
+      // One at a time: the server counts the party's seats on every pass it makes.
+      for (const [i, person] of list.entries()) {
+        const name = esc(person.guestName);
+        vaultSheetSay(sheet, `${i + 1} / ${list.length}`);
+        try {
+          const {url, delivered} = await vaultSendTicket(booking.pass, {
+            replacePassId: booking.seats[picked[i]]?.passId || "", channel,
+            friendUid: person.friendUid || "", guestName: channel === "friend" ? "" : person.guestName, to: person.to
+          });
+          if (delivered) sent += 1;
+          if (channel === "link" || !delivered) lines.push(`${name}: ${vaultLink(url)}`);
+        } catch (err) {
+          lines.push(`${name}: ${esc(err?.message || String(err))}`);
         }
-        if (notice) {
-          notice.innerHTML = channel === "link" || !delivered
-            ? `${esc(delivered ? pt("portal.passes.linkReady", "Guest pass ready:") : pt("portal.passes.notSent", "Could not send it. Share this link yourself:"))} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`
-            : esc(pt("portal.passes.sent", "Guest pass sent."));
-        }
-        await loadPassesVault();
-        notice?.scrollIntoView({block: "nearest"});
-      } catch (err) {
-        fail(err);
-        send.disabled = false;
       }
+      await vaultFinish([esc(vaultFill("portal.vault.sentCount", "Sent {n} of {total}.", {n: sent, total: list.length}))].concat(lines).join("<br>"));
+    });
+    const friends = await vaultFriends(sheet);
+    friendsEl.innerHTML = friends.length
+      ? friends.map(f => `<label class="vault-friend"><input type="checkbox" value="${esc(f.uid)}" data-name="${esc(f.name)}"/> ${esc(f.name)}</label>`).join("")
+      : `<p class="sub small">${esc(pt("portal.passes.noFriends", "No FloqR friends yet"))}</p>`;
+  }
+
+  function bindVaultBooking(section, booking) {
+    const tickets = Array.from(section.querySelectorAll("[data-vault-seat]"));
+    const toggle = section.querySelector("[data-vault-select]");
+    const bulk = section.querySelector("[data-vault-bulk]");
+    const groupBtn = section.querySelector("[data-vault-group]");
+    const revokeBtn = section.querySelector("[data-vault-revoke-many]");
+    const picked = new Set();
+    let selecting = false;
+    const assignedPicked = () => Array.from(picked).filter(i => booking.seats[i]);
+    const refresh = () => {
+      tickets.forEach(el => {
+        const i = Number(el.dataset.vaultSeat);
+        el.setAttribute("aria-pressed", String(picked.has(i)));
+        el.disabled = selecting && !vaultAssignable(booking, i);
+      });
+      if (!toggle) return;
+      toggle.textContent = selecting ? pt("portal.vault.done", "Done") : pt("portal.vault.select", "Select");
+      bulk.classList.toggle("hidden", !selecting);
+      groupBtn.textContent = vaultFill("portal.vault.sendGroup", "Send to group ({n})", {n: picked.size});
+      groupBtn.disabled = !picked.size;
+      revokeBtn.textContent = vaultFill("portal.vault.revokeN", "Revoke ({n})", {n: assignedPicked().length});
+      revokeBtn.disabled = !assignedPicked().length;
+      revokeBtn.removeAttribute("data-confirm");
+    };
+    toggle?.addEventListener("click", () => { selecting = !selecting; picked.clear(); refresh(); });
+    tickets.forEach(el => el.addEventListener("click", () => {
+      const i = Number(el.dataset.vaultSeat);
+      if (!selecting) return openVaultTicket(booking, i);
+      if (!picked.delete(i)) picked.add(i);
+      refresh();
+    }));
+    groupBtn?.addEventListener("click", () => openVaultGroupSend(booking, Array.from(picked).sort((a, b) => a - b)));
+    revokeBtn?.addEventListener("click", async () => {
+      if (revokeBtn.getAttribute("data-confirm") !== "1") {
+        revokeBtn.setAttribute("data-confirm", "1");
+        revokeBtn.textContent = pt("portal.passes.revokeConfirm", "Tap again to revoke");
+        return;
+      }
+      revokeBtn.disabled = true;
+      const failed = [];
+      for (const i of assignedPicked()) {
+        try {
+          await vaultCall("revokePass")({passId: booking.seats[i].passId, reason: "Table owner revoke"});
+        } catch (err) {
+          failed.push(`${esc(booking.seats[i].guestName || "")}: ${esc(err?.message || String(err))}`);
+        }
+      }
+      await vaultFinish(failed.join("<br>"));
     });
   }
 
@@ -847,11 +1015,12 @@
   function openSendFromLink(list) {
     const id = String(new URL(window.location.href).searchParams.get("send") || "");
     const booking = id && !sendLinkOpened ? list.querySelector(`[data-vault-res="${CSS.escape(id)}"]`) : null;
-    const assign = booking?.querySelector('[data-vault-assign=""]') || booking?.querySelector("[data-vault-assign]");
-    if (!assign) return;
+    if (!booking) return;
+    const free = booking.querySelector(".vault-ticket.is-free") || booking.querySelectorAll("[data-vault-seat]")[1];
+    if (!free) return;
     sendLinkOpened = true;
-    assign.click();
-    assign.closest("[data-vault-seat]").scrollIntoView({block: "start"});
+    free.click();
+    byId("passVaultSheet")?.querySelector("[data-vault-assign]")?.click();
   }
 
   /** Mingl / BartR tabs and links follow Features & Services (FLOQRFeatureServices.linkState). */

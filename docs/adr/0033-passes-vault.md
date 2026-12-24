@@ -9,6 +9,8 @@ Owner, Dec 24 2026: every patron has a pass or ticket vault. A booking that need
 - **Feature & Orders → Passes Vault**, shown to every patron. Upcoming first, past passes folded away.
 - Grouping: venue, club or event name → event date → booking → one ticket per person.
 - A table for N is ticket 1 (the owner) and N-1 guest seats. A free seat is worked out from the party size; nothing is stored until it is assigned.
+- Each ticket is a wallet-style pass. Tapping it opens its details, where Show QR, Assign, Reassign and Revoke live.
+- **Select** picks several tickets of one booking for **Send to group** (same send options, one person per ticket, sent one at a time) or bulk **Revoke**.
 - **Assign** and **Reassign** use the ADR 0031 send form. Reassign (`distributePass` with `replacePassId`) stops the old pass only after the new one exists. Used passes cannot be reassigned.
 - Only the table owner assigns, reassigns or revokes. A guest holding a pass cannot pass it on.
 - The QR, Assign and Revoke moved here from Guest List & reserV, which now shows booking status only.
