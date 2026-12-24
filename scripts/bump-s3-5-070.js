@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.5.070";
 const NEXT_NUM = "3.5.070";
-const NOTE = "SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.";
+const NOTE = "Place SMARTview cards get a Getting there (Commute) field, edited in Master Admin > SMART > SMARTview Studio.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
