@@ -21,6 +21,7 @@ const smart = require("./botdee-smartview-core");
 const peopleCards = require("./botdee-smartcard-functions");
 const execution = require("./botdee-execution");
 const whoami = require("./botdee-whoami-core");
+const founderTold = require("./botdee-founder-told-core");
 const currentFacts = require("./botdee-current-facts-core");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {__botDeeHelpers} = require("./data-classification-functions");
@@ -116,6 +117,33 @@ async function visionEnabled(nowMs = Date.now()) {
   return on;
 }
 
+/* s3.5.077 (ADR 0033): BOT DEE tells about its founder once per patron per 24 hours, tracked in botDeeFounderTold/{uid}. */
+async function loadFounderTold(uid, nowMs = Date.now()) {
+  const none = {highlights: false, more: false};
+  if (!uid) return none;
+  try {
+    const snap = await db.collection(founderTold.COLLECTION).doc(uid).get();
+    return founderTold.toldState(snap.exists ? snap.data() : null, nowMs);
+  } catch (err) {
+    console.warn("BOT DEE founder-told load failed", err?.message || err);
+    return none;
+  }
+}
+
+async function markFounderTold(uid, stage, nowMs = Date.now()) {
+  if (!uid) return;
+  try {
+    const ref = db.collection(founderTold.COLLECTION).doc(uid);
+    const snap = await ref.get();
+    const row = founderTold.toldUpdate(snap.exists ? snap.data() : null, stage, nowMs);
+    if (!row) return;
+    const {expireAtMs, ...rest} = row;
+    await ref.set({...rest, expireAt: admin.firestore.Timestamp.fromMillis(expireAtMs)});
+  } catch (err) {
+    console.warn("BOT DEE founder-told save failed", err?.message || err);
+  }
+}
+
 async function loadWhoami(nowMs = Date.now()) {
   if (whoamiCache.atMs && nowMs - whoamiCache.atMs < 5 * 60 * 1000) return whoamiCache.row;
   let row = null;
@@ -173,7 +201,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   const webCore = require("./botdee-web-core");
   if (webSearch) declarations.push(webCore.webToolDeclaration());
   const tools = [{functionDeclarations: declarations}];
-  const whoamiLine = whoami.whoamiInstruction(await loadWhoami());
+  const toldLine = founderTold.toldInstruction(await loadFounderTold(session?.userId));
+  const whoamiLine = [whoami.whoamiInstruction(await loadWhoami()), toldLine].filter(Boolean).join("\n");
   // s3.5.055: Gemini gets the real date and the owner's current facts on every turn (training data is older).
   const groundingLine = currentFacts.groundingInstruction(await loadCurrentFacts());
   // s3.5.036: approved dialect lexicons (West African Pidgin) go into the system instruction, after the founder bio.
@@ -2328,9 +2357,24 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     }
     // Founder / who-is-BOT-DEE (BOT-DEE_whoamI): before ack ("yes"), identity and people lookups ("who is Don Papi").
     const founder = outcome ? null : whoami.founderRoute(userPrompt, history);
-    if (founder && founder.kind !== "more") {
+    // s3.5.077: the founder story is told once per chat or day (botDeeFounderTold). Asked again: one short line.
+    const told = founder ? await loadFounderTold(uid) : null;
+    let founderStage = "";
+    const toldAlready = founder && (founder.kind === "more" ? told.more : founder.kind === "highlights" && told.highlights);
+    if (toldAlready) {
       outcome = {
-        reply: founder.kind === "who" ? whoami.whoReply() : whoami.highlightsReply(await loadWhoami()),
+        reply: founderTold.alreadyToldReply(),
+        results: [],
+        provider: "local-whoami",
+        model: "whoami-told",
+        toolRounds: 0,
+        uiLanguage,
+        geminiOnView: false
+      };
+    } else if (founder && founder.kind !== "more") {
+      const after = told.highlights || told.more;
+      outcome = {
+        reply: founder.kind === "who" ? (after ? founderTold.whoReplyAfterTold() : whoami.whoReply()) : whoami.highlightsReply(await loadWhoami()),
         results: [],
         provider: "local-whoami",
         model: founder.kind === "who" ? "whoami-who" : "whoami-highlights",
@@ -2338,7 +2382,9 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         uiLanguage,
         geminiOnView: false
       };
+      if (founder.kind !== "who") founderStage = "highlights";
     } else if (founder && !apiKey) {
+      founderStage = "more";
       outcome = {
         reply: whoami.moreFallbackReply(await loadWhoami()),
         results: [],
@@ -2349,6 +2395,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         geminiOnView: false
       };
     } else if (founder) {
+      founderStage = "more";
       try {
         outcome = await runGeminiSession({
           apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
@@ -2367,6 +2414,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         };
       }
     }
+    if (founderStage) await markFounderTold(uid, founderStage);
     // Greetings / identity stay chat-like even when Gemini is down or mis-calls search.
     if (outcome) {
       /* join already handled */
