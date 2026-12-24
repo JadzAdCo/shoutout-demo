@@ -29,3 +29,7 @@ flowchart LR
   D -->|free seat| F[Assign] --> H[distributePass]
   D -->|unused guest| G[Reassign or Revoke] --> H
 ```
+
+## Roadmap
+
+- **Add to Apple Wallet and Google Wallet** (owner, Dec 24 2026: yes). Not built. Waits on the move to floqr.app, an Apple Developer Program membership with a Pass Type ID certificate, and a Google Wallet issuer account with publishing access. Pass details would be held by Apple and Google, so it needs its own decision record and a data-governance review first.
