@@ -63,8 +63,8 @@ test("tokens: unguessable, single kind of link each; only the withdrawal hash is
   assert.equal(c.isToken("short"), false);
   assert.notEqual(c.newToken(), t);
   assert.equal(c.hashToken(t).length, 64);
-  assert.equal(c.friendUrl(t, "es"), `https://www.floqr.app/botdee-name-consent.html?c=${t}&lang=es`);
-  assert.equal(c.withdrawUrl(t, "zz"), `https://www.floqr.app/botdee-name-consent.html?w=${t}&lang=en`);
+  assert.equal(c.friendUrl(t, "es"), `https://jadzadco.github.io/shoutout-demo/botdee-name-consent.html?c=${t}&lang=es`);
+  assert.equal(c.withdrawUrl(t, "zz"), `https://jadzadco.github.io/shoutout-demo/botdee-name-consent.html?w=${t}&lang=en`);
   const pending = c.pendingRow({patronUid: "p1", patronFirstName: "Don Banyong", name: "Amara", nowMs: NOW, inviteToken: t});
   assert.equal(pending.status, "pending");
   assert.equal(pending.patronFirstName, "Don");
@@ -105,7 +105,7 @@ test("BOT DEE's instruction lists only granted names and forbids identifying peo
   assert.match(line, /personally agreed/);
   assert.match(line, /Amara, Leo/);
   assert.match(line, /Never say that someone in a photo, the camera or a call/);
-  assert.equal(c.chat("created", "en", {name: "Amara", url: c.manageUrl("x1")}).includes("](https://www.floqr.app/botdee-name-consent.html?manage=x1)"), true);
+  assert.equal(c.chat("created", "en", {name: "Amara", url: c.manageUrl("x1")}).includes("](https://jadzadco.github.io/shoutout-demo/botdee-name-consent.html?manage=x1)"), true);
 });
 
 test("DSAR: the patron's export lists names (no voice clip); erase removes consents and proofs", async () => {

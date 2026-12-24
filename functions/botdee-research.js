@@ -62,7 +62,7 @@ function mockGroundedSearch({query, subjectType}) {
     subjectType: subjectType === "person" ? "person" : "place",
     citations: q ? [{
       title: "Mock citation (not a live search result)",
-      url: "https://www.floqr.app/",
+      url: "https://floqr.app/",
       retrievedAt: new Date().toISOString(),
       reuseRights: "unknown"
     }] : [],

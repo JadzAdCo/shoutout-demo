@@ -5,7 +5,8 @@
 (function (global) {
   "use strict";
 
-  const PUBLIC_BASE = "https://jadzadco.github.io/shoutout-demo";
+  /* The folder this page is served from, so the link follows the site to its next address. */
+  const PUBLIC_BASE = new URL(".", global.location?.href || "https://jadzadco.github.io/shoutout-demo/").href.replace(/\/$/, "");
   const SEEN_KEY = "floqrDiagnosticsDisplayErrorsSeenMs";
   let loadErrorsUnsub = null;
   let lastLoadErrorRows = [];

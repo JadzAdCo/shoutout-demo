@@ -831,7 +831,7 @@
     }
 
     if (code === "auth/unauthorized-domain") {
-      return "This domain is not authorized in Firebase Authentication. Add jadzadco.github.io and your Firebase hosting domains under Authentication > Settings > Authorized domains.";
+      return `This domain is not authorized in Firebase Authentication. Add ${location.host} and your Firebase hosting domains under Authentication > Settings > Authorized domains.`;
     }
 
     if (code === "auth/account-exists-with-different-credential") {

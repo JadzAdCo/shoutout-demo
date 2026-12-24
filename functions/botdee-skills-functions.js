@@ -37,7 +37,7 @@ const RUN_OPTS = {region: "us-central1", timeoutSeconds: 540, memory: "512MiB", 
 const REASON_MIN = 8;
 const CACHE_MS = 5 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 10000;
-const ADMIN_URL = "https://www.floqr.app/master-admin.html";
+const ADMIN_URL = `${require("./public-origin").publicOrigin()}/master-admin.html`;
 const WEBHOOK_URL = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/botDeeSkillsWebhook";
 
 let cache = {rows: null, atMs: 0};

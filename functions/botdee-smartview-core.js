@@ -272,18 +272,18 @@ function mockCatalog() {
       ],
       sources: [{
         provider: "mock",
-        url: "https://www.floqr.app/",
+        url: "https://floqr.app/",
         retrievedAt: when,
         reuseRights: "unknown"
       }],
       floqrPublicData: {
         address: "Mock address — not copied from Google Places",
         menuIframeAllowed: false,
-        menuHref: "https://www.floqr.app/",
+        menuHref: "https://floqr.app/",
         cuisine: ["American", "Caribbean"],
         smartBackgroundId: "bg-dining"
       },
-      actions: [{id: "menu-external", label: "Menu (external)", href: "https://www.floqr.app/", iframe: false}]
+      actions: [{id: "menu-external", label: "Menu (external)", href: "https://floqr.app/", iframe: false}]
     }),
     basePayload({
       kind: "vehicle",
@@ -303,7 +303,7 @@ function mockCatalog() {
       title: "Mock · Capitol Row Hotel",
       visibility: "public",
       summary: "Mock hotel. Dates and rates are not live inventory.",
-      sources: [{provider: "mock", url: "https://www.floqr.app/", retrievedAt: when, reuseRights: "unknown"}],
+      sources: [{provider: "mock", url: "https://floqr.app/", retrievedAt: when, reuseRights: "unknown"}],
       floqrPublicData: {amenities: ["wifi", "late checkout"], availability: "stale_mock", refreshRequired: true}
     }),
     basePayload({
@@ -311,7 +311,7 @@ function mockCatalog() {
       title: "Mock · Shaw loft (unlicensed listing withheld)",
       visibility: "restricted",
       summary: "Airbnb-style cards stay mock-only until partner terms exist. No scraped listing photos.",
-      sources: [{provider: "mock", url: "https://www.floqr.app/", retrievedAt: when, reuseRights: "restricted"}],
+      sources: [{provider: "mock", url: "https://floqr.app/", retrievedAt: when, reuseRights: "restricted"}],
       floqrPublicData: {platform: "mock", feesUnknown: true}
     }),
     basePayload({
@@ -329,7 +329,7 @@ function mockCatalog() {
       title: "Mock · listing withheld",
       visibility: "restricted",
       summary: "MLS/IDX photos and addresses are not shown without a broker agreement. Fair housing controls on.",
-      sources: [{provider: "mock", url: "https://www.floqr.app/", retrievedAt: when, reuseRights: "restricted"}],
+      sources: [{provider: "mock", url: "https://floqr.app/", retrievedAt: when, reuseRights: "restricted"}],
       floqrPublicData: {fairHousing: true, listingStatus: "blocked_no_mls_agreement"}
     }),
     basePayload({
@@ -345,7 +345,7 @@ function mockCatalog() {
       title: "Mock · DC weekend itinerary",
       visibility: "private",
       summary: "Saved itinerary mock. Flight fares are not live GDS data.",
-      sources: [{provider: "mock", url: "https://www.floqr.app/", retrievedAt: when, reuseRights: "unknown"}],
+      sources: [{provider: "mock", url: "https://floqr.app/", retrievedAt: when, reuseRights: "unknown"}],
       floqrPublicData: {legs: ["IAD → DCA mock"], advisories: []}
     }),
     patronSmartView({
