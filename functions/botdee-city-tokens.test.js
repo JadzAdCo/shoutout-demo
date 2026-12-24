@@ -91,3 +91,12 @@ test("Thailand is replaced by Bangkok and Phuket (cities, not a country)", () =>
   assert.ok(chat.includes('"c":["bangkok"]') && chat.includes('"c":["phuket"]'));
   assert.ok(!chat.includes('"c":["thailand"]'));
 });
+
+test("Chinatown and Dupont are neighbourhoods, not packaged cities", () => {
+  const ids = city.mergeCatalog([]).map(row => row.placeId);
+  assert.ok(!ids.includes("chinatown"));
+  assert.ok(!ids.includes("dupont"));
+  assert.ok(ids.includes("washington-dc"));
+  const chat = read("bot-dee-chat.js");
+  assert.ok(!chat.includes('"c":["chinatown"]') && !chat.includes('"c":["dupont"]'));
+});
