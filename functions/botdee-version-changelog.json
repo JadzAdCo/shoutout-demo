@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.078",
+    "text": "s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads."
+  },
+  {
     "id": "s3.5.075",
     "text": "s3.5.075: Place SMARTview cards can rotate through several backgrounds, one picked at random each time (set in Master Admin > SMART > SMARTview Studio, Look).",
     "audiences": [

@@ -85,7 +85,14 @@ async function assertBookingAge(uid, venueRow, nowMs = Date.now()) {
 exports.getAgeBand = onCall(OPTS, async request => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in first.");
   const status = await appStatus(request.auth.uid);
-  return {ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge};
+  // s3.5.078: My Profile shows the patron their own stored age and how long a typo can still be corrected.
+  const low = age.lowerBound(status.profile, Date.now());
+  const setAt = status.profile.ageBandSetAtMs;
+  return {
+    ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge,
+    ageYears: Number.isFinite(low) ? Math.min(Math.floor(low), age.AGE_CAP) : null,
+    changeUntilMs: status.profile.ageBand && setAt ? setAt + age.CHANGE_WINDOW_MS : 0
+  };
 });
 
 exports.setAgeBand = onCall(OPTS, async request => {

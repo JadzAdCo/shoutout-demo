@@ -44,7 +44,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Legal basis:** legal obligation / provider terms (Gemini API is 18+) and legitimate interest in protecting minors. _Counsel to confirm._
 - **Data:** age band (`under18`, `18-20`, `21+`), age in whole years on that day capped at 25 (`ageYears`, s3.4.083; needed for minimums such as 19 or 20), and when it was set. The birth date is used in memory only and is never stored.
 - **Retention:** life of the account; removed on account deletion.
-- **Rights:** included in export (profile); cleared on erasure.
+- **Rights:** included in export (profile); cleared on erasure. Since s3.5.078 My Profile shows the patron their own age on record (read-only once the 15-minute correction window ends). **ADR:** `docs/adr/0033-profile-age-setting.md`.
 
 ### A3. Receipt retention after account deletion (tokenization)
 - **Purpose:** keep records of sales for tax and accounting after a patron deletes their account.
