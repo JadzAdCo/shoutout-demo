@@ -12,6 +12,7 @@ Owner, Dec 24 2026: every patron has a pass or ticket vault. A booking that need
 - Each ticket is a wallet-style pass. Tapping it opens its details, where Show QR, Assign, Reassign and Revoke live.
 - **Select** picks several tickets of one booking for **Send to group** (same send options, one person per ticket, sent one at a time) or bulk **Revoke**.
 - **Assign** and **Reassign** use the ADR 0031 send form. Reassign (`distributePass` with `replacePassId`) stops the old pass only after the new one exists. Used passes cannot be reassigned.
+- Tickets follow the patron's site theme and language, in the vault and on the pass page (owner, Dec 24 2026).
 - Only the table owner assigns, reassigns or revokes. A guest holding a pass can ask the owner to pass it on (see Transfers).
 - The QR, Assign and Revoke moved here from Guest List & reserV, which now shows booking status only.
 - Guest-pass queries read up to 500 rows (were 40 and 80): reassigning leaves voided rows behind, and a small limit could miss a live pass.

@@ -2898,20 +2898,27 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
 .vault-booking{margin:0 0 14px}
 .vault-booking-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vault-booking-head .buttonlike{flex:0 0 auto;width:auto!important;margin:0;padding:6px 14px}
-.vault-ticket,.vault-ticket:hover{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;margin:0;padding:0;overflow:hidden;text-align:left;border:1px solid var(--line);border-radius:18px;background:rgba(10,14,34,.92);color:var(--text);box-shadow:0 10px 24px rgba(0,0,0,.35)}
-.vault-ticket-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(100deg,var(--accent),rgba(123,77,255,.9));color:#06101c}
+.vault-ticket,.vault-ticket:hover{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;margin:0;padding:0;overflow:hidden;text-align:start;border:1px solid var(--floqr-profile-card-border,var(--line));border-radius:18px;background:var(--floqr-profile-card-bg);color:var(--text);box-shadow:var(--floqr-profile-card-shadow)}
+.vault-ticket-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--floqr-profile-initials-bg,linear-gradient(100deg,var(--accent),var(--hot)));color:var(--floqr-profile-initials-color,#06101c);border-bottom:1px solid var(--line)}
 .vault-ticket-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vault-ticket-body{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-top:2px dashed var(--line)}
 .vault-ticket-holder{font-size:1.2rem;font-weight:800}
 .vault-ticket-meta{color:var(--muted);font-size:.82rem;font-weight:500}
-.vault-ticket.is-free .vault-ticket-head{background:rgba(255,255,255,.12);color:var(--text)}
+.vault-ticket.is-free .vault-ticket-head{background:transparent;color:var(--text)}
 .vault-ticket.is-dead{opacity:.6}
+/* Traditional chrome tints button text blue; tickets keep their own readable inks. */
+html[data-floqr-chrome="traditional"] .vault-ticket,html[data-floqr-chrome="traditional"] .vault-ticket-body,html[data-floqr-chrome="traditional"] .vault-ticket-holder,html[data-floqr-chrome="traditional"] .vault-ticket.is-free .vault-ticket-head,html[data-floqr-chrome="traditional"] .vault-ticket.is-free .vault-ticket-head *{color:var(--text)!important;-webkit-text-fill-color:var(--text)!important}
+html[data-floqr-chrome="traditional"] .vault-ticket-meta{color:var(--muted)!important;-webkit-text-fill-color:var(--muted)!important}
+html[data-floqr-chrome="traditional"] .vault-ticket:not(.is-free) .vault-ticket-head,html[data-floqr-chrome="traditional"] .vault-ticket:not(.is-free) .vault-ticket-head strong{color:var(--floqr-profile-initials-color)!important;-webkit-text-fill-color:var(--floqr-profile-initials-color)!important}
+html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-unused{color:#04230f!important;-webkit-text-fill-color:#04230f!important}
+html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-used{color:#03202c!important;-webkit-text-fill-color:#03202c!important}
+html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-revoked,html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-expired{color:#fff!important;-webkit-text-fill-color:#fff!important}
 .vault-ticket[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
 .vault-ticket:disabled{opacity:.35}
 .vault-bulk,.vault-pass-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .vault-bulk .buttonlike,.vault-pass-actions .buttonlike{flex:1 1 120px;width:auto;margin:0}
 .vault-bulk.hidden,.vault-send.hidden,.vault-qr.hidden{display:none}
-.vault-sheet{width:min(480px,100vw);max-width:100vw;max-height:88vh;overflow:auto;box-sizing:border-box;border:1px solid var(--line);border-radius:22px;background:#0a0d22;color:var(--text);padding:18px}
+.vault-sheet{width:min(480px,100vw);max-width:100vw;max-height:88vh;overflow:auto;box-sizing:border-box;border:1px solid var(--floqr-profile-card-border,var(--line));border-radius:22px;background:var(--floqr-profile-card-bg);color:var(--text);padding:18px}
 .vault-sheet::backdrop{background:rgba(0,0,0,.7)}
 .vault-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .vault-sheet-head h3{margin:0}

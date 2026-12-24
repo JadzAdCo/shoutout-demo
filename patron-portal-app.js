@@ -1031,6 +1031,13 @@
     });
   }
 
+  // s3.5.080 (ADR 0034): tickets are redrawn when the patron's language changes.
+  window.addEventListener("floqr:ui-language", () => {
+    if (!byId("passVaultList")?.childElementCount) return;
+    closeVaultSheet();
+    loadPassesVault();
+  });
+
   let passVaultLoad = 0;
   async function loadPassesVault() {
     const status = byId("passVaultStatus");

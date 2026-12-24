@@ -75,7 +75,7 @@
     if (meta) {
       const size = Number(row.partySize);
       const party = size > 0 ? L("pass.page.partyOf", "Party of {n}", {n: size}) : "";
-      const bits = [row.night, row.label, party].filter(Boolean);
+      const bits = [nightText(row.night), row.label, party].filter(Boolean);
       meta.textContent = bits.join(" · ") || L("pass.page.showAtDoor", "Show this QR at the door with ID 21+.");
     }
     if (owner) {
@@ -104,6 +104,28 @@
         link.classList.remove("hidden");
       } catch (_) { /* the pass itself is already on screen */ }
     });
+  }
+
+  /* s3.5.080 (ADR 0034): a signed-in patron sees the pass in their own language and site chrome, on any device. */
+  function followPatron() {
+    if (!firebase.auth || !firebase.firestore) return;
+    firebase.auth().onAuthStateChanged(async user => {
+      if (!user) return;
+      try {
+        const profile = (await firebase.firestore().collection("users").doc(user.uid).get()).data() || {};
+        window.FLOQRChromeScheme?.hydrateFromProfile?.(profile);
+        const code = window.FLOQRI18n?.normalizeCode?.(profile.uiLanguage || profile.languageSettings?.preferredLanguage || profile.preferredLanguage);
+        if (code) await window.FLOQRI18n.setLanguage(code, {persist: false});
+      } catch (error) {
+        console.warn("pass page profile", error?.message || error);
+      }
+    });
+  }
+
+  function nightText(night) {
+    const day = new Date(`${night}T00:00:00Z`);
+    if (!night || Number.isNaN(day.getTime())) return night || "";
+    return day.toLocaleDateString(window.FLOQRI18n?.getLanguage?.() || "en", {weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
   }
 
   async function boot() {
@@ -138,6 +160,7 @@
     }
     render();
     offerSend(token);
+    followPatron();
 
     try { window.FLOQRNav?.applyGlobalBack?.("floqrGlobalBack"); } catch (_) {}
     try { window.FLOQRNav?.bindHomeLogos?.(); } catch (_) {}

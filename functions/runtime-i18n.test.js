@@ -160,7 +160,7 @@ test("the door pass page shows every line in the UI language and redraws on a la
   const row = {venueName: "Aurelia", night: "2026-12-12", partySize: 4, ownerName: "Ana", guestName: "Ben"};
   const {els, listeners, state} = renderPass("es", {row});
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(els.passMeta.textContent, `2026-12-12 · ${PACKS.es["pass.page.partyOf"].replace("{n}", "4")}`);
+  assert.equal(els.passMeta.textContent, `${new Date("2026-12-12T00:00:00Z").toLocaleDateString("es", {weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC"})} · ${PACKS.es["pass.page.partyOf"].replace("{n}", "4")}`);
   assert.equal(els.passOwner.textContent,
     `${PACKS.es["pass.page.tableOwner"].replace("{name}", "Ana")} · ${PACKS.es["pass.page.guest"].replace("{name}", "Ben")}`);
   assert.equal(els.passStatus.textContent, PACKS.es["pass.page.showAtDoor"]);
