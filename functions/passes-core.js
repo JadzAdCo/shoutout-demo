@@ -75,6 +75,14 @@ function newQrToken() {
   return crypto.randomBytes(24).toString("base64url");
 }
 
+/* s3.5.076 (ADR 0033): one code per pass, rebuilt from a server-only key, so it can be shown again. */
+function passQrToken(key, passId, version = 0) {
+  if (!key || !passId) throw new Error("passQrToken needs a key and a pass id.");
+  return crypto.createHmac("sha256", String(key))
+    .update(`floqr-pass-qr:v1:${passId}:${Number(version) || 0}`, "utf8")
+    .digest("base64url").slice(0, 32);
+}
+
 function hashToken(token) {
   return crypto.createHash("sha256").update(String(token || ""), "utf8").digest("hex");
 }
@@ -108,6 +116,7 @@ function publicPass(id, row, extras = {}) {
     ownerName: text(row.ownerName, 120),
     partySize: Math.max(0, Math.floor(Number(row.partySize) || 0)),
     parentPassId: text(row.parentPassId, 120),
+    qrStable: row.qrStable === true,
     revokedAtMs: Number(row.revokedAtMs || 0) || 0,
     voidReason: ["void", "revoked"].includes(text(row.status, 40)) ? voidReasonOf(row) : "",
     lifecycle: passLifecycle(row, extras.nowMs),
@@ -151,6 +160,7 @@ module.exports = {
   text,
   newPassId,
   newQrToken,
+  passQrToken,
   hashToken,
   passPublicUrl,
   publicPass,

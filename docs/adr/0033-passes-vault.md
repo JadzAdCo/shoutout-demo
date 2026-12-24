@@ -30,6 +30,15 @@ flowchart LR
   D -->|unused guest| G[Reassign or Revoke] --> H
 ```
 
+## One code per pass
+
+- Owner, Dec 24 2026: guest tickets show their QR code to the table owner.
+- The code is rebuilt from the pass id and a random key in `serverSecrets/passQr`, which only Functions can read. Passes still store only a hash. Showing or re-sending a pass no longer changes its code.
+- Sending a pass to a contact other than the named guest gives it a new code.
+- Owner and guest hold the same code. The door admits it once.
+- The code holds no personal data. The pass record names the table owner who issued it.
+- Guest passes made before this change have no Show QR button in the vault; reassigning one gives it the new kind of code.
+
 ## Roadmap
 
 - **Add to Apple Wallet and Google Wallet** (owner, Dec 24 2026: yes). Not built. Waits on the move to floqr.app, an Apple Developer Program membership with a Pass Type ID certificate, and a Google Wallet issuer account with publishing access. Pass details would be held by Apple and Google, so it needs its own decision record and a data-governance review first.

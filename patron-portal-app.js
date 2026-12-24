@@ -718,7 +718,7 @@
     if (own && state === "unused") actions = vaultButton("data-vault-qr", "portal.vault.showQr", "Show QR");
     else if (vaultAssignable(booking, index)) {
       actions = seat
-        ? vaultButton("data-vault-assign", "portal.vault.reassign", "Reassign") + vaultButton("data-vault-revoke", "portal.passes.revoke", "Revoke")
+        ? (seat.qrStable ? vaultButton("data-vault-qr", "portal.vault.showQr", "Show QR") : "") + vaultButton("data-vault-assign", "portal.vault.reassign", "Reassign") + vaultButton("data-vault-revoke", "portal.passes.revoke", "Revoke")
         : vaultButton("data-vault-assign", "portal.vault.assign", "Assign");
     }
     const from = own && pass.kind === "vipGuest" && pass.ownerName ? vaultFill("portal.vault.from", "From {name}", {name: pass.ownerName}) : "";
@@ -793,7 +793,8 @@
     const fail = err => vaultSheetSay(sheet, err?.message || String(err));
     sheet.querySelector("[data-vault-qr]")?.addEventListener("click", async () => {
       try {
-        const token = pass.passId ? (await vaultCall("revealPass")({passId: pass.passId})).data?.passToken || "" : await openTablePass(pass);
+        const shownId = index === 0 ? pass.passId : seat.passId;
+        const token = shownId ? (await vaultCall("revealPass")({passId: shownId})).data?.passToken || "" : await openTablePass(pass);
         if (!token) return;
         const panel = sheet.querySelector("[data-vault-qr-panel]");
         panel.classList.remove("hidden");

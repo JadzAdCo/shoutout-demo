@@ -8,6 +8,7 @@ const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8").r
 
 const app = read("patron-portal-app.js");
 const grab = name => app.match(new RegExp(` {2}function ${name}\\([\\s\\S]*?\\n {2}\\}\\n`))[0];
+const core = require("./passes-core");
 const {vaultItems, vaultSeats, vaultGroups} = new Function(`${grab("vaultItems")}${grab("vaultSeats")}${grab("vaultGroups")} return {vaultItems, vaultSeats, vaultGroups};`)();
 
 test("the vault holds the patron's own passes and booked tables, not passes sent to others", () => {
@@ -67,4 +68,23 @@ test("a group list is one person per line, and one bad line stops the whole send
     [{guestName: "Sam", to: "+1 555 010 0100"}, {guestName: "Kim, Jr", to: "5550101234"}]);
   assert.equal(vaultParsePeople("Sam, sam@x.co\nKim", "email"), null);
   assert.deepEqual(vaultParsePeople("Sam\nKim", "link").map(p => p.guestName), ["Sam", "Kim"]);
+});
+
+test("a pass has one code that can be rebuilt, and it differs per pass, key and version", () => {
+  const code = core.passQrToken("k1", "pass_a");
+  assert.equal(code, core.passQrToken("k1", "pass_a", 0));
+  assert.match(code, /^[A-Za-z0-9_-]{32}$/);
+  assert.equal(new Set([code, core.passQrToken("k1", "pass_b"), core.passQrToken("k2", "pass_a"), core.passQrToken("k1", "pass_a", 1)]).size, 4);
+  assert.throws(() => core.passQrToken("", "pass_a"));
+});
+
+test("showing or re-sending a pass keeps its code, and the key stays server-only", () => {
+  const fns = read("functions/passes-functions.js");
+  for (const name of ["revealPass", "sharePass"]) {
+    const body = fns.split(`exports.${name} = `)[1].split("\nexports.")[0];
+    assert.match(body, /passQrToken\(await passQrKey\(\), passId/);
+    assert.doesNotMatch(body, /newQrToken\(/);
+  }
+  assert.doesNotMatch(read("firestore.rules"), /serverSecrets[\s\S]{0,80}if true/);
+  assert.equal(core.publicPass("x", {qrStable: true}).qrStable, true);
 });

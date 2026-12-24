@@ -186,6 +186,7 @@
     ["patronRanks", "public", 0, "Patron leaderboard"],
     ["patronShoutoutArchives", "ownMaster", 0, "A patron's ShoutOut history"],
     ["passes", "ownMaster", 1, "Digital pass / QR tokens (VIP and event check-in). Guest passes hold a guest name and contact and carry expireAt (30 days after expiry, TTL; ADR 0031)"],
+    ["serverSecrets", "ownMaster", 1, "Server-only keys (passQr: the random key that pass QR codes are rebuilt from). No personal data; no client can read or write it (ADR 0033)"],
     ["patronTemplateVariants", "ownMaster", 0, "A patron's saved templates"],
     ["paymentLedger", "clubAdmin", 1, "Payments and payouts"],
     ["phoneIndex", "secret", 1, "E.164 mobile → uid uniqueness index (doc id p{digits}); Functions-write; same phone = same person; no IP"],

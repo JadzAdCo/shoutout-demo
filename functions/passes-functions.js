@@ -2,6 +2,7 @@
    Design: docs/FEATURE-WIRING.md → Passes. Feature key: passes. */
 "use strict";
 
+const crypto = require("crypto");
 const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
@@ -28,12 +29,29 @@ const CALL_OPTS_MSG = {
 };
 
 const {
-  text, newPassId, newQrToken, hashToken, passPublicUrl, publicPass,
+  text, newPassId, newQrToken, passQrToken, hashToken, passPublicUrl, publicPass,
   normalizeChannel, normalizeKind, passLifecycle, passExpiresAtMs, guestPassDeleteAtMs
 } = core;
 
 /** s3.5.071: the patron's mutual Mingl friends (blocked pairs are already left out). */
 const listFriends = uid => require("./botdee-session-store").listMinglFriends(uid);
+
+/* s3.5.076 (ADR 0033): the pass code key. Made once, kept where only Functions can read it (rules deny every client). */
+let qrKeyCache = "";
+async function passQrKey() {
+  if (qrKeyCache) return qrKeyCache;
+  const ref = db.collection("serverSecrets").doc("passQr");
+  let snap = await ref.get();
+  if (!snap.exists) {
+    // create() fails if another instance got there first; the re-read picks up its key.
+    await ref.create({key: crypto.randomBytes(32).toString("base64url"), createdAtMs: Date.now()}).catch(() => {});
+    snap = await ref.get();
+  }
+  const key = String(snap.data()?.key || "");
+  if (!key) throw new HttpsError("internal", "Pass codes are unavailable.");
+  qrKeyCache = key;
+  return key;
+}
 
 /** s3.4.015: refuse a pass that is Revoked or Expired, with the words the patron sees. */
 function assertPassLive(row, {allowUsed = true} = {}) {
@@ -139,7 +157,7 @@ async function writePass({
   ownerName, partySize, parentPassId
 }) {
   const id = newPassId();
-  const token = passToken || newQrToken();
+  const token = passToken || passQrToken(await passQrKey(), id);
   const now = Date.now();
   const row = {
     kind: normalizeKind(kind) || "guestEntry",
@@ -161,6 +179,7 @@ async function writePass({
     parentPassId: text(parentPassId, 120),
     expiresAtMs: passExpiresAtMs(night),
     qrTokenHash: hashToken(token),
+    qrStable: !passToken,
     createdAtMs: now,
     updatedAtMs: now,
     checkedInAtMs: 0,
@@ -192,6 +211,7 @@ async function upsertPassFromVipReservation(reservationId, reservation = {}, pas
     const night = text(reservation.night, 40) || text(prev.night, 40);
     await doc.ref.set({
       qrTokenHash: hashToken(token),
+      qrStable: false,
       status: keep ? text(prev.status, 40) : (text(reservation.status, 40) === "checkedIn" ? "checkedIn" : "active"),
       ownerName: ownerName || text(prev.ownerName, 120),
       partySize: Math.floor(Number(reservation.partySize) || 0) || Math.floor(Number(prev.partySize) || 0),
@@ -216,7 +236,7 @@ async function upsertPassFromVipReservation(reservationId, reservation = {}, pas
     issuedByUid: reservation.patronUid,
     issuedByRole: "system",
     sourceReservationId,
-    passToken: token,
+    passToken,
     ownerName,
     partySize: reservation.partySize
   });
@@ -378,8 +398,11 @@ exports.revealPass = onCall(CALL_OPTS, async request => {
     throw new HttpsError("permission-denied", "Not allowed to reveal this pass.");
   }
   assertPassLive(row);
-  const token = newQrToken();
-  await snap.ref.set({qrTokenHash: hashToken(token), updatedAtMs: Date.now()}, {merge: true});
+  // Showing a pass never changes its code, so a link already sent keeps working.
+  const token = passQrToken(await passQrKey(), passId, row.qrVersion);
+  if (row.qrTokenHash !== hashToken(token) || row.qrStable !== true) {
+    await snap.ref.set({qrTokenHash: hashToken(token), qrStable: true, updatedAtMs: Date.now()}, {merge: true});
+  }
   // Keep VIP reservation hash in sync when linked
   const resId = text(row.sourceReservationId, 120);
   if (resId) {
@@ -467,8 +490,14 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
     throw new HttpsError("permission-denied", "Not allowed to share this pass.");
   }
   assertPassLive(row, {allowUsed: false});
-  const token = newQrToken();
-  await snap.ref.set({qrTokenHash: hashToken(token), updatedAtMs: Date.now()}, {merge: true});
+  // A re-send keeps the code. Sending to someone other than the named guest changes it, so the earlier copy stops.
+  const otherContact = [["toPhone", row.guestPhone], ["toEmail", row.guestEmail]]
+    .some(([field, known]) => text(request.data?.[field], 160) && text(request.data?.[field], 160) !== text(known, 160));
+  const qrVersion = (Number(row.qrVersion) || 0) + (otherContact && row.shareLog?.length ? 1 : 0);
+  const token = passQrToken(await passQrKey(), passId, qrVersion);
+  if (row.qrTokenHash !== hashToken(token) || row.qrStable !== true) {
+    await snap.ref.set({qrTokenHash: hashToken(token), qrStable: true, qrVersion, updatedAtMs: Date.now()}, {merge: true});
+  }
   const origin = pagesOrigin(request);
   const passUrl = passPublicUrl(token, origin);
   const venue = text(row.venueName || row.clubLocationId, 160) || "the venue";
