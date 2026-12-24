@@ -66,12 +66,19 @@
       : t("ageGate.underMin", "This feature is for people {age} and over in your country.", {age: n});
   }
 
-  function blocked(el, minAge) {
+  function blocked(el, minAge, review) {
     lastMinAge = Number(minAge) || lastMinAge;
     el.querySelector(".floqr-age-gate-label")?.remove();
     el.querySelector(".floqr-age-gate-ok")?.remove();
     el.querySelector(".floqr-age-gate-under")?.remove();
     el.querySelector(".floqr-age-gate-sub").textContent = blockedText(minAge);
+    // s3.5.079: a blocked patron can ask FLOQR to review their age.
+    if (global.FLOQRAgeReview && !el.querySelector(".floqr-age-gate-review")) {
+      const host = document.createElement("div");
+      host.className = "floqr-age-gate-review";
+      el.querySelector("form").insertBefore(host, el.querySelector(".floqr-age-gate-msg"));
+      global.FLOQRAgeReview.paint(host, review || null);
+    }
     el.classList.remove("hidden");
   }
 
@@ -88,7 +95,7 @@
     }
     const el = sheet();
     if (out.ageBand) {
-      blocked(el, out.minAge);
+      blocked(el, out.minAge, out.review);
       return false;
     }
     paintAsk(el, out.minAge);
@@ -105,7 +112,7 @@
             el.classList.add("hidden");
             resolve(true);
           } else {
-            blocked(el, saved.minAge || out.minAge);
+            blocked(el, saved.minAge || out.minAge, saved.review);
             resolve(false);
           }
         } catch (err) {
