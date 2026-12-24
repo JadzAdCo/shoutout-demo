@@ -185,7 +185,7 @@
     ["oidcAuthCodes", "secret", 0, "Short-lived OIDC authorization codes (PKCE) for FloqMedia Spatial Studio; Functions-write"],
     ["patronRanks", "public", 0, "Patron leaderboard"],
     ["patronShoutoutArchives", "ownMaster", 0, "A patron's ShoutOut history"],
-    ["passes", "ownMaster", 1, "Digital pass / QR tokens (VIP and event check-in)"],
+    ["passes", "ownMaster", 1, "Digital pass / QR tokens (VIP and event check-in). Guest passes hold a guest name and contact and carry expireAt (30 days after expiry, TTL; ADR 0031)"],
     ["patronTemplateVariants", "ownMaster", 0, "A patron's saved templates"],
     ["paymentLedger", "clubAdmin", 1, "Payments and payouts"],
     ["phoneIndex", "secret", 1, "E.164 mobile → uid uniqueness index (doc id p{digits}); Functions-write; same phone = same person; no IP"],
