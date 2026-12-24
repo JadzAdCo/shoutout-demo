@@ -2889,3 +2889,18 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
   opacity: 0.25;
   filter: grayscale(1);
 }
+
+/* s3.5.076 (ADR 0033): Passes Vault. One column on phones, more on wider screens. */
+.vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;margin:8px 0}
+.vault-pass{border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:12px;min-width:0}
+.vault-pass p{margin:4px 0}
+.vault-pass-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vault-pass-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.vault-pass-actions .buttonlike{flex:1 1 120px;width:auto;margin:0}
+.vault-qr{text-align:center}
+.vault-qr .floqr-qr{display:grid;place-items:center;margin:10px auto;padding:10px;background:#fff;border-radius:12px;width:fit-content;color:#111}
+.vault-venue>summary,.vault-past>summary{cursor:pointer;margin:10px 0}
+.vault-date{margin:0 0 6px;padding-left:8px;border-left:2px solid rgba(127,127,127,.35)}
+.vault-date>summary{cursor:pointer;margin:6px 0}
+.vault-booking{margin:0 0 14px}
+.vault-send{grid-column:1/-1;border:1px dashed rgba(127,127,127,.6);border-radius:14px;padding:12px}

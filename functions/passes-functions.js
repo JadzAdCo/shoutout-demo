@@ -48,6 +48,8 @@ function assertPassLive(row, {allowUsed = true} = {}) {
   return life;
 }
 
+const GUEST_ROWS_MAX = 500;
+
 function requireAuth(auth) {
   if (!auth?.uid) throw new HttpsError("unauthenticated", "Sign in required.");
   return auth.uid;
@@ -246,7 +248,7 @@ async function voidPassesForReservation(reservationId, {reason = "revoked", byUi
       await doc.ref.set(patch, {merge: true});
       tablePass += 1;
     }
-    const kids = await db.collection("passes").where("parentPassId", "==", doc.id).limit(40).get();
+    const kids = await db.collection("passes").where("parentPassId", "==", doc.id).limit(GUEST_ROWS_MAX).get();
     for (const kid of kids.docs) {
       if (text(kid.data()?.status, 40) === "active") {
         await kid.ref.set(patch, {merge: true});
@@ -300,8 +302,8 @@ exports.listMyPasses = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "passes", request);
   const uid = requireAuth(request.auth);
   const [mine, sent] = await Promise.all([
-    db.collection("passes").where("patronUid", "==", uid).limit(80).get(),
-    db.collection("passes").where("issuedByUid", "==", uid).limit(80).get()
+    db.collection("passes").where("patronUid", "==", uid).limit(GUEST_ROWS_MAX).get(),
+    db.collection("passes").where("issuedByUid", "==", uid).limit(GUEST_ROWS_MAX).get()
   ]);
   const byId = new Map();
   mine.docs.concat(sent.docs).forEach(d => byId.set(d.id, publicPass(d.id, d.data() || {})));
@@ -580,7 +582,7 @@ exports.revokePass = onCall(CALL_OPTS, async request => {
   const patch = {status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: text(request.data?.reason, 300), updatedAtMs: now};
   await snap.ref.set(patch, {merge: true});
   let children = 0;
-  const kids = await db.collection("passes").where("parentPassId", "==", passId).limit(40).get();
+  const kids = await db.collection("passes").where("parentPassId", "==", passId).limit(GUEST_ROWS_MAX).get();
   for (const kid of kids.docs) {
     if (text(kid.data()?.status, 40) === "active") {
       await kid.ref.set({...patch, revokeReason: "Table pass revoked"}, {merge: true});
@@ -618,8 +620,14 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   const guestName = text(friend ? (friend.displayName || friend.name) : request.data?.guestName, 120);
   if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
   const party = Math.floor(Number(row.partySize) || 0);
-  const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(40).get();
-  const live = sent.docs.filter(d => text(d.data()?.status, 40) !== "void").length;
+  const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(GUEST_ROWS_MAX).get();
+  // s3.5.076 (ADR 0033): reassigning swaps one unused guest pass for a new one; the old one stops only once the new one exists.
+  const replacePassId = text(request.data?.replacePassId, 120);
+  const replaced = replacePassId ? sent.docs.find(d => d.id === replacePassId) : null;
+  if (replacePassId && (!replaced || passLifecycle(replaced.data() || {}).state !== "unused")) {
+    throw new HttpsError("failed-precondition", "Only an unused guest pass from this table can be reassigned.");
+  }
+  const live = sent.docs.filter(d => d.id !== replacePassId && text(d.data()?.status, 40) !== "void").length;
   if (party > 0 && live >= party - 1) {
     throw new HttpsError("failed-precondition", `Your party is ${party}; you have already sent ${live} guest pass${live === 1 ? "" : "es"}. Revoke one to send another.`);
   }
@@ -639,6 +647,10 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
     partySize: party,
     parentPassId: parent.id
   });
+  if (replaced) {
+    const now = Date.now();
+    await replaced.ref.set({status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: "Reassigned", updatedAtMs: now}, {merge: true});
+  }
   return publicPass(id, child, {includePassToken: true, passToken: token, origin: pagesOrigin(request)});
 });
 

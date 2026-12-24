@@ -491,7 +491,7 @@
       const botDeeOn = botDeeTab && !botDeeTab.hidden && !botDeeTab.classList.contains("hidden");
       if (!botDeeOn) target = "foStatusPane";
     }
-    ["foStatusPane", "foVipPane", "foShoutoutsPane", "foFloqCastsPane", "foBotDeePane", "foInvoicesPane"].forEach(id => {
+    ["foStatusPane", "foPassesPane", "foVipPane", "foShoutoutsPane", "foFloqCastsPane", "foBotDeePane", "foInvoicesPane"].forEach(id => {
       byId(id)?.classList.toggle("hidden", id !== target);
     });
     document.querySelectorAll("#featureOrdersSubtabs .admin-subtab").forEach(btn => {
@@ -504,6 +504,7 @@
       else if (btn.dataset.panel && btn.dataset.panel !== "portalFeatureOrders") btn.classList.remove("active");
     });
     byId("portalFeatureOrders")?.classList.add("active");
+    if (target === "foPassesPane") loadPassesVault();
     if (target === "foVipPane") loadVipReservationsPanel();
     if (target === "foStatusPane") renderFeatureOrdersStatus();
     if (target === "foBotDeePane") {
@@ -536,6 +537,7 @@
     const botDeeTab = document.querySelector('#featureOrdersSubtabs [data-fo-pane="foBotDeePane"]');
     const botDeeOn = botDeeTab && !botDeeTab.hidden && !botDeeTab.classList.contains("hidden");
     const rows = [
+      {label: t("nav.passesVault", "Passes Vault"), status: t("portal.vault.sub", "All your passes and tickets in one place."), pane: "foPassesPane"},
       {label: t("nav.myShoutouts", "My ShoutOuts"), status: shoutStatus, pane: "foShoutoutsPane"},
       vipOn ? {label: t("nav.guestListReserv", "Guest List & reserV"), status: t("portal.fo.periodActive", "Active this period"), pane: "foVipPane"} : null,
       castOn ? {label: t("nav.myFloqCasts", "My FloqCAST"), status: t("portal.fo.periodActive", "Active this period"), pane: "foFloqCastsPane"} : null,
@@ -561,123 +563,6 @@
     return fallback;
   }
 
-  function vipGuestPassFormHtml(r) {
-    const party = Math.floor(Number(r.partySize) || 0);
-    if (party < 2) return "";
-    return `<div class="vip-guest-passes" data-vip-guests>` +
-      `<p class="sub small"><strong>${esc(pt("portal.passes.guestHead", "Guest passes"))}</strong> · ${esc(pt("portal.passes.guestHint", "Send each guest their own pass. Party of {n}.").replace("{n}", String(party)))}</p>` +
-      `<div class="vip-guest-pass-list" data-vip-guest-list></div>` +
-      `<label>${esc(pt("portal.passes.sendBy", "Send by"))}<select data-vip-guest-channel>` +
-      `<option value="friend">${esc(pt("portal.passes.friend", "FloqR friend"))}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
-      `<label data-vip-friend-field>${esc(pt("portal.passes.friend", "FloqR friend"))}<select data-vip-guest-friend></select></label>` +
-      `<label data-vip-name-field>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
-      `<label data-vip-to-field>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>` +
-      `<p><button type="button" class="buttonlike" data-vip-guest-send>${esc(pt("portal.passes.guestSend", "Send guest pass"))}</button></p>` +
-      `<p class="sub small" data-vip-guest-status role="status"></p></div>`;
-  }
-
-  async function refreshVipGuestPasses(panel) {
-    const host = panel?.querySelector("[data-vip-guest-list]");
-    const parentId = panel?.dataset.passId || "";
-    if (!host || !parentId) return;
-    try {
-      const res = await firebase.app().functions("us-central1").httpsCallable("listMyPasses")({});
-      const kids = (res.data?.passes || []).filter(p => p.parentPassId === parentId);
-      const ps = window.FLOQRPassStatus;
-      host.innerHTML = kids.map(p => {
-        const state = ps ? ps.stateOf(p) : "unused";
-        return `<div class="report-row" data-guest-pass="${esc(p.passId)}"><strong>${esc(p.guestName || pt("portal.passes.guest", "Guest"))}</strong> ${ps ? ps.chip(p) : esc(p.status)}` +
-          (state === "unused" ? ` <button type="button" class="buttonlike" data-guest-revoke="${esc(p.passId)}">${esc(pt("portal.passes.revoke", "Revoke"))}</button>` : "") +
-          `</div>`;
-      }).join("");
-      host.querySelectorAll("[data-guest-revoke]").forEach(btn => btn.addEventListener("click", async () => {
-        if (btn.getAttribute("data-confirm") !== "1") {
-          btn.setAttribute("data-confirm", "1");
-          btn.textContent = pt("portal.passes.revokeConfirm", "Tap again to revoke");
-          return;
-        }
-        btn.disabled = true;
-        try {
-          await firebase.app().functions("us-central1").httpsCallable("revokePass")({passId: btn.getAttribute("data-guest-revoke"), reason: "Table owner revoke"});
-          await refreshVipGuestPasses(panel);
-        } catch (err) {
-          const st = panel.querySelector("[data-vip-guest-status]");
-          if (st) st.textContent = err?.message || String(err);
-          btn.disabled = false;
-        }
-      }));
-    } catch (_) { /* list is optional */ }
-  }
-
-  function bindVipGuestPasses(panel, reservationId) {
-    const send = panel?.querySelector("[data-vip-guest-send]");
-    if (!send || send.dataset.bound === "1") return;
-    send.dataset.bound = "1";
-    const channelEl = panel.querySelector("[data-vip-guest-channel]");
-    const friendEl = panel.querySelector("[data-vip-guest-friend]");
-    const showFields = () => {
-      const channel = channelEl?.value || "friend";
-      panel.querySelector("[data-vip-friend-field]")?.classList.toggle("hidden", channel !== "friend");
-      panel.querySelector("[data-vip-name-field]")?.classList.toggle("hidden", channel === "friend");
-      panel.querySelector("[data-vip-to-field]")?.classList.toggle("hidden", channel === "friend" || channel === "link");
-    };
-    channelEl?.addEventListener("change", showFields);
-    showFields();
-    firebase.app().functions("us-central1").httpsCallable("listPassFriends")({}).then(res => {
-      const friends = res.data?.friends || [];
-      if (!friendEl) return;
-      friendEl.innerHTML = friends.length
-        ? friends.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join("")
-        : `<option value="">${esc(pt("portal.passes.noFriends", "No FloqR friends yet"))}</option>`;
-    }).catch(error => console.warn("listPassFriends", error?.message || error));
-    send.addEventListener("click", async () => {
-      const st = panel.querySelector("[data-vip-guest-status]");
-      const channel = panel.querySelector("[data-vip-guest-channel]")?.value || "link";
-      const friendUid = channel === "friend" ? String(friendEl?.value || "") : "";
-      const guestName = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-name]")?.value || "").trim();
-      const to = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-to]")?.value || "").trim();
-      if (channel === "friend" && !friendUid) { if (st) st.textContent = pt("portal.passes.needFriend", "Pick a friend."); return; }
-      if (channel !== "friend" && !guestName) { if (st) st.textContent = pt("portal.passes.needName", "Add the guest's name."); return; }
-      if (channel !== "link" && channel !== "friend" && !to) { if (st) st.textContent = pt("portal.passes.needTo", "Add a phone number or email."); return; }
-      send.disabled = true;
-      try {
-        const fns = firebase.app().functions("us-central1");
-        const made = await fns.httpsCallable("distributePass")({
-          passId: panel.dataset.passId || "",
-          reservationId,
-          friendUid,
-          guestName,
-          guestPhone: channel === "sms" || channel === "whatsapp" ? to : "",
-          guestEmail: channel === "email" ? to : ""
-        });
-        let url = made.data?.passUrl || "";
-        let delivered = true;
-        if (channel !== "link") {
-          const shared = await fns.httpsCallable("sharePass")({
-            passId: made.data?.passId,
-            channel: channel === "friend" ? "inbox" : channel,
-            toPhone: channel === "sms" || channel === "whatsapp" ? to : "",
-            toEmail: channel === "email" ? to : ""
-          });
-          url = shared.data?.passUrl || url;
-          delivered = shared.data?.delivery?.ok !== false;
-        }
-        if (st) {
-          st.innerHTML = channel === "link" || !delivered
-            ? `${esc(delivered ? pt("portal.passes.linkReady", "Guest pass ready:") : pt("portal.passes.notSent", "Could not send it. Share this link yourself:"))} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`
-            : esc(pt("portal.passes.sent", "Guest pass sent."));
-        }
-        panel.querySelector("[data-vip-guest-name]").value = "";
-        panel.querySelector("[data-vip-guest-to]").value = "";
-        await refreshVipGuestPasses(panel);
-      } catch (err) {
-        if (st) st.textContent = err?.message || String(err);
-      } finally {
-        send.disabled = false;
-      }
-    });
-  }
-
   async function loadVipReservationsPanel() {
     const status = byId("vipReservationsStatus");
     const list = byId("vipReservationsList");
@@ -696,67 +581,277 @@
         if (status) status.textContent = "";
         return;
       }
+      // s3.5.076 (ADR 0033): the QR and guest passes live in Passes Vault; this list is booking status.
       list.innerHTML = rows.map(r => {
         const amt = Number(r.amounts?.chargedCents || 0);
         const money = "$" + (amt / 100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-        const canPass = r.status === "confirmed" || r.status === "checkedIn";
         return `<div class="report-row" data-vip-res="${esc(r.reservationId)}">` +
-          `<strong>${esc(r.venueName || r.clubLocationId)}</strong> · ${esc(r.sectionLabel || r.sectionId)} · ${esc(r.night)} · ${esc(r.status)} · ${money}` +
-          (canPass ? ` <button type="button" class="buttonlike" data-vip-pass="${esc(r.reservationId)}">${esc(tt("pp.vip.showPass", null, "Show pass"))}</button>` : "") +
-          `<div class="hidden vip-pass-panel" id="vipPass-${esc(r.reservationId)}"><p data-vip-chip></p><div class="floqr-qr" data-vip-qr></div><p class="sub small" data-vip-token></p><p class="sub small"><a data-vip-pass-link href="#" target="_blank" rel="noopener">${esc(tt("pp.vip.openFullPass", null, "Open full pass"))}</a></p>` +
-          vipGuestPassFormHtml(r) +
-          `</div></div>`;
+          `<strong>${esc(r.venueName || r.clubLocationId)}</strong> · ${esc(r.sectionLabel || r.sectionId)} · ${esc(r.night)} · ${esc(r.status)} · ${money}</div>`;
       }).join("");
-      list.querySelectorAll("[data-vip-pass]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const id = btn.getAttribute("data-vip-pass");
-          try {
-            const pass = await firebase.app().functions("us-central1").httpsCallable("getVipReservationPass")({reservationId: id});
-            const token = pass.data?.passToken || "";
-            const panel = byId(`vipPass-${id}`);
-            if (panel) {
-              panel.classList.remove("hidden");
-              const qrHost = panel.querySelector("[data-vip-qr]");
-              const tokenEl = panel.querySelector("[data-vip-token]");
-              const link = panel.querySelector("[data-vip-pass-link]");
-              if (tokenEl) tokenEl.textContent = token;
-              if (qrHost) window.FLOQRQr?.render?.(qrHost, token, {size: 160});
-              if (link && token) {
-                link.href = `./pass.html?t=${encodeURIComponent(token)}`;
-              }
-              const chipHost = panel.querySelector("[data-vip-chip]");
-              if (chipHost && window.FLOQRPassStatus) chipHost.innerHTML = window.FLOQRPassStatus.chip({...pass.data, night: pass.data?.night || ""});
-              panel.dataset.passId = pass.data?.passId || "";
-              bindVipGuestPasses(panel, id);
-              refreshVipGuestPasses(panel);
-            }
-          } catch (err) {
-            if (status) status.textContent = err?.message || String(err);
-          }
-        });
-      });
-      openSendFromLink(list);
       if (status) status.textContent = "";
     } catch (err) {
       if (status) status.textContent = err?.message || String(err);
     }
   }
 
-  /** s3.5.071: ?send=<reservationId> from the door pass page. The table QR is not reissued. */
+  /* s3.5.076 (ADR 0033): Passes Vault. Venue, club or event → event date → booking → one ticket per person. */
+  const vaultState = p => window.FLOQRPassStatus ? window.FLOQRPassStatus.stateOf(p) : "unused";
+  const vaultFill = (key, fallback, vars) => Object.entries(vars).reduce((out, [k, v]) => out.replace(`{${k}}`, String(v)), pt(key, fallback));
+
+  function vaultItems(passes, reservations, uid) {
+    const mine = passes.filter(p => p.patronUid === uid);
+    const mirrored = new Set(mine.map(p => p.sourceReservationId).filter(Boolean));
+    // A confirmed table whose pass was never opened has no pass row yet; it still belongs in the vault.
+    const pending = reservations
+      .filter(r => ["confirmed", "checkedIn"].includes(r.status) && !mirrored.has(r.reservationId))
+      .map(r => ({passId: "", kind: "vipReservation", sourceReservationId: r.reservationId, venueName: r.venueName || r.clubLocationId,
+        night: r.night, label: r.sectionLabel || r.sectionId, partySize: r.partySize, status: r.status === "checkedIn" ? "checkedIn" : "active"}));
+    return mine.concat(pending);
+  }
+
+  /** A table for N is N tickets: the owner's, then one seat per guest (null = not assigned yet). */
+  function vaultSeats(pass, passes) {
+    const party = Math.floor(Number(pass.partySize) || 0);
+    if (pass.kind !== "vipReservation" || party < 2) return [pass];
+    // A revoked guest pass frees its seat.
+    const guests = passes
+      .filter(p => pass.passId && p.parentPassId === pass.passId && !["void", "revoked"].includes(p.status))
+      .sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+    return [pass].concat(Array.from({length: Math.max(party - 1, guests.length)}, (_, i) => guests[i] || null));
+  }
+
+  /** Bookings grouped under the club, venue or event name, then under each event date. */
+  function vaultGroups(bookings) {
+    const bucket = (rows, keyOf) => rows.reduce((map, b) => map.set(keyOf(b), (map.get(keyOf(b)) || []).concat(b)), new Map());
+    const count = list => list.reduce((n, b) => n + b.seats.length, 0);
+    return Array.from(bucket(bookings, b => b.pass.venueName || b.pass.clubLocationId || ""), ([name, rows]) => ({
+      name,
+      tickets: count(rows),
+      dates: Array.from(bucket(rows, b => b.pass.night || ""), ([night, list]) => ({night, list, tickets: count(list)}))
+    }));
+  }
+
+  function vaultDate(night) {
+    const day = new Date(`${night}T00:00:00Z`);
+    if (!night || Number.isNaN(day.getTime())) return night;
+    return day.toLocaleDateString(window.FLOQRI18n?.getLanguage?.() || "en", {weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
+  }
+
+  function vaultTicketHtml(booking, seat, index) {
+    const {pass, seats} = booking;
+    const live = vaultState(pass) === "unused";
+    const own = index === 0;
+    const state = seat ? vaultState(seat) : "";
+    const holder = own ? pt("portal.vault.you", "You") : seat ? seat.guestName || pt("portal.passes.guest", "Guest") : pt("portal.vault.unassigned", "Not assigned");
+    const contact = own ? "" : [seat?.guestPhone, seat?.guestEmail].filter(Boolean).join(" · ");
+    const from = own && pass.kind === "vipGuest" && pass.ownerName ? vaultFill("portal.vault.from", "From {name}", {name: pass.ownerName}) : "";
+    const button = (attr, key, fallback) => `<button type="button" class="buttonlike" ${attr}>${esc(pt(key, fallback))}</button>`;
+    let actions = "";
+    if (own && state === "unused") actions = button("data-vault-qr", "portal.vault.showQr", "Show QR");
+    else if (!own && live && !seat) actions = button(`data-vault-assign=""`, "portal.vault.assign", "Assign");
+    else if (!own && live && state === "unused") {
+      actions = button(`data-vault-assign="${esc(seat.passId)}"`, "portal.vault.reassign", "Reassign") +
+        button(`data-vault-revoke="${esc(seat.passId)}"`, "portal.passes.revoke", "Revoke");
+    }
+    return `<article class="vault-pass" data-vault-seat="${index}">` +
+      `<div class="vault-pass-head"><span class="sub small">${esc(vaultFill("portal.vault.ticketN", "Ticket {n} of {total}", {n: index + 1, total: seats.length}))}</span>${seat && window.FLOQRPassStatus ? window.FLOQRPassStatus.chip(seat) : ""}</div>` +
+      `<strong>${esc(holder)}</strong>` +
+      [contact, from].filter(Boolean).map(line => `<p class="sub small">${esc(line)}</p>`).join("") +
+      (actions ? `<div class="vault-pass-actions">${actions}</div>` : "") +
+      (own ? `<div class="hidden vault-qr" data-vault-qr-panel><div class="floqr-qr" data-vip-qr></div><p class="sub small"><a data-vip-pass-link href="#" target="_blank" rel="noopener">${esc(pt("pp.vip.openFullPass", "Open full pass"))}</a></p></div>` : "") +
+      `</article>`;
+  }
+
+  function vaultSendFormHtml() {
+    return `<div class="hidden vault-send" data-vault-send-panel><p><strong data-vault-send-title></strong></p>` +
+      `<label>${esc(pt("portal.passes.sendBy", "Send by"))}<select data-vip-guest-channel>` +
+      `<option value="friend">${esc(pt("portal.passes.friend", "FloqR friend"))}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
+      `<label data-vip-friend-field>${esc(pt("portal.passes.friend", "FloqR friend"))}<select data-vip-guest-friend></select></label>` +
+      `<label data-vip-name-field>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
+      `<label data-vip-to-field>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>` +
+      `<p><button type="button" class="buttonlike" data-vip-guest-send>${esc(pt("portal.passes.guestSend", "Send guest pass"))}</button></p></div>`;
+  }
+
+  function vaultBookingHtml(booking, index) {
+    const {pass, seats} = booking;
+    const meta = [pass.label, pass.partySize > 1 ? vaultFill("pass.page.partyOf", "Party of {n}", {n: pass.partySize}) : ""].filter(Boolean).join(" · ");
+    return `<section class="vault-booking" data-vault-booking="${index}" data-vault-res="${esc(pass.sourceReservationId || "")}">` +
+      (meta ? `<p class="sub small">${esc(meta)}</p>` : "") +
+      `<div class="vault-grid">${seats.map((seat, i) => vaultTicketHtml(booking, seat, i)).join("")}</div>` +
+      (seats.length > 1 ? vaultSendFormHtml() : "") +
+      `</section>`;
+  }
+
+  const vaultCall = name => firebase.app().functions("us-central1").httpsCallable(name);
+
+  /* A table booked but never opened gets its pass row (and first QR) here. */
+  async function openTablePass(pass) {
+    const made = (await vaultCall("getVipReservationPass")({reservationId: pass.sourceReservationId})).data || {};
+    pass.passId = made.passId || "";
+    return made.passToken || "";
+  }
+
+  function bindVaultBooking(section, booking) {
+    const {pass} = booking;
+    const notice = byId("passVaultNotice");
+    const fail = err => { if (notice) notice.textContent = err?.message || String(err); };
+    section.querySelector("[data-vault-qr]")?.addEventListener("click", async () => {
+      try {
+        const token = pass.passId ? (await vaultCall("revealPass")({passId: pass.passId})).data?.passToken || "" : await openTablePass(pass);
+        if (!token) return;
+        const panel = section.querySelector("[data-vault-qr-panel]");
+        panel.classList.remove("hidden");
+        window.FLOQRQr?.render?.(panel.querySelector("[data-vip-qr]"), token, {size: 180});
+        panel.querySelector("[data-vip-pass-link]").href = `./pass.html?t=${encodeURIComponent(token)}`;
+      } catch (err) { fail(err); }
+    });
+    section.querySelectorAll("[data-vault-revoke]").forEach(btn => btn.addEventListener("click", async () => {
+      if (btn.getAttribute("data-confirm") !== "1") {
+        btn.setAttribute("data-confirm", "1");
+        btn.textContent = pt("portal.passes.revokeConfirm", "Tap again to revoke");
+        return;
+      }
+      btn.disabled = true;
+      try {
+        await vaultCall("revokePass")({passId: btn.getAttribute("data-vault-revoke"), reason: "Table owner revoke"});
+        await loadPassesVault();
+      } catch (err) { fail(err); btn.disabled = false; }
+    }));
+
+    const panel = section.querySelector("[data-vault-send-panel]");
+    if (!panel) return;
+    const channelEl = panel.querySelector("[data-vip-guest-channel]");
+    const friendEl = panel.querySelector("[data-vip-guest-friend]");
+    const send = panel.querySelector("[data-vip-guest-send]");
+    const showFields = () => {
+      const channel = channelEl.value || "friend";
+      panel.querySelector("[data-vip-friend-field]").classList.toggle("hidden", channel !== "friend");
+      panel.querySelector("[data-vip-name-field]").classList.toggle("hidden", channel === "friend");
+      panel.querySelector("[data-vip-to-field]").classList.toggle("hidden", channel === "friend" || channel === "link");
+    };
+    channelEl.addEventListener("change", showFields);
+    showFields();
+    let replacePassId = "";
+    let friendsAsked = false;
+    section.querySelectorAll("[data-vault-assign]").forEach(btn => btn.addEventListener("click", () => {
+      replacePassId = btn.getAttribute("data-vault-assign") || "";
+      const ticket = btn.closest("[data-vault-seat]");
+      panel.querySelector("[data-vault-send-title]").textContent = `${btn.textContent} · ${ticket.querySelector(".vault-pass-head span").textContent}`;
+      // The form opens right under the ticket it is for.
+      ticket.after(panel);
+      panel.classList.remove("hidden");
+      if (friendsAsked) return;
+      friendsAsked = true;
+      vaultCall("listPassFriends")({}).then(res => {
+        const friends = res.data?.friends || [];
+        friendEl.innerHTML = friends.length
+          ? friends.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join("")
+          : `<option value="">${esc(pt("portal.passes.noFriends", "No FloqR friends yet"))}</option>`;
+      }).catch(error => console.warn("listPassFriends", error?.message || error));
+    }));
+
+    send.addEventListener("click", async () => {
+      const channel = channelEl.value || "link";
+      const friendUid = channel === "friend" ? String(friendEl.value || "") : "";
+      const guestName = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-name]").value || "").trim();
+      const to = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-to]").value || "").trim();
+      const say = text => { if (notice) notice.textContent = text; };
+      if (channel === "friend" && !friendUid) return say(pt("portal.passes.needFriend", "Pick a friend."));
+      if (channel !== "friend" && !guestName) return say(pt("portal.passes.needName", "Add the guest's name."));
+      if (channel !== "link" && channel !== "friend" && !to) return say(pt("portal.passes.needTo", "Add a phone number or email."));
+      send.disabled = true;
+      try {
+        if (!pass.passId) await openTablePass(pass);
+        const made = await vaultCall("distributePass")({
+          passId: pass.passId,
+          reservationId: pass.sourceReservationId,
+          replacePassId,
+          friendUid,
+          guestName,
+          guestPhone: channel === "sms" || channel === "whatsapp" ? to : "",
+          guestEmail: channel === "email" ? to : ""
+        });
+        let url = made.data?.passUrl || "";
+        let delivered = true;
+        if (channel !== "link") {
+          // The guest pass already exists here, so a failed send still hands the owner the link.
+          try {
+            const shared = await vaultCall("sharePass")({
+              passId: made.data?.passId,
+              channel: channel === "friend" ? "inbox" : channel,
+              toPhone: channel === "sms" || channel === "whatsapp" ? to : "",
+              toEmail: channel === "email" ? to : ""
+            });
+            url = shared.data?.passUrl || url;
+            delivered = shared.data?.delivery?.ok !== false;
+          } catch (error) {
+            console.warn("sharePass", error?.message || error);
+            delivered = false;
+          }
+        }
+        if (notice) {
+          notice.innerHTML = channel === "link" || !delivered
+            ? `${esc(delivered ? pt("portal.passes.linkReady", "Guest pass ready:") : pt("portal.passes.notSent", "Could not send it. Share this link yourself:"))} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`
+            : esc(pt("portal.passes.sent", "Guest pass sent."));
+        }
+        await loadPassesVault();
+        notice?.scrollIntoView({block: "nearest"});
+      } catch (err) {
+        fail(err);
+        send.disabled = false;
+      }
+    });
+  }
+
+  let passVaultLoad = 0;
+  async function loadPassesVault() {
+    const status = byId("passVaultStatus");
+    const list = byId("passVaultList");
+    if (!list) return;
+    const load = ++passVaultLoad;
+    const uid = firebase.auth().currentUser?.uid || "";
+    if (!uid) return;
+    if (status) status.textContent = pt("portal.vault.loading", "Loading your passes…");
+    try {
+      const [passRes, tableRes] = await Promise.all([
+        vaultCall("listMyPasses")({}),
+        // VIP reserV may be off for this patron; their passes still show.
+        vaultCall("getMyVipReservations")({}).catch(() => ({data: {}}))
+      ]);
+      if (load !== passVaultLoad) return;
+      const passes = passRes.data?.passes || [];
+      const bookings = vaultItems(passes, tableRes.data?.reservations || [], uid).map(pass => ({pass, seats: vaultSeats(pass, passes)}));
+      const byNight = (a, b) => String(a.pass.night || "").localeCompare(String(b.pass.night || ""));
+      const upcoming = bookings.filter(b => vaultState(b.pass) === "unused").sort(byNight);
+      const past = bookings.filter(b => vaultState(b.pass) !== "unused").sort((a, b) => byNight(b, a));
+      const ordered = upcoming.concat(past);
+      const count = n => esc(vaultFill("portal.vault.tickets", "Tickets: {n}", {n}));
+      const venues = rows => vaultGroups(rows).map(g =>
+        `<details class="vault-venue" open><summary><strong>${esc(g.name)}</strong> · ${count(g.tickets)}</summary>` +
+        g.dates.map(d =>
+          `<details class="vault-date" open><summary>${esc(vaultDate(d.night))} · ${count(d.tickets)}</summary>` +
+          d.list.map(b => vaultBookingHtml(b, ordered.indexOf(b))).join("") + `</details>`).join("") +
+        `</details>`).join("");
+      list.innerHTML = (upcoming.length ? venues(upcoming) : `<p class="sub">${esc(pt("portal.vault.empty", "No upcoming passes or tickets."))}</p>`) +
+        (past.length ? `<details class="vault-past"><summary>${esc(vaultFill("portal.vault.past", "Past passes ({n})", {n: past.length}))}</summary>${venues(past)}</details>` : "");
+      list.querySelectorAll("[data-vault-booking]").forEach(el => bindVaultBooking(el, ordered[Number(el.dataset.vaultBooking)]));
+      if (status) status.textContent = "";
+      openSendFromLink(list);
+    } catch (err) {
+      if (status) status.textContent = err?.message || String(err);
+    }
+  }
+
+  /** s3.5.071: ?send=<reservationId> from the door pass page. Opens the first free ticket, once. */
+  let sendLinkOpened = false;
   function openSendFromLink(list) {
     const id = String(new URL(window.location.href).searchParams.get("send") || "");
-    const panel = id ? list.querySelector(`#vipPass-${CSS.escape(id)}`) : null;
-    const form = panel?.querySelector("[data-vip-guests]");
-    if (!form) return;
-    panel.classList.remove("hidden");
-    panel.querySelectorAll(":scope > :not([data-vip-guests])").forEach(el => el.classList.add("hidden"));
-    firebase.app().functions("us-central1").httpsCallable("listMyPasses")({}).then(res => {
-      const table = (res.data?.passes || []).find(p => p.sourceReservationId === id);
-      panel.dataset.passId = table?.passId || "";
-      refreshVipGuestPasses(panel);
-    }).catch(() => {});
-    bindVipGuestPasses(panel, id);
-    form.scrollIntoView({block: "start"});
+    const booking = id && !sendLinkOpened ? list.querySelector(`[data-vault-res="${CSS.escape(id)}"]`) : null;
+    const assign = booking?.querySelector('[data-vault-assign=""]') || booking?.querySelector("[data-vault-assign]");
+    if (!assign) return;
+    sendLinkOpened = true;
+    assign.click();
+    assign.closest("[data-vault-seat]").scrollIntoView({block: "start"});
   }
 
   /** Mingl / BartR tabs and links follow Features & Services (FLOQRFeatureServices.linkState). */
@@ -845,7 +940,9 @@
     else showPortalPanel(mapped, mapped);
     if (mapped === "portalFeatureOrders") {
       const sub = String(new URL(window.location.href).searchParams.get("sub") || new URL(window.location.href).searchParams.get("pane") || "").trim().toLowerCase();
-      if (["reservations", "vip", "vip-reservations", "guest-list-reserv", "vipreservations", "passes", "pass", "door-pass", "doorpass"].includes(tab) || sub === "vip" || sub === "reserv" || sub === "passes") {
+      if (["passes", "pass", "door-pass", "doorpass"].includes(tab) || sub === "passes") {
+        showFeatureOrdersPane("foPassesPane");
+      } else if (["reservations", "vip", "vip-reservations", "guest-list-reserv", "vipreservations"].includes(tab) || sub === "vip" || sub === "reserv") {
         showFeatureOrdersPane("foVipPane");
       } else if (["shoutouts", "myshoutouts", "my-shoutouts", "shoutout", "templates", "my-templates"].includes(tab) || sub === "shoutouts") {
         showFeatureOrdersPane("foShoutoutsPane");

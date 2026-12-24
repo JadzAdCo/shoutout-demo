@@ -292,6 +292,7 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Legal basis:** performance of the booking contract, Art. 6(1)(b); for guests without an account, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
 - **Data:** guest name; phone number or email, only when sent that way; the friend's account id when sent to a FloqR friend; venue, night, table, hashed QR token.
 - **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
+- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.076, ADR 0033).
 - **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.

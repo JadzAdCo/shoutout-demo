@@ -1,0 +1,61 @@
+"use strict";
+/* s3.5.076 (ADR 0033): Passes Vault. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8").replace(/\r\n/g, "\n");
+
+const app = read("patron-portal-app.js");
+const grab = name => app.match(new RegExp(` {2}function ${name}\\([\\s\\S]*?\\n {2}\\}\\n`))[0];
+const {vaultItems, vaultSeats, vaultGroups} = new Function(`${grab("vaultItems")}${grab("vaultSeats")}${grab("vaultGroups")} return {vaultItems, vaultSeats, vaultGroups};`)();
+
+test("the vault holds the patron's own passes and booked tables, not passes sent to others", () => {
+  const passes = [
+    {passId: "t", patronUid: "me", sourceReservationId: "r1"},
+    {passId: "g", patronUid: "friend", issuedByUid: "me", parentPassId: "t"},
+    {passId: "f", patronUid: "me", kind: "vipGuest"}
+  ];
+  const tables = [
+    {reservationId: "r1", status: "confirmed"},
+    {reservationId: "r2", status: "confirmed", night: "2030-01-01"},
+    {reservationId: "r3", status: "cancelled"}
+  ];
+  const items = vaultItems(passes, tables, "me");
+  assert.deepEqual(items.map(p => p.passId || p.sourceReservationId), ["t", "f", "r2"]);
+});
+
+test("every patron gets the vault tab, and pass links land on it", () => {
+  const html = read("patron-portal.html");
+  const tab = html.match(/<button[^>]*data-fo-pane="foPassesPane"[^>]*>/)[0];
+  assert.doesNotMatch(tab, /hidden|data-floqr-feature-link/);
+  assert.match(html, /id="passVaultList"/);
+  assert.match(app, /\["passes", "pass", "door-pass", "doorpass"\]\.includes\(tab\) \|\| sub === "passes"\) \{\n\s+showFeatureOrdersPane\("foPassesPane"\)/);
+  assert.equal(require("../floqr-portal-tabs.js").subForFoPane("foPassesPane"), "passes");
+});
+
+test("a table for 10 is 10 tickets; a revoked guest frees the seat", () => {
+  const table = {passId: "t", kind: "vipReservation", partySize: 10, venueName: "Aurelia"};
+  const seats = vaultSeats(table, [
+    {passId: "a", parentPassId: "t", status: "active", createdAtMs: 1},
+    {passId: "b", parentPassId: "t", status: "void", createdAtMs: 2}
+  ]);
+  assert.equal(seats.length, 10);
+  assert.deepEqual(seats.slice(0, 3).map(p => p?.passId || null), ["t", "a", null]);
+  assert.equal(vaultSeats({kind: "guestEntry", partySize: 4}, []).length, 1);
+});
+
+test("bookings are grouped under the venue name, then the event date", () => {
+  const booking = (venueName, night, n) => ({pass: {venueName, night}, seats: Array(n).fill(null)});
+  const groups = vaultGroups([booking("Aurelia", "2026-12-26", 10), booking("Other", "2026-12-26", 1), booking("Aurelia", "2026-12-31", 6)]);
+  assert.deepEqual(groups.map(g => [g.name, g.tickets, g.dates.map(d => [d.night, d.tickets])]),
+    [["Aurelia", 16, [["2026-12-26", 10], ["2026-12-31", 6]]], ["Other", 1, [["2026-12-26", 1]]]]);
+});
+
+test("reassigning keeps the old pass until the new one exists, and the QR is in one place only", () => {
+  const src = read("functions/passes-functions.js");
+  const body = src.slice(src.indexOf("exports.distributePass"));
+  assert.ok(body.indexOf("await writePass(") < body.indexOf('revokeReason: "Reassigned"'));
+  assert.doesNotMatch(src, /parentPassId", "==", [\w.]+\)\.limit\(40\)/);
+  assert.doesNotMatch(app, /data-vip-pass="/);
+});

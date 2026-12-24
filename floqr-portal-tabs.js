@@ -92,6 +92,7 @@
 
   const FO_PANE_SUB = {
     foShoutoutsPane: "shoutouts",
+    foPassesPane: "passes",
     foVipPane: "vip",
     foInvoicesPane: "invoices",
     foFloqCastsPane: "floqcast",

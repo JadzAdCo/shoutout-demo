@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.076",
+    "text": "s3.5.076: Passes Vault: every patron has all passes and tickets in one place under Feature & Orders, with Show QR and Send to friends.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.076: Passes Vault: every patron has all passes and tickets in one place under Feature & Orders, with Show QR and Send to friends."
+  },
+  {
     "id": "s3.5.074",
     "text": "s3.5.074: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.",
     "audiences": [

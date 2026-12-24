@@ -91,7 +91,7 @@ test("every pass surface shows the chip", () => {
   });
   assert.match(read("pass-app.js"), /FLOQRPassStatus/);
   assert.match(read("admin-passes.js"), /data-pass-revoke/);
-  assert.match(read("patron-portal-app.js"), /httpsCallable\("distributePass"\)/);
+  assert.match(read("patron-portal-app.js"), /vaultCall\("distributePass"\)/);
   assert.match(read("botdee-smartview.js"), /data-vip-pass-chip/);
 });
 
