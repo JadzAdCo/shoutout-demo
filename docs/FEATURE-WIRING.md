@@ -1548,3 +1548,12 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Rules | `functions/botdee-chat-context-core.js` `chatContextFor(profile, {euAiReady})`: switch true, only public datapoints, EU/UK/EEA/unknown off until `euAiReady`. Any BOT DEE chat suggestion must call it first. |
 | Privacy | `privacy.html` line `pg.privacy.botDeeChatContext`; classification row; RoPA A14; erasure sets false in `privacy-dsar-functions.js`. |
 | Tests | `functions/botdee-chat-context.test.js`. ADR 0015. |
+
+## Sending guest passes (s3.5.071, ADR 0031)
+| Step | Where |
+|---|---|
+| Entry | `pass.html` **Send to friends** (signed-in table owner only; `resolvePassToken` returns `sendReservationId`) → `patron-portal.html?tab=passes&send=<reservationId>` |
+| Friends | `listPassFriends` (mutual Mingl friends, blocked pairs excluded) |
+| Create | `distributePass` (`friendUid` checked on the server) |
+| Send | `sharePass`: Inbox, SMS, WhatsApp (Twilio), email (SendGrid) |
+| Delete | `expireAt` TTL on guest passes; `functions/passes-privacy.js` for export and erasure |

@@ -113,6 +113,7 @@ function sanitizePlaceDoc(data, canonicalId) {
       backgroundMedia: text(data.backgroundMedia, 120),
       smartViewCss: text(data.smartViewCss, 4000),
       securityDetails: text(data.securityDetails, 2000),
+      commuteDetails: text(data.commuteDetails, 2000),
       clubs: stringList(data.clubs, 4, 80),
       lounges: stringList(data.lounges, 4, 80),
       events: stringList(data.events, 4, 80),
@@ -135,7 +136,12 @@ function placeTabsFromDoc(doc) {
       if (title) security.push({title});
     });
   }
-  return {things, security, commute: []};
+  const commute = [];
+  text(row.commuteDetails, 2000).split(/\n+/).forEach(line => {
+    const title = text(line, 240);
+    if (title && commute.length < 6) commute.push({title});
+  });
+  return {things, security, commute};
 }
 
 function publicPatronSlice(row) {
@@ -151,6 +157,7 @@ function publicPatronSlice(row) {
     backgroundMedia: row.Isbackground === 1 ? text(row.backgroundMedia, 120) : "",
     smartViewCss: text(row.smartViewCss, 4000),
     securityDetails: text(row.securityDetails, 2000),
+    commuteDetails: text(row.commuteDetails, 2000),
     published: 1
   };
 }

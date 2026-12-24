@@ -1,19 +1,43 @@
 [
   {
-    "id": "s3.5.069",
-    "text": "s3.5.069: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.",
+    "id": "s3.5.073",
+    "text": "s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.069: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app."
+    "whatsNewText": "s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app."
+  },
+  {
+    "id": "s3.5.071",
+    "text": "s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page."
+  },
+  {
+    "id": "s3.5.070",
+    "text": "s3.5.070: Place SMARTview cards get a Getting there (Commute) field, edited in Master Admin > SMART > SMARTview Studio.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.070: Place SMARTview cards get a Getting there (Commute) field, edited in Master Admin > SMART > SMARTview Studio."
+  },
+  {
+    "id": "s3.5.068",
+    "text": "s3.5.068: BOT DEE places: Chinatown and Dupont removed, because they are neighbourhoods, not cities.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.068: BOT DEE places: Chinatown and Dupont removed, because they are neighbourhoods, not cities."
   },
   {
     "id": "s3.5.067",
-    "text": "s3.5.067: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.",
+    "text": "s3.5.067: BOT DEE places: Bangkok and Phuket replace Thailand.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.067: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar."
+    "whatsNewText": "s3.5.067: BOT DEE places: Bangkok and Phuket replace Thailand."
   },
   {
     "id": "s3.5.066",

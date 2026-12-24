@@ -89,6 +89,23 @@
     if (status) status.textContent = statusLine(state, passStatus ? passStatus.reasonOf(row) : "");
   }
 
+  /** s3.5.071: the signed-in table owner gets "Send to friends"; everyone else sees only the pass. */
+  function offerSend(token) {
+    const link = byId("passSend");
+    if (!link || view.phase !== "ready" || !firebase.auth) return;
+    firebase.auth().onAuthStateChanged(async user => {
+      link.classList.add("hidden");
+      if (!user) return;
+      try {
+        const res = await firebase.app().functions("us-central1").httpsCallable("resolvePassToken")({token});
+        const id = String(res.data?.sendReservationId || "");
+        if (!id) return;
+        link.href = `./patron-portal.html?tab=passes&send=${encodeURIComponent(id)}`;
+        link.classList.remove("hidden");
+      } catch (_) { /* the pass itself is already on screen */ }
+    });
+  }
+
   async function boot() {
     const token = String(qs("t") || qs("token") || "").trim();
     const tokenEl = byId("passToken");
@@ -120,6 +137,7 @@
       try { console.warn("resolvePassToken failed", view.errorMessage); } catch (_) {}
     }
     render();
+    offerSend(token);
 
     try { window.FLOQRNav?.applyGlobalBack?.("floqrGlobalBack"); } catch (_) {}
     try { window.FLOQRNav?.bindHomeLogos?.(); } catch (_) {}

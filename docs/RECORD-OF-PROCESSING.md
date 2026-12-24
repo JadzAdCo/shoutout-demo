@@ -286,3 +286,12 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention:** the switch lasts as long as the account; no new stored patron data, so no new TTL. Conversation logs follow GRC per market.
 - **Rights:** export includes the switch with the profile and the BOT DEE answers the patron asked for; erasure sets both switches to false and deletes those answers.
 - **ADR:** `docs/adr/0015-botdee-chat-context.md`, `docs/adr/0019-botdee-shared-replies.md`.
+
+### A21. Guest passes sent by a table owner (s3.5.071, ADR 0031)
+- **Purpose:** let the owner of a paid table give each guest their own door pass.
+- **Legal basis:** performance of the booking contract, Art. 6(1)(b); for guests without an account, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
+- **Data:** guest name; phone number or email, only when sent that way; the friend's account id when sent to a FloqR friend; venue, night, table, hashed QR token.
+- **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
+- **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
+- **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
+- **Rights:** export and erasure in `functions/passes-privacy.js`.

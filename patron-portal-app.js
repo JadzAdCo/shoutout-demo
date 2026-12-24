@@ -567,10 +567,11 @@
     return `<div class="vip-guest-passes" data-vip-guests>` +
       `<p class="sub small"><strong>${esc(pt("portal.passes.guestHead", "Guest passes"))}</strong> · ${esc(pt("portal.passes.guestHint", "Send each guest their own pass. Party of {n}.").replace("{n}", String(party)))}</p>` +
       `<div class="vip-guest-pass-list" data-vip-guest-list></div>` +
-      `<label>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
       `<label>${esc(pt("portal.passes.sendBy", "Send by"))}<select data-vip-guest-channel>` +
-      `<option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
-      `<label>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>` +
+      `<option value="friend">${esc(pt("portal.passes.friend", "FloqR friend"))}</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="email">${esc(pt("portal.passes.email", "Email"))}</option><option value="link">${esc(pt("portal.passes.linkOnly", "Just give me the link"))}</option></select></label>` +
+      `<label data-vip-friend-field>${esc(pt("portal.passes.friend", "FloqR friend"))}<select data-vip-guest-friend></select></label>` +
+      `<label data-vip-name-field>${esc(pt("portal.passes.guestName", "Guest name"))}<input data-vip-guest-name maxlength="120"/></label>` +
+      `<label data-vip-to-field>${esc(pt("portal.passes.guestTo", "Phone or email"))}<input data-vip-guest-to maxlength="160"/></label>` +
       `<p><button type="button" class="buttonlike" data-vip-guest-send>${esc(pt("portal.passes.guestSend", "Send guest pass"))}</button></p>` +
       `<p class="sub small" data-vip-guest-status role="status"></p></div>`;
   }
@@ -612,36 +613,58 @@
     const send = panel?.querySelector("[data-vip-guest-send]");
     if (!send || send.dataset.bound === "1") return;
     send.dataset.bound = "1";
+    const channelEl = panel.querySelector("[data-vip-guest-channel]");
+    const friendEl = panel.querySelector("[data-vip-guest-friend]");
+    const showFields = () => {
+      const channel = channelEl?.value || "friend";
+      panel.querySelector("[data-vip-friend-field]")?.classList.toggle("hidden", channel !== "friend");
+      panel.querySelector("[data-vip-name-field]")?.classList.toggle("hidden", channel === "friend");
+      panel.querySelector("[data-vip-to-field]")?.classList.toggle("hidden", channel === "friend" || channel === "link");
+    };
+    channelEl?.addEventListener("change", showFields);
+    showFields();
+    firebase.app().functions("us-central1").httpsCallable("listPassFriends")({}).then(res => {
+      const friends = res.data?.friends || [];
+      if (!friendEl) return;
+      friendEl.innerHTML = friends.length
+        ? friends.map(f => `<option value="${esc(f.uid)}">${esc(f.name)}</option>`).join("")
+        : `<option value="">${esc(pt("portal.passes.noFriends", "No FloqR friends yet"))}</option>`;
+    }).catch(error => console.warn("listPassFriends", error?.message || error));
     send.addEventListener("click", async () => {
       const st = panel.querySelector("[data-vip-guest-status]");
-      const guestName = String(panel.querySelector("[data-vip-guest-name]")?.value || "").trim();
       const channel = panel.querySelector("[data-vip-guest-channel]")?.value || "link";
-      const to = String(panel.querySelector("[data-vip-guest-to]")?.value || "").trim();
-      if (!guestName) { if (st) st.textContent = pt("portal.passes.needName", "Add the guest's name."); return; }
-      if (channel !== "link" && !to) { if (st) st.textContent = pt("portal.passes.needTo", "Add a phone number or email."); return; }
+      const friendUid = channel === "friend" ? String(friendEl?.value || "") : "";
+      const guestName = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-name]")?.value || "").trim();
+      const to = channel === "friend" ? "" : String(panel.querySelector("[data-vip-guest-to]")?.value || "").trim();
+      if (channel === "friend" && !friendUid) { if (st) st.textContent = pt("portal.passes.needFriend", "Pick a friend."); return; }
+      if (channel !== "friend" && !guestName) { if (st) st.textContent = pt("portal.passes.needName", "Add the guest's name."); return; }
+      if (channel !== "link" && channel !== "friend" && !to) { if (st) st.textContent = pt("portal.passes.needTo", "Add a phone number or email."); return; }
       send.disabled = true;
       try {
         const fns = firebase.app().functions("us-central1");
         const made = await fns.httpsCallable("distributePass")({
           passId: panel.dataset.passId || "",
           reservationId,
+          friendUid,
           guestName,
           guestPhone: channel === "sms" || channel === "whatsapp" ? to : "",
           guestEmail: channel === "email" ? to : ""
         });
         let url = made.data?.passUrl || "";
+        let delivered = true;
         if (channel !== "link") {
           const shared = await fns.httpsCallable("sharePass")({
             passId: made.data?.passId,
-            channel,
+            channel: channel === "friend" ? "inbox" : channel,
             toPhone: channel === "sms" || channel === "whatsapp" ? to : "",
             toEmail: channel === "email" ? to : ""
           });
           url = shared.data?.passUrl || url;
+          delivered = shared.data?.delivery?.ok !== false;
         }
         if (st) {
-          st.innerHTML = channel === "link"
-            ? `${esc(pt("portal.passes.linkReady", "Guest pass ready:"))} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`
+          st.innerHTML = channel === "link" || !delivered
+            ? `${esc(delivered ? pt("portal.passes.linkReady", "Guest pass ready:") : pt("portal.passes.notSent", "Could not send it. Share this link yourself:"))} <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>`
             : esc(pt("portal.passes.sent", "Guest pass sent."));
         }
         panel.querySelector("[data-vip-guest-name]").value = "";
@@ -712,10 +735,28 @@
           }
         });
       });
+      openSendFromLink(list);
       if (status) status.textContent = "";
     } catch (err) {
       if (status) status.textContent = err?.message || String(err);
     }
+  }
+
+  /** s3.5.071: ?send=<reservationId> from the door pass page. The table QR is not reissued. */
+  function openSendFromLink(list) {
+    const id = String(new URL(window.location.href).searchParams.get("send") || "");
+    const panel = id ? list.querySelector(`#vipPass-${CSS.escape(id)}`) : null;
+    const form = panel?.querySelector("[data-vip-guests]");
+    if (!form) return;
+    panel.classList.remove("hidden");
+    panel.querySelectorAll(":scope > :not([data-vip-guests])").forEach(el => el.classList.add("hidden"));
+    firebase.app().functions("us-central1").httpsCallable("listMyPasses")({}).then(res => {
+      const table = (res.data?.passes || []).find(p => p.sourceReservationId === id);
+      panel.dataset.passId = table?.passId || "";
+      refreshVipGuestPasses(panel);
+    }).catch(() => {});
+    bindVipGuestPasses(panel, id);
+    form.scrollIntoView({block: "start"});
   }
 
   /** Mingl / BartR tabs and links follow Features & Services (FLOQRFeatureServices.linkState). */
