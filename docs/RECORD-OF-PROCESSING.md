@@ -44,7 +44,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Legal basis:** legal obligation / provider terms (Gemini API is 18+) and legitimate interest in protecting minors. _Counsel to confirm._
 - **Data:** age band (`under18`, `18-20`, `21+`), age in whole years on that day capped at 25 (`ageYears`, s3.4.083; needed for minimums such as 19 or 20), and when it was set. The birth date is used in memory only and is never stored.
 - **Retention:** life of the account; removed on account deletion.
-- **Rights:** included in export (profile); cleared on erasure.
+- **Rights:** included in export (profile); cleared on erasure. Since s3.5.078 the gate asks for a one-time confirmation of age (kept as `ageBand: "18+"`, no birth date), and My Profile shows the patron their own age on record and takes an optional year of birth (converted to a lower-bound age; the year is not stored). **ADR:** `docs/adr/0033-profile-age-setting.md`.
 
 ### A3. Receipt retention after account deletion (tokenization)
 - **Purpose:** keep records of sales for tax and accounting after a patron deletes their account.
@@ -293,8 +293,8 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Legal basis:** performance of the booking contract, Art. 6(1)(b); for guests without an account, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
 - **Data:** guest name; phone number or email, only when sent that way; the friend's account id when sent to a FloqR friend; venue, night, table, hashed QR token.
 - **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
-- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.080, ADR 0033).
-- **Ticket hand-on (s3.5.080, ADR 0033):** a guest's request stores the proposed new holder's name and phone, email or FloqR friend id on the guest pass (`transferRequest`), shown to the table owner to approve. Removed on approve, decline or cancel; otherwise deleted with the pass.
+- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.080, ADR 0034).
+- **Ticket hand-on (s3.5.080, ADR 0034):** a guest's request stores the proposed new holder's name and phone, email or FloqR friend id on the guest pass (`transferRequest`), shown to the table owner to approve. Removed on approve, decline or cancel; otherwise deleted with the pass.
 - **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.

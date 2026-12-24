@@ -52,7 +52,7 @@
     return String(fromAdmin || new URLSearchParams(location.search).get("location") || "").trim();
   }
 
-  /* s3.5.080 (ADR 0033): ticket transfers are on unless the venue turns them off. */
+  /* s3.5.080 (ADR 0034): ticket transfers are on unless the venue turns them off. */
   function showTransfers(res) {
     const venue = byId("passesAdminTransfers");
     const date = byId("passesAdminTransfersDate");

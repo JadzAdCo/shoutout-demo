@@ -1,5 +1,5 @@
 "use strict";
-/* s3.5.080 (ADR 0033): Passes Vault. */
+/* s3.5.080 (ADR 0034): Passes Vault. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -89,7 +89,7 @@ test("showing or re-sending a pass keeps its code, and the key stays server-only
   assert.equal(core.publicPass("x", {qrStable: true}).qrStable, true);
 });
 
-test("ticket transfers are on unless the venue turns them off (ADR 0033)", () => {
+test("ticket transfers are on unless the venue turns them off (ADR 0034)", () => {
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "passes-functions.js"), "utf8");

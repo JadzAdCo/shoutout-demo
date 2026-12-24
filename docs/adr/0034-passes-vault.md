@@ -1,4 +1,4 @@
-# ADR 0033: Passes Vault
+# ADR 0034: Passes Vault
 
 Status: Proposed (s3.5.080)
 

@@ -75,7 +75,7 @@ function newQrToken() {
   return crypto.randomBytes(24).toString("base64url");
 }
 
-/* s3.5.080 (ADR 0033): one code per pass, rebuilt from a server-only key, so it can be shown again. */
+/* s3.5.080 (ADR 0034): one code per pass, rebuilt from a server-only key, so it can be shown again. */
 function passQrToken(key, passId, version = 0) {
   if (!key || !passId) throw new Error("passQrToken needs a key and a pass id.");
   return crypto.createHmac("sha256", String(key))

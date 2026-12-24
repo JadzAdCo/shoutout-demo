@@ -36,7 +36,7 @@ const {
 /** s3.5.071: the patron's mutual Mingl friends (blocked pairs are already left out). */
 const listFriends = uid => require("./botdee-session-store").listMinglFriends(uid);
 
-/* s3.5.080 (ADR 0033): the pass code key. Made once, kept where only Functions can read it (rules deny every client). */
+/* s3.5.080 (ADR 0034): the pass code key. Made once, kept where only Functions can read it (rules deny every client). */
 let qrKeyCache = "";
 async function passQrKey() {
   if (qrKeyCache) return qrKeyCache;
@@ -68,7 +68,7 @@ function assertPassLive(row, {allowUsed = true} = {}) {
 
 const GUEST_ROWS_MAX = 500;
 
-/* s3.5.080 (ADR 0033): tickets can be transferred unless the venue turned it off, for every date or for one. */
+/* s3.5.080 (ADR 0034): tickets can be transferred unless the venue turned it off, for every date or for one. */
 async function transferRules(clubLocationId) {
   const id = text(clubLocationId, 120);
   const snap = id ? await db.collection("passTransferSettings").doc(id).get() : null;
@@ -629,7 +629,7 @@ exports.revokePass = onCall(CALL_OPTS, async request => {
   if (life.state === "used") throw new HttpsError("failed-precondition", "This pass was already used at the door.");
   const now = Date.now();
   const patch = {status: "void", voidReason: "revoked", revokedAtMs: now, revokedByUid: uid, revokeReason: text(request.data?.reason, 300), updatedAtMs: now};
-  // s3.5.080 (ADR 0033): revoked by the table owner while transfers are off, so the seat stays used up.
+  // s3.5.080 (ADR 0034): revoked by the table owner while transfers are off, so the seat stays used up.
   if (ownerOk && !clubOk && !transferOn(await transferRules(row.clubLocationId), row.night)) patch.seatLocked = true;
   await snap.ref.set(patch, {merge: true});
   let children = 0;
@@ -665,7 +665,7 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   const friendUid = text(request.data?.friendUid, 120);
   const party = Math.floor(Number(row.partySize) || 0);
   const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(GUEST_ROWS_MAX).get();
-  // s3.5.080 (ADR 0033): reassigning swaps one unused guest pass for a new one; the old one stops only once the new one exists.
+  // s3.5.080 (ADR 0034): reassigning swaps one unused guest pass for a new one; the old one stops only once the new one exists.
   const replacePassId = text(request.data?.replacePassId, 120);
   const replaced = replacePassId ? sent.docs.find(d => d.id === replacePassId) : null;
   if (replacePassId && (!replaced || passLifecycle(replaced.data() || {}).state !== "unused")) {
@@ -721,7 +721,7 @@ function publicTransferRequest(row) {
   };
 }
 
-/* s3.5.080 (ADR 0033): a guest asks to hand their ticket on; the table owner approves (distributePass) or declines.
+/* s3.5.080 (ADR 0034): a guest asks to hand their ticket on; the table owner approves (distributePass) or declines.
    Venue managers read and set whether tickets can be transferred. */
 exports.passTransfer = onCall(CALL_OPTS, async request => {
   await assertFeatureAccess(request.auth, "passes", request);
