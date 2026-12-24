@@ -1327,6 +1327,29 @@ function catalogPlaceIdFromTokens(placeTokens) {
   return tokens[0].replace(/\s+/g, "-");
 }
 
+const MAX_ROTATION_BACKGROUNDS = 8;
+
+/** Clean list of rotation backgrounds from an override doc: unique ids, main one first, at most 8. */
+function rotationBackgroundIds(mainId, list) {
+  const out = [];
+  const add = value => {
+    const id = String(value || "").trim().slice(0, 80);
+    if (id && !out.includes(id) && out.length < MAX_ROTATION_BACKGROUNDS) out.push(id);
+  };
+  add(mainId);
+  (Array.isArray(list) ? list : []).forEach(add);
+  return out.length > 1 ? out : [];
+}
+
+/** One background per card view. rng is injectable so tests are stable. Falls back to the main background. */
+function pickRotationBackground(override, rng) {
+  const ids = rotationBackgroundIds(override && override.backgroundId, override && override.backgroundIds);
+  if (ids.length < 2) return String((override && override.backgroundId) || "").trim();
+  const roll = typeof rng === "function" ? rng() : Math.random();
+  const index = Math.min(ids.length - 1, Math.max(0, Math.floor(roll * ids.length)));
+  return ids[index];
+}
+
 async function loadPlaceVisualOverride(kind, placeId) {
   try {
     const resolver = require("./smartvisuals-resolver");
@@ -1345,7 +1368,7 @@ async function loadPlaceVisualOverride(kind, placeId) {
       const tags = typeof normalize === "function" ? normalize(data.tags) : [];
       if (backgroundId || stencilId || (tags && tags.length)) {
         const placeSpecific = !!(place && key === `placeSmartView:${place}`);
-        return {backgroundId, stencilId, tags: tags || [], generic: !placeSpecific, roomKey: key};
+        return {backgroundId, backgroundIds: rotationBackgroundIds(backgroundId, data.backgroundIds), stencilId, tags: tags || [], generic: !placeSpecific, roomKey: key};
       }
     }
   } catch (_) { /* overrides optional until Functions deploy */ }
@@ -1365,7 +1388,7 @@ async function loadExactVisualOverride(roomKey) {
     const stencilId = String(data.stencilId || "").trim();
     const tags = typeof resolver.normalizeSmartViewTags === "function" ? resolver.normalizeSmartViewTags(data.tags) : [];
     if (!backgroundId && !stencilId && !(tags && tags.length)) return null;
-    return {backgroundId, stencilId, tags: tags || [], generic: false, roomKey: key};
+    return {backgroundId, backgroundIds: rotationBackgroundIds(backgroundId, data.backgroundIds), stencilId, tags: tags || [], generic: false, roomKey: key};
   } catch (_) {
     return null;
   }
@@ -1416,8 +1439,12 @@ function catalogTagsForBackground(backgroundId) {
   }
 }
 
-function applyPlaceVisualOverride(payload, override) {
+function applyPlaceVisualOverride(payload, override, rng) {
   if (!payload || !override) return payload;
+  if (Array.isArray(override.backgroundIds) && override.backgroundIds.length > 1) {
+    // Rotation (s3.5.075): pick one of the place's backgrounds for this view; the rest of the logic is unchanged.
+    override = Object.assign({}, override, {backgroundId: pickRotationBackground(override, rng)});
+  }
   const publicData = payload.floqrPublicData || {};
   const classifiedId = String(publicData.smartBackgroundId || "").trim();
   let classifiedPlace = "";
@@ -2947,6 +2974,8 @@ module.exports = {
   stampPlaceTabs,
   applyPlaceBackgroundOverride,
   applyPlaceVisualOverride,
+  pickRotationBackground,
+  rotationBackgroundIds,
   loadExactVisualOverride,
   venueLookKey,
   eventLookKey,

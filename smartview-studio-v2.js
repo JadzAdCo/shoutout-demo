@@ -37,7 +37,7 @@
     venues: [],
     selectedId: "",
     row: null,
-    look: {backgroundId: "", stencilId: "", tags: []},
+    look: {backgroundId: "", backgroundIds: [], stencilId: "", tags: []},
     scope: "one",
     eventIndex: 0,
     loaded: false
@@ -149,13 +149,14 @@
   }
 
   async function loadLook(roomKey) {
-    state.look = {backgroundId: "", stencilId: "", tags: []};
+    state.look = {backgroundId: "", backgroundIds: [], stencilId: "", tags: []};
     try {
       const snap = await root.firebase.firestore().collection("smartVisualOverrides").doc(roomKey).get();
       if (snap.exists) {
         const d = snap.data() || {};
         state.look = {
           backgroundId: String(d.backgroundId || ""),
+          backgroundIds: Array.isArray(d.backgroundIds) ? d.backgroundIds.map(String).slice(0, 8) : [],
           stencilId: String(d.stencilId || ""),
           tags: Array.isArray(d.tags) ? d.tags.slice(0, 12) : []
         };
@@ -284,6 +285,8 @@
       <p class="sub small">${esc(scopeNote)}</p>
       <label>${esc(t("svs.background", "SMARTbackground"))}
         <select id="svsBackground">${opt(bgs, state.look.backgroundId)}</select></label>
+      <label>${esc(t("svs.backgroundMore", "More SMARTbackgrounds (optional): one of all picked is shown at random each time"))}
+        <select id="svsBackgroundMore" multiple size="4">${bgs.map(a => `<option value="${esc(a.id)}"${state.look.backgroundIds.includes(a.id) && a.id !== state.look.backgroundId ? " selected" : ""}>${esc(a.name || a.id)}</option>`).join("")}</select></label>
       <label>${esc(t("svs.stencil", "SMARTstencil"))}
         <select id="svsStencil">${opt(sts, state.look.stencilId)}</select></label>
       <label>${esc(t("svs.tags", "Tags (comma separated)"))}
@@ -292,8 +295,11 @@
   }
 
   function readLook() {
+    const mainBackground = byId("svsBackground")?.value || "";
+    const moreBackgrounds = Array.from(byId("svsBackgroundMore")?.selectedOptions || []).map(o => o.value).filter(id => id && id !== mainBackground);
     state.look = {
-      backgroundId: byId("svsBackground")?.value || "",
+      backgroundId: mainBackground,
+      backgroundIds: mainBackground && moreBackgrounds.length ? [mainBackground, ...moreBackgrounds].slice(0, 8) : [],
       stencilId: byId("svsStencil")?.value || "",
       tags: String(byId("svsTags")?.value || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 12)
     };

@@ -1,6 +1,7 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.5.076 (stable)
 
 - s3.5.076: Passes Vault: every patron has all passes and tickets in one place under Feature & Orders, with Show QR and Send to friends.
+- s3.5.075: Place SMARTview cards can rotate through several backgrounds, one picked at random each time (set in Master Admin > SMART > SMARTview Studio, Look).
 - s3.5.074: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.
 - s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.
 - s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.
