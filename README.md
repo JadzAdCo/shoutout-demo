@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.008 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.009 (stable)
 
+- s3.6.009: Say please or ask again and BOT DEE retells the founder story, and the told-once rule no longer blocks tell me more.
 - s3.6.008: BOT DEE answers Merry Christmas and other seasonal greetings warmly, in your own words, instead of showing a search card.
 - s3.6.007: BOT DEE chat is now fully covered by export and delete, and the VIP Door Pass date follows the night you choose.
 - s3.6.006: Fixed: My BOT DEE settings no longer appear blank and unresponsive under the Feature & Orders Status tab. They open from the My BOT DEE tab with your saved choices.

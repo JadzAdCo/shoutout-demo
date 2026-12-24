@@ -181,6 +181,8 @@ module.exports = {
   WHO_OFFER,
   MORE_OFFER,
   founderRoute,
+  norm,
+  lastModelText,
   whoReply,
   highlightsReply,
   moreInstruction,
