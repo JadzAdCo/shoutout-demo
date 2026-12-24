@@ -1,5 +1,5 @@
 "use strict";
-/* s3.5.076 (ADR 0033): Passes Vault. */
+/* s3.5.080 (ADR 0033): Passes Vault. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");

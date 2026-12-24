@@ -2890,7 +2890,7 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
   filter: grayscale(1);
 }
 
-/* s3.5.076 (ADR 0033): Passes Vault. Wallet-style passes; one column on phones, more on wider screens. */
+/* s3.5.080 (ADR 0033): Passes Vault. Wallet-style passes; one column on phones, more on wider screens. */
 .vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin:8px 0}
 .vault-venue>summary,.vault-past>summary{cursor:pointer;margin:10px 0}
 .vault-date{margin:0 0 6px}

@@ -1,6 +1,6 @@
 # ADR 0033: Passes Vault
 
-Status: Proposed (s3.5.076)
+Status: Proposed (s3.5.080)
 
 ## Context
 Owner, Dec 24 2026: every patron has a pass or ticket vault. A booking that needs 10 passes shows 10, grouped by club, venue or event, then by event date, with their details and the ability to reassign them.

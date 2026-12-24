@@ -220,7 +220,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -238,6 +238,7 @@ gcloud firestore fields ttls list
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
 | `adEventDedupe`, `adEventThrottle` | FloqMedia Ads view/click counting only (s3.5.001); hashed keys, every document carries `expireAt` (1 hour / 10 minutes) |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
+| `botDeeFounderTold` | BOT DEE founder-story marker only (a uid key and two timestamps); every document carries `expireAt` (24 hours) |
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 | `botDeePatronFeedback` | BOT DEE feedback copies (12 months after sending) and drafts (1 hour) |
 | `botDeeNameConsents` / `botDeeConsentProof` | Friends' first names and proof of their consent; 24 h if not agreed, 12 months after agreeing |
@@ -292,7 +293,16 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Legal basis:** performance of the booking contract, Art. 6(1)(b); for guests without an account, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
 - **Data:** guest name; phone number or email, only when sent that way; the friend's account id when sent to a FloqR friend; venue, night, table, hashed QR token.
 - **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
-- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.076, ADR 0033).
+- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.080, ADR 0033).
 - **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.
+
+### A22. BOT DEE founder story told once (s3.5.077, ADR 0033)
+- **Purpose:** BOT DEE tells the story of FLOQR's founder once per chat or day, not on every ask.
+- **Legal basis:** performance of the service the patron requests, Art. 6(1)(b). _Counsel to confirm._
+- **Data:** key/value record `botDeeFounderTold/{uid}`: when the highlights were last told and when the longer story was. No message text, no IP, no email, no phone.
+- **Recipients:** nobody else; Google (Firebase) as processor. No AI call on this record.
+- **Retention:** 24 hours after the last telling, enforced by Firestore TTL on `expireAt`.
+- **Residency:** Firestore in the US today (us-central1); a two-timestamp record that can move to EU Firestore with the rest of the patron's data.
+- **Rights:** export and erasure in `functions/botdee-privacy.js` (My Privacy).

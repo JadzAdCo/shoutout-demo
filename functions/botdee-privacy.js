@@ -5,6 +5,7 @@
  *   eraseBotDee(db, uid)   Art. 17: delete that record.
  * Store: botDeeWhatsNewSeen/{uid} = {waslastlyRequested: {botdee|floqr: {askedAtMs, answeredAtMs}}, expireAt}.
  * Purpose: show only features added since the patron last asked. No message text is kept here.
+ * s3.5.077 also botDeeFounderTold/{uid} (ADR 0033): when the founder story was last told; 24 h TTL.
  * Retention backstop: expireAt = 12 months after the last ask, deleted by Firestore TTL.
  * ADR: docs/adr/0007-botdee-knowledge.md. Classification: functions/data-classification-core.js. */
 "use strict";
@@ -12,6 +13,7 @@
 const {SEEN_COLLECTION} = require("./botdee-knowledge-core");
 const FEEDBACK_COLLECTION = require("./botdee-feedback-core").COLLECTION;
 const NAME_CONSENT = require("./botdee-name-consent-core");
+const FOUNDER_TOLD = require("./botdee-founder-told-core");
 
 function plainTime(value) {
   if (value && typeof value.toMillis === "function") return value.toMillis();
@@ -21,6 +23,8 @@ function plainTime(value) {
 async function exportBotDee(db, uid) {
   const snap = await db.collection(SEEN_COLLECTION).doc(uid).get();
   const row = snap.exists ? snap.data() || {} : null;
+  const toldSnap = await db.collection(FOUNDER_TOLD.COLLECTION).doc(uid).get();
+  const told = toldSnap.exists ? toldSnap.data() || {} : null;
   const feedback = await db.collection(FEEDBACK_COLLECTION).where("uid", "==", uid).get();
   const sent = [];
   let draft = null;
@@ -37,6 +41,8 @@ async function exportBotDee(db, uid) {
     whatsNewLastAsked: row ? (row.waslastlyRequested || {}) : null,
     expireAt: row ? plainTime(row.expireAt) : null,
     notice: "BOT DEE keeps only when you last asked what's new, so he can show what changed since. It is deleted 12 months after your last ask.",
+    founderStoryTold: told ? {highlightsAtMs: told.highlightsAtMs || null, moreAtMs: told.moreAtMs || null, expireAt: plainTime(told.expireAt)} : null,
+    founderStoryNotice: "BOT DEE keeps only when he last told you the story of FLOQR's founder, so he does not repeat it. It is deleted 24 hours later.",
     feedbackSent: sent,
     feedbackDraft: draft,
     feedbackNotice: "Feedback you sent to the FloqR team through BOT DEE. Each copy is deleted 12 months after you sent it; the email itself went to feedback@floqmedia.com.",
@@ -76,6 +82,13 @@ async function eraseBotDee(db, uid) {
     await ref.delete();
     whatsNewSeenDeleted = 1;
   }
+  const toldRef = db.collection(FOUNDER_TOLD.COLLECTION).doc(uid);
+  const toldSnap = await toldRef.get();
+  let founderToldDeleted = 0;
+  if (toldSnap.exists) {
+    await toldRef.delete();
+    founderToldDeleted = 1;
+  }
   const feedback = await db.collection(FEEDBACK_COLLECTION).where("uid", "==", uid).get();
   for (const doc of feedback.docs) await doc.ref.delete();
   // The patron's account is going: the names they asked BOT DEE to remember go too, with each friend's proof.
@@ -84,7 +97,7 @@ async function eraseBotDee(db, uid) {
     await db.collection(NAME_CONSENT.PROOF_COLLECTION).doc(doc.id).delete();
     await doc.ref.delete();
   }
-  return {whatsNewSeenDeleted, feedbackDeleted: feedback.docs.length, nameConsentsDeleted: names.docs.length};
+  return {whatsNewSeenDeleted, founderToldDeleted, feedbackDeleted: feedback.docs.length, nameConsentsDeleted: names.docs.length};
 }
 
 module.exports = {exportBotDee, eraseBotDee};

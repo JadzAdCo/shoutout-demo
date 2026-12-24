@@ -36,7 +36,7 @@ const {
 /** s3.5.071: the patron's mutual Mingl friends (blocked pairs are already left out). */
 const listFriends = uid => require("./botdee-session-store").listMinglFriends(uid);
 
-/* s3.5.076 (ADR 0033): the pass code key. Made once, kept where only Functions can read it (rules deny every client). */
+/* s3.5.080 (ADR 0033): the pass code key. Made once, kept where only Functions can read it (rules deny every client). */
 let qrKeyCache = "";
 async function passQrKey() {
   if (qrKeyCache) return qrKeyCache;
@@ -650,7 +650,7 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
   const party = Math.floor(Number(row.partySize) || 0);
   const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(GUEST_ROWS_MAX).get();
-  // s3.5.076 (ADR 0033): reassigning swaps one unused guest pass for a new one; the old one stops only once the new one exists.
+  // s3.5.080 (ADR 0033): reassigning swaps one unused guest pass for a new one; the old one stops only once the new one exists.
   const replacePassId = text(request.data?.replacePassId, 120);
   const replaced = replacePassId ? sent.docs.find(d => d.id === replacePassId) : null;
   if (replacePassId && (!replaced || passLifecycle(replaced.data() || {}).state !== "unused")) {

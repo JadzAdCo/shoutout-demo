@@ -581,7 +581,7 @@
         if (status) status.textContent = "";
         return;
       }
-      // s3.5.076 (ADR 0033): the QR and guest passes live in Passes Vault; this list is booking status.
+      // s3.5.080 (ADR 0033): the QR and guest passes live in Passes Vault; this list is booking status.
       list.innerHTML = rows.map(r => {
         const amt = Number(r.amounts?.chargedCents || 0);
         const money = "$" + (amt / 100).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -594,7 +594,7 @@
     }
   }
 
-  /* s3.5.076 (ADR 0033): Passes Vault. Venue, club or event → event date → booking → one ticket per person. */
+  /* s3.5.080 (ADR 0033): Passes Vault. Venue, club or event → event date → booking → one ticket per person. */
   const vaultState = p => window.FLOQRPassStatus ? window.FLOQRPassStatus.stateOf(p) : "unused";
   const vaultFill = (key, fallback, vars) => Object.entries(vars).reduce((out, [k, v]) => out.replace(`{${k}}`, String(v)), pt(key, fallback));
 
