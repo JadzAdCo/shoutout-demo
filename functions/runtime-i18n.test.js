@@ -139,7 +139,7 @@ function renderPass(lang, {row, fail} = {}) {
   const state = {lang};
   const win = {
     location: {href: "https://www.floqr.app/pass.html?t=tok123"},
-    FLOQRI18n: {t: (key, v = {}) => String((PACKS[state.lang] || {})[key] || key).replace(/\{(\w+)\}/g, (m, n) => (n in v ? String(v[n]) : m))},
+    FLOQRI18n: {getLanguage: () => state.lang, t: (key, v = {}) => String((PACKS[state.lang] || {})[key] || key).replace(/\{(\w+)\}/g, (m, n) => (n in v ? String(v[n]) : m))},
     addEventListener: (name, fn) => { listeners[name] = fn; },
     firebaseConfig: {},
     console: {warn() {}}
