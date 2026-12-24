@@ -1,11 +1,13 @@
 /* One place for the public site address (s3.4.026, Azure frontend move).
- *   FLOQR_PUBLIC_ORIGIN   the address patrons use (e.g. https://www.floqr.app or the Azure host). Default: GitHub Pages.
+ *   FLOQR_PUBLIC_ORIGIN   the address patrons use (https://floqr.app after the move, bare domain). Default: GitHub Pages.
  *   FLOQR_EXTRA_ORIGINS   comma-separated other addresses to accept for returns during the cutover
  *                         (e.g. the Azure *.azurestaticapps.net host and its -test environment).
  * GitHub Pages stays accepted until it is switched off (docs/AZURE-MIGRATION.md). */
 "use strict";
 
 const LEGACY_PAGES_ORIGIN = "https://jadzadco.github.io/shoutout-demo";
+/** The address the site moves to (owner, Dec 24 2026). Links use it once FLOQR_PUBLIC_ORIGIN is set to it. */
+const BRAND_ORIGIN = "https://floqr.app";
 
 function clean(value) {
   return String(value || "").trim().replace(/\/+$/, "");
@@ -19,7 +21,7 @@ function publicOrigin(env = process.env) {
 function knownOrigins(env = process.env) {
   const extra = String(env.FLOQR_EXTRA_ORIGINS || "").split(",").map(clean).filter(Boolean);
   const out = [];
-  for (const base of [publicOrigin(env), ...extra, LEGACY_PAGES_ORIGIN, "https://www.floqr.app"]) {
+  for (const base of [publicOrigin(env), ...extra, LEGACY_PAGES_ORIGIN, BRAND_ORIGIN, "https://www.floqr.app"]) {
     if (/^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(base) && !out.includes(base)) out.push(base);
   }
   return out;
@@ -42,4 +44,4 @@ function matchKnownBase(candidate, env = process.env) {
   return "";
 }
 
-module.exports = {LEGACY_PAGES_ORIGIN, publicOrigin, knownOrigins, matchKnownBase};
+module.exports = {LEGACY_PAGES_ORIGIN, BRAND_ORIGIN, publicOrigin, knownOrigins, matchKnownBase};

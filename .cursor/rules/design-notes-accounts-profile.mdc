@@ -47,7 +47,7 @@ Credentials: Admin SDK uses `GOOGLE_APPLICATION_CREDENTIALS` if set, else a temp
 | Stripe | mode live/test (keys must match) · `STRIPE_SECRET_KEY` (`sk_`/`rk_`), `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET` · publishable key, Connect `ca_` id · manual: return URLs on www.floqr.app, Connect platform profile |
 | Firebase Auth | manual only: disable Email/Password, authorized domains www.floqr.app + apex, SMS region US+CA |
 | Azure | subscription / tenant / resource group / SWA name / DNS zone · GitHub secret `AZURE_STATIC_WEB_APPS_API_TOKEN` · manual: custom domains www / admin / master / staging, apex 301 |
-| Domain | canonical origin `https://www.floqr.app`, admin / master / staging hosts, reCAPTCHA site key · env `FLOQR_PUBLIC_ORIGIN`, `FLOQR_DISPLAY_BASE_URL` (**cutover day only** — leave empty while Pages is staging) · manual: OAuth redirects, App Check |
+| Domain | canonical origin `https://floqr.app`, admin / master / staging hosts, reCAPTCHA site key · env `FLOQR_PUBLIC_ORIGIN`, `FLOQR_DISPLAY_BASE_URL` (**cutover day only** — leave empty while Pages is staging) · manual: OAuth redirects, App Check |
 | floqCast TURN | env `FLOQCAST_TURN_URLS` · secrets `FLOQCAST_TURN_USERNAME`, `FLOQCAST_TURN_CREDENTIAL` |
 | FloqR OIDC HMAC | secret `FLOQR_OIDC_JWT_SECRET` (signs Spatial Studio `id_token` / `access_token`; never Pages / FloqMedia `NEXT_PUBLIC_*`) |
 | BOT DEE vendor slots | secrets `BOTDEE_GOOGLE_PLACES_API_KEY`, `BOTDEE_GEMINI_GROUNDING_API_KEY`, `BOTDEE_YELP_API_KEY`, `BOTDEE_TICKETMASTER_DISCOVERY_API_KEY`, `BOTDEE_TICKETMASTER_PARTNER_API_KEY`, `BOTDEE_EVENTBRITE_API_KEY` (`readByCodeToday: false`; mock until slot enabled + evidence) |

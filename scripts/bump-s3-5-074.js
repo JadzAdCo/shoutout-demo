@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.5.072";
-const NEXT_NUM = "3.5.072";
+const NEXT = "s3.5.074";
+const NEXT_NUM = "3.5.074";
 const NOTE = "AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;

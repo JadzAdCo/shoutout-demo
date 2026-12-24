@@ -31,7 +31,7 @@ test("no served file names a floqr.com web address (the domain is floqr.app)", (
   assert.deepEqual(hits, []);
 });
 
-test("the canonical production origin is https://www.floqr.app", () => {
+test("the canonical production origin is https://floqr.app (bare domain)", () => {
   const src = fs.readFileSync(path.join(ROOT, "floqr-canonical.js"), "utf8");
-  assert.match(src, /PRODUCTION_ORIGIN = "https:\/\/www\.floqr\.app"/);
+  assert.match(src, /PRODUCTION_ORIGIN = "https:\/\/floqr\.app"/);
 });
