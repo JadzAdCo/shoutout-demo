@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.5.074";
+  const VERSION = "s3.5.075";
   const packs = {
     "ru": {
       "help-sinema-ad-listings": {
