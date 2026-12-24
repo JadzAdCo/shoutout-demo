@@ -9,6 +9,7 @@ const {__featureServiceHelpers: featureAccess} = require("./feature-services-fun
 const assertFeatureAccess = (auth, key, req = null) => featureAccess.assertFeatureAccess(auth, key, req);
 const core = require("./passes-core");
 const {sendTwilioMessagesApi} = require("./twilio-log");
+const {sendSystemMail} = require("./mail-log");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -18,16 +19,21 @@ const TWILIO_ACCOUNT_SID = defineSecret("TWILIO_ACCOUNT_SID");
 const TWILIO_AUTH_TOKEN = defineSecret("TWILIO_AUTH_TOKEN");
 const TWILIO_FROM_NUMBER = defineSecret("TWILIO_FROM_NUMBER");
 const TWILIO_WHATSAPP_FROM = defineSecret("TWILIO_WHATSAPP_FROM");
+const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
+const PASS_FROM_EMAIL = "login@floqr.com";
 const CALL_OPTS_MSG = {
   region: "us-central1",
   cors: true,
-  secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM]
+  secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM, SENDGRID_API_KEY]
 };
 
 const {
   text, newPassId, newQrToken, hashToken, passPublicUrl, publicPass,
-  normalizeChannel, normalizeKind, passLifecycle, passExpiresAtMs
+  normalizeChannel, normalizeKind, passLifecycle, passExpiresAtMs, guestPassDeleteAtMs
 } = core;
+
+/** s3.5.071: the patron's mutual Mingl friends (blocked pairs are already left out). */
+const listFriends = uid => require("./botdee-session-store").listMinglFriends(uid);
 
 /** s3.4.015: refuse a pass that is Revoked or Expired, with the words the patron sees. */
 function assertPassLive(row, {allowUsed = true} = {}) {
@@ -159,6 +165,8 @@ async function writePass({
     shareLog: [],
     beta: true
   };
+  // s3.5.071 (ADR 0031): a guest pass holds a guest's name and contact, so Firestore TTL deletes it.
+  if (row.kind === "vipGuest") row.expireAt = admin.firestore.Timestamp.fromMillis(guestPassDeleteAtMs(row, now));
   await db.collection("passes").doc(id).set(row);
   return {id, token, row};
 }
@@ -257,6 +265,11 @@ async function findPassForReservation(reservationId) {
   return found.empty ? null : {id: found.docs[0].id, row: found.docs[0].data() || {}};
 }
 
+function ownerMaySend(auth, row) {
+  return !!auth?.uid && text(row.patronUid, 120) === auth.uid && text(row.kind, 40) === "vipReservation" &&
+    Math.floor(Number(row.partySize) || 0) > 1 && passLifecycle(row).state === "unused";
+}
+
 /** Public resolve for pass.html — token holders see venue/night/status (no PII dump). */
 exports.resolvePassToken = onCall(CALL_OPTS, async request => {
   const token = text(request.data?.token, 200);
@@ -277,6 +290,8 @@ exports.resolvePassToken = onCall(CALL_OPTS, async request => {
     ownerName: text(row.ownerName, 120),
     partySize: Math.floor(Number(row.partySize) || 0),
     lifecycle: passLifecycle(row),
+    // s3.5.071: only the signed-in table owner learns the reservation, to open "Send to friends".
+    sendReservationId: ownerMaySend(request.auth, row) ? text(row.sourceReservationId, 120) : "",
     beta: true
   };
 });
@@ -292,6 +307,14 @@ exports.listMyPasses = onCall(CALL_OPTS, async request => {
   mine.docs.concat(sent.docs).forEach(d => byId.set(d.id, publicPass(d.id, d.data() || {})));
   const rows = Array.from(byId.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
   return {passes: rows};
+});
+
+/** s3.5.071: the friends a table owner can pick in the send form. Names only. */
+exports.listPassFriends = onCall(CALL_OPTS, async request => {
+  await assertFeatureAccess(request.auth, "passes", request);
+  const uid = requireAuth(request.auth);
+  const friends = await listFriends(uid);
+  return {friends: friends.map(f => ({uid: f.uid, name: text(f.displayName || f.name, 120)})).filter(f => f.uid && f.name)};
 });
 
 exports.listClubPasses = onCall(CALL_OPTS, async request => {
@@ -453,7 +476,8 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
   const body = `Your FLOQR door pass for ${venue}${night ? ` on ${night}` : ""}${table ? `, ${table}` : ""}${owner ? ` (table of ${owner})` : ""}. Show the QR at the door with ID 21+: ${passUrl}`;
   const toPhone = text(request.data?.toPhone || row.guestPhone, 40);
   const toEmail = text(request.data?.toEmail || row.guestEmail, 160);
-  const toUid = text(request.data?.toUid || row.patronUid, 120);
+  // s3.5.071: an Inbox pass only ever goes to the account the pass was made for.
+  const toUid = text(row.patronUid, 120);
   const delivery = {channel, ok: false, detail: ""};
 
   if (channel === "inbox") {
@@ -467,31 +491,26 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
       linkLabel: "Open door pass",
       createdAtMs: Date.now(),
       read: false,
-      from: "passes"
+      from: "passes",
+      expireAt: admin.firestore.Timestamp.fromMillis(guestPassDeleteAtMs(row, Date.now()))
     });
     delivery.ok = true;
     delivery.detail = "inbox";
   } else if (channel === "email") {
     if (!toEmail) throw new HttpsError("invalid-argument", "Email address required.");
-    // Soft path: inbox-style mail log when mailer available; always store share intent.
+    // s3.5.071: send for real. The body holds the pass link, so the mail log keeps no copy of it.
     try {
-      const mailer = require("./mail-log-functions");
-      if (typeof mailer.sendSimpleMail === "function") {
-        await mailer.sendSimpleMail({to: toEmail, subject: `[FLOQR] Door pass · ${venue}`, text: body});
-        delivery.ok = true;
-      }
-    } catch (_) { /* fall through */ }
-    if (!delivery.ok) {
-      await db.collection("mailOutbox").add({
-        to: toEmail,
-        subject: `[FLOQR] Door pass · ${venue}`,
-        text: body,
-        purpose: "door-pass",
-        createdAtMs: Date.now(),
-        status: "queued"
-      }).catch(() => {});
+      await sendSystemMail({
+        apiKey: String(SENDGRID_API_KEY.value() || "").trim(),
+        kind: "door-pass", source: "passes-functions", trigger: "patron",
+        to: toEmail, from: PASS_FROM_EMAIL, fromName: "FLOQR",
+        subject: `[FLOQR] Door pass · ${venue}`, textBody: body, redactBody: true
+      });
       delivery.ok = true;
-      delivery.detail = "queued";
+      delivery.detail = "sent";
+    } catch (error) {
+      console.warn("sharePass email", error?.message || error);
+      delivery.detail = "email-failed";
     }
   } else if (channel === "sms" || channel === "whatsapp") {
     if (!toPhone) throw new HttpsError("invalid-argument", "Phone number required.");
@@ -517,7 +536,8 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
       source: "passes-functions",
       clubLocationId: text(row.clubLocationId, 120)
     });
-    delivery.ok = !!(result?.ok || result?.dryRun);
+    // s3.5.071: a dry run sends nothing, so it is not "sent".
+    delivery.ok = !!result?.ok && !result?.dryRun;
     delivery.detail = result?.status || "";
   }
 
@@ -588,7 +608,14 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
   if (text(row.patronUid, 120) !== uid) throw new HttpsError("permission-denied", "Only the table owner can send guest passes.");
   if (text(row.kind, 40) !== "vipReservation") throw new HttpsError("failed-precondition", "Guest passes come from a VIP table pass.");
   assertPassLive(row);
-  const guestName = text(request.data?.guestName, 120);
+  // s3.5.071: a FloqR friend is checked here, and their name comes from their profile, not the browser.
+  const friendUid = text(request.data?.friendUid, 120);
+  let friend = null;
+  if (friendUid) {
+    friend = (await listFriends(uid)).find(f => f.uid === friendUid) || null;
+    if (!friend) throw new HttpsError("permission-denied", "You can only send to your FloqR friends.");
+  }
+  const guestName = text(friend ? (friend.displayName || friend.name) : request.data?.guestName, 120);
   if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
   const party = Math.floor(Number(row.partySize) || 0);
   const sent = await db.collection("passes").where("parentPassId", "==", parent.id).limit(40).get();
@@ -605,7 +632,7 @@ exports.distributePass = onCall(CALL_OPTS, async request => {
     guestName,
     guestPhone: request.data?.guestPhone,
     guestEmail: request.data?.guestEmail,
-    patronUid: text(request.data?.guestUid, 120),
+    patronUid: friendUid,
     issuedByUid: uid,
     issuedByRole: "tableOwner",
     ownerName: row.ownerName,

@@ -16,6 +16,7 @@ const translatePrivacy = require("./translate-privacy");
 const botDeePrivacy = require("./botdee-privacy");
 const privacyRetention = require("./privacy-retention");
 const sinemaListingPrivacy = require("./sinema-listing-privacy");
+const passesPrivacy = require("./passes-privacy");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 async function eraseFeatureData(uid) {
@@ -40,6 +41,13 @@ async function eraseFeatureData(uid) {
     console.warn("eraseSinemaListings", err?.message || err);
     out.sinemaListings = {error: text(err?.message, 200)};
   }
+  // s3.5.071: door passes (ADR docs/adr/0031-guest-pass-sending.md).
+  try {
+    out.passes = await passesPrivacy.erasePasses(db, uid);
+  } catch (err) {
+    console.warn("erasePasses", err?.message || err);
+    out.passes = {error: text(err?.message, 200)};
+  }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
   try {
@@ -56,7 +64,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.passes?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -123,6 +131,12 @@ exports.exportPatronData = onCall({
     bundles.translate = await translatePrivacy.exportTranslate(db, uid);
   } catch (err) {
     bundles.translate = {_queryError: text(err?.message, 200)};
+  }
+  // s3.5.071: door passes the patron holds or sent (ADR docs/adr/0031-guest-pass-sending.md).
+  try {
+    bundles.passes = await passesPrivacy.exportPasses(db, uid);
+  } catch (err) {
+    bundles.passes = {_queryError: text(err?.message, 200)};
   }
   // s3.4.044: when the patron last asked BOT DEE "what's new" (ADR docs/adr/0007-botdee-knowledge.md).
   try {

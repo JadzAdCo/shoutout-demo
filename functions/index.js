@@ -164,6 +164,7 @@ module.exports = {
   resolvePassToken: require("./passes-functions").resolvePassToken,
   revokePass: require("./passes-functions").revokePass,
   distributePass: require("./passes-functions").distributePass,
+  listPassFriends: require("./passes-functions").listPassFriends,
   ...require("./privacy-dsar-functions"),
   ...require("./retention-settings-functions"),
   ...require("./age-rules-functions"),

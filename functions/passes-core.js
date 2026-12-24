@@ -130,7 +130,15 @@ function normalizeKind(kind) {
   return PASS_KINDS.includes(k) ? k : "";
 }
 
+/* s3.5.071 (ADR 0031): guest passes and pass Inbox notices are deleted 30 days after they expire. */
+const GUEST_PASS_KEEP_DAYS = 30;
+function guestPassDeleteAtMs(row = {}, nowMs = Date.now()) {
+  const end = Number(row.expiresAtMs) || passExpiresAtMs(row.night) || Number(nowMs);
+  return Math.max(end, Number(nowMs)) + GUEST_PASS_KEEP_DAYS * 86400000;
+}
+
 module.exports = {
+  GUEST_PASS_KEEP_DAYS, guestPassDeleteAtMs,
   PASS_KINDS,
   PASS_STATUSES,
   PASS_STATES,

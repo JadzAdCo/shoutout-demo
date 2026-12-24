@@ -30,26 +30,6 @@ const PACKAGED = Object.freeze([
     }
   },
   {
-    placeId: "chinatown",
-    canonicalTokens: ["chinatown"],
-    consumed: ["chinatown"],
-    aliasesByLang: {
-      en: ["chinatown"], de: ["chinatown"], fr: ["chinatown"], es: ["barrio chino"],
-      it: ["chinatown"], pt: ["bairro chinês"], ru: ["чайна-таун"], el: ["τσάιναταουν"],
-      pl: ["chinatown"], nl: ["chinatown"], ar: ["تشايناتاون"]
-    }
-  },
-  {
-    placeId: "dupont",
-    canonicalTokens: ["dupont"],
-    consumed: ["dupont", "circle"],
-    aliasesByLang: {
-      en: ["dupont", "dupont circle"], de: ["dupont"], fr: ["dupont"], es: ["dupont"],
-      it: ["dupont"], pt: ["dupont"], ru: ["дюпон"], el: ["ντιπόν"], pl: ["dupont"],
-      nl: ["dupont"], ar: ["دوبونت"]
-    }
-  },
-  {
     placeId: "new-york",
     canonicalTokens: ["new york", "nyc", "manhattan"],
     consumed: ["new", "york", "nyc", "manhattan", "city"],
@@ -230,12 +210,21 @@ const PACKAGED = Object.freeze([
     }
   },
   {
-    placeId: "thailand",
-    canonicalTokens: ["thailand"],
-    consumed: ["thailand"],
+    placeId: "bangkok",
+    canonicalTokens: ["bangkok"],
+    consumed: ["bangkok", "krung", "thep"],
     aliasesByLang: {
-      en: ["thailand"], de: ["thailand"], fr: ["thaïlande"], es: ["tailandia"], it: ["thailandia"],
-      pt: ["tailândia"], ru: ["таиланд"], el: ["ταϊλάνδη"], pl: ["tajlandia"], nl: ["thailand"], ar: ["تايلاند"]
+      en: ["bangkok", "krung thep"], de: ["bangkok"], fr: ["bangkok"], es: ["bangkok"], it: ["bangkok"],
+      pt: ["bangkok"], ru: ["бангкок"], el: ["μπανγκόκ"], pl: ["bangkok"], nl: ["bangkok"], ar: ["بانكوك"]
+    }
+  },
+  {
+    placeId: "phuket",
+    canonicalTokens: ["phuket"],
+    consumed: ["phuket"],
+    aliasesByLang: {
+      en: ["phuket"], de: ["phuket"], fr: ["phuket"], es: ["phuket"], it: ["phuket"],
+      pt: ["phuket"], ru: ["пхукет"], el: ["πουκέτ"], pl: ["phuket"], nl: ["phuket"], ar: ["بوكيت", "فوكيت"]
     }
   }
 ]);

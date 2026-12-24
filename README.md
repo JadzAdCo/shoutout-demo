@@ -1,5 +1,9 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.066 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.071 (stable)
 
+- s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.
+- s3.5.070: Place SMARTview cards get a Getting there (Commute) field, edited in Master Admin > SMART > SMARTview Studio.
+- s3.5.068: BOT DEE places: Chinatown and Dupont removed, because they are neighbourhoods, not cities.
+- s3.5.067: BOT DEE places: Bangkok and Phuket replace Thailand.
 - s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.065: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.
 - s3.5.064: AI Crawling waits for a crawl you start by hand to finish. Before, it showed Failed after 70 seconds while the crawl was still running.

@@ -75,3 +75,28 @@ test("Master Admin city token UI + callables + rules + classification", () => {
   assert.match(rules, /match \/botDeeCityTokens\/\{placeId\}/);
   assert.match(dc, /botDeeCityTokens/);
 });
+
+test("Thailand is replaced by Bangkok and Phuket (cities, not a country)", () => {
+  tools.invalidateCityCatalog();
+  const ids = city.mergeCatalog([]).map(row => row.placeId);
+  assert.ok(ids.includes("bangkok"));
+  assert.ok(ids.includes("phuket"));
+  assert.ok(!ids.includes("thailand"));
+  assert.ok(tools.matchPlaces("clubs in Bangkok").tokens.includes("bangkok"));
+  assert.ok(tools.matchPlaces("clubs in Phuket").tokens.includes("phuket"));
+  assert.ok(tools.matchPlaces("Бангкок").tokens.includes("bangkok"));
+  assert.ok(tools.matchPlaces("Пхукет").tokens.includes("phuket"));
+  assert.ok(tools.matchPlaces("بانكوك").tokens.includes("bangkok"));
+  const chat = read("bot-dee-chat.js");
+  assert.ok(chat.includes('"c":["bangkok"]') && chat.includes('"c":["phuket"]'));
+  assert.ok(!chat.includes('"c":["thailand"]'));
+});
+
+test("Chinatown and Dupont are neighbourhoods, not packaged cities", () => {
+  const ids = city.mergeCatalog([]).map(row => row.placeId);
+  assert.ok(!ids.includes("chinatown"));
+  assert.ok(!ids.includes("dupont"));
+  assert.ok(ids.includes("washington-dc"));
+  const chat = read("bot-dee-chat.js");
+  assert.ok(!chat.includes('"c":["chinatown"]') && !chat.includes('"c":["dupont"]'));
+});

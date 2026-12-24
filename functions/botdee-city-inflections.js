@@ -77,10 +77,15 @@ const INFLECTED_ALIASES = Object.freeze({
     pl: [],
     el: []
   },
-  "thailand": {
-    ru: ["таиланда", "таиланду", "таиландом", "таиланде", "тайланд", "тайланде"],
-    pl: ["tajlandii", "tajlandię", "tajlandią"],
-    el: ["ταϊλάνδης"]
+  "bangkok": {
+    ru: ["бангкока", "бангкоку", "бангкоком", "бангкоке"],
+    pl: ["bangkoku", "bangkokiem"],
+    el: []
+  },
+  "phuket": {
+    ru: ["пхукета", "пхукету", "пхукетом", "пхукете"],
+    pl: ["phuketu", "phuketem"],
+    el: []
   },
   "monaco": {
     ru: ["монте-карло"],
