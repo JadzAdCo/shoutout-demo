@@ -538,6 +538,7 @@ jobs:
               resolvePassToken \
               revokePass \
               distributePass \
+              listPassFriends \
               getVipReservationPass \
               startBotDeeRoomSharedPayment \
               cancelBotDeeRoomSharedPayment \
@@ -646,6 +647,7 @@ jobs:
               resolvePassToken \
               revokePass \
               distributePass \
+              listPassFriends \
               getVipReservationPass \
               getWhatsAppOtpStatus \
               startBotDeeRoomSharedPayment \

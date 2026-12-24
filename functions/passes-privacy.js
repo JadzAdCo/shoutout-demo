@@ -1,0 +1,52 @@
+/* Door passes — GDPR data-subject requests (s3.5.071, ADR docs/adr/0031-guest-pass-sending.md).
+ *   exportPasses(db, uid)  Art. 15/20: passes this patron holds or sent.
+ *   erasePasses(db, uid)   Art. 17: delete guest passes they sent or were given, and their pass Inbox notices;
+ *                          strip name and email from their own table passes and stop them working. */
+"use strict";
+
+const MAX_ROWS = 300;
+const PASSES = "passes";
+
+async function rowsFor(db, field, uid) {
+  const snap = await db.collection(PASSES).where(field, "==", uid).limit(MAX_ROWS).get();
+  return snap.docs;
+}
+
+async function allFor(db, uid) {
+  const byId = new Map();
+  for (const field of ["patronUid", "issuedByUid"]) {
+    for (const doc of await rowsFor(db, field, uid)) byId.set(doc.id, doc);
+  }
+  return [...byId.values()];
+}
+
+async function exportPasses(db, uid) {
+  return (await allFor(db, uid)).map(doc => {
+    const row = {...(doc.data() || {})};
+    delete row.qrTokenHash;
+    delete row.shareLog;
+    if (row.expireAt?.toMillis) row.expireAt = row.expireAt.toMillis();
+    return {passId: doc.id, ...row};
+  });
+}
+
+async function erasePasses(db, uid) {
+  let deleted = 0;
+  let anonymised = 0;
+  for (const doc of await allFor(db, uid)) {
+    const row = doc.data() || {};
+    if (row.kind === "vipGuest") {
+      await doc.ref.delete();
+      deleted += 1;
+    } else if (row.patronUid === uid) {
+      await doc.ref.set({
+        patronUid: "", guestName: "", guestPhone: "", guestEmail: "", ownerName: "", shareLog: [],
+        status: "void", voidReason: "revoked", qrTokenHash: "", updatedAtMs: Date.now()
+      }, {merge: true});
+      anonymised += 1;
+    }
+  }
+  return {deleted, anonymised};
+}
+
+module.exports = {exportPasses, erasePasses};

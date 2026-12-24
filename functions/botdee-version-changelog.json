@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.071",
+    "text": "s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page."
+  },
+  {
     "id": "s3.5.070",
     "text": "s3.5.070: Place SMARTview cards get a Getting there (Commute) field, edited in Master Admin > SMART > SMARTview Studio.",
     "audiences": [

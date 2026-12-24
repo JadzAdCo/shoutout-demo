@@ -34,6 +34,8 @@ const TTL_GROUPS = Object.freeze([
   {group: "botDeeSkillUsage", what: "BOT DEE skill answer counts per month (no patron data)", period: "25 months"},
   {group: "adEventDedupe", what: "FloqMedia Ads: hashed keys that stop a view or click being counted twice", period: "1 hour"},
   {group: "adEventThrottle", what: "FloqMedia Ads: per-device rate limit for view and click counts", period: "10 minutes"},
+  // s3.5.071 (ADR docs/adr/0031-guest-pass-sending.md).
+  {group: "passes", what: "Guest passes (guest name and contact); table passes have no expireAt", period: "30 days after the pass expires"},
   {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"}
 ]);
 
