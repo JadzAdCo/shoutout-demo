@@ -2897,7 +2897,7 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
 .vault-date>summary{cursor:pointer;margin:6px 0}
 .vault-booking{margin:0 0 14px}
 .vault-booking-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.vault-booking-head .buttonlike{width:auto;margin:0;padding:6px 14px}
+.vault-booking-head .buttonlike{flex:0 0 auto;width:auto!important;margin:0;padding:6px 14px}
 .vault-ticket,.vault-ticket:hover{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;margin:0;padding:0;overflow:hidden;text-align:left;border:1px solid var(--line);border-radius:18px;background:rgba(10,14,34,.92);color:var(--text);box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .vault-ticket-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:linear-gradient(100deg,var(--accent),rgba(123,77,255,.9));color:#06101c}
 .vault-ticket-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2915,7 +2915,7 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
 .vault-sheet::backdrop{background:rgba(0,0,0,.7)}
 .vault-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .vault-sheet-head h3{margin:0}
-.vault-sheet-head .buttonlike{width:auto;margin:0;padding:6px 14px}
+.vault-sheet-head .buttonlike{flex:0 0 auto;width:auto!important;margin:0;padding:6px 14px}
 .vault-detail dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0}
 .vault-detail dt{color:var(--muted)}
 .vault-detail dd{margin:0;overflow-wrap:anywhere}
