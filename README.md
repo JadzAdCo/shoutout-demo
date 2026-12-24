@@ -1,6 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.068 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.069 (stable)
 
-- s3.5.068: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.
+- s3.5.069: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.
 - s3.5.067: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.
 - s3.5.065: BOT DEE offers a Place SMARTview instead of showing one when a patron only mentions a city; Yes / No, thanks buttons, typed or spoken answers in all 11 languages.
