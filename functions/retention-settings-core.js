@@ -22,6 +22,7 @@ const TTL_GROUPS = Object.freeze([
   {group: "doohSimScreens", what: "DOOH test feed: test screen setups", period: "1 year after the last change"},
   {group: "adGamSettings", what: "Google Ad Manager test slot switch (staff only)", period: "1 year after the last change"},
   {group: "botDeeWhatsNewSeen", what: "When a patron last asked BOT DEE what's new", period: "12 months after their last ask"},
+  {group: "botDeeFounderTold", what: "When BOT DEE last told a patron the founder story (so he does not repeat it)", period: "24 hours after the last telling"},
   {group: "translateAnchorHistory", what: "Translate Anchors change log (staff uid + reason, no patron data)", period: "7 years after the change"},
   {group: "botDeePatronFeedback", what: "Feedback patrons sent through BOT DEE, and their open draft", period: "12 months after sending; a draft 1 hour after the last change"},
   // s3.4.049: Si-nema ad network listings (ADR docs/adr/0004-sinema-ad-network-listings.md).
