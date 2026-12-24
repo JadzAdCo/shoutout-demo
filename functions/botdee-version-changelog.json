@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.072",
+    "text": "s3.5.072: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.072: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names."
+  },
+  {
     "id": "s3.5.071",
     "text": "s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.",
     "audiences": [
