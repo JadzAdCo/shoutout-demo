@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.075",
+    "text": "s3.5.075: Place SMARTview cards can rotate through several backgrounds, one picked at random each time (set in Master Admin > SMART > SMARTview Studio, Look).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.075: Place SMARTview cards can rotate through several backgrounds, one picked at random each time (set in Master Admin > SMART > SMARTview Studio, Look)."
+  },
+  {
     "id": "s3.5.074",
     "text": "s3.5.074: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.",
     "audiences": [
