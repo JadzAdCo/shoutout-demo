@@ -298,6 +298,7 @@
     ["users", "botDeeChatShared", "ownMaster", 0, "Patron switch (boolean, off by default), written by the same checkbox as botDeeChatContext under the s3.5.025 wording that BOT DEE answers are shown to everyone in the chat. Without it the older switch stays off; cleared on account deletion"],
     ["users", "ageBand", "ownMaster", 1, "Age band from the age check: under18 | 18-20 | 21+ | 18+ (s3.5.078: confirmed of age, no years). The birth date is never stored; Functions-write via setAgeBand"],
     ["users", "ageYears", "ownMaster", 1, "Age in whole years on the day the age check was answered, capped at 25 (s3.4.083), so per-country minimum ages from Master Admin → Legal & Retention → Age Rules can be applied; counts up with ageBandSetAtMs. The birth date is never stored; Functions-write via setAgeBand; exported and erased with the account"],
+    ["users", "ageReview", "ownMaster", 1, "Request to FLOQR to review the age (s3.5.079): status pending | reset | declined, request and decision times, last 5 events each with the Master Admin uid and a short reason; no ID document or number; Functions-write; kept with the account"],
     ["users", "phoneNormalized", "ownMaster", 1, "Alias of phoneE164; Functions-write"],
     ["users", "mergedInto", "ownMaster", 0, "Survivor uid when this Auth account was merged; Functions-write; Auth is not deleted"],
     ["users", "mergedFromUids", "ownMaster", 0, "Auth uids merged into this survivor"],

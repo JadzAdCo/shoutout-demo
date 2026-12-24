@@ -29,7 +29,7 @@
   function plan(data) {
     const d = data || {};
     if (!d.ageBand) return {mode: "enter"};
-    if (!d.allowed) return {mode: "blocked", minAge: d.minAge};
+    if (!d.allowed) return {mode: "blocked", minAge: d.minAge, review: d.review || null};
     return {mode: "recorded", years: Number.isInteger(d.ageYears) ? d.ageYears : null};
   }
 
@@ -56,6 +56,11 @@
       body += yearForm();
     }
     box.innerHTML = title + body;
+    if (p.mode === "blocked" && global.FLOQRAgeReview) {
+      const host = document.createElement("div");
+      box.appendChild(host);
+      global.FLOQRAgeReview.paint(host, p.review);
+    }
     const save = box.querySelector("#profileAgeSave");
     if (save) save.addEventListener("click", () => submit(box));
   }

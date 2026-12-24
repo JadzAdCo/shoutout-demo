@@ -10,6 +10,7 @@ const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const age = require("./age-gate-core");
 const rulesCore = require("./age-rules-core");
+const reviewCore = require("./age-review-core");
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -42,7 +43,8 @@ async function readProfile(uid) {
     ageBand: age.BANDS.includes(row.ageBand) ? row.ageBand : "",
     ageYears: Number.isInteger(row.ageYears) ? row.ageYears : null,
     ageBandSetAtMs: Number(row.ageBandSetAtMs || 0),
-    countryCode: age.countryOf(row)
+    countryCode: age.countryOf(row),
+    review: reviewCore.patronView(row.ageReview) // s3.5.079
   };
 }
 
@@ -89,7 +91,8 @@ exports.getAgeBand = onCall(OPTS, async request => {
   const low = age.lowerBound(status.profile, Date.now());
   return {
     ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge,
-    ageYears: Number.isFinite(low) ? Math.min(Math.floor(low), age.AGE_CAP) : null
+    ageYears: Number.isFinite(low) ? Math.min(Math.floor(low), age.AGE_CAP) : null,
+    review: status.profile.review // s3.5.079: {status, atMs} of a request to FLOQR to review the age, or null
   };
 });
 
@@ -168,5 +171,5 @@ exports.setAgeBand = onCall(OPTS, async request => {
   return {ageBand: band, allowed: status.allowed, minAge: status.minAge};
 });
 
-exports.__ageGateHelpers = {assertAdult, assertBookingAge, readProfile, readBand: readProfile, loadRules,
+exports.__ageGateHelpers = {appStatusFor: appStatus, assertAdult, assertBookingAge, readProfile, readBand: readProfile, loadRules,
   resetRulesCache: () => { rulesCache = {at: 0, rules: null}; }};
