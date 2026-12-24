@@ -88,6 +88,8 @@ exports.classifySmartVisual = onCall(CALL_OPTS, async request => {
   return stored;
 });
 
+const MAX_ROTATION_BACKGROUNDS = 8;
+
 const DRAFT_QUEUED_REASON = "Draft queued for review (reason recorded at publish)";
 
 exports.publishSmartVisualDraft = onCall(CALL_OPTS, async request => {
@@ -243,8 +245,30 @@ exports.setSmartVisualOverride = onCall(CALL_OPTS, async request => {
     resolvedBackgroundId = backgroundId;
     resolvedStencilId = stencilId || probe.stencilId;
   }
+  // Several backgrounds per place (s3.5.075): BOT DEE shows one of them at random each time the card is built.
+  // The first entry stays the main one (backgroundId), so older readers keep working.
+  const requestedIds = Array.isArray(request.data?.backgroundIds) ? request.data.backgroundIds : [];
+  const backgroundIds = [];
+  const pushId = id => {
+    const clean = text(id, 80);
+    if (clean && !backgroundIds.includes(clean) && backgroundIds.length < MAX_ROTATION_BACKGROUNDS) backgroundIds.push(clean);
+  };
+  pushId(resolvedBackgroundId);
+  for (const rawId of requestedIds) {
+    const extraId = text(rawId, 80);
+    if (!extraId || backgroundIds.includes(extraId)) continue;
+    const extraProbe = resolver.resolve({title: "override", override: {backgroundId: extraId, stencilId: "", authorized: true}}, catalog);
+    if (extraProbe.overrideRejected) {
+      const extraPub = await db.collection(COLLECTIONS.published).doc(extraId).get();
+      if (String((extraPub.exists ? extraPub.data() || {} : {}).approvalStatus || "") !== "published") {
+        deny("failed-precondition", `Background ${extraId} is not an approved published SMARTbackground.`);
+      }
+    }
+    pushId(extraId);
+  }
   const row = {
     backgroundId: resolvedBackgroundId,
+    backgroundIds: backgroundIds.length > 1 ? backgroundIds : [],
     stencilId: resolvedStencilId,
     tags,
     reason,
@@ -258,7 +282,7 @@ exports.setSmartVisualOverride = onCall(CALL_OPTS, async request => {
   if (placeId && roomKey !== `placeSmartView:${placeId}` && !scopedLook) {
     await db.collection(COLLECTIONS.overrides).doc(`placeSmartView:${placeId}`).set(row);
   }
-  return {ok: true, backgroundId: resolvedBackgroundId, stencilId: resolvedStencilId, tags, placeId: placeId || ""};
+  return {ok: true, backgroundId: resolvedBackgroundId, backgroundIds: row.backgroundIds, stencilId: resolvedStencilId, tags, placeId: placeId || ""};
 });
 
 exports.getSmartVisualAdPolicy = onCall(CALL_OPTS, async request => {
