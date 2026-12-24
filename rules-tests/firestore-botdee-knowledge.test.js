@@ -21,6 +21,7 @@ beforeEach(async () => {
   await seed(env, {
     "botDeeKnowledge/BOT-DEE_about": { source_en: "About BOT DEE", aboutBOTDEE_en: "About BOT DEE" },
     "botDeeWhatsNewSeen/alice": { waslastlyRequested: { botdee: { askedAtMs: 1, answeredAtMs: 2 } }, expireAtMs: 9e15 },
+    "botDeeFounderTold/alice": { highlightsAtMs: 1, expireAt: new Date(9e12) },
     "botDeePatronFeedback/fb1": { uid: "alice", kind: "sent", text: "The map is slow", lang: "en" },
     "botDeePatronFeedback/state_alice": { uid: "alice", kind: "state", draft: { stage: "confirm", text: "x" } },
     "botDeeNameConsents/nc1": { patronUid: "alice", name: "Amara", status: "granted" },
@@ -46,6 +47,16 @@ describe("botDeeWhatsNewSeen", () => {
   });
   test("nobody can write it from the client", async () => {
     await assertFails(setDoc(doc(who.alice.firestore(), "botDeeWhatsNewSeen/alice"), { expireAtMs: 1 }));
+  });
+});
+
+describe("botDeeFounderTold (s3.5.077)", () => {
+  test("the patron cannot read or write their own marker (Functions-only; DSAR export gives it to them)", async () => {
+    await assertFails(getDoc(doc(who.alice.firestore(), "botDeeFounderTold/alice")));
+    await assertFails(setDoc(doc(who.alice.firestore(), "botDeeFounderTold/alice"), { highlightsAtMs: 0 }));
+  });
+  test("another patron cannot read it", async () => {
+    await assertFails(getDoc(doc(who.bob.firestore(), "botDeeFounderTold/alice")));
   });
 });
 
