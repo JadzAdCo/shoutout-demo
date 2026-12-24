@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.067",
+    "text": "s3.5.067: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.067: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar."
+  },
+  {
     "id": "s3.5.066",
     "text": "s3.5.066: SMART portal polish: removed the beta mark from SMARTview Studio; Studio lists wrap long names cleanly, hide the new-place box on other types and use a dark scrollbar.",
     "audiences": [
