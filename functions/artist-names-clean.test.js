@@ -57,3 +57,17 @@ test("a false name does not satisfy a rule that requires a DJ", () => {
   assert.equal(gates.datapointPresent({artistsOrDjs: ["Places hours"]}, "artistsOrDjs"), false);
   assert.equal(gates.datapointPresent({artistsOrDjs: ["Peggy Gou"]}, "artistsOrDjs"), true);
 });
+
+// Seen in the crawls of Dec 23 and 24 2026, after the first clean-up.
+test("DJ booths and a DJ name with the next words of the page attached are left out", () => {
+  for (const rule of [gates, browser.FLOQRDiscoveryGates]) {
+    const clean = list => Array.from(rule.artistNames(list));
+    assert.deepEqual(clean(["DJ Booths", "DJ Booths Central DC", "Organization"]), []);
+    assert.deepEqual(clean(["DJ RBI", "DJ RBI Teaches", "DJ Duchess Family Fun", "DJ Duchess", "DJ NARI", "DJ NARI The Howard"]),
+      ["DJ RBI", "DJ Duchess", "DJ NARI"]);
+    const real = ["DJ Snake", "DJ Snake b2b Peggy Gou", "DJ Jazzy Jeff", "DJ Trixie Mattel", "Temples", "Temples Live", "DJ", "DJ Mr.Cach"];
+    assert.deepEqual(clean(real), real);
+  }
+  const row = enrichVenueRecord({proposedTitle: "Club", artistsOrDjs: ["DJ RBI"]}, {text: "Tonight DJ RBI Teaches scratching. Two DJ Booths."});
+  assert.deepEqual(row.artistsOrDjs, ["DJ RBI"]);
+});

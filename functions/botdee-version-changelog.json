@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.074",
+    "text": "s3.5.074: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.074: AI Crawling no longer saves DJ booths, or a DJ name with the next words of the page attached, as DJ names."
+  },
+  {
     "id": "s3.5.073",
     "text": "s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.",
     "audiences": [
