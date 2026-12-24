@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.5.071";
-  const PREVIEW_LINKS_PACKAGE = "s3.5.071";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.5.073";
+  const PREVIEW_LINKS_PACKAGE = "s3.5.073";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -3614,7 +3614,7 @@
       version: "s3.0.103-privacy-compliance",
       title: "Privacy Policy + DNS/GPC + DSAR callables",
       checks: [
-        {label:"Privacy policy page", file:"privacy.html", includes:["www.floqr.app", "id=\"do-not-sell\"", "Download My Data"]},
+        {label:"Privacy policy page", file:"privacy.html", includes:["floqr.app", "id=\"do-not-sell\"", "Download My Data"]},
         {label:"Canonical + prefs + consent mode", file:"patron-portal.html", includes:["floqr-canonical.js?v=s3.0.103", "floqr-privacy-prefs.js?v=s3.0.103", "floqr-consent-mode.js?v=s3.0.103"]},
         {label:"Do Not Sell control", file:"patron-portal.html", includes:["id=\"privacyDoNotSell\"", "help-do-not-sell"]},
         {label:"DSAR callables", file:"functions/privacy-dsar-functions.js", includes:["exportPatronData", "requestPatronDelete", "fulfillPatronDelete"]},

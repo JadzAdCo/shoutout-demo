@@ -33,7 +33,9 @@ const GRANTED_MS = 365 * 24 * 60 * 60 * 1000;
 const MAX_ACTIVE = 20; // pending + granted per patron
 const MAX_NEW_PER_DAY = 10;
 const MAX_AUDIO_BYTES = 700 * 1024;
-const PUBLIC_PAGE = "https://www.floqr.app/botdee-name-consent.html";
+const {publicOrigin} = require("./public-origin");
+/** The consent page on the address patrons use today (FLOQR_PUBLIC_ORIGIN). */
+const publicPage = () => `${publicOrigin()}/botdee-name-consent.html`;
 
 /* ---------- what the friend agrees to (version STATEMENT_VERSION) ---------- */
 
@@ -209,15 +211,15 @@ function hashToken(token) {
 const isToken = raw => /^[A-Za-z0-9_-]{30,40}$/.test(String(raw || ""));
 
 function friendUrl(inviteToken, lang) {
-  return `${PUBLIC_PAGE}?c=${encodeURIComponent(inviteToken)}&lang=${langOf(lang)}`;
+  return `${publicPage()}?c=${encodeURIComponent(inviteToken)}&lang=${langOf(lang)}`;
 }
 
 function withdrawUrl(withdrawToken, lang) {
-  return `${PUBLIC_PAGE}?w=${encodeURIComponent(withdrawToken)}&lang=${langOf(lang)}`;
+  return `${publicPage()}?w=${encodeURIComponent(withdrawToken)}&lang=${langOf(lang)}`;
 }
 
 function manageUrl(consentId) {
-  return `${PUBLIC_PAGE}?manage=${encodeURIComponent(consentId)}`;
+  return `${publicPage()}?manage=${encodeURIComponent(consentId)}`;
 }
 
 /* ---------- records ---------- */
@@ -344,7 +346,6 @@ module.exports = {
   MAX_ACTIVE,
   MAX_NEW_PER_DAY,
   MAX_AUDIO_BYTES,
-  PUBLIC_PAGE,
   STATEMENT,
   VERBAL,
   PAGE,

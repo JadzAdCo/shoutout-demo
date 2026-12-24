@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  const PRODUCTION_ORIGIN = "https://www.floqr.app";
+  const PRODUCTION_ORIGIN = "https://floqr.app";
   const STAGING_HOST_RE = /(^|\.)github\.io$/i;
 
   function pageOrigin() {
@@ -30,7 +30,7 @@
     const origin = pageOrigin();
     try {
       const host = origin ? new URL(origin).hostname : "";
-      if (isProductionHost(host)) return "https://www.floqr.app";
+      if (isProductionHost(host)) return "https://floqr.app";
       if (origin && !isStagingHost(host)) return origin;
     } catch (_) { /* ignore */ }
     return PRODUCTION_ORIGIN;

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.073",
+    "text": "s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app."
+  },
+  {
     "id": "s3.5.071",
     "text": "s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.",
     "audiences": [

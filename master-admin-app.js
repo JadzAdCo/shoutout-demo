@@ -135,7 +135,7 @@
       return "The sign-in popup was closed before completion. If this happens repeatedly, use Microsoft sign-in because it now uses full-page redirect, or retry Google and complete the popup flow.";
     }
     if (code === "auth/popup-blocked") {
-      return "The browser blocked the sign-in popup. Allow popups for jadzadco.github.io and try again.";
+      return `The browser blocked the sign-in popup. Allow popups for ${location.host} and try again.`;
     }
     if (code === "auth/operation-not-allowed") {
       return "This provider is not enabled in Firebase Authentication.";

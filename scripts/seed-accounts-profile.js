@@ -32,7 +32,7 @@ const FORMATS = {
   whatsappE164: {re: /^whatsapp:\+[1-9]\d{7,14}$/, hint: "whatsapp:+<E.164>, e.g. whatsapp:+12025550100"},
   sendgridKey: {re: /^SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}$/, hint: "SG.<id>.<secret>"},
   email: {re: /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/, hint: "email address"},
-  hostname: {re: /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, hint: "lower-case host name, e.g. www.floqr.app"},
+  hostname: {re: /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, hint: "lower-case host name, e.g. floqr.app"},
   httpsOrigin: {re: /^https:\/\/([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, hint: "https://host with no path or trailing slash"},
   httpsUrl: {re: /^https:\/\/[^\s]+$/, hint: "https:// URL"},
   stripeSecretKey: {re: /^(sk|rk)_(live|test)_[A-Za-z0-9]{16,}$/, hint: "sk_live_… / rk_live_… (or _test_ in test mode)"},
@@ -103,7 +103,7 @@ const CATALOG = [
       f("connectWebhookSecret", "Connect webhook signing secret", {secret: true, required: false, wired: false, format: "stripeWebhookSecret", target: {type: "firebaseSecret", name: "STRIPE_CONNECT_WEBHOOK_SECRET"}, where: "Optional. Prefer adding account.updated, capability.updated, and account.application.deauthorized to the existing platform webhook (STRIPE_WEBHOOK_SECRET). Separate Connect endpoint only if Stripe requires a second destination."})
     ],
     manual: [
-      {key: "returnUrlsAllowed", label: "Checkout / Customer Portal return URLs and Connect redirect URIs allow https://www.floqr.app"},
+      {key: "returnUrlsAllowed", label: "Checkout / Customer Portal return URLs and Connect redirect URIs allow https://floqr.app"},
       {key: "connectPlatformProfile", label: "Connect platform profile complete (destination charges + on_behalf_of, VIP-B-01)"}
     ]
   },
@@ -113,7 +113,7 @@ const CATALOG = [
     fields: [],
     manual: [
       {key: "emailPasswordDisabled", label: "Authentication → Sign-in method → Email/Password → Disable"},
-      {key: "authorizedDomains", label: "Authentication → Settings → Authorized domains: www.floqr.app, floqr.app (+ admin / master / staging when used)"},
+      {key: "authorizedDomains", label: "Authentication → Settings → Authorized domains: floqr.app, www.floqr.app (+ admin / master / staging when used)"},
       {key: "smsRegionPolicyUsCa", label: "Authentication → Settings → SMS region policy = Allow US + CA"}
     ]
   },
@@ -129,25 +129,25 @@ const CATALOG = [
       f("dnsZone", "DNS zone", {secret: false, format: "hostname", target: {type: "firestoreDoc"}, where: "Azure Portal → DNS zones (floqr.app)"})
     ],
     manual: [
-      {key: "customDomains", label: "Custom domains bound with TLS: www.floqr.app, admin.floqr.app, master.floqr.app, staging.floqr.app"},
-      {key: "apexRedirect", label: "Apex floqr.app → https://www.floqr.app 301"}
+      {key: "customDomains", label: "Custom domains bound with TLS: floqr.app, www.floqr.app, admin.floqr.app, master.floqr.app, staging.floqr.app"},
+      {key: "apexRedirect", label: "floqr.app set as the default domain, so www.floqr.app redirects to it"}
     ]
   },
   {
     id: "domain",
-    label: "Domain, OAuth redirects, App Check (www.floqr.app)",
+    label: "Domain, OAuth redirects, App Check (floqr.app)",
     fields: [
-      f("canonicalOrigin", "Canonical origin", {secret: false, format: "httpsOrigin", target: {type: "firestoreDoc"}, where: "Owner decision Oct 29 2026: https://www.floqr.app"}),
+      f("canonicalOrigin", "Canonical origin", {secret: false, format: "httpsOrigin", target: {type: "firestoreDoc"}, where: "Owner decision Dec 24 2026: https://floqr.app (bare domain, no www)"}),
       f("adminHost", "Admin host", {secret: false, required: false, format: "hostname", target: {type: "firestoreDoc"}, where: "admin.floqr.app (admin fork)"}),
       f("masterHost", "Master Admin host", {secret: false, required: false, format: "hostname", target: {type: "firestoreDoc"}, where: "master.floqr.app"}),
       f("stagingHost", "Staging host", {secret: false, required: false, format: "hostname", target: {type: "firestoreDoc"}, where: "staging.floqr.app"}),
-      f("recaptchaSiteKey", "reCAPTCHA Enterprise / App Check site key", {secret: false, wired: false, format: "recaptchaSiteKey", target: {type: "firestoreDoc"}, where: "Google Cloud → Security → reCAPTCHA → key for www.floqr.app (site keys are public)"}),
-      f("functionsPublicOrigin", "Functions link origin (cutover only)", {secret: false, required: false, format: "httpsOrigin", target: {type: "functionsEnv", name: "FLOQR_PUBLIC_ORIGIN"}, where: "Leave empty while GitHub Pages is staging; set https://www.floqr.app on cutover day"}),
-      f("functionsDisplayBaseUrl", "Display link base (cutover only)", {secret: false, required: false, format: "httpsOrigin", target: {type: "functionsEnv", name: "FLOQR_DISPLAY_BASE_URL"}, where: "Leave empty until cutover; then https://www.floqr.app (Display URLs change host only)"})
+      f("recaptchaSiteKey", "reCAPTCHA Enterprise / App Check site key", {secret: false, wired: false, format: "recaptchaSiteKey", target: {type: "firestoreDoc"}, where: "Google Cloud → Security → reCAPTCHA → key for floqr.app (site keys are public)"}),
+      f("functionsPublicOrigin", "Functions link origin (cutover only)", {secret: false, required: false, format: "httpsOrigin", target: {type: "functionsEnv", name: "FLOQR_PUBLIC_ORIGIN"}, where: "Leave empty while GitHub Pages is staging; set https://floqr.app on cutover day"}),
+      f("functionsDisplayBaseUrl", "Display link base (cutover only)", {secret: false, required: false, format: "httpsOrigin", target: {type: "functionsEnv", name: "FLOQR_DISPLAY_BASE_URL"}, where: "Leave empty until cutover; then https://floqr.app (Display URLs change host only)"})
     ],
     manual: [
-      {key: "oauthRedirects", label: "Google, Microsoft, Facebook OAuth JS origins + redirect URIs include https://www.floqr.app"},
-      {key: "appCheckRegistered", label: "App Check: reCAPTCHA Enterprise provider registered for the web app with the www.floqr.app key"}
+      {key: "oauthRedirects", label: "Google, Microsoft, Facebook OAuth JS origins + redirect URIs include https://floqr.app"},
+      {key: "appCheckRegistered", label: "App Check: reCAPTCHA Enterprise provider registered for the web app with the floqr.app key"}
     ]
   },
   {
@@ -218,7 +218,7 @@ const CATALOG = [
       f("appSecret", "Application secret", {secret: true, wired: false, format: "token", target: {type: "firebaseSecret", name: "POS_SQUARE_APP_SECRET"}, where: "Square Developer → OAuth → Application secret"}),
       f("webhookKey", "Webhook signature key", {secret: true, wired: false, format: "token", target: {type: "firebaseSecret", name: "POS_SQUARE_WEBHOOK_KEY"}, where: "Square Developer → Webhooks → subscription → Signature key"})
     ],
-    manual: [{key: "redirectRegistered", label: "OAuth redirect URI registered on https://www.floqr.app/… and the current Functions URL"}]
+    manual: [{key: "redirectRegistered", label: "OAuth redirect URI registered on https://floqr.app/… and the current Functions URL"}]
   },
   {
     id: "toastPos",
@@ -250,7 +250,7 @@ const CATALOG = [
       f("appSecret", "App secret", {secret: true, wired: false, format: "token", target: {type: "firebaseSecret", name: "POS_CLOVER_APP_SECRET"}, where: "Clover Developer Dashboard → App settings"}),
       f("webhookAuth", "Webhook auth code", {secret: true, wired: false, format: "token", target: {type: "firebaseSecret", name: "POS_CLOVER_WEBHOOK_AUTH"}, where: "Clover Developer Dashboard → Webhooks"})
     ],
-    manual: [{key: "redirectRegistered", label: "Site URL / redirect registered on https://www.floqr.app"}]
+    manual: [{key: "redirectRegistered", label: "Site URL / redirect registered on https://floqr.app"}]
   },
   {
     id: "tsa",

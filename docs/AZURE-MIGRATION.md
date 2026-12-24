@@ -36,9 +36,9 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
    FLOQR_EXTRA_ORIGINS=https://<name>.azurestaticapps.net,https://<name>-test.<region>.azurestaticapps.net
    ```
    Test checkout, VIP pass links, Room invites and Translate on the Azure host. Pages keeps working the whole time.
-6. **Custom domain + cutover.** Point `www.floqr.app` (or your domain) at the Static Web App with a CNAME, add it under *Custom domains* (free certificate), then set
+6. **Custom domain + cutover.** The site address is the bare domain `https://floqr.app` (owner, Dec 24 2026). Add `floqr.app` under *Custom domains* with its TXT code (free certificate), then point it at the Static Web App with an ALIAS (or ANAME / flattened CNAME) record at `@`. Add `www.floqr.app` too, with a CNAME, and choose *Set default* on `floqr.app` so www redirects to it. Then set
    ```
-   FLOQR_PUBLIC_ORIGIN=https://www.floqr.app
+   FLOQR_PUBLIC_ORIGIN=https://floqr.app
    FLOQR_EXTRA_ORIGINS=https://<name>.azurestaticapps.net,https://<name>-test.<region>.azurestaticapps.net
    ```
    and deploy Functions. From now on emails, passes, invites and payment returns use the new domain. Add the domain to the Firebase authorized domains (step 4).
@@ -47,7 +47,9 @@ Scope of this move: the website (HTML, JS, CSS, images). Firebase (Auth, Firesto
 
 ## Things that do not change
 - The OIDC issuer used with FloqMedia (`functions/floqr-oidc-core.js`) stays `https://jadzadco.github.io/shoutout-demo`: it is an identifier, not a link. Changing it needs a coordinated change on the FloqMedia side.
-- Internal preview-mail tools in `functions/ai-discovery-functions.js` still link to Pages; update them after cutover if you still use them.
+
+## Saved records that still point at Pages
+Demo data (`functions/demo-seed-functions.js`, `floqr-temp-qa-showcase.js`, `vip-plans/aurelia.json`, the onboarding scripts) stores full Pages addresses for images and profile links. Re-seed or migrate those records before Pages is switched off (step 7), or the images disappear.
 
 ## Later (EU/US data)
 The Standard plan serves static files from Azure's global edge; the page files hold no personal data. Patron data residency is handled in Firestore/Functions regions and the Azure Blob likeness vault, not here.

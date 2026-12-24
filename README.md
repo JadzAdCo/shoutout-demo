@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.071 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.073 (stable)
 
+- s3.5.073: Links in consent messages, admin mail and sign-in help now follow the site address, so they work on the live site today and move with it to floqr.app.
 - s3.5.071: Table owners can send guest passes to FloqR friends, by SMS, WhatsApp or email, from the door pass page.
 - s3.5.070: Place SMARTview cards get a Getting there (Commute) field, edited in Master Admin > SMART > SMARTview Studio.
 - s3.5.068: BOT DEE places: Chinatown and Dupont removed, because they are neighbourhoods, not cities.
