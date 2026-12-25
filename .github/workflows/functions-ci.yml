@@ -573,10 +573,10 @@ jobs:
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
               getCloudUsage \
-    syncVerifiedContact \
-    emailSignInRoute \
-    checkSmsRedirectNumber \
-    verifyContactPhoneWhatsApp \
+              syncVerifiedContact \
+              emailSignInRoute \
+              checkSmsRedirectNumber \
+              verifyContactPhoneWhatsApp \
               getFeaturesSmartViewCatalog \
               approveFeaturesSmartViewCopy \
               rollbackFeaturesSmartViewCopy \

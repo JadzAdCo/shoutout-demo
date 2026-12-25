@@ -126,3 +126,10 @@ test("WhatsApp is the code channel outside +1: both clients branch on it, and th
   assert.match(src, /exports\.verifyWhatsAppOtp[\s\S]{0,200}consumeChallenge/);
   assert.match(read(".github/workflows/functions-ci.yml"), /checkSmsRedirectNumber verifyContactPhoneWhatsApp/);
 });
+
+test("the workflow keeps valid YAML: no function-list line is indented less than its neighbours (a broken file runs no jobs)", () => {
+  const lines = read(".github/workflows/functions-ci.yml").split("\n");
+  const bad = lines.filter(l => /^ {1,11}\w+ \\$/.test(l));
+  assert.deepEqual(bad, []);
+});
+
