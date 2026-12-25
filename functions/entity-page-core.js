@@ -193,7 +193,7 @@ function renderEntityPage({type = "venue", live = {}, id = "", events = [], slot
   const place = [view.city, view.country].filter(Boolean).join(", ");
   const logo = httpsUrl(view.logoUrl);
   const website = httpsUrl(view.website);
-  const instagram = /^[a-z0-9._]{1,30}$/i.test(live.instagramHandle || "") ? live.instagramHandle : "";
+  const instagram = (/^@?([a-z0-9._]{1,30})$/i.exec(live.instagramHandle || "") || [])[1] || "";
   const description = wording(live, "about", view.description, lang);
   const row = (name, html) => html ? `<dt>${esc(name)}</dt><dd>${html}</dd>` : "";
   const tel = view.phone.replace(/[^\d+]/g, "");

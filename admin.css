@@ -1577,3 +1577,14 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 #retentionSummary strong.is-ok{color:#9dffb0}
 #retentionSummary strong.is-error{color:#ff9d9d}
 #retentionTtlBtn[hidden]{display:none!important}
+
+/* Master Admin → AI Portal → Page updates and First messages (master-page-updates.js) */
+.page-update-card{border-top:1px solid rgba(128,140,160,.4);padding:16px 0}
+.page-update-card summary{cursor:pointer;min-height:44px;overflow-wrap:anywhere}
+.page-update-tick{display:flex;gap:10px;align-items:flex-start;margin:10px 0;overflow-wrap:anywhere}
+.page-update-tick input{width:22px;height:22px;flex:none;margin:0}
+.page-update-tick span{min-width:0}
+.page-update-photos{display:flex;flex-wrap:wrap;gap:16px}
+.page-update-photos img{display:block;width:120px;height:120px;object-fit:contain;border-radius:8px}
+.page-update-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}
+.page-update-message pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;padding:12px;border:1px solid rgba(128,140,160,.4);border-radius:8px}

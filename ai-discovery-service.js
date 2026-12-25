@@ -1388,7 +1388,7 @@
   const CRAWL_GROUPS = {
     home: {label: "Home", pages: ["overview"]},
     find: {label: "Find", pages: ["run", "import"]},
-    review: {label: "Review & import", pages: ["review", "inventory", "handoff"]},
+    review: {label: "Review & import", pages: ["review", "inventory", "handoff", "updates", "messages"]},
     rules: {label: "Rules", pages: ["rules", "freshness"]},
     insights: {label: "Insights", pages: ["insights", "contacts"]}
   };
@@ -1399,6 +1399,8 @@
     review: "Review queue",
     inventory: "Import to FloqR",
     handoff: "Club Admin handoff",
+    updates: "Page updates",
+    messages: "First messages",
     rules: "Scoring & publishing",
     freshness: "Past events & Gemini",
     insights: "Collected data",
@@ -1455,6 +1457,7 @@
       sessionStorage.setItem(`floqr.aiCrawlPage.${group}`, next);
     } catch (_e) { /* ignore */ }
     if (next === "inventory") loadImportInventory();
+    if (next === "updates" || next === "messages") window.FLOQRMasterPageUpdates?.mount(next);
     return next;
   }
 

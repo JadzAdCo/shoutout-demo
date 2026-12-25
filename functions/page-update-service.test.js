@@ -279,6 +279,16 @@ test("the consent to be contacted starts with the approval and ends with the lin
   assert.equal(kept.email, undefined);
 });
 
+test("a rejected update changes nothing, needs a reason and tells the sender", async () => {
+  const world = await setup();
+  const {row} = await sent(world, {values: {about: "New words"}, mayContact: true, lang: "fr"});
+  await assert.rejects(world.admin.decide({id: row.id, approve: false}), /Write why/);
+  await world.admin.decide({id: row.id, approve: false, reason: "Not the real club"});
+  assert.equal(world.db.docs.get("clubLocations/phare").description, "Old words");
+  assert.equal(world.db.rows("providerContacts").length, 0);
+  assert.match(world.mails[0].subject, /Nous n’avons pas pu/);
+});
+
 test("links end after 30 days, forms opened per hour are limited, and forgotten photos are removed", async () => {
   const world = await setup();
   const {token} = await world.form.start({page: "le-phare"});

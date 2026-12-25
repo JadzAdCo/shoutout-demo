@@ -119,7 +119,7 @@ test("the page escapes the record, drops unsafe links and shows only coming even
 
 test("a DJ's page shows the form's answers in the visitor's language, and the club's nights the DJ confirmed", () => {
   const live = {
-    type: "dj", form: "dj", name: "Nova", city: "Paris", country: "France", genres: ["Techno"], description: "English bio", instagramHandle: "nova",
+    type: "dj", form: "dj", name: "Nova", city: "Paris", country: "France", genres: ["Techno"], description: "English bio", instagramHandle: "@nova",
     pageText: {about: {lang: "fr", text: "Bio française"}},
     pageDetails: {availableFor: ["Festivals", "<b>"], pressKit: "javascript:alert(1)", setLength: "2 hours", shareDates: ["On my FloqR page"]}
   };
@@ -129,6 +129,7 @@ test("a DJ's page shows the form's answers in the visitor's language, and the cl
   assert.match(page("de"), /English bio/);
   assert.match(page("en"), /Every week, Fri · 23:00–02:00/);
   assert.match(page("en"), /page-update\.html#page=nova/);
+  assert.match(page("en"), /instagram\.com\/nova\//);
   assert.doesNotMatch(page("en"), /javascript:|<b>|Gone|On my FloqR page|club-profile/);
 });
 

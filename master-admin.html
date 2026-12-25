@@ -2486,6 +2486,8 @@
               <button type="button" class="admin-subtab active" role="tab" aria-selected="true" data-ai-crawl-group="review" data-ai-crawl-page="review" data-i18n="master.aiCrawlReview">Review queue</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="inventory" data-i18n="master.aiCrawlInventory">Import to FloqR</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="handoff" data-i18n="master.aiCrawlHandoff">Club Admin handoff</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="updates" data-i18n="master.aiCrawlPageUpdates">Page updates</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="messages" data-i18n="master.aiCrawlFirstMessages">First messages</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-ai-crawl-page="rules" data-i18n="master.aiCrawlScoring">Scoring &amp; publishing</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-ai-crawl-page="freshness" data-i18n="master.aiCrawlFreshness">Past events &amp; Gemini</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-ai-crawl-page="insights" data-i18n="master.aiCrawlCollected">Collected data</button>
@@ -2707,6 +2709,43 @@
           </div>
           <details class="admin-detail json-disclosure"><summary>Advanced: generated data (engineers)</summary><label>Generated import data<textarea id="clubProfileImportJson" rows="10"></textarea></label></details>
           <div id="clubProfileDiagnosticsReport" class="report-block"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="updates" data-ai-crawl-group="review" hidden>
+          <header class="ai-portal-page-head"><h2>Page updates</h2><p class="sub small">What clubs, organizers, promoters, DJs and photographers sent through their form. Only what you tick reaches their page.</p></header>
+        <div class="card">
+          <div class="queue-actions">
+            <label>Show <select id="pageUpdatesFilter"><option value="pending">Waiting for review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+            <button id="pageUpdatesReload" type="button">Refresh</button>
+          </div>
+          <p id="pageUpdatesStatus" class="status" role="status" aria-live="polite"></p>
+          <div id="pageUpdatesList"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="messages" data-ai-crawl-group="review" hidden>
+          <header class="ai-portal-page-head"><h2>First messages</h2><p class="sub small">FloqR writes the first message with a private form link. You send it from your own email, Instagram or phone.</p></header>
+        <div class="card">
+          <h2>Who the messages come from</h2>
+          <div class="page-update-fields">
+            <label>Your name <input id="firstMessagesSender" type="text" maxlength="80" autocomplete="name"/></label>
+            <label>Postal address for emails to the US <input id="firstMessagesPostal" type="text" maxlength="200"/></label>
+          </div>
+          <div class="queue-actions"><button id="firstMessagesSave" type="button">Save</button></div>
+          <p id="firstMessagesSettingsStatus" class="status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>Who to contact</h2>
+          <div class="page-update-fields">
+            <label>Type <select id="firstMessagesType"><option value="venue">Clubs and venues</option><option value="organizer">Event organizers</option><option value="promoter">Promoters</option><option value="dj">DJs</option><option value="photoVideo">Photographers and videographers</option></select></label>
+            <label>Show <select id="firstMessagesFilter"><option value="new">Not contacted yet</option><option value="contacted">Contacted</option><option value="agreed">Agreed</option><option value="declined">Do not contact</option><option value="all">All</option></select></label>
+            <label>Search or add a name <input id="firstMessagesSearch" type="search"/></label>
+          </div>
+          <div class="queue-actions"><button id="firstMessagesAdd" type="button">Add this name</button></div>
+          <p id="firstMessagesStatus" class="status" role="status" aria-live="polite"></p>
+          <p id="firstMessagesCount" class="sub small"></p>
+          <div id="firstMessagesList"></div>
         </div>
         </div>
 
@@ -3201,6 +3240,7 @@
 <script src="./master-data-retention.js?v=s3.5.088"></script>
 <script src="./master-age-rules.js?v=s3.5.088"></script>
 <script src="./master-age-reviews.js?v=s3.5.088"></script>
+<script src="./master-page-updates.js?v=s3.5.088"></script>
 <script src="./master-cloud-usage.js?v=s3.5.088"></script>
 <script src="./master-translate-anchors.js?v=s3.5.088"></script>
 <script src="./floqr-feature-services.js?v=s3.5.088"></script>

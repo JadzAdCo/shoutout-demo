@@ -1,0 +1,65 @@
+/* Provider update form, as agreed on the design canvas (owner, Dec 23-25 2026). Its own style: visitors are businesses
+   without a FloqR account, so the patron site's themes and menus do not apply. */
+:root{color-scheme:dark;--field:#11151d;--line:#5a6478;--soft:#c3ccdc;--link:#5fdcff;--accent:#00c8ff;--bad:#ff9aa8;--good:#7fe3b0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#000;color:#fff;font:500 16px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--link)}a:hover{color:#a5ecff}
+h1,h2,p,fieldset,legend{margin:0;padding:0;border:0}
+h1{font-size:29px;line-height:1.2;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere;outline:none}
+h2{font-size:20px;line-height:1.3;font-weight:800}
+.pu-head,.pu-main{max-width:560px;margin:0 auto;padding:0 20px}
+.pu-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:20px;padding-bottom:12px}
+.pu-head img{object-fit:contain;object-position:left}
+[dir=rtl] .pu-head img{object-position:right}
+.pu-head select{width:auto;max-width:170px;height:44px}
+.pu-main{display:flex;flex-direction:column;gap:28px;padding-bottom:110px}
+.pu-intro,.pu-form{display:flex;flex-direction:column;gap:10px}
+.pu-form{gap:28px}
+.pu-section{display:flex;flex-direction:column;gap:18px;border-top:1px solid #2a3140;padding-top:24px}
+.pu-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.pu-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:start}
+.pu-label,legend{font-size:14px;line-height:1.3;font-weight:700}
+legend{margin-bottom:8px}
+.pu-aside{font-weight:500;color:#a9b4c8}
+.pu-note{font-size:14px;line-height:1.5;color:var(--soft)}
+.pu-page{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+input,select,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--field);color:#fff;font:inherit}
+input,select{height:48px;padding:0 14px}
+select{padding:0 10px}
+input[type=time],input[type=date]{padding:0 8px}
+::-webkit-calendar-picker-indicator{margin-inline-start:0}
+textarea{min-height:96px;padding:12px 14px;line-height:1.4;resize:vertical;display:block}
+input::placeholder,textarea::placeholder{color:#98a3b8;opacity:1}
+[aria-invalid=true]{border:2px solid #ff6b7f}
+.pu-error,.pu-good{font-size:14px;line-height:1.4;font-weight:600;color:var(--bad)}
+.pu-good{color:var(--good)}
+.pu-chips{display:flex;flex-wrap:wrap;gap:8px}
+.pu-chip{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:22px;background:var(--field);font-size:15px;font-weight:600;cursor:pointer}
+.pu-chip input,.pu-option input,.pu-day input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pu-chip:has(:checked),.pu-option:has(:checked),.pu-day:has(:checked){background:#00394a;border-color:var(--accent)}
+.pu-option{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:#fff;text-align:start;font:inherit;cursor:pointer}
+.pu-option strong{font-weight:700}
+.pu-check{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.pu-check input{width:24px;height:24px;flex:none;accent-color:var(--accent)}
+.pu-phone{display:grid;grid-template-columns:128px 1fr;gap:10px}
+.pu-hours{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:center}
+.pu-day{position:relative;display:flex;align-items:center;justify-content:center;height:48px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:15px;font-weight:700;cursor:pointer}
+.pu-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.pu-photo{display:flex;flex-direction:column;gap:6px}
+.pu-photo img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--field)}
+.pu-photo[data-kind=logo] img{object-fit:contain}
+button{font:inherit;cursor:pointer}
+.pu-next{min-height:54px;padding:10px 16px;border:0;border-radius:12px;background:var(--accent);color:#00131a;font-size:17px;font-weight:800}
+.pu-more,.pu-upload{min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:#000;color:var(--link);font-weight:700}
+.pu-upload{position:relative;display:flex;align-items:center;justify-content:center;border-style:dashed;min-height:64px;cursor:pointer;text-align:center}
+.pu-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pu-small{min-height:44px;padding:4px 8px;border:0;background:none;color:var(--link);font-size:14px;font-weight:700;text-align:start}
+.pu-actions{display:flex;flex-direction:column;gap:12px}
+.pu-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pu-quote{padding:12px 14px;border:1px solid #2a3140;border-radius:10px;color:var(--soft);white-space:pre-line;overflow-wrap:anywhere}
+.pu-code{font-weight:800;color:#fff;letter-spacing:1px}
+.pu-status{position:fixed;inset:auto 0 0;padding:14px 20px;background:#11151d;border-top:1px solid var(--line);text-align:center;font-weight:600}
+[aria-busy=true]{opacity:.6;pointer-events:none}
+:focus-visible,.pu-chip:focus-within,.pu-option:focus-within,.pu-day:focus-within,.pu-upload:focus-within{outline:3px solid var(--link);outline-offset:2px}
+h1:focus-visible{outline:none}

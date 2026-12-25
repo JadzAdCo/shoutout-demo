@@ -152,6 +152,12 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     };
   }
 
+  /** The start screen, before there is a link. */
+  async function welcome({lang}) {
+    const language = words.langOf(lang);
+    return {lang: language, words: words.dictionary(language), forms: Object.entries(FORMS).map(([key, {label, summary}]) => ({key, label, summary}))};
+  }
+
   async function get({token, lang}) {
     const {link} = await openLink(token);
     const language = words.langOf(lang);
@@ -162,7 +168,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     const answers = live ? record.prefill(link.form, live) : {name: link.name, city: link.city, country: countryCode(link.country) || undefined};
     return {
       ...base, form: link.form, forms: Object.fromEntries(forms.map(key => [key, FORMS[key]])), found: !!live, answers,
-      callingCodes: record.callingCodes(), draft: link.draft ? JSON.parse(link.draft) : null, maxEvents: record.MAX_EVENTS, share: record.SHARE,
+      callingCodes: record.callingCodes(), draft: link.draft ? JSON.parse(link.draft) : null, maxEvents: record.MAX_EVENTS, share: record.SHARE, languages: Object.keys(english.LANGUAGE_NAMES),
       photos: (link.photos || []).map(({id, kind, url}) => ({id, kind, url})), proof: proofChoices(link, live)
     };
   }
@@ -274,8 +280,12 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
   async function check({token, ...input}) {
     const {link} = await openLink(token);
     unsent(link);
-    const {errors, events} = checkForm(link, input);
-    return {errors, events: events.length};
+    const {errors, values} = checkForm(link, input);
+    const shown = Object.fromEntries(Object.entries(values).filter(([, value]) => value?.shown).map(([key, value]) => [key, value.shown]));
+    const phone = record.cleanPhone(input.contact?.phone);
+    if (phone.error) errors["contact.phone"] = phone.error;
+    else if (phone.value) shown["contact.phone"] = phone.value.shown;
+    return {errors, shown};
   }
 
   function cleanContact(input = {}) {
@@ -414,7 +424,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     return {rows, share: djs.share, keys: djs.share.includes("On the DJ's page") ? [...new Set(rows.map(row => entity.slugify(row.name)).filter(Boolean))] : []};
   }
 
-  async function decide({id, approve, fields = [], events = [], photos = [], djs = [], targetId = "", createNew = false}, by = "") {
+  async function decide({id, approve, fields = [], events = [], photos = [], djs = [], targetId = "", createNew = false, reason = ""}, by = "") {
     if (!ID.test(String(id || ""))) fail("invalid-argument", "Unknown update.");
     const ref = updates.doc(id);
     const snap = await ref.get();
@@ -422,9 +432,11 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     const row = snap.data();
     if (row.status !== "pending") fail("failed-precondition", "This update was already decided.");
     if (approve !== true) {
+      const why = short(reason, 300);
+      if (why.length < 8) fail("invalid-argument", "Write why you reject it, in at least 8 characters.");
       await db.runTransaction(async tx => {
         if ((await tx.get(ref)).data()?.status !== "pending") fail("failed-precondition", "This update was already decided.");
-        tx.update(ref, {status: "rejected", decision: {by, at: new Date(now())}, updatedAt: new Date(now()), expireAt: core.keepUntil("rejected", now())});
+        tx.update(ref, {status: "rejected", decision: {by, reason: why, at: new Date(now())}, updatedAt: new Date(now()), expireAt: core.keepUntil("rejected", now())});
       });
       await files.removeAll(`page-update-uploads/${row.uploads}/`);
       const mailed = await tell(row, "We could not use your changes on FloqR", []);
@@ -695,7 +707,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
   }
 
   return {
-    form: {start, get, save, check, checkEnglish, uploadPhoto, removePhoto, sendCode, verifyCode, submit, stop},
+    form: {welcome, start, get, save, check, checkEnglish, uploadPhoto, removePhoto, sendCode, verifyCode, submit, stop},
     admin: {list, findPages, decide, confirmInstagram, confirmDjs, settings, saveSettings, targets, message, mark},
     cleanup
   };
