@@ -1,0 +1,17 @@
+name: Set door pass price (one-off)
+on:
+  push:
+    branches: [claude/set-door-price]
+permissions:
+  contents: read
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm ci --prefix functions && npm i -g firebase-tools
+      - env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: node scripts/set-door-pass-price.js
