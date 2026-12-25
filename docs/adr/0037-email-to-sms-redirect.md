@@ -18,5 +18,6 @@ A patron who first signed in with a mobile number and typed an email later forge
 
 ## Consequences
 - The redirect confirms that a verified email has an account that signs in by mobile (a small disclosure the owner chose to accept; the lock and throttle limit abuse).
-- SMS codes reach US and Canadian numbers; other regions use the WhatsApp sign-in as today.
+- The code channel follows the number: +1 numbers get the Firebase SMS code; every other number gets the WhatsApp code FLOQR already signs in with (`requestWhatsAppOtp`, `verifyWhatsAppOtp`, custom token on the same Auth user found by phone number).
+- Verifying a typed number outside +1 (ADR 0036) uses the new callable `verifyContactPhoneWhatsApp`: it uses up the WhatsApp code, refuses a number another account holds, then sets it as the Auth phone number of the signed-in account.
 - If anything in the route check fails, the normal email code is used.

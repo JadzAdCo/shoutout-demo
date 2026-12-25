@@ -255,7 +255,8 @@ exports.getWhatsAppOtpStatus = onCall({region: "us-central1", secrets: [TWILIO_A
   return {deliveryStatus: status, delivered: core.isDeliveredStatus(status), failed: false};
 });
 
-exports.verifyWhatsAppOtp = onCall({region: "us-central1", secrets: [OTP_PEPPER]}, async request => {
+/** Checks and uses up one WhatsApp code challenge. Throws an HttpsError when the code cannot be used. */
+async function consumeChallenge(request) {
   const phone = core.normalizeWhatsAppPhone(request.data?.phone);
   const code = String(request.data?.code || "").trim();
   const challengeId = String(request.data?.challengeId || "");
@@ -285,7 +286,11 @@ exports.verifyWhatsAppOtp = onCall({region: "us-central1", secrets: [OTP_PEPPER]
     await logAuthEvent({phone, status: failure.status, purpose: "auth-otp-verify", error: failure.error.message});
     throw failure.error;
   }
+  return phone;
+}
 
+exports.verifyWhatsAppOtp = onCall({region: "us-central1", secrets: [OTP_PEPPER]}, async request => {
+  const phone = await consumeChallenge(request);
   let user;
   try {
     user = await admin.auth().getUserByPhoneNumber(phone);
@@ -295,4 +300,21 @@ exports.verifyWhatsAppOtp = onCall({region: "us-central1", secrets: [OTP_PEPPER]
   }
   await logAuthEvent({phone, status: "verified", purpose: "auth-otp-verify", actorUid: user.uid});
   return {customToken: await admin.auth().createCustomToken(user.uid, {whatsappOtp: true}), expiresInSeconds: 300};
+});
+
+/* s3.5.092 (ADR 0036 and 0037): a signed-in patron proves a typed mobile number with a WhatsApp code (numbers outside +1, where
+ * Firebase SMS is not used). The code is the same one requestWhatsAppOtp sends. The number then becomes the Auth phone
+ * number of the CURRENT account; a number another account already holds is refused. */
+exports.verifyContactPhoneWhatsApp = onCall({region: "us-central1", secrets: [OTP_PEPPER]}, async request => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in first.");
+  const phone = await consumeChallenge(request);
+  try {
+    const other = await admin.auth().getUserByPhoneNumber(phone);
+    if (other.uid !== request.auth.uid) throw new HttpsError("already-exists", "This number is already on another FLOQR account.");
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    if (error.code !== "auth/user-not-found") throw error;
+  }
+  await admin.auth().updateUser(request.auth.uid, {phoneNumber: phone});
+  return {ok: true};
 });

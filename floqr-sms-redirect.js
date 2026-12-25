@@ -48,8 +48,16 @@
     try {
       say(L("redirect.checking", "Checking..."));
       await fn("checkSmsRedirectNumber")({email: currentEmail, phone});
-      verifier = verifier || new root.firebase.auth.RecaptchaVerifier("smsRedirectRecaptcha", {size: "invisible"});
-      confirmation = await root.firebase.auth().signInWithPhoneNumber(phone, verifier);
+      if (phone.startsWith("+1")) { // US and Canada: Firebase SMS code
+        verifier = verifier || new root.firebase.auth.RecaptchaVerifier("smsRedirectRecaptcha", {size: "invisible"});
+        confirmation = await root.firebase.auth().signInWithPhoneNumber(phone, verifier);
+      } else { // everywhere else: the WhatsApp code FLOQR already signs in with
+        const sent = (await fn("requestWhatsAppOtp")({phone})).data || {};
+        confirmation = {confirm: async code => {
+          const out = (await fn("verifyWhatsAppOtp")({phone, code, challengeId: sent.challengeId})).data || {};
+          await root.firebase.auth().signInWithCustomToken(out.customToken);
+        }};
+      }
       byId("smsRedirectCodeRow").hidden = false;
       byId("smsRedirectCode")?.focus?.();
       say(L("redirect.sent", "Code sent. Enter it here."));

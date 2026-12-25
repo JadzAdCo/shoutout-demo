@@ -115,3 +115,14 @@ test("wiring: client, rules, classification, TTL, erase, lists, privacy, ADR, RO
   assert.match(read("docs/RECORD-OF-PROCESSING.md"), /### A24\./);
   assert.ok(fs.existsSync(path.join(__dirname, "..", "docs/adr/0037-email-to-sms-redirect.md")));
 });
+
+test("WhatsApp is the code channel outside +1: both clients branch on it, and the contact callable guards the number", () => {
+  for (const f of ["floqr-sms-redirect.js", "floqr-contact-verify.js"]) {
+    assert.match(read(f), /startsWith\("\+1"\)[\s\S]*requestWhatsAppOtp/, f);
+  }
+  assert.match(read("floqr-sms-redirect.js"), /verifyWhatsAppOtp[\s\S]*signInWithCustomToken/);
+  const src = read("functions/whatsapp-otp-functions.js");
+  assert.match(src, /exports\.verifyContactPhoneWhatsApp[\s\S]*unauthenticated[\s\S]*consumeChallenge[\s\S]*already-exists[\s\S]*updateUser/);
+  assert.match(src, /exports\.verifyWhatsAppOtp[\s\S]{0,200}consumeChallenge/);
+  assert.match(read(".github/workflows/functions-ci.yml"), /checkSmsRedirectNumber verifyContactPhoneWhatsApp/);
+});
