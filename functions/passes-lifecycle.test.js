@@ -198,7 +198,7 @@ test("s3.5.071: send to friends, text, WhatsApp and email", async () => {
   assert.match(src, /sendSystemMail\(/);
   assert.doesNotMatch(src, /mailOutbox/);
   assert.match(src, /!!result\?\.ok && !result\?\.dryRun/);
-  assert.match(read("patron-portal-app.js"), /value="friend"/);
+  assert.match(read("floqr-pass-send.js"), /METHODS = \["sms", "whatsapp", "email", "friend"\]/);
   assert.match(read("pass.html"), /id="passSend" class="buttonlike hidden"/);
 });
 

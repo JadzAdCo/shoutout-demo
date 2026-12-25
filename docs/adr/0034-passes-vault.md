@@ -1,6 +1,6 @@
 # ADR 0034: Passes Vault
 
-Status: Proposed (s3.5.080)
+Status: Accepted (s3.5.080, extended in s3.5.090)
 
 ## Context
 Owner, Dec 24 2026: every patron has a pass or ticket vault. A booking that needs 10 passes shows 10, grouped by club, venue or event, then by event date, with their details and the ability to reassign them.
@@ -9,8 +9,8 @@ Owner, Dec 24 2026: every patron has a pass or ticket vault. A booking that need
 - **Feature & Orders → Passes Vault**, shown to every patron. Upcoming first, past passes folded away.
 - Grouping: venue, club or event name → event date → booking → one ticket per person.
 - A table for N is ticket 1 (the owner) and N-1 guest seats. A free seat is worked out from the party size; nothing is stored until it is assigned.
-- Each ticket is a wallet-style pass. Tapping it opens its details, where Show QR, Assign, Reassign and Revoke live.
-- **Select** picks several tickets of one booking for **Send to group** (same send options, one person per ticket, sent one at a time) or bulk **Revoke**.
+- Each ticket is a wallet-style pass. Each card shows its code on the right. Tapping it opens its details, where Assign, Reassign and Revoke live.
+- **Select** picks tickets across bookings for **Send to group** (same send options, one person per ticket, sent one at a time) or bulk **Revoke**.
 - **Assign** and **Reassign** use the ADR 0031 send form. Reassign (`distributePass` with `replacePassId`) stops the old pass only after the new one exists. Used passes cannot be reassigned.
 - Tickets follow the patron's site theme and language, in the vault and on the pass page (owner, Dec 24 2026).
 - Only the table owner assigns, reassigns or revokes. A guest holding a pass can ask the owner to pass it on (see Transfers).
@@ -26,7 +26,7 @@ Lucidchart: https://lucid.app/lucidchart/82ff4d5c-4cf5-4a57-9172-b4cd3a540b55/ed
 ```mermaid
 flowchart LR
   A[Passes Vault] --> B[Venue, club or event] --> C[Event date] --> D[One ticket per person]
-  D -->|yours| E[Show QR]
+  D -->|yours| E[Code on the card]
   D -->|free seat| F[Assign] --> H[distributePass]
   D -->|unused guest| G[Reassign or Revoke] --> H
 ```
@@ -59,6 +59,29 @@ flowchart LR
   O -->|Decline or guest cancels| K[Request removed]
   O -->|Approve| N[New pass sent to new holder]
   N --> V[Old pass stops working]
+```
+
+## Four pass types, claim by scan, one send screen (s3.5.090)
+Owner, Dec 24 and 25 2026.
+- Types: **VIP Table Pass** (comes with a VIP reserV table), **VIP Door Pass** (bought on its own), **Event Ticket**, **Guest Pass** (joining a guest list). Each has its own colour and outline; status has its own colour.
+- The code on a vault card is a **claim code**, signed by the server, not the door code. Scanning it opens `pass.html`, where a signed-in patron asks for the pass. The holder (or the table owner) approves. The door code is behind "Door code" in the pass details.
+- One send screen: add people one at a time (SMS for US and Canada, WhatsApp, Email, FloqR mail), then one Send. Groups can be saved.
+- FloqR mail search returns public profiles only.
+- Guest Pass is issued when the list is joined: the app has no guest list approval step today.
+- VIP Door Pass: offered at the top of VIP reserV, on the guest list, and booked by BOT DEE in chat. The venue sets the price (Club Admin, Passes); with no price it is not sold. Stripe takes payment and the server issues the pass after payment. A sandbox refund voids it.
+- Storage: saved groups (`passGroups/{uid}`) hold names with a phone number, email or account and are deleted one year after the last change; export and erasure include them. Door Pass records hold no email. Record of Processing A21b.
+- Open: no automatic deletion yet for Guest Pass and VIP Door Pass records; server messages (Inbox, text, email, BOT DEE replies) are in English; EU residency unchanged from A21.
+
+Lucidchart: https://lucid.app/lucidchart/aa8f7413-aaec-4c3e-8253-ba9efe68eaf4/edit
+
+```mermaid
+flowchart TD
+  S[Scan card code] --> Q[Ask for the pass] --> O{Holder or table owner approves?}
+  O -->|yes| M[Pass moves, new code]
+  O -->|no| K[Request removed]
+  V[VIP reserV, guest list or BOT DEE] --> R{Price set?}
+  R -->|yes| X[Stripe checkout] --> D[VIP Door Pass issued]
+  G[Join a guest list] --> P[Guest Pass per name]
 ```
 
 ## Roadmap

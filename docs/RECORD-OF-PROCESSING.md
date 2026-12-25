@@ -301,6 +301,16 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.
 
+### A21b. Claim by scan, saved groups, Guest Passes and VIP Door Passes (s3.5.090, ADR 0034)
+- **Purpose:** let a patron ask for a pass by scanning its code; send passes to several people at once; issue a Guest Pass for each person on a guest list sign-up; sell VIP Door Passes.
+- **Legal basis:** performance of the service or booking, Art. 6(1)(b); contact details of people who are not patrons, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
+- **Data:** claim: the asking patron's account id and name on the pass until answered. Saved groups (`passGroups/{uid}`): name with a phone number, email or account id. Guest Pass: each listed name, and the lead's phone and email. Door Pass: the buyer's name and the order.
+- **Shown to:** patron search (name, Mingl handle, Instagram handle) returns only profiles the patron set to public.
+- **Recipients:** Stripe (payment), Twilio and SendGrid (sending), as processors.
+- **Retention:** saved groups one year after the last change (`expireAt`, TTL group `passGroups`); claim requests are removed when answered and otherwise go with the pass; orders follow the receipt retention period. Guest Pass and Door Pass records have no automatic deletion yet, like table passes.
+- **Residency:** US today; EU residency is not yet in place.
+- **Rights:** export and erasure in `functions/passes-privacy.js`.
+
 ### A22. BOT DEE founder story told once (s3.5.077, ADR 0033)
 - **Purpose:** BOT DEE tells the story of FLOQR's founder once per chat or day, not on every ask.
 - **Legal basis:** performance of the service the patron requests, Art. 6(1)(b). _Counsel to confirm._

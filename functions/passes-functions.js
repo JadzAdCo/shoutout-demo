@@ -339,11 +339,16 @@ exports.listMyPasses = onCall(CALL_OPTS, async request => {
   const byId = new Map();
   const rulesBy = new Map();
   const key = await passQrKey();
+  const logoBy = new Map();
   for (const d of mine.docs.concat(sent.docs)) {
     const row = d.data() || {};
     const club = text(row.clubLocationId, 120);
     if (!rulesBy.has(club)) rulesBy.set(club, await transferRules(club));
-    byId.set(d.id, {...publicPass(d.id, row), transferable: transferOn(rulesBy.get(club), row.night), transferRequest: publicTransferRequest(row),
+    if (!logoBy.has(club)) {
+      const venue = club ? (await db.collection("clubLocations").doc(club).get()).data() : null;
+      logoBy.set(club, require("./botdee-reservation-card-image").clubLogo(venue));
+    }
+    byId.set(d.id, {...publicPass(d.id, row), clubLogo: logoBy.get(club),transferable: transferOn(rulesBy.get(club), row.night), transferRequest: publicTransferRequest(row),
       claimCode: extra.claimCode(key, d.id, row.qrVersion), qrVersion: undefined});
   }
   const rows = Array.from(byId.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -883,6 +888,34 @@ exports.passTransfer = onCall(CALL_OPTS, async request => {
     await snap.ref.set({transferRequest: admin.firestore.FieldValue.delete(), updatedAtMs: Date.now()}, {merge: true});
     return {ok: true};
   }
+  if (action === "give") {
+    // s3.5.090: the holder sends their own door or guest pass. Table seats go through distributePass.
+    if (!holder || ["vipReservation", "vipGuest"].includes(row.kind)) throw new HttpsError("permission-denied", "Not allowed to transfer this pass.");
+    assertPassLive(row, {allowUsed: false});
+    if (!transferOn(await transferRules(row.clubLocationId), row.night)) throw new HttpsError("failed-precondition", TRANSFERS_OFF);
+    const toUid = text(request.data?.friendUid, 120);
+    const friend = toUid ? (await listFriends(uid)).find(f => f.uid === toUid) || await publicPatron(toUid) : null;
+    if (toUid && !friend) throw new HttpsError("permission-denied", "You can only send to FloqR friends or public profiles.");
+    const guestName = text(friend ? (friend.displayName || friend.name) : request.data?.guestName, 120);
+    if (!guestName) throw new HttpsError("invalid-argument", "Guest name is required.");
+    const qrVersion = (Number(row.qrVersion) || 0) + 1;
+    const now = Date.now();
+    await snap.ref.set({
+      patronUid: toUid || uid, guestName, guestPhone: text(request.data?.guestPhone, 40), guestEmail: text(request.data?.guestEmail, 160), shareLog: [],
+      qrVersion, qrStable: true, qrTokenHash: hashToken(passQrToken(await passQrKey(), passId, qrVersion)),
+      transferRequest: admin.firestore.FieldValue.delete(), updatedAtMs: now
+    }, {merge: true});
+    if (toUid) {
+      await db.collection("inboxNotifications").doc(`pass-given-${passId}`).set({
+        recipientUid: toUid, type: "door-pass", title: `Pass for ${text(row.venueName, 160) || "your night"}`,
+        body: "A pass was sent to you. It is in your Passes Vault.",
+        link: `${pagesOrigin(request)}/patron-portal.html?tab=passes`, linkLabel: "Open Passes Vault",
+        createdAtMs: now, read: false, from: "passes",
+        expireAt: admin.firestore.Timestamp.fromMillis(guestPassDeleteAtMs(row, now))
+      });
+    }
+    return {ok: true};
+  }
   if (action === "approve") {
     // Door and guest passes move whole. Table seats are approved with distributePass, which issues a new pass.
     const asked = row.transferRequest;
@@ -910,7 +943,8 @@ exports.passTransfer = onCall(CALL_OPTS, async request => {
   let guestName = text(request.data?.guestName, 120);
   let to = text(request.data?.to, 160);
   if (channel === "friend") {
-    const friend = (await listFriends(uid)).find(f => f.uid === text(request.data?.friendUid, 120));
+    const toUid = text(request.data?.friendUid, 120);
+    const friend = (await listFriends(uid)).find(f => f.uid === toUid) || (toUid ? await publicPatron(toUid) : null);
     if (!friend) throw new HttpsError("permission-denied", "You can only send to your FloqR friends.");
     friendUid = friend.uid;
     guestName = text(friend.displayName || friend.name, 120);

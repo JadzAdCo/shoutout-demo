@@ -61,6 +61,11 @@
     date.checked = !res.off && !res.nightOff;
     venue.disabled = false;
     date.disabled = res.off === true;
+    const price = byId("passesAdminDoorPrice");
+    if (price) {
+      price.value = ((Number(res.doorPriceCents) || 0) / 100).toFixed(2);
+      price.disabled = false;
+    }
   }
 
   async function transferSettings(change) {
@@ -75,6 +80,7 @@
       // Door staff and promoters cannot change it; leave the boxes greyed out.
       byId("passesAdminTransfers").disabled = true;
       byId("passesAdminTransfersDate").disabled = true;
+      if (byId("passesAdminDoorPrice")) byId("passesAdminDoorPrice").disabled = true;
       if (change) setStatus(err?.message || String(err));
     }
   }
@@ -250,6 +256,7 @@
     byId("passesAdminNight")?.addEventListener("change", () => { refreshList(); transferSettings(); });
     byId("passesAdminTransfers")?.addEventListener("change", e => transferSettings({off: !e.target.checked}));
     byId("passesAdminTransfersDate")?.addEventListener("change", e => transferSettings({nightOff: !e.target.checked}));
+    byId("passesAdminDoorPrice")?.addEventListener("change", e => transferSettings({doorPriceCents: Math.round((Number(e.target.value) || 0) * 100)}));
     byId("passesAdminIssue")?.addEventListener("click", () => issuePass());
     const door = byId("passesAdminDoorLink");
     if (door) {

@@ -2898,23 +2898,38 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
 .vault-booking{margin:0 0 14px}
 .vault-booking-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .vault-booking-head .buttonlike{flex:0 0 auto;width:auto!important;margin:0;padding:6px 14px}
-.vault-ticket,.vault-ticket:hover{display:flex;flex-direction:column;align-items:stretch;width:100%;min-width:0;margin:0;padding:0;overflow:hidden;text-align:start;border:1px solid var(--floqr-profile-card-border,var(--line));border-radius:18px;background:var(--floqr-profile-card-bg);color:var(--text);box-shadow:var(--floqr-profile-card-shadow)}
-.vault-ticket-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--floqr-profile-initials-bg,linear-gradient(100deg,var(--accent),var(--hot)));color:var(--floqr-profile-initials-color,#06101c);border-bottom:1px solid var(--line)}
-.vault-ticket-head strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vault-ticket-body{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-top:2px dashed var(--line)}
-.vault-ticket-holder{font-size:1.2rem;font-weight:800}
-.vault-ticket-meta{color:var(--muted);font-size:.82rem;font-weight:500}
-.vault-ticket.is-free .vault-ticket-head{background:transparent;color:var(--text)}
-.vault-ticket.is-dead{opacity:.6}
-/* Traditional chrome tints button text blue; tickets keep their own readable inks. */
-html[data-floqr-chrome="traditional"] .vault-ticket,html[data-floqr-chrome="traditional"] .vault-ticket-body,html[data-floqr-chrome="traditional"] .vault-ticket-holder,html[data-floqr-chrome="traditional"] .vault-ticket.is-free .vault-ticket-head,html[data-floqr-chrome="traditional"] .vault-ticket.is-free .vault-ticket-head *{color:var(--text)!important;-webkit-text-fill-color:var(--text)!important}
-html[data-floqr-chrome="traditional"] .vault-ticket-meta{color:var(--muted)!important;-webkit-text-fill-color:var(--muted)!important}
-html[data-floqr-chrome="traditional"] .vault-ticket:not(.is-free) .vault-ticket-head,html[data-floqr-chrome="traditional"] .vault-ticket:not(.is-free) .vault-ticket-head strong{color:var(--floqr-profile-initials-color)!important;-webkit-text-fill-color:var(--floqr-profile-initials-color)!important}
-html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-unused{color:#04230f!important;-webkit-text-fill-color:#04230f!important}
-html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-used{color:#03202c!important;-webkit-text-fill-color:#03202c!important}
-html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-revoked,html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-expired{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.vault-ticket,.vault-ticket:hover{display:flex;align-items:stretch;width:100%;min-width:0;margin:0;padding:0;overflow:hidden;text-align:start;border:1px solid var(--floqr-profile-card-border,var(--line));border-left:7px solid var(--vault-status);border-radius:18px;background:var(--floqr-profile-card-bg);color:var(--text);box-shadow:var(--floqr-profile-card-shadow)}
+.vault-ticket.type-table{border-radius:12px;border-top:3px double var(--vault-type);border-bottom:3px double var(--vault-type)}
+.vault-ticket.type-event{border-radius:6px}
+.vault-ticket.type-door,.vault-ticket.type-guest{border-style:dashed;border-left-style:solid}
+.type-table{--vault-type:#d4a92f}.type-door{--vault-type:#17a589}.type-guest{--vault-type:#d8568a}.type-event{--vault-type:#2f8fd8}
+.is-open{--vault-status:#f5a524}.is-sent{--vault-status:#22c55e}.is-asked{--vault-status:#b07cff}.is-used,.is-expired{--vault-status:#8b93a7}.is-revoked{--vault-status:#ef4444}
+.vault-ticket-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 12px}
+.vault-ticket-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.vault-logo{width:24px;height:24px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;object-fit:cover;background:#10233f;color:#f5c451;font-size:.8rem;font-weight:900}
+.vault-kind{border:2px solid var(--vault-type);border-radius:5px;padding:1px 6px;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.vault-chip{background:var(--vault-status);border-radius:999px;padding:2px 9px;font-size:.7rem;font-weight:800;white-space:nowrap}
+.vault-ticket .vault-chip,.vault-detail .vault-chip{color:#0b1020!important;-webkit-text-fill-color:#0b1020!important}
+.vault-ticket-holder{font-size:1.1rem;font-weight:800;overflow-wrap:anywhere}
+.vault-ticket-meta{color:var(--muted);font-size:.8rem;font-weight:500}
+.vault-stub{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:92px;padding:8px 6px;border-left:2px dashed var(--line);box-sizing:border-box;text-align:center}
+.vault-stub .floqr-qr{background:#fff;padding:4px;border-radius:6px;line-height:0}
+.vault-stub .floqr-qr img,.vault-stub .floqr-qr canvas{width:70px!important;height:70px!important}
+.vault-stub small{font-size:.66rem;font-weight:700;color:var(--muted)}
+.vault-ticket.is-used .floqr-qr,.vault-ticket.is-revoked .floqr-qr,.vault-ticket.is-expired .floqr-qr,.vault-detail.is-used .floqr-qr,.vault-detail.is-revoked .floqr-qr,.vault-detail.is-expired .floqr-qr{filter:grayscale(1);opacity:.3}
+.vault-ticket.is-used,.vault-ticket.is-revoked,.vault-ticket.is-expired{box-shadow:none}
 .vault-ticket[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
 .vault-ticket:disabled{opacity:.35}
+.vault-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.vault-tools .buttonlike{width:auto!important;margin:0;padding:6px 14px}
+.vault-tools .vault-bulk{flex:1 1 200px;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.vault-tools .vault-bulk.hidden{display:none}
+html[data-floqr-chrome="traditional"] .vault-ticket,html[data-floqr-chrome="traditional"] .vault-ticket-body,html[data-floqr-chrome="traditional"] .vault-ticket-holder,html[data-floqr-chrome="traditional"] .vault-ticket-top,html[data-floqr-chrome="traditional"] .vault-kind{color:var(--text)!important;-webkit-text-fill-color:var(--text)!important}
+html[data-floqr-chrome="traditional"] .vault-ticket-meta,html[data-floqr-chrome="traditional"] .vault-stub small{color:var(--muted)!important;-webkit-text-fill-color:var(--muted)!important}
+html[data-floqr-chrome] button.vault-ticket.vault-ticket.vault-ticket.vault-ticket.vault-ticket{border-left:7px solid var(--vault-status)!important}
+html[data-floqr-chrome] button.vault-ticket.vault-ticket.vault-ticket.vault-ticket.vault-ticket.type-table{border-top:3px double var(--vault-type)!important;border-bottom:3px double var(--vault-type)!important}
+html[data-floqr-chrome] button.vault-ticket.vault-ticket.vault-ticket.vault-ticket.vault-ticket.type-door,html[data-floqr-chrome] button.vault-ticket.vault-ticket.vault-ticket.vault-ticket.vault-ticket.type-guest{border-top-style:dashed!important;border-right-style:dashed!important;border-bottom-style:dashed!important}
+html[data-floqr-chrome="traditional"] .vault-ticket .vault-logo{color:#f5c451!important;-webkit-text-fill-color:#f5c451!important}
 .vault-bulk,.vault-pass-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .vault-bulk .buttonlike,.vault-pass-actions .buttonlike{flex:1 1 120px;width:auto;margin:0}
 .vault-bulk.hidden,.vault-send.hidden,.vault-qr.hidden{display:none}
@@ -2926,11 +2941,38 @@ html[data-floqr-chrome="traditional"] .vault-ticket .floqr-pass-chip.is-revoked,
 .vault-detail dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0}
 .vault-detail dt{color:var(--muted)}
 .vault-detail dd{margin:0;overflow-wrap:anywhere}
-.vault-friends{max-height:220px;overflow:auto}
-.vault-friend{display:flex;align-items:center;gap:10px}
-.vault-friend input{width:auto;margin:0}
-.vault-qr{text-align:center}
-.vault-qr .floqr-qr{display:grid;place-items:center;margin:10px auto;padding:10px;background:#fff;border-radius:12px;width:fit-content;color:#111}
+.vault-detail-cols{display:flex;gap:10px;align-items:flex-start}
+.vault-detail-cols dl{flex:1;min-width:0}
+.vault-detail-cols .vault-stub{width:122px;border-left:0;padding:0}
+.vault-detail-cols .floqr-qr img,.vault-detail-cols .floqr-qr canvas{width:108px!important;height:108px!important}
+.vault-detail .vault-pass-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.vault-send.hidden{display:none}
+.pass-send-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+.pass-send-tabs button,.pass-send-tabs button:hover{width:auto;margin:0;padding:9px 2px;font-size:.78rem}
+.pass-send-tabs button[aria-selected="true"]{outline:3px solid var(--accent);outline-offset:-3px}
+.pass-send-add{display:flex;flex-direction:column;gap:6px}
+.pass-send-add input,.pass-send-add select{margin:0}
+.pass-send-phone{display:flex;gap:6px;align-items:center}
+.pass-send-phone input{flex:1;min-width:0}
+.pass-send-phone select{flex:0 0 108px;width:108px}
+.pass-send-code{flex:none;font-weight:800;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.pass-send-add .buttonlike{width:auto;align-self:flex-start;margin:0;padding:8px 18px}
+.pass-send-hit{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}
+.pass-send-hit small{display:block;color:var(--muted)}
+.pass-send-hit .buttonlike{align-self:center}
+.pass-send-to{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px;margin:4px 0 8px}
+.pass-send-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;font-size:.85rem}
+.pass-send-chip small{color:var(--muted)}
+.pass-send-chip button,.pass-send-chip button:hover{width:24px;height:24px;min-height:0;margin:0;padding:0;border-radius:50%;line-height:1}
+.pass-send-groups{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pass-send-groups select,.pass-send-groups input{flex:1 1 130px;min-width:0;width:auto;margin:0}
+.pass-send-groups .buttonlike{width:auto;margin:0;padding:8px 14px}
+.door-offer{border:2px dashed #17a589;border-radius:18px;padding:12px;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.door-offer.hidden{display:none}
+.door-offer strong{flex:1 1 100%}
+.door-offer select,.door-offer input{width:auto;margin:0;flex:1 1 110px;min-width:0}
+.door-offer .buttonlike{width:auto;margin:0;flex:1 1 160px}
+.door-offer .status{flex:1 1 100%;margin:0}
 @media (max-width:600px){.vault-sheet{margin:auto auto 0;border-radius:22px 22px 0 0}}
 /* s3.5.078: My Profile · Your age (floqr-profile-age.js) */
 .profile-age{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line,rgba(255,255,255,.18));border-radius:12px}

@@ -128,7 +128,60 @@
     return day.toLocaleDateString(window.FLOQRI18n?.getLanguage?.() || "en", {weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC"});
   }
 
+  /* s3.5.090 (ADR 0034): pass.html?c=… is the code on a pass card. It asks for the pass; it opens no door. */
+  function claimBoot(code) {
+    if (!firebase.apps.length && window.firebaseConfig) firebase.initializeApp(window.firebaseConfig);
+    const call = data => firebase.app().functions("us-central1").httpsCallable("passTransfer")(data);
+    const button = byId("passClaim");
+    let info = null;
+    let user = null;
+    let problem = "";
+    const draw = () => {
+      byId("passTitle").textContent = info?.venueName || L("pass.claim.title", "Add this pass to your account");
+      byId("passMeta").textContent = info ? [nightText(info.night), info.label].filter(Boolean).join(" · ") : "";
+      const line = problem || (!user ? L("pass.claim.signIn", "Sign in to ask for this pass.")
+        : !info ? L("pass.page.loading", "Loading pass…")
+          : info.asked ? L("pass.claim.sent", "Request sent. You get the pass once it is approved.")
+            : info.mine ? L("pass.claim.mine", "This pass is already yours to manage.")
+              : info.open ? L("pass.claim.explain", "The person who has it decides. This code does not open the door.")
+                : L("pass.claim.closed", "This pass can't be transferred."));
+      byId("passStatus").textContent = line;
+      const canAsk = !!info && info.open && !info.asked;
+      button.classList.toggle("hidden", !!user && !canAsk);
+      button.textContent = user ? L("pass.claim.ask", "Ask for this pass") : L("pass.claim.signInButton", "Sign in");
+      byId("passVaultOpen").classList.toggle("hidden", !user);
+    };
+    byId("passQr").classList.add("hidden");
+    button.addEventListener("click", async () => {
+      if (!user) {
+        firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err => { problem = err?.message || ""; draw(); });
+        return;
+      }
+      button.disabled = true;
+      try { info = (await call({action: "claim", code})).data; problem = ""; }
+      catch (err) { problem = err?.message || String(err); }
+      button.disabled = false;
+      draw();
+    });
+    firebase.auth().onAuthStateChanged(async signedIn => {
+      user = signedIn;
+      info = null;
+      problem = "";
+      draw();
+      if (!user) return;
+      try { info = (await call({action: "claimInfo", code})).data; }
+      catch (err) { problem = err?.message || String(err); }
+      draw();
+    });
+    window.addEventListener("floqr:ui-language", draw);
+    followPatron();
+    try { window.FLOQRNav?.applyGlobalBack?.("floqrGlobalBack"); } catch (_) {}
+    try { window.FLOQRNav?.bindHomeLogos?.(); } catch (_) {}
+  }
+
   async function boot() {
+    const claim = String(qs("c") || "").trim();
+    if (claim) return claimBoot(claim);
     const token = String(qs("t") || qs("token") || "").trim();
     const tokenEl = byId("passToken");
     const qrHost = byId("passQr");
@@ -166,7 +219,7 @@
     try { window.FLOQRNav?.bindHomeLogos?.(); } catch (_) {}
   }
 
-  window.addEventListener("floqr:ui-language", render);
+  if (!qs("c")) window.addEventListener("floqr:ui-language", render);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
