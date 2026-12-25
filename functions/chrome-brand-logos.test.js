@@ -71,3 +71,9 @@ test("the floating BOT DEE button shows the current logo, not the retired tiles 
   assert.doesNotMatch(html, /floqr-tiles-transparent\.png/);
   assert.match(html, /<img class="botdee-mark-img" src="[^"]*floqr-hero-nightlife-white-glow\.png[^"]*"[^>]*data-floqr-brand-logo/);
 });
+
+test("the floating BOT DEE logo has no box, outline or fill in any theme", () => {
+  const css = read("botdee-search.css");
+  assert.match(css, /#botDeeAgent\{\s*background:none !important;\s*border:0 !important;\s*\}/);
+  assert.match(css, /#botDeeAgent:not\(:focus-visible\)\{\s*box-shadow:none !important;\s*\}/);
+});
