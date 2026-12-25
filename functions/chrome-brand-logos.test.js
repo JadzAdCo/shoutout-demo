@@ -65,3 +65,9 @@ test("no page ships the retired tiles logo, and every FloqR logo follows Site ch
   }
   assert.match(read("club-profile.html"), /class="club-profile-brand"[^>]*><img [^>]*data-floqr-brand-logo/);
 });
+
+test("the floating BOT DEE button shows the current logo, not the retired tiles symbol", () => {
+  const html = read("index.html");
+  assert.doesNotMatch(html, /floqr-tiles-transparent\.png/);
+  assert.match(html, /<img class="botdee-mark-img" src="[^"]*floqr-hero-nightlife-white-glow\.png[^"]*"[^>]*data-floqr-brand-logo/);
+});

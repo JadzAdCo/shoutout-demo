@@ -222,6 +222,11 @@
   animation:floqaiGlowPulse 2.2s ease-in-out infinite;
   will-change:transform, filter;
 }
+/* The Nightlife wordmark file has wide empty margins for its glow; widen it so the script fills the button like the other themes. */
+html[data-floqr-chrome="nightlife"] .botdee-mark-img{
+  width:167%;
+  max-width:none;
+}
 .botdee-agent.is-idle .botdee-mark-img{
   animation:floqaiGlowPulse 2.2s ease-in-out infinite;
 }
