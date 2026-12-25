@@ -501,6 +501,9 @@ jobs:
               getSmartViewPlace \
               saveSmartViewPlace \
               publishSmartViewPlace \
+              listPlaceEvents \
+              savePlaceEvent \
+              deletePlaceEvent \
               createHeadlessShoutOutCheckout \
               createBotDeeRoom \
               scheduleBotDeeRoom \
@@ -611,6 +614,9 @@ jobs:
               getSmartViewPlace \
               saveSmartViewPlace \
               publishSmartViewPlace \
+              listPlaceEvents \
+              savePlaceEvent \
+              deletePlaceEvent \
               createBotDeeRoom \
               scheduleBotDeeRoom \
               startBotDeeRoom \

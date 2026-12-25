@@ -221,7 +221,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -240,6 +240,7 @@ gcloud firestore fields ttls list
 | `adEventDedupe`, `adEventThrottle` | FloqMedia Ads view/click counting only (s3.5.001); hashed keys, every document carries `expireAt` (1 hour / 10 minutes) |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `botDeeFounderTold` | BOT DEE founder-story marker only (a uid key and two timestamps); every document carries `expireAt` (24 hours) |
+| `placeEvents` | Events shown on Place SMARTview cards (artist, venue, dates, ticket link, public follower counts); public place info, no patron data; every document carries `expireAt` 1 day after the event ends |
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 | `botDeePatronFeedback` | BOT DEE feedback copies (12 months after sending) and drafts (1 hour) |
 | `botDeeNameConsents` / `botDeeConsentProof` | Friends' first names and proof of their consent; 24 h if not agreed, 12 months after agreeing |

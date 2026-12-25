@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.088",
+    "text": "s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page."
+  },
+  {
     "id": "s3.5.086",
     "text": "s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.",
     "audiences": [
