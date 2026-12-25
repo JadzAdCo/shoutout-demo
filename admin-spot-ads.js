@@ -23,6 +23,16 @@
     return gates.venueMayUse("uberAds", row);
   }
 
+  /* s3.5.100 (ADR 0040): one-tap club ad. Shown only to someone who may post ads for this club. */
+  async function mountClubAd() {
+    const host = byId("spotClubAdHost");
+    if (!host || !window.FLOQRClubAd) return;
+    const info = (await firebase.app().functions("us-central1").httpsCallable("getAdPostingIdentities")())?.data || {};
+    if (!(info.identities || []).some(id => id.key === `club:${locationId}`)) return;
+    const club = await window.FLOQRFeatureGates?.loadVenueRecord?.(firebase.firestore(), locationId).catch(() => null);
+    window.FLOQRClubAd.mount(host, {clubId: locationId, club: club || {}, paid: info.clubAdsPaid === true});
+  }
+
   async function mount() {
     if (mounted || !window.FLOQRAdComposer) return;
     mounted = true;
@@ -35,6 +45,7 @@
       preferPosterKey: `club:${locationId}`
     });
     await composer.load();
+    mountClubAd().catch(() => {});
     window.FLOQRAdComposer.mountClubPosters(byId("spotAdPostersHost"), locationId);
   }
 
