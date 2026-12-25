@@ -572,6 +572,23 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     });
   }
 
+  /** Takes an organizer's, promoter's, DJ's or photographer's page away. Venues are deleted where venues are managed. */
+  async function removePage({id, reason}, by = "") {
+    const why = short(reason, 300);
+    if (why.length < 8) fail("invalid-argument", "Write why you remove it, in at least 8 characters.");
+    const ref = updates.doc(String(id || "-"));
+    const snap = await ref.get();
+    const row = snap.exists ? snap.data() : null;
+    if (row?.status !== "approved" || row.type === "venue") fail("failed-precondition", "This page can't be removed here.");
+    await liveRef(row.type, row.targetId).delete();
+    const pages = await db.collection("entityPages").where("targetId", "==", row.targetId).limit(50).get();
+    for (const page of pages.docs.filter(doc => doc.data().type === row.type)) await page.ref.delete();
+    await db.collection("entityPageTargets").doc(entity.targetKey(row.type, row.targetId)).delete();
+    await files.removeAll(`entity-media/${row.type}/${row.targetId}/`);
+    await ref.update({decision: {...row.decision, removed: {by, reason: why, at: new Date(now())}}, updatedAt: new Date(now())});
+    return {removed: true};
+  }
+
   /* ---- Master Admin: first messages ---- */
 
   /** What is known about a contact. A "no" given before the name had a page still counts. */
@@ -708,7 +725,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
 
   return {
     form: {welcome, start, get, save, check, checkEnglish, uploadPhoto, removePhoto, sendCode, verifyCode, submit, stop},
-    admin: {list, findPages, decide, confirmInstagram, confirmDjs, settings, saveSettings, targets, message, mark},
+    admin: {list, findPages, decide, confirmInstagram, confirmDjs, removePage, settings, saveSettings, targets, message, mark},
     cleanup
   };
 }

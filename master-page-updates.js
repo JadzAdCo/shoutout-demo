@@ -131,7 +131,7 @@
     }
     if (row.djs.rows.length) {
       const done = row.decision?.djs || [];
-      card.append(h("h4", {}, "DJ schedule"), h("p", {class: "sub small"}, `Tick a date only after the DJ told you it is right. ${row.djs.share.length ? `The club shares it: ${row.djs.share.join(", ").toLowerCase()}.` : "The club keeps this schedule private, so nothing is shown."}`),
+      card.append(h("h4", {}, "DJ schedule"), h("p", {class: "sub small"}, `Tick a date only after the DJ told you it is right. ${row.djs.share.length ? `The club shares it: ${row.djs.share.join(", ")}.` : "The club keeps this schedule private, so nothing is shown."}`),
         h("div", {}, row.djs.rows.map((dj, index) => tick(done.includes(index), `dj:${index}`, djLine(dj)))));
     }
     const send = (event, data) => act(event, "pageUpdatesStatus", async () => {
@@ -160,6 +160,16 @@
         await call("confirmDjs", {id: row.id, djs: picked(card, "dj").map(Number)});
         status("pageUpdatesStatus", "The DJ schedule is saved.");
       })}, "Save confirmed DJs")));
+    }
+    if (row.status === "approved" && row.type !== "venue") {
+      card.append(row.decision?.removed ? h("p", {class: "sub small"}, "This page was removed.") : h("div", {class: "queue-actions"}, h("button", {type: "button", onclick: async event => {
+        const button = {currentTarget: event.currentTarget};
+        const reason = await root.FLOQRReasonPrompt?.ask({summary: `Remove the public page of ${row.name}. This can't be undone.`, minLength: 8});
+        if (reason) act(button, "pageUpdatesStatus", async () => {
+          await call("removePage", {id: row.id, reason});
+          await loadUpdates();
+        });
+      }}, "Remove this page")));
     }
     return card;
   }

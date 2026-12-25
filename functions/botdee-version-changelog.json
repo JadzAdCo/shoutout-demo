@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.089",
+    "text": "s3.5.089: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.089: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages."
+  },
+  {
     "id": "s3.5.088",
     "text": "s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.",
     "audiences": [

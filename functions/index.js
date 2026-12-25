@@ -16,6 +16,7 @@ module.exports = {
   ...require("./scheduling-functions"),
   ...require("./venue-ingest-functions"),
   ...require("./entity-page-functions"),
+  ...require("./page-update-functions"),
   ...require("./data-classification-functions"),
   executeBotSession: require("./bot-dee-functions").executeBotSession,
   startBotDeeVoice: require("./botdee-voice-functions").startBotDeeVoice,

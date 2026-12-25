@@ -231,11 +231,14 @@ test("a new DJ gets a page only when Master Admin creates it, and hidden dates s
   assert.equal(world.db.rows("events").length, 0);
   assert.equal(world.db.rows("entityProfiles")[0].type, "dj");
 
+  await world.admin.confirmInstagram({id: row.id});
   const next = await sent(world, {values: {shareDates: ["On my FloqR page"]}, events: [{name: "Night", date: "2027-01-08", venue: "Le Phare", city: "Paris"}]}, {page: "nova"});
   await world.admin.decide({id: next.row.id, approve: true, fields: ["shareDates"], events: [0]});
   const [event] = world.db.rows("events");
   assert.equal(event.locationId, "", "the club's page was not ticked");
   assert.deepEqual(event.artists, ["Nova"]);
+  await world.admin.removePage({id: next.row.id, reason: "The DJ asked for it"});
+  assert.equal(world.db.rows("entityProfiles").length + world.db.rows("entityPageTargets").filter(page => page.type === "dj").length, 0);
 });
 
 test("a venue that is not on FloqR yet must be matched by hand", async () => {

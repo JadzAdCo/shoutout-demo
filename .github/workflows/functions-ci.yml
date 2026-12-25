@@ -355,7 +355,10 @@ jobs:
               publicVenueCalendar \
               entityPage \
               onClubLocationEntityAddress \
-              scheduledEntityAddressSync
+              scheduledEntityAddressSync \
+              pageUpdate \
+              pageUpdateAdmin \
+              scheduledPageUpdateCleanup
             echo "Crawl-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-smartvisuals\]'; then
@@ -578,6 +581,9 @@ jobs:
               entityPage \
               onClubLocationEntityAddress \
               scheduledEntityAddressSync \
+              pageUpdate \
+              pageUpdateAdmin \
+              scheduledPageUpdateCleanup \
               getFeaturesSmartViewCatalog \
               approveFeaturesSmartViewCopy \
               rollbackFeaturesSmartViewCopy \

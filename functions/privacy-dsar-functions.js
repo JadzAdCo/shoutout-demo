@@ -17,6 +17,7 @@ const botDeePrivacy = require("./botdee-privacy");
 const privacyRetention = require("./privacy-retention");
 const sinemaListingPrivacy = require("./sinema-listing-privacy");
 const passesPrivacy = require("./passes-privacy");
+const pageUpdatePrivacy = require("./page-update-privacy");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 async function eraseFeatureData(uid) {
@@ -47,6 +48,13 @@ async function eraseFeatureData(uid) {
   } catch (err) {
     console.warn("erasePasses", err?.message || err);
     out.passes = {error: text(err?.message, 200)};
+  }
+  // s3.5.089: provider update forms and outreach contacts, matched by the confirmed sign-in email (ADR docs/adr/0037-provider-page-updates.md).
+  try {
+    out.pageUpdates = await pageUpdatePrivacy.erasePageUpdates(db, admin.auth(), uid);
+  } catch (err) {
+    console.warn("erasePageUpdates", err?.message || err);
+    out.pageUpdates = {error: text(err?.message, 200)};
   }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
@@ -137,6 +145,12 @@ exports.exportPatronData = onCall({
     bundles.passes = await passesPrivacy.exportPasses(db, uid);
   } catch (err) {
     bundles.passes = {_queryError: text(err?.message, 200)};
+  }
+  // s3.5.089: provider update forms and outreach contacts (ADR docs/adr/0037-provider-page-updates.md).
+  try {
+    bundles.pageUpdates = await pageUpdatePrivacy.exportPageUpdates(db, admin.auth(), uid);
+  } catch (err) {
+    bundles.pageUpdates = {_queryError: text(err?.message, 200)};
   }
   // s3.4.044: when the patron last asked BOT DEE "what's new" (ADR docs/adr/0007-botdee-knowledge.md).
   try {

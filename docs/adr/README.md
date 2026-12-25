@@ -28,3 +28,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0028](0028-ai-mgmt-portal-and-current-facts.md) | AI Mgmt Portal (five areas, nested pages), Import to FloqR without past or duplicate events, Gemini gets the date and the owner's current facts | Proposed (s3.5.055) | — |
 | [0033](0033-botdee-founder-told-once.md) | BOT DEE tells the founder story once per chat or day, tracked in a Firestore key/value record | Proposed (s3.5.077) | — |
 | [0035](0035-place-top-events-and-venues.md) | Place SMARTview top events of the week and venue rotation; events expire one day after they end | Proposed (s3.5.088) | [Lucidchart](https://lucid.app/lucidchart/071d757b-4841-4956-be82-cddbde630a38/view) |
+| [0037](0037-provider-page-updates.md) | Provider update forms, public provider pages and first messages: nothing goes live without Master Admin, FloqR writes and a person sends | Proposed (s3.5.089) | — |
