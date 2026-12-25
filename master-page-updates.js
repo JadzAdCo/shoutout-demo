@@ -1,7 +1,8 @@
 /* Master Admin → AI Portal → Review & import → "Page updates" and "First messages".
    Page updates: what clubs, organizers, promoters, DJs and photographers sent through page-update.html. Nothing reaches a
    public page until it is ticked and approved here.
-   First messages: FloqR writes the message, the Master Admin sends it from their own account. This screen never sends one.
+   First messages: FloqR writes the message. An email goes out through SendGrid when the Master Admin presses Send, once per
+   contact. Instagram messages and calls are made by the Master Admin.
    Callable: pageUpdateAdmin (functions/page-update-functions.js). */
 (function (root) {
   "use strict";
@@ -11,7 +12,8 @@
   const PROOF = {officialLink: "Came through a link sent to the contact on their page", domainEmail: "Confirmed an email at their own website", instagram: "Confirmed from their Instagram account", manual: "Not proven yet"};
   const REASONS = {
     optedOut: "They asked not to be contacted.", noContact: "No contact details yet.", callFirst: "Call first in this country. After they agree, choose \"They agreed\".",
-    noSource: "Add the web page where you found this address.", noPostalAddress: "Add your postal address above. Emails to the US need one."
+    noSource: "Add the web page where you found this address.", noPostalAddress: "Add your postal address above. Emails to the US need one.",
+    alreadyEmailed: "FloqR already sent this contact an email. A first message goes out only once."
   };
   const STATUS = {contacted: "Contacted", agreed: "Agreed to hear from us", declined: "Do not contact"};
   const SHOW = 50;
@@ -192,11 +194,17 @@
     status("firstMessagesStatus", "Copied.");
   }
 
+  function emailBox(message, send) {
+    return h("div", {class: "page-update-message"}, h("p", {}, h("strong", {}, "Subject: "), message.subject), h("pre", {}, message.body),
+      h("p", {class: "sub small"}, "FloqR fills in the two private links (…) when it sends the email."),
+      h("div", {class: "queue-actions"}, h("button", {type: "button", class: "primary", onclick: event => act(event, "firstMessagesStatus", send)}, "Send this email")));
+  }
+
   function messageBox(row, channel, message, mark) {
-    const sent = {email: "I sent it", instagram: "I sent it", call: "I called"}[channel];
-    return h("div", {class: "page-update-message"}, message.subject && h("p", {}, h("strong", {}, "Subject: "), message.subject), h("pre", {}, message.body), h("div", {class: "queue-actions"},
+    const sent = {instagram: "I sent it", call: "I called"}[channel];
+    return h("div", {class: "page-update-message"}, h("pre", {}, message.body), h("div", {class: "queue-actions"},
       channel !== "call" && h("button", {type: "button", onclick: event => act(event, "firstMessagesStatus", () => copy(message.body))}, "Copy text"),
-      h("a", {class: "buttonlike", href: message.openUrl, target: channel === "instagram" ? "_blank" : null, rel: "noopener noreferrer"}, {email: "Open in my email", instagram: "Open Instagram", call: "Call"}[channel]),
+      h("a", {class: "buttonlike", href: message.openUrl, target: channel === "instagram" ? "_blank" : null, rel: "noopener noreferrer"}, {instagram: "Open Instagram", call: "Call"}[channel]),
       h("button", {type: "button", class: "primary", onclick: event => act(event, "firstMessagesStatus", () => mark("contacted", channel))}, sent)));
   }
 
@@ -213,7 +221,18 @@
     };
     const write = (channel, label) => h("button", {type: "button", onclick: event => act(event, "firstMessagesStatus", async () => {
       box.replaceChildren();
-      box.append(messageBox(row, channel, await call("message", {...target(), channel}), mark));
+      const wanted = target();
+      const message = await call("message", {...wanted, channel});
+      if (channel === "email") {
+        box.append(emailBox(message, async () => {
+          await call("sendEmail", wanted);
+          await loadPeople();
+          status("firstMessagesStatus", `Email sent to ${wanted.email}.`);
+        }));
+        status("firstMessagesStatus", `Check the text, then send it to ${wanted.email}. Nothing is sent yet.`);
+        return;
+      }
+      box.append(messageBox(row, channel, message, mark));
       status("firstMessagesStatus", "Check the text, then send it yourself. FloqR has not sent anything.");
     })}, label);
     const blocked = row.channels.email.ok ? "" : row.channels.email.reason;
@@ -256,6 +275,7 @@
       const saved = await call("settings");
       byId("firstMessagesSender").value = saved.sender;
       byId("firstMessagesPostal").value = saved.postalAddress;
+      byId("firstMessagesReplyTo").value = saved.replyTo;
     } catch (error) {
       status("firstMessagesSettingsStatus", errorText(error), true);
     }
@@ -278,7 +298,7 @@
       byId("firstMessagesList").querySelector("details").open = true;
     });
     byId("firstMessagesSave").addEventListener("click", event => act(event, "firstMessagesSettingsStatus", async () => {
-      await call("saveSettings", {sender: byId("firstMessagesSender").value, postalAddress: byId("firstMessagesPostal").value});
+      await call("saveSettings", {sender: byId("firstMessagesSender").value, postalAddress: byId("firstMessagesPostal").value, replyTo: byId("firstMessagesReplyTo").value});
       status("firstMessagesSettingsStatus", "Saved.");
       await loadPeople();
     }));

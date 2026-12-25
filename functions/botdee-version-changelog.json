@@ -8,6 +8,14 @@
     "whatsNewText": "s3.6.001: BOT DEE books VIP Door Passes in a conversation, and VIP reserV shows the offer only after you choose a club that sells it, with a link to copy."
   },
   {
+    "id": "s3.5.099",
+    "text": "s3.5.099: First emails to clubs, organizers, promoters and DJs now go out from FloqR through SendGrid when Master Admin presses Send, with a stop link.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.099: First emails to clubs, organizers, promoters and DJs now go out from FloqR through SendGrid when Master Admin presses Send, with a stop link."
+  },
+  {
     "id": "s3.5.098",
     "text": "s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off.",
     "audiences": [

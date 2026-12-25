@@ -60,11 +60,16 @@ async function setup({clubs = {phare: CLUB}, ask} = {}) {
   const db = fakeDb();
   const mails = [];
   const stored = new Map();
+  const world = {failMail: false};
   let clock = NOW;
   const service = createService({
     db, now: () => clock, siteOrigin: () => "https://site.test", pageOrigin: () => "https://entity.test",
     ask: ask || (async prompt => ({items: JSON.parse(prompt.split("\n").at(-1)).items.map(item => ({id: item.id, english: `EN ${item.text}`}))})),
-    mail: async message => { mails.push(message); },
+    mail: async message => {
+      if (world.failMail) throw new Error("401");
+      mails.push(message);
+      await world.whileSending?.();
+    },
     files: {
       save: async (path, buffer) => { stored.set(path, buffer); return `https://files.test/${path}`; },
       copy: async (from, to) => { assert.ok(stored.has(from)); stored.set(to, stored.get(from)); return `https://files.test/${to}`; },
@@ -77,7 +82,7 @@ async function setup({clubs = {phare: CLUB}, ask} = {}) {
     db.docs.set(`clubLocations/${id}`, structuredClone(club));
     await ensureEntitySlug(db, {type: "venue", id, name: club.locationName, city: club.city, country: club.country});
   }
-  return {db, mails, stored, ...service, later: ms => { clock += ms; }};
+  return Object.assign(world, {db, mails, stored, ...service, later: ms => { clock += ms; }});
 }
 
 const contact = {name: "Ana", role: "Manager", email: "ana@lephare.fr", phone: {country: "FR", number: "01 42 00 00 01"}};
@@ -251,22 +256,56 @@ test("a venue that is not on FloqR yet must be matched by hand", async () => {
   assert.equal(world.db.docs.get("clubLocations/phare").pageDetails.dressCode, "Chic");
 });
 
-test("first messages: written, never sent, and never again after a no", async () => {
+test("first messages: the preview sends nothing, and nobody is written to after a no", async () => {
   const world = await setup();
   const target = (await world.admin.targets({type: "venue"})).rows[0];
   assert.equal(target.channels.email.ok, true);
   await refused(world.admin.message({...target, channel: "email"}), "Fill in who the messages come from first.");
   await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street"});
   const written = await world.admin.message({...target, channel: "email"});
-  assert.match(written.body, /https:\/\/site\.test\/page-update\.html#t=/);
+  assert.match(written.body, /https:\/\/site\.test\/page-update\.html#t=…/);
   assert.equal(world.mails.length, 0);
-  const token = /#t=([\w-]+)/.exec(written.body)[1];
-  assert.deepEqual((await world.form.get({token})).proof, {official: true}, "sent to the address on the live page");
+  assert.equal(world.db.rows("pageUpdateLinks").length, 0);
   await world.admin.mark({...target, status: "declined"});
   await refused(world.admin.message({...target, channel: "email"}), "optedOut");
+  await refused(world.admin.sendEmail(target, "admin", "admin@site.test"), "optedOut");
   await refused(world.admin.mark({...target, status: "contacted"}), "optedOut");
   const [kept] = world.db.rows("providerContacts");
   assert.deepEqual(Object.keys(kept).sort(), ["expireAt", "name", "status", "targetId", "type", "updatedAt"]);
+});
+
+test("a first email goes out once, with replies to Master Admin and a stop link that works", async () => {
+  const world = await setup();
+  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street", replyTo: ""});
+  const [target] = (await world.admin.targets({type: "venue"})).rows;
+  await refused(world.admin.sendEmail(target), "Fill in where replies go first.");
+  const again = () => refused(world.admin.sendEmail(target, "admin", "admin@site.test"), "alreadyEmailed");
+  world.whileSending = again;
+  await world.admin.sendEmail(target, "admin", "admin@site.test");
+  await again();
+  assert.equal(world.mails.length, 1);
+  const [mail] = world.mails;
+  assert.deepEqual([mail.to, mail.replyTo, mail.fromName, mail.kind], ["info@lephare.fr", "admin@site.test", "Sam, FloqR", "providerFirstMessage"]);
+  const token = /#t=([\w-]+)/.exec(mail.text)[1];
+  assert.deepEqual((await world.form.get({token})).proof, {official: true}, "sent to the address on the live page");
+  await world.admin.mark({...target, status: "agreed", channel: "call"});
+  await again();
+  await world.form.stop({token: /#stop=([\w-]+)/.exec(mail.text)[1]});
+  const [kept] = world.db.rows("providerContacts");
+  assert.equal(kept.status, "declined");
+  assert.equal(kept.email, undefined);
+});
+
+test("an email SendGrid refuses leaves the contact as it was, ready to try again", async () => {
+  const world = await setup();
+  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street", replyTo: "replies@site.test"});
+  const [target] = (await world.admin.targets({type: "venue"})).rows;
+  world.failMail = true;
+  await refused(world.admin.sendEmail(target), "SendGrid did not accept the email. Nothing was sent.");
+  assert.equal(world.db.rows("providerContacts").length, 0);
+  world.failMail = false;
+  await world.admin.sendEmail(target);
+  assert.equal(world.mails[0].replyTo, "replies@site.test");
 });
 
 test("the consent to be contacted starts with the approval and ends with the link in the email", async () => {
