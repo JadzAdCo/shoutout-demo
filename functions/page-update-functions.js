@@ -37,9 +37,9 @@ async function askGemini(prompt) {
 }
 
 /** The body is not logged: it holds a code or a private stop link. */
-async function sendMail({to, kind, subject, text}) {
+async function sendMail({to, kind, subject, text, fromName = "FloqR", replyTo}) {
   const result = await sendSystemMail({
-    apiKey: SENDGRID_API_KEY.value(), kind, source: "pageUpdate", trigger: "function", to, from: FROM_EMAIL, fromName: "FloqR", subject, textBody: text, redactBody: true
+    apiKey: SENDGRID_API_KEY.value(), kind, source: "pageUpdate", trigger: "function", to, from: FROM_EMAIL, fromName, replyTo, subject, textBody: text, redactBody: true
   });
   if (result?.ok === false) throw new Error("The email was not accepted.");
 }
@@ -93,7 +93,7 @@ exports.pageUpdateAdmin = onCall({
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
   const token = request.auth.token || {};
   if (token.masterAdmin !== true && !(token.email_verified === true && isServerAdminEmail(token.email))) throw new HttpsError("permission-denied", "Master Admin required.");
-  return run(service().admin, request, request.auth.uid);
+  return run(service().admin, request, request.auth.uid, token.email || "");
 });
 
 exports.scheduledPageUpdateCleanup = onSchedule({schedule: "every 24 hours", timeZone: "UTC", region: "us-central1", memory: "512MiB"}, async () => {

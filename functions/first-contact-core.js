@@ -1,6 +1,6 @@
-/* First message to a venue, organizer, promoter, DJ or photographer. FloqR writes it; a person sends it from their own
- * email, Instagram or phone (owner decision, Dec 24 2026). Nothing here sends anything. No Firebase.
- * Automated campaigns are a separate step and only reach contacts who agreed on the update form. */
+/* First message to a venue, organizer, promoter, DJ or photographer. Emails go out through SendGrid, one at a time, when
+ * Master Admin presses Send (owner decision, Dec 25 2026). Instagram messages and calls are made by a person.
+ * Nothing here sends anything. No Firebase. */
 "use strict";
 
 const TYPES = ["venue", "organizer", "promoter", "dj", "photoVideo"];
@@ -36,6 +36,7 @@ const COPY = {
     source: "I found this address on {source}.",
     ad: "This is a business message from FloqR.",
     stop: "If you'd rather not hear from us, reply \"no\" and we won't write again.",
+    stopLink: "You can also stop messages here:",
     subject: "Your page on FloqR: {name}"
   },
   fr: {
@@ -54,6 +55,7 @@ const COPY = {
     source: "J’ai trouvé cette adresse sur {source}.",
     ad: "Ceci est un message professionnel de FloqR.",
     stop: "Si vous ne souhaitez plus de messages, répondez « non » et nous ne vous écrirons plus.",
+    stopLink: "Vous pouvez aussi arrêter les messages ici :",
     subject: "Votre page sur FloqR : {name}"
   }
 };
@@ -95,8 +97,9 @@ function channelsFor({contact = {}, postalAddress = "", optedOut = false, agreed
   };
 }
 
-/** {subject, body, openUrl} for the person to check and send. Throws when the channel is not allowed for this contact. */
-function firstMessage({channel, contact = {}, sender = "", formUrl = "", postalAddress = "", optedOut = false, agreed = false} = {}) {
+/** {subject, body, openUrl} to check and send. An email needs `stopUrl` and has no openUrl, because FloqR sends it.
+ * Throws when the channel is not allowed for this contact. */
+function firstMessage({channel, contact = {}, sender = "", formUrl = "", stopUrl = "", postalAddress = "", optedOut = false, agreed = false} = {}) {
   const allowed = channelsFor({contact, postalAddress, optedOut, agreed})[channel];
   if (!allowed?.ok) throw new Error(`Not offered: ${allowed?.reason || "unknown channel"}`);
   if (!TYPES.includes(contact.type)) throw new Error("Unknown provider type.");
@@ -117,13 +120,10 @@ function firstMessage({channel, contact = {}, sender = "", formUrl = "", postalA
     const handle = contact.instagram.trim().replace(/^@/, "");
     return {subject: "", body: [...main, `${copy.ad} ${copy.stop}`].join("\n\n"), openUrl: `https://ig.me/m/${handle}`};
   }
-  const subject = say(copy.subject);
-  const body = [...main, line(sender), [values.source && say(copy.source), copy.ad, copy.stop].filter(Boolean).join(" "), line(postalAddress)].filter(Boolean).join("\n\n");
-  return {
-    subject,
-    body,
-    openUrl: `mailto:${encodeURIComponent(contact.email).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`
-  };
+  if (!/^https:\/\/\S+$/.test(stopUrl)) throw new Error("A stop link is needed.");
+  const footer = [values.source && say(copy.source), copy.ad, copy.stop].filter(Boolean).join(" ");
+  const body = [...main, line(sender), `${footer}\n${copy.stopLink}\n${stopUrl}`, line(postalAddress)].filter(Boolean).join("\n\n");
+  return {subject: say(copy.subject), body, openUrl: ""};
 }
 
 module.exports = {TYPES, COPY, countryCode, channelsFor, firstMessage};
