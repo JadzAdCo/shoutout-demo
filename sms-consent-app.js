@@ -83,14 +83,15 @@
       else setStatus(() => L("pg.smsConsent.withdrawing", "Withdrawing SMS consent…"));
       const payload = {
         smsNotificationConsent: !!enabled,
+        notifySms: !!enabled,
+        smsNotifications: !!enabled,
         smsNotificationConsentAt: firebase.firestore.FieldValue.serverTimestamp(),
         smsNotificationConsentSource: "sms-consent.html",
         privacyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      if (enabled) {
-        payload.marketingSmsConsent = true;
-      }
+      // Marketing is never part of this consent; withdrawing also clears any old marketing flag.
+      if (!enabled) payload.marketingSmsConsent = false;
       await db.collection("users").doc(user.uid).set(payload, {merge: true});
       await db.collection("privacyConsents").add({
         uid: user.uid,
