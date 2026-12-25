@@ -252,7 +252,6 @@
   const auth = firebase.auth();
   const db = firebase.firestore();
   const storage = firebase.storage();
-  let currentFindMeByMusic = false;
   let currentProfile = {};
   let profileLocaleHint = {};
   let editHeightCtl = null;
@@ -2302,8 +2301,6 @@
     byId("editBusinessNameWrap")?.classList.toggle("hidden", accountType !== "business");
     byId("editProfileType").value = profile.publicProfileType || "patron";
     byId("editProfileVisibility").value = profile.publicProfileVisibility || "followers";
-    currentFindMeByMusic = profile.findMeByMusic === true;
-    if (byId("editFindMeByMusic")) byId("editFindMeByMusic").checked = currentFindMeByMusic;
     byId("editPublicProfileLanguageMode").value = profile.publicProfileLanguageMode || "preferred";
     byId("editMusicInterests").value = joinCSV(profile.musicInterests || profile.favoriteGenres);
     byId("editTravelInterests").value = joinCSV(priorTravelsOf(profile));
@@ -2665,9 +2662,6 @@
         : "",
       publicProfileType: byId("editProfileType").value,
       publicProfileVisibility: byId("editProfileVisibility").value,
-      findMeByMusic: !!byId("editFindMeByMusic")?.checked,
-      ...(!!byId("editFindMeByMusic")?.checked !== (currentFindMeByMusic === true)
-        ? {findMeByMusicAtMs: Date.now()} : {}),
       publicProfileLanguageMode: byId("editPublicProfileLanguageMode").value,
       musicInterests: splitCSV(byId("editMusicInterests").value),
       travelInterests: splitCSV(byId("editTravelInterests").value),

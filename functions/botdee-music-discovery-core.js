@@ -1,5 +1,5 @@
-/* "Show me people who like Afro Beats": only patrons who switched on "Let people find me by music I like"
-   (users/{uid}.findMeByMusic, off by default) and keep a public profile. ADR 0036. */
+/* "Show me people who like Afro Beats": public profiles whose Music interests datapoint is ticked
+   (users/{uid}.publicMinglDatapoints; ticked until the patron unticks it). ADR 0036. */
 "use strict";
 
 /* [shown name, ...other spellings]. Compared without spaces, hyphens or accents. */
@@ -59,9 +59,10 @@ function likesGenre(profile = {}, genre) {
   return listed.some(value => genreName(value.trim()) === genre);
 }
 
-/** Opted in, public profile, adult (never a recorded under-18), account in use. */
+/** Music interests ticked (the default), public profile, adult (never a recorded under-18), account in use. */
 function mayBeFoundByMusic(profile = {}) {
-  return profile.findMeByMusic === true
+  const ticked = profile.publicMinglDatapoints;
+  return (!Array.isArray(ticked) || ticked.includes("music"))
     && String(profile.publicProfileVisibility || "").toLowerCase() === "public"
     && profile.ageBand !== "under18"
     && profile.offboarded !== true

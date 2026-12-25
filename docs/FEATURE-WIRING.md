@@ -1563,6 +1563,6 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 |---|---|
 | Surface | `index.html` panel, `ai-assistant-ui.js`; styles at the end of `styles.css` |
 | Engine | callable `executeBotSession`; fallback `floqrSearch` on the built-in catalogue |
-| Music people | `botdee-music-discovery-core.js` → `attachMusicPeople` (`botdee-smartcard-functions.js`); field `users/{uid}.findMeByMusic` set in `patron-portal.html` |
+| Music people | `botdee-music-discovery-core.js` → `attachMusicPeople` (`botdee-smartcard-functions.js`); uses the Music interests datapoint (`users/{uid}.publicMinglDatapoints`) set on the `patron-portal.html` privacy tab |
 | Background idea | sessionStorage `floqr.studioIdea` → `#studioAiPrompt` in `ai-template-studio.js` |
 | Remove permanently | `entity-management.js` → `offboardEntity({permanent:true})` → `clubLocations.retired`; ids in `functions/retired-venues.js` and `FLOQR_OBSOLETE_LOCATION_IDS` |

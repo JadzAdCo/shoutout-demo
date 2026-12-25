@@ -285,10 +285,10 @@ async function attachPeopleSearch({query, viewerUid, uiLanguage, request, page})
 const MUSIC_SCAN = 300;
 const MUSIC_CARDS = 8;
 
-/** People who chose to be found for a music genre (ADR 0036). Blocks and hidden profiles never appear. */
+/** Public profiles that share a music genre (ADR 0036). Blocks and hidden profiles never appear. */
 async function attachMusicPeople({genre, viewerUid, uiLanguage, request}) {
   await audit.assertFeatureAccess(request.auth, "botDee", request);
-  const snap = await db.collection("users").where("findMeByMusic", "==", true).limit(MUSIC_SCAN).get();
+  const snap = await db.collection("users").where("publicProfileVisibility", "==", "public").limit(MUSIC_SCAN).get();
   const ids = snap.docs
     .filter(doc => doc.id !== viewerUid && music.mayBeFoundByMusic(doc.data() || {}) && music.likesGenre(doc.data() || {}, genre))
     .map(doc => doc.id);
@@ -302,8 +302,8 @@ async function attachMusicPeople({genre, viewerUid, uiLanguage, request}) {
   return {
     smartViews,
     reply: smartViews.length
-      ? `Here are people who chose to be found for ${genre}:`
-      : "No one has chosen to be found for that yet.",
+      ? `Here are people who like ${genre}:`
+      : "I found no public profiles with that music yet.",
     replyKey: smartViews.length ? "botdee.music.found" : "botdee.music.none",
     replyVars: {genre}
   };

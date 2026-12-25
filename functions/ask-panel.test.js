@@ -19,18 +19,18 @@ test("the owner's Afro Beats question is recognised, however it is spelled", () 
   }
 });
 
-test("only opted-in adults with a public profile can be found", () => {
-  const on = {findMeByMusic: true, publicProfileVisibility: "public", musicInterests: ["Afrobeats, House"]};
-  assert.ok(music.mayBeFoundByMusic(on));
+test("public adults are found unless they untick Music interests", () => {
+  const on = {publicProfileVisibility: "public", musicInterests: ["Afrobeats, House"]};
+  assert.ok(music.mayBeFoundByMusic(on), "ticked by default, no save needed");
+  assert.ok(music.mayBeFoundByMusic({...on, publicMinglDatapoints: ["music"]}));
   assert.ok(music.likesGenre(on, "Afro Beats"));
-  for (const change of [{findMeByMusic: false}, {findMeByMusic: "true"}, {publicProfileVisibility: "followers"}, {ageBand: "under18"}, {offboarded: true}, {appEnabled: false}]) {
+  for (const change of [{publicMinglDatapoints: []}, {publicMinglDatapoints: ["food"]}, {publicProfileVisibility: "followers"}, {publicProfileVisibility: undefined}, {ageBand: "under18"}, {offboarded: true}, {appEnabled: false}]) {
     assert.ok(!music.mayBeFoundByMusic({...on, ...change}), JSON.stringify(change));
   }
-  assert.ok(!music.mayBeFoundByMusic({publicProfileVisibility: "public"}), "off by default");
 });
 
-test("account deletion switches the music opt-in off in both paths", () => {
-  assert.strictEqual(read("functions/privacy-dsar-functions.js").match(/findMeByMusic: false/g).length, 2);
+test("account deletion clears the public datapoints in both paths", () => {
+  assert.strictEqual(read("functions/privacy-dsar-functions.js").match(/publicMinglDatapoints: \[\]/g).length, 2);
 });
 
 test("Volt Room is retired on the server and in the app, and a retired record stays retired", () => {
@@ -77,13 +77,13 @@ test("main buttons are outlined in every theme, and the panel has one ask comman
   assert.match(ui, /toggle\.classList\.toggle\("hidden", open\)/);
 });
 
-test("the music lookup returns only the opted-in patron, never the asker or a blocked one", async () => {
+test("the music lookup returns only the eligible patron, never the asker or a blocked one", async () => {
   const Module = require("module");
   const users = {
-    me: {findMeByMusic: true, publicProfileVisibility: "public", musicInterests: ["Afrobeats"], displayName: "Me"},
-    ada: {findMeByMusic: true, publicProfileVisibility: "public", musicInterests: ["Afrobeats"], displayName: "Ada"},
-    bo: {findMeByMusic: true, publicProfileVisibility: "public", musicInterests: ["Afrobeats"], displayName: "Bo"},
-    cy: {findMeByMusic: true, publicProfileVisibility: "private", musicInterests: ["Afrobeats"], displayName: "Cy"}
+    me: {publicProfileVisibility: "public", musicInterests: ["Afrobeats"], displayName: "Me"},
+    ada: {publicProfileVisibility: "public", musicInterests: ["Afrobeats"], displayName: "Ada"},
+    bo: {publicProfileVisibility: "public", musicInterests: ["Afrobeats"], displayName: "Bo"},
+    cy: {publicProfileVisibility: "private", musicInterests: ["Afrobeats"], displayName: "Cy"}
   };
   const snapOf = (id, data) => ({id, exists: !!data, data: () => data});
   const db = {
@@ -108,7 +108,7 @@ test("the music lookup returns only the opted-in patron, never the asker or a bl
     assert.deepStrictEqual(found.smartViews.map(view => view.floqrPublicData.peopleV2.displayName), ["Ada"]);
     assert.strictEqual(panel().personCard(found.smartViews[0], "Afro Beats").line, "Afro Beats");
     const none = await cards.attachMusicPeople({genre: "Jazz", viewerUid: "me", uiLanguage: "en", request: {auth: {uid: "me"}}});
-    assert.strictEqual(none.reply, "No one has chosen to be found for that yet.");
+    assert.strictEqual(none.reply, "I found no public profiles with that music yet.");
   } finally {
     Module._load = load;
   }

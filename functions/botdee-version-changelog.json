@@ -1,11 +1,11 @@
 [
   {
     "id": "s3.5.089",
-    "text": "s3.5.089: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; you can choose to be found by music you like; main buttons have an outline instead of a solid fill.",
+    "text": "s3.5.089: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.089: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; you can choose to be found by music you like; main buttons have an outline instead of a solid fill."
+    "whatsNewText": "s3.5.089: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill."
   },
   {
     "id": "s3.5.088",

@@ -262,8 +262,6 @@
                 <option data-i18n="pp.private" value="private">Private</option>
               </select>
             </label>
-            <label class="consent-line"><input id="editFindMeByMusic" type="checkbox"/> <span data-i18n="pp.findMeByMusic">Let people find me by music I like</span></label>
-            <p class="sub small" data-i18n="pp.findMeByMusicHint">Off unless you switch it on. Needs a Public profile. Signed-in members who ask BOT DEE for your music can see your public card. Switch it off any time.</p>
             <label data-i18n="portal.field.publicProfileLanguage">Public Profile Language
               <select id="editPublicProfileLanguageMode">
                 <option data-i18n="pp.preferredOriginal" value="preferred">Preferred/original language</option>
@@ -972,7 +970,8 @@
             </div>
           </div>
           <div class="card-subsection">
-            <h3 data-i18n="pp.privacy.datapoints">Public Datapoints for Mingl and Matching</h3>
+            <h3 data-i18n="pp.privacy.datapoints">Public Datapoints for Mingl, Matching and BOT DEE</h3>
+            <p class="sub small" data-i18n="pp.privacy.datapointsHint">When your profile is Public, signed-in members can see what you tick, and BOT DEE can use it to answer them, for example "who likes Afrobeats?". Everything starts ticked. Untick and save to stop.</p>
             <div id="privacyDatapointChoices" class="privacy-datapoint-grid"></div>
             <div class="privacy-datapoint-grid">
               <label class="consent-checkbox"><input id="privacyBotDeeChat" type="checkbox"/><span data-i18n="pp.botDeeChat.label">Allow Bot Dee to join private chat</span></label>

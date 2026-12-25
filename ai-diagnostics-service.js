@@ -3991,10 +3991,10 @@
       {
       id:"s3-5-089-ask-botdee-panel",
       area:"BOT DEE",
-      feature:"Ask BOT DEE panel: cards, suggestions, ShoutOut, music opt-in; Remove permanently",
-      changed:"s3.5.089: the panel uses the BOT DEE chat engine with venue and people cards, three suggestions, a send arrow, and a working Pick venue button. New My Profile setting 'Let people find me by music I like' (off by default). Main buttons are outlined. Volt Room is retired.",
-      howToTest:"1) Hard-refresh the app home page and open Ask BOT DEE (the floating button hides). 2) Ask: EDM clubs in Washington DC. Expect one short line and venue cards, no Volt Room. 3) Ask: Create a floral tattoo background for my ShoutOut, then Pick venue, a template, Customize Background: the AI prompt is filled in. 4) Second account: Public profile, switch the music setting on, add Afrobeats. First account: Show me people who like Afro Beats. 5) Master Admin, Entities, Manage Entities: a venue shows Remove permanently.",
-      expected:"Cards open on tap; only opted-in public profiles appear; switching the setting off removes the card on the next question.",
+      feature:"Ask BOT DEE panel: cards, suggestions, ShoutOut, music search; Remove permanently",
+      changed:"s3.5.089: the panel uses the BOT DEE chat engine with venue and people cards, three suggestions, a send arrow, and a working Pick venue button. People who like a genre come from public profiles with Music interests ticked (on by default). Main buttons are outlined. Volt Room is retired.",
+      howToTest:"1) Hard-refresh the app home page and open Ask BOT DEE (the floating button hides). 2) Ask: EDM clubs in Washington DC. Expect one short line and venue cards, no Volt Room. 3) Ask: Create a floral tattoo background for my ShoutOut, then Pick venue, a template, Customize Background: the AI prompt is filled in. 4) Second account: Public profile, add Afrobeats (Music interests stays ticked on the privacy tab). First account: Show me people who like Afro Beats. 5) Master Admin, Entities, Manage Entities: a venue shows Remove permanently.",
+      expected:"Cards open on tap; only Public profiles with Music interests ticked appear; unticking it and saving removes the card on the next question.",
       troubleshoot:"Old panel: stale cache of ai-assistant-ui.js. No cards: check the executeBotSession call in the browser console. Deploy Functions before testing the music question."
       },
       {

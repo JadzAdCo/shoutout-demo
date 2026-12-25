@@ -1,6 +1,6 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.5.089 (stable)
 
-- s3.5.089: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; you can choose to be found by music you like; main buttons have an outline instead of a solid fill.
+- s3.5.089: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill.
 - s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.
 - s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.
 - s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.

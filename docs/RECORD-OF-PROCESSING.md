@@ -309,11 +309,11 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Rights:** export and erasure in `functions/botdee-privacy.js` (My Privacy).
 
 ### Find people by music taste, and the Ask BOT DEE panel (ADR 0036, s3.5.089)
-- **Purpose:** let a patron choose to be found by other signed-in patrons who ask BOT DEE for a music genre.
-- **Legal basis:** consent, off by default, withdrawn in My Profile. _Counsel to confirm._
-- **Data:** `users/{uid}.findMeByMusic`, `findMeByMusicAtMs`; the music tastes and public card already on the profile.
-- **People:** patrons who switched it on; never a recorded under-18; blocks honoured.
-- **Retention:** with the account. Set off on account deletion. No TTL collection (a current setting).
-- **Export / erasure:** exported with the profile; both deletion paths set it off.
+- **Purpose:** let signed-in patrons who ask BOT DEE for a music genre see public profiles that share it.
+- **Legal basis:** _open, counsel to confirm before public launch._ On by default in the demo (owner decision, Dec 25 2026); a default-on tick is not GDPR consent.
+- **Data:** the existing `users/{uid}.publicMinglDatapoints` choice (`music`), music tastes and public card. No new field.
+- **People:** patrons with a Public profile who have not unticked Music interests; never a recorded under-18; blocks honoured.
+- **Retention:** with the account. No TTL collection.
+- **Export / erasure:** exported with the profile; both deletion paths clear the choice.
 - **Panel:** questions now go to the BOT DEE conversation (existing BOT DEE retention and controls).
 - **Region / processors:** `us-central1`; no model call for the music question.
