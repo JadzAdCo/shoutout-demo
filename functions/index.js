@@ -162,6 +162,7 @@ module.exports = {
   sharePass: require("./passes-functions").sharePass,
   resolvePassToken: require("./passes-functions").resolvePassToken,
   revokePass: require("./passes-functions").revokePass,
+  passTransfer: require("./passes-functions").passTransfer,
   distributePass: require("./passes-functions").distributePass,
   listPassFriends: require("./passes-functions").listPassFriends,
   ...require("./privacy-dsar-functions"),

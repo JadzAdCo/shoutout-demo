@@ -139,7 +139,7 @@ function renderPass(lang, {row, fail} = {}) {
   const state = {lang};
   const win = {
     location: {href: "https://www.floqr.app/pass.html?t=tok123"},
-    FLOQRI18n: {t: (key, v = {}) => String((PACKS[state.lang] || {})[key] || key).replace(/\{(\w+)\}/g, (m, n) => (n in v ? String(v[n]) : m))},
+    FLOQRI18n: {getLanguage: () => state.lang, t: (key, v = {}) => String((PACKS[state.lang] || {})[key] || key).replace(/\{(\w+)\}/g, (m, n) => (n in v ? String(v[n]) : m))},
     addEventListener: (name, fn) => { listeners[name] = fn; },
     firebaseConfig: {},
     console: {warn() {}}
@@ -160,7 +160,7 @@ test("the door pass page shows every line in the UI language and redraws on a la
   const row = {venueName: "Aurelia", night: "2026-12-12", partySize: 4, ownerName: "Ana", guestName: "Ben"};
   const {els, listeners, state} = renderPass("es", {row});
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(els.passMeta.textContent, `2026-12-12 · ${PACKS.es["pass.page.partyOf"].replace("{n}", "4")}`);
+  assert.equal(els.passMeta.textContent, `${new Date("2026-12-12T00:00:00Z").toLocaleDateString("es", {weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC"})} · ${PACKS.es["pass.page.partyOf"].replace("{n}", "4")}`);
   assert.equal(els.passOwner.textContent,
     `${PACKS.es["pass.page.tableOwner"].replace("{name}", "Ana")} · ${PACKS.es["pass.page.guest"].replace("{name}", "Ben")}`);
   assert.equal(els.passStatus.textContent, PACKS.es["pass.page.showAtDoor"]);
