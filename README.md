@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.098 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.100 (stable)
 
+- s3.5.100: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV.
 - s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off.
 - s3.5.097: Every Translate screen now has the same one-row header: Back on the left, the Translate icon and the screen name in the middle, and one action on the right. The big logo is gone.
 - s3.5.096: Every pass and ticket is now deleted a set number of days after it expires (30 by default, set in Master Admin). A bought door pass keeps its check-in time with the payment record.

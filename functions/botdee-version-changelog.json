@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.100",
+    "text": "s3.5.100: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.100: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV."
+  },
+  {
     "id": "s3.5.098",
     "text": "s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off.",
     "audiences": [
