@@ -114,6 +114,7 @@ function sanitizePlaceDoc(data, canonicalId) {
       smartViewCss: text(data.smartViewCss, 4000),
       securityDetails: text(data.securityDetails, 2000),
       commuteDetails: text(data.commuteDetails, 2000),
+      venueList: String(data.venueList == null ? "" : data.venueList).split(/\n+/).map(line => text(line, 110)).filter(Boolean).slice(0, 24).join("\n"),
       clubs: stringList(data.clubs, 4, 80),
       lounges: stringList(data.lounges, 4, 80),
       events: stringList(data.events, 4, 80),
@@ -123,7 +124,7 @@ function sanitizePlaceDoc(data, canonicalId) {
   };
 }
 
-function placeTabsFromDoc(doc) {
+function placeTabsFromDoc(doc, nowMs) {
   const row = doc && typeof doc === "object" ? doc : {};
   const things = (row.IsThingstodo === 1 && Array.isArray(row.thingsToDo) ? row.thingsToDo : [])
     .map(title => ({title: text(title, 200)}))
@@ -141,7 +142,12 @@ function placeTabsFromDoc(doc) {
     const title = text(line, 240);
     if (title && commute.length < 6) commute.push({title});
   });
-  return {things, security, commute};
+  const eventsCore = require("./place-events-core");
+  const events = (Array.isArray(row.topEvents) ? row.topEvents : []).slice(0, eventsCore.MAX_TOP_EVENTS).filter(item => item && item.title);
+  let venueRows = eventsCore.parseVenueList(row.venueList);
+  if (!venueRows.length) venueRows = eventsCore.venuesFromClubsAndLounges(row.clubs, row.lounges);
+  const picked = eventsCore.venueRows(venueRows, text(row.canonicalId, 64), Number(nowMs) || Date.now());
+  return {things, security, commute, events, venues: picked.rows, venuesMore: picked.more};
 }
 
 function publicPatronSlice(row) {
@@ -158,6 +164,9 @@ function publicPatronSlice(row) {
     smartViewCss: text(row.smartViewCss, 4000),
     securityDetails: text(row.securityDetails, 2000),
     commuteDetails: text(row.commuteDetails, 2000),
+    venueList: text(row.venueList, 3000),
+    clubs: Array.isArray(row.clubs) ? row.clubs.slice(0, 4) : [],
+    lounges: Array.isArray(row.lounges) ? row.lounges.slice(0, 4) : [],
     published: 1
   };
 }
