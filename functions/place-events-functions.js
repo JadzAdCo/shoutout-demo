@@ -1,6 +1,6 @@
 "use strict";
 
-/* Master Admin: events shown on Place SMARTview cards (s3.5.087, ADR 0033).
+/* Master Admin: events shown on Place SMARTview cards (s3.5.088, ADR 0033).
    Public place events: no patron data. Writes need Master Admin + SOS2FA + a reason and are audited.
    Each event expires one day after it ends (expireAt, Firestore TTL group placeEvents). */
 

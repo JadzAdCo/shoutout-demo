@@ -1,6 +1,6 @@
 "use strict";
 
-/* Place SMARTview: top events of the week and venue rotation (s3.5.087, ADR 0033).
+/* Place SMARTview: top events of the week and venue rotation (s3.5.088, ADR 0033).
    Pure functions only: no Firestore, no clock of their own. The callers pass "now". */
 
 const COLLECTION = "placeEvents";

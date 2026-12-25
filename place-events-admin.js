@@ -1,4 +1,4 @@
-/* Master Admin — SMART · Events and venues (s3.5.087, ADR 0033).
+/* Master Admin — SMART · Events and venues (s3.5.088, ADR 0033).
    Events shown on Place SMARTview cards ("Top events"): artist, event, venue, start and end in the venue's own time zone,
    ticket link, artist YouTube / Instagram handles and follower counts (typed in, with the date they were read).
    Ranking happens on the server: the larger of the two counts, pinned first, one event per artist, this week or this month.

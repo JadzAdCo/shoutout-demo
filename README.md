@@ -1,6 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.087 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.088 (stable)
 
-- s3.5.087: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.
+- s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.
 - s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.
 - s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.
 - s3.5.084: The floating BOT DEE button is the FloqR wordmark alone, with no box, outline or fill in any theme; the logo is brighter in the Purple & White and Black & Dark Green themes.
