@@ -535,7 +535,7 @@
     renderVenueGrid();
   }
 
-  /* s3.6.001 (owner): the VIP Door Pass offer sits under the chosen club, before any table is picked. */
+  /* s3.6.003 (owner): the VIP Door Pass offer sits under the chosen club, before any table is picked. */
   function mountDoorPass(venue) {
     window.FLOQRDoorPass?.mount(document.getElementById("vipDoorPass"), {
       t, call: callable, clubLocationId: venue?.clubLocationId || venue?.id || "", night: selectedNight(), linkId: venue?.id || ""

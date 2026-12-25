@@ -37,7 +37,7 @@ async function exportBotDee(db, uid) {
     sent.push({id: doc.id, text: data.text || "", lang: data.lang || "", channel: data.channel || "", sentAtMs: data.sentAtMs || null, expireAt: plainTime(data.expireAt)});
   });
   sent.sort((a, b) => Number(a.sentAtMs || 0) - Number(b.sentAtMs || 0));
-  // s3.6.001: an unfinished VIP Door Pass order in the chat thread.
+  // s3.6.003: an unfinished VIP Door Pass order in the chat thread.
   const thread = await db.collection("botDeeThreads").doc(uid).get();
   const order = thread.exists ? (thread.data() || {}).headlessDoorDraft : null;
   return {

@@ -2,7 +2,7 @@
  * s3.5.090 (ADR 0034): "Buy a VIP Door Pass" on VIP reserV and the guest list. The venue sets the price
  * on the server; with no price set the venue is not selling them.
  * API: FLOQRDoorPass.mount(host, {t, call, clubLocationId, venueName, night, linkId})
- * s3.6.001 (owner, Dec 25 2026): the offer shows only for a chosen club that sells the pass, with a link to copy.
+ * s3.6.003 (owner, Dec 25 2026): the offer shows only for a chosen club that sells the pass, with a link to copy.
  */
 (function (global) {
   "use strict";

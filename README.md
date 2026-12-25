@@ -1,6 +1,7 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.001 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.003 (stable)
 
-- s3.6.001: BOT DEE books VIP Door Passes in a conversation, and VIP reserV shows the offer only after you choose a club that sells it, with a link to copy.
+- s3.6.003: BOT DEE books VIP Door Passes in a conversation, and VIP reserV shows the offer only after you choose a club that sells it, with a link to copy.
+- s3.6.002: Agreeing to text notifications no longer records consent to marketing texts, and the SMS notifications box in My Privacy now stays in step with it.
 - s3.5.099: First emails to clubs, organizers, promoters and DJs now go out from FloqR through SendGrid when Master Admin presses Send, with a stop link.
 - s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off.
 - s3.5.097: Every Translate screen now has the same one-row header: Back on the left, the Translate icon and the screen name in the middle, and one action on the right. The big logo is gone.

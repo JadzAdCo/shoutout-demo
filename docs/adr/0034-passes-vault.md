@@ -110,7 +110,7 @@ flowchart TD
   S --> V[Privacy page shows the number]
 ```
 
-## VIP Door Pass chat, placement and link (s3.6.001)
+## VIP Door Pass chat, placement and link (s3.6.003)
 
 Owner, Dec 25 2026: the offer had no working flow and started before a club was chosen.
 

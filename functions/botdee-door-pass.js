@@ -1,6 +1,6 @@
 /* s3.5.090 (ADR 0034): BOT DEE books a VIP Door Pass in chat. It prepares the Stripe payment link;
    the venue's price is read on the server and BOT DEE never takes card numbers.
-   s3.6.001 (owner, Dec 25 2026): a real conversation. It asks for the club, the night and the number,
+   s3.6.003 (owner, Dec 25 2026): a real conversation. It asks for the club, the night and the number,
    remembers each answer for 30 minutes, and confirms the total before it makes the payment link. */
 "use strict";
 

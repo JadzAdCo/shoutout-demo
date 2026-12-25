@@ -1,5 +1,5 @@
 "use strict";
-/* s3.5.090 / s3.6.001 (ADR 0034): BOT DEE books a VIP Door Pass in a conversation. */
+/* s3.5.090 / s3.6.003 (ADR 0034): BOT DEE books a VIP Door Pass in a conversation. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const door = require("./botdee-door-pass");
