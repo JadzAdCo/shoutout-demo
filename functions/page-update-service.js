@@ -58,6 +58,10 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
   const contactKey = ({type, targetId, name}) => entity.targetKey(type, targetId || `name-${entity.slugify(name)}`);
   const pageUrl = slug => (slug ? `${pageOrigin()}/${slug}` : "");
   const formUrl = token => `${siteOrigin()}/page-update.html#t=${token}`;
+  const stopUrl = token => `${siteOrigin()}/page-update.html#stop=${token}`;
+  /** Kept when a contact is saved again: one first email only, and the stop link in it keeps working. */
+  const emailTrace = old => (old?.emailedAt ? {emailedAt: old.emailedAt, emailStopHash: old.emailStopHash} : {});
+  const newStopToken = () => crypto.randomBytes(32).toString("base64url");
 
   /** The public record, or null. A deleted venue counts as missing. */
   async function loadLive(type, id) {
@@ -343,8 +347,10 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
 
   async function stop({token}) {
     if (!TOKEN.test(String(token || ""))) fail("not-found", EXPIRED);
-    const found = await contacts.where("stopHash", "==", core.sha(token)).limit(1).get();
-    if (found.docs.length) await decline(found.docs[0].id, found.docs[0].data());
+    for (const field of ["stopHash", "emailStopHash"]) {
+      const found = await contacts.where(field, "==", core.sha(token)).limit(1).get();
+      if (found.docs.length) await decline(found.docs[0].id, found.docs[0].data());
+    }
     return {stopped: true};
   }
 
@@ -525,13 +531,14 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
 
   /** The consent counts from the moment FloqR checked who gave it. Returns the lines with the way to stop. */
   async function agreeByForm(row, targetId, live) {
-    const stopToken = crypto.randomBytes(32).toString("base64url");
-    await contacts.doc(contactKey({type: row.type, targetId})).set({
-      type: row.type, targetId, name: short(entity.venueName(live)), city: short(live.city, 80), country: short(live.country, 80), person: row.contact.name,
+    const stopToken = newStopToken();
+    const ref = contacts.doc(contactKey({type: row.type, targetId}));
+    await ref.set({
+      ...emailTrace((await ref.get()).data()), type: row.type, targetId, name: short(entity.venueName(live)), city: short(live.city, 80), country: short(live.country, 80), person: row.contact.name,
       email: row.contact.email, phone: row.contact.phone, lang: row.lang, status: "agreed", agreedVia: "form", consentText: row.consentText, consentAt: row.createdAt,
       stopHash: core.sha(stopToken), updatedAt: new Date(now()), expireAt: new Date(now() + KEEP_CONTACT.agreed * DAY)
     });
-    return ["To stop messages about working together:", `${siteOrigin()}/page-update.html#stop=${stopToken}`];
+    return ["To stop messages about working together:", stopUrl(stopToken)];
   }
 
   /** The decision stands even when the email fails; Master Admin sees that it did. */
@@ -598,14 +605,16 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     return row.targetId ? (await contacts.doc(contactKey(row)).get()).data() : byName;
   }
 
-  async function settings() {
+  /** Replies go to the signed-in Master Admin until another address is saved. */
+  async function settings(_input, _by, adminEmail = "") {
     const snap = await db.collection("outreachSettings").doc("default").get();
     const row = snap.exists ? snap.data() : {};
-    return {sender: row.sender || "", postalAddress: row.postalAddress || ""};
+    return {sender: row.sender || "", postalAddress: row.postalAddress || "", replyTo: row.replyTo || adminEmail};
   }
 
-  async function saveSettings({sender, postalAddress}) {
-    const row = {sender: short(sender, 80), postalAddress: short(postalAddress, 200)};
+  async function saveSettings({sender, postalAddress, replyTo}) {
+    const row = {sender: short(sender, 80), postalAddress: short(postalAddress, 200), replyTo: short(replyTo, 200).toLowerCase()};
+    if (row.replyTo && !record.isEmail(row.replyTo)) fail("invalid-argument", "Check the email address.");
     await db.collection("outreachSettings").doc("default").set({...row, updatedAt: new Date(now())});
     return row;
   }
@@ -671,26 +680,68 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     return row;
   }
 
-  /** Writes the message and a private form link. Nothing is sent: Master Admin sends it from their own account. */
-  async function message({channel, ...input}) {
-    const row = cleanTarget(input);
-    const key = contactKey(row);
+  /** What firstMessage needs, after checking that this contact may be written to on this channel. */
+  async function messageOptions(row, channel) {
     const saved = await savedContact(row);
     const {sender, postalAddress} = await settings();
     if (!sender) fail("failed-precondition", "Fill in who the messages come from first.");
     const options = {channel, contact: row, sender, postalAddress, optedOut: saved?.status === "declined", agreed: saved?.status === "agreed"};
     const reason = firstContact.channelsFor(options)[channel]?.reason ?? "unknown";
     if (reason) fail("failed-precondition", reason);
-    if (channel === "call") return {...firstContact.firstMessage({...options, formUrl: `${siteOrigin()}/page-update.html`}), key};
+    if (channel === "email" && saved?.emailedAt) fail("failed-precondition", "alreadyEmailed");
+    return options;
+  }
+
+  async function privateLink(row, channel) {
     const live = await loadLive(row.type, row.targetId);
     const official = live ? publicContact(live) : {};
     const form = row.type === "venue" ? formForVenue(live || {}) : row.type;
-    const link = await createLink({
+    return createLink({
       type: row.type, form, targetId: live ? row.targetId : "", name: row.name, city: row.city, country: row.country,
       // The link itself is proof only when it goes to the contact already shown on the page.
       sentToOfficialContact: !!live && !!row[channel] && (row[channel] === official[channel] || (channel === "email" && core.emailProvesEntity(row.email, official.sourceUrl)))
     });
-    return {...firstContact.firstMessage({...options, formUrl: formUrl(link.token)}), key};
+  }
+
+  /** The text to check. An email shows "…" for its two private links, which are made when it is sent. */
+  async function message({channel, ...input}) {
+    const row = cleanTarget(input);
+    const options = await messageOptions(row, channel);
+    const url = channel === "call" ? `${siteOrigin()}/page-update.html` : formUrl(channel === "email" ? "…" : (await privateLink(row, channel)).token);
+    return {...firstContact.firstMessage({...options, formUrl: url, stopUrl: stopUrl("…")}), key: contactKey(row)};
+  }
+
+  /** Sends one first email, once per contact. The contact is marked before sending, so two clicks can't send two emails. */
+  async function sendEmail(input, by, adminEmail) {
+    const row = cleanTarget(input);
+    const key = contactKey(row);
+    const options = await messageOptions(row, "email");
+    const {replyTo} = await settings(null, by, adminEmail);
+    if (!replyTo) fail("failed-precondition", "Fill in where replies go first.");
+    const stopToken = newStopToken();
+    const ref = contacts.doc(key);
+    const old = await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const saved = snap.exists ? snap.data() : null;
+      if (saved?.status === "declined") fail("failed-precondition", "optedOut");
+      if (saved?.emailedAt) fail("failed-precondition", "alreadyEmailed");
+      const status = saved?.status === "agreed" ? "agreed" : "contacted";
+      tx.set(ref, {
+        ...(saved || {}), ...row, status, channel: "email", emailStopHash: core.sha(stopToken), emailedAt: new Date(now()),
+        updatedAt: new Date(now()), expireAt: new Date(now() + KEEP_CONTACT[status] * DAY)
+      });
+      return saved;
+    });
+    try {
+      const link = await privateLink(row, "email");
+      const {subject, body} = firstContact.firstMessage({...options, formUrl: formUrl(link.token), stopUrl: stopUrl(stopToken)});
+      await mail({to: row.email, kind: "providerFirstMessage", subject, text: body, fromName: `${options.sender}, FloqR`, replyTo});
+    } catch (error) {
+      console.error("first message email", error?.message || error);
+      await (old ? ref.set(old) : ref.delete());
+      fail("aborted", "SendGrid did not accept the email. Nothing was sent.");
+    }
+    return {key, status: "contacted"};
   }
 
   /** What happened: "contacted", "agreed" (they said yes on the phone) or "declined". */
@@ -703,7 +754,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
       if (old?.status === "declined") fail("failed-precondition", "optedOut");
       if (old?.status === "agreed" && status === "contacted") return {key, status: "agreed"};
       await contacts.doc(key).set({
-        ...row, status, channel: ["email", "instagram", "call"].includes(channel) ? channel : "", ...(status === "agreed" ? {agreedVia: "call"} : {}),
+        ...emailTrace(old), ...row, status, channel: ["email", "instagram", "call"].includes(channel) ? channel : "", ...(status === "agreed" ? {agreedVia: "call"} : {}),
         updatedAt: new Date(now()), expireAt: new Date(now() + KEEP_CONTACT[status] * DAY)
       });
     } else fail("invalid-argument", "Unknown status.");
@@ -725,7 +776,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
 
   return {
     form: {welcome, start, get, save, check, checkEnglish, uploadPhoto, removePhoto, sendCode, verifyCode, submit, stop},
-    admin: {list, findPages, decide, confirmInstagram, confirmDjs, removePage, settings, saveSettings, targets, message, mark},
+    admin: {list, findPages, decide, confirmInstagram, confirmDjs, removePage, settings, saveSettings, targets, message, sendEmail, mark},
     cleanup
   };
 }
