@@ -25,7 +25,9 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0026](0026-botdee-outfits.md) | BOT DEE Outfits: eight Anam avatars chosen by the hour, the season and how the patron talks; no patron data stored | Proposed (s3.5.043) | — |
 | [0027](0027-gemini-studio-and-ask-botdee.md) | FLOQR Studio backgrounds and Ask BOT DEE use Gemini; both on by default; no chat log kept | Proposed (s3.5.054) | — |
 | [0031](0031-guest-pass-sending.md) | Guest passes: send to FloqR friends, SMS, WhatsApp and email; delete guest details 30 days after expiry | Proposed (s3.5.071) | — |
+| [0034](0034-passes-vault.md) | Passes Vault: every pass and ticket by venue and event date; a table for N is N tickets that can be reassigned | Proposed (s3.5.080) | — |
 | [0028](0028-ai-mgmt-portal-and-current-facts.md) | AI Mgmt Portal (five areas, nested pages), Import to FloqR without past or duplicate events, Gemini gets the date and the owner's current facts | Proposed (s3.5.055) | — |
 | [0033](0033-botdee-founder-told-once.md) | BOT DEE tells the founder story once per chat or day, tracked in a Firestore key/value record | Proposed (s3.5.077) | — |
 | [0035](0035-place-top-events-and-venues.md) | Place SMARTview top events of the week and venue rotation; events expire one day after they end | Proposed (s3.5.088) | [Lucidchart](https://lucid.app/lucidchart/071d757b-4841-4956-be82-cddbde630a38/view) |
-| [0037](0037-provider-page-updates.md) | Provider update forms, public provider pages and first messages: nothing goes live without Master Admin, FloqR writes and a person sends | Proposed (s3.5.089) | — |
+| [0038](0038-ask-panel-and-music-discovery.md) | Ask BOT DEE panel on the chat engine with venue and people cards; finding people by music uses the Music interests tick, on by default (demo) | Proposed (s3.5.094) | [Lucid](https://lucid.app/lucidchart/dafabb6b-791b-40b9-bb86-e17444ed93fb/view) |
+| [0039](0039-provider-page-updates.md) | Provider update forms, public provider pages and first messages: nothing goes live without Master Admin, FloqR writes and a person sends | Proposed (s3.5.095) | — |

@@ -1558,7 +1558,16 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Send | `sharePass`: Inbox, SMS, WhatsApp (Twilio), email (SendGrid) |
 | Delete | `expireAt` TTL on guest passes; `functions/passes-privacy.js` for export and erasure |
 
-## Provider update forms and first messages (s3.5.089, ADR 0037)
+## Ask BOT DEE panel and find-by-music (s3.5.094, ADR 0038)
+| Part | Wiring |
+|---|---|
+| Surface | `index.html` panel, `ai-assistant-ui.js`; styles at the end of `styles.css` |
+| Engine | callable `executeBotSession`; fallback `floqrSearch` on the built-in catalogue |
+| Music people | `botdee-music-discovery-core.js` → `attachMusicPeople` (`botdee-smartcard-functions.js`); uses the Music interests datapoint (`users/{uid}.publicMinglDatapoints`) set on the `patron-portal.html` privacy tab |
+| Background idea | sessionStorage `floqr.studioIdea` → `#studioAiPrompt` in `ai-template-studio.js` |
+| Remove permanently | `entity-management.js` → `offboardEntity({permanent:true})` → `clubLocations.retired`; ids in `functions/retired-venues.js` and `FLOQR_OBSOLETE_LOCATION_IDS` |
+
+## Provider update forms and first messages (s3.5.095, ADR 0039)
 | Step | Where |
 |---|---|
 | Form | `page-update.html` + `page-update-app.js` + `page-update.css`; `#t=` private link, `#page=` from a public page, `#stop=` stop messages |

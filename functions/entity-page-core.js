@@ -5,6 +5,7 @@
 "use strict";
 
 const clubFeed = require("./club-public-feed-core");
+const {isRetired} = require("./retired-venues");
 const {FORMS, GENRES, DAYS, fieldsOf, formForVenue} = require("./page-update-forms");
 const {say} = require("./page-update-text");
 
@@ -62,9 +63,9 @@ function slugStillFits(slug = "", name = "") {
   return !!base && (slug === base || slug.startsWith(`${base}-`));
 }
 
-/** A deleted, unpublished or demo club has no public page. */
+/** A deleted, permanently removed, unpublished or demo club has no public page. */
 function venueIsPublic(club) {
-  return !!club && clubFeed.isProfilePublished(club) && club.publicProfileEnabled !== false && club.active !== false &&
+  return !!club && !isRetired(club) && clubFeed.isProfilePublished(club) && club.publicProfileEnabled !== false && club.active !== false &&
     !["deleted", "removed", "rejected", "draft"].includes(String(club.status || "").toLowerCase()) && !club.deletedAt &&
     !!venueName(club);
 }

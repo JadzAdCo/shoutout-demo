@@ -270,7 +270,7 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-features\]'; then
             SUBSET=1
-            add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures
+            add_fns setFeatureServiceFlags seedFeatureServices findBetaPatron setBetaTesterFeatures offboardEntity
             echo "Features & Services catalog deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-dooh-sim\]'; then
@@ -315,7 +315,7 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
             SUBSET=1
-            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getAgeRules saveAgeRules requestAgeReview listAgeReviews resetPatronAge declineAgeReview
+            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getAgeRules saveAgeRules requestAgeReview listAgeReviews resetPatronAge declineAgeReview syncVerifiedContact emailSignInRoute checkSmsRedirectNumber verifyContactPhoneWhatsApp
             echo "Privacy DSAR (export / delete) deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
@@ -547,6 +547,7 @@ jobs:
               sharePass \
               resolvePassToken \
               revokePass \
+              passTransfer \
               distributePass \
               listPassFriends \
               getVipReservationPass \
@@ -578,6 +579,10 @@ jobs:
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
               getCloudUsage \
+              syncVerifiedContact \
+              emailSignInRoute \
+              checkSmsRedirectNumber \
+              verifyContactPhoneWhatsApp \
               entityPage \
               onClubLocationEntityAddress \
               scheduledEntityAddressSync \
@@ -665,6 +670,7 @@ jobs:
               sharePass \
               resolvePassToken \
               revokePass \
+              passTransfer \
               distributePass \
               listPassFriends \
               getVipReservationPass \

@@ -37,9 +37,13 @@ const TTL_GROUPS = Object.freeze([
   {group: "adEventThrottle", what: "FloqMedia Ads: per-device rate limit for view and click counts", period: "10 minutes"},
   // s3.5.071 (ADR docs/adr/0031-guest-pass-sending.md).
   {group: "passes", what: "Guest passes (guest name and contact); table passes have no expireAt", period: "30 days after the pass expires"},
+  {group: "smsRedirectAttempts", what: "Email-to-mobile sign-in redirect: wrong tries and lock (hashed email, no number)", period: "24 hours"},
+  {group: "smsRedirectThrottle", what: "Email-to-mobile sign-in redirect: per-device ask counter (hashed IP)", period: "1 hour"},
   {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"},
   {group: "placeEvents", what: "Events shown on Place SMARTview cards (public place info, no patron data)", period: "1 day after the event ends"},
-  // s3.5.089 (ADR docs/adr/0037-provider-page-updates.md).
+  // s3.5.090 (ADR docs/adr/0034-passes-vault.md).
+  {group: "passGroups", what: "Saved send-to groups (names with a phone, email or account id)", period: "1 year after the last change"},
+  // s3.5.095 (ADR docs/adr/0039-provider-page-updates.md).
   {group: "pageUpdateLinks", what: "Private links to the provider update form, with the saved draft", period: "30 days"},
   {group: "pageUpdates", what: "Page updates sent by clubs, organizers, promoters, DJs and photographers, with their private contact", period: "180 days while waiting; 90 days after a rejection; 2 years after an approval"},
   {group: "providerContacts", what: "Who FloqR contacted about working together, who agreed and who said no", period: "1 year after contact; 2 years after agreeing; 3 years after a no (name only)"},

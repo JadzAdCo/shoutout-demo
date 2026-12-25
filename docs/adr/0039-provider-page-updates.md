@@ -1,6 +1,6 @@
-# ADR 0037: Provider update forms, provider pages and first messages
+# ADR 0039: Provider update forms, provider pages and first messages
 
-Status: proposed (s3.5.089). Forms designed with the owner on a canvas, Dec 23-25 2026; owner's OK to build: Dec 25 2026.
+Status: proposed (s3.5.095). Forms designed with the owner on a canvas, Dec 23-25 2026; owner's OK to build: Dec 25 2026.
 
 ## Context
 FloqR finds clubs, events, promoters and DJs by itself, so their pages miss details or have wrong ones. The owner wants each provider to fill in a form made for its type, a public address `https://entity.floqr.app/{entityname}`, and a way to contact providers and build a relationship.
@@ -19,7 +19,7 @@ FloqR finds clubs, events, promoters and DJs by itself, so their pages miss deta
 - Publishing a form directly after an email code: one mistake or one former employee would change a public page.
 
 ## Data governance
-See `docs/RECORD-OF-PROCESSING.md` A23. Purposes, minimal data, TTL on every store with personal data, stop link, export and erasure are in place. Waiting on the owner and counsel: legal basis per country, and the EU endpoint for Gemini before public launch.
+See `docs/RECORD-OF-PROCESSING.md` A25. Purposes, minimal data, TTL on every store with personal data, stop link, export and erasure are in place. Waiting on the owner and counsel: legal basis per country, and the EU endpoint for Gemini before public launch.
 
 ## Consequences
 - `entity.floqr.app` needs its hosting workflow and DNS records. Until then the pages answer at the function's address and forms at the site's address.

@@ -89,7 +89,7 @@ test("a club id and capital letters reach the page; anything else is missing", a
 
 test("deleted, hidden and unnamed venues have no page", () => {
   assert.equal(core.venueIsPublic({locationName: "Omnia"}), true);
-  for (const off of [{status: "deleted"}, {publicVisible: false}, {publicProfileEnabled: false}, {offboarded: true}, {active: false}, {locationName: ""}]) {
+  for (const off of [{status: "deleted"}, {retired: true}, {locationId: "temp-democlub-2"}, {publicVisible: false}, {publicProfileEnabled: false}, {offboarded: true}, {active: false}, {locationName: ""}]) {
     assert.equal(core.venueIsPublic({locationName: "Omnia", ...off}), false, JSON.stringify(off));
   }
   assert.equal(core.venueIsPublic(null), false);

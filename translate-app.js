@@ -1784,7 +1784,17 @@
 
   async function duoToggleMic(n) {
     if (duo.busy) return;
-    if (duo.seat === n) { duoStopMic(); duoState(""); return; } // tapping the lit mic turns it off
+    if (duo.seat === n) {
+      // s3.5.093: tapping the lit mic while someone is talking SENDS what was said now; with no speech yet it just turns off.
+      if (duo.mic?.state?.inSpeech) {
+        duo.mic.flush();
+        duoState(t("translate.translating", "Translating…"));
+        setTimeout(() => { if (duo.seat === n && !duo.busy) duoState(t("translate.ready", "Go ahead.")); }, 900); // too short to count: stay live
+        return;
+      }
+      duoStopMic(); duoState("");
+      return;
+    }
     duoStopMic();
     const session = duo.session;
     duo.seat = n;
@@ -1819,7 +1829,7 @@
     duoPaintSeats();
     duoState(t("translate.translating", "Translating…"));
     try {
-      const out = await call("translatePairTurn", {...payload, ...duoParties(), duo: true, forceSpeaker: n === 1 ? "left" : "right"});
+      const out = await call("translatePairTurn", {...payload, ...duoParties(), duo: true, forceSpeaker: n === 1 ? "left" : "right", withSpeech: true});
       if (session !== duo.session) return false;
       if (out.empty || out.ignored || !out.translation) {
         duoState(t("translate.notHeard", "I didn't catch that."));
@@ -1852,12 +1862,14 @@
   /** The listener's speaker graphic vibrates while BOT DEE plays the translation out loud. */
   async function duoPlay(listenerSeat, out) {
     const el = seatEl(listenerSeat);
-    el.classList.add("tr-playing");
-    duoState(t("translate.duo.playing", "BOT DEE is speaking"));
+    // s3.5.093: "BOT DEE is speaking" and the vibrating speaker start with the SOUND, not while the voice is still being made.
+    const begin = () => { el.classList.add("tr-playing"); duoState(t("translate.duo.playing", "BOT DEE is speaking")); };
     try {
-      const speech = await call("translateSpeech", {text: out.translation, language: out.targetLanguage});
+      const speech = out.speech?.audio ? out.speech : await call("translateSpeech", {text: out.translation, language: out.targetLanguage});
+      begin();
       await A().playPcm16(speech.audio, speech.sampleRate, "both");
     } catch (_) {
+      begin();
       try { await A().speak(out.translation, out.targetLanguage); } catch (__) {}
     } finally {
       el.classList.remove("tr-playing");

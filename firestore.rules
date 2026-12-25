@@ -188,7 +188,12 @@ service cloud.firestore {
  "ageBand",
  "ageYears",
  "ageBandSetAtMs",
- "ageReview"
+ "ageReview",
+ "emailVerified",
+ "emailVerifiedAtMs",
+ "phoneVerified",
+ "phoneVerifiedAtMs",
+ "contactRemindedAtMs"
  ]);
  }
 
@@ -216,7 +221,12 @@ service cloud.firestore {
  "ageBand",
  "ageYears",
  "ageBandSetAtMs",
- "ageReview"
+ "ageReview",
+ "emailVerified",
+ "emailVerifiedAtMs",
+ "phoneVerified",
+ "phoneVerifiedAtMs",
+ "contactRemindedAtMs"
  ]);
  }
 
@@ -748,8 +758,21 @@ service cloud.firestore {
  allow write: if false;
  }
 
+ // SHA-256 of a verified email → uid (s3.5.091). One account per verified email. Functions-write only.
+ match /emailIndex/{emailId} {
+ allow read, write: if false;
+ }
+
  // E.164 mobile → uid. Same phone = same person. Functions-write only.
  match /phoneIndex/{phoneId} {
+ allow read, write: if false;
+ }
+
+ // Email-to-mobile sign-in redirect counters (s3.5.092). Functions-only.
+ match /smsRedirectAttempts/{attemptId} {
+ allow read, write: if false;
+ }
+ match /smsRedirectThrottle/{deviceId} {
  allow read, write: if false;
  }
 
@@ -1090,7 +1113,7 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // Provider update forms, provider pages and first messages (s3.5.089, ADR 0037): Functions-only.
+ // Provider update forms, provider pages and first messages (s3.5.095, ADR 0039): Functions-only.
  match /pageUpdateLinks/{docId} {
  allow read, write: if false;
  }

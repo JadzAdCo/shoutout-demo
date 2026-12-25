@@ -314,16 +314,28 @@
       const src = c.createBufferSource();
       src.buffer = buffer;
       connectTo(src, target);
-      src.onended = () => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
         try { src.disconnect(); } catch (_) {}
         resolve();
       };
+      src.onended = done;
+      // s3.5.093: never wait forever for a sound that did not play (the turn would stay "speaking" and block the mics).
+      setTimeout(done, Math.ceil(buffer.duration * 1000) + 2500);
       src.start(0);
     });
   }
 
   async function playPcm16(base64, sampleRate, target = "both") {
+    // s3.5.093: Mic.stop() leaves the iPhone's audio session on "auto", which follows the ring/silent switch and can
+    // leave Web Audio silent. Playing a translation always asks for "playback".
+    setAudioSession("playback");
     const c = await unlock();
+    if (c.state !== "running") { try { await Promise.race([c.resume(), new Promise(done => setTimeout(done, 1500))]); } catch (_) {} }
+    // A context that is still suspended plays nothing and never ends: say so, so the page uses the on-device voice.
+    if (c.state !== "running") throw new Error("audio_suspended");
     const bytes = base64ToBytes(base64);
     const samples = Math.floor(bytes.length / 2);
     const view = new DataView(bytes.buffer, bytes.byteOffset, samples * 2);
@@ -365,6 +377,7 @@
   let activeSpeak = null; // the one utterance being read now, so stopSpeaking can settle it
 
   function speak(text, lang) {
+    setAudioSession("playback");
     return new Promise(resolve => {
       const synth = global.speechSynthesis;
       if (!synth || !text) return resolve(false);

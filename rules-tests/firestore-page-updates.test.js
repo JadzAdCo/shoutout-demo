@@ -1,6 +1,6 @@
 "use strict";
 
-// Provider update forms and first messages (s3.5.089, ADR docs/adr/0037-provider-page-updates.md): Functions-only.
+// Provider update forms and first messages (s3.5.095, ADR docs/adr/0039-provider-page-updates.md): Functions-only.
 
 const { describe, test, before, after, beforeEach } = require("node:test");
 const { assertFails } = require("@firebase/rules-unit-testing");

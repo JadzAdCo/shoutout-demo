@@ -263,9 +263,11 @@ exports.offboardEntity = onCall({region:"us-central1", timeoutSeconds:60, memory
   if (entityType === "club" || entityType === "venue" || entityType === "location") {
     const ref = db.collection("clubLocations").doc(entityId);
     const snap = await ref.get();
-    if (!snap.exists) throw new HttpsError("not-found", "Club not found.");
+    // "Remove permanently" also covers a venue that only exists in the built-in catalogue (no record yet).
+    const permanent = request.data?.permanent === true;
+    if (!snap.exists && !permanent) throw new HttpsError("not-found", "Club not found.");
     const row = snap.data() || {};
-    const expected = text(row.locationName || row.brandName || entityId, 200);
+    const expected = text(row.locationName || row.brandName || (permanent && request.data?.entityName) || entityId, 200);
     if (confirmName.toLowerCase() !== expected.toLowerCase() && confirmName.toLowerCase() !== entityId.toLowerCase()) {
       throw new HttpsError("failed-precondition", `Confirmation name must match "${expected}" or the club id.`);
     }
@@ -276,6 +278,7 @@ exports.offboardEntity = onCall({region:"us-central1", timeoutSeconds:60, memory
       appEnabled: false,
       active: false,
       offboarded: true,
+      ...(permanent ? {retired: true, retiredAt: admin.firestore.FieldValue.serverTimestamp()} : {}),
       publicVisible: false,
       publicProfileEnabled: false,
       status: "offboarded",
@@ -307,11 +310,11 @@ exports.offboardEntity = onCall({region:"us-central1", timeoutSeconds:60, memory
     await writeEntityManagementAudit({
       uid: request.auth.uid,
       email: actorEmail,
-      action: "entity_offboarded",
+      action: permanent ? "entity_removed_permanently" : "entity_offboarded",
       detail: {entityType: "club", entityId},
       sessionId
     });
-    return {ok:true, entityType:"club", entityId, offboarded:true};
+    return {ok:true, entityType:"club", entityId, offboarded:true, retired:permanent};
   }
 
   if (entityType === "user" || entityType === "patron" || entityType === "entity") {

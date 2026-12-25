@@ -1,4 +1,4 @@
-/* Provider update forms and first messages: GDPR data-subject requests (ADR docs/adr/0037-provider-page-updates.md).
+/* Provider update forms and first messages: GDPR data-subject requests (ADR docs/adr/0039-provider-page-updates.md).
  * These people have no FloqR account; a patron who is also a provider is matched by their confirmed sign-in email.
  *   exportPageUpdates(db, auth, uid)  Art. 15/20: what they sent and what FloqR keeps to contact them
  *   erasePageUpdates(db, auth, uid)   Art. 17: their contact details go; the public page of the business stays

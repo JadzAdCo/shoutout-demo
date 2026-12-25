@@ -15,4 +15,5 @@ FLOQR Studio's "Design Background with AI" showed a placeholder gradient, and th
 ## Data governance
 - **Sent to Gemini:** the Studio prompt; the assistant question and public venue / event / template data. No name, contact details or profile fields are added. Same processor row as before ("Google Gemini (API key)"), not EU-limited; the planned Vertex AI EU move before public launch (ADR 0001 D6) applies.
 - **Stored:** no prompts or questions server-side. The assistant no longer writes a chat log (it used to write `aiAssistantMessages` / `aiAssistantSessions` with no retention period). Gemini calls are audited in `geminiApiAccessLogs` (30-day TTL, existing). Generated images live under the existing `template-backgrounds/` Storage path.
+- **Changed in s3.5.094 (ADR 0038):** the Ask BOT DEE panel now runs on the chat engine, so its questions are saved in the BOT DEE conversation like chat messages.
 - **Waits on the owner / follow-up:** `template-backgrounds/{uid}/` is not yet part of DSAR export and erasure (true before this change for uploaded backgrounds too), and images designed but never saved are not swept.

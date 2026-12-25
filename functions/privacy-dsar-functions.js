@@ -20,8 +20,23 @@ const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
+/** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
+async function eraseContactVerify(uid) {
+  const idx = await db.collection("emailIndex").where("uid", "==", uid).limit(20).get();
+  await Promise.all(idx.docs.map(d => d.ref.delete()));
+  await Promise.all(idx.docs.map(d => db.collection("smsRedirectAttempts").doc(d.id).delete().catch(() => {})));
+  await Promise.all(["email", "phone"].map(k => db.collection("inboxNotifications").doc(`contactVerify_${uid}_${k}`).delete().catch(() => {})));
+  return {emailIndex: idx.size};
+}
+
 async function eraseFeatureData(uid) {
   const out = {};
+  try {
+    out.contactVerify = await eraseContactVerify(uid);
+  } catch (err) {
+    console.warn("eraseContactVerify", err?.message || err);
+    out.contactVerify = {error: text(err?.message, 200)};
+  }
   try {
     out.translate = await translatePrivacy.eraseTranslate(db, admin.firestore.FieldValue, uid);
   } catch (err) {
@@ -49,7 +64,7 @@ async function eraseFeatureData(uid) {
     console.warn("erasePasses", err?.message || err);
     out.passes = {error: text(err?.message, 200)};
   }
-  // s3.5.089: provider update forms and outreach contacts, matched by the confirmed sign-in email (ADR docs/adr/0037-provider-page-updates.md).
+  // s3.5.095: provider update forms and outreach contacts, matched by the confirmed sign-in email (ADR docs/adr/0039-provider-page-updates.md).
   try {
     out.pageUpdates = await pageUpdatePrivacy.erasePageUpdates(db, admin.auth(), uid);
   } catch (err) {
@@ -146,7 +161,7 @@ exports.exportPatronData = onCall({
   } catch (err) {
     bundles.passes = {_queryError: text(err?.message, 200)};
   }
-  // s3.5.089: provider update forms and outreach contacts (ADR docs/adr/0037-provider-page-updates.md).
+  // s3.5.095: provider update forms and outreach contacts (ADR docs/adr/0039-provider-page-updates.md).
   try {
     bundles.pageUpdates = await pageUpdatePrivacy.exportPageUpdates(db, admin.auth(), uid);
   } catch (err) {
@@ -227,7 +242,13 @@ exports.requestPatronDelete = onCall({
     profileCompleted: false,
     ageBand: admin.firestore.FieldValue.delete(),
     ageYears: admin.firestore.FieldValue.delete(),
-    ageBandSetAtMs: admin.firestore.FieldValue.delete()
+    ageBandSetAtMs: admin.firestore.FieldValue.delete(),
+    ageReview: admin.firestore.FieldValue.delete(),
+    emailVerified: admin.firestore.FieldValue.delete(),
+    emailVerifiedAtMs: admin.firestore.FieldValue.delete(),
+    phoneVerified: admin.firestore.FieldValue.delete(),
+    phoneVerifiedAtMs: admin.firestore.FieldValue.delete(),
+    contactRemindedAtMs: admin.firestore.FieldValue.delete()
   };
   await db.collection("users").doc(uid).set(anon, {merge: true});
   const erased = await eraseFeatureData(uid);
@@ -320,7 +341,13 @@ exports.fulfillPatronDelete = onCall({
     botDeeChatShared: false,
     ageBand: admin.firestore.FieldValue.delete(),
     ageYears: admin.firestore.FieldValue.delete(),
-    ageBandSetAtMs: admin.firestore.FieldValue.delete()
+    ageBandSetAtMs: admin.firestore.FieldValue.delete(),
+    ageReview: admin.firestore.FieldValue.delete(),
+    emailVerified: admin.firestore.FieldValue.delete(),
+    emailVerifiedAtMs: admin.firestore.FieldValue.delete(),
+    phoneVerified: admin.firestore.FieldValue.delete(),
+    phoneVerifiedAtMs: admin.firestore.FieldValue.delete(),
+    contactRemindedAtMs: admin.firestore.FieldValue.delete()
   }, {merge: true});
   const erased = await eraseFeatureData(targetUid);
 

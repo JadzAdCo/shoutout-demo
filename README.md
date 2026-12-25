@@ -1,6 +1,12 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.089 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.095 (stable)
 
-- s3.5.089: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.
+- s3.5.095: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.
+- s3.5.094: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill.
+- s3.5.093: Translate face to face: the voice comes back in the same call as the translation, BOT DEE is speaking shows only when sound starts, tapping a live mic sends what was said, and playback no longer hangs or plays silently when the iPhone audio is suspended.
+- s3.5.093: Translate face to face: the translated voice now comes back in the same call as the translation, and BOT DEE is speaking shows only when the sound starts, not seconds before it.
+- s3.5.092: A verified email of an account that signs in by mobile now sends the patron to mobile sign-in: last two digits shown, full number checked, then an SMS code. Three wrong tries lock it for 24 hours.
+- s3.5.091: Verified email and mobile: a typed email or number is confirmed by an emailed link or a texted code before FLOQR uses it; My Profile blinks red while one is missing; Age Reviews also finds patrons by profile email, username or handle.
+- s3.5.090: Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen.
 - s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.
 - s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.
 - s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.

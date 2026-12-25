@@ -164,6 +164,16 @@
       return;
     }
 
+    if (order.orderType === "vipDoorPass") {
+      if (paid) byId("paymentReturnStatus").textContent = tr("portal.vault.doorBought", "Your VIP Door Pass is in your Passes Vault.");
+      byId("paymentReturnDetails").innerHTML = `<div class="receipt payment-shoutout-receipt">
+        <p><strong>${esc(order.itemName || "VIP Door Pass")}</strong></p>
+        <p><strong>${esc(tr("adreturn.total", "Total"))}:</strong> ${esc(money(order.amountCents))}</p>
+        <p><a class="buttonlike" href="./patron-portal.html?tab=passes">${esc(tr("pass.claim.openVault", "Open Passes Vault"))}</a></p>
+      </div>`;
+      return;
+    }
+
     if (order.orderType === "sinemaListing") {
       const portal = `./patron-portal.html?tab=ad-campaigns`;
       byId("paymentReturnTitle").textContent = paid ? tr("sinemalist.return.title", "Si-nema listing paid") : byId("paymentReturnTitle").textContent;

@@ -221,7 +221,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -244,7 +244,7 @@ gcloud firestore fields ttls list
 | `translateAnchorHistory` | Translate Anchors change log only (staff uid + reason, no patron data); every entry carries `expireAt` 7 years after the change |
 | `botDeePatronFeedback` | BOT DEE feedback copies (12 months after sending) and drafts (1 hour) |
 | `botDeeNameConsents` / `botDeeConsentProof` | Friends' first names and proof of their consent; 24 h if not agreed, 12 months after agreeing |
-| `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` | Provider update forms and first messages only (s3.5.089); every document carries `expireAt` |
+| `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` | Provider update forms and first messages only (s3.5.095); every document carries `expireAt` |
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 
 Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
@@ -296,8 +296,20 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Legal basis:** performance of the booking contract, Art. 6(1)(b); for guests without an account, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
 - **Data:** guest name; phone number or email, only when sent that way; the friend's account id when sent to a FloqR friend; venue, night, table, hashed QR token.
 - **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
+- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.080, ADR 0034).
+- **Ticket hand-on (s3.5.080, ADR 0034):** a guest's request stores the proposed new holder's name and phone, email or FloqR friend id on the guest pass (`transferRequest`), shown to the table owner to approve. Removed on approve, decline or cancel; otherwise deleted with the pass.
 - **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
+- **Rights:** export and erasure in `functions/passes-privacy.js`.
+
+### A21b. Claim by scan, saved groups, Guest Passes and VIP Door Passes (s3.5.090, ADR 0034)
+- **Purpose:** let a patron ask for a pass by scanning its code; send passes to several people at once; issue a Guest Pass for each person on a guest list sign-up; sell VIP Door Passes.
+- **Legal basis:** performance of the service or booking, Art. 6(1)(b); contact details of people who are not patrons, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
+- **Data:** claim: the asking patron's account id and name on the pass until answered. Saved groups (`passGroups/{uid}`): name with a phone number, email or account id. Guest Pass: each listed name, and the lead's phone and email. Door Pass: the buyer's name and the order.
+- **Shown to:** patron search (name, Mingl handle, Instagram handle) returns only profiles the patron set to public.
+- **Recipients:** Stripe (payment), Twilio and SendGrid (sending), as processors.
+- **Retention:** saved groups one year after the last change (`expireAt`, TTL group `passGroups`); claim requests are removed when answered and otherwise go with the pass; orders follow the receipt retention period. Guest Pass and Door Pass records have no automatic deletion yet, like table passes.
+- **Residency:** US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.
 
 ### A22. BOT DEE founder story told once (s3.5.077, ADR 0033)
@@ -309,7 +321,35 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** Firestore in the US today (us-central1); a two-timestamp record that can move to EU Firestore with the rest of the patron's data.
 - **Rights:** export and erasure in `functions/botdee-privacy.js` (My Privacy).
 
-### A23. Provider update forms, provider pages and first messages (s3.5.089, ADR 0037)
+### A23. Verified email and mobile (s3.5.091, ADR 0036)
+- **Purpose:** prove that the email and mobile FLOQR holds for a patron are theirs, keep one account per verified email, and remind the patron while one is missing.
+- **Legal basis:** performance of the service the patron requests, Art. 6(1)(b), and legitimate interest in preventing duplicate and impersonated accounts, Art. 6(1)(f).
+- **Data:** on `users/{uid}`: `emailVerified`, `emailVerifiedAtMs`, `phoneVerified`, `phoneVerifiedAtMs`, `contactRemindedAtMs`. Collection `emailIndex`: SHA-256 of a verified email → uid (no address). Inbox reminder `contactVerify_{uid}_{kind}`.
+- **Recipients:** nobody else; Google (Firebase Authentication) as processor sends the emailed link and the texted code.
+- **Retention:** life of the account. The index entry and reminders are deleted by the erasure request.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** export (profile) and erasure in `functions/privacy-dsar-functions.js`.
+
+### A24. Email-to-mobile sign-in redirect (s3.5.092, ADR 0037)
+- **Purpose:** send a patron who types a verified email to the mobile sign-in their account uses, so no second account is made, and slow down guessing.
+- **Legal basis:** performance of the service the patron requests, Art. 6(1)(b), and legitimate interest in account security, Art. 6(1)(f).
+- **Data:** `smsRedirectAttempts/{hash of the verified email}`: wrong tries and lock time. `smsRedirectThrottle/{hash of the network address}`: ask counter and window start. No email, number or IP is stored.
+- **Recipients:** nobody else; Google (Firebase Authentication) as processor sends and checks the SMS code.
+- **Retention:** attempts 24 hours, throttle 1 hour, both by Firestore TTL on `expireAt`; attempts are also erased with the account.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** erasure in `functions/privacy-dsar-functions.js`. Nothing here describes the patron beyond the hashed email, so there is nothing to export.
+
+### Find people by music taste, and the Ask BOT DEE panel (ADR 0038, s3.5.094)
+- **Purpose:** let signed-in patrons who ask BOT DEE for a music genre see public profiles that share it.
+- **Legal basis:** _open, counsel to confirm before public launch._ On by default in the demo (owner decision, Dec 25 2026); a default-on tick is not GDPR consent.
+- **Data:** the existing `users/{uid}.publicMinglDatapoints` choice (`music`), music tastes and public card. No new field.
+- **People:** patrons with a Public profile who have not unticked Music interests; never a recorded under-18; blocks honoured.
+- **Retention:** with the account. No TTL collection.
+- **Export / erasure:** exported with the profile; both deletion paths clear the choice.
+- **Panel:** questions now go to the BOT DEE conversation (existing BOT DEE retention and controls).
+- **Region / processors:** `us-central1`; no model call for the music question.
+
+### A25. Provider update forms, provider pages and first messages (s3.5.095, ADR 0039)
 - **Purpose:** let clubs, organizers, promoters, DJs and photographers correct and complete their public page, and let FloqR write to them once about it.
 - **Legal basis:** legitimate interest for the first message and for checking an update (Art. 6(1)(f)); consent for later messages about working together (Art. 6(1)(a)). _Counsel to confirm, per country._ The app offers written first messages only for the United States and France; every other country needs a phone call first.
 - **People:** staff and owners of commercial providers, and self-employed DJs, promoters and photographers. Never patrons.
@@ -319,4 +359,4 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention:** links 30 days; updates 180 days while waiting, 90 days after a rejection, 2 years after an approval; contacts 1 year after a message, 2 years after agreeing; after a "no" only the type and business name for 3 years. Firestore TTL on `expireAt`. Pictures that were not published are deleted with the decision, or after 31 days by `scheduledPageUpdateCleanup`. A public page stays until its owner asks to remove it.
 - **Rights:** every email after an agreement carries a stop link that deletes the contact details at once; Master Admin has "They said no" and "Remove this page". A provider who also has a FloqR account gets the data in My Privacy export and erasure (`functions/page-update-privacy.js`, matched by confirmed email). Others use the privacy contact.
 - **Security:** Functions-only stores (`firestore.rules`, tested); 256-bit link tokens stored as hashes and carried after `#`; codes go only to an address at the domain already on the public page, 5 tries, 15 minutes; every change needs Master Admin approval.
-- **ADR:** `docs/adr/0037-provider-page-updates.md`.
+- **ADR:** `docs/adr/0039-provider-page-updates.md`.

@@ -45,7 +45,7 @@ window.FLOQR_AI_LOCATION_RANK_FUNCTION = "aiRankLocations";
 window.FLOQR_AI_SHOUTOUT_SUGGEST_FUNCTION = "aiSuggestShoutOut";
 window.FLOQR_AI_GRAMMAR_FUNCTION = "aiSuggestGrammarCorrection";
 window.FLOQR_AI_PLACE_SUGGEST_FUNCTION = "aiSuggestPlaceNames";
-window.FLOQR_OBSOLETE_LOCATION_IDS = ["heist-houston-tx", "heist-houston", "heist-houston-texas"];
+window.FLOQR_OBSOLETE_LOCATION_IDS = ["heist-houston-tx", "heist-houston", "heist-houston-texas", "temp-democlub-2"];
 
 window.SHOUTOUT_ADMIN_EMAILS = [
   "bans.don@gmail.com",
@@ -720,6 +720,7 @@ window.SHOUTOUT_CLUB_LOCATIONS = {
   const showcase = window.FLOQRTempQaShowcase;
   for (let n = 1; n <= 10; n += 1) {
     const id = `temp-democlub-${n}`;
+    if (window.FLOQR_OBSOLETE_LOCATION_IDS.includes(id)) continue;
     if (showcase?.clubRecord) {
       locations[id] = Object.assign({}, locations[id] || {}, showcase.clubRecord(n, false));
       continue;
