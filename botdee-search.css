@@ -603,8 +603,8 @@ html[data-floqr-chrome="blackDarkGreen"] .category-botdee-lens{
 html.floqr-auth-resolving #landingPage .login-card{
   visibility:hidden;
 }
-/* s3.4.069: the packaged floqr-color.png is the old mark. Keep it hidden until Site chrome swaps in the current one. */
-html.floqr-brand-pending img[src*="floqr-color.png"]{
+/* s3.4.069: the page ships the Nightlife wordmark. Keep it hidden until Site chrome swaps in the one for the active theme. */
+html.floqr-brand-pending img[src*="floqr-hero-nightlife-white-glow.png"]{
   visibility:hidden;
 }
 /* Signed in and going back to the page that asked for sign-in (returnTo): no second provider tap */
