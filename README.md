@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.083 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.084 (stable)
 
+- s3.5.084: The FloqR logo is brighter in the Purple & White and Black & Dark Green themes, so it reads clearly on black, also at phone size.
 - s3.5.083: The floating BOT DEE button shows the current FloqR script logo in the active theme instead of the old tiles symbol.
 - s3.5.082: Club pages, Follow a Service, guest list and every other page show the current FloqR script logo in the active theme instead of the old tiles logo.
 - s3.5.079: A patron blocked by the age check can ask FLOQR to review their age; Master Admin has an Age Reviews tab to reset or decline after FLOQR verifies the patron.
