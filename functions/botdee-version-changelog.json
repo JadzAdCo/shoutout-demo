@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.002",
+    "text": "s3.6.002: Agreeing to text notifications no longer records consent to marketing texts, and the SMS notifications box in My Privacy now stays in step with it.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.002: Agreeing to text notifications no longer records consent to marketing texts, and the SMS notifications box in My Privacy now stays in step with it."
+  },
+  {
     "id": "s3.5.099",
     "text": "s3.5.099: First emails to clubs, organizers, promoters and DJs now go out from FloqR through SendGrid when Master Admin presses Send, with a stop link.",
     "audiences": [

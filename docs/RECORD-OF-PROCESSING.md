@@ -215,6 +215,11 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Retention:** 90 days, or until the patron presses Cancel on that page. Clearing site data removes it.
 - **Legal basis:** strictly necessary for the sign-in the patron asked for. _Counsel to confirm; privacy.html wording waits on counsel (Master Admin legal page)._
 
+### SMS notification consent (sms-consent.html, corrected in s3.6.002)
+- **Data:** `users/{uid}` `smsNotificationConsent`, its time and source, `notifySms`; a `privacyConsents` row per save.
+- **Change:** granting SMS consent no longer sets `marketingSmsConsent`. Withdrawing, or unticking SMS notifications in My Privacy, turns the consent off.
+- **Lawful basis:** consent. No new data, recipient or retention period.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
