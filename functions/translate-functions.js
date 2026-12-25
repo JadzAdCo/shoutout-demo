@@ -177,6 +177,31 @@ function optionalImage(base64, maxBytes) {
   }
 }
 
+/** Speech for one piece of text: {audio, format, sampleRate}. Throws HttpsError("unavailable") when none can be made. */
+async function synthesizeSpeech(text, lang) {
+  const ai = aiClient();
+  let response;
+  try {
+    response = await ai.models.generateContent({
+      model: TTS_MODEL,
+      contents: [{role: "user", parts: [{text: tr.speechPrompt(text, lang)}]}],
+      config: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: TTS_VOICE}}}
+      }
+    });
+  } catch (err) {
+    console.error("Translate speech failed", err?.message || err);
+    throw new HttpsError("unavailable", "speech_unavailable");
+  }
+  meter.recordGeminiUsage("translateSpeech", response);
+  const part = (response?.candidates?.[0]?.content?.parts || []).find(p => p?.inlineData?.data);
+  if (!part) throw new HttpsError("unavailable", "speech_unavailable");
+  const mime = String(part.inlineData.mimeType || "");
+  const rate = Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000;
+  return {audio: part.inlineData.data, format: "pcm16", sampleRate: rate};
+}
+
 exports.translatePairTurn = onCall(AI_OPTS, async request => {
   const uid = await assertAccess(request);
   await consumeThrottle(uid, Date.now());
@@ -200,7 +225,13 @@ exports.translatePairTurn = onCall(AI_OPTS, async request => {
       schema: tr.PAIR_SCHEMA
     });
     duoReply.speaker = `SPEAKER_${who.toUpperCase()}`;
-    return tr.normalizePairResult(duoReply, left, right);
+    const duoOut = tr.normalizePairResult(duoReply, left, right);
+    // s3.5.093: face to face asks for the voice in the same call, so the listener hears it one round trip sooner. If the
+    // voice cannot be made the turn still returns the text, and the browser asks for the voice separately as before.
+    if (request.data?.withSpeech === true && duoOut.translation && !duoOut.empty && !duoOut.ignored) {
+      try { duoOut.speech = await synthesizeSpeech(tr.cleanText(duoOut.translation, 600), tr.normalizeLang(duoOut.targetLanguage)); } catch (_) { /* text only */ }
+    }
+    return duoOut;
   }
   if (typedText) throw new HttpsError("invalid-argument", "duo_only");
   const settings = await anchorSettings();
@@ -254,27 +285,7 @@ exports.translateSpeech = onCall(AI_OPTS, async request => {
   const text = tr.cleanText(request.data?.text, 600);
   const lang = tr.normalizeLang(request.data?.language);
   if (!text) throw new HttpsError("invalid-argument", "text_required");
-  const ai = aiClient();
-  let response;
-  try {
-    response = await ai.models.generateContent({
-      model: TTS_MODEL,
-      contents: [{role: "user", parts: [{text: tr.speechPrompt(text, lang)}]}],
-      config: {
-        responseModalities: ["AUDIO"],
-        speechConfig: {voiceConfig: {prebuiltVoiceConfig: {voiceName: TTS_VOICE}}}
-      }
-    });
-  } catch (err) {
-    console.error("Translate speech failed", err?.message || err);
-    throw new HttpsError("unavailable", "speech_unavailable");
-  }
-  meter.recordGeminiUsage("translateSpeech", response);
-  const part = (response?.candidates?.[0]?.content?.parts || []).find(p => p?.inlineData?.data);
-  if (!part) throw new HttpsError("unavailable", "speech_unavailable");
-  const mime = String(part.inlineData.mimeType || "");
-  const rate = Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000;
-  return {audio: part.inlineData.data, format: "pcm16", sampleRate: rate};
+  return synthesizeSpeech(text, lang);
 });
 
 // ---------------------------------------------------------------- Modes 2 + 3: rooms
