@@ -2898,3 +2898,44 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
 .profile-age-field{display:flex;flex-direction:column;gap:4px}
 .profile-age .field-hint{margin:0}
 .profile-age-blocked{color:#ff8a8a}
+
+/* s3.5.087: main buttons carry the theme's gradient on the outline only, never as a solid fill (owner, 25 Dec 2026). */
+:root{--floqr-cta-line:var(--floqr-brand-gradient-h);--floqr-cta-fill:#14171d;--floqr-cta-ink:#fff}
+html[data-floqr-chrome="blackTiffany"]{--floqr-cta-line:linear-gradient(90deg,var(--floqr-tile-cyan),var(--floqr-tile-azure))}
+html[data-floqr-chrome="purpleWhite"]{--floqr-cta-line:linear-gradient(90deg,var(--floqr-tile-violet),var(--floqr-tile-coral))}
+html[data-floqr-chrome="blackDarkGreen"]{--floqr-cta-line:linear-gradient(90deg,#2e8a5a,#5ac783 55%,#7dffa8)}
+html[data-floqr-chrome="whiteBlack"]{--floqr-cta-line:linear-gradient(#0a0a0a,#0a0a0a);--floqr-cta-fill:#fff;--floqr-cta-ink:#0a0a0a}
+html body .primary:not(.is-critical-busy),
+html[data-floqr-chrome] body .primary:not(.is-critical-busy),
+html[data-floqr-chrome] body .template.template-select-card .primary,
+html[data-floqr-chrome] body .floqcast-venue-item .buttonlike.primary,
+html[data-floqr-chrome] body .vip-venue-option .primary,
+html[data-floqr-chrome] body .vip-venue-option .vip-pick-cta{
+  background:linear-gradient(var(--floqr-cta-fill),var(--floqr-cta-fill)) padding-box,var(--floqr-cta-line) border-box!important;
+  border:2px solid transparent!important;
+  color:var(--floqr-cta-ink)!important;
+  -webkit-text-fill-color:var(--floqr-cta-ink)!important;
+  text-shadow:none!important;
+}
+
+/* s3.5.087: Ask BOT DEE panel. Send arrow inside the question field; venue and people cards. */
+.floqr-assistant-toggle.hidden{display:none!important}
+.floqr-assistant-head h2{margin:0;font-size:20px}
+.ai-ask{position:relative;margin:8px 0}
+.ai-ask input{width:100%;box-sizing:border-box;margin:0;padding-right:54px}
+html body .ai-ask button{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:42px;height:36px;min-height:0;padding:0;border-radius:10px;cursor:pointer}
+.ai-question{margin:10px 0 4px;font-weight:700}
+.ai-lead{margin:4px 0 10px}
+.ai-cards{display:grid;grid-template-columns:1fr;gap:8px}
+.ai-card{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none;min-width:0}
+.ai-card:focus-visible{outline:2px solid var(--accent,#00d4fe);outline-offset:2px}
+.ai-card-photo{flex:0 0 52px;width:52px;height:52px;border-radius:12px;object-fit:cover;display:grid;place-items:center;background:rgba(127,127,127,.22);font-weight:800}
+.ai-card-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.ai-card-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-card-text span{font-size:12px;opacity:.8}
+.ai-card-arrow{font-size:22px;opacity:.7}
+@media(min-width:761px){
+  .floqr-assistant-panel:has(.ai-cards){width:min(620px,calc(100vw - 36px))}
+  .ai-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.floqr-assistant-panel .sub a{color:inherit}

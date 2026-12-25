@@ -306,3 +306,13 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention:** 24 hours after the last telling, enforced by Firestore TTL on `expireAt`.
 - **Residency:** Firestore in the US today (us-central1); a two-timestamp record that can move to EU Firestore with the rest of the patron's data.
 - **Rights:** export and erasure in `functions/botdee-privacy.js` (My Privacy).
+
+### Find people by music taste, and the Ask BOT DEE panel (ADR 0035, s3.5.087)
+- **Purpose:** let a patron choose to be found by other signed-in patrons who ask BOT DEE for a music genre.
+- **Legal basis:** consent, off by default, withdrawn in My Profile. _Counsel to confirm._
+- **Data:** `users/{uid}.findMeByMusic`, `findMeByMusicAtMs`; the music tastes and public card already on the profile.
+- **People:** patrons who switched it on; never a recorded under-18; blocks honoured.
+- **Retention:** with the account. Set off on account deletion. No TTL collection (a current setting).
+- **Export / erasure:** exported with the profile; both deletion paths set it off.
+- **Panel:** questions now go to the BOT DEE conversation (existing BOT DEE retention and controls).
+- **Region / processors:** `us-central1`; no model call for the music question.
