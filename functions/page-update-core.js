@@ -97,8 +97,8 @@ function changesOf(live = {}, sent = {}, allowedFields = []) {
 }
 
 /**
- * What an approval writes. `approved` is the list of field names Master Admin ticked.
- * `ownerConfirmedFields` stops a later crawl from replacing them (protectLiveClub in discovery-auto-approve.js).
+ * What an approval accepts. `approved` is the list of field names Master Admin ticked; livePatch() in page-update-record.js
+ * turns the result into the public record and adds `ownerConfirmedFields`, which later crawls leave alone (protectLiveClub).
  * `stale` are fields whose live value changed after the form was sent: they are shown again instead of overwritten.
  */
 function applyApproval({live = {}, changes = [], approved = []}) {
@@ -109,8 +109,7 @@ function applyApproval({live = {}, changes = [], approved = []}) {
     if (!same(live[field], before) && !same(live[field], after)) stale.push(field);
     else patch[field] = after;
   }
-  const confirmed = [...new Set([...(live.ownerConfirmedFields || []), ...Object.keys(patch)])].sort();
-  return {patch: Object.keys(patch).length ? {...patch, ownerConfirmedFields: confirmed} : {}, stale};
+  return {patch, stale};
 }
 
 function keepUntil(status, now = Date.now()) {

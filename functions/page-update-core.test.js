@@ -59,8 +59,8 @@ test("Master Admin sees real changes only, and fields outside the form are ignor
 
 test("approving some fields writes only those, and never over a newer live value", () => {
   const changes = [{field: "hours", before: "", after: "22-05"}, {field: "phone", before: "1", after: "2"}, {field: "name", before: "A", after: "B"}];
-  const out = core.applyApproval({live: {hours: "", phone: "3", name: "A", ownerConfirmedFields: ["city"]}, changes, approved: ["hours", "phone"]});
-  assert.deepEqual(out, {patch: {hours: "22-05", ownerConfirmedFields: ["city", "hours"]}, stale: ["phone"]});
+  const out = core.applyApproval({live: {hours: "", phone: "3", name: "A"}, changes, approved: ["hours", "phone"]});
+  assert.deepEqual(out, {patch: {hours: "22-05"}, stale: ["phone"]});
   assert.deepEqual(core.applyApproval({live: {}, changes, approved: []}), {patch: {}, stale: []});
 });
 
