@@ -2899,7 +2899,7 @@ html[data-floqr-chrome="whiteBlack"] .mingl-chat-avatar{
 .profile-age .field-hint{margin:0}
 .profile-age-blocked{color:#ff8a8a}
 
-/* s3.5.087: main buttons carry the theme's gradient on the outline only, never as a solid fill (owner, 25 Dec 2026). */
+/* s3.5.089: main buttons carry the theme's gradient on the outline only, never as a solid fill (owner, 25 Dec 2026). */
 :root{--floqr-cta-line:var(--floqr-brand-gradient-h);--floqr-cta-fill:#14171d;--floqr-cta-ink:#fff}
 html[data-floqr-chrome="blackTiffany"]{--floqr-cta-line:linear-gradient(90deg,var(--floqr-tile-cyan),var(--floqr-tile-azure))}
 html[data-floqr-chrome="purpleWhite"]{--floqr-cta-line:linear-gradient(90deg,var(--floqr-tile-violet),var(--floqr-tile-coral))}
@@ -2918,7 +2918,7 @@ html[data-floqr-chrome] body .vip-venue-option .vip-pick-cta{
   text-shadow:none!important;
 }
 
-/* s3.5.087: Ask BOT DEE panel. Send arrow inside the question field; venue and people cards. */
+/* s3.5.089: Ask BOT DEE panel. Send arrow inside the question field; venue and people cards. */
 .floqr-assistant-toggle.hidden{display:none!important}
 .floqr-assistant-head h2{margin:0;font-size:20px}
 .ai-ask{position:relative;margin:8px 0}

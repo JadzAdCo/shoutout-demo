@@ -2058,7 +2058,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         outcome = joinFailureOutcome("not_found", uiLanguage);
       }
     }
-    // "People who like Afro Beats": answered only from patrons who opted in (ADR 0035), before any model call.
+    // "People who like Afro Beats": answered only from patrons who opted in (ADR 0036), before any model call.
     const musicAsk = outcome || goodbyeKind || feedbackTurn
       ? null
       : require("./botdee-music-discovery-core").classifyMusicPeopleAsk(userPrompt);

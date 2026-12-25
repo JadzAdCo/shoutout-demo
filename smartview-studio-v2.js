@@ -287,7 +287,7 @@
         <select id="svsBackground">${opt(bgs, state.look.backgroundId)}</select></label>
       <div class="svs-more-bg">
         <span style="display:block;font-weight:600;margin:0 0 .35rem">${esc(t("svs.backgroundMore", "More SMARTbackgrounds (optional): one of all picked is shown at random each time"))}</span>
-        <div id="svsBackgroundMore" role="group" aria-label="${esc(t("svs.backgroundMoreShort", "More SMARTbackgrounds"))}" style="max-height:9.5rem;overflow-y:auto;border:1px solid rgba(255,255,255,.25);border-radius:.6rem;padding:.25rem .5rem">${bgs.map(a => `<label data-bg="${esc(a.id)}" style="display:flex;align-items:center;gap:.6rem;padding:.4rem .1rem;cursor:pointer;color:inherit"${a.id === state.look.backgroundId ? " hidden" : ""}><input type="checkbox" value="${esc(a.id)}"${state.look.backgroundIds.includes(a.id) && a.id !== state.look.backgroundId ? " checked" : ""} style="width:1.1rem;height:1.1rem;flex:none"><span>${esc(a.name || a.id)}</span></label>`).join("")}</div>
+        <div id="svsBackgroundMore" role="group" aria-label="${esc(t("svs.backgroundMoreShort", "More SMARTbackgrounds"))}" style="max-height:9.5rem;overflow-y:auto;border:1px solid rgba(255,255,255,.25);border-radius:.6rem;padding:.25rem .5rem">${bgs.map(a => `<label data-bg="${esc(a.id)}" style="display:flex;flex-direction:row;align-items:center;gap:.6rem;padding:.4rem .1rem;cursor:pointer;color:inherit"${a.id === state.look.backgroundId ? " hidden" : ""}><input type="checkbox" value="${esc(a.id)}"${state.look.backgroundIds.includes(a.id) && a.id !== state.look.backgroundId ? " checked" : ""} style="width:1.1rem;height:1.1rem;flex:none"><span>${esc(a.name || a.id)}</span></label>`).join("")}</div>
       </div>
       <label>${esc(t("svs.stencil", "SMARTstencil"))}
         <select id="svsStencil">${opt(sts, state.look.stencilId)}</select></label>
@@ -393,6 +393,7 @@
         <label>${esc(t("svs.things", "Things to do (one per line, max 8)"))}<textarea id="svsPlaceThings" rows="4">${esc((r.thingsToDo || []).join("\n"))}</textarea></label>
         <label>${esc(t("svs.security", "Security notes (one per line)"))}<textarea id="svsPlaceSecurity" rows="3">${esc(r.securityDetails || "")}</textarea></label>
         <label>${esc(t("svs.commute", "Getting there (one per line, max 6): airport and transit with time, late-night options"))}<textarea id="svsPlaceCommute" rows="4">${esc(r.commuteDetails || "")}</textarea></label>
+        <label>${esc(t("svs.venues", "Venues (one per line, Name | type; types: bigroom, underground, beach, lounge, live). The card shows 4 a day."))}<textarea id="svsPlaceVenues" rows="5">${esc(r.venueList || "")}</textarea></label>
       </fieldset>
       ${lookHtml(t("svs.lookPlace", "Applies to this place only."))}
       <fieldset class="svs-fieldset">
@@ -421,6 +422,7 @@
       IsThingstodo: things.length ? 1 : 0,
       securityDetails: lines(byId("svsPlaceSecurity")?.value).join("\n"),
       commuteDetails: lines(byId("svsPlaceCommute")?.value).slice(0, 6).join("\n"),
+      venueList: lines(byId("svsPlaceVenues")?.value).slice(0, 24).join("\n"),
       published: publish ? 1 : 0
     };
     const reason = await askReason(publish

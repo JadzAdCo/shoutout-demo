@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.5.087";
-const NEXT_NUM = "3.5.087";
+const NEXT = "s3.5.089";
+const NEXT_NUM = "3.5.089";
 const NOTE = "Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; you can choose to be found by music you like; main buttons have an outline instead of a solid fill.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;

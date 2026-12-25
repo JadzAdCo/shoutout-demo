@@ -195,9 +195,32 @@
     return rows.filter(row => row && String(row.title || "").trim()).slice(0, 6);
   }
 
+  /* Event time in the patron's language and the venue's own time zone, e.g. "Fri, Dec 27, 10:00 PM". */
+  function placeEventWhen(item) {
+    const ms = Date.parse(String(item.startAt || ""));
+    if (!Number.isFinite(ms)) return "";
+    try {
+      return new Intl.DateTimeFormat(viewerLanguage(), {
+        weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+        timeZone: String(item.timeZone || "UTC")
+      }).format(new Date(ms));
+    } catch (_) {
+      return "";
+    }
+  }
+
   function placeTabItemHtml(item) {
     const title = String(item.title || "").trim();
     if (!title) return "";
+    if (item.startAt) {
+      const when = placeEventWhen(item);
+      const ticket = /^https:\/\//i.test(String(item.ticketUrl || ""))
+        ? ` <a class="botdee-sv-place-link" href="${esc(item.ticketUrl)}" target="_blank" rel="noopener noreferrer">${esc(t("botdee.place.tickets", "Tickets"))}</a>`
+        : "";
+      const whenHtml = when ? `<span class="botdee-sv-place-when">${esc(when)}</span>` : "";
+      const blurbHtml = item.blurb ? `<span class="botdee-sv-place-blurb">${esc(item.blurb)}</span>` : "";
+      return `<li><span class="botdee-sv-place-title">${esc(title)}</span>${whenHtml}${blurbHtml}${ticket}</li>`;
+    }
     const rawHref = String(item.href || "").trim();
     const allowed = /^\.\/club-profile\.html\?location=[^&]+$/.test(rawHref);
     const href = allowed ? resolveSameOriginHref(rawHref) : "";
@@ -215,8 +238,10 @@
     const tabs = [
       {id: "things", key: "botdee.place.tabThings", fallback: "Things to do"},
       {id: "security", key: "botdee.place.tabSecurity", fallback: "Security"},
-      {id: "commute", key: "botdee.place.tabCommute", fallback: "Commute"}
-    ];
+      {id: "commute", key: "botdee.place.tabCommute", fallback: "Commute"},
+      {id: "events", key: "botdee.place.tabEvents", fallback: "Top events"},
+      {id: "venues", key: "botdee.place.tabVenues", fallback: "Venues"}
+    ].filter(tab => (tab.id !== "events" && tab.id !== "venues") || placeTabItemsFrom(payload, tab.id).length);
     const stub = t("botdee.place.tabStub", "Nothing here yet.");
     const buttons = tabs.map((tab, i) =>
       `<button type="button" class="botdee-sv-place-tab" role="tab" data-place-tab="${tab.id}" aria-selected="${i === 0 ? "true" : "false"}">${esc(t(tab.key, tab.fallback))}</button>`
@@ -226,7 +251,11 @@
       if (!items.length) {
         return `<div class="botdee-sv-place-panel is-stub" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}>${esc(stub)}</div>`;
       }
-      return `<div class="botdee-sv-place-panel" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}><ul class="botdee-sv-place-list">${items.join("")}</ul></div>`;
+      const moreCount = tab.id === "venues" ? Math.max(0, Number(payload?.floqrPublicData?.placeTabs?.venuesMore) || 0) : 0;
+      const moreHtml = moreCount
+        ? `<p class="botdee-sv-place-more">${esc(t("botdee.place.venuesMore", "+{n} more venues: ask BOT DEE to see them all.").replace("{n}", String(moreCount)))}</p>`
+        : "";
+      return `<div class="botdee-sv-place-panel" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}><ul class="botdee-sv-place-list">${items.join("")}</ul>${moreHtml}</div>`;
     }).join("");
     return `<div class="botdee-sv-place-tabs" data-place-tabs="1"><div class="botdee-sv-place-tablist" role="tablist">${buttons}</div>${panels}</div>`;
   }

@@ -1,4 +1,4 @@
-# ADR 0035: Ask BOT DEE panel on the chat engine, and finding people by music
+# ADR 0036: Ask BOT DEE panel on the chat engine, and finding people by music
 
 Status: proposed (owner approved the fixes on 25 Dec 2026)
 Diagram: https://lucid.app/lucidchart/247cfe9d-4f61-4ce7-a5d3-c93c28ad756b/view

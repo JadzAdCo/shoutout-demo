@@ -1,5 +1,5 @@
 /* "Show me people who like Afro Beats": only patrons who switched on "Let people find me by music I like"
-   (users/{uid}.findMeByMusic, off by default) and keep a public profile. ADR 0035. */
+   (users/{uid}.findMeByMusic, off by default) and keep a public profile. ADR 0036. */
 "use strict";
 
 /* [shown name, ...other spellings]. Compared without spaces, hyphens or accents. */

@@ -1,4 +1,4 @@
-/* s3.5.087: Ask BOT DEE panel, music opt-in setting and music people search.
+/* s3.5.089: Ask BOT DEE panel, music opt-in setting and music people search.
    key -> [en, fr, de, es, nl, ru, it, pt, el, pl, ar]. */
 "use strict";
 module.exports = {

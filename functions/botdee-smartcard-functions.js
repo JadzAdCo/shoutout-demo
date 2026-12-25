@@ -285,7 +285,7 @@ async function attachPeopleSearch({query, viewerUid, uiLanguage, request, page})
 const MUSIC_SCAN = 300;
 const MUSIC_CARDS = 8;
 
-/** People who chose to be found for a music genre (ADR 0035). Blocks and hidden profiles never appear. */
+/** People who chose to be found for a music genre (ADR 0036). Blocks and hidden profiles never appear. */
 async function attachMusicPeople({genre, viewerUid, uiLanguage, request}) {
   await audit.assertFeatureAccess(request.auth, "botDee", request);
   const snap = await db.collection("users").where("findMeByMusic", "==", true).limit(MUSIC_SCAN).get();
