@@ -10,7 +10,11 @@ const PRICE_TABLE_CENTS = Object.freeze({
   inline: Object.freeze({7: 4500, 14: 8500, 21: 12000, 31: 17000}),
   minglGist: Object.freeze({7: 2500, 14: 4500, 21: 6500, 31: 9000})
 });
-const PAYMENT_MODES = Object.freeze(["payg", "subscription", "invoice"]);
+/* "free" is the launch-period club ad (s3.5.100, ADR 0040). Only createClubAd may write it; createAdCampaign refuses it. */
+const PAYMENT_MODES = Object.freeze(["payg", "subscription", "invoice", "free"]);
+/* Ad spaces a club ad runs in: Translate (session gate and lobby), ShoutOut, and the "clubs" slot that VIP reserV uses. */
+const CLUB_AD_SLOTS = Object.freeze(["translate", "translate-lobby", "shoutout", "clubs"]);
+const CLUB_AD_RUN_DAYS = 14;
 const POSTER_TYPES = Object.freeze([
   "club", "promoter", "promotionGroup", "dj", "mediaCreator", "serviceMember", "business", "floqq", "thirdParty"
 ]);
@@ -389,6 +393,8 @@ module.exports = {
   RUN_DAY_OPTIONS,
   PRICE_TABLE_CENTS,
   PAYMENT_MODES,
+  CLUB_AD_SLOTS,
+  CLUB_AD_RUN_DAYS,
   POSTER_TYPES,
   STATUSES,
   SERVABLE_STATUSES,

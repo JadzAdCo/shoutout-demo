@@ -375,3 +375,13 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Rights:** every first email and every email after an agreement carries a stop link that deletes the contact details at once; Master Admin has "They said no" and "Remove this page". A provider who also has a FloqR account gets the data in My Privacy export and erasure (`functions/page-update-privacy.js`, matched by confirmed email). Others use the privacy contact.
 - **Security:** Functions-only stores (`firestore.rules`, tested); 256-bit link tokens stored as hashes and carried after `#`; codes go only to an address at the domain already on the public page, 5 tries, 15 minutes; every change needs Master Admin approval.
 - **ADR:** `docs/adr/0039-provider-page-updates.md`.
+
+### A26. Club ads from the club record (s3.6.004, ADR 0040)
+- **Purpose:** let a club turn its own record (name, music nights, genres, city) into an ad that runs in Translate, ShoutOut and VIP reserV, free during launch.
+- **Legal basis:** performance of the service the club requests, Art. 6(1)(b). The ad shows business details the club already publishes; no patron data is used to make or target it.
+- **Data:** the existing ad campaign document in `spotAdCampaigns` (headline, text, a picture drawn from them, `posterKey`, `source: "club-ad"`, `paymentMode: "free"`, `paymentStatus: "waived"`) and the club contact on `adCampaignPrivate`, both already classified. The picture is stored in `adMedia/{uid}/`. No new collection and no new field about a person.
+- **Recipients:** patrons see the ad after Master Admin approves it. Google Ad Manager is not involved in club ads; it only fills a space when no FloqMedia ad matches, and for patrons it stays off until the Ad Manager account and a consent tool exist.
+- **Retention:** same as every ad: it stops serving at its end date (14 days), expired ads and their pictures are cleared by the existing ad expiry job.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** the club contact is covered by the existing export and erasure in `functions/privacy-dsar-functions.js` (ads published by that account).
+- **ADR:** `docs/adr/0040-club-ads.md`.
