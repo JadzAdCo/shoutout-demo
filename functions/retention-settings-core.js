@@ -5,6 +5,7 @@
 "use strict";
 
 const {MIN_YEARS, MAX_YEARS, DEFAULT_RECEIPT_RETENTION_YEARS} = require("./receipt-retention-core");
+const passRetention = require("./pass-retention-core");
 
 /** Collection groups whose documents carry expireAt and are deleted by a Firestore TTL policy. */
 const TTL_GROUPS = Object.freeze([
@@ -36,7 +37,7 @@ const TTL_GROUPS = Object.freeze([
   {group: "adEventDedupe", what: "FloqMedia Ads: hashed keys that stop a view or click being counted twice", period: "1 hour"},
   {group: "adEventThrottle", what: "FloqMedia Ads: per-device rate limit for view and click counts", period: "10 minutes"},
   // s3.5.071 (ADR docs/adr/0031-guest-pass-sending.md).
-  {group: "passes", what: "Guest passes (guest name and contact); table passes have no expireAt", period: "30 days after the pass expires"},
+  {group: "passes", what: "All passes and tickets (names, and contacts where used to send)", period: "Set above (30 days by default) after the pass expires"},
   {group: "smsRedirectAttempts", what: "Email-to-mobile sign-in redirect: wrong tries and lock (hashed email, no number)", period: "24 hours"},
   {group: "smsRedirectThrottle", what: "Email-to-mobile sign-in redirect: per-device ask counter (hashed IP)", period: "1 hour"},
   {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"},
@@ -94,6 +95,13 @@ function validateSave(input = {}, actor = {}, now = new Date()) {
     basis: "ISO/IEC 27001:2022 A.5.33 / SOC 2 CC6.5, C1.2 — documented, approved, enforced schedule",
     updatedByUid: text(actor.uid, 128)
   };
+  // s3.5.096: absent means the page did not send it, so the stored value stays.
+  if (input.passKeepDays !== undefined) {
+    const days = Number(input.passKeepDays);
+    const {MIN_PASS_KEEP_DAYS: low, MAX_PASS_KEEP_DAYS: high} = passRetention;
+    if (!Number.isInteger(days) || days < low || days > high) errors.push(`Delete passes after must be ${low}–${high} days.`);
+    else doc.passKeepDays = days;
+  }
   return {doc, reason, errors};
 }
 
@@ -119,6 +127,7 @@ function summarize(policyDoc, resolved, ttl) {
     confirmed: resolved.confirmed,
     counselReview: policyDoc?.counselReview || "later",
     defaultYears: DEFAULT_RECEIPT_RETENTION_YEARS,
+    passKeepDays: passRetention.keepDaysOf(policyDoc),
     ttlActive: on,
     ttlTotal: TTL_GROUPS.length,
     // s3.5.002: what the panel needs to say at a glance, and whether the button is needed at all.

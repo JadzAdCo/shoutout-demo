@@ -26,13 +26,17 @@ async function exportPasses(db, uid) {
     .map(doc => ({passId: doc.id, askedToReceive: true, askedAtMs: doc.data()?.transferRequest?.askedAtMs || 0}));
   const saved = await db.collection("passGroups").doc(uid).get();
   const groups = saved.exists ? [{savedGroups: saved.data()?.groups || []}] : [];
+  // s3.5.096: door check-in times kept on the patron's own orders after the pass is deleted.
+  const bought = await db.collection("serviceOrders").where("ownerUid", "==", uid).limit(MAX_ROWS).get();
+  const checkIns = bought.docs.filter(doc => doc.data()?.doorCheckIns)
+    .map(doc => ({orderId: doc.id, doorCheckIns: doc.data().doorCheckIns}));
   return (await allFor(db, uid)).map(doc => {
     const row = {...(doc.data() || {})};
     delete row.qrTokenHash;
     delete row.shareLog;
     if (row.expireAt?.toMillis) row.expireAt = row.expireAt.toMillis();
     return {passId: doc.id, ...row};
-  }).concat(named, groups);
+  }).concat(named, groups, checkIns);
 }
 
 async function erasePasses(db, uid) {

@@ -607,7 +607,7 @@ async function aiRoutingSettings(nowMs = Date.now()) {
   let value = {euAiReady: false};
   try {
     const snap = await db().collection("privacySettings").doc("aiRouting").get();
-    value = {euAiReady: snap.exists && snap.data().euAiReady === true};
+    value = {euAiReady: require("./eu-ai-core").euAiState(snap.exists ? snap.data() : null).ready};
   } catch (_) {
     value = {euAiReady: false};
   }
