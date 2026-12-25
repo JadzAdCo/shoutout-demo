@@ -169,6 +169,7 @@ module.exports = {
   ...require("./retention-settings-functions"),
   ...require("./age-rules-functions"),
   ...require("./age-review-functions"),
+  ...require("./contact-verify-functions"),
   getCloudUsage: require("./cloud-usage-functions").getCloudUsage,
   getAgeBand: require("./age-gate-functions").getAgeBand,
   setAgeBand: require("./age-gate-functions").setAgeBand,

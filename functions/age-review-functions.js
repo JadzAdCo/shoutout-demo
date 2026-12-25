@@ -65,9 +65,21 @@ exports.listAgeReviews = onCall(OPTS, async request => {
   requireMaster(request);
   const lookup = core.clean(request.data?.lookup, 160);
   if (lookup) {
-    let uid = core.UID_RE.test(lookup) && !lookup.includes("@") ? lookup : "";
+    let uid = core.UID_RE.test(lookup) && !lookup.includes("@") && lookup.length >= 20 ? lookup : "";
     if (!uid && lookup.includes("@")) {
       try { uid = (await admin.auth().getUserByEmail(lookup)).uid; } catch (_) { uid = ""; }
+      // s3.5.091: a patron who signs in by mobile has no email in Auth; match the email typed in the profile too.
+      if (!uid) {
+        const hit = await db().collection("users").where("email", "==", lookup.toLowerCase()).limit(2).get();
+        if (hit.size === 1) uid = hit.docs[0].id;
+      }
+    } else if (!uid) {
+      // username or @handle
+      const handle = lookup.replace(/^@+/, "").toLowerCase();
+      for (const [field, value] of [["username", handle], ["floqrHandle", `@${handle}`]]) {
+        const hit = await db().collection("users").where(field, "==", value).limit(2).get();
+        if (hit.size === 1) { uid = hit.docs[0].id; break; }
+      }
     }
     if (!uid) return {rows: [], note: "No patron found for that email or id."};
     const snap = await db().collection("users").doc(uid).get();
