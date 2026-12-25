@@ -768,6 +768,14 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Email-to-mobile sign-in redirect counters (s3.5.092). Functions-only.
+ match /smsRedirectAttempts/{attemptId} {
+ allow read, write: if false;
+ }
+ match /smsRedirectThrottle/{deviceId} {
+ allow read, write: if false;
+ }
+
  // Owner-confirmed account link requests (15 min, expireAt). Functions-write only.
  match /accountLinkRequests/{requestId} {
  allow read, write: if false;
