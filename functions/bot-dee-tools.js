@@ -1262,11 +1262,20 @@ function stampPlaceTabs(payload, tabs) {
   if (!payload || typeof payload !== "object") return payload;
   if (!payload.floqrPublicData || typeof payload.floqrPublicData !== "object") payload.floqrPublicData = {};
   const next = tabs && typeof tabs === "object" ? tabs : {};
-  payload.floqrPublicData.placeTabs = {
+  const stamped = {
     things: uniquePlaceTabItems(next.things),
     security: uniquePlaceTabItems(next.security),
     commute: uniquePlaceTabItems(next.commute)
   };
+  /* Top events and venues (s3.5.086) appear only when a city has them, so older cards keep their shape. */
+  const events = uniquePlaceTabItems(next.events, 4);
+  const venues = uniquePlaceTabItems(next.venues, 4);
+  if (events.length) stamped.events = events;
+  if (venues.length) {
+    stamped.venues = venues;
+    stamped.venuesMore = Math.max(0, Math.min(40, Number(next.venuesMore) || 0));
+  }
+  payload.floqrPublicData.placeTabs = stamped;
   return payload;
 }
 
@@ -1327,6 +1336,29 @@ function catalogPlaceIdFromTokens(placeTokens) {
   return tokens[0].replace(/\s+/g, "-");
 }
 
+const MAX_ROTATION_BACKGROUNDS = 8;
+
+/** Clean list of rotation backgrounds from an override doc: unique ids, main one first, at most 8. */
+function rotationBackgroundIds(mainId, list) {
+  const out = [];
+  const add = value => {
+    const id = String(value || "").trim().slice(0, 80);
+    if (id && !out.includes(id) && out.length < MAX_ROTATION_BACKGROUNDS) out.push(id);
+  };
+  add(mainId);
+  (Array.isArray(list) ? list : []).forEach(add);
+  return out.length > 1 ? out : [];
+}
+
+/** One background per card view. rng is injectable so tests are stable. Falls back to the main background. */
+function pickRotationBackground(override, rng) {
+  const ids = rotationBackgroundIds(override && override.backgroundId, override && override.backgroundIds);
+  if (ids.length < 2) return String((override && override.backgroundId) || "").trim();
+  const roll = typeof rng === "function" ? rng() : Math.random();
+  const index = Math.min(ids.length - 1, Math.max(0, Math.floor(roll * ids.length)));
+  return ids[index];
+}
+
 async function loadPlaceVisualOverride(kind, placeId) {
   try {
     const resolver = require("./smartvisuals-resolver");
@@ -1345,7 +1377,7 @@ async function loadPlaceVisualOverride(kind, placeId) {
       const tags = typeof normalize === "function" ? normalize(data.tags) : [];
       if (backgroundId || stencilId || (tags && tags.length)) {
         const placeSpecific = !!(place && key === `placeSmartView:${place}`);
-        return {backgroundId, stencilId, tags: tags || [], generic: !placeSpecific, roomKey: key};
+        return {backgroundId, backgroundIds: rotationBackgroundIds(backgroundId, data.backgroundIds), stencilId, tags: tags || [], generic: !placeSpecific, roomKey: key};
       }
     }
   } catch (_) { /* overrides optional until Functions deploy */ }
@@ -1365,7 +1397,7 @@ async function loadExactVisualOverride(roomKey) {
     const stencilId = String(data.stencilId || "").trim();
     const tags = typeof resolver.normalizeSmartViewTags === "function" ? resolver.normalizeSmartViewTags(data.tags) : [];
     if (!backgroundId && !stencilId && !(tags && tags.length)) return null;
-    return {backgroundId, stencilId, tags: tags || [], generic: false, roomKey: key};
+    return {backgroundId, backgroundIds: rotationBackgroundIds(backgroundId, data.backgroundIds), stencilId, tags: tags || [], generic: false, roomKey: key};
   } catch (_) {
     return null;
   }
@@ -1416,8 +1448,12 @@ function catalogTagsForBackground(backgroundId) {
   }
 }
 
-function applyPlaceVisualOverride(payload, override) {
+function applyPlaceVisualOverride(payload, override, rng) {
   if (!payload || !override) return payload;
+  if (Array.isArray(override.backgroundIds) && override.backgroundIds.length > 1) {
+    // Rotation (s3.5.075): pick one of the place's backgrounds for this view; the rest of the logic is unchanged.
+    override = Object.assign({}, override, {backgroundId: pickRotationBackground(override, rng)});
+  }
   const publicData = payload.floqrPublicData || {};
   const classifiedId = String(publicData.smartBackgroundId || "").trim();
   let classifiedPlace = "";
@@ -1932,9 +1968,23 @@ async function loadPublishedSmartViewPlace(placeTokens) {
   try {
     const snap = await db.collection(places.COLLECTION).doc(canonicalId).get();
     if (!snap.exists) return null;
-    return places.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
+    const slice = places.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
+    if (slice) slice.topEvents = await loadTopEventRows(snap.id);
+    return slice;
   } catch (_) {
     return null;
+  }
+}
+
+/** Upcoming events for one place, ranked. Never throws: a failed read just means no events on the card. */
+async function loadTopEventRows(placeId) {
+  try {
+    const eventsCore = require("./place-events-core");
+    const snap = await db.collection(eventsCore.COLLECTION).where("placeId", "==", placeId).limit(60).get();
+    const rows = snap.docs.map(doc => ({eventId: doc.id, ...(doc.data() || {})}));
+    return eventsCore.topEvents(rows, Date.now()).map(eventsCore.eventRow);
+  } catch (_) {
+    return [];
   }
 }
 
@@ -1950,8 +2000,8 @@ function applySmartViewPlaceDoc(dest, placeDoc) {
   if (placeDoc.securityDetails) pd.securityDetails = placeDoc.securityDetails;
   if (placeDoc.smartViewCss) pd.smartViewCss = placeDoc.smartViewCss;
   const tabs = require("./smartview-places-core").placeTabsFromDoc(placeDoc);
-  if (tabs.things.length || tabs.security.length || tabs.commute.length) {
-    const next = {things: tabs.things, security: tabs.security};
+  if (tabs.things.length || tabs.security.length || tabs.commute.length || tabs.events.length || tabs.venues.length) {
+    const next = {things: tabs.things, security: tabs.security, events: tabs.events, venues: tabs.venues, venuesMore: tabs.venuesMore};
     /* Curated city commute (airport, transit, late night) beats the venue-address rows. */
     if (tabs.commute.length) next.commute = tabs.commute;
     pd.placeTabs = Object.assign({}, pd.placeTabs || {}, next);
@@ -1969,7 +2019,7 @@ function buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisua
   if (places.isCityOnlyPlaceExplore(classified, query || classified.needle)) {
     stampPlaceTabs(destView, placeDoc
       ? places.placeTabsFromDoc(placeDoc)
-      : {things: [], security: [], commute: []});
+      : {things: [], security: [], commute: [], events: [], venues: [], venuesMore: 0});
   }
   return destView;
 }
@@ -2947,6 +2997,8 @@ module.exports = {
   stampPlaceTabs,
   applyPlaceBackgroundOverride,
   applyPlaceVisualOverride,
+  pickRotationBackground,
+  rotationBackgroundIds,
   loadExactVisualOverride,
   venueLookKey,
   eventLookKey,

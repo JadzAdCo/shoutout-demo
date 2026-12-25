@@ -2746,10 +2746,10 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       return L("pa.wasCancelledTapContinueWithAgain", "{provider} was cancelled. Tap Continue with {provider} again.", {provider: label});
     }
     if (code === "auth/popup-blocked") {
-      return L("pa.yourBrowserBlockedTheWindowAllow", "Your browser blocked the {provider} window. Allow popups for jadzadco.github.io, then tap Continue with {provider} again.", {provider: label});
+      return L("pa.yourBrowserBlockedTheWindowAllow", "Your browser blocked the {provider} window. Allow popups for {host}, then tap Continue with {provider} again.", {provider: label, host: location.host});
     }
     if (code === "auth/unauthorized-domain") {
-      return L("pa.thisSiteIsNotAuthorizedFor", "This site is not authorized for sign-in. Add jadzadco.github.io under Firebase Authentication → Settings → Authorized domains.");
+      return L("pa.thisSiteIsNotAuthorizedFor", "This site is not authorized for sign-in. Add {host} under Firebase Authentication → Settings → Authorized domains.", {host: location.host});
     }
     if (code === "auth/operation-not-allowed") {
       return L("pa.isNotEnabledInFirebaseAuthentication", "{provider} is not enabled in Firebase Authentication.", {provider: label});

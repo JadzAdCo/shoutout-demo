@@ -187,7 +187,8 @@ service cloud.firestore {
  "phoneNormalized",
  "ageBand",
  "ageYears",
- "ageBandSetAtMs"
+ "ageBandSetAtMs",
+ "ageReview"
  ]);
  }
 
@@ -214,7 +215,8 @@ service cloud.firestore {
  "phoneNormalized",
  "ageBand",
  "ageYears",
- "ageBandSetAtMs"
+ "ageBandSetAtMs",
+ "ageReview"
  ]);
  }
 
@@ -879,6 +881,12 @@ service cloud.firestore {
  allow write: if false;
  }
 
+ // Place SMARTview events (artist, venue, date; public place info). Master Admin read; Functions-write; TTL on expireAt.
+ match /placeEvents/{eventId} {
+ allow read: if isMasterAdmin();
+ allow write: if false;
+ }
+
  // BOT DEE durable threads (one doc per uid). Owner read; Functions-write.
  match /botDeeThreads/{threadId} {
  // hasUsedBotDee 0|1 lives on this session doc (Functions-write only; never client-set, never boolean).
@@ -1069,6 +1077,11 @@ service cloud.firestore {
 
  // BOT DEE What's New log per patron (s3.4.044, ADR 0007). Functions-only; TTL on expireAt; DSAR export + erase.
  match /botDeeWhatsNewSeen/{uid} {
+ allow read, write: if false;
+ }
+
+ // BOT DEE founder story told marker per patron (s3.5.077, ADR 0033). Functions-only; TTL 24 h on expireAt; DSAR export + erase.
+ match /botDeeFounderTold/{uid} {
  allow read, write: if false;
  }
 

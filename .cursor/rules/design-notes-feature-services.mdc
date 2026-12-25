@@ -199,7 +199,7 @@ Goal: admins and patrons stop sharing one login path and one origin. Patrons kee
 
 | | Patron app (current) | Admin app (new) |
 |---|---|---|
-| Origin | `https://www.floqr.app` (cutover) | `https://admin.floqr.app` (separate Firebase Hosting **site** in the same project; not GitHub Pages) |
+| Origin | `https://floqr.app` (cutover) | `https://admin.floqr.app` (separate Firebase Hosting **site** in the same project; not GitHub Pages) |
 | Pages | Search, My Profile, satellites, Display | `master-admin.html`, Club Admin console (`admin.html`), promoter admin, diagnostics, seed/onboarding tools |
 | Sign-in | Google / Microsoft / Facebook / Email / SMS (US+CA) / WhatsApp | **Workforce only:** Google Workspace or Microsoft Entra SSO (OIDC/SAML) **plus** a passkey / security key (WebAuthn) — no SMS, no WhatsApp, no Facebook |
 | Auth tenant | Identity Platform tenant `patrons` (or default) | Identity Platform tenant `admins` (multi-tenancy) — a patron account literally cannot sign in here |

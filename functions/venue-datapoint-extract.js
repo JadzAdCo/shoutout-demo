@@ -683,7 +683,7 @@ function enrichVenueRecord(record = {}, {html = "", text: visibleText = ""} = {}
     next.hours = record.hours || hoursBlurbFromStructured(hoursStructured);
   }
   next.timeZone = record.timeZone || guessTimeZone(record.country || "");
-  next.artistsOrDjs = uniqueList([...artistNames(record.artistsOrDjs || record.artists || record.djs || []), ...extractArtistsHint(blob)]);
+  next.artistsOrDjs = uniqueList(artistNames([...artistNames(record.artistsOrDjs || record.artists || record.djs || []), ...extractArtistsHint(blob)]));
   next.promoters = uniqueList([...promoterNames(record.promoters || []), ...extractPromotersHint(blob)]);
   if (!next.promotionGroup && next.promoters[0]) next.promotionGroup = next.promoters[0];
   next.publicServices = uniqueList(record.publicServices || ["ShoutOut", "Guest List"]);

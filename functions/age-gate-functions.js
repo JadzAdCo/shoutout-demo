@@ -10,6 +10,7 @@ const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const age = require("./age-gate-core");
 const rulesCore = require("./age-rules-core");
+const reviewCore = require("./age-review-core");
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -42,7 +43,8 @@ async function readProfile(uid) {
     ageBand: age.BANDS.includes(row.ageBand) ? row.ageBand : "",
     ageYears: Number.isInteger(row.ageYears) ? row.ageYears : null,
     ageBandSetAtMs: Number(row.ageBandSetAtMs || 0),
-    countryCode: age.countryOf(row)
+    countryCode: age.countryOf(row),
+    review: reviewCore.patronView(row.ageReview) // s3.5.079
   };
 }
 
@@ -85,18 +87,72 @@ async function assertBookingAge(uid, venueRow, nowMs = Date.now()) {
 exports.getAgeBand = onCall(OPTS, async request => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in first.");
   const status = await appStatus(request.auth.uid);
-  return {ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge};
+  // s3.5.078: My Profile shows the patron their own stored age (a lower bound, capped at 25).
+  const low = age.lowerBound(status.profile, Date.now());
+  return {
+    ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge,
+    ageYears: Number.isFinite(low) ? Math.min(Math.floor(low), age.AGE_CAP) : null,
+    review: status.profile.review // s3.5.079: {status, atMs} of a request to FLOQR to review the age, or null
+  };
 });
 
 exports.setAgeBand = onCall(OPTS, async request => {
   if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in first.");
   const uid = request.auth.uid;
   const nowMs = Date.now();
-  const years = age.ageOn(request.data?.birthDate, new Date(nowMs));
+  const data = request.data || {};
+  const ref = db().collection("users").doc(uid);
+
+  // s3.5.078: the age check asks for a confirmation (certify true/false) and My Profile an optional year of birth.
+  // A full birthDate is still accepted (older pages), and is handled exactly as before.
+  if (typeof data.certify === "boolean" || data.birthYear !== undefined) {
+    const profile = await readProfile(uid);
+    const minAge = rulesCore.agesFor(await loadRules(nowMs), profile.countryCode).app;
+    const certified = Math.max(minAge, 18);
+    await db().runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const existing = snap.exists ? snap.data() : null;
+      const has = !!(existing && age.BANDS.includes(existing.ageBand));
+      const wasAdult = has && age.isAdult(existing.ageBand);
+      if (typeof data.certify === "boolean") {
+        if (has) {
+          // The confirmation is asked once. Answering the other way later, or "of age" after "under age", is refused,
+          // so a person who said they are under age cannot simply try again.
+          if (data.certify === wasAdult) return;
+          throw new HttpsError("failed-precondition", "age_locked");
+        }
+        if (!data.certify) {
+          tx.set(ref, {ageBand: "under18", ageYears: 0, ageBandSetAtMs: nowMs}, {merge: true});
+        } else if (certified > 18) {
+          tx.set(ref, {ageBand: age.bandFor(certified), ageYears: age.cappedYears(certified), ageBandSetAtMs: nowMs}, {merge: true});
+        } else {
+          tx.set(ref, {ageBand: "18+", ageBandSetAtMs: nowMs}, {merge: true});
+        }
+        return;
+      }
+      const bounds = age.yearBounds(data.birthYear, new Date(nowMs).getUTCFullYear());
+      if (!bounds) throw new HttpsError("invalid-argument", "bad_birth_year");
+      if (bounds.atMost < minAge) {
+        // Even the oldest this year allows is under the minimum.
+        if (has) throw new HttpsError("failed-precondition", "age_locked"); // already on record: only support changes it
+        tx.set(ref, {ageBand: "under18", ageYears: age.cappedYears(bounds.atLeast), ageBandSetAtMs: nowMs}, {merge: true});
+        return;
+      }
+      if (bounds.atLeast < minAge) return; // the birth year alone cannot tell; the confirmation decides
+      const current = has ? age.lowerBound(existing, nowMs) : -1;
+      if (has && !wasAdult) throw new HttpsError("failed-precondition", "age_locked"); // under age on record: no retry
+      if (has && wasAdult && !(bounds.atLeast > current)) return; // a year only ever raises what is on record
+      tx.set(ref, {ageBand: age.bandFor(bounds.atLeast), ageYears: age.cappedYears(bounds.atLeast), ageBandSetAtMs: nowMs}, {merge: true});
+    });
+    const status = await appStatus(uid, nowMs);
+    return {ageBand: status.profile.ageBand, allowed: status.allowed, minAge: status.minAge,
+      undecided: !status.profile.ageBand};
+  }
+
+  const years = age.ageOn(data.birthDate, new Date(nowMs));
   const band = age.bandFor(years);
   if (!band) throw new HttpsError("invalid-argument", "bad_birth_date");
   const ageYears = age.cappedYears(years);
-  const ref = db().collection("users").doc(uid);
   await db().runTransaction(async tx => {
     const snap = await tx.get(ref);
     const existing = snap.exists ? snap.data() : null;
@@ -115,5 +171,5 @@ exports.setAgeBand = onCall(OPTS, async request => {
   return {ageBand: band, allowed: status.allowed, minAge: status.minAge};
 });
 
-exports.__ageGateHelpers = {assertAdult, assertBookingAge, readProfile, readBand: readProfile, loadRules,
+exports.__ageGateHelpers = {appStatusFor: appStatus, assertAdult, assertBookingAge, readProfile, readBand: readProfile, loadRules,
   resetRulesCache: () => { rulesCache = {at: 0, rules: null}; }};

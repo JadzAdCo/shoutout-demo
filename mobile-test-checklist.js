@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const BASE = "https://jadzadco.github.io/shoutout-demo";
+  const BASE = new URL(".", location.href).href.replace(/\/$/, "");
   const CASAMARA = "casamara-rooftop-washington-dc";
 
   const TESTS = [

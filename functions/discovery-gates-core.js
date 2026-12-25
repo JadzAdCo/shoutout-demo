@@ -262,7 +262,8 @@ function citiesShareAlias(a = "", b = "") {
 const NOT_ARTIST_NAMES = new Set([
   "n/a", "na", "none", "null", "undefined", "unknown", "tba", "tbc", "tbd", "places hours", "hours", "list", "sets", "retry",
   "mixer", "you", "menu", "home", "events", "event", "tickets", "ticket", "contact", "booking", "bookings", "reservations",
-  "cookie", "cookies", "addon", "icon", "music", "curated music", "live music", "aux platines"
+  "cookie", "cookies", "addon", "icon", "music", "curated music", "live music", "aux platines",
+  "organization", "organisation"
 ]);
 
 /**
@@ -276,6 +277,7 @@ function isArtistName(value = "") {
   if (/https?|www\.|[<>{}[\]=;_\\|]|\.(?:jpe?g|png|gif|webp|svg|js|css|html?|php|style)\b/i.test(name)) return false;
   if (/\b(?:plugin|cookies?|website|tickets?|entry|interface|background|entrance|20[12]\d)\b/i.test(name)) return false;
   if (/^\p{Ll}[^\s-]*(?:-[^\s-]+){2,}/u.test(name) || /\b[a-z]+(?:-[a-z]+)+-[a-z0-9]{5,}$/.test(name)) return false;
+  if (/^dj (?:booths?|sets?|nights?|sessions?|line-?ups?|equipment|residents?|tables?)\b/i.test(name)) return false;
   const words = name.split(" ");
   if (words.some(word => word.length > 24)) return false;
   if (words.length === 1 && /^[a-z]+[A-Z]|^[A-Z][a-z]+(?:Bar|End|Start)$/.test(name)) return false;
@@ -286,10 +288,15 @@ function isArtistName(value = "") {
   return words.filter(word => /^\p{Ll}{2,}/u.test(word) && !/^(?:and|b2b|the|of|de|la|vs|feat|ft)\b/.test(word)).length < 3;
 }
 
-/** Artist list with everything that is not a name taken out. Accepts an array or "A, B; C". */
+/**
+ * Artist list with everything that is not a name taken out. Accepts an array or "A, B; C".
+ * "DJ RBI Teaches" goes when "DJ RBI" is in the same list: it is the name plus the next words on the page.
+ */
 function artistNames(values = []) {
   const list = Array.isArray(values) ? values : String(values || "").split(/[,;|]/);
-  return list.map(value => (typeof value === "string" ? value : value?.name || value?.displayName || "").trim()).filter(isArtistName);
+  return list.map(value => (typeof value === "string" ? value : value?.name || value?.displayName || "").trim()).filter(isArtistName)
+    .filter((name, _, names) => !/^dj /i.test(name) || !names.some(other =>
+      /^dj \S/i.test(other) && name.toLowerCase().startsWith(`${other.toLowerCase()} `) && !/^(?:b2b|&|and|vs\.?|x) /i.test(name.slice(other.length + 1))));
 }
 
 /** Website software and page widgets the crawler read as "powered by …" promoters. */

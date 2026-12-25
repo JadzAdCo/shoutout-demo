@@ -116,7 +116,7 @@
           "whereToGet": "SendGrid → Settings → Sender Authentication",
           "secret": false,
           "required": true,
-          "format": "lower-case host name, e.g. www.floqr.app",
+          "format": "lower-case host name, e.g. floqr.app",
           "target": "Firestore platformAccountsProfile/publicConfig",
           "readByCodeToday": true
         }
@@ -196,7 +196,7 @@
       "manual": {
         "returnUrlsAllowed": {
           "value": false,
-          "description": "Checkout / Customer Portal return URLs and Connect redirect URIs allow https://www.floqr.app",
+          "description": "Checkout / Customer Portal return URLs and Connect redirect URIs allow https://floqr.app",
           "target": "Console-only manual step"
         },
         "connectPlatformProfile": {
@@ -217,7 +217,7 @@
         },
         "authorizedDomains": {
           "value": false,
-          "description": "Authentication → Settings → Authorized domains: www.floqr.app, floqr.app (+ admin / master / staging when used)",
+          "description": "Authentication → Settings → Authorized domains: floqr.app, www.floqr.app (+ admin / master / staging when used)",
           "target": "Console-only manual step"
         },
         "smsRegionPolicyUsCa": {
@@ -286,7 +286,7 @@
           "whereToGet": "Azure Portal → DNS zones (floqr.app)",
           "secret": false,
           "required": true,
-          "format": "lower-case host name, e.g. www.floqr.app",
+          "format": "lower-case host name, e.g. floqr.app",
           "target": "Firestore platformAccountsProfile/publicConfig",
           "readByCodeToday": true
         }
@@ -294,23 +294,23 @@
       "manual": {
         "customDomains": {
           "value": false,
-          "description": "Custom domains bound with TLS: www.floqr.app, admin.floqr.app, master.floqr.app, staging.floqr.app",
+          "description": "Custom domains bound with TLS: floqr.app, www.floqr.app, admin.floqr.app, master.floqr.app, staging.floqr.app",
           "target": "Console-only manual step"
         },
         "apexRedirect": {
           "value": false,
-          "description": "Apex floqr.app → https://www.floqr.app 301",
+          "description": "floqr.app set as the default domain, so www.floqr.app redirects to it",
           "target": "Console-only manual step"
         }
       }
     },
     "domain": {
-      "_label": "Domain, OAuth redirects, App Check (www.floqr.app)",
+      "_label": "Domain, OAuth redirects, App Check (floqr.app)",
       "fields": {
         "canonicalOrigin": {
           "value": "",
           "description": "Canonical origin",
-          "whereToGet": "Owner decision Oct 29 2026: https://www.floqr.app",
+          "whereToGet": "Owner decision Dec 24 2026: https://floqr.app (bare domain, no www)",
           "secret": false,
           "required": true,
           "format": "https://host with no path or trailing slash",
@@ -323,7 +323,7 @@
           "whereToGet": "admin.floqr.app (admin fork)",
           "secret": false,
           "required": false,
-          "format": "lower-case host name, e.g. www.floqr.app",
+          "format": "lower-case host name, e.g. floqr.app",
           "target": "Firestore platformAccountsProfile/publicConfig",
           "readByCodeToday": true
         },
@@ -333,7 +333,7 @@
           "whereToGet": "master.floqr.app",
           "secret": false,
           "required": false,
-          "format": "lower-case host name, e.g. www.floqr.app",
+          "format": "lower-case host name, e.g. floqr.app",
           "target": "Firestore platformAccountsProfile/publicConfig",
           "readByCodeToday": true
         },
@@ -343,14 +343,14 @@
           "whereToGet": "staging.floqr.app",
           "secret": false,
           "required": false,
-          "format": "lower-case host name, e.g. www.floqr.app",
+          "format": "lower-case host name, e.g. floqr.app",
           "target": "Firestore platformAccountsProfile/publicConfig",
           "readByCodeToday": true
         },
         "recaptchaSiteKey": {
           "value": "",
           "description": "reCAPTCHA Enterprise / App Check site key",
-          "whereToGet": "Google Cloud → Security → reCAPTCHA → key for www.floqr.app (site keys are public)",
+          "whereToGet": "Google Cloud → Security → reCAPTCHA → key for floqr.app (site keys are public)",
           "secret": false,
           "required": true,
           "format": "reCAPTCHA / App Check site key (public)",
@@ -360,7 +360,7 @@
         "functionsPublicOrigin": {
           "value": "",
           "description": "Functions link origin (cutover only)",
-          "whereToGet": "Leave empty while GitHub Pages is staging; set https://www.floqr.app on cutover day",
+          "whereToGet": "Leave empty while GitHub Pages is staging; set https://floqr.app on cutover day",
           "secret": false,
           "required": false,
           "format": "https://host with no path or trailing slash",
@@ -370,7 +370,7 @@
         "functionsDisplayBaseUrl": {
           "value": "",
           "description": "Display link base (cutover only)",
-          "whereToGet": "Leave empty until cutover; then https://www.floqr.app (Display URLs change host only)",
+          "whereToGet": "Leave empty until cutover; then https://floqr.app (Display URLs change host only)",
           "secret": false,
           "required": false,
           "format": "https://host with no path or trailing slash",
@@ -381,12 +381,12 @@
       "manual": {
         "oauthRedirects": {
           "value": false,
-          "description": "Google, Microsoft, Facebook OAuth JS origins + redirect URIs include https://www.floqr.app",
+          "description": "Google, Microsoft, Facebook OAuth JS origins + redirect URIs include https://floqr.app",
           "target": "Console-only manual step"
         },
         "appCheckRegistered": {
           "value": false,
-          "description": "App Check: reCAPTCHA Enterprise provider registered for the web app with the www.floqr.app key",
+          "description": "App Check: reCAPTCHA Enterprise provider registered for the web app with the floqr.app key",
           "target": "Console-only manual step"
         }
       }
@@ -582,7 +582,7 @@
         },
         "faceSettingsDoc": {
           "value": false,
-          "description": "Firestore botDeeFaceSettings/default has avatarId (from Anam Lab), voice google|donald, cartesiaVoiceId if donald, likenessName, optional portraitUrl",
+          "description": "Firestore botDeeFaceSettings/default has avatarId (from Anam Lab), voice anam (default: owner's cloned Anam voice)|google|donald, optional anamVoiceId, cloneVoice:false (emergency off) and vision:false, cartesiaVoiceId if donald, likenessName, optional portraitUrl",
           "target": "Console-only manual step"
         }
       }
@@ -656,7 +656,7 @@
       "manual": {
         "redirectRegistered": {
           "value": false,
-          "description": "OAuth redirect URI registered on https://www.floqr.app/… and the current Functions URL",
+          "description": "OAuth redirect URI registered on https://floqr.app/… and the current Functions URL",
           "target": "Console-only manual step"
         }
       }
@@ -796,7 +796,7 @@
       "manual": {
         "redirectRegistered": {
           "value": false,
-          "description": "Site URL / redirect registered on https://www.floqr.app",
+          "description": "Site URL / redirect registered on https://floqr.app",
           "target": "Console-only manual step"
         }
       }

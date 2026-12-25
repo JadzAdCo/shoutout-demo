@@ -83,6 +83,9 @@
 .floqr-age-gate-msg{color:#ff8a9b;min-height:1.2em}
 .floqr-age-gate-label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
 .floqr-age-gate-label input{min-height:44px;border-radius:10px;padding:0 10px;font:inherit;color:#111}
+.floqr-age-gate-check{flex-direction:row;align-items:center;gap:10px}
+.floqr-age-gate-check input{min-height:0;width:24px;height:24px;flex:none}
+.floqr-age-gate-row{flex-wrap:wrap}
 .floqr-age-gate-row{display:flex;gap:10px}
 .floqr-age-gate-row>*{flex:1;min-height:48px;display:flex;align-items:center;justify-content:center}
 

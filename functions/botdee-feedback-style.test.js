@@ -143,7 +143,7 @@ test("DSAR: export lists sent feedback and the open draft; erase deletes both (a
   const out = await exportBotDee(db, "ana");
   assert.deepEqual(out.feedbackSent.map(r => r.text), ["Love it"]);
   assert.deepEqual(out.feedbackDraft, {stage: "confirm", text: "More rooftops", lang: "en"});
-  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 1, feedbackDeleted: 2, nameConsentsDeleted: 0});
+  assert.deepEqual(await eraseBotDee(db, "ana"), {whatsNewSeenDeleted: 1, founderToldDeleted: 0, feedbackDeleted: 2, nameConsentsDeleted: 0});
   const after = await exportBotDee(db, "ana");
   assert.deepEqual(after.feedbackSent, []);
   assert.equal((await exportBotDee(db, "bob")).feedbackSent.length, 1, "another patron's feedback is untouched");
