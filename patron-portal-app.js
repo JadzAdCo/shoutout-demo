@@ -3089,6 +3089,8 @@
       privacyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       privacyPolicyVersionAccepted: window.FLOQRPrivacyPrefs?.POLICY_VERSION || "s3.0.103"
     };
+    // Unticking SMS notifications withdraws the SMS consent recorded on sms-consent.html.
+    if (!prefs.notifySms) prefs.smsNotificationConsent = false;
     const gpcPatch = window.FLOQRPrivacyPrefs?.patchFromGpc?.(prefs);
     const merged = gpcPatch ? {...prefs, ...gpcPatch} : prefs;
     if (gpcPatch?.doNotSellOrShare && byId("privacyDoNotSell")) {
