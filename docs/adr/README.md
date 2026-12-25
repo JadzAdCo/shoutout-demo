@@ -25,6 +25,7 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0026](0026-botdee-outfits.md) | BOT DEE Outfits: eight Anam avatars chosen by the hour, the season and how the patron talks; no patron data stored | Proposed (s3.5.043) | — |
 | [0027](0027-gemini-studio-and-ask-botdee.md) | FLOQR Studio backgrounds and Ask BOT DEE use Gemini; both on by default; no chat log kept | Proposed (s3.5.054) | — |
 | [0031](0031-guest-pass-sending.md) | Guest passes: send to FloqR friends, SMS, WhatsApp and email; delete guest details 30 days after expiry | Proposed (s3.5.071) | — |
+| [0034](0034-passes-vault.md) | Passes Vault: every pass and ticket by venue and event date; a table for N is N tickets that can be reassigned | Proposed (s3.5.080) | — |
 | [0028](0028-ai-mgmt-portal-and-current-facts.md) | AI Mgmt Portal (five areas, nested pages), Import to FloqR without past or duplicate events, Gemini gets the date and the owner's current facts | Proposed (s3.5.055) | — |
 | [0033](0033-botdee-founder-told-once.md) | BOT DEE tells the founder story once per chat or day, tracked in a Firestore key/value record | Proposed (s3.5.077) | — |
 | [0035](0035-place-top-events-and-venues.md) | Place SMARTview top events of the week and venue rotation; events expire one day after they end | Proposed (s3.5.088) | [Lucidchart](https://lucid.app/lucidchart/071d757b-4841-4956-be82-cddbde630a38/view) |

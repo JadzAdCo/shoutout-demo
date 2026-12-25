@@ -295,8 +295,20 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Legal basis:** performance of the booking contract, Art. 6(1)(b); for guests without an account, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
 - **Data:** guest name; phone number or email, only when sent that way; the friend's account id when sent to a FloqR friend; venue, night, table, hashed QR token.
 - **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
+- **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.080, ADR 0034).
+- **Ticket hand-on (s3.5.080, ADR 0034):** a guest's request stores the proposed new holder's name and phone, email or FloqR friend id on the guest pass (`transferRequest`), shown to the table owner to approve. Removed on approve, decline or cancel; otherwise deleted with the pass.
 - **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
+- **Rights:** export and erasure in `functions/passes-privacy.js`.
+
+### A21b. Claim by scan, saved groups, Guest Passes and VIP Door Passes (s3.5.090, ADR 0034)
+- **Purpose:** let a patron ask for a pass by scanning its code; send passes to several people at once; issue a Guest Pass for each person on a guest list sign-up; sell VIP Door Passes.
+- **Legal basis:** performance of the service or booking, Art. 6(1)(b); contact details of people who are not patrons, legitimate interests, Art. 6(1)(f). _Counsel to confirm._
+- **Data:** claim: the asking patron's account id and name on the pass until answered. Saved groups (`passGroups/{uid}`): name with a phone number, email or account id. Guest Pass: each listed name, and the lead's phone and email. Door Pass: the buyer's name and the order.
+- **Shown to:** patron search (name, Mingl handle, Instagram handle) returns only profiles the patron set to public.
+- **Recipients:** Stripe (payment), Twilio and SendGrid (sending), as processors.
+- **Retention:** saved groups one year after the last change (`expireAt`, TTL group `passGroups`); claim requests are removed when answered and otherwise go with the pass; orders follow the receipt retention period. Guest Pass and Door Pass records have no automatic deletion yet, like table passes.
+- **Residency:** US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.
 
 ### A22. BOT DEE founder story told once (s3.5.077, ADR 0033)

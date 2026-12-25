@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.090",
+    "text": "s3.5.090: Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.090: Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen."
+  },
+  {
     "id": "s3.5.088",
     "text": "s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.",
     "audiences": [

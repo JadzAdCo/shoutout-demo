@@ -52,6 +52,39 @@
     return String(fromAdmin || new URLSearchParams(location.search).get("location") || "").trim();
   }
 
+  /* s3.5.080 (ADR 0034): ticket transfers are on unless the venue turns them off. */
+  function showTransfers(res) {
+    const venue = byId("passesAdminTransfers");
+    const date = byId("passesAdminTransfersDate");
+    if (!venue || !date) return;
+    venue.checked = !res.off;
+    date.checked = !res.off && !res.nightOff;
+    venue.disabled = false;
+    date.disabled = res.off === true;
+    const price = byId("passesAdminDoorPrice");
+    if (price) {
+      price.value = ((Number(res.doorPriceCents) || 0) / 100).toFixed(2);
+      price.disabled = false;
+    }
+  }
+
+  async function transferSettings(change) {
+    const clubLocationId = locationId();
+    if (!clubLocationId || !byId("passesAdminTransfers")) return;
+    const night = byId("passesAdminNight")?.value || "";
+    try {
+      const res = await callable("passTransfer")({action: change ? "setSettings" : "settings", clubLocationId, night, ...change});
+      showTransfers(res.data || {});
+      if (change) setStatus(t("admin.passesTransferSaved", "Transfer setting saved."));
+    } catch (err) {
+      // Door staff and promoters cannot change it; leave the boxes greyed out.
+      byId("passesAdminTransfers").disabled = true;
+      byId("passesAdminTransfersDate").disabled = true;
+      if (byId("passesAdminDoorPrice")) byId("passesAdminDoorPrice").disabled = true;
+      if (change) setStatus(err?.message || String(err));
+    }
+  }
+
   async function refreshList() {
     const list = byId("passesAdminList");
     const clubLocationId = locationId();
@@ -220,7 +253,10 @@
     fillNights(byId("passesAdminNight"));
     fillNights(byId("passesAdminIssueNight"));
     byId("passesAdminRefresh")?.addEventListener("click", () => refreshList());
-    byId("passesAdminNight")?.addEventListener("change", () => refreshList());
+    byId("passesAdminNight")?.addEventListener("change", () => { refreshList(); transferSettings(); });
+    byId("passesAdminTransfers")?.addEventListener("change", e => transferSettings({off: !e.target.checked}));
+    byId("passesAdminTransfersDate")?.addEventListener("change", e => transferSettings({nightOff: !e.target.checked}));
+    byId("passesAdminDoorPrice")?.addEventListener("change", e => transferSettings({doorPriceCents: Math.round((Number(e.target.value) || 0) * 100)}));
     byId("passesAdminIssue")?.addEventListener("click", () => issuePass());
     const door = byId("passesAdminDoorLink");
     if (door) {
@@ -233,6 +269,7 @@
     if (!byId("panelPasses")) return;
     bind();
     refreshList();
+    transferSettings();
   }
 
   window.FLOQRAdminPasses = {render, refreshList, bind};
