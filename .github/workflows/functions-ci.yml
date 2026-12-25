@@ -315,7 +315,7 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-privacy\]'; then
             SUBSET=1
-            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getAgeRules saveAgeRules requestAgeReview listAgeReviews resetPatronAge declineAgeReview syncVerifiedContact
+            add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getAgeRules saveAgeRules requestAgeReview listAgeReviews resetPatronAge declineAgeReview syncVerifiedContact emailSignInRoute checkSmsRedirectNumber
             echo "Privacy DSAR (export / delete) deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
@@ -574,6 +574,8 @@ jobs:
             for f in \
               getCloudUsage \
     syncVerifiedContact \
+    emailSignInRoute \
+    checkSmsRedirectNumber \
               getFeaturesSmartViewCatalog \
               approveFeaturesSmartViewCopy \
               rollbackFeaturesSmartViewCopy \

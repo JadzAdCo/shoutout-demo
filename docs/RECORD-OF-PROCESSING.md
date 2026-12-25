@@ -221,7 +221,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -328,3 +328,13 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention:** life of the account. The index entry and reminders are deleted by the erasure request.
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** export (profile) and erasure in `functions/privacy-dsar-functions.js`.
+
+### A24. Email-to-mobile sign-in redirect (s3.5.092, ADR 0037)
+- **Purpose:** send a patron who types a verified email to the mobile sign-in their account uses, so no second account is made, and slow down guessing.
+- **Legal basis:** performance of the service the patron requests, Art. 6(1)(b), and legitimate interest in account security, Art. 6(1)(f).
+- **Data:** `smsRedirectAttempts/{hash of the verified email}`: wrong tries and lock time. `smsRedirectThrottle/{hash of the network address}`: ask counter and window start. No email, number or IP is stored.
+- **Recipients:** nobody else; Google (Firebase Authentication) as processor sends and checks the SMS code.
+- **Retention:** attempts 24 hours, throttle 1 hour, both by Firestore TTL on `expireAt`; attempts are also erased with the account.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** erasure in `functions/privacy-dsar-functions.js`. Nothing here describes the patron beyond the hashed email, so there is nothing to export.
+
