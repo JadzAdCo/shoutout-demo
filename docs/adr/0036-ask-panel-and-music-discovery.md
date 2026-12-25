@@ -1,7 +1,7 @@
 # ADR 0036: Ask BOT DEE panel on the chat engine, and finding people by music
 
 Status: proposed (owner approved the fixes on 25 Dec 2026)
-Diagram: https://lucid.app/lucidchart/247cfe9d-4f61-4ce7-a5d3-c93c28ad756b/view
+Diagram: https://lucid.app/lucidchart/dafabb6b-791b-40b9-bb86-e17444ed93fb/view
 
 ## Context
 The quick "Ask BOT DEE" panel was a separate, simpler build than the BOT DEE chat: fixed English suggestions, a text list instead of venue cards, a dead "Start ShoutOut" link, no people search, and venue lists read from the built-in catalogue without Master Admin's removals.
