@@ -1,6 +1,6 @@
 "use strict";
 
-/* First messages to providers: written by FloqR, sent by a person, and only where the rules allow writing first. */
+/* First messages to providers: written by FloqR, and only where the rules allow writing first. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const core = require("./first-contact-core");
@@ -10,7 +10,7 @@ const venue = {
   phone: "+1 202 555 0100", sourceUrl: "https://www.omnia.example/contact"
 };
 const ADDRESS = "FloqR, 1 Example Street, Example City";
-const ask = over => ({contact: venue, sender: "Sam", formUrl: "https://example.com/f?u=1", postalAddress: ADDRESS, ...over});
+const ask = over => ({contact: venue, sender: "Sam", formUrl: "https://example.com/f?u=1", stopUrl: "https://example.com/f?stop=1", postalAddress: ADDRESS, ...over});
 
 test("only checked countries are written to first; the rest get a call", () => {
   const ways = (country, postalAddress = ADDRESS) => core.channelsFor({contact: {...venue, country}, postalAddress});
@@ -32,14 +32,10 @@ test("someone who said no is never offered again, on any channel", () => {
 
 test("an email carries the link, its source, the ad notice, a way to say no and the postal address", () => {
   const mail = core.firstMessage(ask({channel: "email"}));
-  for (const part of ["https://example.com/f?u=1", "omnia.example", "business message", "reply \"no\"", ADDRESS, "Sam"]) {
+  for (const part of ["https://example.com/f?u=1", "https://example.com/f?stop=1", "omnia.example", "business message", "reply \"no\"", ADDRESS, "Sam"]) {
     assert.ok(mail.body.includes(part), part);
   }
-  const url = new URL(mail.openUrl);
-  assert.equal(url.protocol, "mailto:");
-  assert.equal(url.pathname, "info@omnia.example");
-  assert.deepEqual([...url.searchParams.keys()], ["subject", "body"]);
-  assert.equal(url.searchParams.get("body").replace(/\r\n/g, "\n"), mail.body);
+  assert.throws(() => core.firstMessage(ask({channel: "email", stopUrl: ""})), /stop link/);
 });
 
 test("an email without a known source is not offered", () => {
@@ -49,7 +45,6 @@ test("an email without a known source is not offered", () => {
 test("a record can't add headers or recipients to the email", () => {
   const mail = core.firstMessage(ask({channel: "email", contact: {...venue, name: "Omnia\r\nBcc: x@example.com&cc=y@example.com"}}));
   assert.ok(!/[\r\n]/.test(mail.subject));
-  assert.deepEqual([...new URL(mail.openUrl).searchParams.keys()], ["subject", "body"]);
   assert.equal(core.channelsFor({contact: {...venue, email: "a@b.example?bcc=c@d.example"}, postalAddress: ADDRESS}).email.ok, false);
 });
 

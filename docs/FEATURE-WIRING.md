@@ -1575,7 +1575,7 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Checks and live fields | `functions/page-update-record.js` (answers ↔ public record), `functions/page-update-core.js` (links, codes, proof, approval) |
 | Gemini | `functions/page-update-english.js` (translate, correct, numbers must survive) |
 | Server | `functions/page-update-service.js`; callables `pageUpdate`, `pageUpdateAdmin`, daily `scheduledPageUpdateCleanup` in `functions/page-update-functions.js`. Deploy tag `[firebase-deploy-crawl]` |
-| Master Admin | AI Portal → Review & import → **Page updates** and **First messages** (`master-page-updates.js`) |
+| Master Admin | AI Portal → Review & import → **Page updates** and **First messages** (`master-page-updates.js`). First emails: action `sendEmail` → SendGrid, once per contact (s3.5.099) |
 | Public pages | `entityPage` (`functions/entity-page-core.js`): all provider types, `clubLocations` or `entityProfiles`; link on `club-profile.html` |
 | DJ schedule | `clubLocations.djSchedule` → provider page, `club-profile.html`, website feed (`club-public-feed-core.js`) |
 | Privacy | `functions/page-update-privacy.js`; TTL groups `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` |
