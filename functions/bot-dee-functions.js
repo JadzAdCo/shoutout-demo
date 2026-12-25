@@ -2555,6 +2555,21 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         geminiOnView: false,
         skipPlaceAttach: true
       };
+    } else if (require("./botdee-door-pass").isDoorPassAsk(userPrompt)) {
+      // s3.5.090 (ADR 0034): a VIP Door Pass is bought from the chat; payment opens on Stripe.
+      let booked;
+      try {
+        const tools = require("./bot-dee-tools");
+        booked = await require("./botdee-door-pass").run(userPrompt, {
+          previousDraft: previousVipDraft, auth: session.request.auth, returnBase: session?.request?.data?.returnBase,
+          resolveClub: tools.resolveClubLocationId,
+          checkout: req => require("./commerce-functions").__checkoutHelpers.runCreateFloqrCheckoutSession({...session.request, data: req.data})
+        });
+      } catch (error) {
+        console.warn("BOT DEE door pass failed", error?.message || error);
+        booked = {reply: error?.message || "The VIP Door Pass could not be prepared.", results: []};
+      }
+      outcome = vipSmartOutcome(booked.reply, uiLanguage, {model: "headless-door-pass", toolRounds: 0, results: booked.results});
     } else if (vipExecute) {
       try {
         outcome = await tryHeadlessVip(

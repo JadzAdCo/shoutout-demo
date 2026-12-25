@@ -26,6 +26,20 @@ async function loadCampaigns(locationId){const select=byId("guestEventOrDay");if
 async function loadProfile(u){try{const s=await db.collection("users").doc(u.uid).get();const p=s.exists?s.data():{};byId("guestFirstName").value=p.firstName||"";byId("guestLastName").value=p.lastName||"";byId("guestPhone").value=p.phone||u.phoneNumber||"";byId("guestEmail").value=p.email||u.email||"";if((!p.firstName||!p.lastName)&&u.displayName){const parts=u.displayName.trim().split(/\s+/);byId("guestFirstName").value=p.firstName||parts[0]||"";byId("guestLastName").value=p.lastName||parts.slice(1).join(" ")||"";}}catch(e){}}
 function addGuestRow(){const w=document.createElement("div");w.className="profile-grid additional-guest-row";w.innerHTML=`<label>Guest First Name<input class="extraFirstName"/></label><label>Guest Last Name<input class="extraLastName"/></label><button type="button" class="ghost removeGuestBtn">Remove</button>`;w.querySelector(".removeGuestBtn").onclick=()=>w.remove();byId("additionalGuests").appendChild(w);}
 function extras(){return Array.from(document.querySelectorAll(".additional-guest-row")).map(r=>{const f=r.querySelector(".extraFirstName").value.trim(),l=r.querySelector(".extraLastName").value.trim();return{firstName:f,lastName:l,fullName:`${f} ${l}`.trim()};}).filter(g=>g.firstName||g.lastName);}
+const tr=(key,fallback)=>{const out=window.FLOQRI18n?.t?.(key);return out&&out!==key?out:fallback;};
+const callFn=name=>firebase.app().functions("us-central1").httpsCallable(name);
+/* s3.5.090 (ADR 0034): joining a guest list gives a Guest Pass for each person listed. */
+async function issueGuestPasses(requestId){
+ const line=byId("guestPasses");
+ try{
+  const made=(await callFn("passTransfer")({action:"guestPasses",requestId})).data||{};
+  line.innerHTML=`${esc(tr("pg.gl.passesReady","Your Guest Passes are in your Passes Vault: {n}").replace("{n}",made.total||0))} <a class="buttonlike" href="./patron-portal.html?tab=passes">${esc(tr("pass.claim.openVault","Open Passes Vault"))}</a>`;
+ }catch(e){console.warn("guestPasses",e);line.textContent=e.message||String(e);}
+}
+function mountDoorPass(){
+ const id=byId("guestLocation")?.value||"",campaign=campaigns.find(row=>row.id===byId("guestEventOrDay")?.value);
+ window.FLOQRDoorPass?.mount(byId("guestDoorPass"),{t:tr,call:callFn,clubLocationId:id,venueName:locations[id]?.locationName||locations[id]?.name||"",night:campaign?.eventDate||""});
+}
 async function submitGuestList(){
  try{
  const u=auth.currentUser;if(!u)return setText("guestStatus","Please sign in first.");
@@ -42,7 +56,8 @@ async function submitGuestList(){
  byId("guestFormCard").classList.add("hidden");byId("guestReceipt").classList.remove("hidden");
  byId("guestReceiptBody").innerHTML=`<div class="report-table"><div><span>Reference</span><strong>${esc(ref.id)}</strong></div><div><span>Club</span><strong>${esc(doc.locationName)}</strong></div><div><span>Name</span><strong>${esc(doc.fullName)}</strong></div><div><span>Additional Guests</span><strong>${additionalGuests.length}</strong></div><div><span>Promoter</span><strong>${esc(doc.promoterName)}</strong></div><div><span>Status</span><strong>Pending</strong></div></div>`;
  setText("guestStatus","Guest list request submitted.");
+ await issueGuestPasses(ref.id);
  }catch(e){console.error(e);setText("guestStatus",`${e.code||"error"}: ${e.message}`);}
 }
-document.addEventListener("DOMContentLoaded",()=>{window.FLOQRSessionShell?.bind?.({auth,chrome:"[data-floqr-auth-chrome]",loginButtons:"[data-floqr-login-btn]",statusEl:"#guestStatus"});renderSelects();bind("guestGoogleLoginBtn",loginGoogle);bind("submitGuestListBtn",submitGuestList);bind("addGuestBtn",addGuestRow);byId("guestLocation")?.addEventListener("change",event=>loadCampaigns(event.currentTarget.value));byId("guestEventOrDay")?.addEventListener("change",event=>renderCampaignHero(campaigns.find(row=>row.id===event.currentTarget.value)||null));auth.onAuthStateChanged(u=>{if(!u){byId("guestLogin").classList.remove("hidden");byId("guestFormCard").classList.add("hidden");setText("guestStatus","Please sign in to continue.");return;}byId("guestLogin").classList.add("hidden");byId("guestFormCard").classList.remove("hidden");setText("guestStatus","");loadProfile(u);});});
+document.addEventListener("DOMContentLoaded",()=>{window.FLOQRSessionShell?.bind?.({auth,chrome:"[data-floqr-auth-chrome]",loginButtons:"[data-floqr-login-btn]",statusEl:"#guestStatus"});renderSelects();bind("guestGoogleLoginBtn",loginGoogle);bind("submitGuestListBtn",submitGuestList);bind("addGuestBtn",addGuestRow);byId("guestLocation")?.addEventListener("change",async event=>{await loadCampaigns(event.currentTarget.value);mountDoorPass();});byId("guestEventOrDay")?.addEventListener("change",event=>renderCampaignHero(campaigns.find(row=>row.id===event.currentTarget.value)||null));byId("guestEventOrDay")?.addEventListener("change",mountDoorPass);auth.onAuthStateChanged(u=>{if(!u){byId("guestLogin").classList.remove("hidden");byId("guestFormCard").classList.add("hidden");setText("guestStatus","Please sign in to continue.");return;}byId("guestLogin").classList.add("hidden");byId("guestFormCard").classList.remove("hidden");setText("guestStatus","");loadProfile(u);});});
 })();

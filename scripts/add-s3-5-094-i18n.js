@@ -1,9 +1,9 @@
-/* s3.5.089: add the keys from scripts/i18n-data/s3-5-089-ask-panel.js to every CHROME language block. Idempotent. */
+/* s3.5.094: add the keys from scripts/i18n-data/s3-5-094-ask-panel.js to every CHROME language block. Idempotent. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const ORDER = ["en", "fr", "de", "es", "nl", "ru", "it", "pt", "el", "pl", "ar"];
-const KEYS = require("./i18n-data/s3-5-089-ask-panel");
+const KEYS = require("./i18n-data/s3-5-094-ask-panel");
 const file = path.join(__dirname, "..", "floqr-i18n.js");
 const lines = fs.readFileSync(file, "utf8").split("\n");
 const start = lines.findIndex(l => /^\s*const CHROME = \{/.test(l));

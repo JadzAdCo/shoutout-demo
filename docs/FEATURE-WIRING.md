@@ -1558,7 +1558,7 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Send | `sharePass`: Inbox, SMS, WhatsApp (Twilio), email (SendGrid) |
 | Delete | `expireAt` TTL on guest passes; `functions/passes-privacy.js` for export and erasure |
 
-## Ask BOT DEE panel and find-by-music (s3.5.089, ADR 0036)
+## Ask BOT DEE panel and find-by-music (s3.5.094, ADR 0038)
 | Part | Wiring |
 |---|---|
 | Surface | `index.html` panel, `ai-assistant-ui.js`; styles at the end of `styles.css` |
