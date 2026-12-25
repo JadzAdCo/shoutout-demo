@@ -33,7 +33,8 @@
     "doohSimFeed",
     "sinemaListingQueue",
     "smartvisualStudio",
-    "smartviewStudioV2"
+    "smartviewStudioV2",
+    "smartEvents"
   ];
 
   let uiBound = false;

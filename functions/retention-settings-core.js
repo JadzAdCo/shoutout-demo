@@ -37,7 +37,8 @@ const TTL_GROUPS = Object.freeze([
   {group: "adEventThrottle", what: "FloqMedia Ads: per-device rate limit for view and click counts", period: "10 minutes"},
   // s3.5.071 (ADR docs/adr/0031-guest-pass-sending.md).
   {group: "passes", what: "Guest passes (guest name and contact); table passes have no expireAt", period: "30 days after the pass expires"},
-  {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"}
+  {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"},
+  {group: "placeEvents", what: "Events shown on Place SMARTview cards (public place info, no patron data)", period: "1 day after the event ends"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

@@ -2401,3 +2401,12 @@ a.botdee-sv-chip:hover, a.botdee-sv-chip:focus-visible { background: color-mix(i
   .botdee-sv-venue-mini,
   .botdee-sv-place-mini { max-width: 420px; }
 }
+.botdee-sv-place-when {
+  font-weight: 600;
+  opacity: 0.95;
+}
+.botdee-sv-place-more {
+  margin: 0.15rem 0 0;
+  font-size: 0.68rem;
+  opacity: 0.85;
+}

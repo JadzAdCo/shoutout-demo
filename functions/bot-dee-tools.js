@@ -1262,11 +1262,20 @@ function stampPlaceTabs(payload, tabs) {
   if (!payload || typeof payload !== "object") return payload;
   if (!payload.floqrPublicData || typeof payload.floqrPublicData !== "object") payload.floqrPublicData = {};
   const next = tabs && typeof tabs === "object" ? tabs : {};
-  payload.floqrPublicData.placeTabs = {
+  const stamped = {
     things: uniquePlaceTabItems(next.things),
     security: uniquePlaceTabItems(next.security),
     commute: uniquePlaceTabItems(next.commute)
   };
+  /* Top events and venues (s3.5.086) appear only when a city has them, so older cards keep their shape. */
+  const events = uniquePlaceTabItems(next.events, 4);
+  const venues = uniquePlaceTabItems(next.venues, 4);
+  if (events.length) stamped.events = events;
+  if (venues.length) {
+    stamped.venues = venues;
+    stamped.venuesMore = Math.max(0, Math.min(40, Number(next.venuesMore) || 0));
+  }
+  payload.floqrPublicData.placeTabs = stamped;
   return payload;
 }
 
@@ -1959,9 +1968,23 @@ async function loadPublishedSmartViewPlace(placeTokens) {
   try {
     const snap = await db.collection(places.COLLECTION).doc(canonicalId).get();
     if (!snap.exists) return null;
-    return places.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
+    const slice = places.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
+    if (slice) slice.topEvents = await loadTopEventRows(snap.id);
+    return slice;
   } catch (_) {
     return null;
+  }
+}
+
+/** Upcoming events for one place, ranked. Never throws: a failed read just means no events on the card. */
+async function loadTopEventRows(placeId) {
+  try {
+    const eventsCore = require("./place-events-core");
+    const snap = await db.collection(eventsCore.COLLECTION).where("placeId", "==", placeId).limit(60).get();
+    const rows = snap.docs.map(doc => ({eventId: doc.id, ...(doc.data() || {})}));
+    return eventsCore.topEvents(rows, Date.now()).map(eventsCore.eventRow);
+  } catch (_) {
+    return [];
   }
 }
 
@@ -1977,8 +2000,8 @@ function applySmartViewPlaceDoc(dest, placeDoc) {
   if (placeDoc.securityDetails) pd.securityDetails = placeDoc.securityDetails;
   if (placeDoc.smartViewCss) pd.smartViewCss = placeDoc.smartViewCss;
   const tabs = require("./smartview-places-core").placeTabsFromDoc(placeDoc);
-  if (tabs.things.length || tabs.security.length || tabs.commute.length) {
-    const next = {things: tabs.things, security: tabs.security};
+  if (tabs.things.length || tabs.security.length || tabs.commute.length || tabs.events.length || tabs.venues.length) {
+    const next = {things: tabs.things, security: tabs.security, events: tabs.events, venues: tabs.venues, venuesMore: tabs.venuesMore};
     /* Curated city commute (airport, transit, late night) beats the venue-address rows. */
     if (tabs.commute.length) next.commute = tabs.commute;
     pd.placeTabs = Object.assign({}, pd.placeTabs || {}, next);
@@ -1996,7 +2019,7 @@ function buildDestinationPlaceView(classified, workflow, placeDoc, overrideVisua
   if (places.isCityOnlyPlaceExplore(classified, query || classified.needle)) {
     stampPlaceTabs(destView, placeDoc
       ? places.placeTabsFromDoc(placeDoc)
-      : {things: [], security: [], commute: []});
+      : {things: [], security: [], commute: [], events: [], venues: [], venuesMore: 0});
   }
   return destView;
 }

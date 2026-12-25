@@ -281,5 +281,8 @@ module.exports = {
   listSmartViewPlaces: require("./smartview-places-functions").listSmartViewPlaces,
   getSmartViewPlace: require("./smartview-places-functions").getSmartViewPlace,
   saveSmartViewPlace: require("./smartview-places-functions").saveSmartViewPlace,
-  publishSmartViewPlace: require("./smartview-places-functions").publishSmartViewPlace
+  publishSmartViewPlace: require("./smartview-places-functions").publishSmartViewPlace,
+  listPlaceEvents: require("./place-events-functions").listPlaceEvents,
+  savePlaceEvent: require("./place-events-functions").savePlaceEvent,
+  deletePlaceEvent: require("./place-events-functions").deletePlaceEvent
 };

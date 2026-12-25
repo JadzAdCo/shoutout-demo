@@ -77,3 +77,14 @@
 .svs-new[hidden],.svs-search-row[hidden],#svsNewRow[hidden],#svsSearchRow[hidden]{display:none!important}
 .svs-list{scrollbar-width:thin;scrollbar-color:rgba(0,212,254,.55) transparent}
 .svs-list::-webkit-scrollbar{width:8px}.svs-list::-webkit-scrollbar-track{background:transparent}.svs-list::-webkit-scrollbar-thumb{background:rgba(0,212,254,.45);border-radius:8px}
+/* Events and venues (s3.5.086) */
+.se-grid{display:grid;gap:14px;grid-template-columns:minmax(220px,300px) minmax(0,1fr);align-items:start}
+@media (max-width:900px){.se-grid{grid-template-columns:1fr}}
+.se-col{min-width:0;display:flex;flex-direction:column;gap:8px}
+.se-col label{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.se-col .se-check{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.se-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto}
+.se-row{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2b505a);background:transparent;color:inherit;font:inherit;line-height:1.3;white-space:normal;cursor:pointer;min-height:48px}
+.se-row span{font-size:12px;opacity:.85;overflow-wrap:anywhere}
+.se-row.active{outline:2px solid var(--accent,#00d4fe);background:color-mix(in srgb,var(--accent,#00d4fe) 12%,transparent)}
+.se-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0}
