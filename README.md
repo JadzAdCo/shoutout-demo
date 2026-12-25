@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.097 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.098 (stable)
 
+- s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off.
 - s3.5.097: Every Translate screen now has the same one-row header: Back on the left, the Translate icon and the screen name in the middle, and one action on the right. The big logo is gone.
 - s3.5.096: Every pass and ticket is now deleted a set number of days after it expires (30 by default, set in Master Admin). A bought door pass keeps its check-in time with the payment record.
 - s3.5.095: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.
