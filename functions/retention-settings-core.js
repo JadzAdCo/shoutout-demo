@@ -42,7 +42,12 @@ const TTL_GROUPS = Object.freeze([
   {group: "accountLinkRequests", what: "Owner-confirmed account link requests (who asked to link which login, tries used)", period: "15 minutes"},
   {group: "placeEvents", what: "Events shown on Place SMARTview cards (public place info, no patron data)", period: "1 day after the event ends"},
   // s3.5.090 (ADR docs/adr/0034-passes-vault.md).
-  {group: "passGroups", what: "Saved send-to groups (names with a phone, email or account id)", period: "1 year after the last change"}
+  {group: "passGroups", what: "Saved send-to groups (names with a phone, email or account id)", period: "1 year after the last change"},
+  // s3.5.095 (ADR docs/adr/0039-provider-page-updates.md).
+  {group: "pageUpdateLinks", what: "Private links to the provider update form, with the saved draft", period: "30 days"},
+  {group: "pageUpdates", what: "Page updates sent by clubs, organizers, promoters, DJs and photographers, with their private contact", period: "180 days while waiting; 90 days after a rejection; 2 years after an approval"},
+  {group: "providerContacts", what: "Who FloqR contacted about working together, who agreed and who said no", period: "1 year after contact; 2 years after agreeing; 3 years after a no (name only)"},
+  {group: "pageUpdateThrottle", what: "Count of update forms opened per hour (no personal data)", period: "2 hours"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.095",
+    "text": "s3.5.095: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.095: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages."
+  },
+  {
     "id": "s3.5.094",
     "text": "s3.5.094: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill.",
     "audiences": [
@@ -38,6 +46,14 @@
       "botDee"
     ],
     "whatsNewText": "s3.5.090: Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen."
+  },
+  {
+    "id": "s3.5.089",
+    "text": "s3.5.089: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.089: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages."
   },
   {
     "id": "s3.5.088",

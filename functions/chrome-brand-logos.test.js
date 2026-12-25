@@ -60,6 +60,8 @@ test("no page ships the retired tiles logo, and every FloqR logo follows Site ch
     assert.doesNotMatch(html, /images\/floqr-color\.png/, `${page} still uses the retired logo`);
     for (const [tag] of html.matchAll(/<img\b[^>]*floqr-hero-nightlife-white-glow\.png[^>]*>/g)) {
       if (/chrome-select-logo/.test(tag)) continue;
+      // The provider form has no themes: it is always black, so it always shows the white logo (scripts/site-chrome-pages.js).
+      if (page === "page-update.html") continue;
       assert.match(tag, /product-parent-logo|floqr-hero-logo|intent-floqr-logo|splash-logo|data-floqr-brand-logo/, `${page}: logo is not swapped by applyBrandLogos`);
     }
   }

@@ -1566,3 +1566,17 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Music people | `botdee-music-discovery-core.js` → `attachMusicPeople` (`botdee-smartcard-functions.js`); uses the Music interests datapoint (`users/{uid}.publicMinglDatapoints`) set on the `patron-portal.html` privacy tab |
 | Background idea | sessionStorage `floqr.studioIdea` → `#studioAiPrompt` in `ai-template-studio.js` |
 | Remove permanently | `entity-management.js` → `offboardEntity({permanent:true})` → `clubLocations.retired`; ids in `functions/retired-venues.js` and `FLOQR_OBSOLETE_LOCATION_IDS` |
+
+## Provider update forms and first messages (s3.5.095, ADR 0039)
+| Step | Where |
+|---|---|
+| Form | `page-update.html` + `page-update-app.js` + `page-update.css`; `#t=` private link, `#page=` from a public page, `#stop=` stop messages |
+| Questions and words | `functions/page-update-forms.js` (eight forms), `functions/page-update-text.js` (11 languages) |
+| Checks and live fields | `functions/page-update-record.js` (answers ↔ public record), `functions/page-update-core.js` (links, codes, proof, approval) |
+| Gemini | `functions/page-update-english.js` (translate, correct, numbers must survive) |
+| Server | `functions/page-update-service.js`; callables `pageUpdate`, `pageUpdateAdmin`, daily `scheduledPageUpdateCleanup` in `functions/page-update-functions.js`. Deploy tag `[firebase-deploy-crawl]` |
+| Master Admin | AI Portal → Review & import → **Page updates** and **First messages** (`master-page-updates.js`) |
+| Public pages | `entityPage` (`functions/entity-page-core.js`): all provider types, `clubLocations` or `entityProfiles`; link on `club-profile.html` |
+| DJ schedule | `clubLocations.djSchedule` → provider page, `club-profile.html`, website feed (`club-public-feed-core.js`) |
+| Privacy | `functions/page-update-privacy.js`; TTL groups `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` |
+| Tests | `functions/page-update-*.test.js`, `functions/first-contact-core.test.js`, `functions/entity-page.test.js`, `rules-tests/firestore-page-updates.test.js` |

@@ -72,12 +72,26 @@ function staffView(club = {}) {
     .slice(0, 60);
 }
 
-function djsView(club = {}) {
+function djsView(club = {}, nowMs = Date.now()) {
   if (!sectionOn(club, "featuredDjs")) return [];
   return (Array.isArray(club.featuredDjs) ? club.featuredDjs : [])
+    .concat(scheduledDjs(club, "On our own website", nowMs))
     .map(entry => personView(entry, {fallbackRole: "DJ"}))
     .filter(Boolean)
     .slice(0, 40);
+}
+
+const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+/** Nights from the club's update form, confirmed by the DJ, where the club chose to share them. `role` holds the time. */
+function scheduledDjs(club = {}, place = "", nowMs = Date.now()) {
+  const schedule = club.djSchedule;
+  if (!Array.isArray(schedule?.rows) || !Array.isArray(schedule.share) || !schedule.share.includes(place)) return [];
+  const today = new Date(nowMs - 86400000).toISOString().slice(0, 10);
+  return schedule.rows.filter(row => DAY_KEYS.includes(row?.day) || String(row?.date || "") >= today).map(row => ({
+    name: row.name,
+    role: [row.day ? row.day[0].toUpperCase() + row.day.slice(1) : row.date, [row.from, row.until].filter(Boolean).join("–")].filter(Boolean).join(" · ")
+  }));
 }
 
 function eventStartMs(event = {}) {
@@ -222,6 +236,7 @@ module.exports = {
   eventsView,
   pastEventsView,
   galleryView,
+  scheduledDjs,
   profileView,
   isProfilePublished,
   buildEventsRss

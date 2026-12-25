@@ -24,7 +24,7 @@ test("AI Portal: five areas, each page in exactly one area, 1 to 3 sections per 
   assert.deepEqual(groupKeys, ["home", "find", "review", "rules", "insights"]);
   const pageDivs = [...section.matchAll(/<div class="ai-crawl-page[^"]*" data-ai-crawl-page="([a-z]+)" data-ai-crawl-group="([a-z]+)"/g)];
   const pages = pageDivs.map(m => m[1]);
-  assert.deepEqual(pages, ["overview", "run", "import", "review", "inventory", "handoff", "rules", "freshness", "insights", "contacts"]);
+  assert.deepEqual(pages, ["overview", "run", "import", "review", "inventory", "handoff", "updates", "messages", "rules", "freshness", "insights", "contacts"]);
   pageDivs.forEach((m, i) => {
     const from = m.index;
     const to = i + 1 < pageDivs.length ? pageDivs[i + 1].index : section.length;
@@ -46,7 +46,7 @@ test("AI Portal: five areas, each page in exactly one area, 1 to 3 sections per 
 test("portal page switcher knows every page and the old keys", () => {
   const src = read("ai-discovery-service.js");
   assert.match(src, /const CRAWL_GROUPS = \{/);
-  ["overview", "run", "import", "review", "inventory", "handoff", "rules", "freshness", "insights", "contacts"].forEach(key => {
+  ["overview", "run", "import", "review", "inventory", "handoff", "updates", "messages", "rules", "freshness", "insights", "contacts"].forEach(key => {
     assert.match(src, new RegExp(`\\b${key}: "`), key);
   });
   assert.match(src, /if \(next === "inventory"\) loadImportInventory\(\)/);

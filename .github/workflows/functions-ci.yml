@@ -352,7 +352,13 @@ jobs:
               previewDiscoveryAutoApprove \
               aiExtractPublicSourceUrl \
               venuePublicFeed \
-              publicVenueCalendar
+              publicVenueCalendar \
+              entityPage \
+              onClubLocationEntityAddress \
+              scheduledEntityAddressSync \
+              pageUpdate \
+              pageUpdateAdmin \
+              scheduledPageUpdateCleanup
             echo "Crawl-only deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-smartvisuals\]'; then
@@ -577,6 +583,12 @@ jobs:
               emailSignInRoute \
               checkSmsRedirectNumber \
               verifyContactPhoneWhatsApp \
+              entityPage \
+              onClubLocationEntityAddress \
+              scheduledEntityAddressSync \
+              pageUpdate \
+              pageUpdateAdmin \
+              scheduledPageUpdateCleanup \
               getFeaturesSmartViewCatalog \
               approveFeaturesSmartViewCopy \
               rollbackFeaturesSmartViewCopy \

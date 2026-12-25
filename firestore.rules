@@ -1113,6 +1113,32 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Provider update forms, provider pages and first messages (s3.5.095, ADR 0039): Functions-only.
+ match /pageUpdateLinks/{docId} {
+ allow read, write: if false;
+ }
+ match /pageUpdates/{docId} {
+ allow read, write: if false;
+ }
+ match /providerContacts/{docId} {
+ allow read, write: if false;
+ }
+ match /pageUpdateThrottle/{docId} {
+ allow read, write: if false;
+ }
+ match /outreachSettings/{docId} {
+ allow read, write: if false;
+ }
+ match /entityProfiles/{docId} {
+ allow read, write: if false;
+ }
+ match /entityPages/{docId} {
+ allow read, write: if false;
+ }
+ match /entityPageTargets/{docId} {
+ allow read, write: if false;
+ }
+
  // BOT DEE friends' names (Release 2 C, ADR 0010): consent + proof. Functions-only; TTL; DSAR; withdrawal link.
  match /botDeeNameConsents/{docId} {
  allow read, write: if false;

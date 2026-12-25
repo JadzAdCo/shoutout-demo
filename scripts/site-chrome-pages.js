@@ -22,6 +22,7 @@ exports.POPOUT = ["botdee-photo-popout.html", "botdee-vip-popout.html", "suprsta
 
 // Pages with a reason to skip the chrome. Every other root page must match one of these.
 exports.EXEMPT = [
+  {re: /^page-update\.html$/, why: "form for businesses without a FloqR account, in the design the owner approved; no patron menus or themes"},
   {re: /^(club-embed|schedule-embed)\.html$/, why: "embedded on a club's own website in the club's branding"},
   {re: /^(bartr|suprstr-search|demo-signin|displays)\.html$/, why: "redirect-only page"},
   {re: /^display(2|-error)?\.html$/, why: "LED / venue display screen"},

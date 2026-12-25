@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="./styles.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./admin.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.5.094"/>
-  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.5.094"/>  <script>    try{
+<link rel="stylesheet" href="./styles.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./botdee-smartview.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./floqr-features-smartview.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./smartvisuals-view.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./smartvisuals-studio.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./floqr-reason-prompt.css?v=s3.5.095"/>
+  <link rel="stylesheet" href="./master-demo-employees.css?v=s3.5.095"/>  <script>    try{
       var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
       var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
       var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
@@ -2486,6 +2486,8 @@
               <button type="button" class="admin-subtab active" role="tab" aria-selected="true" data-ai-crawl-group="review" data-ai-crawl-page="review" data-i18n="master.aiCrawlReview">Review queue</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="inventory" data-i18n="master.aiCrawlInventory">Import to FloqR</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="handoff" data-i18n="master.aiCrawlHandoff">Club Admin handoff</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="updates" data-i18n="master.aiCrawlPageUpdates">Page updates</button>
+              <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="review" data-ai-crawl-page="messages" data-i18n="master.aiCrawlFirstMessages">First messages</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-ai-crawl-page="rules" data-i18n="master.aiCrawlScoring">Scoring &amp; publishing</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="rules" data-ai-crawl-page="freshness" data-i18n="master.aiCrawlFreshness">Past events &amp; Gemini</button>
               <button type="button" class="admin-subtab" role="tab" aria-selected="false" data-ai-crawl-group="insights" data-ai-crawl-page="insights" data-i18n="master.aiCrawlCollected">Collected data</button>
@@ -2707,6 +2709,43 @@
           </div>
           <details class="admin-detail json-disclosure"><summary>Advanced: generated data (engineers)</summary><label>Generated import data<textarea id="clubProfileImportJson" rows="10"></textarea></label></details>
           <div id="clubProfileDiagnosticsReport" class="report-block"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="updates" data-ai-crawl-group="review" hidden>
+          <header class="ai-portal-page-head"><h2>Page updates</h2><p class="sub small">What clubs, organizers, promoters, DJs and photographers sent through their form. Only what you tick reaches their page.</p></header>
+        <div class="card">
+          <div class="queue-actions">
+            <label>Show <select id="pageUpdatesFilter"><option value="pending">Waiting for review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+            <button id="pageUpdatesReload" type="button">Refresh</button>
+          </div>
+          <p id="pageUpdatesStatus" class="status" role="status" aria-live="polite"></p>
+          <div id="pageUpdatesList"></div>
+        </div>
+        </div>
+
+        <div class="ai-crawl-page hidden" data-ai-crawl-page="messages" data-ai-crawl-group="review" hidden>
+          <header class="ai-portal-page-head"><h2>First messages</h2><p class="sub small">FloqR writes the first message with a private form link. You send it from your own email, Instagram or phone.</p></header>
+        <div class="card">
+          <h2>Who the messages come from</h2>
+          <div class="page-update-fields">
+            <label>Your name <input id="firstMessagesSender" type="text" maxlength="80" autocomplete="name"/></label>
+            <label>Postal address for emails to the US <input id="firstMessagesPostal" type="text" maxlength="200"/></label>
+          </div>
+          <div class="queue-actions"><button id="firstMessagesSave" type="button">Save</button></div>
+          <p id="firstMessagesSettingsStatus" class="status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <h2>Who to contact</h2>
+          <div class="page-update-fields">
+            <label>Type <select id="firstMessagesType"><option value="venue">Clubs and venues</option><option value="organizer">Event organizers</option><option value="promoter">Promoters</option><option value="dj">DJs</option><option value="photoVideo">Photographers and videographers</option></select></label>
+            <label>Show <select id="firstMessagesFilter"><option value="new">Not contacted yet</option><option value="contacted">Contacted</option><option value="agreed">Agreed</option><option value="declined">Do not contact</option><option value="all">All</option></select></label>
+            <label>Search or add a name <input id="firstMessagesSearch" type="search"/></label>
+          </div>
+          <div class="queue-actions"><button id="firstMessagesAdd" type="button">Add this name</button></div>
+          <p id="firstMessagesStatus" class="status" role="status" aria-live="polite"></p>
+          <p id="firstMessagesCount" class="sub small"></p>
+          <div id="firstMessagesList"></div>
         </div>
         </div>
 
@@ -3156,82 +3195,83 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./floqr-i18n.js?v=s3.5.094"></script>
-<script src="./firebase-config.js?v=s3.5.094"></script>
-<script src="./floqr-chrome-scheme.js?v=s3.5.094"></script>
-<script src="./floqr-chrome-audit.js?v=s3.5.094"></script>
-<script src="./floqr-app-check.js?v=s3.5.094"></script>
-<script src="./floqr-nav.js?v=s3.5.094"></script>
-<script src="./floqr-save-busy.js?v=s3.5.094"></script>
-<script src="./global-profile-status.js?v=s3.5.094"></script>
-<script src="./floqr-contact-verify.js?v=s3.5.094"></script>
-<script src="./floqr-temp-qa-showcase.js?v=s3.5.094"></script>
-<script src="./shared-data.js?v=s3.5.094"></script>
-<script src="./feature-gates.js?v=s3.5.094"></script>
-<script src="./sos2fa.js?v=s3.5.094"></script>
-<script src="./entity-management.js?v=s3.5.094"></script>
-<script src="./ai-service.js?v=s3.5.094"></script>
-<script src="./ai-index-service.js?v=s3.5.094"></script>
-<script src="./floqr-event-lifecycle.js?v=s3.5.094"></script>
-<script src="./ai-search-service.js?v=s3.5.094"></script>
-<script src="./floqr-venue-datapoints.js?v=s3.5.094"></script>
-<script src="./floqr-discovery-gates.js?v=s3.5.094"></script>
-<script src="./ai-discovery-service.js?v=s3.5.094"></script>
-<script src="./floqr-action-feedback.js?v=s3.5.094"></script>
-<script src="./floqr-help-loader.js?v=s3.5.094" data-floqr-help-audience="masterAdmin"></script>
-<script src="./help-attach.js?v=s3.5.094"></script>
-<script src="./helper-popouts.js?v=s3.5.094"></script>
-<script src="./floqr-ad-pricing.js?v=s3.5.094"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.5.094"></script>
-<script src="./floqr-privacy-prefs.js?v=s3.5.094"></script>
-<script src="./ad-campaigns.js?v=s3.5.094"></script>
-<script src="./ai-diagnostics-service.js?v=s3.5.094"></script>
-<script src="./master-admin-rollup.js?v=s3.5.094"></script>
-<script src="./duplicate-record-service.js?v=s3.5.094"></script>
-<script src="./patron-account-merge.js?v=s3.5.094"></script>
-<script src="./floqr-logger.js?v=s3.5.094"></script>
-<script src="./payment-service.js?v=s3.5.094"></script>
-<script src="./floqr-access-notice.js?v=s3.5.094"></script>
-<script src="./master-admin-app.js?v=s3.5.094"></script>
-<script src="./floqr-gam-test.js?v=s3.5.094"></script>
-<script src="./floqr-ad-sources.js?v=s3.5.094"></script>
-<script src="./master-ad-management.js?v=s3.5.094"></script>
-<script src="./master-admin-translation-overrides.js?v=s3.5.094"></script>
-<script src="./floqr-legal-docs.js?v=s3.5.094"></script>
-<script src="./master-legal-documents.js?v=s3.5.094"></script>
-<script src="./master-data-retention.js?v=s3.5.094"></script>
-<script src="./master-age-rules.js?v=s3.5.094"></script>
-<script src="./master-age-reviews.js?v=s3.5.094"></script>
-<script src="./master-cloud-usage.js?v=s3.5.094"></script>
-<script src="./master-translate-anchors.js?v=s3.5.094"></script>
-<script src="./floqr-feature-services.js?v=s3.5.094"></script>
-<script src="./floqr-reason-prompt.js?v=s3.5.094"></script>
-<script src="./botdee-smartview.js?v=s3.5.094"></script>
-<script src="./features-smartview-core.js?v=s3.5.094"></script>
-<script src="./floqr-features-smartview.js?v=s3.5.094"></script>
-<script src="./smartvisuals-resolver.js?v=s3.5.094"></script>
-<script src="./smartvisuals-view.js?v=s3.5.094"></script>
-<script src="./smartvisuals-studio.js?v=s3.5.094"></script>
-<script src="./smartvisuals-place-content.js?v=s3.5.094"></script>
-<script src="./smartview-studio-v2.js?v=s3.5.094"></script>
-<script src="./place-events-admin.js?v=s3.5.094"></script>
-<script src="./botdee-upgrade-ui.js?v=s3.5.094"></script>
-<script src="./master-feature-services.js?v=s3.5.094"></script>
-<script src="./master-demo-employees.js?v=s3.5.094"></script>
-<script src="./floqr-data-classification.js?v=s3.5.094"></script>
-<script src="./master-data-classification.js?v=s3.5.094"></script>
-<script src="./master-admin-shoutouts.js?v=s3.5.094"></script>
-<script src="./floqr-critical-log-blink.js?v=s3.5.094"></script>
-<script src="./master-display-security.js?v=s3.5.094"></script>
-<script src="./master-diagnostics-panels.js?v=s3.5.094"></script>
-<script src="./master-services-extension.js?v=s3.5.094"></script>
-<script src="./master-logging-extension.js?v=s3.5.094"></script>
-<script src="./master-floqcast-logging.js?v=s3.5.094"></script>
-<script src="./master-shoutout-logging.js?v=s3.5.094"></script>
-<script src="./master-aicrawl-logging.js?v=s3.5.094"></script>
-<script src="./master-mail-logging.js?v=s3.5.094"></script>
-<script src="./master-twilio-logging.js?v=s3.5.094"></script>
-<script src="./notification-center.js?v=s3.5.094"></script>
-<script src="./floqr-profile-status.js?v=s3.5.094"></script><script src="./profile-access-guard.js?v=s3.5.094"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
+<script src="./floqr-i18n.js?v=s3.5.095"></script>
+<script src="./firebase-config.js?v=s3.5.095"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.5.095"></script>
+<script src="./floqr-chrome-audit.js?v=s3.5.095"></script>
+<script src="./floqr-app-check.js?v=s3.5.095"></script>
+<script src="./floqr-nav.js?v=s3.5.095"></script>
+<script src="./floqr-save-busy.js?v=s3.5.095"></script>
+<script src="./global-profile-status.js?v=s3.5.095"></script>
+<script src="./floqr-contact-verify.js?v=s3.5.095"></script>
+<script src="./floqr-temp-qa-showcase.js?v=s3.5.095"></script>
+<script src="./shared-data.js?v=s3.5.095"></script>
+<script src="./feature-gates.js?v=s3.5.095"></script>
+<script src="./sos2fa.js?v=s3.5.095"></script>
+<script src="./entity-management.js?v=s3.5.095"></script>
+<script src="./ai-service.js?v=s3.5.095"></script>
+<script src="./ai-index-service.js?v=s3.5.095"></script>
+<script src="./floqr-event-lifecycle.js?v=s3.5.095"></script>
+<script src="./ai-search-service.js?v=s3.5.095"></script>
+<script src="./floqr-venue-datapoints.js?v=s3.5.095"></script>
+<script src="./floqr-discovery-gates.js?v=s3.5.095"></script>
+<script src="./ai-discovery-service.js?v=s3.5.095"></script>
+<script src="./floqr-action-feedback.js?v=s3.5.095"></script>
+<script src="./floqr-help-loader.js?v=s3.5.095" data-floqr-help-audience="masterAdmin"></script>
+<script src="./help-attach.js?v=s3.5.095"></script>
+<script src="./helper-popouts.js?v=s3.5.095"></script>
+<script src="./floqr-ad-pricing.js?v=s3.5.095"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.5.095"></script>
+<script src="./floqr-privacy-prefs.js?v=s3.5.095"></script>
+<script src="./ad-campaigns.js?v=s3.5.095"></script>
+<script src="./ai-diagnostics-service.js?v=s3.5.095"></script>
+<script src="./master-admin-rollup.js?v=s3.5.095"></script>
+<script src="./duplicate-record-service.js?v=s3.5.095"></script>
+<script src="./patron-account-merge.js?v=s3.5.095"></script>
+<script src="./floqr-logger.js?v=s3.5.095"></script>
+<script src="./payment-service.js?v=s3.5.095"></script>
+<script src="./floqr-access-notice.js?v=s3.5.095"></script>
+<script src="./master-admin-app.js?v=s3.5.095"></script>
+<script src="./floqr-gam-test.js?v=s3.5.095"></script>
+<script src="./floqr-ad-sources.js?v=s3.5.095"></script>
+<script src="./master-ad-management.js?v=s3.5.095"></script>
+<script src="./master-admin-translation-overrides.js?v=s3.5.095"></script>
+<script src="./floqr-legal-docs.js?v=s3.5.095"></script>
+<script src="./master-legal-documents.js?v=s3.5.095"></script>
+<script src="./master-data-retention.js?v=s3.5.095"></script>
+<script src="./master-age-rules.js?v=s3.5.095"></script>
+<script src="./master-age-reviews.js?v=s3.5.095"></script>
+<script src="./master-page-updates.js?v=s3.5.095"></script>
+<script src="./master-cloud-usage.js?v=s3.5.095"></script>
+<script src="./master-translate-anchors.js?v=s3.5.095"></script>
+<script src="./floqr-feature-services.js?v=s3.5.095"></script>
+<script src="./floqr-reason-prompt.js?v=s3.5.095"></script>
+<script src="./botdee-smartview.js?v=s3.5.095"></script>
+<script src="./features-smartview-core.js?v=s3.5.095"></script>
+<script src="./floqr-features-smartview.js?v=s3.5.095"></script>
+<script src="./smartvisuals-resolver.js?v=s3.5.095"></script>
+<script src="./smartvisuals-view.js?v=s3.5.095"></script>
+<script src="./smartvisuals-studio.js?v=s3.5.095"></script>
+<script src="./smartvisuals-place-content.js?v=s3.5.095"></script>
+<script src="./smartview-studio-v2.js?v=s3.5.095"></script>
+<script src="./place-events-admin.js?v=s3.5.095"></script>
+<script src="./botdee-upgrade-ui.js?v=s3.5.095"></script>
+<script src="./master-feature-services.js?v=s3.5.095"></script>
+<script src="./master-demo-employees.js?v=s3.5.095"></script>
+<script src="./floqr-data-classification.js?v=s3.5.095"></script>
+<script src="./master-data-classification.js?v=s3.5.095"></script>
+<script src="./master-admin-shoutouts.js?v=s3.5.095"></script>
+<script src="./floqr-critical-log-blink.js?v=s3.5.095"></script>
+<script src="./master-display-security.js?v=s3.5.095"></script>
+<script src="./master-diagnostics-panels.js?v=s3.5.095"></script>
+<script src="./master-services-extension.js?v=s3.5.095"></script>
+<script src="./master-logging-extension.js?v=s3.5.095"></script>
+<script src="./master-floqcast-logging.js?v=s3.5.095"></script>
+<script src="./master-shoutout-logging.js?v=s3.5.095"></script>
+<script src="./master-aicrawl-logging.js?v=s3.5.095"></script>
+<script src="./master-mail-logging.js?v=s3.5.095"></script>
+<script src="./master-twilio-logging.js?v=s3.5.095"></script>
+<script src="./notification-center.js?v=s3.5.095"></script>
+<script src="./floqr-profile-status.js?v=s3.5.095"></script><script src="./profile-access-guard.js?v=s3.5.095"></script><script>  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));</script>
 </body>
 </html>
