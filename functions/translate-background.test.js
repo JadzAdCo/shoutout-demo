@@ -101,10 +101,10 @@ test("s3.5.035: empty Phone to phone rooms, header axis, join info at the top, w
   assert.match(fn, /exports\.cleanTranslateEmptyRooms = onSchedule\(\{[^}]*every 5 minutes/);
   const html = root("translate.html");
   assert.doesNotMatch(html, /floqr-page-title"><span/, "the written Translate title is gone");
-  assert.match(html, /tr-logo-wrap[^\n]*tr-logo-beta/, "Beta sits on the logo");
+  assert.doesNotMatch(html, /tr-logo-beta/, "s3.5.097: no Beta pill in the header");
   assert.ok(html.indexOf('id="trHearLang"') < html.indexOf('id="trResume"'));
   assert.ok(html.indexOf('id="trJoinForm"') < html.indexOf('id="trResume"'));
-  assert.match(html, /class="tr-toprow">\s*<a id="floqrGlobalBack"[\s\S]*tr-hero-logo/);
+  assert.match(html, /class="tr-toprow">\s*<a id="floqrGlobalBack"[\s\S]*tr-top-title/);
   assert.match(root("translate-app.js"), /empty Phone to phone rooms are dropped after 5 minutes/);
 });
 
@@ -112,7 +112,7 @@ test("s3.5.035: the full-search link shows only for more than 10 listings or mor
   const js = root("translate-app.js");
   assert.match(js, /listings > 10/);
   assert.match(js, /linesOnScreen\(\) > 10/);
-  assert.match(root("translate.css"), /main:has\(#trRoom:not\(\.hidden\)\) \.tr-toprow \.tr-logo-wrap/);
+  assert.match(root("translate.css"), /main:has\(#trRoom:not\(\.hidden\)\) \.tr-toprow \.tr-top-title/);
   assert.match(js, /else wrap\.remove\(\)/);
   assert.match(js, /translate\.resume\.scheduled/);
   assert.match(root("functions/translate-functions.js"), /empty Phone to phone|isEmptyUnlinkedRoom/);

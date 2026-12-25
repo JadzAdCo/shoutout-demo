@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.096 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.097 (stable)
 
+- s3.5.097: Every Translate screen now has the same one-row header: Back on the left, the Translate icon and the screen name in the middle, and one action on the right. The big logo is gone.
 - s3.5.096: Every pass and ticket is now deleted a set number of days after it expires (30 by default, set in Master Admin). A bought door pass keeps its check-in time with the payment record.
 - s3.5.095: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.
 - s3.5.094: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill.

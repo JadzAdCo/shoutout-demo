@@ -120,6 +120,13 @@
     ["trInviteLanding", "trJoinView", "trModes", "trPair", "trDuo", "trRoom"].forEach(v => show($(v), v === id));
     if (id !== "trRoom") placeBack(false);
     document.body.classList.toggle("tr-landing", id === "trInviteLanding"); // the ad gets the top of the screen
+    // s3.5.097: one header row on every screen: Back, then the Translate icon with the screen's name, centred on the same axis.
+    const top = $("trTopTitle");
+    if (top) {
+      top.textContent = id === "trPair" ? t("translate.modes.pair", "Share earbuds")
+        : id === "trDuo" ? t("translate.modes.duo", "Face to face")
+        : t("translate.title", "Translate");
+    }
     status("");
   }
 
@@ -611,7 +618,7 @@
   function setPhase(phase) {
     room.phase = phase;
     $("trRoom").dataset.phase = phase;
-    placeBack(phase === "chat");
+    placeBack(true); // s3.5.097: Back shares the header row in the lobby too
     closeSheet();
     paintStatusBtn();
     if (phase === "chat") {
