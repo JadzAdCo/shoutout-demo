@@ -476,6 +476,7 @@
       ${box("packagedAdsEnabled", "Rotate packaged house ads when no paid ad matches")}
       ${box("showDemoAds", "Include demo / preview ads")}
       ${box("intakeEnabled", "Accept ads by SMS and WhatsApp")}
+      ${box("clubAdsPaid", "Club ads are paid (off = free during launch)")}
       <label>Max intake messages per phone per day <input type="number" min="1" max="50" data-s="maxIntakePerPhonePerDay" value="${esc(s.maxIntakePerPhonePerDay || 5)}"></label>
     </div>
     <button type="button" data-save-settings>Save settings</button>

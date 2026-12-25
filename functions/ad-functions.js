@@ -39,7 +39,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   showDemoAds: 1,
   packagedAdsEnabled: 1,
   intakeEnabled: 1,
-  maxIntakePerPhonePerDay: 5
+  maxIntakePerPhonePerDay: 5,
+  clubAdsPaid: 0
 });
 const IMPRESSION_DEDUPE_MS = 30 * 60 * 1000;
 const CLICK_DEDUPE_MS = 5 * 60 * 1000;
@@ -520,7 +521,8 @@ exports.getAdPostingIdentities = onCall({region: "us-central1", timeoutSeconds: 
     pricing: core.PRICE_TABLE_CENTS,
     runDayOptions: core.RUN_DAY_OPTIONS,
     maxVideoSeconds: core.MAX_VIDEO_SECONDS,
-    intakeEnabled: settings.intakeEnabled === 1 || settings.intakeEnabled === true
+    intakeEnabled: settings.intakeEnabled === 1 || settings.intakeEnabled === true,
+    clubAdsPaid: Number(settings.clubAdsPaid) === 1
   };
 });
 
@@ -532,6 +534,7 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   const check = core.validateCampaignInput(request.data?.campaign || {}, {requireMedia: false});
   if (!check.ok) throw new HttpsError("invalid-argument", check.errors.join(" "));
   const value = check.value;
+  if (value.paymentMode === "free") throw new HttpsError("invalid-argument", "Free launch ads are made with Make an ad in Club Admin.");
   const media = await verifyUploadedMedia(request.data?.campaign?.mediaStoragePath, auth.uid);
   const {runDays, amountCents} = priceForValue(value);
   if (!amountCents) throw new HttpsError("invalid-argument", "Pick a valid placement and run length.");
@@ -599,6 +602,66 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
     source: "ad-portal"
   });
   return {campaignId: ref.id, status, ...checkout};
+});
+
+/* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free during launch, then paid when Master Admin turns clubAdsPaid on.
+   The ad is drafted from the club record in the browser; the server checks who may post, takes the club-name headline and
+   text, checks the uploaded picture, and queues the ad for Master Admin approval. It never reads or stores a patron's data. */
+exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory: "512MiB"}, async request => {
+  const auth = requireAuth(request);
+  const settings = await readSettings();
+  if (Number(settings.clubAdsPaid) === 1) {
+    throw new HttpsError("failed-precondition", "Club ads are paid now. Use the ad form in Club Admin.");
+  }
+  const ctx = await postingContext(auth);
+  const poster = ctx.identities.find(id => id.posterType === "club" && id.key === core.posterKey("club", request.data?.clubId));
+  if (!poster) throw new HttpsError("permission-denied", "You cannot post ads for that club.");
+  const title = text(request.data?.title, 80);
+  const body = text(request.data?.body, 240);
+  if (!title) throw new HttpsError("invalid-argument", "Add a headline.");
+  const waiting = await db.collection("spotAdCampaigns")
+    .where("posterKey", "==", poster.key).where("source", "==", "club-ad").where("status", "==", "pending_approval").limit(4).get();
+  if (waiting.size >= 3) throw new HttpsError("resource-exhausted", "Three club ads are already waiting for approval.");
+  const media = await verifyUploadedMedia(request.data?.mediaStoragePath, auth.uid);
+  if (media.kind !== "image") throw new HttpsError("invalid-argument", "Club ads use a picture.");
+  const value = {
+    title, body, advertiser: poster.label, ctaLabel: "", ctaUrl: "", ticketUrl: "",
+    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "free", startDate: "",
+    eventName: "", eventDate: "", venueName: poster.label, demographics: core.normalizeDemographics({})
+  };
+  const flight = core.computeFlight("", core.CLUB_AD_RUN_DAYS);
+  const ref = db.collection("spotAdCampaigns").doc();
+  const nowMs = Date.now();
+  await ref.set({
+    ...publicCampaignFields(value, media, poster),
+    slots: [...core.CLUB_AD_SLOTS],
+    status: "pending_approval",
+    paymentStatus: "waived",
+    waiveReason: "Launch period: club ads are free",
+    paymentMode: "free",
+    runDays: core.CLUB_AD_RUN_DAYS,
+    priceCents: 0,
+    proposedStartDate: flight.startDate,
+    proposedStartsAtMs: flight.startsAtMs,
+    proposedEndsAtMs: flight.endsAtMs,
+    publishedByUid: auth.uid,
+    source: "club-ad",
+    createdAtMs: nowMs,
+    updatedAtMs: nowMs,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  await db.collection("adCampaignPrivate").doc(ref.id).set({
+    campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
+    contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
+  });
+  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: "free", source: "club-ad"}});
+  await notifyMasterAdmins({
+    title: "Club ad awaiting approval",
+    body: `${poster.label} made “${title}” for Translate, ShoutOut and VIP reserV.`,
+    campaignId: ref.id,
+    link: `./master-admin.html#adApprovalQueue`
+  });
+  return {campaignId: ref.id, status: "pending_approval"};
 });
 
 exports.startAdCampaignCheckout = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 30, memory: "256MiB"}, async request => {
@@ -1037,6 +1100,7 @@ exports.setAdSettings = onCall({region: "us-central1", timeoutSeconds: 30, memor
     showDemoAds: bit(input.showDemoAds ?? before.showDemoAds),
     packagedAdsEnabled: bit(input.packagedAdsEnabled ?? before.packagedAdsEnabled),
     intakeEnabled: bit(input.intakeEnabled ?? before.intakeEnabled),
+    clubAdsPaid: bit(input.clubAdsPaid ?? before.clubAdsPaid),
     maxIntakePerPhonePerDay: Math.min(50, Math.max(1, Math.round(Number(input.maxIntakePerPhonePerDay ?? before.maxIntakePerPhonePerDay) || 5))),
     updatedByEmail: email,
     updatedAtMs: Date.now()
