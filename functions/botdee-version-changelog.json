@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.085",
+    "text": "s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list."
+  },
+  {
     "id": "s3.5.084",
     "text": "s3.5.084: The floating BOT DEE button is the FloqR wordmark alone, with no box, outline or fill in any theme; the logo is brighter in the Purple & White and Black & Dark Green themes.",
     "audiences": [

@@ -285,8 +285,10 @@
       <p class="sub small">${esc(scopeNote)}</p>
       <label>${esc(t("svs.background", "SMARTbackground"))}
         <select id="svsBackground">${opt(bgs, state.look.backgroundId)}</select></label>
-      <label>${esc(t("svs.backgroundMore", "More SMARTbackgrounds (optional): one of all picked is shown at random each time"))}
-        <select id="svsBackgroundMore" multiple size="4">${bgs.map(a => `<option value="${esc(a.id)}"${state.look.backgroundIds.includes(a.id) && a.id !== state.look.backgroundId ? " selected" : ""}>${esc(a.name || a.id)}</option>`).join("")}</select></label>
+      <div class="svs-more-bg">
+        <span style="display:block;font-weight:600;margin:0 0 .35rem">${esc(t("svs.backgroundMore", "More SMARTbackgrounds (optional): one of all picked is shown at random each time"))}</span>
+        <div id="svsBackgroundMore" role="group" aria-label="${esc(t("svs.backgroundMoreShort", "More SMARTbackgrounds"))}" style="max-height:9.5rem;overflow-y:auto;border:1px solid rgba(255,255,255,.25);border-radius:.6rem;padding:.25rem .5rem">${bgs.map(a => `<label data-bg="${esc(a.id)}" style="display:flex;align-items:center;gap:.6rem;padding:.4rem .1rem;cursor:pointer;color:inherit"${a.id === state.look.backgroundId ? " hidden" : ""}><input type="checkbox" value="${esc(a.id)}"${state.look.backgroundIds.includes(a.id) && a.id !== state.look.backgroundId ? " checked" : ""} style="width:1.1rem;height:1.1rem;flex:none"><span>${esc(a.name || a.id)}</span></label>`).join("")}</div>
+      </div>
       <label>${esc(t("svs.stencil", "SMARTstencil"))}
         <select id="svsStencil">${opt(sts, state.look.stencilId)}</select></label>
       <label>${esc(t("svs.tags", "Tags (comma separated)"))}
@@ -294,9 +296,19 @@
     </fieldset>`;
   }
 
+  // The main background never appears in the "more" list; picking a new main hides its row and clears its tick.
+  function syncMoreBackgrounds() {
+    const main = byId("svsBackground")?.value || "";
+    byId("svsBackgroundMore")?.querySelectorAll("label[data-bg]").forEach(row => {
+      const isMain = row.getAttribute("data-bg") === main;
+      row.hidden = isMain;
+      if (isMain) { const box = row.querySelector("input"); if (box) box.checked = false; }
+    });
+  }
+
   function readLook() {
     const mainBackground = byId("svsBackground")?.value || "";
-    const moreBackgrounds = Array.from(byId("svsBackgroundMore")?.selectedOptions || []).map(o => o.value).filter(id => id && id !== mainBackground);
+    const moreBackgrounds = Array.from(byId("svsBackgroundMore")?.querySelectorAll("input:checked") || []).map(o => o.value).filter(id => id && id !== mainBackground);
     state.look = {
       backgroundId: mainBackground,
       backgroundIds: mainBackground && moreBackgrounds.length ? [mainBackground, ...moreBackgrounds].slice(0, 8) : [],
@@ -470,7 +482,8 @@
         <legend>${esc(t("svs.stepSave", "3 · Save"))}</legend>
         <p class="button-row"><button type="button" id="svsSaveLook" class="primary">${esc(t("svs.saveLook", "Save look"))}</button></p>
       </fieldset>`;
-    editor.querySelectorAll("#svsBackground, #svsStencil, #svsTags").forEach(el => el.addEventListener("input", () => { readLook(); paintPreview(venuePayload(v, kind)); }));
+    editor.querySelectorAll("#svsBackground, #svsStencil, #svsTags").forEach(el => el.addEventListener("input", () => { syncMoreBackgrounds(); readLook(); paintPreview(venuePayload(v, kind)); }));
+    editor.querySelectorAll("#svsBackgroundMore input").forEach(el => el.addEventListener("change", () => { readLook(); paintPreview(venuePayload(v, kind)); }));
     editor.querySelectorAll('input[name="svsScope"]').forEach(el => el.addEventListener("change", async () => {
       state.scope = el.value === "all" ? "all" : "one";
       await loadLook(lookKeyFor(kind));
