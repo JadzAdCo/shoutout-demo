@@ -10,6 +10,7 @@ const {__featureServiceHelpers: featureAccess} = require("./feature-services-fun
 const assertFeatureAccess = (auth, key, req = null) => featureAccess.assertFeatureAccess(auth, key, req);
 const core = require("./passes-core");
 const extra = require("./passes-extra");
+const retention = require("./pass-retention-core");
 const {sendTwilioMessagesApi} = require("./twilio-log");
 const {sendSystemMail} = require("./mail-log");
 
@@ -197,8 +198,8 @@ async function writePass({
     shareLog: [],
     beta: true
   };
-  // s3.5.071 (ADR 0031): a guest pass holds a guest's name and contact, so Firestore TTL deletes it.
-  if (row.kind === "vipGuest") row.expireAt = admin.firestore.Timestamp.fromMillis(guestPassDeleteAtMs(row, now));
+  // s3.5.096 (ADR 0034): every pass holds a name, so Firestore TTL deletes it after the period in Master Admin.
+  row.expireAt = admin.firestore.Timestamp.fromMillis(retention.passDeleteAtMs(row, await retention.readKeepDays(db), now));
   await db.collection("passes").doc(id).set(row);
   return {id, token, row};
 }
@@ -227,6 +228,8 @@ async function upsertPassFromVipReservation(reservationId, reservation = {}, pas
       ownerName: ownerName || text(prev.ownerName, 120),
       partySize: Math.floor(Number(reservation.partySize) || 0) || Math.floor(Number(prev.partySize) || 0),
       expiresAtMs: passExpiresAtMs(night),
+      expireAt: admin.firestore.Timestamp.fromMillis(retention.passDeleteAtMs(
+        {...prev, night, expiresAtMs: passExpiresAtMs(night)}, await retention.readKeepDays(db), now)),
       updatedAtMs: now,
       venueName: text(reservation.venueName, 160) || text(doc.data()?.venueName, 160),
       night: text(reservation.night, 40) || text(doc.data()?.night, 40),
@@ -485,6 +488,13 @@ exports.checkInPass = onCall(CALL_OPTS, async request => {
   }
   const now = Date.now();
   await snap.ref.set({status: "checkedIn", checkedInAtMs: now, updatedAtMs: now, IsCheckedIn: 1}, {merge: true});
+  // s3.5.096: keep proof of entry on the payment record. The door is never held up; the daily sweep retries.
+  try {
+    await retention.stampDoorCheckIn(db, snap.id, row, now);
+    if (row.kind === "vipDoor") await snap.ref.set({checkInStamped: true}, {merge: true});
+  } catch (error) {
+    console.warn("door check-in stamp", error?.message || error);
+  }
   const resId = text(row.sourceReservationId, 120);
   if (resId) {
     await db.collection("vipReservations").doc(resId).set({

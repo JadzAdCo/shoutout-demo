@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>FLOQR Privacy Policy</title>
-  <link rel="stylesheet" href="./styles.css?v=s3.5.095"/>  <style>
+  <link rel="stylesheet" href="./styles.css?v=s3.5.096"/>  <style>
     .privacy-shell{max-width:720px;margin:0 auto;padding:28px 18px 64px}
     .privacy-shell h1{margin:12px 0 8px}
     .privacy-shell h2{margin:28px 0 8px;font-size:1.15rem}
@@ -101,7 +101,8 @@
       <li data-i18n="pg.privacy.myPrivacyDownloadMy"><strong data-i18n="pg.privacy.accessPortability">Access / portability:</strong> My Privacy → Download My Data (server export when signed in)</li>
       <li data-i18n="pg.privacy.myPrivacyRequestData"><strong data-i18n="pg.privacy.delete">Delete:</strong> My Privacy → Request Data Delete (fulfilled by FLOQR; not ticket-only after this release)</li>
       <li data-i18n="pg.privacy.deletionKeepsReceipts">When you delete your account, FLOQR deletes your Inbox and other personal data, except receipts and ShoutOut status records it must keep for tax, accounting and compliance. Those are kept without your name, email, card digits or IP address, linked to you only through a protected reference used for audits or payment disputes, and deleted when the legal retention period ends.</li>
-      <li data-i18n="pg.privacy.guestPasses">Guest passes: if a table owner sends you a pass, FLOQR keeps your name and the phone number or email used to send it, and deletes the pass 30 days after it expires. If you ask to pass your ticket on, FLOQR also keeps the new holder's name and contact for the table owner to approve.</li>
+      <li data-i18n="pg.privacy.guestPassSend">Guest passes: if a table owner sends you a pass, FLOQR keeps your name and the phone number or email used to send it. If you ask to pass your ticket on, FLOQR also keeps the new holder's name and contact for the table owner to approve.</li>
+      <li><span data-i18n="pg.privacy.passPeriod">All passes and tickets are deleted a set number of days after they expire. For a VIP Door Pass you bought, the time you were checked in is kept with the payment record. Number of days:</span> <strong id="privacyPassDays">—</strong></li>
       <li data-i18n="pg.privacy.passExtras">Passes: if you scan a pass code and ask for it, the person who holds it sees your name. Groups you save keep each person's name with a phone number, email or account for one year after your last change. Joining a guest list creates a pass for each name you list.</li>
       <li data-i18n="pg.privacy.businessContacts">Clubs, organizers, promoters, DJs and photographers: FLOQR may keep a business contact found on your public website or profile, to write to you once about your page. If you send us an update, we keep your name, role, email and phone privately to check it and answer you. We delete contacts 1 year after we wrote, updates within 2 years, and you can say no at any time; then we keep only the business name, for 3 years, so we never write again. Text you send for your page may be translated or corrected by Google Gemini.</li>
       <li data-i18n="pg.privacy.editMyProfileAnd"><strong data-i18n="pg.privacy.correct">Correct:</strong> edit My Profile and My Privacy</li>
@@ -117,16 +118,25 @@
     <h2 data-i18n="pg.privacy.contact">Contact</h2>
     <p data-i18n="pg.privacy.untilCutoverCompletesDemo">Until cutover completes, demo privacy requests: use My Privacy in the app or email the Master Admin contact on file for this Firebase project. Production contact will be published on <code>https://floqr.app/privacy.html</code>.</p>
   </main>
-  <script src="./floqr-chrome-scheme.js?v=s3.5.095"></script>
-<script src="./floqr-chrome-audit.js?v=s3.5.095"></script>
-<script src="./floqr-i18n.js?v=s3.5.095"></script>
-  <script src="./floqr-nav.js?v=s3.5.095"></script>
-<script src="./floqr-save-busy.js?v=s3.5.095"></script>
-  <script src="./floqr-canonical.js?v=s3.5.095"></script>  <script>
+  <script src="./floqr-chrome-scheme.js?v=s3.5.096"></script>
+<script src="./floqr-chrome-audit.js?v=s3.5.096"></script>
+<script src="./floqr-i18n.js?v=s3.5.096"></script>
+  <script src="./floqr-nav.js?v=s3.5.096"></script>
+<script src="./floqr-save-busy.js?v=s3.5.096"></script>
+  <script src="./floqr-canonical.js?v=s3.5.096"></script>  <script>
     (function () {
       const back = document.getElementById("privacyBackLink");
       const v = window.FLOQRNav?.appVersion || "s3.0.103";
       if (back) back.href = `./patron-portal.html?tab=privacy`;
+      // s3.5.094: the pass period is set in Master Admin, so the page reads the value in force.
+      fetch("https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/getPublicRetention",
+        {method: "POST", headers: {"Content-Type": "application/json"}, body: "{\"data\":{}}"})
+        .then(res => res.json())
+        .then(out => {
+          const days = Number(out?.result?.passKeepDays);
+          if (days > 0) document.getElementById("privacyPassDays").textContent = String(days);
+        })
+        .catch(() => {});
     })();
   </script>
 </body>
