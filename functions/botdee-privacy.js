@@ -37,7 +37,11 @@ async function exportBotDee(db, uid) {
     sent.push({id: doc.id, text: data.text || "", lang: data.lang || "", channel: data.channel || "", sentAtMs: data.sentAtMs || null, expireAt: plainTime(data.expireAt)});
   });
   sent.sort((a, b) => Number(a.sentAtMs || 0) - Number(b.sentAtMs || 0));
+  // s3.6.001: an unfinished VIP Door Pass order in the chat thread.
+  const thread = await db.collection("botDeeThreads").doc(uid).get();
+  const order = thread.exists ? (thread.data() || {}).headlessDoorDraft : null;
   return {
+    ...(order ? {doorPassOrderDraft: {clubLocationId: order.clubLocationId || "", night: order.night || "", quantity: order.quantity || 0, updatedAtMs: order.updatedAtMs || null}} : {}),
     whatsNewLastAsked: row ? (row.waslastlyRequested || {}) : null,
     expireAt: row ? plainTime(row.expireAt) : null,
     notice: "BOT DEE keeps only when you last asked what's new, so he can show what changed since. It is deleted 12 months after your last ask.",
@@ -97,7 +101,15 @@ async function eraseBotDee(db, uid) {
     await db.collection(NAME_CONSENT.PROOF_COLLECTION).doc(doc.id).delete();
     await doc.ref.delete();
   }
-  return {whatsNewSeenDeleted, founderToldDeleted, feedbackDeleted: feedback.docs.length, nameConsentsDeleted: names.docs.length};
+  const threadRef = db.collection("botDeeThreads").doc(uid);
+  const thread = await threadRef.get();
+  let doorPassDraftDeleted = 0;
+  if (thread.exists && (thread.data() || {}).headlessDoorDraft) {
+    const {FieldValue} = require("firebase-admin/firestore");
+    await threadRef.set({headlessDoorDraft: FieldValue.delete()}, {merge: true});
+    doorPassDraftDeleted = 1;
+  }
+  return {...(doorPassDraftDeleted ? {doorPassDraftDeleted} : {}), whatsNewSeenDeleted, founderToldDeleted, feedbackDeleted: feedback.docs.length, nameConsentsDeleted: names.docs.length};
 }
 
 module.exports = {exportBotDee, eraseBotDee};

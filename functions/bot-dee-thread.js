@@ -411,6 +411,9 @@ function snapshotToState(snap, uid, settings, nowMs) {
     headlessVipDraft: staleGeneration ? null : (data.headlessVipDraft && typeof data.headlessVipDraft === "object"
       ? data.headlessVipDraft
       : null),
+    headlessDoorDraft: staleGeneration ? null : (data.headlessDoorDraft && typeof data.headlessDoorDraft === "object"
+      ? data.headlessDoorDraft
+      : null),
     reservationRoomDraft: staleGeneration ? null : (data.reservationRoomDraft && typeof data.reservationRoomDraft === "object"
       ? data.reservationRoomDraft
       : null),
@@ -879,6 +882,18 @@ async function persistHeadlessVipDraft(uid, draft) {
   return {ok: true};
 }
 
+/** s3.6.001: the VIP Door Pass order being put together in chat (club, night, number). Null removes it. */
+async function persistHeadlessDoorDraft(uid, draft) {
+  const ref = threadRef(uid);
+  if (!ref) return {ok: false, error: "missing_uid"};
+  const clean = draft && {
+    clubLocationId: String(draft.clubLocationId || "").slice(0, 120), night: String(draft.night || "").slice(0, 10),
+    quantity: Number(draft.quantity) || 0, askedFor: String(draft.askedFor || "").slice(0, 12), updatedAtMs: Number(draft.updatedAtMs) || Date.now()
+  };
+  await ref.set({headlessDoorDraft: clean || admin.firestore.FieldValue.delete(), updatedAtMs: Date.now()}, {merge: true});
+  return {ok: true};
+}
+
 async function persistJoinedRoomId(uid, roomId, conversationId) {
   const ref = threadRef(uid);
   if (!ref) return {ok: false, error: "missing_uid"};
@@ -1112,6 +1127,7 @@ module.exports = {
   persistSessionWorkflow,
   persistHeadlessShoutOutDraft,
   persistHeadlessVipDraft,
+  persistHeadlessDoorDraft,
   persistReservationRoomDraft,
   persistJoinedRoomId,
   persistModelTurn,

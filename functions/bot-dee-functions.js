@@ -2220,6 +2220,33 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     );
     let venueAttached = null;
     const collabUtterance = stored.joinedRoomId ? parseCollabUtterance(userPrompt) : null;
+    // s3.6.001 (ADR 0034): the VIP Door Pass conversation answers first, so "tomorrow" or "4" reach it.
+    const door = require("./botdee-door-pass");
+    if (!outcome && !reservationAttached.handled && (stored.headlessDoorDraft || door.isDoorPassAsk(userPrompt))) {
+      let turn;
+      try {
+        const tools = require("./bot-dee-tools");
+        turn = await door.run(userPrompt, {
+          draft: stored.headlessDoorDraft, remember: !!stored.durable,
+          auth: session.request.auth, returnBase: session?.request?.data?.returnBase,
+          resolveClub: tools.resolveClubLocationId,
+          venueInfo: async id => {
+            const club = (await db.collection("clubLocations").doc(id).get()).data() || {};
+            return {name: club.locationName || club.name || id, ...await require("./passes-extra").doorPrice(db, id)};
+          },
+          checkout: req => require("./commerce-functions").__checkoutHelpers.runCreateFloqrCheckoutSession({...session.request, data: req.data})
+        });
+      } catch (error) {
+        console.warn("BOT DEE door pass failed", error?.message || error);
+        turn = {handled: true, reply: error?.message || "The VIP Door Pass could not be prepared.", results: [], draft: stored.headlessDoorDraft};
+      }
+      if (stored.durable) {
+        try { await require("./bot-dee-thread").persistHeadlessDoorDraft(uid, turn.draft); } catch (_) {}
+      }
+      if (turn.handled) {
+        outcome = {...vipSmartOutcome(turn.reply, uiLanguage, {model: "headless-door-pass", toolRounds: 0, results: turn.results}), skipPlaceAttach: true};
+      }
+    }
     if (!outcome && collabUtterance) {
       try {
         outcome = await handleCollabUtterance(uid, stored.joinedRoomId, collabUtterance, uiLanguage);
@@ -2555,21 +2582,6 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         geminiOnView: false,
         skipPlaceAttach: true
       };
-    } else if (require("./botdee-door-pass").isDoorPassAsk(userPrompt)) {
-      // s3.5.090 (ADR 0034): a VIP Door Pass is bought from the chat; payment opens on Stripe.
-      let booked;
-      try {
-        const tools = require("./bot-dee-tools");
-        booked = await require("./botdee-door-pass").run(userPrompt, {
-          previousDraft: previousVipDraft, auth: session.request.auth, returnBase: session?.request?.data?.returnBase,
-          resolveClub: tools.resolveClubLocationId,
-          checkout: req => require("./commerce-functions").__checkoutHelpers.runCreateFloqrCheckoutSession({...session.request, data: req.data})
-        });
-      } catch (error) {
-        console.warn("BOT DEE door pass failed", error?.message || error);
-        booked = {reply: error?.message || "The VIP Door Pass could not be prepared.", results: []};
-      }
-      outcome = vipSmartOutcome(booked.reply, uiLanguage, {model: "headless-door-pass", toolRounds: 0, results: booked.results});
     } else if (vipExecute) {
       try {
         outcome = await tryHeadlessVip(
