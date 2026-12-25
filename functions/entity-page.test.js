@@ -96,12 +96,12 @@ test("deleted, hidden and unnamed venues have no page", () => {
 });
 
 test("the page escapes the record, drops unsafe links and shows only coming events", () => {
-  const html = core.renderVenuePage({
-    club: {
+  const html = core.renderEntityPage({
+    live: {
       locationName: "<script>alert(1)</script>", description: "\"><img onerror=x>", city: "Paris", country: "France",
       officialWebsite: "javascript:alert(1)", logoUrl: "https://example.com/a.png\"><b>", phone: "+33 1 23"
     },
-    clubId: "a", slug: "omnia", origin: "https://entity.floqr.app", siteOrigin: "https://www.floqr.app", lang: "fr",
+    id: "a", slug: "omnia", origin: "https://entity.floqr.app", siteOrigin: "https://www.floqr.app", lang: "fr",
     nowMs: Date.parse("2026-12-23T12:00:00Z"),
     events: [
       {id: "1", eventName: "Next", eventStartIso: "2026-12-31T21:00:00Z", ticketUrl: "https://tickets.example/x"},
@@ -115,6 +115,21 @@ test("the page escapes the record, drops unsafe links and shows only coming even
   assert.match(html, /Next/);
   assert.doesNotMatch(html, /Gone/);
   assert.match(core.PAGE_HEADERS["Content-Security-Policy"], /default-src 'none'/);
+});
+
+test("a DJ's page shows the form's answers in the visitor's language, and the club's nights the DJ confirmed", () => {
+  const live = {
+    type: "dj", form: "dj", name: "Nova", city: "Paris", country: "France", genres: ["Techno"], description: "English bio", instagramHandle: "nova",
+    pageText: {about: {lang: "fr", text: "Bio française"}},
+    pageDetails: {availableFor: ["Festivals", "<b>"], pressKit: "javascript:alert(1)", setLength: "2 hours", shareDates: ["On my FloqR page"]}
+  };
+  const slots = [{title: "Le Phare, Paris", day: "fri", from: "23:00", until: "02:00"}, {title: "Gone", date: "2026-12-01"}];
+  const page = lang => core.renderEntityPage({type: "dj", live, id: "dj-1", slug: "nova", siteOrigin: "https://www.floqr.app", lang, slots, nowMs: Date.parse("2026-12-23T12:00:00Z")});
+  assert.match(page("fr"), /Bio française/);
+  assert.match(page("de"), /English bio/);
+  assert.match(page("en"), /Every week, Fri · 23:00–02:00/);
+  assert.match(page("en"), /page-update\.html#page=nova/);
+  assert.doesNotMatch(page("en"), /javascript:|<b>|Gone|On my FloqR page|club-profile/);
 });
 
 test("labels exist in all 11 languages and the browser's language is used", () => {

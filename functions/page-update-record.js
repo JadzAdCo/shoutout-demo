@@ -31,7 +31,7 @@ const callingCodes = () => phones.getCountries().map(code => [code, phones.getCo
 function cleanUrl(value) {
   try {
     const url = new URL(value);
-    return /^https?:$/.test(url.protocol) && !url.username && /^[^.]+(\.[^.]+)+$/.test(url.hostname) ? url.href : "";
+    return /^https?:$/.test(url.protocol) && !url.username && /^[^.]+(\.[^.]+)+$/.test(url.hostname) ? url.href.replace(/^(https?:\/\/[^/?#]+)\/$/, "$1") : "";
   } catch (_) {
     return "";
   }
@@ -194,7 +194,7 @@ function liveView(form, live = {}) {
     name: venue ? text(live.locationName || live.brandName || live.name) : text(live.displayName || live.name),
     street: text(live.streetAddress), city: text(live.city), postalCode: text(live.postalCode), country: text(live.country),
     phone: e164Of(live.telephone || live.phone, live.country), email: text(live.email).toLowerCase(),
-    website: text(live.officialWebsite || live.website), instagram: normalizeHandle(text(live.instagramHandle || live.socialMediaHandles?.instagram)),
+    website: cleanUrl(text(live.officialWebsite || live.website)) || text(live.officialWebsite || live.website), instagram: normalizeHandle(text(live.instagramHandle || live.socialMediaHandles?.instagram)),
     about: block(live.description), hours: hoursOf(live.hoursStructured),
     genres: Array.isArray(live.genres) && live.genres.length ? live.genres.map(text).filter(Boolean) : null,
     minimumAge: Number((/\d{1,2}/.exec(text(live.agePolicy)) || [])[0]) || null
@@ -275,7 +275,7 @@ function livePatch(form, approved = {}, texts = {}, live = {}) {
       const structured = Object.fromEntries(DAY_KEYS.map(day => [day, value?.[day] ? {closed: false, ...value[day]} : {closed: true, open: "", close: ""}]));
       Object.assign(patch, {hoursStructured: structured, hours: hoursBlurbFromStructured(structured)});
     } else patch[`pageDetails.${key}`] = value ?? null;
-    if (texts[key]) patch[`pageText.${key}`] = {lang: texts[key].lang, text: texts[key].original};
+    if (texts[key]) patch[`pageText.${key}`] = texts[key].lang === "en" ? null : {lang: texts[key].lang, text: texts[key].original};
   }
   if (venue && ["street", "city", "postalCode", "country"].some(key => Object.hasOwn(approved, key))) {
     const now = {...liveView(form, live), ...approved};

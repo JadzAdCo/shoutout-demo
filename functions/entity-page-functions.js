@@ -16,11 +16,37 @@ const venueEntity = (id, club) => ({
   type: "venue", id, name: core.venueName(club), city: club.city || "", country: club.country || ""
 });
 
+const docsOf = snap => snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+
 /** Older events carry locationId, crawled ones clubLocationId. The page removes repeats. */
 async function loadVenueEvents(venueId) {
   const snaps = await Promise.all(["locationId", "clubLocationId"].map(field =>
     db.collection("events").where(field, "==", venueId).limit(80).get()));
-  return snaps.flatMap(snap => snap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+  return snaps.flatMap(docsOf);
+}
+
+/** What one public page shows, or null when the entity is not public. */
+async function loadPage({type, targetId}) {
+  if (type === "venue") {
+    const live = (await db.collection("clubLocations").doc(targetId).get()).data();
+    if (!core.venueIsPublic(live)) return null;
+    const schedule = live.djSchedule;
+    const shared = Array.isArray(schedule?.share) && schedule.share.includes("On our FloqR page");
+    return {live, events: await loadVenueEvents(targetId), slots: shared ? schedule.rows.map(row => ({...row, title: row.name})) : []};
+  }
+  const live = (await db.collection("entityProfiles").doc(targetId).get()).data();
+  if (!live || live.type !== type) return null;
+  const own = type !== "dj" || live.pageDetails?.shareDates?.includes("On my FloqR page");
+  const events = own ? docsOf(await db.collection("events").where("entityKeys", "array-contains", core.targetKey(type, targetId)).limit(80).get()) : [];
+  const slots = [];
+  if (type === "dj") {
+    // Clubs that share this DJ's confirmed nights "On the DJ's page".
+    const key = core.slugify(live.name);
+    const clubs = key ? docsOf(await db.collection("clubLocations").where("djScheduleKeys", "array-contains", key).limit(30).get()) : [];
+    clubs.filter(core.venueIsPublic).forEach(club => (club.djSchedule?.rows || []).filter(row => core.slugify(row.name) === key)
+      .forEach(row => slots.push({...row, title: [core.venueName(club), club.city].filter(Boolean).join(", ")})));
+  }
+  return {live, events, slots};
 }
 
 async function handleEntityPage(req, res) {
@@ -40,13 +66,8 @@ async function handleEntityPage(req, res) {
     return;
   }
   const found = await store.resolveEntity(db, requested);
-  // Organizer, promoter, DJ and photographer pages join here with their update forms.
-  if (!found || found.type !== "venue") {
-    missing();
-    return;
-  }
-  const club = (await db.collection("clubLocations").doc(found.targetId).get()).data();
-  if (!core.venueIsPublic(club)) {
+  const page = found && core.ENTITY_TYPES.has(found.type) ? await loadPage(found) : null;
+  if (!page) {
     missing();
     return;
   }
@@ -56,9 +77,8 @@ async function handleEntityPage(req, res) {
     res.set("Cache-Control", "public, max-age=300").redirect(302, origin ? `${origin}/${found.slug}` : `./${found.slug}`);
     return;
   }
-  const events = await loadVenueEvents(found.targetId);
-  res.set("Cache-Control", "public, max-age=300").status(200).send(core.renderVenuePage({
-    club, clubId: found.targetId, slug: found.slug, origin, siteOrigin, lang, events
+  res.set("Cache-Control", "public, max-age=300").status(200).send(core.renderEntityPage({
+    ...page, type: found.type, id: found.targetId, slug: found.slug, origin, siteOrigin, lang
   }));
 }
 

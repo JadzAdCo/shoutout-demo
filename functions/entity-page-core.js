@@ -5,6 +5,8 @@
 "use strict";
 
 const clubFeed = require("./club-public-feed-core");
+const {FORMS, GENRES, DAYS, fieldsOf, formForVenue} = require("./page-update-forms");
+const {say} = require("./page-update-text");
 
 const ENTITY_TYPES = new Set(["venue", "organizer", "promoter", "dj", "photoVideo"]);
 const MAX_SLUG = 60;
@@ -117,7 +119,8 @@ function httpsUrl(value = "") {
 const STYLE = `:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font:500 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:24px 20px 48px}a{color:#5fdcff}h1{font-size:34px;line-height:1.15;font-weight:800;margin:20px 0 8px;overflow-wrap:anywhere}h2{font-size:21px;font-weight:800;margin:36px 0 12px}
 .logo{width:96px;height:96px;object-fit:contain;border-radius:16px;background:#11151d;margin-top:24px;display:block}.muted{color:#c3ccdc}dl{margin:24px 0 0}dt{font-weight:700;margin-top:14px}dd{margin:2px 0 0;overflow-wrap:anywhere}
-ul{list-style:none;margin:0;padding:0}li{border-top:1px solid #2a3140;padding:14px 0}.cta{display:inline-block;margin-top:32px;padding:14px 22px;border-radius:12px;background:#00c8ff;color:#00131a;font-weight:800;text-decoration:none}`;
+ul{list-style:none;margin:0;padding:0}li{border-top:1px solid #2a3140;padding:14px 0}.cta{display:inline-block;margin-top:32px;padding:14px 22px;border-radius:12px;background:#00c8ff;color:#00131a;font-weight:800;text-decoration:none}
+.about{white-space:pre-line}.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:20px}.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#11151d}.owner{margin-top:32px}`;
 
 function shell({lang, title, description = "", canonical = "", image = "", body, noindex = false}) {
   return `<!doctype html>
@@ -135,37 +138,98 @@ ${body}
 </html>`;
 }
 
-function renderVenuePage({club = {}, clubId = "", events = [], slug = "", origin = "", siteOrigin = "", lang = "en", nowMs = Date.now()} = {}) {
-  const view = clubFeed.profileView(club, clubId, siteOrigin);
-  const upcoming = clubFeed.eventsView(events, nowMs, club).slice(0, 10);
+const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/* Shown in their own place on the page, or steering the page instead of being shown on it. */
+const PLACED = new Set(["name", "street", "city", "postalCode", "country", "phone", "email", "website", "instagram", "photos", "about", "genres", "hours", "shareDates"]);
+
+/** 2024-01-01 was a Monday. */
+const weekday = (key, lang) => new Intl.DateTimeFormat(lang, {weekday: "short", timeZone: "UTC"}).format(new Date(Date.UTC(2024, 0, 1 + DAY_KEYS.indexOf(key))));
+const monthName = (value, lang) => new Intl.DateTimeFormat(lang, {month: "long", timeZone: "UTC"}).format(new Date(Date.UTC(2024, Number(value) - 1, 1)));
+const word = (value, lang) => (GENRES.includes(value) ? value : DAYS.includes(value) ? weekday(DAY_KEYS[DAYS.indexOf(value)], lang) : say(value, lang));
+const span = row => [row.from || row.open, row.until || row.close].filter(Boolean).join("–");
+
+/** A provider's own words for visitors who read that language, English for everyone else. */
+function wording(live, key, fallback, lang) {
+  const own = live.pageText?.[key];
+  return own?.text && own.lang === lang ? own.text : fallback;
+}
+
+/** The answers of the update form that have no fixed place on the page, in the order of the form. */
+function detailRows(live, form, lang) {
+  return fieldsOf(form).filter(field => !PLACED.has(field.key)).map(field => {
+    const value = field.key === "minimumAge" ? live.agePolicy : live.pageDetails?.[field.key];
+    if (value == null || value === "" || (Array.isArray(value) && !value.length)) return "";
+    let html = "";
+    if (field.kind === "url") {
+      const url = httpsUrl(value);
+      html = url ? `<a href="${esc(url)}" rel="noopener nofollow">${esc(new URL(url).hostname.replace(/^www\./, ""))}</a>` : "";
+    } else if (field.kind === "hours") html = DAY_KEYS.filter(day => value[day]).map(day => esc(`${weekday(day, lang)} ${span(value[day])}`)).join("<br>");
+    else if (field.kind === "many" || field.kind === "one") html = esc([].concat(value).map(item => word(item, lang)).join(" · "));
+    else if (field.kind === "month") html = esc(monthName(value, lang));
+    else html = esc(field.prose ? wording(live, field.key, value, lang) : [].concat(value).join(", "));
+    return html ? `<dt>${esc(say(field.label, lang))}</dt><dd>${html}</dd>` : "";
+  }).join("");
+}
+
+/** Weekly residencies first, then dates that have not passed. `slots` are already confirmed by the DJ. */
+function scheduleHtml(slots, lang, nowMs) {
+  const today = new Date(nowMs - 86400000).toISOString().slice(0, 10);
+  const rows = slots.filter(slot => slot.day || slot.date >= today)
+    .sort((a, b) => (a.date || "").localeCompare(b.date || "") || DAY_KEYS.indexOf(a.day) - DAY_KEYS.indexOf(b.day)).slice(0, 30);
+  if (!rows.length) return "";
+  const when = slot => [slot.day ? `${say("Every week", lang)}, ${weekday(slot.day, lang)}` : slot.date, span(slot)].filter(Boolean).join(" · ");
+  return `<h2>${esc(say("DJ schedule", lang))}</h2><ul>${rows.map(slot => `<li><strong>${esc(slot.title)}</strong><br><span class="muted">${esc(when(slot))}</span></li>`).join("")}</ul>`;
+}
+
+/**
+ * One page for every provider type. `live` is the club or the entityProfiles record.
+ * `slots`: a venue's own DJ schedule, or for a DJ the clubs that list them.
+ */
+function renderEntityPage({type = "venue", live = {}, id = "", events = [], slots = [], slug = "", origin = "", siteOrigin = "", lang = "en", nowMs = Date.now()} = {}) {
+  const venue = type === "venue";
+  const view = clubFeed.profileView(live, venue ? id : "", siteOrigin);
+  const form = Object.hasOwn(FORMS, live.pageForm || live.form || "") ? live.pageForm || live.form : venue ? formForVenue(live) : type;
+  const upcoming = clubFeed.eventsView(events, nowMs, live).slice(0, 10);
   const place = [view.city, view.country].filter(Boolean).join(", ");
   const logo = httpsUrl(view.logoUrl);
   const website = httpsUrl(view.website);
-  const row = (key, html) => html ? `<dt>${esc(label(key, lang))}</dt><dd>${html}</dd>` : "";
+  const instagram = /^[a-z0-9._]{1,30}$/i.test(live.instagramHandle || "") ? live.instagramHandle : "";
+  const description = wording(live, "about", view.description, lang);
+  const row = (name, html) => html ? `<dt>${esc(name)}</dt><dd>${html}</dd>` : "";
   const tel = view.phone.replace(/[^\d+]/g, "");
   const facts = [
-    row("address", esc(view.address)),
-    row("hours", esc(view.hours)),
-    row("phone", tel ? `<a href="tel:${esc(tel)}" dir="ltr">${esc(view.phone)}</a>` : ""),
-    row("website", website ? `<a href="${esc(website)}" rel="noopener nofollow">${esc(new URL(website).hostname.replace(/^www\./, ""))}</a>` : "")
+    row(label("address", lang), esc(view.address)),
+    row(label("hours", lang), esc(view.hours)),
+    row(label("phone", lang), tel ? `<a href="tel:${esc(tel)}" dir="ltr">${esc(view.phone)}</a>` : ""),
+    row(say("Email", lang), !venue && view.email ? `<a href="mailto:${esc(view.email)}">${esc(view.email)}</a>` : ""),
+    row(label("website", lang), website ? `<a href="${esc(website)}" rel="noopener nofollow">${esc(new URL(website).hostname.replace(/^www\./, ""))}</a>` : ""),
+    row(say("Instagram", lang), instagram ? `<a href="https://www.instagram.com/${esc(instagram)}/" rel="noopener nofollow" dir="ltr">@${esc(instagram)}</a>` : ""),
+    detailRows(live, form, lang)
   ].join("");
+  const about = new Map(events.map(event => [event.id, wording(event, "about", event.description || "", lang)]));
   const eventRows = upcoming.map(event => {
     const tickets = httpsUrl(event.ticketUrl);
     const when = [event.date || event.startsAt.slice(0, 10), event.time].filter(Boolean).join(" · ");
-    return `<li><strong>${esc(event.name)}</strong><br><span class="muted">${esc([when, event.artists.join(", ")].filter(Boolean).join(" · "))}</span>${tickets ? `<br><a href="${esc(tickets)}" rel="noopener nofollow">${esc(label("tickets", lang))}</a>` : ""}</li>`;
+    const text = String(about.get(event.id) || "").slice(0, 1200);
+    return `<li><strong>${esc(event.name)}</strong><br><span class="muted">${esc([when, event.artists.join(", ")].filter(Boolean).join(" · "))}</span>${text ? `<br>${esc(text)}` : ""}${tickets ? `<br><a href="${esc(tickets)}" rel="noopener nofollow">${esc(label("tickets", lang))}</a>` : ""}</li>`;
   }).join("");
+  const gallery = clubFeed.galleryView([], live).filter(item => item.type === "image").slice(0, 12)
+    .map(item => `<img src="${esc(item.url)}" alt="" loading="lazy">`).join("");
   const body = `${logo ? `<img class="logo" src="${esc(logo)}" alt="">` : ""}
 <h1>${esc(view.name)}</h1>
-${place ? `<p class="muted">${esc(place)}</p>` : ""}
-${view.description ? `<p>${esc(view.description)}</p>` : ""}
+<p class="muted">${esc([venue ? "" : say(FORMS[form].label, lang), place].filter(Boolean).join(" · "))}</p>
+${description ? `<p class="about">${esc(description)}</p>` : ""}
 ${view.genres.length ? `<p class="muted">${esc(view.genres.join(" · "))}</p>` : ""}
+${gallery ? `<div class="gallery">${gallery}</div>` : ""}
 ${facts ? `<dl>${facts}</dl>` : ""}
 ${eventRows ? `<h2>${esc(label("events", lang))}</h2><ul>${eventRows}</ul>` : ""}
-${view.publicPageUrl ? `<a class="cta" href="${esc(view.publicPageUrl)}">${esc(label("open", lang))}</a>` : ""}`;
+${scheduleHtml(slots, lang, nowMs)}
+${view.publicPageUrl ? `<a class="cta" href="${esc(view.publicPageUrl)}">${esc(label("open", lang))}</a>` : ""}
+${siteOrigin && slug ? `<p class="owner"><a href="${esc(`${siteOrigin}/page-update.html#page=${slug}`)}">${esc(say("Is this your page? Update it", lang))}</a></p>` : ""}`;
   return shell({
     lang,
     title: `${view.name}${place ? `, ${place}` : ""} | FloqR`,
-    description: (view.tagline || view.description).slice(0, 200),
+    description: (view.tagline || description).slice(0, 200),
     canonical: origin ? `${origin}/${slug}` : "",
     image: logo,
     body
@@ -193,5 +257,5 @@ const PAGE_HEADERS = {
 module.exports = {
   ENTITY_TYPES, LANGS, LABELS, PAGE_HEADERS, RESERVED,
   slugify, isValidSlug, slugCandidates, slugStillFits, targetKey, venueIsPublic, venueName, entityOrigin,
-  pickLang, renderVenuePage, renderMissingPage
+  pickLang, renderEntityPage, renderMissingPage
 };

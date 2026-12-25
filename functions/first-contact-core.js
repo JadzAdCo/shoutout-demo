@@ -76,16 +76,17 @@ function sourceName(url = "") {
 /**
  * The ways this contact may be approached, each with what is missing or why it is not offered.
  * `optedOut` wins over everything: someone who said no is never offered again.
+ * `agreed` means they said on the phone that FloqR may write, which opens the countries that need a call first.
  */
-function channelsFor({contact = {}, postalAddress = "", optedOut = false} = {}) {
+function channelsFor({contact = {}, postalAddress = "", optedOut = false, agreed = false} = {}) {
   const code = countryCode(contact.country);
   const rule = WRITE_FIRST[code];
   const phone = String(contact.phone || "").replace(/[^\d+]/g, "");
   const handle = String(contact.instagram || "").trim().replace(/^@/, "");
   const state = (available, reason) => optedOut ? {ok: false, reason: "optedOut"} : available ? {ok: true, reason: ""} : {ok: false, reason};
-  const written = has => !has ? "noContact" : !rule ? "callFirst" : "";
+  const written = has => !has ? "noContact" : !rule && !agreed ? "callFirst" : "";
   const emailReason = written(isEmail(contact.email)) ||
-    (!sourceName(contact.sourceUrl) ? "noSource" : rule.needsPostalAddress && !line(postalAddress) ? "noPostalAddress" : "");
+    (!sourceName(contact.sourceUrl) && !agreed ? "noSource" : rule?.needsPostalAddress && !line(postalAddress) ? "noPostalAddress" : "");
   const instagramReason = written(/^[a-z0-9._]{1,30}$/i.test(handle));
   return {
     email: state(!emailReason, emailReason),
@@ -95,8 +96,8 @@ function channelsFor({contact = {}, postalAddress = "", optedOut = false} = {}) 
 }
 
 /** {subject, body, openUrl} for the person to check and send. Throws when the channel is not allowed for this contact. */
-function firstMessage({channel, contact = {}, sender = "", formUrl = "", postalAddress = "", optedOut = false} = {}) {
-  const allowed = channelsFor({contact, postalAddress, optedOut})[channel];
+function firstMessage({channel, contact = {}, sender = "", formUrl = "", postalAddress = "", optedOut = false, agreed = false} = {}) {
+  const allowed = channelsFor({contact, postalAddress, optedOut, agreed})[channel];
   if (!allowed?.ok) throw new Error(`Not offered: ${allowed?.reason || "unknown channel"}`);
   if (!TYPES.includes(contact.type)) throw new Error("Unknown provider type.");
   if (!line(contact.name) || !line(sender)) throw new Error("A name and a sender are needed.");
@@ -117,7 +118,7 @@ function firstMessage({channel, contact = {}, sender = "", formUrl = "", postalA
     return {subject: "", body: [...main, `${copy.ad} ${copy.stop}`].join("\n\n"), openUrl: `https://ig.me/m/${handle}`};
   }
   const subject = say(copy.subject);
-  const body = [...main, line(sender), [say(copy.source), copy.ad, copy.stop].join(" "), line(postalAddress)].filter(Boolean).join("\n\n");
+  const body = [...main, line(sender), [values.source && say(copy.source), copy.ad, copy.stop].filter(Boolean).join(" "), line(postalAddress)].filter(Boolean).join("\n\n");
   return {
     subject,
     body,
