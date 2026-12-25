@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.090 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.091 (stable)
 
+- s3.5.091: Verified email and mobile: a typed email or number is confirmed by an emailed link or a texted code before FLOQR uses it; My Profile blinks red while one is missing; Age Reviews also finds patrons by profile email, username or handle.
 - s3.5.090: Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen.
 - s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.
 - s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.

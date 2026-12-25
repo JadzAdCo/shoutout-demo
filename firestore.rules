@@ -188,7 +188,12 @@ service cloud.firestore {
  "ageBand",
  "ageYears",
  "ageBandSetAtMs",
- "ageReview"
+ "ageReview",
+ "emailVerified",
+ "emailVerifiedAtMs",
+ "phoneVerified",
+ "phoneVerifiedAtMs",
+ "contactRemindedAtMs"
  ]);
  }
 
@@ -216,7 +221,12 @@ service cloud.firestore {
  "ageBand",
  "ageYears",
  "ageBandSetAtMs",
- "ageReview"
+ "ageReview",
+ "emailVerified",
+ "emailVerifiedAtMs",
+ "phoneVerified",
+ "phoneVerifiedAtMs",
+ "contactRemindedAtMs"
  ]);
  }
 
@@ -746,6 +756,11 @@ service cloud.firestore {
  match /betaInvites/{inviteId} {
  allow read: if isMasterAdmin();
  allow write: if false;
+ }
+
+ // SHA-256 of a verified email → uid (s3.5.091). One account per verified email. Functions-write only.
+ match /emailIndex/{emailId} {
+ allow read, write: if false;
  }
 
  // E.164 mobile → uid. Same phone = same person. Functions-write only.
