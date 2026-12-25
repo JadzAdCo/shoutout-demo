@@ -61,9 +61,11 @@ test("the override loaders and the save function carry backgroundIds", () => {
   assert.match(fnSrc, /is not an approved published SMARTbackground/);
 });
 
-test("SMARTview Studio offers one multi-select for more backgrounds and sends the list", () => {
+test("SMARTview Studio offers one readable checklist for more backgrounds and sends the list", () => {
   const studio = read("smartview-studio-v2.js");
   assert.equal((studio.match(/id="svsBackgroundMore"/g) || []).length, 1);
+  assert.doesNotMatch(studio, /<select id="svsBackgroundMore"/);
+  assert.match(studio, /type="checkbox" value="\$\{esc\(a\.id\)\}"/);
   assert.match(studio, /backgroundIds: mainBackground && moreBackgrounds\.length/);
   assert.match(studio, /\.\.\.state\.look, reason/);
 });
