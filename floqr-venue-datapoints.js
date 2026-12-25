@@ -57,6 +57,12 @@
     return String(value == null ? "" : value).trim().slice(0, max);
   }
 
+  /** Shared rule from floqr-discovery-gates.js: website software is not a promoter. */
+  function promoterNames(values) {
+    const clean = global.FLOQRDiscoveryGates?.promoterNames;
+    return clean ? clean(values) : (Array.isArray(values) ? values : []);
+  }
+
   /** Shared rule from floqr-discovery-gates.js: page code and sentence pieces are not DJ names. */
   function artistNames(values) {
     const clean = global.FLOQRDiscoveryGates?.artistNames;
@@ -514,8 +520,8 @@
       promotionGroups: Array.isArray(edited.promotionGroups) ? edited.promotionGroups : [],
       artists: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || [])),
       artistsOrDjs: uniqueList(artistNames(edited.artistsOrDjs || edited.artists || [])),
-      promoters: uniqueList(edited.promoters || []),
-      promotionGroup: edited.promotionGroup || "",
+      promoters: uniqueList(promoterNames(edited.promoters || [])),
+      promotionGroup: promoterNames([edited.promotionGroup || ""])[0] || "",
       logoUrl: edited.logoUrl || "",
       extractedImages: Array.isArray(edited.extractedImages) ? edited.extractedImages.slice(0, 12) : [],
       displayScreenFormatIds: edited.displayScreenFormatIds?.length ? edited.displayScreenFormatIds : ["led-96x48", "led-64x32"],

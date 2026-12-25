@@ -1,0 +1,9 @@
+{
+  "hosting": {
+    "site": "floqr-entity",
+    "public": "hosting-entity",
+    "rewrites": [
+      {"source": "**", "function": {"functionId": "entityPage", "region": "us-central1"}}
+    ]
+  }
+}

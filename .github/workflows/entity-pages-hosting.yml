@@ -1,0 +1,32 @@
+name: Entity pages address (entity.floqr.app)
+# Manual. Puts https://entity.floqr.app/{entityname} in front of the entityPage function and prints the DNS records
+# that are still missing. Deploy the entityPage function first ([firebase-deploy-crawl]). Shows the state only unless
+# "execute" is true. After the address answers, set FLOQR_ENTITY_ORIGIN=https://entity.floqr.app for the functions.
+on:
+  workflow_dispatch:
+    inputs:
+      execute:
+        description: "true = create the site, deploy it and connect the address; false = show the state only"
+        default: "false"
+permissions:
+  contents: read
+jobs:
+  hosting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 20}
+      - run: npm install -g firebase-tools@13
+      - name: Connect the address
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          EXECUTE: ${{ inputs.execute }}
+        run: |
+          set -euo pipefail
+          if [ "$EXECUTE" = "true" ]; then
+            node scripts/entity-domain.js --execute
+            firebase deploy --only hosting --config firebase.entity.json --project shoutoutdemo-5b402 --non-interactive
+          else
+            node scripts/entity-domain.js
+          fi

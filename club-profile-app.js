@@ -280,8 +280,22 @@
     </button>`;
   }
 
+  /** Nights the club shares on FloqR and the DJ confirmed (djSchedule, from the club's update form). */
+  function scheduledDjs() {
+    const schedule = club.djSchedule;
+    if (!Array.isArray(schedule?.rows) || !schedule.share?.includes("On our FloqR page")) return [];
+    const today = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const lang = document.documentElement.lang || "en";
+    const weekday = key => new Intl.DateTimeFormat(lang, {weekday: "short", timeZone: "UTC"}).format(new Date(Date.UTC(2024, 0, 1 + days.indexOf(key))));
+    return schedule.rows.filter(row => days.includes(row?.day) || String(row?.date || "") >= today).map(row => ({
+      name: row.name,
+      role: [row.day ? weekday(row.day) : row.date, [row.from, row.until].filter(Boolean).join("–")].filter(Boolean).join(" · ")
+    }));
+  }
+
   function renderPeople() {
-    const djs = personArray(club.featuredDjs, "DJ");
+    const djs = [...personArray(club.featuredDjs, "DJ"), ...personArray(scheduledDjs(), "DJ")];
     const staff = personArray(club.featuredStaff || club.featuredServiceStaff, "Service Team");
     byId("clubFeaturedDjs").innerHTML = djs.length ? djs.map(personCard).join("") : '<p class="sub">Featured DJs will appear here when the venue publishes them.</p>';
     byId("clubFeaturedStaff").innerHTML = staff.length ? staff.map(personCard).join("") : '<p class="sub">Featured service staff will appear here when the venue publishes them.</p>';
@@ -335,6 +349,7 @@
       ${phone ? `<p><strong>Telephone</strong><a href="tel:${esc(phone)}">${esc(phone)}</a></p>` : ""}
       ${email ? `<p><strong>Email</strong><a href="mailto:${esc(email)}">${esc(email)}</a></p>` : ""}
       <div class="button-row">${floqrLink}${socialLink("Instagram", socials.instagram, "https://instagram.com/")}${socialLink("TikTok", socials.tiktok, "https://tiktok.com/@")}${socialLink("Facebook", socials.facebook, "https://facebook.com/")}${socialLink("X", socials.x || socials.twitter, "https://x.com/")}</div>`;
+    byId("clubUpdatePageLink").href = `./page-update.html#page=${encodeURIComponent(locationId)}`;
     toggleSection("clubContactSection", sectionEnabled("contact"));
   }
 
