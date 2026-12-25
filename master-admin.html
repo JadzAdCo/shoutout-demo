@@ -440,10 +440,11 @@
             data-floqr-help-title="Data Retention"
             data-floqr-help-body="Set how long FLOQR keeps receipts after a patron deletes their account, who approved it, and switch on automatic deletion. Save applies to the next account deletion; nothing else to deploy. Counsel review can be marked Review later and does not block anything. The Automatic deletion line shows the live state of every collection; a Turn on button appears only when one is off. Turning on switches on Firestore TTL policies so records with an expiry date are deleted within about a day of it. Every change asks for a reason and is kept in the change history."
             data-floqr-help-search="data retention|retention period|receipt retention|7 years|ttl|automatic deletion|confirm retention|iso 27001|soc 2">Data Retention</h2>
-          <p class="sub small">Default follows the ISO/IEC 27001 (A.5.33) and SOC 2 approach: a documented, approved and enforced schedule. Receipts default to 7 years, the usual financial-record period. Changes apply to the next account deletion.</p>
+          <p class="sub small">Default follows the ISO/IEC 27001 (A.5.33) and SOC 2 approach: a documented, approved and enforced schedule. Receipts default to 7 years, the usual financial-record period. Changes to receipts apply to the next account deletion. A changed pass period applies to stored passes too.</p>
           <div id="retentionSummary" class="report-block"></div>
           <div class="profile-grid">
             <label>Receipt retention (years)<input id="retentionYears" type="number" min="1" max="15" step="1"/></label>
+            <label>Delete passes after expiry (days)<input id="retentionPassDays" type="number" min="7" max="365" step="1"/></label>
             <label>Confirmed by<input id="retentionConfirmedBy" maxlength="160" autocomplete="off" placeholder="Your name"/></label>
             <label>Confirmed on<input id="retentionConfirmedAt" type="date"/></label>
             <label>Counsel review

@@ -197,7 +197,7 @@
     ["oidcAuthCodes", "secret", 0, "Short-lived OIDC authorization codes (PKCE) for FloqMedia Spatial Studio; Functions-write"],
     ["patronRanks", "public", 0, "Patron leaderboard"],
     ["patronShoutoutArchives", "ownMaster", 0, "A patron's ShoutOut history"],
-    ["passes", "ownMaster", 1, "Digital pass / QR tokens (VIP and event check-in). Guest passes hold a guest name and contact and carry expireAt (30 days after expiry, TTL; ADR 0031)"],
+    ["passes", "ownMaster", 1, "Digital pass / QR tokens (VIP and event check-in). Guest passes hold a guest name and contact and every pass carries expireAt (days after expiry set in Data Retention, default 30, TTL). A bought door pass copies its check-in time to the order (ADR 0034)"],
     ["passTransferSettings", "ownMaster", 1, "Per venue: whether tickets can be transferred, the dates it is off, and the VIP Door Pass price. No personal data (ADR 0034)"],
     ["passGroups", "ownMaster", 1, "A patron's saved send-to groups: names with a phone number, email or account id. Deleted a year after the last change (TTL) and on account deletion (ADR 0034)"],
   ["serverSecrets", "ownMaster", 1, "Server-only keys (passQr: the random key that pass QR codes are rebuilt from). No personal data; no client can read or write it (ADR 0034)"],

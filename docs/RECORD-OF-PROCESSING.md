@@ -286,7 +286,7 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Web search (s3.5.032):** a question typed after @Bot Dee is searched with Gemini Google Search grounding (the question text only, never the profile details), under the Master Admin web-answer settings; the search return (text and up to 12 source links) is kept on the answer turn as `searchFull` so the room can open it, and expires with the room (24 hours); nothing else is stored. The answer may be a list of up to 10 lines (1800 characters) and expires with the room. ADR 0021. _Counsel to confirm for EU/UK/EEA patrons._
 - **Not collected:** anything not ticked public in Mingl, exact location, details of the other person.
 - **Recipients:** Google Gemini as processor, for the single reply. Since s3.5.025 the answer is shown to everyone in the room (ADR 0019); the details behind it are not stored.
-- **Transfers:** US today. Off for EU, UK, EEA, Switzerland and unknown country until the EU AI endpoint (Vertex AI) is live and the owner sets `euAiReady` (`privacySettings/aiRouting`). Live since s3.4.097 as the "BOT DEE ideas" button (`translateBotDeeIdea`).
+- **Transfers:** US today. Off for EU, UK, EEA, Switzerland and unknown country until the EU AI endpoint (Vertex AI) is live, which the server confirms (`eu-ai-core.js`), and the owner sets `euAiReady` (`privacySettings/aiRouting`). Live since s3.4.097 as the "BOT DEE ideas" button (`translateBotDeeIdea`).
 - **Retention:** the switch lasts as long as the account; no new stored patron data, so no new TTL. Conversation logs follow GRC per market.
 - **Rights:** export includes the switch with the profile and the BOT DEE answers the patron asked for; erasure sets both switches to false and deletes those answers.
 - **ADR:** `docs/adr/0015-botdee-chat-context.md`, `docs/adr/0019-botdee-shared-replies.md`.
@@ -298,7 +298,7 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Recipients:** Twilio (SMS, WhatsApp) and SendGrid (email) as processors. The pass link is not kept in the mail log.
 - **Shown to:** the table owner in Passes Vault (name, contact, status) so they can reassign or revoke (s3.5.080, ADR 0034).
 - **Ticket hand-on (s3.5.080, ADR 0034):** a guest's request stores the proposed new holder's name and phone, email or FloqR friend id on the guest pass (`transferRequest`), shown to the table owner to approve. Removed on approve, decline or cancel; otherwise deleted with the pass.
-- **Retention:** `expireAt` = 30 days after the pass expires; TTL collection group `passes`. Pass Inbox notices carry the same `expireAt` (`inboxNotifications`). Table passes are not covered yet.
+- **Retention:** since s3.5.096 every pass, table passes included, has `expireAt` = the days set in Master Admin → Legal & Retention → Data Retention (default 30) after it expires; TTL collection group `passes`. Pass Inbox notices keep 30 days (`inboxNotifications`).
 - **Residency:** Firestore and Functions in the US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.
 
@@ -308,7 +308,7 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Data:** claim: the asking patron's account id and name on the pass until answered. Saved groups (`passGroups/{uid}`): name with a phone number, email or account id. Guest Pass: each listed name, and the lead's phone and email. Door Pass: the buyer's name and the order.
 - **Shown to:** patron search (name, Mingl handle, Instagram handle) returns only profiles the patron set to public.
 - **Recipients:** Stripe (payment), Twilio and SendGrid (sending), as processors.
-- **Retention:** saved groups one year after the last change (`expireAt`, TTL group `passGroups`); claim requests are removed when answered and otherwise go with the pass; orders follow the receipt retention period. Guest Pass and Door Pass records have no automatic deletion yet, like table passes.
+- **Retention:** saved groups one year after the last change (`expireAt`, TTL group `passGroups`); claim requests are removed when answered and otherwise go with the pass; orders follow the receipt retention period. Guest Pass and Door Pass records follow the pass period in A21. A bought Door Pass's check-in time (pass id and time) is copied to its order, kept with the order as proof of entry for payment disputes (legitimate interests, Art. 6(1)(f); _counsel to confirm_).
 - **Residency:** US today; EU residency is not yet in place.
 - **Rights:** export and erasure in `functions/passes-privacy.js`.
 

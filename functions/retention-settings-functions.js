@@ -15,6 +15,9 @@ const {isServerAdminEmail} = require("./admin-trust");
 const rr = require("./receipt-retention-core");
 const core = require("./retention-settings-core");
 const privacyRetention = require("./privacy-retention");
+const passRetention = require("./pass-retention-core");
+const {euAiState} = require("./eu-ai-core");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
 
 const OPTS = {region: "us-central1", timeoutSeconds: 60, memory: "256MiB"};
 const policyRef = () => db.collection(rr.POLICY_COLLECTION).doc(rr.POLICY_DOC);
@@ -78,18 +81,21 @@ exports.getRetentionSettings = onCall(OPTS, async request => {
   const snap = await policyRef().get();
   const doc = snap.exists ? snap.data() : null;
   const resolved = rr.resolvePolicy(doc, process.env);
-  const ttl = await readTtlStates();
+  const days = passRetention.keepDaysOf(doc);
+  const ttl = (await readTtlStates()).map(row => row.group === "passes" ? {...row, period: `${days} days after the pass expires`} : row);
   const hist = await historyCol().orderBy("at", "desc").limit(20).get().catch(() => ({docs: []}));
+  const routing = await db.collection("privacySettings").doc("aiRouting").get();
   return {
     doc: doc ? {...doc, updatedAt: plainTime(doc.updatedAt)} : null,
     summary: core.summarize(doc, resolved, ttl),
+    euAi: euAiState(routing.exists ? routing.data() : null),
     ttl,
     history: hist.docs.map(d => ({...d.data(), at: plainTime(d.data().at)})),
     limits: {min: core.MIN_YEARS, max: core.MAX_YEARS}
   };
 });
 
-exports.saveRetentionSettings = onCall(OPTS, async request => {
+exports.saveRetentionSettings = onCall({...OPTS, timeoutSeconds: 300}, async request => {
   const actor = requireMaster(request);
   const {doc, reason, errors} = core.validateSave(request.data || {}, actor);
   if (errors.length) throw new HttpsError("invalid-argument", errors.join(" "));
@@ -101,13 +107,25 @@ exports.saveRetentionSettings = onCall(OPTS, async request => {
     reason,
     byUid: actor.uid,
     at: admin.firestore.FieldValue.serverTimestamp(),
-    before: before ? {receiptRetentionYears: before.receiptRetentionYears ?? null, confirmedBy: before.confirmedBy || "", confirmedAt: before.confirmedAt || "", counselReview: before.counselReview || ""} : null,
-    after: {receiptRetentionYears: doc.receiptRetentionYears, confirmedBy: doc.confirmedBy, confirmedAt: doc.confirmedAt, counselReview: doc.counselReview}
+    before: before ? {receiptRetentionYears: before.receiptRetentionYears ?? null, passKeepDays: passRetention.keepDaysOf(before), confirmedBy: before.confirmedBy || "", confirmedAt: before.confirmedAt || "", counselReview: before.counselReview || ""} : null,
+    after: {receiptRetentionYears: doc.receiptRetentionYears, passKeepDays: passRetention.keepDaysOf({...before, ...doc}), confirmedBy: doc.confirmedBy, confirmedAt: doc.confirmedAt, counselReview: doc.counselReview}
   });
   await batch.commit();
   privacyRetention.resetCacheForTests?.();
-  return {ok: true, policy: rr.resolvePolicy(doc, process.env)};
+  // s3.5.096: a changed pass period applies to the passes already stored.
+  const days = passRetention.keepDaysOf({...before, ...doc});
+  const passes = days === passRetention.keepDaysOf(before) ? null : await passRetention.restampPasses(db, admin, days);
+  return {ok: true, policy: rr.resolvePolicy(doc, process.env), passes};
 });
+
+/* s3.5.096: daily, so passes stored before this release get a delete date, and anything missed is retried. */
+exports.passRetentionSweep = onSchedule({schedule: "every 24 hours", region: "us-central1", timeoutSeconds: 540, memory: "256MiB"}, async () => {
+  const out = await passRetention.restampPasses(db, admin, await passRetention.readKeepDays(db));
+  console.log("passRetentionSweep", JSON.stringify(out));
+});
+
+/* s3.5.096: the privacy page states the period in force. One number, no sign-in, no personal data. */
+exports.getPublicRetention = onCall({...OPTS, cors: true}, async () => ({passKeepDays: await passRetention.readKeepDays(db)}));
 
 exports.enableRetentionTtl = onCall({...OPTS, timeoutSeconds: 120}, async request => {
   const actor = requireMaster(request);
