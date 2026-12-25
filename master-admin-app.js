@@ -186,7 +186,8 @@
     "doohSimFeed",
     "sinemaListingQueue",
     "smartvisualStudio",
-    "smartviewStudioV2"
+    "smartviewStudioV2",
+    "smartEvents"
   ];
   const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "doohSimFeed", "sinemaListingQueue"];
   const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresPatronAccess", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
@@ -200,6 +201,7 @@
     featuresAuditTrail: "Features · Audit Trail",
     smartvisualStudio: "SMART · SMARTvisual Studio",
     smartviewStudioV2: "SMART · SMARTview Studio",
+    smartEvents: "SMART · Events and venues",
     shoutoutCompletedLog: "Features · ShoutOut · Completed Log",
     shoutoutRetention: "Features · ShoutOut · Retention",
     twilioSmsLogs: "Features · Twilio / SendGrid · SMS Logs",
@@ -228,6 +230,7 @@
     legalDocuments: "Legal & Retention · Legal Documents",
     dataRetention: "Legal & Retention · Data Retention",
     ageRules: "Legal & Retention · Age Rules",
+    ageReviews: "Legal & Retention · Age Reviews",
     translateAnchors: "Legal & Retention · Translate Anchors"
   };
 
@@ -449,6 +452,9 @@
       }
       if (panelId === "ageRules") {
         window.FLOQRMasterAgeRules?.mount?.();
+      }
+      if (panelId === "ageReviews") {
+        window.FLOQRMasterAgeReviews?.mount?.();
       }
       if (panelId === "translateAnchors") {
         window.FLOQRMasterTranslateAnchors?.mount?.();

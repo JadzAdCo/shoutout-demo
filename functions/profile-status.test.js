@@ -65,7 +65,7 @@ test("profile Back never calls history.back into the page that sent the patron h
 test("no flash of the Welcome card or the old FloqR mark on Search", () => {
   const css = read("botdee-search.css");
   assert.match(css, /html\.floqr-auth-resolving #landingPage \.login-card\{\s*visibility:hidden;/);
-  assert.match(css, /html\.floqr-brand-pending img\[src\*="floqr-color\.png"\]/);
+  assert.match(css, /html\.floqr-brand-pending img\[src\*="floqr-hero-nightlife-white-glow\.png"\]/);
   assert.match(read("index.html"), /classList\.add\("floqr-brand-pending"\)/);
   assert.match(read("floqr-chrome-scheme.js"), /classList\.remove\("floqr-brand-pending"\)/);
 });

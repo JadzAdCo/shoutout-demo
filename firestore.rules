@@ -187,7 +187,8 @@ service cloud.firestore {
  "phoneNormalized",
  "ageBand",
  "ageYears",
- "ageBandSetAtMs"
+ "ageBandSetAtMs",
+ "ageReview"
  ]);
  }
 
@@ -214,7 +215,8 @@ service cloud.firestore {
  "phoneNormalized",
  "ageBand",
  "ageYears",
- "ageBandSetAtMs"
+ "ageBandSetAtMs",
+ "ageReview"
  ]);
  }
 
@@ -875,6 +877,12 @@ service cloud.firestore {
 
  // Place SMARTview patron content (things to do, security); Master Admin read; Functions-write.
  match /smartViewPlaces/{canonicalId} {
+ allow read: if isMasterAdmin();
+ allow write: if false;
+ }
+
+ // Place SMARTview events (artist, venue, date; public place info). Master Admin read; Functions-write; TTL on expireAt.
+ match /placeEvents/{eventId} {
  allow read: if isMasterAdmin();
  allow write: if false;
  }

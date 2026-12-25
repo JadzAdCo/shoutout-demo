@@ -1,11 +1,59 @@
 [
   {
-    "id": "s3.5.080",
-    "text": "s3.5.080: Passes Vault: every patron has all passes and tickets in one place under Feature & Orders, with Show QR and Send to friends.",
+    "id": "s3.5.088",
+    "text": "s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.5.080: Passes Vault: every patron has all passes and tickets in one place under Feature & Orders, with Show QR and Send to friends."
+    "whatsNewText": "s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page."
+  },
+  {
+    "id": "s3.5.086",
+    "text": "s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones."
+  },
+  {
+    "id": "s3.5.085",
+    "text": "s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list."
+  },
+  {
+    "id": "s3.5.084",
+    "text": "s3.5.084: The floating BOT DEE button is the FloqR wordmark alone, with no box, outline or fill in any theme; the logo is brighter in the Purple & White and Black & Dark Green themes.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.084: The floating BOT DEE button is the FloqR wordmark alone, with no box, outline or fill in any theme; the logo is brighter in the Purple & White and Black & Dark Green themes."
+  },
+  {
+    "id": "s3.5.083",
+    "text": "s3.5.083: The floating BOT DEE button shows the current FloqR script logo in the active theme instead of the old tiles symbol.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.083: The floating BOT DEE button shows the current FloqR script logo in the active theme instead of the old tiles symbol."
+  },
+  {
+    "id": "s3.5.082",
+    "text": "s3.5.082: Club pages, Follow a Service, guest list and every other page show the current FloqR script logo in the active theme instead of the old tiles logo.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.082: Club pages, Follow a Service, guest list and every other page show the current FloqR script logo in the active theme instead of the old tiles logo."
+  },
+  {
+    "id": "s3.5.079",
+    "text": "s3.5.079: A patron blocked by the age check can ask FLOQR to review their age; Master Admin has an Age Reviews tab to reset or decline after FLOQR verifies the patron.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.079: A patron blocked by the age check can ask FLOQR to review their age; Master Admin has an Age Reviews tab to reset or decline after FLOQR verifies the patron."
   },
   {
     "id": "s3.5.078",
