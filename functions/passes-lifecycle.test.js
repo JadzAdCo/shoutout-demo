@@ -206,8 +206,13 @@ test("s3.5.071: erasure removes guest passes and strips the table pass", async (
   const {erasePasses} = require("./passes-privacy");
   const rows = {g: {kind: "vipGuest", issuedByUid: "u"}, t: {kind: "vipReservation", patronUid: "u", ownerName: "A"}};
   const doc = id => ({id, data: () => rows[id], ref: {delete: async () => { delete rows[id]; }, set: async patch => Object.assign(rows[id], patch)}});
-  const db = {collection: () => ({where: (field, _op, uid) => ({limit: () => ({get: async () => ({docs: Object.keys(rows).filter(id => rows[id][field] === uid).map(doc)})})})})};
+  const removed = [];
+  const db = {collection: name => ({
+    doc: id => ({delete: async () => { removed.push(`${name}/${id}`); }}),
+    where: (field, _op, uid) => ({limit: () => ({get: async () => ({docs: Object.keys(rows).filter(id => rows[id][field] === uid).map(doc)})})})
+  })};
   assert.deepEqual(await erasePasses(db, "u"), {deleted: 1, anonymised: 1});
   assert.equal(rows.t.ownerName, "");
   assert.equal(rows.t.status, "void");
+  assert.deepEqual(removed, ["passGroups/u"], "saved groups go with the account");
 });

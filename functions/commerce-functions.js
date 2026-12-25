@@ -1214,6 +1214,46 @@ exports.createFloqrConnectOnboardingLink = onCall({
       venueName: venue
     };
   }
+  if (type === "vipDoorPass") {
+    // s3.5.090: the price is the venue's own setting, never the browser's. No price set means not on sale.
+    const extra = require("./passes-extra");
+    const door = extra.doorRequest(payload);
+    if (!door.clubLocationId || !door.night) throw new HttpsError("invalid-argument", "Choose a venue and a night.");
+    const price = await extra.doorPrice(db, door.clubLocationId);
+    if (!price.priceCents) throw new HttpsError("failed-precondition", "This venue is not selling VIP Door Passes yet.");
+    const {loadClubPaymentSettings, loadClubStripeReady} = require("./vip-pos-functions").__vipPosHelpers;
+    const paySettings = await loadClubPaymentSettings(door.clubLocationId);
+    if (paySettings.paymentCollector === "clubPos") {
+      throw new HttpsError("failed-precondition", "This venue sells VIP Door Passes at the door.");
+    }
+    let connectedAccountId = "";
+    if (paySettings.paymentCollector === "clubStripe") {
+      const stripe = await loadClubStripeReady(door.clubLocationId);
+      if (!stripe.transfersReady || !stripe.connectedAccountId) {
+        throw new HttpsError("failed-precondition", "Club Stripe Connect is not ready for VIP Door Passes.");
+      }
+      connectedAccountId = stripe.connectedAccountId;
+    }
+    const club = (await db.collection("clubLocations").doc(door.clubLocationId).get()).data() || {};
+    const venueName = text(club.locationName || club.name || door.clubLocationId, 80);
+    const amount = price.priceCents * door.quantity;
+    return {
+      amountCents: amount,
+      unitAmountCents: price.priceCents,
+      currency: price.currency,
+      quantity: door.quantity,
+      itemName: `VIP Door Pass — ${venueName}, ${door.night}`,
+      description: "Entry pass. It appears in your Passes Vault after payment.",
+      floqrShareCents: connectedAccountId ? 0 : amount,
+      venueShareCents: connectedAccountId ? amount : 0,
+      paymentModel: connectedAccountId ? "club-stripe-connect" : "floqr-platform",
+      connectedAccountId,
+      product: "vipDoorPass",
+      clubLocationId: door.clubLocationId,
+      venueName,
+      door
+    };
+  }
   if (type === "botDeeRoomShare") {
     // Amount was re-read from the Room doc by the validation step (never trusted from the client).
     const amount = Math.max(50, Math.round(Number(payload.amountCents || 0)));
@@ -1317,6 +1357,7 @@ const CHECKOUT_FEATURE_KEYS = Object.freeze({
   suprstarRequest: "floqCast",
   suprstrSlot: "floqCast",
   vipReservation: "vipReservations",
+  vipDoorPass: "passes",
   botDeeRoomTab: "botDee",
   botDeeRoomShare: "botDee"
 });
@@ -1784,6 +1825,9 @@ exports.refundFloqrCheckoutOrder = onCall({
       updatedAt: now
     }, {merge: true});
   });
+  if (order.orderType === "vipDoorPass") {
+    await require("./passes-functions").__passesHelpers.voidPassesForReservation(`order:${orderId}`, {reason: "cancelledRefunded", byUid: request.auth.uid});
+  }
   await writeAppLog({
     level: "info",
     category: "stripe",
@@ -2654,6 +2698,11 @@ async function finalizePaidOrder(orderId, session) {
       fulfillmentStatus: sinemaResult?.strayPayment ? `sinema-listing-stray-refund-${text(sinemaResult.refund?.status, 40) || "manual-review"}` : "sinema-listing-pending-review",
       fulfilledRecordId: text(order.listingId, 80)
     }, {merge:true});
+  }
+
+  if (order.orderType === "vipDoorPass") {
+    const passIds = await require("./passes-functions").__passesHelpers.issueDoorPasses(orderId, order);
+    await db.collection("serviceOrders").doc(orderId).set({fulfilledRecordId: passIds[0] || "", passIds}, {merge: true});
   }
 
   if (order.orderType === "vipReservation") {

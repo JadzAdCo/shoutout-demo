@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.088 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.090 (stable)
 
+- s3.5.090: Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen.
 - s3.5.088: Place SMARTview cards show Top events and Venues tabs; new Master Admin > SMART > Events and venues page.
 - s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.
 - s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.

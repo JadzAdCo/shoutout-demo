@@ -3,9 +3,9 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.5.080";
-const NEXT_NUM = "3.5.080";
-const NOTE = "Passes Vault: every patron has all passes and tickets in one place under Feature & Orders, with Show QR and Send to friends.";
+const NEXT = "s3.5.090";
+const NEXT_NUM = "3.5.090";
+const NOTE = "Passes Vault: VIP Table Pass, VIP Door Pass, Guest Pass and Event Ticket in one place, with status colours, claim codes and one send screen.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

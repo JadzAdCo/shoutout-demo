@@ -2,7 +2,7 @@
 
 const crypto = require("crypto");
 
-const PASS_KINDS = Object.freeze(["vipReservation", "vipGuest", "guestEntry", "promoterClient"]);
+const PASS_KINDS = Object.freeze(["vipReservation", "vipGuest", "guestEntry", "promoterClient", "vipDoor", "eventTicket"]);
 const PASS_STATUSES = Object.freeze(["active", "checkedIn", "void", "expired"]);
 
 /* s3.4.015 pass lifecycle (owner, Dec 10): what the patron and the door see.
