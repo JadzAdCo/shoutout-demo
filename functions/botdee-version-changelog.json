@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.092",
+    "text": "s3.5.092: A verified email of an account that signs in by mobile now sends the patron to mobile sign-in: last two digits shown, full number checked, then an SMS code. Three wrong tries lock it for 24 hours.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.092: A verified email of an account that signs in by mobile now sends the patron to mobile sign-in: last two digits shown, full number checked, then an SMS code. Three wrong tries lock it for 24 hours."
+  },
+  {
     "id": "s3.5.091",
     "text": "s3.5.091: Verified email and mobile: a typed email or number is confirmed by an emailed link or a texted code before FLOQR uses it; My Profile blinks red while one is missing; Age Reviews also finds patrons by profile email, username or handle.",
     "audiences": [

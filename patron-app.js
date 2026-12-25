@@ -2895,6 +2895,8 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const demoHint = brokenDemoEmailHint(email);
     if (demoHint) { setText("emailOtpStatus", demoHint); byId("emailOtpAddress")?.focus?.(); return; }
     if (!functions) { setText("emailOtpStatus", L("pa.firebaseFunctionsIsUnavailableOnThis", "Firebase Functions is unavailable on this page.")); return; }
+    // s3.5.092: a verified email of an account that signs in by mobile goes to mobile sign-in instead (ADR 0037).
+    if (await window.FLOQRSmsRedirect?.intercept?.(email)) return;
     try {
       setText("emailOtpStatus", L("pa.sendingYourSecureSignInCode", "Sending your secure sign-in code..."));
       const response = await functions.httpsCallable("requestEmailOtp")({email});

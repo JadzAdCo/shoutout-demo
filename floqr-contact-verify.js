@@ -79,7 +79,7 @@ html[data-contact-missing] a.profile-menu-link[href*="tab=profile"]{color:#dc262
   function errorText(err) {
     const code = String(err?.code || "");
     if (code.includes("requires-recent-login")) return t("contact.error.recent", "For your security, sign in again, then try once more.");
-    if (code.includes("already-in-use") || code.includes("email-already") || code.includes("account-exists")) return t("contact.error.inUse", "This email or number is already on another FLOQR account.");
+    if (code.includes("already-in-use") || code.includes("already-exists") || code.includes("email-already") || code.includes("account-exists")) return t("contact.error.inUse", "This email or number is already on another FLOQR account.");
     return t("contact.error.generic", "We could not do that. Try again.");
   }
 
@@ -99,8 +99,16 @@ html[data-contact-missing] a.profile-menu-link[href*="tab=profile"]{color:#dc262
     const phone = String(byId("profilePhone")?.value || "").trim();
     if (!user || !/^\+[1-9]\d{7,14}$/.test(phone.replace(/[\s().-]/g, ""))) { say(t("contact.error.generic", "We could not do that. Try again.")); return; }
     try {
-      verifier = verifier || new root.firebase.auth.RecaptchaVerifier("contactVerifyRecaptcha", {size: "invisible"});
-      const confirmation = await user.linkWithPhoneNumber(phone.replace(/[\s().-]/g, ""), verifier);
+      const number = phone.replace(/[\s().-]/g, "");
+      let confirmation;
+      if (number.startsWith("+1")) { // US and Canada: Firebase SMS code
+        verifier = verifier || new root.firebase.auth.RecaptchaVerifier("contactVerifyRecaptcha", {size: "invisible"});
+        confirmation = await user.linkWithPhoneNumber(number, verifier);
+      } else { // everywhere else: the WhatsApp code FLOQR already uses to sign in
+        const call = name => root.firebase.app().functions("us-central1").httpsCallable(name);
+        const sent = (await call("requestWhatsAppOtp")({phone: number})).data || {};
+        confirmation = {confirm: async code => { await call("verifyContactPhoneWhatsApp")({phone: number, code, challengeId: sent.challengeId}); }};
+      }
       const row = document.querySelector('.contact-verify-row[data-kind="phone"]');
       row.insertAdjacentHTML("beforeend", `<input id="contactVerifyCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" aria-label="${esc(t("contact.phone.codeLabel", "Code from SMS or WhatsApp"))}" placeholder="${esc(t("contact.phone.codeLabel", "Code from SMS or WhatsApp"))}"/><button type="button" class="buttonlike" id="contactVerifyConfirm">${esc(t("contact.phone.confirm", "Verify"))}</button>`);
       byId("contactVerifyConfirm").addEventListener("click", async () => {

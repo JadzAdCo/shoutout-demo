@@ -23,6 +23,7 @@ const passesPrivacy = require("./passes-privacy");
 async function eraseContactVerify(uid) {
   const idx = await db.collection("emailIndex").where("uid", "==", uid).limit(20).get();
   await Promise.all(idx.docs.map(d => d.ref.delete()));
+  await Promise.all(idx.docs.map(d => db.collection("smsRedirectAttempts").doc(d.id).delete().catch(() => {})));
   await Promise.all(["email", "phone"].map(k => db.collection("inboxNotifications").doc(`contactVerify_${uid}_${k}`).delete().catch(() => {})));
   return {emailIndex: idx.size};
 }
