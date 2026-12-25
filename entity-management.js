@@ -458,7 +458,7 @@
           <span>Allow application access</span>
         </label>
         <p class="sub small entity-enable-help">${type === "club"
-          ? "Master switch for this venue. Unticked: Club Admin is locked, the venue is hidden from Search, and the server refuses its ShoutOut, floqCast, BartR and ad features. Reversible — the profile and data stay. Use Offboard to remove the venue permanently."
+          ? "Master switch for this venue. Unticked: Club Admin is locked, the venue is hidden from Search, and the server refuses its ShoutOut, floqCast, BartR and ad features. Reversible — the profile and data stay. Use Remove permanently for a venue that should not come back."
           : type === "event"
             ? "Unticked: the event is hidden and inactive. Reversible."
             : "Unticked: this account is blocked from FLOQR features. Reversible."}</p>
@@ -473,14 +473,16 @@
           <div class="privacy-datapoint-grid">${venueGateChecks(row)}</div>
           <button id="saveVenueGatesBtn" class="primary" type="button" ${isMergedDuplicateClub(row) ? "disabled" : ""}>Save Venue Feature Gates</button>
         </div>` : ""}
-      ${!isSuper && !offboarded ? `
+      ${!isSuper && (type === "club" ? row.retired !== true : !offboarded) ? `
         <div class="card entity-offboard-card">
-          <h4>Offboard</h4>
-          <p class="sub small">Removes the public profile and datapoints from the WebApp. Requires typing the entity name to confirm. This is intended for venues/entities that cease to exist publicly.</p>
+          <h4>${type === "club" ? "Remove permanently" : "Offboard"}</h4>
+          <p class="sub small">${type === "club"
+            ? "Takes this venue out of Search, BOT DEE and ShoutOut for good and clears its public profile. Reloading demo data does not bring it back. Requires typing the venue name to confirm."
+            : "Removes the public profile and datapoints from the WebApp. Requires typing the entity name to confirm. This is intended for venues/entities that cease to exist publicly."}</p>
           <label>Type <strong>${esc(entityTitle(row, type))}</strong> to confirm
             <input id="entityOffboardConfirm" autocomplete="off" placeholder="${esc(entityTitle(row, type))}"/>
           </label>
-          <button id="entityOffboardBtn" class="danger" type="button">Offboard Entity</button>
+          <button id="entityOffboardBtn" class="danger" type="button">${type === "club" ? "Remove permanently" : "Offboard Entity"}</button>
         </div>` : ""}
     `;
 
@@ -538,16 +540,18 @@
         setStatus("Type the entity name to confirm offboarding.");
         return;
       }
-      if (!window.confirm(`Offboard "${entityTitle(row, type)}"? Public profile fields will be cleared. This cannot be undone from this tool.`)) return;
+      const permanent = type === "club";
+      if (!window.confirm(`${permanent ? "Permanently remove" : "Offboard"} "${entityTitle(row, type)}"? Public profile fields will be cleared. This cannot be undone from this tool.`)) return;
       try {
-        setStatus("Offboarding entity...");
-        await invokeCallable("offboardEntity", {entityType:type, entityId:id, confirmName, email:row.email || ""});
+        setStatus(permanent ? "Removing venue..." : "Offboarding entity...");
+        await invokeCallable("offboardEntity", {entityType:type, entityId:id, confirmName, email:row.email || "", permanent, entityName:entityTitle(row, type)});
+        if (permanent) row.retired = true;
         row.offboarded = true;
         row.appEnabled = false;
         row.active = false;
         row.status = "offboarded";
         gates()?.invalidateVenueCache?.(id);
-        setStatus("Entity offboarded. Public profile datapoints removed from the WebApp.");
+        setStatus(permanent ? "Venue removed permanently." : "Entity offboarded. Public profile datapoints removed from the WebApp.");
         renderManagePanel();
         renderSearchResults();
         renderClubAdminUrlFilter();

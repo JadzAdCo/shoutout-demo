@@ -221,7 +221,7 @@ test("s3.5.054: FLOQR Studio and Ask BOT DEE are on and call Gemini", () => {
   assert.doesNotMatch(search, /clampText\(/);
   assert.doesNotMatch(studio, /AI generation is not live yet/);
   const assistant = fs.readFileSync(path.join(root, "ai-assistant-ui.js"), "utf8");
-  assert.match(assistant, /askGeminiOverRecords/);
+  assert.match(assistant, /httpsCallable\("executeBotSession"\)/);
   assert.doesNotMatch(assistant, /collection\("aiAssistantMessages"\)/, "no chat log without retention");
   const ai = fs.readFileSync(path.join(root, "ai-service.js"), "utf8");
   assert.match(ai, /if \(visibility === "private"\) return null;/, "private items never go to Gemini");

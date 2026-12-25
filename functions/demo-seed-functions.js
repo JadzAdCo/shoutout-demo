@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const crypto = require("crypto");
 const {isServerAdminAuth} = require("./admin-trust");
 const {demoPhoneForEmail} = require("./demo-delivery");
+const retiredVenues = require("./retired-venues");
 const {
   makeClock,
   normalizeWeekHours,
@@ -517,6 +518,7 @@ async function runSeed() {
     const adminAcct = accounts.find((a) => a.key === `temp_clubadmin_${i}`) || clubAdmin1;
     const hours = defaultWeekHours(i - 1);
     const club = clubDoc(i, adminAcct, hours);
+    if (retiredVenues.isRetired(club, club.locationId)) continue;
     await db.collection("clubLocations").doc(club.locationId).set(club, {merge: true});
     await db.collection("clubs").doc(club.locationId).set({
       clubId: club.locationId,
@@ -572,7 +574,7 @@ async function runSeed() {
   }
   for (let club = 2; club <= 4; club++) {
     const dj = djs.find((d) => d.index === club);
-    if (!dj) continue;
+    if (!dj || retiredVenues.isRetired({}, `temp-democlub-${club}`)) continue;
     const ev = eventDoc(club, dj, club);
     await db.collection("events").doc(ev.id).set(ev, {merge: true});
   }

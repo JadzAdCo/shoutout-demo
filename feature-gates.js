@@ -110,6 +110,7 @@
   }
 
   function entityIsOffboarded(row = {}) {
+    if (row.retired === true || (root.FLOQR_OBSOLETE_LOCATION_IDS || []).includes(String(row.id || row.locationId || ""))) return true;
     return row.offboarded === true || String(row.status || "").toLowerCase() === "offboarded";
   }
 

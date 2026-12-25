@@ -2058,6 +2058,23 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         outcome = joinFailureOutcome("not_found", uiLanguage);
       }
     }
+    // "People who like Afro Beats": answered only from patrons who opted in (ADR 0036), before any model call.
+    const musicAsk = outcome || goodbyeKind || feedbackTurn
+      ? null
+      : require("./botdee-music-discovery-core").classifyMusicPeopleAsk(userPrompt);
+    if (musicAsk) {
+      const found = await peopleCards.attachMusicPeople({genre: musicAsk.genre, viewerUid: uid, uiLanguage, request});
+      outcome = {
+        ...found,
+        results: [],
+        provider: "local-music-optin",
+        model: "musicPeople",
+        toolRounds: 0,
+        uiLanguage,
+        skipPlaceAttach: true,
+        geminiOnView: false
+      };
+    }
     const parserRouter = require("./botdee-parser-router");
     let parserForceRoom = false;
     let parserForceVip = false;
