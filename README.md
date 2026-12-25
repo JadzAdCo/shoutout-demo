@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.082 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.083 (stable)
 
+- s3.5.083: The floating BOT DEE button shows the current FloqR script logo in the active theme instead of the old tiles symbol.
 - s3.5.082: Club pages, Follow a Service, guest list and every other page show the current FloqR script logo in the active theme instead of the old tiles logo.
 - s3.5.079: A patron blocked by the age check can ask FLOQR to review their age; Master Admin has an Age Reviews tab to reset or decline after FLOQR verifies the patron.
 - s3.5.078: My Profile has a Your age setting wired to the same age check as Translate; the ad age range is now labelled as optional and for ads.
