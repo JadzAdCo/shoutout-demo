@@ -202,6 +202,15 @@
   border-radius:24px;
 }
 
+/* Owner rule: the floating logo is the wordmark alone. Site chrome button styles must not add a box, outline or fill in any theme or state. */
+#botDeeAgent{
+  background:none !important;
+  border:0 !important;
+}
+#botDeeAgent:not(:focus-visible){
+  box-shadow:none !important;
+}
+
 .botdee-mark{
   position:relative;
   width:100%;
