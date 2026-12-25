@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.003",
+    "text": "s3.6.003: BOT DEE books VIP Door Passes in a conversation, and VIP reserV shows the offer only after you choose a club that sells it, with a link to copy.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.003: BOT DEE books VIP Door Passes in a conversation, and VIP reserV shows the offer only after you choose a club that sells it, with a link to copy."
+  },
+  {
     "id": "s3.6.002",
     "text": "s3.6.002: Agreeing to text notifications no longer records consent to marketing texts, and the SMS notifications box in My Privacy now stays in step with it.",
     "audiences": [

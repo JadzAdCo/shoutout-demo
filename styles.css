@@ -3023,3 +3023,5 @@ html body .ai-ask button{position:absolute;right:5px;top:50%;transform:translate
   .ai-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .floqr-assistant-panel .sub a{color:inherit}
+.door-offer .door-link{flex:1 1 100%;width:auto;margin:0;padding:6px 0;min-height:36px;background:none;border:0;color:inherit;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.door-offer input[type="date"]{min-width:165px;flex:1 1 165px}

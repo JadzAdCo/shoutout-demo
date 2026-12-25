@@ -535,11 +535,10 @@
     renderVenueGrid();
   }
 
-  /* s3.5.090: VIP Door Passes are offered at the top of VIP reserV, before any table is picked. */
+  /* s3.6.003 (owner): the VIP Door Pass offer sits under the chosen club, before any table is picked. */
   function mountDoorPass(venue) {
     window.FLOQRDoorPass?.mount(document.getElementById("vipDoorPass"), {
-      t, call: callable, clubLocationId: venue?.clubLocationId || venue?.id || "", venueName: venue?.label || "",
-      night: selectedNight(), always: true
+      t, call: callable, clubLocationId: venue?.clubLocationId || venue?.id || "", night: selectedNight(), linkId: venue?.id || ""
     });
   }
 
@@ -684,7 +683,6 @@
     fillNights(params.get("night") || "");
     try {
       await loadSubscribedVenues();
-      if (!currentVenue) mountDoorPass(null);
     } catch (err) {
       console.warn("VIP venue catalog", err);
       setStatus(t("page.vip.venuesFailed", "Could not load VIP reserV clubs. Hard refresh and try again."));
