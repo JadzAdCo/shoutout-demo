@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.098",
+    "text": "s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.098: The join code box in Translate is wider now, so the hint shows all six letters instead of being cut off."
+  },
+  {
     "id": "s3.5.097",
     "text": "s3.5.097: Every Translate screen now has the same one-row header: Back on the left, the Translate icon and the screen name in the middle, and one action on the right. The big logo is gone.",
     "audiences": [

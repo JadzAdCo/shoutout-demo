@@ -366,3 +366,8 @@ main:has(#trRoom:not(.hidden)) .tr-toprow .tr-top-title,main:has(#trRoom:not(.hi
 #trRoom[data-phase="lobby"] .tr-brand-top{opacity:1}
 #trRoom[data-phase="lobby"] .tr-brand strong{font-size:18px;white-space:nowrap}
 #trRoom[data-phase="lobby"] .tr-bar > .tr-icon-btn{justify-self:end}
+
+/* s3.5.098 (owner screenshot, 25 Dec): the join-code field was only 9ch wide including its padding, so the hint "ABC234" showed as "ABC2:".
+   It now takes the free width of its row, never less than 13ch. */
+.tr-input{width:13ch;min-width:0}
+.tr-join-row .tr-input,#trJoinViewCodeRow .tr-input{flex:1 1 13ch;max-width:100%}
