@@ -243,6 +243,14 @@
         </div>
       </div>`;
     modal.classList.remove("hidden");
+    // A background idea typed into Ask BOT DEE arrives here once (this browser tab only).
+    try {
+      const idea = window.sessionStorage.getItem("floqr.studioIdea");
+      if (idea) {
+        modal.querySelector("#studioAiPrompt").value = idea;
+        window.sessionStorage.removeItem("floqr.studioIdea");
+      }
+    } catch (e) {}
     modal.querySelector("#studioCloseBtn")?.addEventListener("click", () => modal.classList.add("hidden"));
     ["studioBackgroundType", "studioBackgroundColor", "studioBackgroundGradient"].forEach(id => {
       modal.querySelector(`#${id}`)?.addEventListener("change", () => refreshPreview(modal, baseTemplate));

@@ -8,6 +8,7 @@ const featureAccess = require("./feature-services-functions").__featureServiceHe
 const featureGates = require("./feature-gate-functions").__featureGateHelpers;
 const vip = require("./vip-functions").__vipHelpers;
 const floqCast = require("./floqcast-functions").__floqCastHelpers;
+const retiredVenues = require("./retired-venues");
 const checkout = require("./commerce-functions").__checkoutHelpers;
 const people = require("./people-directory-core");
 const headless = require("./headless-shoutout-core");
@@ -1111,7 +1112,7 @@ function venueTypeOverlap(hay, data = {}) {
 
 function scoreClubForPlace(id, data, classified) {
   if (!classified || classified.intent === "none") return 0;
-  if (!isClubPublic(data)) return 0;
+  if (!isClubPublic(data, id)) return 0;
   const hay = normalizeNeedle(clubHaystack(id, data));
   if (!hay) return 0;
   try {
@@ -1294,7 +1295,8 @@ function clubSmartView(card) {
       // Venue mini: logo over the venue image, plus the address line.
       venueHeroUrl: String(card.photoURL || "").slice(0, 500),
       venueLogoUrl: String(card.logoUrl || "").slice(0, 500),
-      address: String(card.address || "").slice(0, 180)
+      address: String(card.address || "").slice(0, 180),
+      genres: listish(card.genres).slice(0, 4)
     },
     canonicalFloqrPageId: card.id,
     actions: [{
@@ -2643,8 +2645,9 @@ async function loadConnectedUids(uid) {
 }
 
 /** Match club-profile / feature-gates public visibility — never leak offboarded or unpublished clubs. */
-function isClubPublic(data = {}) {
+function isClubPublic(data = {}, id = "") {
   if (!data || typeof data !== "object") return false;
+  if (retiredVenues.isRetired(data, id)) return false;
   if (data.offboarded === true) return false;
   const status = String(data.status || "").trim().toLowerCase();
   if (["offboarded", "deleted", "disabled"].includes(status)) return false;
@@ -2839,7 +2842,7 @@ async function lookupPublicProfiles(args = {}, sessionRequest) {
       const snap = await db.collection("clubLocations").limit(PUBLIC_PROFILE_SCAN).get();
       snap.docs.forEach(doc => {
         const data = doc.data() || {};
-        if (!isClubPublic(data)) return;
+        if (!isClubPublic(data, doc.id)) return;
         let points = 0;
         if (diningOrVenue) {
           points = scoreClubForPlace(doc.id, data, place);

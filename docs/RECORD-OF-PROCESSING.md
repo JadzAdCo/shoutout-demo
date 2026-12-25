@@ -338,3 +338,12 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** erasure in `functions/privacy-dsar-functions.js`. Nothing here describes the patron beyond the hashed email, so there is nothing to export.
 
+### Find people by music taste, and the Ask BOT DEE panel (ADR 0038, s3.5.094)
+- **Purpose:** let signed-in patrons who ask BOT DEE for a music genre see public profiles that share it.
+- **Legal basis:** _open, counsel to confirm before public launch._ On by default in the demo (owner decision, Dec 25 2026); a default-on tick is not GDPR consent.
+- **Data:** the existing `users/{uid}.publicMinglDatapoints` choice (`music`), music tastes and public card. No new field.
+- **People:** patrons with a Public profile who have not unticked Music interests; never a recorded under-18; blocks honoured.
+- **Retention:** with the account. No TTL collection.
+- **Export / erasure:** exported with the profile; both deletion paths clear the choice.
+- **Panel:** questions now go to the BOT DEE conversation (existing BOT DEE retention and controls).
+- **Region / processors:** `us-central1`; no model call for the music question.

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.094",
+    "text": "s3.5.094: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.094: Ask BOT DEE shows venue and people cards, asks better suggestions and opens ShoutOut; BOT DEE can find public profiles by music taste; main buttons have an outline instead of a solid fill."
+  },
+  {
     "id": "s3.5.093",
     "text": "s3.5.093: Translate face to face: the translated voice now comes back in the same call as the translation, and BOT DEE is speaking shows only when the sound starts, not seconds before it.",
     "audiences": [
