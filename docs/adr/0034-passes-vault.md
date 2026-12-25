@@ -110,6 +110,28 @@ flowchart TD
   S --> V[Privacy page shows the number]
 ```
 
+## VIP Door Pass chat, placement and link (s3.6.003)
+
+Owner, Dec 25 2026: the offer had no working flow and started before a club was chosen.
+
+- BOT DEE asks for the club, the night and the number, confirms the total, and makes the Stripe link only on "yes". "Tomorrow", a weekday or "Dec 31" work. Replies are in English.
+- The unfinished order (club, night, number) sits in `botDeeThreads/{uid}.headlessDoorDraft`. It counts for 30 minutes, is removed on "no", on a new subject or once the link is made, and goes with the chat thread.
+- VIP reserV shows the offer only for a chosen club that sells the pass, under the club name. "Copy link to this offer" copies `vip.html?location=<club id>`, which holds no patron data.
+
+Lucidchart: https://lucid.app/lucidchart/20802357-13fe-45f9-8ec1-349fe0c2b62b/edit
+
+```mermaid
+flowchart TD
+  A[I would like a door pass] --> B{Club known?}
+  B -- no --> C[Ask the club] --> B
+  B -- yes --> S{Selling?}
+  S -- no --> X[Say so and stop]
+  S -- yes --> N[Ask night, then number]
+  N --> T[Confirm total]
+  T -- yes --> L[Stripe payment link]
+  T -- no --> X
+```
+
 ## Roadmap
 
 - **Add to Apple Wallet and Google Wallet** (owner, Dec 24 2026: yes). Not built. Waits on the move to floqr.app, an Apple Developer Program membership with a Pass Type ID certificate, and a Google Wallet issuer account with publishing access. Pass details would be held by Apple and Google, so it needs its own decision record and a data-governance review first.

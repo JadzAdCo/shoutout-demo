@@ -393,3 +393,12 @@ html[data-floqr-chrome="whiteBlack"] body.vip-page .status-pill{
   background:#fff!important;
   color:#0a0a0a!important;
 }
+
+/* s3.6.003 (owner, Dec 25 2026): the shared header row. Back on the left, the icon and name centred, help on the right. */
+body.vip-page .vip-hero{display:block;margin:0 0 10px;padding:0}
+body.vip-page .vip-title-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+body.vip-page .vip-title-row > .global-back-btn{justify-self:start;margin:0;width:auto}
+body.vip-page .vip-title-row > .help-popout{justify-self:end}
+body.vip-page .vip-top-title{display:inline-flex;align-items:center;gap:8px;min-width:0}
+body.vip-page .vip-title-row h1{margin:0;font-size:20px;white-space:nowrap}
+body.vip-page .vip-title-icon{width:32px;height:32px;border-radius:8px;object-fit:cover;flex:none}

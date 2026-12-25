@@ -116,6 +116,16 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Security:** Functions-only collections (`firestore.rules`); creatives and links must be https; advertiser links open with `rel="noopener noreferrer sponsored"`.
 - **ADR:** `docs/adr/0018-ad-sources.md`.
 
+### A9a. VIP Door Pass order in BOT DEE chat
+- **Purpose:** put together the order the patron asked for and confirm it before a payment link is made.
+- **Legal basis:** steps the patron requests before a contract (Art. 6(1)(b)). _Counsel to confirm._
+- **People:** signed-in patrons who ask BOT DEE for a VIP Door Pass.
+- **Data:** club id, night, number of passes, last step and time, in `botDeeThreads/{uid}.headlessDoorDraft`. No card data.
+- **Recipients:** Google (Firebase) as processor. No AI call reads this field. Stripe receives the order only after "yes".
+- **Retention:** used for 30 minutes at most; removed when the order ends or the subject changes, otherwise with the chat thread.
+- **Rights:** export and erasure through My Privacy (`privacy-dsar-functions.js` → `botdee-privacy.js`).
+- **ADR:** `docs/adr/0034-passes-vault.md`.
+
 ### A9. BOT DEE "What's New" log (`waslastlyRequested`)
 - **Purpose:** when a patron asks BOT DEE "what's new", show only the features added since they last asked.
 - **Legal basis:** performance of the service the patron requests (Art. 6(1)(b)). _Counsel to confirm._
