@@ -319,3 +319,12 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention:** 24 hours after the last telling, enforced by Firestore TTL on `expireAt`.
 - **Residency:** Firestore in the US today (us-central1); a two-timestamp record that can move to EU Firestore with the rest of the patron's data.
 - **Rights:** export and erasure in `functions/botdee-privacy.js` (My Privacy).
+
+### A23. Verified email and mobile (s3.5.091, ADR 0036)
+- **Purpose:** prove that the email and mobile FLOQR holds for a patron are theirs, keep one account per verified email, and remind the patron while one is missing.
+- **Legal basis:** performance of the service the patron requests, Art. 6(1)(b), and legitimate interest in preventing duplicate and impersonated accounts, Art. 6(1)(f).
+- **Data:** on `users/{uid}`: `emailVerified`, `emailVerifiedAtMs`, `phoneVerified`, `phoneVerifiedAtMs`, `contactRemindedAtMs`. Collection `emailIndex`: SHA-256 of a verified email → uid (no address). Inbox reminder `contactVerify_{uid}_{kind}`.
+- **Recipients:** nobody else; Google (Firebase Authentication) as processor sends the emailed link and the texted code.
+- **Retention:** life of the account. The index entry and reminders are deleted by the erasure request.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** export (profile) and erasure in `functions/privacy-dsar-functions.js`.
