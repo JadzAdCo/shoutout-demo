@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.5.096",
+    "text": "s3.5.096: Every pass and ticket is now deleted a set number of days after it expires (30 by default, set in Master Admin). A bought door pass keeps its check-in time with the payment record.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.5.096: Every pass and ticket is now deleted a set number of days after it expires (30 by default, set in Master Admin). A bought door pass keeps its check-in time with the payment record."
+  },
+  {
     "id": "s3.5.095",
     "text": "s3.5.095: Clubs, organizers, promoters, DJs and photographers can update their own FloqR page with a form; Master Admin reviews each change and writes first messages.",
     "audiences": [
