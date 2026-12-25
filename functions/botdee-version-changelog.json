@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.005",
+    "text": "s3.6.005: Master Admin can set the price of a club ad and how many each club gets free; once club ads are paid, Make an ad shows the price and goes to card checkout.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.005: Master Admin can set the price of a club ad and how many each club gets free; once club ads are paid, Make an ad shows the price and goes to card checkout."
+  },
+  {
     "id": "s3.6.004",
     "text": "s3.6.004: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV.",
     "audiences": [

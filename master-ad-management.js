@@ -477,6 +477,8 @@
       ${box("showDemoAds", "Include demo / preview ads")}
       ${box("intakeEnabled", "Accept ads by SMS and WhatsApp")}
       ${box("clubAdsPaid", "Club ads are paid (off = free during launch)")}
+      <label>Club ad price per 14-day run (US cents, 0 = not set) <input type="number" min="0" max="1000000" data-s="clubAdPriceCents" value="${esc(s.clubAdPriceCents || 0)}"></label>
+      <label>Free club ads per club once paid (0 to 50) <input type="number" min="0" max="50" data-s="clubAdFreePerClub" value="${esc(s.clubAdFreePerClub || 0)}"></label>
       <label>Max intake messages per phone per day <input type="number" min="1" max="50" data-s="maxIntakePerPhonePerDay" value="${esc(s.maxIntakePerPhonePerDay || 5)}"></label>
     </div>
     <button type="button" data-save-settings>Save settings</button>

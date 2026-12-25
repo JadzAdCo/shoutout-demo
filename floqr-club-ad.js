@@ -80,22 +80,33 @@
     const path = `adMedia/${user.uid}/${Date.now()}-club-ad.jpg`;
     await root.firebase.storage().ref().child(path).put(blob, {contentType: "image/jpeg"});
     const call = root.firebase.app().functions("us-central1").httpsCallable("createClubAd");
-    return (await call({clubId, title, body, mediaStoragePath: path}))?.data || {};
+    const result = (await call({clubId, title, body, mediaStoragePath: path}))?.data || {};
+    if (result.checkoutUrl) root.location.assign(result.checkoutUrl);
+    return result;
+  }
+
+  function money(cents) {
+    return `$${(Math.max(0, Number(cents) || 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
+  }
+
+  /** The line under the fields: free at launch, or the price Master Admin set (and the free allowance, if any). */
+  function priceNote({paid = false, priceCents = 0, freePerClub = 0} = {}) {
+    if (!paid) return T("clubAd.freeLaunch", "Free during launch. FLOQR approves it first.");
+    const price = money(priceCents);
+    const line = T("clubAd.priceLine", "{price} for 14 days, paid by card. FLOQR approves it after payment.").replace("{price}", price);
+    if (!freePerClub) return line;
+    return `${T("clubAd.freeFirst", "First {n} free, then {price} for 14 days.").replace("{n}", String(freePerClub)).replace("{price}", price)} ${line}`;
   }
 
   /** One button. Tap: the draft opens with the headline and text editable. Submit sends it for approval. */
-  function mount(host, {clubId, club, paid = false}) {
+  function mount(host, {clubId, club, paid = false, priceCents = 0, freePerClub = 0}) {
     if (!host) return;
-    if (paid) {
-      host.innerHTML = `<p class="status">${esc(T("clubAd.paidNow", "Club ads are paid now. Use the ad form below."))}</p>`;
-      return;
-    }
     const d = draft(club);
     host.innerHTML = `<button type="button" data-club-ad-make>${esc(T("clubAd.make", "Make an ad"))}</button>
       <div data-club-ad-panel hidden>
         <label>${esc(T("clubAd.headline", "Headline"))}<input data-club-ad-title maxlength="80" value="${esc(d.title)}"></label>
         <label>${esc(T("clubAd.text", "Text"))}<textarea data-club-ad-body maxlength="240" rows="2">${esc(d.body)}</textarea></label>
-        <p class="small">${esc(T("clubAd.shownIn", "Shown in Translate, ShoutOut and VIP reserV"))}. ${esc(T("clubAd.freeLaunch", "Free during launch. FLOQR approves it first."))}</p>
+        <p class="small">${esc(T("clubAd.shownIn", "Shown in Translate, ShoutOut and VIP reserV"))}. ${esc(priceNote({paid, priceCents, freePerClub}))}</p>
         <button type="button" data-club-ad-send>${esc(T("clubAd.submit", "Submit for approval"))}</button>
         <p class="status" data-club-ad-status></p>
       </div>`;
@@ -117,5 +128,5 @@
     });
   }
 
-  root.FLOQRClubAd = {draft, renderImage, submit, mount, WIDTH, HEIGHT};
+  root.FLOQRClubAd = {draft, renderImage, submit, mount, priceNote, money, WIDTH, HEIGHT};
 })(window);

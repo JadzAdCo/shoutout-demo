@@ -40,7 +40,9 @@ const DEFAULT_SETTINGS = Object.freeze({
   packagedAdsEnabled: 1,
   intakeEnabled: 1,
   maxIntakePerPhonePerDay: 5,
-  clubAdsPaid: 0
+  clubAdsPaid: 0,
+  clubAdPriceCents: 0,
+  clubAdFreePerClub: 0
 });
 const IMPRESSION_DEDUPE_MS = 30 * 60 * 1000;
 const CLICK_DEDUPE_MS = 5 * 60 * 1000;
@@ -522,7 +524,9 @@ exports.getAdPostingIdentities = onCall({region: "us-central1", timeoutSeconds: 
     runDayOptions: core.RUN_DAY_OPTIONS,
     maxVideoSeconds: core.MAX_VIDEO_SECONDS,
     intakeEnabled: settings.intakeEnabled === 1 || settings.intakeEnabled === true,
-    clubAdsPaid: Number(settings.clubAdsPaid) === 1
+    clubAdsPaid: Number(settings.clubAdsPaid) === 1,
+    clubAdPriceCents: Number(settings.clubAdPriceCents) || 0,
+    clubAdFreePerClub: Number(settings.clubAdFreePerClub) || 0
   };
 });
 
@@ -607,15 +611,25 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
 /* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free during launch, then paid when Master Admin turns clubAdsPaid on.
    The ad is drafted from the club record in the browser; the server checks who may post, takes the club-name headline and
    text, checks the uploaded picture, and queues the ad for Master Admin approval. It never reads or stores a patron's data. */
-exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory: "512MiB"}, async request => {
+exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "512MiB"}, async request => {
   const auth = requireAuth(request);
   const settings = await readSettings();
-  if (Number(settings.clubAdsPaid) === 1) {
-    throw new HttpsError("failed-precondition", "Club ads are paid now. Use the ad form in Club Admin.");
-  }
   const ctx = await postingContext(auth);
   const poster = ctx.identities.find(id => id.posterType === "club" && id.key === core.posterKey("club", request.data?.clubId));
   if (!poster) throw new HttpsError("permission-denied", "You cannot post ads for that club.");
+  /* Free while clubAdsPaid is off. Once it is on, a club still gets clubAdFreePerClub free ads, then pays clubAdPriceCents per run by card. */
+  let priceCents = 0;
+  if (Number(settings.clubAdsPaid) === 1) {
+    const allowance = Math.max(0, Number(settings.clubAdFreePerClub) || 0);
+    const made = allowance
+      ? (await db.collection("spotAdCampaigns").where("posterKey", "==", poster.key).where("source", "==", "club-ad").limit(allowance + 1).get()).size
+      : 0;
+    if (made >= allowance) {
+      priceCents = Math.max(0, Math.round(Number(settings.clubAdPriceCents) || 0));
+      if (!priceCents) throw new HttpsError("failed-precondition", "Club ads are paid, but FLOQR has not set the price yet.");
+    }
+  }
+  const paid = priceCents > 0;
   const title = text(request.data?.title, 80);
   const body = text(request.data?.body, 240);
   if (!title) throw new HttpsError("invalid-argument", "Add a headline.");
@@ -626,7 +640,7 @@ exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory
   if (media.kind !== "image") throw new HttpsError("invalid-argument", "Club ads use a picture.");
   const value = {
     title, body, advertiser: poster.label, ctaLabel: "", ctaUrl: "", ticketUrl: "",
-    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "free", startDate: "",
+    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: paid ? "payg" : "free", startDate: "",
     eventName: "", eventDate: "", venueName: poster.label, demographics: core.normalizeDemographics({})
   };
   const flight = core.computeFlight("", core.CLUB_AD_RUN_DAYS);
@@ -635,12 +649,12 @@ exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory
   await ref.set({
     ...publicCampaignFields(value, media, poster),
     slots: [...core.CLUB_AD_SLOTS],
-    status: "pending_approval",
-    paymentStatus: "waived",
-    waiveReason: "Launch period: club ads are free",
-    paymentMode: "free",
+    status: paid ? "awaiting_payment" : "pending_approval",
+    paymentStatus: paid ? "unpaid" : "waived",
+    ...(paid ? {} : {waiveReason: "Launch period: club ads are free"}),
+    paymentMode: paid ? "payg" : "free",
     runDays: core.CLUB_AD_RUN_DAYS,
-    priceCents: 0,
+    priceCents,
     proposedStartDate: flight.startDate,
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
@@ -654,7 +668,21 @@ exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory
     campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
     contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
   });
-  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: "free", source: "club-ad"}});
+  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: paid ? "payg" : "free", amountCents: priceCents, source: "club-ad"}});
+  if (paid) {
+    /* Same card checkout as every paid ad; Master Admin approval follows payment. */
+    const checkout = await createAdCheckout({
+      campaignId: ref.id,
+      campaign: {title, placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "payg", amountCents: priceCents},
+      ownerUid: auth.uid,
+      ownerEmail: ctx.email,
+      customerEmail: ctx.email,
+      successUrl: `${safeReturnBase(request)}payment-return.html?order={ORDER_ID}&session_id={CHECKOUT_SESSION_ID}&kind=ad`,
+      cancelUrl: `${safeReturnBase(request)}payment-return.html?order={ORDER_ID}&cancelled=1&kind=ad`,
+      source: "club-ad"
+    });
+    return {campaignId: ref.id, status: "awaiting_payment", priceCents, ...checkout};
+  }
   await notifyMasterAdmins({
     title: "Club ad awaiting approval",
     body: `${poster.label} made “${title}” for Translate, ShoutOut and VIP reserV.`,
@@ -1101,6 +1129,8 @@ exports.setAdSettings = onCall({region: "us-central1", timeoutSeconds: 30, memor
     packagedAdsEnabled: bit(input.packagedAdsEnabled ?? before.packagedAdsEnabled),
     intakeEnabled: bit(input.intakeEnabled ?? before.intakeEnabled),
     clubAdsPaid: bit(input.clubAdsPaid ?? before.clubAdsPaid),
+    clubAdPriceCents: Math.min(1000000, Math.max(0, Math.round(Number(input.clubAdPriceCents ?? before.clubAdPriceCents) || 0))),
+    clubAdFreePerClub: Math.min(50, Math.max(0, Math.round(Number(input.clubAdFreePerClub ?? before.clubAdFreePerClub) || 0))),
     maxIntakePerPhonePerDay: Math.min(50, Math.max(1, Math.round(Number(input.maxIntakePerPhonePerDay ?? before.maxIntakePerPhonePerDay) || 5))),
     updatedByEmail: email,
     updatedAtMs: Date.now()
