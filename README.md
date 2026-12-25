@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.5.085 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.5.086 (stable)
 
+- s3.5.086: Release only: creates the four new age review callables on the live site. The s3.5.079 deploy updated existing functions but could not create new ones.
 - s3.5.085: SMARTview Studio: the more-backgrounds picker is now a readable tick list.
 - s3.5.084: The floating BOT DEE button is the FloqR wordmark alone, with no box, outline or fill in any theme; the logo is brighter in the Purple & White and Black & Dark Green themes.
 - s3.5.083: The floating BOT DEE button shows the current FloqR script logo in the active theme instead of the old tiles symbol.
