@@ -6,10 +6,10 @@ const path = require("path");
 const css = fs.readFileSync(path.join(__dirname, "..", "translate.css"), "utf8");
 const src = fs.readFileSync(path.join(__dirname, "..", "translate-app.js"), "utf8");
 
-test("in the chat the Back button moves into the header row and goes home everywhere else", () => {
+test("in the room (lobby and chat) the Back button moves into the header row and goes home everywhere else", () => {
   assert.match(src, /function placeBack\(inBar\)/);
   assert.match(src, /bar\.prepend\(back\)/);
-  assert.match(src, /placeBack\(phase === "chat"\)/);
+  assert.match(src, /placeBack\(true\)/); // s3.5.097: the lobby shares the header row too
   assert.match(src, /if \(id !== "trRoom"\) placeBack\(false\)/);
 });
 
