@@ -52,3 +52,16 @@ test("chrome schemes include Purple & White + Black & Dark Green with brand logo
   assert.equal((i18n.match(/"nav\.appearance"/g) || []).length, 11);
   assert.equal((i18n.match(/"appearance\.pageTitle"/g) || []).length, 11);
 });
+
+test("no page ships the retired tiles logo, and every FloqR logo follows Site chrome", () => {
+  const pages = fs.readdirSync(root).filter((f) => f.endsWith(".html") && f !== "floqr-script-logo-preview.html");
+  for (const page of pages) {
+    const html = read(page);
+    assert.doesNotMatch(html, /images\/floqr-color\.png/, `${page} still uses the retired logo`);
+    for (const [tag] of html.matchAll(/<img\b[^>]*floqr-hero-nightlife-white-glow\.png[^>]*>/g)) {
+      if (/chrome-select-logo/.test(tag)) continue;
+      assert.match(tag, /product-parent-logo|floqr-hero-logo|intent-floqr-logo|splash-logo|data-floqr-brand-logo/, `${page}: logo is not swapped by applyBrandLogos`);
+    }
+  }
+  assert.match(read("club-profile.html"), /class="club-profile-brand"[^>]*><img [^>]*data-floqr-brand-logo/);
+});

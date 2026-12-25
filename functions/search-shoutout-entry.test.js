@@ -16,7 +16,7 @@ function section(html, id) {
 test("Search page shows the FLOQR logo and standardized ShoutOut / floqCast / VIP / BOT DEE icon tiles", () => {
   const page = section(read("index.html"), "categoryPage");
   assert.match(page, /id="backToWelcomeBtn"[^>]*class="floqr-back-btn"[^>]*data-i18n="nav\.backShort"/);
-  assert.match(page, /class="category-brand-stack">\s*<a href="\.\/\?start=search" class="floqr-home-link"[\s\S]*?<img src="\.\/images\/floqr-color\.png\?v=s3\.\d+\.\d+" alt="FloqR" class="product-parent-logo"/);
+  assert.match(page, /class="category-brand-stack">\s*<a href="\.\/\?start=search" class="floqr-home-link"[\s\S]*?<img src="\.\/images\/chrome\/floqr-script\/floqr-hero-nightlife-white-glow\.png\?v=s3\.\d+\.\d+" alt="FloqR" class="product-parent-logo"/);
   assert.ok(page.indexOf("category-brand-stack") < page.indexOf('id="categoryBotDeeSearch"'), "logo sits above BOT DEE");
   assert.doesNotMatch(page, /search-chrome-toolbar/);
   assert.doesNotMatch(page, /data-floqr-chrome-btn=/);
