@@ -1,5 +1,6 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.5.093 (stable)
 
+- s3.5.093: Translate face to face: the voice comes back in the same call as the translation, BOT DEE is speaking shows only when sound starts, tapping a live mic sends what was said, and playback no longer hangs or plays silently when the iPhone audio is suspended.
 - s3.5.093: Translate face to face: the translated voice now comes back in the same call as the translation, and BOT DEE is speaking shows only when the sound starts, not seconds before it.
 - s3.5.092: A verified email of an account that signs in by mobile now sends the patron to mobile sign-in: last two digits shown, full number checked, then an SMS code. Three wrong tries lock it for 24 hours.
 - s3.5.091: Verified email and mobile: a typed email or number is confirmed by an emailed link or a texted code before FLOQR uses it; My Profile blinks red while one is missing; Age Reviews also finds patrons by profile email, username or handle.

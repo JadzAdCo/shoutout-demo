@@ -1784,7 +1784,17 @@
 
   async function duoToggleMic(n) {
     if (duo.busy) return;
-    if (duo.seat === n) { duoStopMic(); duoState(""); return; } // tapping the lit mic turns it off
+    if (duo.seat === n) {
+      // s3.5.093: tapping the lit mic while someone is talking SENDS what was said now; with no speech yet it just turns off.
+      if (duo.mic?.state?.inSpeech) {
+        duo.mic.flush();
+        duoState(t("translate.translating", "Translating…"));
+        setTimeout(() => { if (duo.seat === n && !duo.busy) duoState(t("translate.ready", "Go ahead.")); }, 900); // too short to count: stay live
+        return;
+      }
+      duoStopMic(); duoState("");
+      return;
+    }
     duoStopMic();
     const session = duo.session;
     duo.seat = n;

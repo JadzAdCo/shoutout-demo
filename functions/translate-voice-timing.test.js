@@ -21,3 +21,15 @@ test("the page uses the returned voice, and only says BOT DEE is speaking when t
   assert.ok(play.indexOf("await call(\"translateSpeech\"") < play.indexOf("begin();\n      await A().playPcm16"), "label comes after the voice is ready");
   assert.doesNotMatch(play.split("const begin")[0], /translate\.duo\.playing/);
 });
+
+test("tapping a live face-to-face mic sends what was said; playback cannot hang or stay silent unnoticed", () => {
+  const app = read("translate-app.js");
+  const toggle = app.slice(app.indexOf("async function duoToggleMic"), app.indexOf("async function duoToggleMic") + 1200);
+  assert.match(toggle, /duo\.mic\?\.state\?\.inSpeech[\s\S]*duo\.mic\.flush\(\)/);
+  assert.match(toggle, /duoStopMic\(\); duoState\(""\)/); // no speech yet: just turn off
+  const audio = read("translate-audio.js");
+  const play = audio.slice(audio.indexOf("async function playPcm16"), audio.indexOf("async function playPcm16") + 900);
+  assert.match(play, /setAudioSession\("playback"\)/);
+  assert.match(play, /throw new Error\("audio_suspended"\)/);
+  assert.match(audio, /setTimeout\(done, Math\.ceil\(buffer\.duration \* 1000\) \+ 2500\)/);
+});
