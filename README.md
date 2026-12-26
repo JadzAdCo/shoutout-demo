@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.011 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.012 (stable)
 
+- s3.6.012: Make an ad in Club Admin now reaches FLOQR: its server functions are live. Deploys now fail when a new function is left out.
 - s3.6.011: Make an ad in Club Admin now submits, and it is free. Master Admin → Ad Management sets a monthly and a yearly price for the club advertising subscription; both start at $0.
 - s3.6.011: Make an ad in Club Admin now submits. Master Admin → Ad Management sets the club ad price per 14-day run and the free ads each club gets once club ads are paid.
 - s3.6.010: BOT DEE no longer treats chat like Happy holidays as ShoutOut text after an old draft, and asks Gemini once more before showing a search card.
