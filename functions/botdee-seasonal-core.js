@@ -8,7 +8,7 @@ const WRAP = body => new RegExp(`^(?:(?:hey|hi|hello|yo) )?(?:bot ?dee )?${body}
 
 // English (checked on the app's normalised text: lower case, no punctuation, apostrophes become spaces).
 const ENGLISH = [
-  ["christmas", WRAP("(?:merry|happy|joyous|blessed) (?:christmas|xmas|x mas)")],
+  ["christmas", WRAP("(?:(?:merry|happy|joyous|blessed) )+(?:christmas|xmas|x mas)")],
   ["holidays", WRAP("(?:happy (?:holidays|holiday|holiday season|festive season)|season s greetings|seasons greetings|happy holidays and merry christmas)")],
   ["hanukkah", WRAP("happy (?:hanukkah|chanukah|hanuka)")],
   ["kwanzaa", WRAP("happy kwanzaa")],

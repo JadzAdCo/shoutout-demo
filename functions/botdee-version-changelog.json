@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.010",
+    "text": "s3.6.010: BOT DEE no longer treats chat like Happy holidays as ShoutOut text after an old draft, and asks Gemini once more before showing a search card.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.010: BOT DEE no longer treats chat like Happy holidays as ShoutOut text after an old draft, and asks Gemini once more before showing a search card."
+  },
+  {
     "id": "s3.6.009",
     "text": "s3.6.009: Say please or ask again and BOT DEE retells the founder story, and the told-once rule no longer blocks tell me more.",
     "audiences": [

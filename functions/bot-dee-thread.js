@@ -839,6 +839,7 @@ async function persistHeadlessShoutOutDraft(uid, draft) {
   const headless = require("./headless-shoutout-core");
   await ref.set({
     headlessShoutOutDraft: headless.clipInteractiveDraft(draft),
+    headlessShoutOutDraftAtMs: now,
     updatedAtMs: now
   }, {merge: true});
   return {ok: true};
