@@ -40,7 +40,10 @@ const DEFAULT_SETTINGS = Object.freeze({
   packagedAdsEnabled: 1,
   intakeEnabled: 1,
   maxIntakePerPhonePerDay: 5,
-  clubAdsPaid: 0
+  clubAdsPaid: 0,
+  clubAdPriceCents: 0,
+  clubAdFreePerClub: 0,
+  clubAdPaidSinceMs: 0
 });
 const IMPRESSION_DEDUPE_MS = 30 * 60 * 1000;
 const CLICK_DEDUPE_MS = 5 * 60 * 1000;
@@ -514,8 +517,13 @@ exports.getAdPostingIdentities = onCall({region: "us-central1", timeoutSeconds: 
   const ctx = await postingContext(auth);
   const invoiceSnaps = await Promise.all(ctx.identities.map(id => db.collection("adInvoiceAccounts").doc(id.key).get()));
   const settings = await readSettings();
+  const quotes = await Promise.all(ctx.identities.map(id => id.posterType === "club" ? clubAdQuoteFor(settings, id.key) : null));
   return {
-    identities: ctx.identities.map((id, i) => ({...id, invoiceEnabled: invoiceSnaps[i].exists && invoiceSnaps[i].data()?.enabled === true})),
+    identities: ctx.identities.map((id, i) => ({
+      ...id,
+      invoiceEnabled: invoiceSnaps[i].exists && invoiceSnaps[i].data()?.enabled === true,
+      ...(quotes[i] ? {clubAd: quotes[i]} : {})
+    })),
     managedClubs: ctx.managedClubs,
     groups: ctx.groups,
     pricing: core.PRICE_TABLE_CENTS,
@@ -525,6 +533,14 @@ exports.getAdPostingIdentities = onCall({region: "us-central1", timeoutSeconds: 
     clubAdsPaid: Number(settings.clubAdsPaid) === 1
   };
 });
+
+/** This club's price for its next club ad. The club's ads are read only when a free allowance has to be counted. */
+async function clubAdQuoteFor(settings, posterKey) {
+  if (Number(settings.clubAdsPaid) !== 1 || !(Number(settings.clubAdFreePerClub) > 0)) return core.clubAdQuote(settings);
+  const snap = await db.collection("spotAdCampaigns")
+    .where("posterKey", "==", posterKey).where("source", "==", "club-ad").limit(500).get();
+  return core.clubAdQuote(settings, snap.docs.map(doc => doc.data()));
+}
 
 exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 120, memory: "1GiB"}, async request => {
   const auth = requireAuth(request);
@@ -604,18 +620,17 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   return {campaignId: ref.id, status, ...checkout};
 });
 
-/* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free during launch, then paid when Master Admin turns clubAdsPaid on.
+/* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free during launch, then paid by card when Master Admin turns clubAdsPaid on.
    The ad is drafted from the club record in the browser; the server checks who may post, takes the club-name headline and
    text, checks the uploaded picture, and queues the ad for Master Admin approval. It never reads or stores a patron's data. */
-exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory: "512MiB"}, async request => {
+exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "512MiB"}, async request => {
   const auth = requireAuth(request);
   const settings = await readSettings();
-  if (Number(settings.clubAdsPaid) === 1) {
-    throw new HttpsError("failed-precondition", "Club ads are paid now. Use the ad form in Club Admin.");
-  }
   const ctx = await postingContext(auth);
   const poster = ctx.identities.find(id => id.posterType === "club" && id.key === core.posterKey("club", request.data?.clubId));
   if (!poster) throw new HttpsError("permission-denied", "You cannot post ads for that club.");
+  const {paid, priceCents, ready} = await clubAdQuoteFor(settings, poster.key);
+  if (!ready) throw new HttpsError("failed-precondition", "Club ads are paid now, but FLOQR has not set the price yet. Use the ad form in Club Admin.");
   const title = text(request.data?.title, 80);
   const body = text(request.data?.body, 240);
   if (!title) throw new HttpsError("invalid-argument", "Add a headline.");
@@ -626,7 +641,7 @@ exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory
   if (media.kind !== "image") throw new HttpsError("invalid-argument", "Club ads use a picture.");
   const value = {
     title, body, advertiser: poster.label, ctaLabel: "", ctaUrl: "", ticketUrl: "",
-    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "free", startDate: "",
+    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: paid ? "payg" : "free", startDate: "",
     eventName: "", eventDate: "", venueName: poster.label, demographics: core.normalizeDemographics({})
   };
   const flight = core.computeFlight("", core.CLUB_AD_RUN_DAYS);
@@ -635,12 +650,12 @@ exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory
   await ref.set({
     ...publicCampaignFields(value, media, poster),
     slots: [...core.CLUB_AD_SLOTS],
-    status: "pending_approval",
-    paymentStatus: "waived",
-    waiveReason: "Launch period: club ads are free",
-    paymentMode: "free",
+    status: paid ? "awaiting_payment" : "pending_approval",
+    paymentStatus: paid ? "unpaid" : "waived",
+    ...(paid ? {} : {waiveReason: Number(settings.clubAdsPaid) === 1 ? "Free club ad allowance" : "Launch period: club ads are free"}),
+    paymentMode: paid ? "payg" : "free",
     runDays: core.CLUB_AD_RUN_DAYS,
-    priceCents: 0,
+    priceCents,
     proposedStartDate: flight.startDate,
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
@@ -654,7 +669,14 @@ exports.createClubAd = onCall({region: "us-central1", timeoutSeconds: 60, memory
     campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
     contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
   });
-  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: "free", source: "club-ad"}});
+  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: paid ? "payg" : "free", amountCents: priceCents, source: "club-ad"}});
+  if (paid) {
+    /* The same card checkout as every paid ad. Master Admin approval follows payment. */
+    const checkout = await startCheckoutForExisting(ref.id, {
+      title, placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "payg", priceCents
+    }, auth, safeReturnBase(request));
+    return {campaignId: ref.id, status: "awaiting_payment", priceCents, ...checkout};
+  }
   await notifyMasterAdmins({
     title: "Club ad awaiting approval",
     body: `${poster.label} made “${title}” for Translate, ShoutOut and VIP reserV.`,
@@ -1101,10 +1123,20 @@ exports.setAdSettings = onCall({region: "us-central1", timeoutSeconds: 30, memor
     packagedAdsEnabled: bit(input.packagedAdsEnabled ?? before.packagedAdsEnabled),
     intakeEnabled: bit(input.intakeEnabled ?? before.intakeEnabled),
     clubAdsPaid: bit(input.clubAdsPaid ?? before.clubAdsPaid),
+    clubAdPriceCents: Math.min(1000000, Math.max(0, Math.round(Number(input.clubAdPriceCents ?? before.clubAdPriceCents) || 0))),
+    clubAdFreePerClub: Math.min(50, Math.max(0, Math.round(Number(input.clubAdFreePerClub ?? before.clubAdFreePerClub) || 0))),
     maxIntakePerPhonePerDay: Math.min(50, Math.max(1, Math.round(Number(input.maxIntakePerPhonePerDay ?? before.maxIntakePerPhonePerDay) || 5))),
     updatedByEmail: email,
     updatedAtMs: Date.now()
   };
+  if (next.clubAdPriceCents && next.clubAdPriceCents < core.CLUB_AD_MIN_PRICE_CENTS) {
+    throw new HttpsError("invalid-argument", "The club ad price must be at least $0.50.");
+  }
+  if (next.clubAdsPaid && !next.clubAdPriceCents) {
+    throw new HttpsError("invalid-argument", "Set the club ad price before making club ads paid.");
+  }
+  /* The free allowance counts from the moment the switch goes on. */
+  next.clubAdPaidSinceMs = next.clubAdsPaid ? (bit(before.clubAdsPaid) ? Number(before.clubAdPaidSinceMs) || 0 : next.updatedAtMs) : 0;
   await db.collection("adSettings").doc("global").set(next, {merge: true});
   await writeAdAudit({eventType: "ad.settings_changed", request, reason: text(request.data?.reason, 500), before, after: next, sessionId});
   return {ok: true, settings: next};

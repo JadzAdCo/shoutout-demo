@@ -83,10 +83,21 @@
     return (await call({clubId, title, body, mediaStoragePath: path}))?.data || {};
   }
 
-  /** One button. Tap: the draft opens with the headline and text editable. Submit sends it for approval. */
-  function mount(host, {clubId, club, paid = false}) {
+  function money(cents) {
+    return `$${(Math.max(0, Number(cents) || 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
+  }
+
+  /** The line under the fields, from the server's quote for this club: free at launch, free ads left, or the price. */
+  function priceNote({paid = false, freeLeft = 0, priceCents = 0} = {}) {
+    if (paid) return T("clubAd.priceLine", "{price} for 14 days, paid by card. FLOQR approves it after payment.").replace("{price}", money(priceCents));
+    if (freeLeft) return T("clubAd.freeLeft", "Free ads left: {n}. FLOQR approves it first.").replace("{n}", String(freeLeft));
+    return T("clubAd.freeLaunch", "Free during launch. FLOQR approves it first.");
+  }
+
+  /** One button. Tap: the draft opens with the headline and text editable. Submit sends it for approval, or to card checkout when paid. */
+  function mount(host, {clubId, club, quote = {}}) {
     if (!host) return;
-    if (paid) {
+    if (quote.ready === false) {
       host.innerHTML = `<p class="status">${esc(T("clubAd.paidNow", "Club ads are paid now. Use the ad form below."))}</p>`;
       return;
     }
@@ -95,7 +106,7 @@
       <div data-club-ad-panel hidden>
         <label>${esc(T("clubAd.headline", "Headline"))}<input data-club-ad-title maxlength="80" value="${esc(d.title)}"></label>
         <label>${esc(T("clubAd.text", "Text"))}<textarea data-club-ad-body maxlength="240" rows="2">${esc(d.body)}</textarea></label>
-        <p class="small">${esc(T("clubAd.shownIn", "Shown in Translate, ShoutOut and VIP reserV"))}. ${esc(T("clubAd.freeLaunch", "Free during launch. FLOQR approves it first."))}</p>
+        <p class="small">${esc(T("clubAd.shownIn", "Shown in Translate, ShoutOut and VIP reserV"))}. ${esc(priceNote(quote))}</p>
         <button type="button" data-club-ad-send>${esc(T("clubAd.submit", "Submit for approval"))}</button>
         <p class="status" data-club-ad-status></p>
       </div>`;
@@ -107,7 +118,12 @@
       button.disabled = true;
       status.textContent = "";
       try {
-        await submit(clubId, host.querySelector("[data-club-ad-title]").value, host.querySelector("[data-club-ad-body]").value);
+        const result = await submit(clubId, host.querySelector("[data-club-ad-title]").value, host.querySelector("[data-club-ad-body]").value);
+        if (result.checkoutUrl) {
+          status.textContent = T("ads.c.redirecting", "Opening secure checkout…");
+          root.location.assign(result.checkoutUrl);
+          return;
+        }
         status.textContent = T("clubAd.sent", "Sent. FLOQR will review your ad.");
         panel.querySelectorAll("input,textarea").forEach(el => { el.disabled = true; });
       } catch (error) {
@@ -117,5 +133,5 @@
     });
   }
 
-  root.FLOQRClubAd = {draft, renderImage, submit, mount, WIDTH, HEIGHT};
+  root.FLOQRClubAd = {draft, renderImage, submit, mount, money, priceNote, WIDTH, HEIGHT};
 })(window);

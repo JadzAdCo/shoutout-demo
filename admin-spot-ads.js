@@ -28,9 +28,10 @@
     const host = byId("spotClubAdHost");
     if (!host || !window.FLOQRClubAd) return;
     const info = (await firebase.app().functions("us-central1").httpsCallable("getAdPostingIdentities")())?.data || {};
-    if (!(info.identities || []).some(id => id.key === `club:${locationId}`)) return;
+    const identity = (info.identities || []).find(id => id.key === `club:${locationId}`);
+    if (!identity) return;
     const club = await window.FLOQRFeatureGates?.loadVenueRecord?.(firebase.firestore(), locationId).catch(() => null);
-    window.FLOQRClubAd.mount(host, {clubId: locationId, club: club || {}, paid: info.clubAdsPaid === true});
+    window.FLOQRClubAd.mount(host, {clubId: locationId, club: club || {}, quote: identity.clubAd || {}});
   }
 
   async function mount() {

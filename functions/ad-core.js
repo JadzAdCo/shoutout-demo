@@ -15,6 +15,7 @@ const PAYMENT_MODES = Object.freeze(["payg", "subscription", "invoice", "free"])
 /* Ad spaces a club ad runs in: Translate (session gate and lobby), ShoutOut, and the "clubs" slot that VIP reserV uses. */
 const CLUB_AD_SLOTS = Object.freeze(["translate", "translate-lobby", "shoutout", "clubs"]);
 const CLUB_AD_RUN_DAYS = 14;
+const CLUB_AD_MIN_PRICE_CENTS = 50; // Stripe refuses a US dollar card charge under $0.50
 const POSTER_TYPES = Object.freeze([
   "club", "promoter", "promotionGroup", "dj", "mediaCreator", "serviceMember", "business", "floqq", "thirdParty"
 ]);
@@ -388,7 +389,25 @@ function buildInvoiceLines(inv = {}) {
   ].filter(line => line !== null);
 }
 
+/* What a club's next club ad costs (ADR 0040). Free while the switch is off. Once it is on, each club gets
+   clubAdFreePerClub free ads counted from the moment it was switched on, so ads made during the free launch do not use
+   them up; rejected and cancelled ads do not count either. After that each run costs clubAdPriceCents by card.
+   ready:false = paid with no price set: refuse, never give the ad away. */
+function clubAdQuote(settings = {}, ads = []) {
+  const n = value => Math.max(0, Math.round(Number(value) || 0));
+  if (Number(settings.clubAdsPaid) !== 1) return {paid: false, freeLeft: 0, priceCents: 0, ready: true};
+  const since = n(settings.clubAdPaidSinceMs);
+  const used = (Array.isArray(ads) ? ads : []).filter(ad => ad && ad.paymentMode === "free"
+    && Number(ad.createdAtMs || 0) >= since && !["rejected", "cancelled"].includes(ad.status)).length;
+  const freeLeft = Math.max(0, n(settings.clubAdFreePerClub) - used);
+  if (freeLeft) return {paid: false, freeLeft, priceCents: 0, ready: true};
+  const priceCents = n(settings.clubAdPriceCents);
+  return {paid: true, freeLeft: 0, priceCents, ready: priceCents >= CLUB_AD_MIN_PRICE_CENTS};
+}
+
 module.exports = {
+  CLUB_AD_MIN_PRICE_CENTS,
+  clubAdQuote,
   PLACEMENTS,
   RUN_DAY_OPTIONS,
   PRICE_TABLE_CENTS,

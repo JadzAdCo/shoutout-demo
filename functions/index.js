@@ -251,6 +251,7 @@ module.exports = {
   sendgridMailEvents: mailLogFns.sendgridMailEvents,
   getAdPostingIdentities: adFns.getAdPostingIdentities,
   createAdCampaign: adFns.createAdCampaign,
+  createClubAd: adFns.createClubAd,
   startAdCampaignCheckout: adFns.startAdCampaignCheckout,
   listMyAdCampaigns: adFns.listMyAdCampaigns,
   setClubAdPoster: adFns.setClubAdPoster,

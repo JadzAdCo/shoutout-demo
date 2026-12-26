@@ -477,6 +477,8 @@
       ${box("showDemoAds", "Include demo / preview ads")}
       ${box("intakeEnabled", "Accept ads by SMS and WhatsApp")}
       ${box("clubAdsPaid", "Club ads are paid (off = free during launch)")}
+      <label>Club ad price per 14-day run (US dollars) <input type="number" min="0" max="10000" step="0.01" data-s="clubAdPriceCents" data-s-dollars value="${esc(((Number(s.clubAdPriceCents) || 0) / 100).toFixed(2))}"></label>
+      <label>Free ads per club once paid (0–50) <input type="number" min="0" max="50" data-s="clubAdFreePerClub" value="${esc(s.clubAdFreePerClub || 0)}"></label>
       <label>Max intake messages per phone per day <input type="number" min="1" max="50" data-s="maxIntakePerPhonePerDay" value="${esc(s.maxIntakePerPhonePerDay || 5)}"></label>
     </div>
     <button type="button" data-save-settings>Save settings</button>
@@ -535,7 +537,8 @@
       list.querySelector("[data-save-settings]").addEventListener("click", async () => {
         const settings = {};
         list.querySelectorAll("[data-s]").forEach(el => {
-          settings[el.dataset.s] = el.type === "checkbox" ? (el.checked ? 1 : 0) : Number(el.value);
+          settings[el.dataset.s] = el.type === "checkbox" ? (el.checked ? 1 : 0)
+            : "sDollars" in el.dataset ? Math.round(Number(el.value) * 100) : Number(el.value);
         });
         try {
           await call("setAdSettings", {settings, reason: "Master Admin settings"});

@@ -27,6 +27,15 @@ assert.strictEqual(win.FLOQRClubAd.draft({locationName: "Zebbies Garden DC", gen
 assert.ok(win.FLOQRClubAd.draft({brandName: "x".repeat(200)}).title.length <= 60);
 assert.strictEqual(win.FLOQRClubAd.WIDTH / win.FLOQRClubAd.HEIGHT, 16 / 9, "Translate shows a 16:9 picture");
 
+// The note under the fields follows the server's quote.
+const {money, priceNote} = win.FLOQRClubAd;
+assert.strictEqual(money(2500), "$25");
+assert.strictEqual(money(1999), "$19.99");
+assert.ok(/^Free during launch/.test(priceNote({})));
+assert.ok(/^Free ads left: 2\./.test(priceNote({paid: false, freeLeft: 2})));
+assert.ok(/^\$25 for 14 days, paid by card/.test(priceNote({paid: true, priceCents: 2500})));
+assert.ok(/data-s="clubAdPriceCents" data-s-dollars/.test(read("master-ad-management.js")), "the price is typed in dollars");
+
 // Club Admin has one Make an ad command; Master Admin has the switch.
 const html = read("admin.html");
 assert.strictEqual((html.match(/id="spotClubAdHost"/g) || []).length, 1);
