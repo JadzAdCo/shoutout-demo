@@ -293,7 +293,7 @@ async function notifyOwner(db, settings, updated) {
     const mail = core.approvalEmail({updates: updated, adminUrl: ADMIN_URL});
     await require("./mail-log").sendSystemMail({
       apiKey, kind: "botdee-skills", source: "refreshBotDeeSkills", trigger: "system",
-      to, from: "login@floqr.com", fromName: "BOT DEE", subject: mail.subject, textBody: mail.textBody
+      to, from: "login@floqr.app", fromName: "BOT DEE", subject: mail.subject, textBody: mail.textBody
     });
   } catch (error) {
     console.warn("BOT DEE skills notify failed", error?.message || error);

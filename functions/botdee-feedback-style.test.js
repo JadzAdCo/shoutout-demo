@@ -117,7 +117,7 @@ test("5 sends per day, counted per UTC day; the state doc lives to the end of th
 test("the email: words, language and uid always; account email/phone only with consent; the copy keeps only the choice", () => {
   const without = f.email({text: "The map is slow", lang: "de", channel: "voice", uid: "u123", appVersion: "s3.4.045", nowMs: NOW, feedbackId: "fb1", plan: f.contactPlan("none", {email: "a@b.co"})});
   assert.equal(without.to, "feedback@floqmedia.com");
-  assert.equal(without.from, "login@floqr.com");
+  assert.equal(without.from, "login@floqr.app");
   assert.match(without.textBody, /The map is slow/);
   assert.match(without.textBody, /Patron uid: u123/);
   assert.match(without.textBody, /Channel: voice call/);

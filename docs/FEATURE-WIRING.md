@@ -1469,7 +1469,7 @@ Owner requests Dec 11 2026 (Release 2 B). ADR `docs/adr/0008-botdee-feedback-and
 | Feedback logic: start phrases, yes/no and replies in 11 languages, read-back draft, 5 per day, email text, stored row | `functions/botdee-feedback-core.js` |
 | Chat branch `feedbackTurn` → `feedbackOutcome` (after goodbye, before vision); SendGrid secret on `executeBotSession` only | `functions/bot-dee-functions.js` (`[firebase-deploy-botdee]`) |
 | Firestore | `botDeePatronFeedback/{id}` (sent copy, 12 months) and `botDeePatronFeedback/state_{uid}` (draft + daily count) — Functions-only, TTL on `expireAt` |
-| Mail | to feedback@floqmedia.com from `login@floqr.com`, kind `botdee-patron-feedback`, body not stored in `systemMailLogs` |
+| Mail | to feedback@floqmedia.com from `login@floqr.app`, kind `botdee-patron-feedback`, body not stored in `systemMailLogs` |
 | DSAR | `functions/botdee-privacy.js` (`feedbackSent`, `feedbackDraft`; erase deletes both) |
 | Style packs + detection (nothing stored) | `functions/botdee-style-core.js` → Gemini system instruction in `runGeminiSession`; `VOICE_STYLE_LINE` in `functions/botdee-voice-core.js` |
 | Notice | `privacy.html` `pg.privacy.botDeeFeedback` (11 languages) |

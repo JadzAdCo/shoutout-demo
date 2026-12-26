@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.006",
+    "text": "s3.6.006: FloqR emails now come from login@floqr.app, the address verified for sending.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.006: FloqR emails now come from login@floqr.app, the address verified for sending."
+  },
+  {
     "id": "s3.6.004",
     "text": "s3.6.004: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV.",
     "audiences": [

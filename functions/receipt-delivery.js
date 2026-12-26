@@ -354,7 +354,7 @@ async function deliverServiceReceipt({
   shoutoutId = "",
   reservationId = "",
   sendgridApiKey = "",
-  fromEmail = "login@floqr.com",
+  fromEmail = "login@floqr.app",
   twilio = {},
   routeToInbox = true,
   sendEmail = true,

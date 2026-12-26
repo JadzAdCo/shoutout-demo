@@ -1,3 +1,6 @@
+// The sender of sign-in codes and receipts: an address on the domain verified in SendGrid (floqr.app, Dec 2026).
+process.env.FLOQR_EMAIL_OTP_FROM ||= "login@floqr.app";
+
 const featureGateFns = require("./feature-gate-functions");
 const displaySecurityFns = require("./display-security-functions");
 const sos2faFns = require("./sos2fa-functions");
