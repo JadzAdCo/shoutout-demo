@@ -329,7 +329,10 @@
     if (!existing) el.appendChild(pill);
   }
 
-  function setLinkVisible(el, visible, panelSelector, key) {
+  function setLinkVisible(el, visible, selector, key) {
+    // A sub-tab pane (.fo-pane) is opened by its tab, which also loads it. The gate may only hide it.
+    const isSubPane = selector && root.document?.querySelector(selector)?.classList.contains("fo-pane");
+    const panelSelector = visible && isSubPane ? "" : selector;
     const gates = root.FLOQRTabGates;
     if (gates?.apply) {
       gates.apply({tab: el, panel: panelSelector || null, visible, reason: `feature-link:${key}`});
