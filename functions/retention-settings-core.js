@@ -48,7 +48,9 @@ const TTL_GROUPS = Object.freeze([
   {group: "pageUpdateLinks", what: "Private links to the provider update form, with the saved draft", period: "30 days"},
   {group: "pageUpdates", what: "Page updates sent by clubs, organizers, promoters, DJs and photographers, with their private contact", period: "180 days while waiting; 90 days after a rejection; 2 years after an approval"},
   {group: "providerContacts", what: "Who FloqR contacted about working together, who agreed and who said no", period: "1 year after contact; 2 years after agreeing; 3 years after a no (name only)"},
-  {group: "pageUpdateThrottle", what: "Count of update forms opened per hour (no personal data)", period: "2 hours"}
+  {group: "pageUpdateThrottle", what: "Count of update forms opened per hour (no personal data)", period: "2 hours"},
+  // s3.6.011 (ADR docs/adr/0040-club-ads.md).
+  {group: "clubAdSubscriptions", what: "Club advertising subscriptions (plan, status, Stripe references, who subscribed)", period: "2 years after the paid period ends; an unpaid checkout 30 days"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

@@ -2692,6 +2692,14 @@ async function finalizePaidOrder(orderId, session) {
     await ref.set({fulfillmentStatus:"ad-pending-approval", fulfilledRecordId:text(order.campaignId, 160)}, {merge:true});
   }
 
+  if (order.orderType === "clubAdSubscription") {
+    const subscribed = await require("./ad-functions").__adHelpers.fulfillClubAdSubscription(orderId, order, session);
+    await ref.set({
+      fulfillmentStatus: subscribed.duplicate ? "club-ad-subscription-duplicate-refund-needed" : "club-ad-subscription-active",
+      fulfilledRecordId: subscribed.clubId
+    }, {merge:true});
+  }
+
   if (order.orderType === "sinemaListing") {
     const sinemaResult = await require("./sinema-listing-functions").__sinemaListingHelpers.fulfillSinemaListingOrder(orderId, order, session);
     await ref.set({
@@ -3054,6 +3062,7 @@ exports.stripeFloqrWebhook = onRequest({
     } else if (["customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {
       if (text(session.metadata?.orderType, 80) === "adCampaign") await require("./ad-functions").__adHelpers.syncAdSubscription(session);
       else if (text(session.metadata?.orderType, 80) === "sinemaListing") await require("./sinema-listing-functions").__sinemaListingHelpers.syncSinemaListingSubscription(session);
+      else if (text(session.metadata?.orderType, 80) === "clubAdSubscription") await require("./ad-functions").__adHelpers.syncClubAdSubscription(session);
       else await syncSchedulingSubscriptionFromStripe(session);
     } else if (["account.updated", "capability.updated", "account.application.deauthorized"].includes(event.type)) {
       await handleConnectAccountWebhook(event);
