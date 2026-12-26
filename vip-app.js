@@ -169,6 +169,17 @@
       nightEl.appendChild(opt);
     });
     if (preferred && !matched) nightEl.value = nightEl.options[0]?.value || "";
+    syncDoorNight();
+  }
+
+  /* s3.6.007: the door pass date follows the table night. A date the patron set on the card stays until the night changes. */
+  let doorNight = "";
+  function syncDoorNight() {
+    const night = selectedNight();
+    if (night === doorNight) return;
+    doorNight = night;
+    const input = document.querySelector("#vipDoorPass [data-door-night]");
+    if (input) input.value = night;
   }
 
   function selectedNight() {
@@ -538,7 +549,7 @@
   /* s3.6.003 (owner): the VIP Door Pass offer sits under the chosen club, before any table is picked. */
   function mountDoorPass(venue) {
     window.FLOQRDoorPass?.mount(document.getElementById("vipDoorPass"), {
-      t, call: callable, clubLocationId: venue?.clubLocationId || venue?.id || "", night: selectedNight(), linkId: venue?.id || ""
+      t, call: callable, clubLocationId: venue?.clubLocationId || venue?.id || "", night: selectedNight, linkId: venue?.id || ""
     });
   }
 
@@ -737,6 +748,7 @@
       setStatus("");
     });
     nightEl?.addEventListener("change", () => {
+      syncDoorNight();
       clearHoldUi();
       clearHoldStorage();
       refreshAvailability();

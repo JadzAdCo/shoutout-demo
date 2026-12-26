@@ -205,6 +205,8 @@ exports.exportBotDeeData = onCall(CALL_OPTS, async request => {
       delete row.createdAt;
       return row;
     });
+    // s3.6.007: recent messages, unfinished orders and receipts too.
+    payload.chat = await require("./botdee-chat-privacy").exportBotDeeChat(db, uid);
     return {ok: true, export: payload};
   } catch (error) {
     throw asHttps(error);
@@ -218,11 +220,9 @@ exports.deleteBotDeeArchive = onCall(CALL_OPTS, async request => {
     if (confirm !== "DELETE") {
       throw new HttpsError("invalid-argument", "Type DELETE to confirm.");
     }
-    const archive = await threadRef(uid).collection("archive").limit(200).get();
-    const batch = db.batch();
-    archive.docs.forEach(doc => batch.delete(doc.ref));
-    if (!archive.empty) await batch.commit();
-    return {ok: true, deleted: archive.size};
+    // s3.6.007: all saved history, including the recent messages; approved facts and settings stay.
+    const {deleted} = await require("./botdee-chat-privacy").eraseBotDeeChat(db, uid, {historyOnly: true, FieldValue: admin.firestore.FieldValue});
+    return {ok: true, deleted};
   } catch (error) {
     throw asHttps(error);
   }
