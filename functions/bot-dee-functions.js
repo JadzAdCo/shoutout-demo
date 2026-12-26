@@ -201,7 +201,9 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   const webCore = require("./botdee-web-core");
   if (webSearch) declarations.push(webCore.webToolDeclaration());
   const tools = [{functionDeclarations: declarations}];
-  const toldLine = founderTold.toldInstruction(await loadFounderTold(session?.userId));
+  // The "already told" instruction is skipped when the patron asked again or said "please", and on the "tell me more" turn.
+  const retelling = hints.whoamiMore || founderTold.retellOverride({prompt: userPrompt, history, route: whoami.founderRoute(userPrompt, history)});
+  const toldLine = retelling ? "" : founderTold.toldInstruction(await loadFounderTold(session?.userId));
   const whoamiLine = [whoami.whoamiInstruction(await loadWhoami()), toldLine].filter(Boolean).join("\n");
   // s3.5.055: Gemini gets the real date and the owner's current facts on every turn (training data is older).
   const groundingLine = currentFacts.groundingInstruction(await loadCurrentFacts());
@@ -2428,11 +2430,14 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     }
     }
     // Founder / who-is-BOT-DEE (BOT-DEE_whoamI): before ack ("yes"), identity and people lookups ("who is Don Papi").
-    const founder = outcome ? null : whoami.founderRoute(userPrompt, history);
+    const founderBase = outcome ? null : whoami.founderRoute(userPrompt, history);
+    // "please" / "again" overrules the once-a-day gate (s3.5.079); a bare "again" right after the "already told" line counts too.
+    const retell = outcome ? null : founderTold.retellOverride({prompt: userPrompt, history, route: founderBase});
+    const founder = retell ? {kind: retell.kind} : founderBase;
     // s3.5.077: the founder story is told once per chat or day (botDeeFounderTold). Asked again: one short line.
     const told = founder ? await loadFounderTold(uid) : null;
     let founderStage = "";
-    const toldAlready = founder && (founder.kind === "more" ? told.more : founder.kind === "highlights" && told.highlights);
+    const toldAlready = !retell && founder && (founder.kind === "more" ? told.more : founder.kind === "highlights" && told.highlights);
     if (toldAlready) {
       outcome = {
         reply: founderTold.alreadyToldReply(),

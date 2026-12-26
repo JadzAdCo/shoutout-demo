@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.009",
+    "text": "s3.6.009: Say please or ask again and BOT DEE retells the founder story, and the told-once rule no longer blocks tell me more.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.009: Say please or ask again and BOT DEE retells the founder story, and the told-once rule no longer blocks tell me more."
+  },
+  {
     "id": "s3.6.008",
     "text": "s3.6.008: BOT DEE answers Merry Christmas and other seasonal greetings warmly, in your own words, instead of showing a search card.",
     "audiences": [
