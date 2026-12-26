@@ -5,6 +5,8 @@
    Retention: expireAt = 24 hours after the last telling, deleted by a Firestore TTL policy. Functions-only. */
 "use strict";
 
+const whoami = require("./botdee-whoami-core");
+
 const COLLECTION = "botDeeFounderTold";
 const WINDOW_MS = 24 * 60 * 60 * 1000;
 const STAGES = Object.freeze(["highlights", "more"]);
@@ -33,10 +35,29 @@ function toldUpdate(prev, stage, nowMs = Date.now()) {
   return row;
 }
 
-/** The short answer when the patron asks again. No highlights, no bio. */
+const TOLD_MARK = "I've already told you about my founder";
+
+/** The short answer when the patron asks again. No highlights, no bio. Says how to hear it once more. */
 function alreadyToldReply() {
-  return "I've already told you about my founder, Don Banyong, in this chat or earlier today, so I won't repeat the story. "
-    + "Ask me anything else, such as places to go, things to do or what FLOQR can do for you.";
+  return `${TOLD_MARK}, Don Banyong, in this chat or earlier today, so I won't repeat the story unless you ask me again. `
+    + "Just say \"please, tell me about my founder again\" if you'd like to hear it once more. "
+    + "Or ask me anything else, such as places to go, things to do or what FLOQR can do for you.";
+}
+
+/* The patron can overrule the gate by asking politely or asking again: "please", "again", "once more", "one more time",
+   "repeat", "retell". It works on a founder question ("please tell me about your founder", "tell me more about your
+   founder again") and, right after BOT DEE said he had already told them, on a bare "again" or "please". */
+const OVERRIDE_RE = /\b(?:please|pls|plz|kindly|again|once more|one more time|once again|another time|repeat|retell|re tell|say it again)\b/;
+
+/** → null | {kind: "highlights" | "more"}: the patron asked for the story again, so the "told already" gate is skipped. */
+function retellOverride({prompt, history, route} = {}) {
+  const q = whoami.norm(prompt);
+  if (!q || q.length > 160 || !OVERRIDE_RE.test(q)) return null;
+  const wantsMore = /\bmore\b/.test(q.replace(/\b(?:once|one) more(?: time)?\b/g, ""));
+  if (route && (route.kind === "highlights" || route.kind === "more")) return {kind: wantsMore ? "more" : route.kind};
+  if (route) return null;
+  if (q.length <= 80 && whoami.lastModelText(history).includes(TOLD_MARK)) return {kind: wantsMore ? "more" : "highlights"};
+  return null;
 }
 
 /** The "who are you" answer once the founder story has been told: no offer to tell it again. */
@@ -54,4 +75,4 @@ function toldInstruction(state) {
   ].join("\n");
 }
 
-module.exports = {COLLECTION, WINDOW_MS, STAGES, toldState, toldUpdate, alreadyToldReply, whoReplyAfterTold, toldInstruction};
+module.exports = {TOLD_MARK, retellOverride, COLLECTION, WINDOW_MS, STAGES, toldState, toldUpdate, alreadyToldReply, whoReplyAfterTold, toldInstruction};

@@ -41,7 +41,7 @@ test("update: the key/value row holds uid-free timestamps and a 24 h expiry", ()
 test("asked again: a short line, never the highlights or the bio", () => {
   const reply = told.alreadyToldReply();
   assert.match(reply, /already told you/);
-  assert.ok(reply.length < 300);
+  assert.ok(reply.length < 400);
   assert.ok(!reply.includes("•"));
   assert.ok(!reply.includes(whoami.MORE_OFFER));
   assert.ok(!told.whoReplyAfterTold().includes(whoami.WHO_OFFER), "no offer to tell the story again");
@@ -100,4 +100,36 @@ test("export and erase work on a fake database", async () => {
   assert.equal(gone.founderToldDeleted, 1);
   assert.equal(docs["botDeeFounderTold/u1"], undefined);
   assert.equal((await priv.exportBotDee(db, "u1")).founderStoryTold, null);
+});
+
+test("asking politely or asking again overrules the gate (s3.5.079)", () => {
+  const route = q => whoami.founderRoute(q, []);
+  const asked = q => told.retellOverride({prompt: q, history: [], route: route(q)});
+  assert.deepEqual(asked("Please tell me about your founder"), {kind: "highlights"});
+  assert.deepEqual(asked("tell me about your founder again"), {kind: "highlights"});
+  assert.deepEqual(asked("tell me more again about your founder"), {kind: "more"});
+  assert.deepEqual(asked("Who is the founder of FLOQR, once more please"), {kind: "highlights"});
+  assert.equal(asked("tell me about your founder"), null, "no please or again: the gate holds");
+  assert.equal(asked("what's the weather again"), null, "again alone, about something else, does nothing");
+  assert.equal(asked("who are you please"), null, "the who-are-you answer is not gated");
+});
+
+test("a bare 'again' or 'please' right after the already-told line retells; in other chats it does nothing", () => {
+  const history = [{role: "model", text: told.alreadyToldReply()}];
+  const bare = (q, h) => told.retellOverride({prompt: q, history: h, route: whoami.founderRoute(q, h)});
+  assert.deepEqual(bare("again", history), {kind: "highlights"});
+  assert.deepEqual(bare("please", history), {kind: "highlights"});
+  assert.deepEqual(bare("tell me more again", history), {kind: "more"});
+  assert.deepEqual(bare("one more time please", history), {kind: "highlights"});
+  assert.equal(bare("again", []), null);
+  assert.equal(bare("again", [{role: "model", text: "Here are some bars."}]), null);
+  assert.match(told.alreadyToldReply(), /tell me about my founder again/, "the short line tells the patron how");
+});
+
+test("the chat route lets the override skip the gate, and the model path drops the told instruction", () => {
+  const src = read("functions/bot-dee-functions.js");
+  assert.match(src, /const retell = outcome \? null : founderTold\.retellOverride\(/);
+  assert.match(src, /const toldAlready = !retell && founder/);
+  assert.match(src, /hints\.whoamiMore \|\| founderTold\.retellOverride\(/);
+  assert.match(src, /const toldLine = retelling \? "" :/);
 });
