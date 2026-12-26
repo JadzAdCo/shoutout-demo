@@ -1102,6 +1102,16 @@ function textFillsNeed(raw, need) {
   }
 }
 
+// A ShoutOut draft left open is only live for a while (Dec 26 2026). Past that, or with no timestamp (older drafts),
+// ordinary chat such as "Happy holidays" must not be read as ShoutOut text.
+const DRAFT_LIVE_MS = 30 * 60 * 1000;
+function freshDraft(draft, atMs, nowMs) {
+  if (!draft || typeof draft !== "object") return null;
+  const at = Number(atMs);
+  if (!Number.isFinite(at) || at <= 0) return null;
+  return Number(nowMs) - at <= DRAFT_LIVE_MS ? draft : null;
+}
+
 function isInteractiveFollowUp(raw, draft, templateRow) {
   const row = clipInteractiveDraft(draft);
   if (!row.active && !row.clubQuery && !row.message && !row.jerseyName && !row.playerName) return false;
@@ -1375,6 +1385,8 @@ function portalShoutOutHref(shoutoutId) {
 }
 
 module.exports = {
+  DRAFT_LIVE_MS,
+  freshDraft,
   DEFAULT_TEMPLATE_ID,
   TEXT_LAYOUT_VERSION,
   LED_FORMATS,

@@ -222,10 +222,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
 
   while (rounds < bot.MAX_TOOL_ROUNDS) {
     rounds += 1;
-    const response = await ai.models.generateContent({
-      model: bot.TEXT_MODEL,
-      contents,
-      config: {
+    const requestConfig = {
         systemInstruction: [
           bot.systemInstruction(role, lang, allowed, personalization),
           groundingLine,
@@ -249,8 +246,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           }
         },
         temperature: 0.4
-      }
-    });
+    };
+    const response = await ai.models.generateContent({model: bot.TEXT_MODEL, contents, config: requestConfig});
 
     const calls = response.functionCalls || [];
     // Diagnostics (Dec 25 2026): when a turn ends oddly, record why. Counts and codes only: no patron words, no reply text.
@@ -270,11 +267,23 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
       });
     }
     if (!calls.length) {
-      const text = bot.extractText(response);
+      let text = bot.extractText(response);
       const throwPack = bot.isShoutOutExecutePrompt(userPrompt)
         && !bot.hasShoutOutActionLink(actionLinks)
         ? bot.shoutOutExecuteFallback(lang, allowed)
         : null;
+      if (!text && !throwPack) {
+        // Dec 26 2026: an empty answer used to become the account search card, even for small talk. Ask once more, plainly, with no tools.
+        try {
+          const retry = await ai.models.generateContent({
+            model: bot.TEXT_MODEL, contents, config: {...requestConfig, tools: undefined, toolConfig: undefined}
+          });
+          text = bot.extractText(retry);
+          if (!text) console.warn("BOT DEE Gemini retry without tools was also empty");
+        } catch (err) {
+          console.warn("BOT DEE Gemini retry without tools failed", err?.message || err);
+        }
+      }
       const replyRaw = text
         || (throwPack ? throwPack.reply : bot.formatSearchFallback(lastSearch, lang, allowed));
       const resultCards = throwPack && !text
@@ -2184,7 +2193,10 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         })
         : {handled: false, classified: {}};
     const headlessShout = require("./headless-shoutout-core");
-    let previousShoutDraft = stored.headlessShoutOutDraft || null;
+    let previousShoutDraft = headlessShout.freshDraft(stored.headlessShoutOutDraft, stored.headlessShoutOutDraftAtMs, Date.now());
+    if (stored.headlessShoutOutDraft && !previousShoutDraft) {
+      try { await threads.persistHeadlessShoutOutDraft(uid, null); } catch (_) {}
+    }
     if (previousShoutDraft) {
       const cleanedDraft = headlessShout.reclaimTemplateNamedClub(previousShoutDraft);
       if (cleanedDraft.clubQuery !== (previousShoutDraft.clubQuery || "")) {
@@ -2209,7 +2221,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       || bot.isPrivacyPrompt(userPrompt)
       || bot.isPrivilegeAskPrompt(userPrompt)
       || bot.isFeaturesSmartViewPrompt(userPrompt)
-      || bot.isMoodPrompt(userPrompt);
+      || bot.isMoodPrompt(userPrompt)
+      || !!require("./botdee-seasonal-core").seasonalGreeting(userPrompt);
     const generalQuestion = headlessShout.looksLikeQuestion(userPrompt);
     const shoutFollowUp = !!(previousShoutDraft
       && !chatLike
