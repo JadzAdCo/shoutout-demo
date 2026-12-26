@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.006",
+    "text": "s3.6.006: Fixed: My BOT DEE settings no longer appear blank and unresponsive under the Feature & Orders Status tab. They open from the My BOT DEE tab with your saved choices.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.006: Fixed: My BOT DEE settings no longer appear blank and unresponsive under the Feature & Orders Status tab. They open from the My BOT DEE tab with your saved choices."
+  },
+  {
     "id": "s3.6.004",
     "text": "s3.6.004: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV.",
     "audiences": [
