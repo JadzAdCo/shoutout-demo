@@ -578,6 +578,9 @@ jobs:
             # Redeploy from origin/main after Instant Crawl merge cancelled the first batch run.
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
+              createClubAd \
+              clubAdSubscribe \
+              clubAdSubscriptionUpdate \
               getCloudUsage \
               getPublicRetention \
               passRetentionSweep \
@@ -717,6 +720,13 @@ jobs:
             fi
           done
           echo "All ${#FNS[@]} functions deployed."
+          # s3.6.012: a full deploy only updates what functions:list knows plus the first-time list above, so a new
+          # function could be skipped while the run said "success" (createClubAd, s3.6.004 and s3.6.011). Fail instead.
+          # NOT_LIVE = exported on purpose without being deployed; the owner decides when they go live.
+          if [ "$SUBSET" = "0" ]; then
+            NOT_LIVE="refundFloqrCheckoutOrder aiSuggestPlaceNames"
+            DEPLOYED="${FNS[*]} $NOT_LIVE" node functions/scripts/check-all-functions-deployed.js
+          fi
 
       - name: Set FLOQR_APP_CHECK_ENFORCE=1 on floqmediaPlanTrace
         env:
