@@ -14,6 +14,7 @@ const auth = admin.auth();
 const {isServerAdminAuth} = require("./admin-trust");
 const translatePrivacy = require("./translate-privacy");
 const botDeePrivacy = require("./botdee-privacy");
+const botDeeChatPrivacy = require("./botdee-chat-privacy");
 const privacyRetention = require("./privacy-retention");
 const sinemaListingPrivacy = require("./sinema-listing-privacy");
 const passesPrivacy = require("./passes-privacy");
@@ -49,6 +50,13 @@ async function eraseFeatureData(uid) {
   } catch (err) {
     console.warn("eraseBotDee", err?.message || err);
     out.botDee = {error: text(err?.message, 200)};
+  }
+  // s3.6.007: the BOT DEE chat itself (messages, saved history, facts, receipts).
+  try {
+    out.botDeeChat = await botDeeChatPrivacy.eraseBotDeeChat(db, uid);
+  } catch (err) {
+    console.warn("eraseBotDeeChat", err?.message || err);
+    out.botDeeChat = {error: text(err?.message, 200)};
   }
   // s3.4.049: Si-nema ad network listings (ADR docs/adr/0004-sinema-ad-network-listings.md).
   try {
@@ -172,6 +180,12 @@ exports.exportPatronData = onCall({
     bundles.botDee = await botDeePrivacy.exportBotDee(db, uid);
   } catch (err) {
     bundles.botDee = {_queryError: text(err?.message, 200)};
+  }
+  // s3.6.007: the BOT DEE chat itself.
+  try {
+    bundles.botDeeChat = await botDeeChatPrivacy.exportBotDeeChat(db, uid);
+  } catch (err) {
+    bundles.botDeeChat = {_queryError: text(err?.message, 200)};
   }
   // s3.4.049: Si-nema ad network listings and their private record (ADR docs/adr/0004-sinema-ad-network-listings.md).
   try {

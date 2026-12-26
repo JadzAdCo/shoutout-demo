@@ -116,6 +116,11 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Security:** Functions-only collections (`firestore.rules`); creatives and links must be https; advertiser links open with `rel="noopener noreferrer sponsored"`.
 - **ADR:** `docs/adr/0018-ad-sources.md`.
 
+### A9b. BOT DEE chat: export and deletion (s3.6.007)
+- **Stores:** `botDeeThreads/{uid}` with its subcollections, and `botDeeExecutions` by owner.
+- **Rights:** full export from both BOT DEE settings and My Privacy; "Delete saved history" keeps approved facts, research items and settings; account deletion removes all.
+- **ADR:** `docs/adr/0041-botdee-chat-data-rights.md`.
+
 ### A9a. VIP Door Pass order in BOT DEE chat
 - **Purpose:** put together the order the patron asked for and confirm it before a payment link is made.
 - **Legal basis:** steps the patron requests before a contract (Art. 6(1)(b)). _Counsel to confirm._

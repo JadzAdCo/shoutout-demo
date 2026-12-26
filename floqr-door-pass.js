@@ -40,7 +40,7 @@
     const buyLabel = n => t("portal.vault.doorBuyN", "Buy {n} · {total}").replace("{n}", n).replace("{total}", money(price.priceCents * n, price.currency));
     host.classList.remove("hidden");
     host.innerHTML = `${title}<span class="sub small">${esc(t("portal.vault.doorNote", "Optional entry pass, separate from a table."))}</span>` +
-      `<input type="date" data-door-night min="${today()}" value="${esc(night || today())}" aria-label="${esc(t("portal.vault.dDate", "Date"))}"/>` +
+      `<input type="date" data-door-night min="${today()}" value="${esc((typeof night === "function" ? night() : night) || today())}" aria-label="${esc(t("portal.vault.dDate", "Date"))}"/>` +
       `<select data-door-qty aria-label="${esc(t("portal.vault.quantity", "Quantity"))}">${Array.from({length: 10}, (_, i) => `<option>${i + 1}</option>`).join("")}</select>` +
       `<button type="button" class="buttonlike" data-door-buy>${esc(buyLabel(1))}</button>` +
       `<button type="button" class="door-link" data-door-link>${esc(t("portal.vault.doorLink", "Copy link to this offer"))}</button>` +
