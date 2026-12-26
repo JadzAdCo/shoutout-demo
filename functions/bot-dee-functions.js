@@ -251,6 +251,22 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
     });
 
     const calls = response.functionCalls || [];
+    // Diagnostics (Dec 25 2026): when a turn ends oddly, record why. Counts and codes only: no patron words, no reply text.
+    const candidate = response.candidates && response.candidates[0];
+    const finishReason = String(candidate?.finishReason || "");
+    const blockReason = String(response.promptFeedback?.blockReason || "");
+    if (blockReason || (finishReason && finishReason !== "STOP") || (!calls.length && !bot.extractText(response))) {
+      console.warn("BOT DEE Gemini odd turn", {
+        round: rounds,
+        finishReason,
+        blockReason,
+        textChars: bot.extractText(response).length,
+        functionCalls: calls.map(call => call && call.name).filter(Boolean),
+        flaggedSafety: (candidate?.safetyRatings || [])
+          .filter(rating => rating && (rating.blocked || ["MEDIUM", "HIGH"].includes(rating.probability)))
+          .map(rating => rating.category)
+      });
+    }
     if (!calls.length) {
       const text = bot.extractText(response);
       const throwPack = bot.isShoutOutExecutePrompt(userPrompt)
@@ -1260,6 +1276,18 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
       results: [],
       provider: "local-privacy",
       model: "privilege-guard",
+      toolRounds: 0,
+      uiLanguage: lang
+    };
+  }
+  // Dec 25 2026: "Merry Christmas" and other seasonal greetings are returned warmly, never sent to search.
+  const seasonal = require("./botdee-seasonal-core").seasonalGreeting(userPrompt);
+  if (seasonal) {
+    return {
+      reply: seasonal.reply,
+      results: [],
+      provider: "local-chitchat",
+      model: "seasonal-greeting",
       toolRounds: 0,
       uiLanguage: lang
     };
@@ -2979,6 +3007,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       }
     } else if (
       bot.isPrivilegeAskPrompt(userPrompt)
+      || !!require("./botdee-seasonal-core").seasonalGreeting(userPrompt)
       || bot.isAckPrompt(userPrompt)
       || bot.isMoodPrompt(userPrompt)
       || bot.isChitchatPrompt(userPrompt)

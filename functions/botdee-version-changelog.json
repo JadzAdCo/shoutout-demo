@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.008",
+    "text": "s3.6.008: BOT DEE answers Merry Christmas and other seasonal greetings warmly, in your own words, instead of showing a search card.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.008: BOT DEE answers Merry Christmas and other seasonal greetings warmly, in your own words, instead of showing a search card."
+  },
+  {
     "id": "s3.6.007",
     "text": "s3.6.007: BOT DEE chat is now fully covered by export and delete, and the VIP Door Pass date follows the night you choose.",
     "audiences": [

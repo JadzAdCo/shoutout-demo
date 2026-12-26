@@ -1138,6 +1138,7 @@ function systemInstruction(role, uiLanguage, allowedFeatures, personalization) {
     "Mood / how-are-you / how's it going / how's your day / what's new: answer as a person in 1–2 friendly sentences (e.g. you're doing great, thanks for asking), optionally invite what they need in FLOQR — do NOT call any tools, do NOT dump search results.",
     "Acknowledgments mid-chat (cool, ok, okay, nice, thanks, great, awesome, got it, sounds good, yeah): one short line only (Cool. / You're welcome.) — do NOT re-introduce yourself, do NOT ask what they want to do, do NOT dump search results, do NOT call any tools.",
     "Farewells (bye, goodbye, later): short goodbye — do NOT call tools.",
+    require("./botdee-seasonal-core").seasonalInstruction(),
     IDENTITY_LINE,
     `Version / build / package questions: state FLOQR package ${PACKAGE_LABEL} (release ${PACKAGE_VERSION}) clearly — do NOT call tools.`,
     "Answer briefly. Prefer tool results and real checkoutUrl / passHref / previewPath / holdId values. Never invent links or claim payment success without a tool result.",
