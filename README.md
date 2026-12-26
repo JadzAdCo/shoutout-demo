@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.004 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.006 (stable)
 
+- s3.6.006: FloqR emails now come from login@floqr.app, the address verified for sending.
 - s3.6.004: Club Admin has a Make an ad button: it drafts an ad from the club record, free during launch, and after FLOQR approves it the ad runs in Translate, ShoutOut and VIP reserV.
 - s3.6.003: BOT DEE books VIP Door Passes in a conversation, and VIP reserV shows the offer only after you choose a club that sells it, with a link to copy.
 - s3.6.002: Agreeing to text notifications no longer records consent to marketing texts, and the SMS notifications box in My Privacy now stays in step with it.

@@ -23,7 +23,7 @@ const TWILIO_AUTH_TOKEN = defineSecret("TWILIO_AUTH_TOKEN");
 const TWILIO_FROM_NUMBER = defineSecret("TWILIO_FROM_NUMBER");
 const TWILIO_WHATSAPP_FROM = defineSecret("TWILIO_WHATSAPP_FROM");
 const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
-const PASS_FROM_EMAIL = "login@floqr.com";
+const PASS_FROM_EMAIL = "login@floqr.app";
 const CALL_OPTS_MSG = {
   region: "us-central1",
   cors: true,

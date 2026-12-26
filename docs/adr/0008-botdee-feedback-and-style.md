@@ -19,7 +19,7 @@ The owner asked (11 Dec 2026) for two things:
 "I have feedback" (11 languages) → BOT DEE asks for it, or takes it from the same message ("feedback: the map is slow") → reads it back word for word → "yes" sends, "no" cancels. Anything else while he waits drops the draft and the chat carries on. A send failure keeps the draft so "yes" can be retried, and BOT DEE never says it was sent unless it was. Voice calls go through the same path (`ask_botdee`).
 
 ### D2. The email carries the words; contact details only with consent
-To feedback@floqmedia.com from `login@floqr.com` (the allowed sender until floqr.app mail is verified): the words, language, chat or voice, the patron's uid, the app version and the time. Never the name. After the patron says yes to sending, BOT DEE asks (owner, 12 Dec 2026) whether the team may contact them about it: **email, phone, both or no**, in 11 languages.
+To feedback@floqmedia.com from `login@floqr.app` (verified in SendGrid; `login@floqr.com` before s3.6.006): the words, language, chat or voice, the patron's uid, the app version and the time. Never the name. After the patron says yes to sending, BOT DEE asks (owner, 12 Dec 2026) whether the team may contact them about it: **email, phone, both or no**, in 11 languages.
 - With email, phone or both, the patron's sign-in account email and/or phone number go into that email.
 - If the chosen one is missing, BOT DEE uses the other and says so. With neither on file, he says the team can't reach them.
 - An unclear answer gets one more ask, then the feedback goes without contact details.

@@ -12,7 +12,7 @@
 
 const COLLECTION = "botDeePatronFeedback";
 const TO = "feedback@floqmedia.com";
-const FROM = "login@floqr.com"; // the existing mail sender, the allowed exception until floqr.app mail is verified
+const FROM = "login@floqr.app"; // the existing mail sender, the allowed exception until floqr.app mail is verified
 const SENT_RETENTION_MS = 365 * 24 * 60 * 60 * 1000; // 12 months after sending
 const DRAFT_TTL_MS = 60 * 60 * 1000; // an unanswered draft lapses after an hour
 const DAILY_LIMIT = 5;

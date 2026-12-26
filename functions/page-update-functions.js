@@ -21,7 +21,7 @@ if (!admin.apps.length) admin.initializeApp();
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 const MODEL = process.env.FLOQR_GEMINI_TEXT_MODEL || "gemini-3.6-flash";
-const FROM_EMAIL = "login@floqr.com";
+const FROM_EMAIL = "login@floqr.app";
 
 async function askGemini(prompt) {
   const {GoogleGenAI} = require("@google/genai");

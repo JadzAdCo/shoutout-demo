@@ -1536,7 +1536,7 @@ exports.onAdInvoiceCreated = onDocumentCreated({
       const status = await sendgridMailWithAttachment({
         apiKey: secretValue(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
         to: inv.billToEmail,
-        from: process.env.FLOQR_RECEIPT_FROM || "login@floqr.com",
+        from: process.env.FLOQR_RECEIPT_FROM || "login@floqr.app",
         subject: `FLOQR ad invoice ${inv.invoiceNumber}`,
         textBody: `${lines.join("\n")}${link ? `\n\nView online: ${link}` : ""}`,
         htmlBody: `<pre style="font-family:Arial,sans-serif">${lines.map(l => l.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]))).join("\n")}</pre>`,
