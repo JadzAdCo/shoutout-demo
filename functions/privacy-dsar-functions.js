@@ -17,6 +17,7 @@ const botDeePrivacy = require("./botdee-privacy");
 const botDeeChatPrivacy = require("./botdee-chat-privacy");
 const privacyRetention = require("./privacy-retention");
 const sinemaListingPrivacy = require("./sinema-listing-privacy");
+const clubAdSubscription = require("./club-ad-subscription");
 const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
 
@@ -64,6 +65,13 @@ async function eraseFeatureData(uid) {
   } catch (err) {
     console.warn("eraseSinemaListings", err?.message || err);
     out.sinemaListings = {error: text(err?.message, 200)};
+  }
+  // s3.6.011: club advertising subscriptions this account pays for (ADR docs/adr/0040-club-ads.md).
+  try {
+    out.clubAdSubscriptions = await clubAdSubscription.eraseClubAdSubscriptions(db, uid);
+  } catch (err) {
+    console.warn("eraseClubAdSubscriptions", err?.message || err);
+    out.clubAdSubscriptions = {error: text(err?.message, 200)};
   }
   // s3.5.071: door passes (ADR docs/adr/0031-guest-pass-sending.md).
   try {
@@ -192,6 +200,11 @@ exports.exportPatronData = onCall({
     bundles.sinemaListings = await sinemaListingPrivacy.exportSinemaListings(db, uid);
   } catch (err) {
     bundles.sinemaListings = {_queryError: text(err?.message, 200)};
+  }
+  try {
+    bundles.clubAdSubscriptions = await clubAdSubscription.exportClubAdSubscriptions(db, uid);
+  } catch (err) {
+    bundles.clubAdSubscriptions = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({

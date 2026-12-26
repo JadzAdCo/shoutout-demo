@@ -241,7 +241,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -266,6 +266,7 @@ gcloud firestore fields ttls list
 | `botDeeNameConsents` / `botDeeConsentProof` | Friends' first names and proof of their consent; 24 h if not agreed, 12 months after agreeing |
 | `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` | Provider update forms and first messages only (s3.5.095); every document carries `expireAt` |
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
+| `clubAdSubscriptions` | Club advertising subscriptions (s3.6.011): plan, status, Stripe references, who subscribed; every document carries `expireAt` |
 
 Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
 
@@ -382,11 +383,11 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **ADR:** `docs/adr/0039-provider-page-updates.md`.
 
 ### A26. Club ads from the club record (s3.6.004, ADR 0040)
-- **Purpose:** let a club turn its own record (name, music nights, genres, city) into an ad that runs in Translate, ShoutOut and VIP reserV, free during launch.
+- **Purpose:** let a club turn its own record (name, music nights, genres, city) into an ad that runs in Translate, ShoutOut and VIP reserV, and let a club subscribe to that service monthly or yearly once Master Admin sets a price ($0 now).
 - **Legal basis:** performance of the service the club requests, Art. 6(1)(b). The ad shows business details the club already publishes; no patron data is used to make or target it.
-- **Data:** the existing ad campaign document in `spotAdCampaigns` (headline, text, a picture drawn from them, `posterKey`, `source: "club-ad"`, `paymentMode: "free"`, `paymentStatus: "waived"`) and the club contact on `adCampaignPrivate`, both already classified. The picture is stored in `adMedia/{uid}/`. No new collection and no new field about a person.
-- **Recipients:** patrons see the ad after Master Admin approves it. Google Ad Manager is not involved in club ads; it only fills a space when no FloqMedia ad matches, and for patrons it stays off until the Ad Manager account and a consent tool exist.
-- **Retention:** same as every ad: it stops serving at its end date (14 days), expired ads and their pictures are cleared by the existing ad expiry job.
+- **Data:** the existing ad campaign document in `spotAdCampaigns` (headline, text, a picture drawn from them, `posterKey`, `source: "club-ad"`, `paymentMode: "free"`, `paymentStatus: "waived"`) and the club contact on `adCampaignPrivate`, both already classified. The picture is stored in `adMedia/{uid}/`. **Subscription (s3.6.011):** `clubAdSubscriptions/{clubId}` holds the plan, price, status, paid-until date, Stripe customer, subscription and checkout ids, and the uid of the club admin who subscribed. The order is on `serviceOrders` like every purchase. Card details stay with Stripe.
+- **Recipients:** Stripe (payment processor) for subscriptions. Patrons see the ad after Master Admin approves it. Google Ad Manager is not involved in club ads; it only fills a space when no FloqMedia ad matches, and for patrons it stays off until the Ad Manager account and a consent tool exist.
+- **Retention:** same as every ad: it stops serving at its end date (14 days), expired ads and their pictures are cleared by the existing ad expiry job. Subscriptions: 2 years after the paid period ends; an unpaid checkout 30 days (`expireAt` + automatic deletion).
 - **Residency:** US today (us-central1); EU residency is not yet in place.
-- **Rights:** the club contact is covered by the existing export and erasure in `functions/privacy-dsar-functions.js` (ads published by that account).
+- **Rights:** the club contact is covered by the existing export and erasure in `functions/privacy-dsar-functions.js` (ads published by that account). Subscriptions: exported; erasure removes the person and keeps the club's billing record, flagged so FLOQR stops the billing.
 - **ADR:** `docs/adr/0040-club-ads.md`.
