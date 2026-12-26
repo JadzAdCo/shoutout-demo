@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.6.011";
 const NEXT_NUM = "3.6.011";
-const NOTE = "Make an ad in Club Admin now submits. Master Admin → Ad Management sets the club ad price per 14-day run and the free ads each club gets once club ads are paid.";
+const NOTE = "Make an ad in Club Admin now submits, and it is free. Master Admin → Ad Management sets a monthly and a yearly price for the club advertising subscription; both start at $0.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

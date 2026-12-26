@@ -476,9 +476,8 @@
       ${box("packagedAdsEnabled", "Rotate packaged house ads when no paid ad matches")}
       ${box("showDemoAds", "Include demo / preview ads")}
       ${box("intakeEnabled", "Accept ads by SMS and WhatsApp")}
-      ${box("clubAdsPaid", "Club ads are paid (off = free during launch)")}
-      <label>Club ad price per 14-day run (US dollars) <input type="number" min="0" max="10000" step="0.01" data-s="clubAdPriceCents" data-s-dollars value="${esc(((Number(s.clubAdPriceCents) || 0) / 100).toFixed(2))}"></label>
-      <label>Free ads per club once paid (0–50) <input type="number" min="0" max="50" data-s="clubAdFreePerClub" value="${esc(s.clubAdFreePerClub || 0)}"></label>
+      <label>Club advertising, monthly price (US dollars, 0 = free) <input type="number" min="0" max="10000" step="0.01" data-s="clubAdMonthlyCents" data-s-dollars value="${esc(((Number(s.clubAdMonthlyCents) || 0) / 100).toFixed(2))}"></label>
+      <label>Club advertising, yearly price (US dollars, 0 = free) <input type="number" min="0" max="10000" step="0.01" data-s="clubAdYearlyCents" data-s-dollars value="${esc(((Number(s.clubAdYearlyCents) || 0) / 100).toFixed(2))}"></label>
       <label>Max intake messages per phone per day <input type="number" min="1" max="50" data-s="maxIntakePerPhonePerDay" value="${esc(s.maxIntakePerPhonePerDay || 5)}"></label>
     </div>
     <button type="button" data-save-settings>Save settings</button>
@@ -506,10 +505,11 @@
     const list = host.querySelector("[data-ad-list]");
     list.innerHTML = '<p class="sub small">Loading…</p>';
     try {
-      const [settingsSnap, accountsSnap, auditSnap] = await Promise.all([
+      const [settingsSnap, accountsSnap, auditSnap, clubSubs] = await Promise.all([
         db().collection("adSettings").doc("global").get(),
         db().collection("adInvoiceAccounts").limit(100).get(),
-        db().collection("adAuditLogs").orderBy("createdAtMs", "desc").limit(AUDIT_LIMIT).get()
+        db().collection("adAuditLogs").orderBy("createdAtMs", "desc").limit(AUDIT_LIMIT).get(),
+        db().collection("clubAdSubscriptions").limit(200).get().then(snap => snap.docs.map(doc => doc.data() || {})).catch(() => [])
       ]);
       const s = {...(root.FLOQRAdCampaigns?.settings?.() || {}), ...(settingsSnap.exists ? settingsSnap.data() : {})};
       const accounts = accountsSnap.docs.map(doc => doc.data() || {});
@@ -517,6 +517,11 @@
       const sourcesHtml = await adSourcesHtml(s);
       list.innerHTML = `${sourcesHtml}
         <h4>Rotation</h4>${settingsFormHtml(s)}
+        <h4>Club advertising subscriptions</h4>
+        <p class="sub small">At $0 for both prices, every club makes ads for free. With a price, a club subscribes in Club Admin. A price change applies to new subscriptions. Setting both back to $0 stops every renewal.</p>
+        <table class="ad-mgmt-table"><thead><tr><th>Club</th><th>Plan</th><th>Status</th><th>Paid until (UTC)</th></tr></thead><tbody>
+        ${clubSubs.filter(c => c.status && c.status !== "pending").map(c => `<tr><td>${esc(c.clubId)}</td><td>$${esc(((Number(c.priceCents) || 0) / 100).toFixed(2))} ${c.interval === "year" ? "a year" : "a month"}</td><td>${esc(c.status)}${c.cancelAtPeriodEnd ? ", ends then" : ""}${c.cancelBillingRequired ? ". Account deleted: cancel it in Stripe" : ""}</td><td>${esc(formatWhen(c.periodEndMs))}</td></tr>`).join("") || '<tr><td colspan="4">No subscriptions yet.</td></tr>'}
+        </tbody></table>
         <h4>Invoice accounts (pay later, net terms)</h4>
         <p class="sub small">Only posters listed here can choose “Invoice me”. Poster key looks like <code>club:&lt;locationId&gt;</code>, <code>promoter:&lt;uid&gt;</code> or <code>promotionGroup:&lt;groupId&gt;</code>.</p>
         <div class="ad-mgmt-grid">
@@ -541,8 +546,9 @@
             : "sDollars" in el.dataset ? Math.round(Number(el.value) * 100) : Number(el.value);
         });
         try {
-          await call("setAdSettings", {settings, reason: "Master Admin settings"});
-          setStatus(host, "Settings saved. Patrons pick them up on their next search.", "ok");
+          const saved = await call("setAdSettings", {settings, reason: "Master Admin settings"});
+          const failed = Number(saved?.clubAdRenewals?.failed) || 0;
+          setStatus(host, failed ? `Settings saved, but ${failed} club subscriptions could not be stopped. Cancel them in Stripe.` : "Settings saved. Patrons pick them up on their next search.", failed ? "error" : "ok");
           renderSettings(host);
         } catch (error) {
           setStatus(host, errorText(error), "error");

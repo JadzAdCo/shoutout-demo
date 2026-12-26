@@ -252,6 +252,8 @@ module.exports = {
   getAdPostingIdentities: adFns.getAdPostingIdentities,
   createAdCampaign: adFns.createAdCampaign,
   createClubAd: adFns.createClubAd,
+  clubAdSubscribe: adFns.clubAdSubscribe,
+  clubAdSubscriptionUpdate: adFns.clubAdSubscriptionUpdate,
   startAdCampaignCheckout: adFns.startAdCampaignCheckout,
   listMyAdCampaigns: adFns.listMyAdCampaigns,
   setClubAdPoster: adFns.setClubAdPoster,

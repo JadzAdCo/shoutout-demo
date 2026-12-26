@@ -31,7 +31,7 @@
     const identity = (info.identities || []).find(id => id.key === `club:${locationId}`);
     if (!identity) return;
     const club = await window.FLOQRFeatureGates?.loadVenueRecord?.(firebase.firestore(), locationId).catch(() => null);
-    window.FLOQRClubAd.mount(host, {clubId: locationId, club: club || {}, quote: identity.clubAd || {}});
+    window.FLOQRClubAd.mount(host, {clubId: locationId, club: club || {}, service: identity.clubAd || {}});
   }
 
   async function mount() {

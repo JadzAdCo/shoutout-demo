@@ -326,7 +326,7 @@ jobs:
           # [firebase-deploy-ads] deploys the in-app ad event counter and the club ad callables (ADR 0040).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-ads\]'; then
             SUBSET=1
-            add_fns recordAdEvent createClubAd getAdPostingIdentities setAdSettings
+            add_fns recordAdEvent createClubAd getAdPostingIdentities setAdSettings clubAdSubscribe clubAdSubscriptionUpdate stripeFloqrWebhook
             echo "Ad event counter and club ads deploy tagged"
           fi
           # [firebase-deploy-demoseed] deploys only seedTempDemoPack (temp demo accounts, own made-up phones).

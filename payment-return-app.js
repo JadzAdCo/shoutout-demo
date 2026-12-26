@@ -174,6 +174,17 @@
       return;
     }
 
+    if (order.orderType === "clubAdSubscription") {
+      const club = `./admin.html?location=${encodeURIComponent(order.clubLocationId || "")}&panel=inappmarketing`;
+      byId("paymentReturnTitle").textContent = paid ? tr("clubAd.returnTitle", "FLOQR advertising subscription started") : byId("paymentReturnTitle").textContent;
+      if (paid) byId("paymentReturnStatus").textContent = tr("clubAd.returnStatus", "Your club can make ads now. FLOQR approves each ad before it runs.");
+      byId("paymentReturnDetails").innerHTML = `<div class="receipt payment-shoutout-receipt">
+        <p><strong>${esc(tr("adreturn.total", "Total"))}:</strong> ${esc(money(order.amountCents))}</p>
+        <p><a class="buttonlike" href="${esc(club)}">${esc(tr("clubAd.make", "Make an ad"))}</a></p>
+      </div>`;
+      return;
+    }
+
     if (order.orderType === "sinemaListing") {
       const portal = `./patron-portal.html?tab=ad-campaigns`;
       byId("paymentReturnTitle").textContent = paid ? tr("sinemalist.return.title", "Si-nema listing paid") : byId("paymentReturnTitle").textContent;

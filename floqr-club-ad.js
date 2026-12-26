@@ -87,18 +87,46 @@
     return `$${(Math.max(0, Number(cents) || 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
   }
 
-  /** The line under the fields, from the server's quote for this club: free at launch, free ads left, or the price. */
-  function priceNote({paid = false, freeLeft = 0, priceCents = 0} = {}) {
-    if (paid) return T("clubAd.priceLine", "{price} for 14 days, paid by card. FLOQR approves it after payment.").replace("{price}", money(priceCents));
-    if (freeLeft) return T("clubAd.freeLeft", "Free ads left: {n}. FLOQR approves it first.").replace("{n}", String(freeLeft));
-    return T("clubAd.freeLaunch", "Free during launch. FLOQR approves it first.");
+  const date = ms => new Date(Number(ms) || 0).toLocaleDateString(root.FLOQRI18n?.getLanguage?.() || undefined, {year: "numeric", month: "short", day: "numeric"});
+  const callable = name => root.firebase.app().functions("us-central1").httpsCallable(name);
+  const plain = (error, fallback) => String(error?.message || "").replace(/^.*?:\s(?=[A-Z])/, "") || fallback;
+
+  /** The line under the fields, from the server: free, or part of the club's subscription. */
+  function serviceNote({free = true, subscribed = false} = {}) {
+    if (subscribed || !free) return T("clubAd.included", "Included in your subscription. FLOQR approves it first.");
+    return T("clubAd.freeNow", "Free now. FLOQR approves it first.");
   }
 
-  /** One button. Tap: the draft opens with the headline and text editable. Submit sends it for approval, or to card checkout when paid. */
-  function mount(host, {clubId, club, quote = {}}) {
+  /** The prices on offer: monthly, yearly or both. */
+  function plansHtml({monthlyCents = 0, yearlyCents = 0, canManage = false} = {}) {
+    if (!canManage) return `<p class="small">${esc(T("clubAd.askAdmin", "Ask a club admin to subscribe to FLOQR advertising."))}</p>`;
+    const plan = (interval, cents, label) => cents ? `<button type="button" data-club-ad-plan="${interval}">${esc(label.replace("{price}", money(cents)))}</button>` : "";
+    return `<p class="small">${esc(T("clubAd.subscribeIntro", "Subscribe to FLOQR advertising to make club ads. Renews until you cancel."))}</p>
+      ${plan("month", monthlyCents, T("clubAd.perMonth", "{price} a month"))} ${plan("year", yearlyCents, T("clubAd.perYear", "{price} a year"))}`;
+  }
+
+  /** Renewal date and one command: cancel, or keep it after cancelling. */
+  function subscriptionHtml({free = false, subscribed = false, canManage = false, cancelAtPeriodEnd = false, periodEndMs = 0} = {}) {
+    if (!subscribed) return "";
+    const line = (cancelAtPeriodEnd ? T("clubAd.ends", "Subscription ends {date}.") : T("clubAd.renews", "Subscription renews {date}.")).replace("{date}", date(periodEndMs));
+    const command = !canManage || (cancelAtPeriodEnd && free) ? ""
+      : cancelAtPeriodEnd ? `<button type="button" class="secondary" data-club-ad-sub="keep">${esc(T("clubAd.keep", "Keep subscription"))}</button>`
+        : `<button type="button" class="secondary" data-club-ad-sub="cancel">${esc(T("clubAd.cancel", "Cancel subscription"))}</button>`;
+    return `<p class="small">${esc(line)}</p>${command}`;
+  }
+
+  /** One button. Tap: the draft opens with the headline and text editable, or the plans when the club has to subscribe first. */
+  function mount(host, {clubId, club, service = {}}) {
     if (!host) return;
-    if (quote.ready === false) {
-      host.innerHTML = `<p class="status">${esc(T("clubAd.paidNow", "Club ads are paid now. Use the ad form below."))}</p>`;
+    if (service.canPost === false) {
+      host.innerHTML = `<button type="button" data-club-ad-make>${esc(T("clubAd.make", "Make an ad"))}</button>
+        <div data-club-ad-panel hidden>${plansHtml(service)}<p class="status" data-club-ad-status></p></div>`;
+      wirePanel(host);
+      host.querySelectorAll("[data-club-ad-plan]").forEach(button => button.addEventListener("click", () => run(host, async status => {
+        status.textContent = T("ads.c.redirecting", "Opening secure checkout…");
+        const result = (await callable("clubAdSubscribe")({clubId, interval: button.dataset.clubAdPlan}))?.data || {};
+        root.location.assign(result.checkoutUrl);
+      })));
       return;
     }
     const d = draft(club);
@@ -106,32 +134,56 @@
       <div data-club-ad-panel hidden>
         <label>${esc(T("clubAd.headline", "Headline"))}<input data-club-ad-title maxlength="80" value="${esc(d.title)}"></label>
         <label>${esc(T("clubAd.text", "Text"))}<textarea data-club-ad-body maxlength="240" rows="2">${esc(d.body)}</textarea></label>
-        <p class="small">${esc(T("clubAd.shownIn", "Shown in Translate, ShoutOut and VIP reserV"))}. ${esc(priceNote(quote))}</p>
+        <p class="small">${esc(T("clubAd.shownIn", "Shown in Translate, ShoutOut and VIP reserV"))}. ${esc(serviceNote(service))}</p>
         <button type="button" data-club-ad-send>${esc(T("clubAd.submit", "Submit for approval"))}</button>
+        ${subscriptionHtml(service)}
         <p class="status" data-club-ad-status></p>
       </div>`;
     const panel = host.querySelector("[data-club-ad-panel]");
     const status = host.querySelector("[data-club-ad-status]");
-    host.querySelector("[data-club-ad-make]").addEventListener("click", () => { panel.hidden = !panel.hidden; });
+    wirePanel(host);
+    host.querySelector("[data-club-ad-sub]")?.addEventListener("click", event => {
+      const cancel = event.currentTarget.dataset.clubAdSub === "cancel";
+      if (cancel && !root.confirm(T("clubAd.cancelConfirm", "Cancel the subscription? You can make ads until {date}.").replace("{date}", date(service.periodEndMs)))) return;
+      run(host, async () => {
+        const result = (await callable("clubAdSubscriptionUpdate")({clubId, cancel}))?.data || {};
+        mount(host, {clubId, club, service: result.service || service});
+        host.querySelector("[data-club-ad-panel]").hidden = false;
+      });
+    });
     host.querySelector("[data-club-ad-send]").addEventListener("click", async event => {
       const button = event.currentTarget;
       button.disabled = true;
       status.textContent = "";
       try {
-        const result = await submit(clubId, host.querySelector("[data-club-ad-title]").value, host.querySelector("[data-club-ad-body]").value);
-        if (result.checkoutUrl) {
-          status.textContent = T("ads.c.redirecting", "Opening secure checkout…");
-          root.location.assign(result.checkoutUrl);
-          return;
-        }
+        await submit(clubId, host.querySelector("[data-club-ad-title]").value, host.querySelector("[data-club-ad-body]").value);
         status.textContent = T("clubAd.sent", "Sent. FLOQR will review your ad.");
         panel.querySelectorAll("input,textarea").forEach(el => { el.disabled = true; });
       } catch (error) {
-        status.textContent = String(error?.message || "").replace(/^.*?:\s(?=[A-Z])/, "") || T("clubAd.failed", "The ad could not be sent. Try again.");
+        status.textContent = plain(error, T("clubAd.failed", "The ad could not be sent. Try again."));
         button.disabled = false;
       }
     });
   }
 
-  root.FLOQRClubAd = {draft, renderImage, submit, mount, money, priceNote, WIDTH, HEIGHT};
+  function wirePanel(host) {
+    const panel = host.querySelector("[data-club-ad-panel]");
+    host.querySelector("[data-club-ad-make]").addEventListener("click", () => { panel.hidden = !panel.hidden; });
+  }
+
+  /** Runs a billing action once: buttons stay off while it works and come back with the reason if it fails. */
+  async function run(host, action) {
+    const status = host.querySelector("[data-club-ad-status]");
+    const buttons = host.querySelectorAll("[data-club-ad-panel] button");
+    buttons.forEach(el => { el.disabled = true; });
+    status.textContent = "";
+    try {
+      await action(status);
+    } catch (error) {
+      status.textContent = plain(error, T("clubAd.subFailed", "That did not work. Try again."));
+      buttons.forEach(el => { el.disabled = false; });
+    }
+  }
+
+  root.FLOQRClubAd = {draft, renderImage, submit, mount, money, serviceNote, plansHtml, subscriptionHtml, WIDTH, HEIGHT};
 })(window);

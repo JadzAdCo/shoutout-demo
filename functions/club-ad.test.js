@@ -27,22 +27,28 @@ assert.strictEqual(win.FLOQRClubAd.draft({locationName: "Zebbies Garden DC", gen
 assert.ok(win.FLOQRClubAd.draft({brandName: "x".repeat(200)}).title.length <= 60);
 assert.strictEqual(win.FLOQRClubAd.WIDTH / win.FLOQRClubAd.HEIGHT, 16 / 9, "Translate shows a 16:9 picture");
 
-// The note under the fields follows the server's quote.
-const {money, priceNote} = win.FLOQRClubAd;
+// The note, the plans and the subscription line follow what the server says about this club.
+const {money, serviceNote, plansHtml, subscriptionHtml} = win.FLOQRClubAd;
 assert.strictEqual(money(2500), "$25");
 assert.strictEqual(money(1999), "$19.99");
-assert.ok(/^Free during launch/.test(priceNote({})));
-assert.ok(/^Free ads left: 2\./.test(priceNote({paid: false, freeLeft: 2})));
-assert.ok(/^\$25 for 14 days, paid by card/.test(priceNote({paid: true, priceCents: 2500})));
-assert.ok(/data-s="clubAdPriceCents" data-s-dollars/.test(read("master-ad-management.js")), "the price is typed in dollars");
+assert.ok(/^Free now/.test(serviceNote({free: true})));
+assert.ok(/^Included in your subscription/.test(serviceNote({free: false, subscribed: true})));
+const plans = plansHtml({monthlyCents: 2500, yearlyCents: 25000, canManage: true});
+assert.ok(/data-club-ad-plan="month">\$25 a month/.test(plans) && /data-club-ad-plan="year">\$250 a year/.test(plans));
+assert.ok(!/data-club-ad-plan="year"/.test(plansHtml({monthlyCents: 2500, canManage: true})), "only the plan with a price");
+assert.ok(!/data-club-ad-plan/.test(plansHtml({monthlyCents: 2500})), "a poster who is not a club admin cannot buy");
+assert.ok(/data-club-ad-sub="cancel"/.test(subscriptionHtml({subscribed: true, canManage: true, periodEndMs: 1})));
+assert.ok(/data-club-ad-sub="keep"/.test(subscriptionHtml({subscribed: true, canManage: true, cancelAtPeriodEnd: true, periodEndMs: 1})));
+assert.strictEqual(subscriptionHtml({free: true}), "");
+["clubAdMonthlyCents", "clubAdYearlyCents"].forEach(key => assert.ok(new RegExp(`data-s="${key}" data-s-dollars`).test(read("master-ad-management.js")), "prices are typed in dollars"));
 
-// Club Admin has one Make an ad command; Master Admin has the switch.
+// Club Admin has one Make an ad command; Master Admin has the prices.
 const html = read("admin.html");
 assert.strictEqual((html.match(/id="spotClubAdHost"/g) || []).length, 1);
 assert.ok(/floqr-club-ad\.js/.test(html));
 assert.ok(/mountClubAd/.test(read("admin-spot-ads.js")));
-assert.strictEqual((read("floqr-club-ad.js").match(/data-club-ad-make/g) || []).length, 2, "one button, one handler");
-assert.ok(/clubAdsPaid/.test(read("master-ad-management.js")));
+assert.strictEqual((read("floqr-club-ad.js").match(/data-club-ad-make/g) || []).length, 3, "one button in each state, one handler");
+assert.ok(!/clubAdsPaid/.test(read("master-ad-management.js")), "the prices replace the paid switch");
 
 // All 11 languages have every club ad string.
 const i18n = read("floqr-i18n.js");

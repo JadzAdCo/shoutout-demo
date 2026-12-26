@@ -10,6 +10,7 @@ const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {defineSecret} = require("firebase-functions/params");
 const core = require("./ad-core");
+const clubAdSubscription = require("./club-ad-subscription");
 const {normalizeE164, sanitizeTwilioSecret, twilioWhatsAppAddress, describeTwilioAccountSid, explainTwilioDeliveryError} = require("./messaging-core");
 const {sendTwilioMessagesApi, maskPhone, hashPhone} = require("./twilio-log");
 const {buildInvoicePdfBase64, sendgridMailWithAttachment} = require("./receipt-delivery");
@@ -40,10 +41,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   packagedAdsEnabled: 1,
   intakeEnabled: 1,
   maxIntakePerPhonePerDay: 5,
-  clubAdsPaid: 0,
-  clubAdPriceCents: 0,
-  clubAdFreePerClub: 0,
-  clubAdPaidSinceMs: 0
+  clubAdMonthlyCents: 0,
+  clubAdYearlyCents: 0
 });
 const IMPRESSION_DEDUPE_MS = 30 * 60 * 1000;
 const CLICK_DEDUPE_MS = 5 * 60 * 1000;
@@ -510,37 +509,42 @@ async function syncAdSubscription(subscription = {}) {
   await ref.set(patch, {merge: true});
 }
 
+/* ---------- club advertising subscription (ADR 0040) ---------- */
+
+const clubAdSubs = clubAdSubscription.create({db, stripeClient, safeReturnBase, emailOf, readSettings, canManageClub, writeAdAudit, notifyMasterAdmins});
+
+exports.clubAdSubscribe = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "256MiB"}, request => clubAdSubs.subscribe(request));
+exports.clubAdSubscriptionUpdate = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "256MiB"}, request => clubAdSubs.update(request));
+
+/** Free, subscribed, or the prices. A live subscription is shown even at $0, so the club can see when it ends. */
+async function clubAdServiceFor(settings, clubId, canManage) {
+  return clubAdSubscription.serviceFor(settings, await clubAdSubs.load(clubId), canManage);
+}
+
 /* ---------- portal callables ---------- */
 
-exports.getAdPostingIdentities = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => {
+exports.getAdPostingIdentities = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 30, memory: "256MiB"}, async request => {
   const auth = requireAuth(request);
   const ctx = await postingContext(auth);
   const invoiceSnaps = await Promise.all(ctx.identities.map(id => db.collection("adInvoiceAccounts").doc(id.key).get()));
   const settings = await readSettings();
-  const quotes = await Promise.all(ctx.identities.map(id => id.posterType === "club" ? clubAdQuoteFor(settings, id.key) : null));
+  const managed = new Set(ctx.managedClubs.map(club => club.id));
+  const services = await Promise.all(ctx.identities.map(id => id.posterType === "club"
+    ? clubAdServiceFor(settings, id.posterId, managed.has(id.posterId) || isMasterAdminAuth(auth)) : null));
   return {
     identities: ctx.identities.map((id, i) => ({
       ...id,
       invoiceEnabled: invoiceSnaps[i].exists && invoiceSnaps[i].data()?.enabled === true,
-      ...(quotes[i] ? {clubAd: quotes[i]} : {})
+      ...(services[i] ? {clubAd: services[i]} : {})
     })),
     managedClubs: ctx.managedClubs,
     groups: ctx.groups,
     pricing: core.PRICE_TABLE_CENTS,
     runDayOptions: core.RUN_DAY_OPTIONS,
     maxVideoSeconds: core.MAX_VIDEO_SECONDS,
-    intakeEnabled: settings.intakeEnabled === 1 || settings.intakeEnabled === true,
-    clubAdsPaid: Number(settings.clubAdsPaid) === 1
+    intakeEnabled: settings.intakeEnabled === 1 || settings.intakeEnabled === true
   };
 });
-
-/** This club's price for its next club ad. The club's ads are read only when a free allowance has to be counted. */
-async function clubAdQuoteFor(settings, posterKey) {
-  if (Number(settings.clubAdsPaid) !== 1 || !(Number(settings.clubAdFreePerClub) > 0)) return core.clubAdQuote(settings);
-  const snap = await db.collection("spotAdCampaigns")
-    .where("posterKey", "==", posterKey).where("source", "==", "club-ad").limit(500).get();
-  return core.clubAdQuote(settings, snap.docs.map(doc => doc.data()));
-}
 
 exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 120, memory: "1GiB"}, async request => {
   const auth = requireAuth(request);
@@ -620,7 +624,7 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   return {campaignId: ref.id, status, ...checkout};
 });
 
-/* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free during launch, then paid by card when Master Admin turns clubAdsPaid on.
+/* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free while the subscription prices are $0, then part of the club's advertising subscription.
    The ad is drafted from the club record in the browser; the server checks who may post, takes the club-name headline and
    text, checks the uploaded picture, and queues the ad for Master Admin approval. It never reads or stores a patron's data. */
 exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "512MiB"}, async request => {
@@ -629,8 +633,8 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
   const ctx = await postingContext(auth);
   const poster = ctx.identities.find(id => id.posterType === "club" && id.key === core.posterKey("club", request.data?.clubId));
   if (!poster) throw new HttpsError("permission-denied", "You cannot post ads for that club.");
-  const {paid, priceCents, ready} = await clubAdQuoteFor(settings, poster.key);
-  if (!ready) throw new HttpsError("failed-precondition", "Club ads are paid now, but FLOQR has not set the price yet. Use the ad form in Club Admin.");
+  const service = await clubAdServiceFor(settings, poster.posterId, false);
+  if (!service.canPost) throw new HttpsError("failed-precondition", "Subscribe to FLOQR advertising to make club ads.");
   const title = text(request.data?.title, 80);
   const body = text(request.data?.body, 240);
   if (!title) throw new HttpsError("invalid-argument", "Add a headline.");
@@ -641,7 +645,7 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
   if (media.kind !== "image") throw new HttpsError("invalid-argument", "Club ads use a picture.");
   const value = {
     title, body, advertiser: poster.label, ctaLabel: "", ctaUrl: "", ticketUrl: "",
-    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: paid ? "payg" : "free", startDate: "",
+    placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "free", startDate: "",
     eventName: "", eventDate: "", venueName: poster.label, demographics: core.normalizeDemographics({})
   };
   const flight = core.computeFlight("", core.CLUB_AD_RUN_DAYS);
@@ -650,12 +654,12 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
   await ref.set({
     ...publicCampaignFields(value, media, poster),
     slots: [...core.CLUB_AD_SLOTS],
-    status: paid ? "awaiting_payment" : "pending_approval",
-    paymentStatus: paid ? "unpaid" : "waived",
-    ...(paid ? {} : {waiveReason: Number(settings.clubAdsPaid) === 1 ? "Free club ad allowance" : "Launch period: club ads are free"}),
-    paymentMode: paid ? "payg" : "free",
+    status: "pending_approval",
+    paymentStatus: "waived",
+    waiveReason: service.subscribed ? "Included in the club's advertising subscription" : "Club advertising is free",
+    paymentMode: "free",
     runDays: core.CLUB_AD_RUN_DAYS,
-    priceCents,
+    priceCents: 0,
     proposedStartDate: flight.startDate,
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
@@ -669,14 +673,7 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
     campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
     contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
   });
-  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: paid ? "payg" : "free", amountCents: priceCents, source: "club-ad"}});
-  if (paid) {
-    /* The same card checkout as every paid ad. Master Admin approval follows payment. */
-    const checkout = await startCheckoutForExisting(ref.id, {
-      title, placementType: "inline", runDays: core.CLUB_AD_RUN_DAYS, paymentMode: "payg", priceCents
-    }, auth, safeReturnBase(request));
-    return {campaignId: ref.id, status: "awaiting_payment", priceCents, ...checkout};
-  }
+  await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: "free", subscribed: service.subscribed, source: "club-ad"}});
   await notifyMasterAdmins({
     title: "Club ad awaiting approval",
     body: `${poster.label} made “${title}” for Translate, ShoutOut and VIP reserV.`,
@@ -1111,35 +1108,34 @@ exports.purgeAdIntake = onCall({region: "us-central1", timeoutSeconds: 300, memo
   return {ok: true, deleted};
 });
 
-exports.setAdSettings = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => {
+exports.setAdSettings = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 300, memory: "256MiB"}, async request => {
   const {email, sessionId} = await assertSos2faSession(request);
   const input = request.data?.settings || {};
   const before = await readSettings();
   const bit = v => (v === true || v === 1 || v === "1") ? 1 : 0;
+  const clubAdPrices = clubAdSubscription.prices({
+    clubAdMonthlyCents: input.clubAdMonthlyCents ?? before.clubAdMonthlyCents,
+    clubAdYearlyCents: input.clubAdYearlyCents ?? before.clubAdYearlyCents
+  });
   const next = {
     splashEnabled: bit(input.splashEnabled ?? before.splashEnabled),
     splashSeconds: Math.min(10, Math.max(3, Math.round(Number(input.splashSeconds ?? before.splashSeconds) || 5))),
     showDemoAds: bit(input.showDemoAds ?? before.showDemoAds),
     packagedAdsEnabled: bit(input.packagedAdsEnabled ?? before.packagedAdsEnabled),
     intakeEnabled: bit(input.intakeEnabled ?? before.intakeEnabled),
-    clubAdsPaid: bit(input.clubAdsPaid ?? before.clubAdsPaid),
-    clubAdPriceCents: Math.min(1000000, Math.max(0, Math.round(Number(input.clubAdPriceCents ?? before.clubAdPriceCents) || 0))),
-    clubAdFreePerClub: Math.min(50, Math.max(0, Math.round(Number(input.clubAdFreePerClub ?? before.clubAdFreePerClub) || 0))),
+    clubAdMonthlyCents: clubAdPrices.month,
+    clubAdYearlyCents: clubAdPrices.year,
     maxIntakePerPhonePerDay: Math.min(50, Math.max(1, Math.round(Number(input.maxIntakePerPhonePerDay ?? before.maxIntakePerPhonePerDay) || 5))),
     updatedByEmail: email,
     updatedAtMs: Date.now()
   };
-  if (next.clubAdPriceCents && next.clubAdPriceCents < core.CLUB_AD_MIN_PRICE_CENTS) {
-    throw new HttpsError("invalid-argument", "The club ad price must be at least $0.50.");
-  }
-  if (next.clubAdsPaid && !next.clubAdPriceCents) {
-    throw new HttpsError("invalid-argument", "Set the club ad price before making club ads paid.");
-  }
-  /* The free allowance counts from the moment the switch goes on. */
-  next.clubAdPaidSinceMs = next.clubAdsPaid ? (bit(before.clubAdsPaid) ? Number(before.clubAdPaidSinceMs) || 0 : next.updatedAtMs) : 0;
+  const priceProblem = clubAdSubscription.priceError(next);
+  if (priceProblem) throw new HttpsError("invalid-argument", priceProblem);
   await db.collection("adSettings").doc("global").set(next, {merge: true});
-  await writeAdAudit({eventType: "ad.settings_changed", request, reason: text(request.data?.reason, 500), before, after: next, sessionId});
-  return {ok: true, settings: next};
+  /* Back to $0: nobody keeps paying for a free service. */
+  const clubAdRenewals = clubAdSubscription.isFree(next) && !clubAdSubscription.isFree(before) ? await clubAdSubs.stopRenewals() : null;
+  await writeAdAudit({eventType: "ad.settings_changed", request, reason: text(request.data?.reason, 500), before, after: next, detail: clubAdRenewals, sessionId});
+  return {ok: true, settings: next, ...(clubAdRenewals ? {clubAdRenewals} : {})};
 });
 
 exports.setAdInvoiceAccount = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => {
@@ -1629,4 +1625,4 @@ exports.expireAdCampaigns = onSchedule({region: "us-central1", schedule: "every 
   console.info("expireAdCampaigns", {expired, dedupeCleared: oldDedupe.size});
 });
 
-exports.__adHelpers = {fulfillAdOrder, syncAdSubscription, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};
+exports.__adHelpers = {fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};

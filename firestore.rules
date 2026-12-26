@@ -2301,6 +2301,12 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Club advertising subscriptions (ADR 0040): written only by Functions. expireAt + TTL.
+ match /clubAdSubscriptions/{id} {
+ allow read: if isMasterAdmin();
+ allow write: if false;
+ }
+
  // Simulated DOOH exchange (test only): read and written only through Functions (ADR 0005)
  match /doohSimScreens/{id} {
  allow read, write: if false;
