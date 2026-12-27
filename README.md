@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.021 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.022 (stable)
 
+- s3.6.022: Face to face and the other Translate screens say what went wrong (translation unavailable, could not be understood, slow, offline) in 11 languages, retry once on the server, and outline the speaker whose turn failed.
 - s3.6.021: The draft legal documents now give one address for support, safety reports, accessibility help and authorities.
 - s3.6.020: BOT DEE answers small talk like Oh God, how are your day? and a plain No to the founder offer, instead of a search card.
 - s3.6.019: Public FLOQR email addresses are now hidden from simple address-collecting bots. You still see them and can tap them.

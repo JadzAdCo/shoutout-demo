@@ -69,11 +69,22 @@
       translate_busy: t("translate.err.busy", "Too many translations in a short time. Wait a minute and try again."),
       audio_too_long: t("translate.err.tooLong", "That was too long to translate in one go. Pause a little more often."),
       translate_not_configured: t("translate.err.setup", "Translate isn't set up on the server yet."),
+      translate_unavailable: t("translate.err.unavailable", "Translation isn't available right now. Try again in a moment."),
+      translate_unreadable: t("translate.err.unreadable", "I couldn't make that out. Please say it again."),
+      try_again: t("translate.err.unavailable", "Translation isn't available right now. Try again in a moment."),
+      languages_required: t("translate.err.languages", "Pick a language for each person first."),
+      text_required: t("translate.err.badText", "Type a message first."),
       age_required: t("ageGate.sub", "Enter your date of birth once. We keep only your age in years (up to 25) to apply your country's age rules, never the date."),
       age_restricted: global.FLOQRAgeGate?.blockedText?.(err?.details?.minAge) || t("ageGate.under18", "This feature is for people 18 and over."),
       NotAllowedError: t("translate.err.mic", "Allow the microphone to use Translate.")
     };
     for (const [k, v] of Object.entries(map)) if (code.includes(k) || err?.name === k) return v;
+    // s3.6.021: the platform's own codes (a slow call, a dropped connection) say something more useful than "went wrong".
+    const platform = `${err?.code || ""} ${code}`.toLowerCase();
+    if (platform.includes("deadline-exceeded")) return t("translate.err.slow", "That took too long. Try again.");
+    if (platform.includes("unavailable") || platform.includes("failed to fetch") || platform.includes("network") || platform.includes("internal")) {
+      return t("translate.err.network", "Couldn't reach Translate. Check your connection and try again.");
+    }
     return t("translate.err.generic", "Something went wrong. Try again.");
   }
 
@@ -1767,6 +1778,14 @@
 
   function duoState(msg) {
     $("trDuoState").textContent = msg || "";
+    document.querySelectorAll("#trDuoLive .tr-duo-seat.tr-err").forEach(el => el.classList.remove("tr-err"));
+  }
+
+  /** s3.6.021: an error is marked on the panel of the speaker whose turn failed (an outline, no extra space), and the
+   *  message stays in the same status line. The next tap or turn clears it. Typed text is only cleared after a success. */
+  function duoError(n, err) {
+    duoState(errorText(err));
+    seatEl(n)?.classList.add("tr-err");
   }
 
   function duoPaintSeats() {
@@ -1820,7 +1839,7 @@
       duoState(t("translate.ready", "Go ahead."));
     } catch (err) {
       duoStopMic();
-      duoState(errorText(err));
+      duoError(n, err);
     }
   }
 
@@ -1847,7 +1866,7 @@
       duoState("");
       return true;
     } catch (err) {
-      if (session === duo.session) duoState(errorText(err));
+      if (session === duo.session) duoError(n, err);
       return false;
     } finally {
       if (session === duo.session) { duo.busy = false; duoPaintSeats(); }
