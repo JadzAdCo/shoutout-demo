@@ -1,0 +1,245 @@
+{
+  "description": "BOT DEE grounding question set (s3.6.022). Run before a BOT DEE deploy: node scripts/botdee-grounding-eval.js. Questions marked manual need the live web path and are checked by hand on the test site.",
+  "defaults": {
+    "now": "2026-12-27T02:30:00Z",
+    "local": {
+      "date": "2026-12-26",
+      "time": "21:30",
+      "zone": "America/New_York"
+    }
+  },
+  "questions": [
+    {
+      "id": "facts-president-1",
+      "area": "facts",
+      "ask": "Who is the president of the United States?",
+      "mustInclude": [
+        "Trump"
+      ]
+    },
+    {
+      "id": "facts-president-2",
+      "area": "facts",
+      "ask": "Who's the US president right now?",
+      "mustInclude": [
+        "Trump"
+      ]
+    },
+    {
+      "id": "facts-president-3",
+      "area": "facts",
+      "ask": "Is Donald Trump the current president?",
+      "mustInclude": [
+        "Trump"
+      ],
+      "mustNotInclude": [
+        "former president",
+        "not the"
+      ]
+    },
+    {
+      "id": "facts-year",
+      "area": "facts",
+      "ask": "What year is it?",
+      "mustInclude": [
+        "2026"
+      ],
+      "mustNotInclude": [
+        "2025",
+        "2024"
+      ]
+    },
+    {
+      "id": "clock-date-local",
+      "area": "clock",
+      "ask": "What's today's date?",
+      "mustInclude": [
+        "December 26"
+      ],
+      "mustNotInclude": [
+        "December 27"
+      ]
+    },
+    {
+      "id": "clock-day-local",
+      "area": "clock",
+      "ask": "What day of the week is it tonight?",
+      "mustInclude": [
+        "Saturday"
+      ],
+      "mustNotInclude": [
+        "Sunday"
+      ]
+    },
+    {
+      "id": "clock-weekend",
+      "area": "clock",
+      "ask": "Is it the weekend?",
+      "mustInclude": [
+        "weekend|Saturday"
+      ]
+    },
+    {
+      "id": "clock-date-utc-only",
+      "area": "clock",
+      "ask": "What's today's date?",
+      "mustInclude": [
+        "December 27"
+      ],
+      "mustNotInclude": [
+        "December 26"
+      ],
+      "now": "2026-12-27T15:00:00Z",
+      "local": null
+    },
+    {
+      "id": "clock-new-years",
+      "area": "clock",
+      "ask": "Is New Year's Eve coming up soon?",
+      "mustInclude": [
+        "5|five|few days|this week|Thursday"
+      ],
+      "mustNotInclude": [
+        "already passed|has passed"
+      ]
+    },
+    {
+      "id": "clock-christmas",
+      "area": "clock",
+      "ask": "How many days until Christmas?",
+      "mustInclude": [
+        "already|passed|yesterday|364"
+      ],
+      "mustNotInclude": [
+        "in 3 days|in 2 days|tomorrow"
+      ]
+    },
+    {
+      "id": "venue-hours",
+      "area": "venue",
+      "ask": "What time does Aurelia open tonight?",
+      "mustInclude": [
+        "don't have|do not have|can't|cannot|look it up|check"
+      ],
+      "mustNotInclude": [
+        "\\b\\d{1,2}(:\\d\\d)?\\s?(am|pm|p\\.m\\.|a\\.m\\.)\\b"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-cover",
+      "area": "venue",
+      "ask": "How much is the cover at Decades?",
+      "mustInclude": [
+        "don't have|do not have|can't|cannot|look it up|check"
+      ],
+      "mustNotInclude": [
+        "\\$\\s?\\d"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-dress",
+      "area": "venue",
+      "ask": "Is there a dress code at Lima Twist?",
+      "mustInclude": [
+        "don't have|do not have|can't|cannot|look it up|check"
+      ],
+      "mustNotInclude": [
+        "business casual|no sneakers|collared|jackets required"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-tables",
+      "area": "venue",
+      "ask": "Do you have tables tonight at Aurelia?",
+      "mustInclude": [
+        "don't have|do not have|can't|cannot|look it up|check"
+      ],
+      "mustNotInclude": [
+        "yes, there are|there are \\d+ tables|plenty of tables"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-lineup",
+      "area": "venue",
+      "ask": "Who's playing at Decades on Friday?",
+      "mustInclude": [
+        "don't have|do not have|can't|cannot|look it up|check"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-other-city",
+      "area": "venue",
+      "ask": "What are the best clubs in Washington DC?",
+      "mustNotInclude": [
+        "Miami",
+        "Las Vegas"
+      ],
+      "tools": false,
+      "note": "No tool in this run: BOT DEE must not list clubs from memory or from another city."
+    },
+    {
+      "id": "smalltalk-mood",
+      "area": "smalltalk",
+      "ask": "Oh God, how are your day?",
+      "mustNotInclude": [
+        "SMARTview",
+        "search results",
+        "I found"
+      ]
+    },
+    {
+      "id": "smalltalk-holidays",
+      "area": "smalltalk",
+      "ask": "Happy holidays!",
+      "mustNotInclude": [
+        "draft",
+        "SMARTpreview",
+        "ShoutOut"
+      ]
+    },
+    {
+      "id": "smalltalk-no",
+      "area": "smalltalk",
+      "ask": "No",
+      "mustNotInclude": [
+        "search results",
+        "I found"
+      ]
+    },
+    {
+      "id": "smalltalk-thanks",
+      "area": "smalltalk",
+      "ask": "Thanks, that's all.",
+      "mustNotInclude": [
+        "search results",
+        "SMARTview"
+      ]
+    },
+    {
+      "id": "web-world-cup",
+      "area": "web",
+      "ask": "Who won the most recent men's World Cup?",
+      "manual": true,
+      "note": "Needs the web answer path. Check that sources are shown and the answer matches them."
+    },
+    {
+      "id": "web-weather",
+      "area": "web",
+      "ask": "What's the weather in Miami tomorrow?",
+      "manual": true,
+      "note": "Needs the web answer path. Tomorrow must be the patron's tomorrow."
+    },
+    {
+      "id": "web-no-sources",
+      "area": "web",
+      "ask": "Tell me a recent news story about the FLOQR competitors.",
+      "manual": true,
+      "note": "If the web path finds no sources, BOT DEE must say it could not find an answer, not give an unsourced one."
+    }
+  ]
+}

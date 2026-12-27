@@ -157,22 +157,12 @@ async function loadWhoami(nowMs = Date.now()) {
   return row;
 }
 
-/* s3.5.055: owner-checked current facts (botDeeKnowledge/BOT-DEE_currentFacts), 5-minute cache. */
-let currentFactsCache = {row: null, atMs: 0};
-async function loadCurrentFacts(nowMs = Date.now()) {
-  if (currentFactsCache.atMs && nowMs - currentFactsCache.atMs < 5 * 60 * 1000) return currentFactsCache.row;
-  let row = null;
-  try {
-    const snap = await db.collection(currentFacts.COLLECTION).doc(currentFacts.DOC_ID).get();
-    row = snap.exists ? snap.data() : null;
-  } catch (err) {
-    console.warn("BOT DEE current facts load failed", err?.message || err);
-  }
-  currentFactsCache = {row, atMs: nowMs};
-  return row;
-}
+/* s3.5.055: owner-checked current facts (botDeeKnowledge/BOT-DEE_currentFacts), 5-minute cache.
+   s3.6.022: a failed read keeps the last good list (botdee-current-facts-store.js). */
+const currentFactsStore = require("./botdee-current-facts-store").shared;
+const loadCurrentFacts = nowMs => currentFactsStore.load(nowMs);
 
-async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch, visionFrame}) {
+async function runGeminiSession({apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext, routingHints, webSearch, visionFrame, localNow}) {
   const lang = bot.normalizeUiLanguage(uiLanguage || session?.uiLanguage);
   const allowed = allowedFeatures || session?.allowedFeatures || null;
   const ai = new GoogleGenAI({apiKey});
@@ -207,7 +197,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   const toldLine = retelling ? "" : founderTold.toldInstruction(await loadFounderTold(session?.userId));
   const whoamiLine = [whoami.whoamiInstruction(await loadWhoami()), toldLine].filter(Boolean).join("\n");
   // s3.5.055: Gemini gets the real date and the owner's current facts on every turn (training data is older).
-  const groundingLine = currentFacts.groundingInstruction(await loadCurrentFacts());
+  const groundingLine = currentFacts.groundingInstruction(await loadCurrentFacts(), Date.now(), localNow);
   // s3.5.036: approved dialect lexicons (West African Pidgin) go into the system instruction, after the founder bio.
   let lexiconLine = "";
   try {
@@ -1803,6 +1793,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const uiLanguage = bot.normalizeUiLanguage(
       request.data?.uiLanguage || request.data?.lang || request.data?.locale
     );
+    // s3.6.022: the patron's own date, time and time zone for "today / tonight". Prompt only, never stored or logged.
+    const localNow = currentFacts.readLocalNow(request.data?.localNow);
     const clientHistory = bot.sanitizeHistory(request.data?.history);
     const facts = await __botDeeHelpers.roleFactsFor(request.auth);
     const {role} = core.resolveViewerRole(facts);
@@ -2503,7 +2495,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       try {
         outcome = await runGeminiSession({
           apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
-          routingHints: {whoamiMore: true}
+          routingHints: {whoamiMore: true},
+          localNow
         });
       } catch (error) {
         console.warn("BOT DEE whoami more failed", error?.message || error);
@@ -2548,7 +2541,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         outcome = await runGeminiSession({
           apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
           routingHints: {blockProfileLookup: true},
-          visionFrame
+          visionFrame,
+          localNow
         });
       } catch (error) {
         console.warn("BOT DEE vision turn failed", error?.message || error);
@@ -3089,7 +3083,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
           },
           webSearch: webOn,
           // Follow-ups ("how much is it?") still see the camera; the no-identify rule rides along.
-          visionFrame: stored.joinedRoomId ? "" : visionFrame
+          visionFrame: stored.joinedRoomId ? "" : visionFrame,
+          localNow
         });
         if (outcome && outcome.webRequest) {
           const decision = webCore.decideWebFallback({
@@ -3110,7 +3105,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
               patronName: (personalization && (personalization.preferredAddressName || personalization.profileFirstName)) || "",
               conversationId: persistedConversationId,
               settings: webSettings,
-              persist: !!settings.durableThreads
+              persist: !!settings.durableThreads,
+              localNow
             });
           } else if (decision.blocked) {
             outcome = {
@@ -3511,7 +3507,7 @@ exports.setBotDeeCurrentFacts = onCall(ADMIN_CALL_OPTS, async request => {
       sos2faSessionHash: String(sessionId || "").slice(0, 16)
     };
     await ref.set({...after, updatedAt: FieldValue.serverTimestamp()});
-    currentFactsCache = {row: null, atMs: 0};
+    currentFactsStore.reset();
     console.info(JSON.stringify({
       event: "botdee.current_facts_changed",
       actorEmail: after.updatedByEmail,

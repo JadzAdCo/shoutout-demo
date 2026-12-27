@@ -45,31 +45,83 @@ function validateEdit(raw) {
   return {ok: true, facts};
 }
 
-/** "Sunday, December 20, 2026, 15:04 UTC" style line from the server clock. */
-function clockLine(nowMs = Date.now()) {
+const LOCAL_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const LOCAL_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const LOCAL_ZONE_RE = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+){0,2}$/;
+const LOCAL_SLACK_MS = 16 * 60 * 60 * 1000; // wall clocks run from UTC-12 to UTC+14, plus a little for a drifting phone
+
+/** s3.6.022: the patron's own date, time and time zone, sent by the browser on each turn. Used only to build the prompt:
+ *  never stored and never logged. Anything that is not a real, plausible clock reading is dropped. */
+function readLocalNow(raw, nowMs = Date.now()) {
+  if (!raw || typeof raw !== "object") return null;
+  const date = String(raw.date || "");
+  const time = String(raw.time || "");
+  const zone = String(raw.zone || "");
+  if (!LOCAL_DATE_RE.test(date) || !LOCAL_TIME_RE.test(time) || zone.length > 64 || !LOCAL_ZONE_RE.test(zone)) return null;
+  const localMs = Date.parse(`${date}T${time}:00Z`);
+  if (!Number.isFinite(localMs) || new Date(localMs).toISOString().slice(0, 10) !== date) return null;
+  if (Math.abs(localMs - nowMs) > LOCAL_SLACK_MS) return null;
+  try { new Intl.DateTimeFormat("en-US", {timeZone: zone}); } catch (_) { return null; }
+  return {date, time, zone};
+}
+
+/** "Sunday, December 20, 2026, 15:04 UTC" style line from the server clock, plus the patron's own clock when known. */
+function clockLine(nowMs = Date.now(), localRaw = null) {
   const now = new Date(Number(nowMs) || Date.now());
   const day = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "long", year: "numeric", month: "long", day: "numeric"}).format(now);
   const time = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", hour: "2-digit", minute: "2-digit", hourCycle: "h23"}).format(now);
-  return [
-    `CURRENT DATE AND TIME (server clock, trust this over your training data): ${day}, ${time} UTC (ISO ${now.toISOString().slice(0, 10)}).`,
-    "Use it for today, tonight, tomorrow, this weekend and for whether an event is past or upcoming. The patron's local date can be a day earlier or later than UTC.",
-    "Your training data ends before this date, so anything that may have changed since (office holders, records, results) must come from the current facts below or from a tool, not from memory."
-  ].join(" ");
+  const local = readLocalNow(localRaw, now.getTime());
+  const parts = [
+    `CURRENT DATE AND TIME (server clock, trust this over your training data): ${day}, ${time} UTC (ISO ${now.toISOString().slice(0, 10)}).`
+  ];
+  if (local) {
+    const localDay = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "long", year: "numeric", month: "long", day: "numeric"}).format(new Date(`${local.date}T12:00:00Z`));
+    parts.push(`The patron's own clock right now: ${localDay}, ${local.time} (${local.zone}). For today, tonight, tomorrow, this weekend and whether something is past or upcoming, use the patron's date, not UTC.`);
+  } else {
+    parts.push("Use it for today, tonight, tomorrow, this weekend and for whether an event is past or upcoming. The patron's local date can be a day earlier or later than UTC.");
+  }
+  parts.push("Your training data ends before this date, so anything that may have changed since (office holders, records, results) must come from the current facts below or from a tool, not from memory.");
+  return parts.join(" ");
 }
 
-/** System-instruction block: the current facts BOT DEE must answer from. */
-function factsInstruction(row) {
+const STALE_MS = 90 * 24 * 60 * 60 * 1000;
+
+/** The date the owner last saved the list (YYYY-MM-DD), or "" when the row has none (built-in facts). */
+function checkedDate(row) {
+  const ms = Date.parse(String(row?.updatedAtIso || ""));
+  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : "";
+}
+
+/** System-instruction block: the current facts BOT DEE must answer from. A list the owner has not touched for 90 days
+ *  says so, so BOT DEE flags anything that can change instead of stating it as certain (s3.6.022). */
+function factsInstruction(row, nowMs = Date.now()) {
   const {facts} = normalizeFacts(row);
+  const checked = checkedDate(row);
+  const stale = checked && Number(nowMs) - Date.parse(row.updatedAtIso) > STALE_MS;
   return [
     "CURRENT FACTS (checked by the FLOQR owner; newer than your training data):",
     ...facts.map(fact => `• ${fact}`),
+    checked ? `The owner last checked this list on ${checked}.` : "",
+    stale ? "That was more than 90 days ago. Answer from the list, but for anything that can change over time (office holders, records, prices) add that it may be out of date." : "",
     "When a patron asks about any of these, answer directly from this list in one or two sentences, in the patron's language. Do not contradict it, do not say you are unsure, and do not search the web for it. Stay neutral: state the fact, no political opinion."
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 /** Clock + facts together, for prompts that answer patrons. */
-function groundingInstruction(row, nowMs = Date.now()) {
-  return `${clockLine(nowMs)}\n\n${factsInstruction(row)}`;
+function groundingInstruction(row, nowMs = Date.now(), local = null) {
+  return `${clockLine(nowMs, local)}\n\n${factsInstruction(row, nowMs)}`;
+}
+
+/** For the Google Search answer path: the same clock and facts, but the model is searching, so a fact on the list wins
+ *  over a search result that disagrees. */
+function webGroundingInstruction(row, nowMs = Date.now(), local = null) {
+  const {facts} = normalizeFacts(row);
+  return [
+    clockLine(nowMs, local),
+    "CURRENT FACTS (checked by the FLOQR owner):",
+    ...facts.map(fact => `• ${fact}`),
+    "If a search result disagrees with one of these facts, trust the fact. Do not mention the disagreement."
+  ].join(" ");
 }
 
 module.exports = {
@@ -80,7 +132,10 @@ module.exports = {
   DEFAULT_FACTS,
   normalizeFacts,
   validateEdit,
+  readLocalNow,
   clockLine,
   factsInstruction,
-  groundingInstruction
+  groundingInstruction,
+  webGroundingInstruction,
+  STALE_MS
 };
