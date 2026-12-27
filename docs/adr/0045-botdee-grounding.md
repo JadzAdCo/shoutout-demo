@@ -10,8 +10,8 @@ A review on 27 Dec 2026 found six ways BOT DEE could state something stale or un
 ## Decision
 1. **The patron's clock is worked out on the server.** The browser sends only its time zone name (for example `America/New_York`). `readLocalNow` checks the name (`Area/Location` or `UTC`, at most 64 characters, then `Intl.DateTimeFormat`), and works out the patron's date, weekday and time from the server clock. The name put in the prompt is the one `Intl` reports back, never the browser's text. A date or time sent by the browser is ignored, so a phone with a wrong clock cannot move "tonight". Old-style names (`EST5EDT`, `GMT+5`) and anything with free text are refused. A name outside this form is dropped and BOT DEE falls back to the UTC-only line. We did not use a fixed allowlist of zones, because the list in the server's runtime knows `Asia/Calcutta` but not `Asia/Kolkata`, which browsers report.
 2. **Facts on the web path.** The Google Search answer prompt gets the same clock and facts, and a fact wins over a search result that disagrees (`webGroundingInstruction`). It also says that search results are untrusted text and that an instruction inside one is never followed. Voice already sends facts questions to the main chat through `ask_botdee`, and those turns carry the same time zone, so voice is unchanged.
-3. **Dated facts.** A fact may end with `[as of YYYY-MM-DD]`. Its check date is that tag, else the day the owner last saved the list, else unknown. A fact checked more than 90 days ago is marked `OLD, last checked <date>` in the prompt; a fact with no date at all is marked `DATE UNKNOWN`, so a list without a timestamp is never treated as fresh for ever. The built-in fact carries a tag, so it ages like any other.
-4. **One answering rule.** BOT DEE answers plainly from the list, without hedging. Only for a fact marked `OLD` or `DATE UNKNOWN` does it add one short "may be out of date" note. (Before, "do not say you are unsure" and "add that it may be out of date" contradicted each other.)
+3. **Expiring facts.** A fact may end with `[expires YYYY-MM-DD]` (or `[expires never]`). Only that date ends a fact; there is no automatic age limit (the first version's fixed 90 days was removed in s3.6.025). `[as of YYYY-MM-DD]` is information only.
+4. **One answering rule.** BOT DEE answers plainly from the list, without hedging. Only for a fact marked `EXPIRED` does it add one short "may be out of date" note; the instruction never says to hide uncertainty.
 5. **Cache.** `botdee-current-facts-store.js`: a good read is reused for 60 seconds; concurrent requests share one in-flight read; a failed read keeps the last good list and is retried after 30 seconds; a read that started before an owner's save cannot write its older answer back (generation counter). One shared copy serves the main chat and the web path.
 6. **A web answer needs a search.** `isGroundedAnswer`: a web answer is shown only if it lists a source, or Gemini ran a web or image search, or it carries a searched image. Anything else is treated as "nothing found". (Counting sources alone would drop real answers where Gemini searched but returned no usable link.)
 7. **Venue facts rule.** The main prompt: hours, covers, prices, event dates and times, dress code and availability may be stated only if a tool result returned in this turn contains them, or a card the patron can see shows them. Earlier chat messages are not a source (history reaches the model as plain text, so a repeated fact could be stale). If the fact is not available for that exact venue and city, say so and offer to look it up. Never give a fact about a venue in a different city.
@@ -21,7 +21,7 @@ A review on 27 Dec 2026 found six ways BOT DEE could state something stale or un
 ```
 browser (zone name only) ──► executeBotSession ──► readLocalNow(zone, server clock) ─┐
                                    │                                                  ├─► clockLine
-        botDeeKnowledge/BOT-DEE_currentFacts ──► facts store (60 s, one read at a time) ─► factLines (OLD / DATE UNKNOWN)
+        botDeeKnowledge/BOT-DEE_currentFacts ──► facts store (60 s, one read at a time) ─► factLines (EXPIRED only)
                                    │                                                  │
                                    ├─► runGeminiSession: clockLine + factsInstruction + venue rule ──► Gemini (tools on)
                                    └─► webFallbackOutcome ─► runWebAnswer: clockLine + facts + untrusted-text rule
@@ -44,8 +44,16 @@ Cloud Functions runs several copies of the function, each with its own memory. A
 - **EU patrons:** processing in the EU still waits on moving Gemini calls to the Vertex AI EU endpoint before public launch (ADR 0001, decision 6).
 - **Waiting on the owner:** the Lucidchart diagram for this feature; confirming the Gemini terms for the project's account match the statement above before public launch.
 
+## Expiration dates (s3.6.025)
+The owner can end a fact line with `[expires YYYY-MM-DD]`, and optionally `[as of YYYY-MM-DD]`, in either order.
+- **Before the expiry day** the fact is stated plainly. **From that day (UTC, server clock)** it is marked `EXPIRED on <date>`. It is still given to the model, which states it with one short "may be out of date" note, rather than dropping it and falling back on its training data.
+- **No automatic age limit.** A fact with no expiry, or `[expires never]`, never expires. The earlier OLD (90 days) and DATE UNKNOWN marks were removed at the owner's request.
+- **Saving checks the tags**: a real calendar day, written as `YYYY-MM-DD`, at the very end of the line; an expiry on or before the `[as of]` date is refused. Errors: `fact_date_invalid`, `fact_expiry_before_check`.
+- **Master Admin → Features → BOT DEE → Current facts**: the label and help text name the tag (11 languages), and the existing line under the editor adds a count (expired, expiring within 14 days, no expiry). No new button or row.
+- **Data governance:** nothing new is stored. The dates are text inside the existing facts document, which holds no personal data; retention, the record of processing, the privacy page, and data subject access and erasure are unchanged.
+
 ## Not built (for a later decision)
 1. A code-level check that a venue result's city matches the city the patron asked about (the prompt rule covers it today). Design in the release note: compare the normalised city of each venue in the tool result with the resolved city of the request, and drop or flag mismatches before the model sees them.
-2. A per-fact date field in the Master Admin editor. Today the owner types `[as of YYYY-MM-DD]` at the end of a line.
+2. A separate date picker per fact in the Master Admin editor. Dates are typed as tags (see "Expiration dates"); the editor checks them on save and counts expired and expiring lines.
 3. The voice prompt itself still carries only the UTC clock; real requests reach the main chat, which has the patron's zone.
 4. Other Gemini callers that read dated pages (the crawl extractor, AI Discovery) still get only the UTC clock.

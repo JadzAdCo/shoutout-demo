@@ -1,5 +1,7 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.024 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.025 (stable)
 
+- s3.6.025: BOT DEE current facts now expire only on a date the owner sets (or never); the fixed 90-day age limit is gone.
+- s3.6.025: Owners can set an expiration date on each BOT DEE current fact; after it BOT DEE still answers but says the fact may be out of date.
 - s3.6.024: BOT DEE works out the patron's local date on the server from the time zone only, dates each owner fact, reads the facts once at a time, and treats a web answer as real only if a search ran.
 - s3.6.023: BOT DEE knows the patron's own date and time, answers web questions from the same owner-checked facts, keeps the last good facts when a read fails, and no longer shows web answers that have no sources.
 - s3.6.022: Face to face and the other Translate screens say what went wrong (translation unavailable, could not be understood, slow, offline) in 11 languages, retry once on the server, and outline the speaker whose turn failed.
