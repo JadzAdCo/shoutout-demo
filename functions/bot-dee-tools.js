@@ -1854,6 +1854,12 @@ function userTextsFromHistory(history) {
   return texts.slice(-12);
 }
 
+/** "Clubs", "show me the bars", "venues there": a venue word alone, so the city from the last place turn applies. */
+const BARE_VENUE_RE = /^(?:(?:show me|see|find|list|what about|and|the|all|any|more)\s+)*(?:clubs?|nightclubs?|venues?|bars?|lounges?|nightlife)(?:\s+(?:there|too|please))?$/;
+function isBareVenueFollowUp(prompt) {
+  return BARE_VENUE_RE.test(normalizeNeedle(prompt));
+}
+
 function classifyPlaceSearchFromConversation(currentPrompt, history, opts = {}) {
   if (skipPlaceSearchPrompt(currentPrompt)) return emptyPlaceIntent();
   const current = classifyPlaceSearchIntent(currentPrompt);
@@ -2194,7 +2200,10 @@ async function attachVenueSearch({query, workflow} = {}) {
   let replyVars = null;
   let reply = found
     ? (names.length ? `Here are FLOQR venues that match: ${names.join(", ")}.` : "Here are FLOQR venues that match.")
-    : (placeSearchAlongsideRoom(classified) && destCity
+    : (explicitVenue && !cityOnly && destCity && !(classified.cuisineTokens || []).length
+      // Dec 27 2026: they already said "clubs"; say plainly that none are onboarded there instead of asking them to say it.
+      ? `${destCity} · Place SMARTview. FLOQR has no onboarded venues there yet.`
+      : placeSearchAlongsideRoom(classified) && destCity
       ? `${destCity} · Place SMARTview.${cityOnly ? "" : " Say clubs or a venue name for onboarded FLOQR listings."}`
       : "FLOQR doesn't list that kind of spot there yet. I only search onboarded venues — not a general restaurant guide.");
   if (tellAboutCity && destCity) {
@@ -2991,6 +3000,7 @@ module.exports = {
   peopleMiniSmartView,
   placeMiniSmartView,
   attachVenueSearch,
+  isBareVenueFollowUp,
   publicClubCard,
   clubSmartView,
   clubProfileHref,

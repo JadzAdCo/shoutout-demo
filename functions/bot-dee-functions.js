@@ -200,7 +200,8 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
   // Web answers beta (botDeeWebSearch): FloqR tools first; searchTheWeb is the fallback tool.
   const webCore = require("./botdee-web-core");
   if (webSearch) declarations.push(webCore.webToolDeclaration());
-  const tools = [{functionDeclarations: declarations}];
+  // A plain "No" to the founder offer is small talk: no tools, so the model answers instead of searching.
+  const tools = hints.declinedOffer ? undefined : [{functionDeclarations: declarations}];
   // The "already told" instruction is skipped when the patron asked again or said "please", and on the "tell me more" turn.
   const retelling = hints.whoamiMore || founderTold.retellOverride({prompt: userPrompt, history, route: whoami.founderRoute(userPrompt, history)});
   const toldLine = retelling ? "" : founderTold.toldInstruction(await loadFounderTold(session?.userId));
@@ -229,6 +230,7 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
           whoamiLine,
           lexiconLine,
           hints.whoamiMore ? whoami.moreInstruction() : "",
+          hints.declinedOffer ? whoami.declineInstruction() : "",
           hints.placeGuardInstruction || "",
           webSearch ? webCore.WEB_TOOL_INSTRUCTION : "",
           vision ? vision.visionInstruction() : "",
@@ -240,11 +242,11 @@ async function runGeminiSession({apiKey, role, history, userPrompt, session, uiL
         // AUTO must NOT set allowedFunctionNames — Gemini 400s with
         // "Please set allowed_function_names only when function calling mode is ANY"
         // and every turn silently fell back to contextualSearch.
-        toolConfig: {
+        toolConfig: tools ? {
           functionCallingConfig: {
             mode: FunctionCallingConfigMode.AUTO
           }
-        },
+        } : undefined,
         temperature: 0.4
     };
     const response = await ai.models.generateContent({model: bot.TEXT_MODEL, contents, config: requestConfig});
@@ -1303,6 +1305,18 @@ function localSession(role, userPrompt, {active, uiLanguage, allowedFeatures, fe
       uiLanguage: lang
     };
   }
+  // Dec 27 2026: a plain "No" to the founder offers is answered here, never sent to search.
+  const declined = require("./botdee-whoami-core").declinedFounderOffer(userPrompt, history);
+  if (declined) {
+    return {
+      reply: declined.reply,
+      results: [],
+      provider: "local-chitchat",
+      model: "founder-offer-declined",
+      toolRounds: 0,
+      uiLanguage: lang
+    };
+  }
   if (bot.isAckPrompt(userPrompt)) {
     return {
       reply: bot.ackReply(role, userPrompt),
@@ -2315,7 +2329,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
     skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
     allowHistoryPlace = !!(vipFollowUp
-      || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft)));
+      || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft))
+      || placeTools.isBareVenueFollowUp(userPrompt));
     placeClassified = skipPlaceSearch
       ? {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []}
       : placeTools.classifyPlaceSearchFromConversation(userPrompt, history, {allowHistoryPlace});
@@ -3068,7 +3083,10 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       try {
         outcome = await runGeminiSession({
           apiKey, role, history, userPrompt, session, uiLanguage, allowedFeatures, personalization, modelContext,
-          routingHints: placeTools.geminiRoutingHints(userPrompt, peopleIntent),
+          routingHints: {
+            ...placeTools.geminiRoutingHints(userPrompt, peopleIntent),
+            declinedOffer: !!whoami.declinedFounderOffer(userPrompt, history)
+          },
           webSearch: webOn,
           // Follow-ups ("how much is it?") still see the camera; the no-identify rule rides along.
           visionFrame: stored.joinedRoomId ? "" : visionFrame
