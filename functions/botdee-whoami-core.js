@@ -126,6 +126,22 @@ const FOUNDER_RE = new RegExp([
 ].join("|"));
 const YES_RE = /^(?:yes|yeah|yea|yep|yup|ya|sure|ok|okay|please|yes please|sure thing|of course|absolutely|definitely|go on|go ahead|tell me more|more|why not|i would|i'd love to|i would love to|love to|let s hear it|let's hear it)(?: please| bot ?dee)?$/;
 
+const NO_RE = /^(?:no|nope|nah|no thanks|no thank you|not now|not really|not right now|maybe later|no need|i m good|im good|i am good|that s ok|that s okay|thats ok|thats okay)(?: thanks| thank you| bot ?dee)?$/;
+
+/** A plain "no" to "Want to hear a bit about him?" or "Would you like to know more about Don?": a short local answer, never a search. */
+function declinedFounderOffer(prompt, history) {
+  const q = norm(prompt);
+  if (!q || !NO_RE.test(q)) return null;
+  const last = lastModelText(history);
+  if (!last.includes(WHO_OFFER) && !last.includes(MORE_OFFER)) return null;
+  return {reply: "No problem. What can I help you with?"};
+}
+
+/** The patron said no to the founder offer: answer from the conversation, briefly, with no lookup. */
+function declineInstruction() {
+  return "The patron just said no to your offer to tell them about the founder. Acknowledge it in one short, warm line that fits what you were just talking about, do not repeat the offer, do not search or list anything, and invite them to carry on with whatever they were doing or ask for something else.";
+}
+
 function lastModelText(history) {
   const rows = Array.isArray(history) ? history : [];
   for (let i = rows.length - 1; i >= 0; i -= 1) {
@@ -174,6 +190,8 @@ function moreFallbackReply(row) {
 }
 
 module.exports = {
+  declinedFounderOffer,
+  declineInstruction,
   validateEdit,
   MAX_BIO_CHARS,
   MAX_FACTS,
