@@ -25,9 +25,9 @@ test("an invoice shows who issued it; one stored without an issuer shows no empt
 test("the privacy page names the company and the privacy address, and promises neither for later", () => {
   const page = read("privacy.html");
   assert.ok(page.replace(/&amp;/g, "&").includes(`${LEGAL_NAME} (${TRADE_NAME}), ${ADDRESS}`));
-  assert.ok(page.includes(`href="mailto:${PRIVACY_EMAIL}"`));
+  assert.ok(page.includes(`data-mail="${PRIVACY_EMAIL.replace("@", "/")}"`));
   assert.doesNotMatch(page, /finalized at cutover|Master Admin contact on file/);
-  assert.ok(read("floqr-legal-docs.js").includes(`or write to ${PRIVACY_EMAIL}`));
+  assert.ok(require("../floqr-legal-docs.js").TEMPLATES.some(row => row.doc.body.includes(`or write to ${PRIVACY_EMAIL}`)));
   assert.ok(read("docs/RECORD-OF-PROCESSING.md").includes(PRIVACY_EMAIL));
   assert.equal(read("floqr-i18n.js").split('"pg.privacy.controller":').length - 1, 11);
 });
