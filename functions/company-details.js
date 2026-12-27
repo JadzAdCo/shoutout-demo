@@ -7,5 +7,6 @@ const TRADE_NAME = "FloqMedia";
 const ADDRESS = "8 The Green, Ste B, Dover, DE 19901-3618, USA";
 
 const PRIVACY_EMAIL = "privacy@floqr.app";
+const SUPPORT_EMAIL = "support@floqr.app";
 
-module.exports = {LEGAL_NAME, TRADE_NAME, ADDRESS, PRIVACY_EMAIL, ISSUER: `${LEGAL_NAME}, trading as ${TRADE_NAME}, ${ADDRESS}`};
+module.exports = {LEGAL_NAME, TRADE_NAME, ADDRESS, PRIVACY_EMAIL, SUPPORT_EMAIL, ISSUER: `${LEGAL_NAME}, trading as ${TRADE_NAME}, ${ADDRESS}`};

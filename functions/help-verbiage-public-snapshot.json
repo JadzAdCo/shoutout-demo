@@ -45,6 +45,19 @@
     "beenModsincelasttextenhun": 1
   },
   {
+    "id": "whatsnew-s3.6.020",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.020",
+      "body": "s3.6.020: BOT DEE answers small talk like Oh God, how are your day? and a plain No to the founder offer, instead of a search card."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  {
     "id": "whatsnew-s3.6.010",
     "audiences": [
       "patron"
@@ -1327,19 +1340,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.043",
       "body": "s3.3.043: Throw a ShoutOut in BOT DEE chat. It uses the same ShoutOut page, Club Admin inbox, and LED."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  {
-    "id": "whatsnew-s3.3.041",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.041",
-      "body": "s3.3.041: BOT DEE + FloqR headless ShoutOut (club + message → Stripe or pending)"
     },
     "locales": {},
     "beenModsincelasttextenhun": 1
