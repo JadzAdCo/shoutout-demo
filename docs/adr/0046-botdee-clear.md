@@ -3,12 +3,13 @@
 Status: accepted (owner, 27 Dec 2026, s3.6.027)
 
 ## Context
-The owner wants a BOT DEE command that works like `clear` in a terminal: save the current chat, then start a new one in the same session, after a yes or no. The "New chat" button only empties the screen; the server keeps one running conversation and only its newest 24 messages.
+The owner wants a BOT DEE command that works like `clear` in a terminal: save the current chat, then start a new one in the same session, after a yes or no. The "New chat" button only emptied the screen; the server keeps one running conversation and only its newest 24 messages.
 
 ## Decision
 - **Command:** `Clr`, `Clear`, `Cls` in every language, plus each of the 11 languages' own word (`botdee-clear.js`). Whole message only, any capitals, typed or spoken. Words that mean "delete" or "cancel" are left out.
 - **Confirm:** BOT DEE asks; Yes / No buttons, typed or spoken answers work. Any other message drops the question and is answered as usual. The command and the answer are handled in the browser: not stored, not sent to the AI.
 - **Save and start fresh:** `clearBotDeeChat` does both in one transaction, so a chat is never cleared unless it was saved. It copies the current messages to `botDeeThreads/{uid}/savedChats/{conversationId}`, mints a new conversation, moves `retrievalFromSeq` past the old messages (BOT DEE no longer reads them) and drops unfinished orders. Approved facts and settings stay. A table hold is its own record and runs out by itself.
+- **New chat button** (owner, 27 Dec 2026): the same save-and-start-fresh, without the question.
 - **Reading a saved chat:** `openBotDeeSavedChat`, from the Chats list. It can be renamed like any chat. The current chat stays the one BOT DEE continues.
 - **Group chats:** refused until the patron leaves the room, because the room belongs to everyone in it.
 

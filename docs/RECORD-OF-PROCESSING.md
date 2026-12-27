@@ -124,7 +124,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 ### A9c. BOT DEE saved chats (Clr, s3.6.027)
 - **Purpose:** let a patron clear the chat and still find the old one, as they asked.
 - **Legal basis:** providing the service the patron requested (Art. 6(1)(b)). _Counsel to confirm._
-- **People:** signed-in patrons who type Clr and confirm.
+- **People:** signed-in patrons who type Clr and confirm, or tap New chat.
 - **Data:** the last 24 messages of the cleared chat, its first line as a label, and the time, in `botDeeThreads/{uid}/savedChats`. A message may hold whatever the patron typed.
 - **Recipients:** Google (Firebase) as processor. Saved chats are never sent to Gemini.
 - **Transfers:** US today (us-central1); moves with the rest of Firestore to the EU for EU patrons before public launch.

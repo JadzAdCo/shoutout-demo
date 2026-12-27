@@ -171,7 +171,7 @@ test("ShoutOut SMARTpreview LED is display.html composer preview and updates on 
   assert.ok(tryFn.indexOf("isBareNegative") < tryFn.indexOf("if (!confirm)"));
   assert.ok(tryFn.indexOf("isBareNegative") < tryFn.indexOf("startShoutOutCheckout"));
   assert.match(session, /result\?\.ok && \(result\.checkoutUrl \|\| result\.shoutoutId\)/);
-  const chatStart = chat.indexOf("function startNewChat");
+  const chatStart = chat.indexOf("function wipeTranscript");
   const chatRestore = chat.indexOf("function restoreTurns");
   assert.match(chat.slice(chatStart, chatStart + 400), /clearShoutOutPreviewDock/);
   assert.match(chat.slice(chatRestore, chatRestore + 400), /clearShoutOutPreviewDock/);

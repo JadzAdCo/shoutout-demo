@@ -141,3 +141,11 @@ test("wiring: asked in the browser, deployed, owner-read, exported, erased and e
     assert.equal(packs.split(`"${key}":`).length - 1, 11, key);
   }
 });
+
+test("the New chat button saves through the same path as Clr", () => {
+  const chat = read("bot-dee-chat.js");
+  const start = chat.slice(chat.indexOf("async function startNewChat"), chat.indexOf("function resumeSlice"));
+  assert.match(start, /if \(history\.length\) \{\s*await saveAndStartFresh\(\);/);
+  assert.match(chat, /if \(answer === "no"\)[^\n]+\n\s*return saveAndStartFresh\(\);/);
+  assert.equal(chat.split('callable("clearBotDeeChat")').length - 1, 1);
+});

@@ -1593,6 +1593,11 @@
     }
     clearAsked = false;
     if (answer === "no") return clearSay("botdee.clear.kept", "Okay, nothing cleared. Where were we?");
+    return saveAndStartFresh();
+  }
+
+  /** Shared by Clr (after a yes) and the New chat button. Nothing is cleared unless the chat was saved first. */
+  async function saveAndStartFresh() {
     if (!durableEnabled) {
       freshChat(mintConversationId());
       return clearSay("botdee.clear.doneUnsaved", "All clear. What's next?");
@@ -2243,16 +2248,17 @@
     if (chatsOpen) renderChatsList();
   }
 
-  function startNewChat() {
-    global.FLOQRBotDeeSmartView?.clearShoutOutPreviewDock?.();
-    const log = byId("botDeeTranscript");
-    if (log) log.innerHTML = "";
+  /** The New chat button: same save-and-start-fresh as Clr, without the question (the tap is the answer). */
+  async function startNewChat() {
+    if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return;
+    clearAsked = false;
     setChatsOpen(false);
-    phase = "fresh";
-    setStatus("");
-    liveConversationId = mintConversationId();
-    lastVipSummaryKey = "";
-    welcome();
+    if (history.length) {
+      await saveAndStartFresh();
+    } else {
+      freshChat(mintConversationId());
+      welcome();
+    }
     byId("botDeeChatInput")?.focus();
   }
 
