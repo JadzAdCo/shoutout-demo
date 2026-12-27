@@ -110,27 +110,36 @@ function aiClient() {
   return new GoogleGenAI({apiKey: key});
 }
 
+/** One model call that must return a JSON object. s3.6.021: a failed call or an unreadable reply is tried once more
+ *  before the patron sees an error. Only the error code and the attempt number are logged, never the speech or text. */
 async function askJson(parts, {systemInstruction = "", schema = null} = {}) {
   const ai = aiClient();
   const config = {temperature: 0.2, responseMimeType: "application/json"};
   if (systemInstruction) config.systemInstruction = systemInstruction;
   if (schema) config.responseJsonSchema = schema;
-  let response;
-  try {
-    response = await ai.models.generateContent({
-      model: TEXT_MODEL,
-      contents: [{role: "user", parts}],
-      config
-    });
-  } catch (err) {
-    console.error("Translate Gemini call failed", err?.message || err);
-    throw new HttpsError("unavailable", "translate_unavailable");
-  }
-  meter.recordGeminiUsage("translate", response);
-  const body = (response?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
-  const parsed = tr.parseJsonReply(body);
-  if (!parsed) throw new HttpsError("unavailable", "translate_unreadable");
-  return parsed;
+  const attempt = async n => {
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: TEXT_MODEL,
+        contents: [{role: "user", parts}],
+        config
+      });
+    } catch (err) {
+      console.warn("Translate Gemini call failed", {code: "translate_unavailable", attempt: n, status: err?.status || err?.code || ""});
+      throw new HttpsError("unavailable", "translate_unavailable");
+    }
+    meter.recordGeminiUsage("translate", response);
+    const body = (response?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
+    const parsed = tr.parseJsonReply(body);
+    if (!parsed) {
+      console.warn("Translate Gemini reply unreadable", {code: "translate_unreadable", attempt: n});
+      throw new HttpsError("unavailable", "translate_unreadable");
+    }
+    return parsed;
+  };
+  const {value} = await tr.withOneRetry(attempt, {retryable: err => err instanceof HttpsError && err.code === "unavailable"});
+  return value;
 }
 
 // ---------------------------------------------------------------- Mode 1: Share earbuds

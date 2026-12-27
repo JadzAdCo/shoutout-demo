@@ -191,6 +191,19 @@ function parseJsonReply(text) {
   }
 }
 
+/** s3.6.021: run a model call, and if it fails once with a retryable code, run it one more time. Only while the first
+ *  attempt left enough of the function's time budget, so a slow failure can't push the callable past its timeout.
+ *  Returns {value, attempts}. Throws the last error. Nothing about the request or the reply is passed on. */
+async function withOneRetry(run, {retryable = () => true, now = () => Date.now(), budgetMs = 25000} = {}) {
+  const startedAt = now();
+  try {
+    return {value: await run(1), attempts: 1};
+  } catch (err) {
+    if (!retryable(err) || now() - startedAt > budgetMs) throw err;
+    return {value: await run(2), attempts: 2};
+  }
+}
+
 const RULES = [
   "Translate naturally and faithfully, as a skilled human interpreter would, keeping the speaker's meaning, tone and register.",
   "Do not add, explain, censor or answer anything. Never reply to the speaker yourself.",
@@ -722,6 +735,7 @@ function publicRoom(room, uid) {
 }
 
 module.exports = {
+  withOneRetry,
   EMPTY_ROOM_MS,
   isEmptyUnlinkedRoom,
   BACKGROUNDS,

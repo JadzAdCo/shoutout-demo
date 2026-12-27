@@ -220,6 +220,7 @@ html[data-floqr-chrome="whiteBlack"] .tr-bubble.tr-theirs,html[data-floqr-chrome
 .tr-hot-dot{width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.45}
 /* Hot mic: red seat outline, red pulsing dot and a live level bar, so nobody has to guess whether the phone is listening. */
 .tr-duo-seat.tr-hot{box-shadow:0 0 0 3px #ff3b4e}
+.tr-duo-seat.tr-err{box-shadow:0 0 0 3px #f5a524}
 .tr-duo-seat.tr-hot .tr-duo-mic{border-color:#ff3b4e;color:#ff3b4e}
 .tr-duo-seat.tr-hot .tr-hot-dot{background:#ff3b4e;opacity:1;animation:tr-hot-pulse 1s ease-in-out infinite}
 .tr-meter{display:block;height:6px;border-radius:999px;background:var(--tr-soft);overflow:hidden;opacity:0;transition:opacity .15s}
