@@ -1468,12 +1468,37 @@
     return String(byId("botDeeCurrentFacts")?.value || "").split(/\n+/).map(line => line.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
   }
 
+  /** s3.6.025: a short note on the date tags in the saved list: expired, expiring within 14 days, and lines with no
+   *  [expires ...] date (those never expire). Shown in the
+   *  existing line under the editor, so the panel takes no extra space. */
+  function currentFactsDateSummary(facts, now = new Date()) {
+    const list = Array.isArray(facts) ? facts : [];
+    const today = now.toISOString().slice(0, 10);
+    const soon = new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
+    let expired = 0;
+    let expiringSoon = 0;
+    let noExpiry = 0;
+    list.forEach(line => {
+      const m = /\[expires\s+(\d{4}-\d{2}-\d{2}|never)\]/i.exec(String(line));
+      if (!m || m[1].toLowerCase() === "never") noExpiry += 1;
+      else if (m[1] <= today) expired += 1;
+      else if (m[1] <= soon) expiringSoon += 1;
+    });
+    const parts = [];
+    if (expired) parts.push(`${expired} expired`);
+    if (expiringSoon) parts.push(`${expiringSoon} expiring within 14 days`);
+    if (noExpiry) parts.push(`${noExpiry} never expire`);
+    return parts.join(" · ");
+  }
+
   function renderCurrentFactsMeta(data) {
     const meta = byId("botDeeCurrentFactsMeta");
     if (meta) {
-      meta.textContent = data && !data.isDefault && data.updatedAtIso
+      const base = data && !data.isDefault && data.updatedAtIso
         ? `Revision ${data.revision || 0} · ${Array.isArray(data.facts) ? data.facts.length : 0} facts · saved ${data.updatedAtIso}${data.updatedByEmail ? ` by ${data.updatedByEmail}` : ""}`
         : "Built-in facts (not edited yet).";
+      const dates = currentFactsDateSummary(data?.facts);
+      meta.textContent = dates ? `${base} · ${dates}` : base;
     }
     const clock = byId("botDeeCurrentFactsClock");
     if (clock && data?.clock) clock.textContent = `What Gemini is told now: ${String(data.clock).split(" Use it for")[0]}`;
@@ -1525,7 +1550,7 @@
       const data = await call("setBotDeeCurrentFacts", {facts, reason});
       currentFactsLoaded = data.facts;
       renderCurrentFactsMeta(data);
-      setStatus("botDeeCurrentFactsStatus", "Saved. BOT DEE uses the new facts within 5 minutes.");
+      setStatus("botDeeCurrentFactsStatus", "Saved. BOT DEE uses the new facts within a minute.");
     } catch (error) {
       setStatus("botDeeCurrentFactsStatus", errorText(error));
     }
