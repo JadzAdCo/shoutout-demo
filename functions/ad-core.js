@@ -387,6 +387,7 @@ function buildInvoiceLines(inv = {}) {
     "FLOQR — Advertising invoice",
     `Invoice: ${text(inv.invoiceNumber, 60) || "—"}`,
     `Date: ${text(inv.issuedAtIso, 40) || new Date().toISOString()}`,
+    inv.issuer ? `From: ${text(inv.issuer, 240)}` : null,
     `Bill to: ${text(inv.billToName, 120) || "—"}`,
     inv.billToEmail ? `Email: ${text(inv.billToEmail, 200)}` : null,
     inv.billToPhoneMasked ? `Phone: ${text(inv.billToPhoneMasked, 40)}` : null,

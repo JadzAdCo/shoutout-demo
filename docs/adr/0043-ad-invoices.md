@@ -22,7 +22,7 @@ Only the first payment of the paid ad form had an invoice. Renewals, advertising
 ## Consequences
 - A renewal invoice normally follows the charge within seconds, and within 6 hours if the event is missed or the Stripe key may not change the webhook.
 - A PDF uses the built-in PDF font: Greek, Cyrillic and Arabic letters show as "?" there. The email text and the page show them correctly.
-- The invoice names no legal entity, address or tax number yet. Counsel and the accountant have to say what each launch country needs.
+- Invoices written since s3.6.017 name the company and its address (stored on the invoice as `issuer`, so a later change of address leaves old invoices as issued). They show no tax number yet. Counsel and the accountant have to say what each launch country needs.
 
 ## Data
 `docs/RECORD-OF-PROCESSING.md` A27. Kept for the receipt retention period.

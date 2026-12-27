@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.016 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.017 (stable)
 
+- s3.6.017: Advertising invoices, the advertising terms and the draft Terms of Service now name the company behind FLOQR and its address.
 - s3.6.016: FLOQR emails now come from floqr.app, and Master Admin can change the sender address and send a test email.
 - s3.6.015: Opening an invoice link while signed out now shows how to sign in.
 - s3.6.014: Every ad form now asks you to accept the terms before you pay, and payments for ads are not refunded, except where the law requires it. Every advertising payment, renewals included, now has an invoice you can open, and only the billed account can see it.

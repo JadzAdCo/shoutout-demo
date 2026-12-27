@@ -50,7 +50,7 @@ const HOUSE_SKILLS = Object.freeze({
       "FloqMedia connects brands, businesses, creators and audiences through advertising technology, digital media networks and interactive entertainment, powered by the FloqR ecosystem.",
       "It offers WindowAds (transparent LED film on storefront glass for street-facing digital out-of-home ads), LED digital posters to buy or rent, LED modules and cabinets for display walls, SponsorWall backdrops, and campaign and creative services.",
       "FloqR features such as ShoutOut, floqCast, StreetCAST and ArenaCAST bring approved media to participating venue, street and arena screens.",
-      "FloqMedia is operated by Jadz Marketing & Ad Co, LLC, a subsidiary of Jadz Holdings LLC."
+      "FloqMedia is operated by Jadz Marketing & Ad Co LLC, a subsidiary of Jadz Holdings LLC."
     ].join(" ")
   }),
   jadz: Object.freeze({

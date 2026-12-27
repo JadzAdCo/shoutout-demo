@@ -10,6 +10,8 @@ const SLUG = "advertising-service-terms";
 const TITLE = "FLOQR Advertising Service Terms and Conditions";
 const BODY = `These terms apply when a venue, business or person ("you") uses the FLOQR advertising service ("the service"). By ticking the box and pressing Accept, you agree to them and to the price shown on that page. If you accept for a business, you confirm that you may do so.
 
+The service is provided by Jadz Marketing & Ad Co LLC, trading as FloqMedia, 8 The Green, Ste B, Dover, DE 19901-3618, USA ("FLOQR").
+
 ## 1. The service
 You can make ads for your venue or business. FLOQR shows approved ads in the FLOQR app, for example in Translate, ShoutOut and VIP reserV. Ads made with Make an ad run for 14 days each. With the ad form you can also buy a single ad or a monthly ad, and you can list a business or an ad surface in Si-nema; the form shows how long it runs. FLOQR does not promise a number of views, clicks, visits or sales.
 
@@ -50,7 +52,7 @@ async function current(db) {
   const snap = await db.collection("legalPublished").doc(SLUG).get();
   const live = snap.exists ? snap.data() || {} : {};
   const body = String(live.body || "").trim() || BODY;
-  const version = live.body ? `v${Number(live.version) || 1}` : "2026-12-26.2";
+  const version = live.body ? `v${Number(live.version) || 1}` : "2026-12-27.1";
   return {title: String(live.title || "") || TITLE, body, version, hash: hashOf(version, body)};
 }
 

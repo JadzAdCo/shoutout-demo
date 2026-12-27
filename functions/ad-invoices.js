@@ -8,6 +8,7 @@
 const crypto = require("crypto");
 const {HttpsError} = require("firebase-functions/v2/https");
 const core = require("./ad-core");
+const {ISSUER} = require("./company-details");
 const privacyRetention = require("./privacy-retention");
 const {YEAR_MS} = require("./receipt-retention-core");
 
@@ -50,7 +51,7 @@ function publicView(inv = {}) {
     invoiceNumber: inv.invoiceNumber, title: inv.title || "", itemName: inv.itemName || "", amountCents: Number(inv.amountCents) || 0,
     refundedCents: Number(inv.refundedCents) || 0, currency: inv.currency || "usd", paymentMode: inv.paymentMode || "",
     paymentStatus: status, statusLabel: core.invoiceStatusLabel(inv), noRefund: inv.noRefund ? 1 : 0,
-    billToName: inv.billToName || "", billToEmail: inv.billToEmail || "", billToPhoneMasked: inv.billToPhoneMasked || "",
+    issuer: inv.issuer || "", billToName: inv.billToName || "", billToEmail: inv.billToEmail || "", billToPhoneMasked: inv.billToPhoneMasked || "",
     contractRef: inv.contractRef || "", issuedAtMs: Number(inv.issuedAtMs) || 0, issuedAtIso: inv.issuedAtIso || "",
     dueAtMs: Number(inv.dueAtMs) || 0, paidAtMs: Number(inv.paidAtMs) || 0,
     periodStartMs: Number(inv.periodStartMs) || 0, periodEndMs: Number(inv.periodEndMs) || 0,
@@ -74,6 +75,7 @@ function create({db, stripeClient, canManageClub, isMasterAdmin, intakeInvoice, 
       if ((await tx.get(ref)).exists) return;
       tx.set(ref, {
         ...input,
+        issuer: ISSUER,
         dataClass: DATA_CLASS,
         currency: input.currency || "usd",
         amountCents: Math.max(0, Math.round(Number(input.amountCents) || 0)),
