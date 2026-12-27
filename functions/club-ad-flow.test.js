@@ -603,3 +603,10 @@ test("labels and rules: invoices and ad contacts are restricted, and browsers ca
     assert.deepEqual([row.classificationLevel || dc.deriveLevel(row), row.containsPII], ["restricted", 1], name);
   }
 });
+
+test("a signed-out visitor to an invoice link is offered sign-in, not left waiting", () => {
+  const read = name => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", name), "utf8");
+  assert.match(read("ad-invoice.html"), /data-floqr-public/, "public pages are never moved to sign-in");
+  assert.match(read("ad-invoice.html"), /id="adInvoiceSignInBtn"/);
+  assert.doesNotMatch(read("ad-invoice-app.js"), /redirectToLogin/);
+});

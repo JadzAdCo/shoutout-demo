@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.014 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.015 (stable)
 
+- s3.6.015: Opening an invoice link while signed out now shows how to sign in.
 - s3.6.014: Every ad form now asks you to accept the terms before you pay, and payments for ads are not refunded, except where the law requires it. Every advertising payment, renewals included, now has an invoice you can open, and only the billed account can see it.
 - s3.6.013: FLOQR advertising: read and accept the terms and the price before making ads. When it goes from free to paid, everyone who uses it gets a message with a link. Companies without an account can join by email.
 - s3.6.012: Make an ad in Club Admin now reaches FLOQR: its server functions are live. Deploys now fail when a new function is left out.
