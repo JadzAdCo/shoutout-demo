@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.6.025";
+  const VERSION = "s3.6.027";
   const packs = {
     "ru": {
       "help-sinema-ad-listings": {
@@ -88,6 +88,10 @@
       "help-botdee-smartcard": {
         title: "SMARTcard людей",
         body: "Если подходит несколько публичных профилей FLOQR, BOT DEE показывает компактные карточки в чате: сначала фото на всю ширину, затем имя и хендл, затем сжатый SMARTsummary без пустой рамки. Нажмите карточку, чтобы открыть полный SMARTview — та же укладка. Это тот же публичный профиль и SMARTsummary. Открытие не вызывает Gemini."
+      },
+      "help-botdee-clear": {
+        "title": "Очистить чат командой Clr",
+        "body": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. В сохранённых чатах хранятся последние 24 сообщения, до 10 чатов, 90 дней."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -707,6 +711,10 @@
         title: "Mensen-SMARTcards",
         body: "Als meer dan één openbaar FLOQR-profiel past, toont BOT DEE compacte mensen-SMARTcards in de chat: eerst een foto over de volle breedte, dan naam en handle, dan een compacte SMARTsummary zonder opgevulde box. Tik om de volledige SMARTview te openen — dezelfde stapeling. Kaarten gebruiken hetzelfde openbare profiel en dezelfde SMARTsummary. Openen roept Gemini niet aan."
       },
+      "help-botdee-clear": {
+        "title": "Maak de chat leeg met Clr",
+        "body": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Bewaarde chats houden de laatste 24 berichten, tot 10 chats, 90 dagen lang."
+      },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
         body: "Typ Ver, Vers of Version — hoofdletters maken niet uit. BOT DEE toont de versiekaart. Een langere vraag zoals “wat is je versie?” toont ook die kaart."
@@ -1324,6 +1332,10 @@
       "help-botdee-smartcard": {
         title: "SMARTcards Personnes",
         body: "Quand plusieurs profils publics FLOQR correspondent, BOT DEE affiche des SMARTcards compactes dans le chat : photo pleine largeur d’abord, puis nom et identifiant, puis un SMARTsummary compact sans boîte remplie. Touchez une carte pour ouvrir le SMARTview complet — même empilement. Les cartes utilisent le même profil public et le même SMARTsummary que SMARTview. Ouvrir une carte n’appelle pas Gemini."
+      },
+      "help-botdee-clear": {
+        "title": "Effacer le chat avec Clr",
+        "body": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Les chats enregistrés gardent les 24 derniers messages, 10 chats au maximum, pendant 90 jours."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -1943,6 +1955,10 @@
         title: "Personen-SMARTcards",
         body: "Wenn mehrere öffentliche FLOQR-Profile passen, zeigt BOT DEE kompakte Personen-SMARTcards im Chat: zuerst das Foto in voller Breite, dann Name und Handle, dann eine kompakte SMARTsummary ohne gepolsterte Box. Tippen öffnet die volle SMARTview — dasselbe Layout. Karten nutzen dasselbe öffentliche Profil und dieselbe SMARTsummary. Öffnen ruft Gemini nicht auf."
       },
+      "help-botdee-clear": {
+        "title": "Den Chat mit Clr leeren",
+        "body": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Gespeicherte Chats behalten die letzten 24 Nachrichten, bis zu 10 Chats, 90 Tage lang."
+      },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
         body: "Geben Sie Ver, Vers oder Version ein — Groß- und Kleinschreibung spielt keine Rolle. BOT DEE zeigt die Versionskarte. Eine längere Frage wie „Was ist deine Version?“ zeigt ebenfalls diese Karte."
@@ -2560,6 +2576,10 @@
       "help-botdee-smartcard": {
         title: "SMARTcards de personas",
         body: "Si coinciden varios perfiles públicos de FLOQR, BOT DEE muestra SMARTcards compactas en el chat: primero la foto a todo el ancho, luego nombre y @identificador, luego un SMARTsummary compacto sin caja rellena. Toque una tarjeta para abrir el SMARTview completo — el mismo apilado. Las tarjetas usan el mismo perfil público y SMARTsummary. Abrir una tarjeta no llama a Gemini."
+      },
+      "help-botdee-clear": {
+        "title": "Limpia el chat con Clr",
+        "body": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Los chats guardados conservan los últimos 24 mensajes, hasta 10 chats, durante 90 días."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -3179,6 +3199,10 @@
         title: "SMARTcard persone",
         body: "Se più profili pubblici FLOQR corrispondono, BOT DEE mostra SMARTcard compatte in chat: prima la foto a tutta larghezza, poi nome e handle, poi un SMARTsummary compatto senza riquadro imbottito. Tocca una scheda per aprire lo SMARTview completo — stesso impilamento. Le schede usano lo stesso profilo pubblico e SMARTsummary. Aprire una scheda non chiama Gemini."
       },
+      "help-botdee-clear": {
+        "title": "Pulisci la chat con Clr",
+        "body": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Le chat salvate conservano gli ultimi 24 messaggi, fino a 10 chat, per 90 giorni."
+      },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
         body: "Digita Ver, Vers o Version — le maiuscole non contano. BOT DEE mostra la scheda della versione. Una domanda più lunga come “qual è la tua versione?” mostra comunque quella scheda."
@@ -3796,6 +3820,10 @@
       "help-botdee-smartcard": {
         title: "SMARTcards de pessoas",
         body: "Quando mais de um perfil público FLOQR corresponde, o BOT DEE mostra SMARTcards compactas no chat: foto em largura total primeiro, depois nome e handle, depois um SMARTsummary compacto sem caixa preenchida. Toque para abrir o SMARTview completo — o mesmo empilhamento. As cards usam o mesmo perfil público e SMARTsummary. Abrir não chama o Gemini."
+      },
+      "help-botdee-clear": {
+        "title": "Limpe o chat com Clr",
+        "body": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Os chats guardados mantêm as últimas 24 mensagens, até 10 chats, durante 90 dias."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -4415,6 +4443,10 @@
         title: "SMARTcard ατόμων",
         body: "Όταν ταιριάζουν περισσότερα δημόσια προφίλ FLOQR, ο BOT DEE δείχνει συμπαγείς SMARTcard στη συνομιλία: πρώτα φωτογραφία σε πλήρες πλάτος, μετά όνομα και handle, μετά συμπαγές SMARTsummary χωρίς γεμάτο πλαίσιο. Πατήστε για πλήρες SMARTview — ίδια στοίβαξη. Οι κάρτες χρησιμοποιούν το ίδιο δημόσιο προφίλ και SMARTsummary. Το άνοιγμα δεν καλεί Gemini."
       },
+      "help-botdee-clear": {
+        "title": "Καθαρίστε τη συνομιλία με Clr",
+        "body": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Κρατούνται τα τελευταία 24 μηνύματα, έως 10 συνομιλίες, για 90 ημέρες."
+      },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
         body: "Πληκτρολογήστε Ver, Vers ή Version — τα κεφαλαία δεν μετράνε. Η BOT DEE δείχνει την κάρτα έκδοσης. Μια μεγαλύτερη ερώτηση όπως «ποια είναι η έκδοσή σου;» δείχνει επίσης αυτή την κάρτα."
@@ -5033,6 +5065,10 @@
         title: "SMARTcard osób",
         body: "Gdy pasuje więcej niż jeden publiczny profil FLOQR, BOT DEE pokazuje zwarte karty w czacie: najpierw zdjęcie na pełną szerokość, potem imię i handle, potem zwarty SMARTsummary bez wypełnionego pola. Dotknij, aby otworzyć pełny SMARTview — ten sam układ. Karty używają tego samego profilu i SMARTsummary. Otwarcie nie wywołuje Gemini."
       },
+      "help-botdee-clear": {
+        "title": "Wyczyść czat poleceniem Clr",
+        "body": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Zapisane czaty zachowują ostatnie 24 wiadomości, do 10 czatów, przez 90 dni."
+      },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
         body: "Wpisz Ver, Vers lub Version — wielkość liter nie ma znaczenia. BOT DEE pokazuje kartę wersji. Dłuższe pytanie, na przykład „jaka jest twoja wersja?”, też pokazuje tę kartę."
@@ -5650,6 +5686,10 @@
       "help-botdee-smartcard": {
         title: "SMARTcard الأشخاص",
         body: "عندما يطابق أكثر من ملف FLOQR عام، يعرض BOT DEE بطاقات مضغوطة في الدردشة: الصورة بعرض كامل أولاً، ثم الاسم والمعرّف، ثم SMARTsummary مضغوط بلا صندوق مبطّن. اضغط لفتح SMARTview الكامل — نفس الترتيب. البطاقات تستخدم نفس الملف العام وSMARTsummary. الفتح لا يستدعي Gemini."
+      },
+      "help-botdee-clear": {
+        "title": "امسح المحادثة بالأمر Clr",
+        "body": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. تحتفظ المحادثات المحفوظة بآخر 24 رسالة، حتى 10 محادثات، لمدة 90 يومًا."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",

@@ -365,6 +365,36 @@
     "source": "help-repository-seed"
   },
   {
+    "id": "help-botdee-clear",
+    "title": "Clear the chat with Clr",
+    "body": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Saved chats keep the last 24 messages, up to 10 chats, for 90 days.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "clr",
+      "clear chat",
+      "clear command",
+      "clear screen",
+      "new chat",
+      "saved chats",
+      "start over",
+      "Clear the chat with Clr",
+      "Open BOT DEE"
+    ],
+    "links": [
+      {
+        "label": "Open BOT DEE",
+        "href": "./botdee.html"
+      }
+    ],
+    "page": "botdee.html",
+    "source": "help-repository-seed"
+  },
+  {
     "id": "help-botdee-explain",
     "title": "Explain My Recommendation",
     "body": "Each recommendation can show evidence, the date it was checked, whether personalization was on, and if a placement is sponsored. You can ask BOT DEE not to personalize this search.",

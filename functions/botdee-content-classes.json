@@ -58,6 +58,12 @@
     "help-botdee-city-tokens": [
       "masterAdmin"
     ],
+    "help-botdee-clear": [
+      "masterAdmin",
+      "patron",
+      "serviceMember",
+      "venueAdmin"
+    ],
     "help-botdee-explain": [
       "masterAdmin",
       "patron",

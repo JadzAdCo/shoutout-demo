@@ -199,6 +199,14 @@
           "label": "Personen-SMARTcards",
           "blurb": "Wenn mehrere öffentliche FLOQR-Profile passen, zeigt BOT DEE kompakte Personen-SMARTcards im Chat: zuerst das Foto in voller Breite, dann Name und Handle, dann eine kompakte SMARTsummary ohne gepolsterte Box. Tippen öffnet die volle SMARTview — dasselbe Layout. Karten nutzen dass"
         },
+        "help:help-botdee-clear": {
+          "label": "Den Chat mit Clr leeren",
+          "blurb": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Gespeicherte Chats behalten die letzten 24"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Den Chat mit Clr leeren",
+          "blurb": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Gespeicherte Chats behalten die letzten 24"
+        },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
           "blurb": "Geben Sie Ver, Vers oder Version ein — Groß- und Kleinschreibung spielt keine Rolle. BOT DEE zeigt die Versionskarte. Eine längere Frage wie „Was ist deine Version?“ zeigt ebenfalls diese Karte."
@@ -1501,6 +1509,14 @@
         "intent:help-botdee-smartcard": {
           "label": "SMARTcards Personnes",
           "blurb": "Quand plusieurs profils publics FLOQR correspondent, BOT DEE affiche des SMARTcards compactes dans le chat : photo pleine largeur d’abord, puis nom et identifiant, puis un SMARTsummary compact sans boîte remplie. Touchez une carte pour ouvrir le SMARTview complet — même empilemen"
+        },
+        "help:help-botdee-clear": {
+          "label": "Effacer le chat avec Clr",
+          "blurb": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Les chats enregistrés gardent les 24"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Effacer le chat avec Clr",
+          "blurb": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Les chats enregistrés gardent les 24"
         },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
@@ -2805,6 +2821,14 @@
           "label": "SMARTcards de personas",
           "blurb": "Si coinciden varios perfiles públicos de FLOQR, BOT DEE muestra SMARTcards compactas en el chat: primero la foto a todo el ancho, luego nombre y @identificador, luego un SMARTsummary compacto sin caja rellena. Toque una tarjeta para abrir el SMARTview completo — el mismo apilado."
         },
+        "help:help-botdee-clear": {
+          "label": "Limpia el chat con Clr",
+          "blurb": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Los chats guardados conservan los últimos 2"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Limpia el chat con Clr",
+          "blurb": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Los chats guardados conservan los últimos 2"
+        },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
           "blurb": "Escriba Ver, Vers o Version — las mayúsculas no importan. BOT DEE muestra la tarjeta de versión. Una pregunta más larga como “¿cuál es tu versión?” también muestra esa tarjeta."
@@ -4107,6 +4131,14 @@
         "intent:help-botdee-smartcard": {
           "label": "SMARTcard persone",
           "blurb": "Se più profili pubblici FLOQR corrispondono, BOT DEE mostra SMARTcard compatte in chat: prima la foto a tutta larghezza, poi nome e handle, poi un SMARTsummary compatto senza riquadro imbottito. Tocca una scheda per aprire lo SMARTview completo — stesso impilamento. Le schede usa"
+        },
+        "help:help-botdee-clear": {
+          "label": "Pulisci la chat con Clr",
+          "blurb": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Le chat salvate conservano gl"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Pulisci la chat con Clr",
+          "blurb": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Le chat salvate conservano gl"
         },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
@@ -5411,6 +5443,14 @@
           "label": "SMARTcards de pessoas",
           "blurb": "Quando mais de um perfil público FLOQR corresponde, o BOT DEE mostra SMARTcards compactas no chat: foto em largura total primeiro, depois nome e handle, depois um SMARTsummary compacto sem caixa preenchida. Toque para abrir o SMARTview completo — o mesmo empilhamento. As cards us"
         },
+        "help:help-botdee-clear": {
+          "label": "Limpe o chat com Clr",
+          "blurb": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Os chats guardados mantêm as últimas 2"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Limpe o chat com Clr",
+          "blurb": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Os chats guardados mantêm as últimas 2"
+        },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
           "blurb": "Digite Ver, Vers ou Version — maiúsculas não importam. BOT DEE mostra o cartão de versão. Uma pergunta mais longa como “qual é a sua versão?” também mostra esse cartão."
@@ -6713,6 +6753,14 @@
         "intent:help-botdee-smartcard": {
           "label": "SMARTcard людей",
           "blurb": "Если подходит несколько публичных профилей FLOQR, BOT DEE показывает компактные карточки в чате: сначала фото на всю ширину, затем имя и хендл, затем сжатый SMARTsummary без пустой рамки. Нажмите карточку, чтобы открыть полный SMARTview — та же укладка. Это тот же публичный профи"
+        },
+        "help:help-botdee-clear": {
+          "label": "Очистить чат командой Clr",
+          "blurb": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. В сохранённых чатах хранятся последние 24 сообщения, до 1"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Очистить чат командой Clr",
+          "blurb": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. В сохранённых чатах хранятся последние 24 сообщения, до 1"
         },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
@@ -8017,6 +8065,14 @@
           "label": "SMARTcard ατόμων",
           "blurb": "Όταν ταιριάζουν περισσότερα δημόσια προφίλ FLOQR, ο BOT DEE δείχνει συμπαγείς SMARTcard στη συνομιλία: πρώτα φωτογραφία σε πλήρες πλάτος, μετά όνομα και handle, μετά συμπαγές SMARTsummary χωρίς γεμάτο πλαίσιο. Πατήστε για πλήρες SMARTview — ίδια στοίβαξη. Οι κάρτες χρησιμοποιούν "
         },
+        "help:help-botdee-clear": {
+          "label": "Καθαρίστε τη συνομιλία με Clr",
+          "blurb": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Κρατούνται τα τελευτ"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Καθαρίστε τη συνομιλία με Clr",
+          "blurb": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Κρατούνται τα τελευτ"
+        },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
           "blurb": "Πληκτρολογήστε Ver, Vers ή Version — τα κεφαλαία δεν μετράνε. Η BOT DEE δείχνει την κάρτα έκδοσης. Μια μεγαλύτερη ερώτηση όπως «ποια είναι η έκδοσή σου;» δείχνει επίσης αυτή την κάρτα."
@@ -9319,6 +9375,14 @@
         "intent:help-botdee-smartcard": {
           "label": "SMARTcard osób",
           "blurb": "Gdy pasuje więcej niż jeden publiczny profil FLOQR, BOT DEE pokazuje zwarte karty w czacie: najpierw zdjęcie na pełną szerokość, potem imię i handle, potem zwarty SMARTsummary bez wypełnionego pola. Dotknij, aby otworzyć pełny SMARTview — ten sam układ. Karty używają tego samego "
+        },
+        "help:help-botdee-clear": {
+          "label": "Wyczyść czat poleceniem Clr",
+          "blurb": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Zapisane czaty zachowują ostat"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Wyczyść czat poleceniem Clr",
+          "blurb": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Zapisane czaty zachowują ostat"
         },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
@@ -10623,6 +10687,14 @@
           "label": "Mensen-SMARTcards",
           "blurb": "Als meer dan één openbaar FLOQR-profiel past, toont BOT DEE compacte mensen-SMARTcards in de chat: eerst een foto over de volle breedte, dan naam en handle, dan een compacte SMARTsummary zonder opgevulde box. Tik om de volledige SMARTview te openen — dezelfde stapeling. Kaarten g"
         },
+        "help:help-botdee-clear": {
+          "label": "Maak de chat leeg met Clr",
+          "blurb": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Bewaarde chats houden de laatste 24 berich"
+        },
+        "intent:help-botdee-clear": {
+          "label": "Maak de chat leeg met Clr",
+          "blurb": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Bewaarde chats houden de laatste 24 berich"
+        },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",
           "blurb": "Typ Ver, Vers of Version — hoofdletters maken niet uit. BOT DEE toont de versiekaart. Een langere vraag zoals “wat is je versie?” toont ook die kaart."
@@ -11925,6 +11997,14 @@
         "intent:help-botdee-smartcard": {
           "label": "SMARTcard الأشخاص",
           "blurb": "عندما يطابق أكثر من ملف FLOQR عام، يعرض BOT DEE بطاقات مضغوطة في الدردشة: الصورة بعرض كامل أولاً، ثم الاسم والمعرّف، ثم SMARTsummary مضغوط بلا صندوق مبطّن. اضغط لفتح SMARTview الكامل — نفس الترتيب. البطاقات تستخدم نفس الملف العام وSMARTsummary. الفتح لا يستدعي Gemini."
+        },
+        "help:help-botdee-clear": {
+          "label": "امسح المحادثة بالأمر Clr",
+          "blurb": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. تحتفظ المحادثات المحفوظة بآخر 24 رسالة، حتى 10 محادثات، لمدة 90 يوم"
+        },
+        "intent:help-botdee-clear": {
+          "label": "امسح المحادثة بالأمر Clr",
+          "blurb": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. تحتفظ المحادثات المحفوظة بآخر 24 رسالة، حتى 10 محادثات، لمدة 90 يوم"
         },
         "help:help-botdee-version-smartview": {
           "label": "Version SMARTview",

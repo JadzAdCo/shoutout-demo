@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.027",
+    "text": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats."
+  },
+  {
     "id": "s3.6.025",
     "text": "s3.6.025: Owners can set an expiration date on each BOT DEE current fact; after it BOT DEE still answers but says the fact may be out of date.",
     "audiences": [
