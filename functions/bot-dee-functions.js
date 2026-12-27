@@ -3800,6 +3800,12 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
       sessionReset,
       retrievalFromSeq: state.retrievalFromSeq
     });
+    let savedChats = [];
+    try {
+      savedChats = await require("./botdee-saved-chats").listSavedChats(db, uid);
+    } catch (err) {
+      console.warn("BOT DEE saved chats failed", err?.message || err);
+    }
     const profileFirstName = await readProfileFirstName(uid);
     const currentConversationId = threads.clipConversationId(state.currentConversationId)
       || threads.conversationIdFromTurns(retrievalTurns);
@@ -3847,8 +3853,38 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
       personalization: prefs.normalizePersonalization(state.personalization, {profileFirstName}),
       profileFirstName,
       chatTitles,
+      savedChats,
       [prefs.LAST_USED_FIELD]: Number(state[prefs.LAST_USED_FIELD]) || 0
     };
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/** "Clr" (ADR 0046): save the caller's current chat and start a new one. The browser asks yes or no first. */
+exports.clearBotDeeChat = onCall(GET_THREAD_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
+    await audit.assertFeatureAccess(request.auth, "botDee", request);
+    const settings = await threads.loadSettings();
+    if (!settings.durableThreads) throw new HttpsError("failed-precondition", "Chats are not being saved.");
+    return await require("./botdee-saved-chats").clearChat(db, request.auth.uid, {
+      nextId: request.data?.conversationId,
+      FieldValue,
+      Timestamp: admin.firestore.Timestamp
+    });
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+exports.openBotDeeSavedChat = onCall(GET_THREAD_OPTS, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
+    await audit.assertFeatureAccess(request.auth, "botDee", request);
+    const chat = await require("./botdee-saved-chats").openSavedChat(db, request.auth.uid, request.data?.chatId);
+    if (!chat) throw new HttpsError("not-found", "That chat is no longer saved.");
+    return chat;
   } catch (error) {
     throw asHttps(error);
   }

@@ -447,6 +447,10 @@
     "title": "SMARTsummary stays in sync",
     "body": "Edit your SMARTsummary in your default profile language. Save is immediate. Cards and SMARTview already showing you update from the same record. Translations to other FLOQR languages run in the background and never overwrite a newer edit. If you hide your public profile, block someone, or delete the account, those cards disappear. Gemini does not overwrite text you wrote."
   },
+  "help-botdee-clear": {
+    "title": "Clear the chat with Clr",
+    "body": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Saved chats keep the last 24 messages, up to 10 chats, for 90 days."
+  },
   "help-botdee-version-smartview": {
     "title": "Version SMARTview",
     "body": "In BOT DEE chat, type Ver, Vers, or Version (any capitalization, optional ?). The Version SMARTview card is the only answer — BOT DEE does not dump package, model, six-phase, or mock-integration text in the chat bubble. It shows the real FLOQR package stamp, the Gemini model id this deployment uses (the same model executeBotSession would call, even when this turn skipped generation), and a live service status from a probe of this request. Numbers in design pictures are examples — live values come from the app. Site Chrome follows your Appearance theme."

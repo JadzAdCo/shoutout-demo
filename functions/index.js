@@ -62,6 +62,8 @@ module.exports = {
   cancelBotDeeRoomSharedPayment: require("./botdee-session-functions").cancelBotDeeRoomSharedPayment,
   getBotDeeThread: require("./bot-dee-functions").getBotDeeThread,
   renameBotDeeChat: require("./bot-dee-functions").renameBotDeeChat,
+  clearBotDeeChat: require("./bot-dee-functions").clearBotDeeChat,
+  openBotDeeSavedChat: require("./bot-dee-functions").openBotDeeSavedChat,
   saveBotDeePersonalization: require("./bot-dee-functions").saveBotDeePersonalization,
   setBotDeeSettings: require("./bot-dee-functions").setBotDeeSettings,
   getBotDeeFounderBio: require("./bot-dee-functions").getBotDeeFounderBio,

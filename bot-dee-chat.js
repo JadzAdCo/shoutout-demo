@@ -29,6 +29,8 @@
   let storedArchiveTurns = [];
   let storedLastMessageAtMs = 0;
   let visitLiveTurns = [];
+  let savedChats = [];
+  let clearAsked = false; // "Clr" is waiting for a yes or no
   let chatsUiBound = false;
   let pendingJoinToken = "";
   let pendingJoinRoomId = "";
@@ -662,7 +664,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.025";
+    return "s3.6.027";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1323,23 +1325,28 @@
 
   /* Offer-first: two compact answers under the offer bubble. Typing or saying yes / no works the same way. */
   function appendOfferChips(offer) {
+    appendYesNoChips("", offerText(offer.place));
+  }
+
+  /** Yes / No, thanks under BOT DEE's last bubble. */
+  function appendYesNoChips(extraClass, label) {
     const log = byId("botDeeTranscript");
     const bubbles = log ? log.querySelectorAll(".botdee-msg-bot .botdee-bubble-bot") : [];
     const bubble = bubbles.length ? bubbles[bubbles.length - 1] : null;
     if (!bubble || bubble.querySelector(".botdee-offer-chips")) return;
     const row = document.createElement("div");
-    row.className = "botdee-offer-chips";
+    row.className = `botdee-offer-chips ${extraClass || ""}`.trim();
     row.setAttribute("role", "group");
-    row.setAttribute("aria-label", offerText(offer.place));
+    row.setAttribute("aria-label", label);
     [["botdee.offer.yes", "Yes"], ["botdee.offer.no", "No, thanks"]].forEach(([key, fallback]) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "botdee-offer-chip";
-      const label = t(key, fallback);
-      button.textContent = label;
+      const text = t(key, fallback);
+      button.textContent = text;
       button.addEventListener("click", () => {
         row.querySelectorAll("button").forEach(b => { b.disabled = true; });
-        sendMessage(label);
+        sendMessage(text);
       });
       row.appendChild(button);
     });
@@ -1549,6 +1556,99 @@
     return null;
   }
 
+  function clearSay(key, fallback) {
+    const reply = t(key, fallback);
+    appendBubble("bot", reply);
+    return {reply};
+  }
+
+  /** "Clr" (ADR 0046): ask, then on a yes save this chat and start a new one. Never sent to the AI or stored.
+      Returns {reply}, or null when the message is not about clearing. */
+  async function handleClear(text) {
+    const clr = global.FLOQRBotDeeClear;
+    if (!clr) return null;
+    const answer = clearAsked
+      ? clr.classifyAnswer(text, {yes: t("botdee.offer.yes", "Yes"), no: t("botdee.offer.no", "No, thanks")})
+      : "";
+    if (clearAsked && !answer && !clr.isClearCommand(text)) {
+      clearAsked = false; // they moved on: nothing is cleared
+      disableClearChips();
+      return null;
+    }
+    if (!clearAsked && !clr.isClearCommand(text)) return null;
+    appendBubble("user", text);
+    setChatsOpen(false);
+    disableClearChips();
+    if (!answer) {
+      if (!history.length) {
+        wipeTranscript();
+        return clearSay("botdee.clear.empty", "This chat is already clear. What's next?");
+      }
+      clearAsked = true;
+      const asked = durableEnabled
+        ? clearSay("botdee.clear.ask", "Clear this chat? I'll save it under Chats and start a new one. Anything unfinished, like an order, starts over. Yes or no?")
+        : clearSay("botdee.clear.askUnsaved", "Clear this chat? It isn't saved, so it will be gone. Yes or no?");
+      appendYesNoChips("botdee-clear-chips", asked.reply);
+      return asked;
+    }
+    clearAsked = false;
+    if (answer === "no") return clearSay("botdee.clear.kept", "Okay, nothing cleared. Where were we?");
+    return saveAndStartFresh();
+  }
+
+  /** Shared by Clr (after a yes) and the New chat button. Nothing is cleared unless the chat was saved first. */
+  async function saveAndStartFresh() {
+    if (!durableEnabled) {
+      freshChat(mintConversationId());
+      return clearSay("botdee.clear.doneUnsaved", "All clear. What's next?");
+    }
+    setBusy(true);
+    try {
+      const data = (await callable("clearBotDeeChat")({conversationId: mintConversationId()}))?.data || {};
+      if (data.reason === "room") {
+        return clearSay("botdee.clear.room", "You're in a group chat. Leave the room first, then type Clr.");
+      }
+      if (data.ok !== true) throw new Error("not cleared");
+      freshChat(data.conversationId);
+      savedChats = Array.isArray(data.savedChats) ? data.savedChats : savedChats;
+      if (data.chatTitles) applyChatTitles(data.chatTitles);
+      renderChatsList();
+      if (data.saved === false) return clearSay("botdee.clear.doneUnsaved", "All clear. What's next?");
+      return clearSay("botdee.clear.done", "All clear. Your last chat is saved under Chats. What's next?");
+    } catch (error) {
+      console.warn("BOT DEE clear failed", error?.message || error);
+      return clearSay("botdee.clear.failed", "I couldn't save this chat, so I didn't clear it. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function disableClearChips() {
+    document.querySelectorAll(".botdee-clear-chips button").forEach(b => { b.disabled = true; });
+  }
+
+  function wipeTranscript() {
+    const log = byId("botDeeTranscript");
+    if (log) log.innerHTML = "";
+    global.FLOQRBotDeeSmartView?.clearShoutOutPreviewDock?.();
+    global.FLOQRBotDeeSmartView?.clearVipPreviewDock?.();
+  }
+
+  /** Same session, new chat: nothing from the old one stays on screen or in this browser's context. */
+  function freshChat(conversationId) {
+    wipeTranscript();
+    history.length = 0;
+    visitLiveTurns = [];
+    storedTurns = [];
+    storedArchiveTurns = [];
+    lastVipSummaryKey = "";
+    liveConversationId = clipConversationId(conversationId) || mintConversationId();
+    storedConversationId = liveConversationId;
+    phase = "fresh";
+    setStatus("");
+    armIdleTimer();
+  }
+
   async function sendMessage(raw, opts) {
     // BOT DEE Voice beta: Gemini Live's ask_botdee tool sends the spoken request here so voice and typing
     // share one pipeline (gates, cards, rooms, durable thread). Returns {reply} for Live to speak.
@@ -1572,6 +1672,14 @@
     }
     const input = byId("botDeeChatInput");
     if (input && !voiceTurn) input.value = "";
+
+    if (!quietTurn) {
+      const cleared = await handleClear(text);
+      if (cleared) {
+        if (!voiceTurn) focusComposerUnlessPopout();
+        return cleared;
+      }
+    }
 
     const resuming = phase === "ended";
     if (resuming) {
@@ -2109,7 +2217,7 @@
     let n = storedTurns.length ? 1 : 0;
     if (storedArchiveTurns.length && firstUserLine(storedArchiveTurns) !== firstUserLine(storedTurns)) n += 1;
     if (visitLiveTurns.length) n += 1;
-    return n;
+    return n + savedChats.length;
   }
 
   function updateChatsBadge() {
@@ -2140,16 +2248,17 @@
     if (chatsOpen) renderChatsList();
   }
 
-  function startNewChat() {
-    global.FLOQRBotDeeSmartView?.clearShoutOutPreviewDock?.();
-    const log = byId("botDeeTranscript");
-    if (log) log.innerHTML = "";
+  /** The New chat button: same save-and-start-fresh as Clr, without the question (the tap is the answer). */
+  async function startNewChat() {
+    if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return;
+    clearAsked = false;
     setChatsOpen(false);
-    phase = "fresh";
-    setStatus("");
-    liveConversationId = mintConversationId();
-    lastVipSummaryKey = "";
-    welcome();
+    if (history.length) {
+      await saveAndStartFresh();
+    } else {
+      freshChat(mintConversationId());
+      welcome();
+    }
     byId("botDeeChatInput")?.focus();
   }
 
@@ -2165,6 +2274,27 @@
     const log = byId("botDeeTranscript");
     if (log) log.scrollTop = log.scrollHeight;
     byId("botDeeChatInput")?.focus();
+  }
+
+  /** A cleared chat, to read. The current chat stays the one BOT DEE continues. */
+  async function openSavedChat(chatId) {
+    setChatsOpen(false);
+    clearAsked = false;
+    setBusy(true);
+    try {
+      const data = (await callable("openBotDeeSavedChat")({chatId}))?.data || {};
+      if (!Array.isArray(data.turns) || !data.turns.length) throw new Error("missing");
+      const current = history.slice();
+      restoreTurns(data.turns);
+      history.length = 0;
+      current.forEach(row => history.push(row));
+      setStatus(t("botdee.clear.savedView", "Saved chat. Your next message continues your current chat."));
+    } catch (error) {
+      console.warn("BOT DEE saved chat failed", error?.message || error);
+      setStatus(t("botdee.clear.openFailed", "That saved chat couldn't be opened."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function renderChatsList() {
@@ -2249,6 +2379,11 @@
       const fallback = [when, line].filter(Boolean).join(" · ") || t("botdee.chatsPanelTitle", "Chats");
       const title = titleForChat(row.chatId, fallback);
       addRow(title, index === 0 && storedTurns.length && title === fallback ? "" : (title !== fallback ? fallback : ""), () => resumeSlice(row.slice), false, row.chatId);
+    });
+    savedChats.forEach(row => {
+      const line = [formatChatWhen(row.savedAtMs), row.label].filter(Boolean).join(" · ");
+      const title = titleForChat(row.chatId, line);
+      addRow(title, title === line ? "" : line, () => openSavedChat(row.chatId), false, row.chatId);
     });
   }
 
@@ -2455,6 +2590,7 @@
           if (data.idleSeconds) idleSeconds = clampIdleSeconds(data.idleSeconds);
           if (data.threadId) threadId = String(data.threadId);
           applyChatTitles(data.chatTitles);
+          savedChats = Array.isArray(data.savedChats) ? data.savedChats : [];
           applyHasUsed(data);
           global.FLOQRBotDeePersonalization?.applyFromThread?.(data, true);
           if (durableEnabled && (

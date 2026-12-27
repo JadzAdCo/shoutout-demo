@@ -192,6 +192,58 @@
     "locales": {},
     "beenModsincelasttextenhun": 1
   },
+  "whatsnew-s3.6.027": {
+    "id": "whatsnew-s3.6.027",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.027",
+      "body": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.025": {
+    "id": "whatsnew-s3.6.025",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.025",
+      "body": "s3.6.025: Owners can set an expiration date on each BOT DEE current fact; after it BOT DEE still answers but says the fact may be out of date."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.024": {
+    "id": "whatsnew-s3.6.024",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.024",
+      "body": "s3.6.024: BOT DEE works out the patron's local date on the server from the time zone only, dates each owner fact, reads the facts once at a time, and treats a web answer as real only if a search ran."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.023": {
+    "id": "whatsnew-s3.6.023",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.023",
+      "body": "s3.6.023: BOT DEE knows the patron's own date and time, answers web questions from the same owner-checked facts, keeps the last good facts when a read fails, and no longer shows web answers that have no sources."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
   "whatsnew-s3.6.020": {
     "id": "whatsnew-s3.6.020",
     "audiences": [
@@ -1436,58 +1488,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.050",
       "body": "s3.3.050: BOT DEE Mingl session invites (friends only, host plus 7 guests, guests can invite) + FloqR Stripe shared tab"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.046": {
-    "id": "whatsnew-s3.3.046",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.046",
-      "body": "s3.3.046: People SMARTview spacing is tighter, you can book VIP reserV from BOT DEE chat, and you can join a Room SMARTview."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.045": {
-    "id": "whatsnew-s3.3.045",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.045",
-      "body": "s3.3.045: ShoutOut SMARTpreview shows the live LED template and updates as you edit"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.044": {
-    "id": "whatsnew-s3.3.044",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.044",
-      "body": "s3.3.044: ShoutOut SMARTpreview in BOT DEE asks for the template, the @handle, and a photo or video."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.043": {
-    "id": "whatsnew-s3.3.043",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.043",
-      "body": "s3.3.043: Throw a ShoutOut in BOT DEE chat. It uses the same ShoutOut page, Club Admin inbox, and LED."
     },
     "locales": {},
     "beenModsincelasttextenhun": 1

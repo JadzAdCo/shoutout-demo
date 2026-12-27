@@ -260,6 +260,27 @@
       ]
     },
     {
+      "sourceId": "help:help-botdee-clear",
+      "id": "help-botdee-clear",
+      "kind": "help",
+      "label": "Clear the chat with Clr",
+      "blurb": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Saved chats keep the last 24 messages, up to 10 chats, for 90 days",
+      "href": "./botdee.html",
+      "phrases": [
+        "clear the chat with clr",
+        "type clr or clear capitals do not matter your language s own word works too . bot dee asks yes or no. on yes the chat is saved under chats and a new one starts ",
+        "clr",
+        "clear chat",
+        "clear command",
+        "clear screen",
+        "new chat",
+        "saved chats",
+        "start over",
+        "open bot dee",
+        "help-botdee-clear"
+      ]
+    },
+    {
       "sourceId": "help:help-botdee-explain",
       "id": "help-botdee-explain",
       "kind": "help",
