@@ -68,6 +68,35 @@
     "source": "help-repository-seed"
   },
   {
+    "id": "help-ad-invoices",
+    "title": "Advertising invoices",
+    "body": "Every advertising payment has an invoice: single ads, monthly ads, advertising subscriptions and Si-nema listings. Each renewal gets its own. It is emailed as a PDF and stays here. You see the invoices you paid and those of clubs you manage. Nobody else can open them.",
+    "audiences": [
+      "patron",
+      "venueAdmin"
+    ],
+    "searchPhrases": [
+      "ad invoice",
+      "advertising invoice",
+      "invoice",
+      "my invoices",
+      "billing",
+      "ad receipt",
+      "invoice pdf",
+      "subscription invoice",
+      "Advertising invoices",
+      "Ad Campaigns"
+    ],
+    "links": [
+      {
+        "label": "Ad Campaigns",
+        "href": "./patron-portal.html?from=botdee&tab=ad-campaigns"
+      }
+    ],
+    "page": "patron-portal.html#portalAdCampaigns",
+    "source": "help-repository-seed"
+  },
+  {
     "id": "help-ai-recommendations",
     "title": "AI Recommendations",
     "body": "Ideas written for you from the venue, the event type, your draft and your profile. Every idea already fits the lines and characters your chosen display allows. Tap one to use it.",
@@ -532,7 +561,7 @@
   {
     "id": "help-botdee-place-search",
     "title": "Ask BOT DEE for FLOQR venues",
-    "body": "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Matching clubs open a compact Place SMARTview (name, short blurb, ratings, public-page link) with a SMARTbackground — not a photo well. Short greetings do not search venues. Miami or let’s talk Miami still attaches Miami Place SMARTview even when clubs are listed. Naming a city with VIP reserV (reservations in Miami) still attaches Place SMARTview next to the VIP card. Patron photos and ShoutOut pitches stay off unless you asked for those. If nothing is onboarded yet, BOT DEE says so.",
+    "body": "Ask in plain words — sushi restaurants in Washington DC, clubs in DC, or a named club. BOT DEE searches onboarded FLOQR venues only, not Google or Yelp. Place SMARTview is three layers: workflow verbiage, a published SMARTbackground, and tags for the place and topic. City-only prompts (Miami or let's talk Miami) attach the Place SMARTview card without listing onboarded clubs until you ask for clubs or a venue name. Explicit club or dining queries list matching venues plus the destination Place card. VIP reserV follow-ups (for example at Aurelia after reservations in Miami) keep the earlier city Place SMARTview when you answer with a club or date. Matching clubs open the compact card (not a photo well). Things to do, Security, and Commute on the Place card show only what FLOQR already published for that city in smartViewPlaces or venue data — and stay empty when nothing is published. Reserve a table at a club in Milan during Milan Fashion Week starts headless VIP reserV and uses the Milan Fashion Week SMARTbackground. If you only like Fashion Week in Milan, BOT DEE shows the Place card first, then a natural line after it — it does not speak product-internal labels. Pasting BOT DEE's own Place copy is not a ShoutOut or VIP reserV request. If you just want to talk, BOT DEE jokes that Don Papi the founder said humans like talking to bots. Short greetings do not search venues. Intent is remembered for this BOT DEE session. Patron photos stay off unless you asked.",
     "audiences": [
       "patron",
       "serviceMember",
@@ -554,6 +583,13 @@
       "vip reserv miami",
       "lets talk miami",
       "talk miami",
+      "milan fashion week",
+      "reserve a table milan",
+      "don papi talking to bots",
+      "place smartview intent",
+      "things to do",
+      "place security",
+      "place commute",
       "Ask BOT DEE for FLOQR venues",
       "Open BOT DEE"
     ],
@@ -976,6 +1012,36 @@
       "who is paying",
       "who pays in the room",
       "Who is paying",
+      "Open BOT DEE"
+    ],
+    "links": [
+      {
+        "label": "Open BOT DEE",
+        "href": "./botdee.html"
+      }
+    ],
+    "page": "botdee.html#botDeeChatPage",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-botdee-session-popout",
+    "title": "Room and Place pop-out",
+    "body": "When BOT DEE opens a Room SMARTview, the card fills the screen and keeps its own controls, including Join Now, Invite, and the itinerary. Close only returns you to this BOT DEE chat. The composer stays at the bottom of the same session, with the same messages. Place SMARTview, People SMARTview, and Version SMARTview stay in the thread and scroll with it. Tap a Place SMARTview to fill the screen with that card and its controls, read it, then Close. Close puts those SMARTviews back in the thread.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "room pop-out",
+      "place pop-out",
+      "open this place",
+      "close room smartview",
+      "same bot dee session",
+      "place smartview tap",
+      "room smartview full screen",
+      "Room and Place pop-out",
       "Open BOT DEE"
     ],
     "links": [
@@ -1624,7 +1690,7 @@
   {
     "id": "help-club-in-app-marketing",
     "title": "In-app marketing",
-    "body": "Post a flyer or a video of 30 seconds or less as your club. Once it is paid and approved by FLOQR it shows on the Search loading splash, Mingl, RydR and other FLOQR screens. Club ad posters lets a team member post ads for the club (Club Ad Poster role). No SMS credits required.",
+    "body": "Post a flyer or a video of 30 seconds or less as your club. Once it is paid and approved by FLOQR it shows on the Search loading splash, Mingl, RydR and other FLOQR screens. Club ad posters lets a team member post ads for the club (Club Ad Poster role). No SMS credits required. Make an ad drafts one from your club's record. A club admin accepts the terms first. Payments are not refunded.",
     "audiences": [
       "venueAdmin"
     ],
@@ -3103,11 +3169,172 @@
     "source": "help-repository-seed"
   },
   {
+    "id": "help-sinema-ad-screens",
+    "title": "Screens in your Si-nema film",
+    "body": "Billboards, LED trucks, coffee trailers, WindowAds, ShoutOut displays, and LED posters in a Si-nema stencil are screen surfaces. When you allow a paid brand on a screen, the brand's approved video or image is added onto that screen after the shot is made, so it looks exactly as the brand approved it. A digital billboard can rotate up to three brands in a scene. Other screens show one brand per scene. A screen you refuse, or one that is not sold, shows a fictional brand.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "led screen",
+      "billboard ad",
+      "led truck",
+      "coffee trailer",
+      "windowads in film",
+      "shoutout display",
+      "led poster",
+      "screen ad",
+      "rotating billboard",
+      "composited ad",
+      "Screens in your Si-nema film",
+      "Open Si-nema"
+    ],
+    "links": [
+      {
+        "label": "Open Si-nema",
+        "href": "./sinema.html?from=botdee"
+      }
+    ],
+    "page": "",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-sinema-ads-placements",
+    "title": "Ad breaks and product placement in Si-nema",
+    "body": "Ad breaks go only where a scene ends. A shot can hold product-placement slots, such as a billboard you walk past. You choose, slot by slot, whether a paid brand may appear. A slot you refuse, or one that is not sold, shows a fictional brand. Episodes with paid placement show a disclosure at the start and after each break.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "ad break",
+      "mid-roll",
+      "product placement",
+      "placement slot",
+      "billboard",
+      "paid brand",
+      "fictional brand",
+      "paid placement disclosure",
+      "Ad breaks and product placement in Si-nema",
+      "Open Si-nema"
+    ],
+    "links": [
+      {
+        "label": "Open Si-nema",
+        "href": "./sinema.html?from=botdee"
+      }
+    ],
+    "page": "",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-sinema-cast-profile",
+    "title": "Your Si-nema cast profile",
+    "body": "A cast profile is your own likeness for your Si-nema films. Only you can create yours. Reference photos must show fitted clothing. Nude or underwear photos are refused. Add your height and any body measurements you want, accept the likeness consent, and confirm you are 18 or older. Your profile can be filmed only after an ID age check. You can withdraw consent at any time, and the profile stops being used.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "cast profile",
+      "si-nema cast",
+      "my likeness",
+      "reference photos",
+      "fitted clothing",
+      "body measurements",
+      "age check",
+      "withdraw consent",
+      "likeness consent",
+      "Your Si-nema cast profile",
+      "Open Si-nema"
+    ],
+    "links": [
+      {
+        "label": "Open Si-nema",
+        "href": "./sinema.html?from=botdee"
+      }
+    ],
+    "page": "",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-sinema-render",
+    "title": "Rendering a Si-nema shot",
+    "body": "Si-nema films a shot in two steps. Spatial Studio first makes a guide from your stencil camera: a start frame, an optional end frame, or a short guide clip. Then a video model turns that guide into the finished shot. Luma keeps the room and camera move exactly as in the guide clip. Gemini Omni works from the start and end frames and is used for close-ups. Each try is counted on the shot with its estimated cost, and there is a daily spending limit. Screens stay on a plain pattern until the brand's approved creative is added. Shots with a cast member cannot be rendered until that person's age check is done.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "render shot",
+      "guide clip",
+      "guide frame",
+      "luma",
+      "gemini omni",
+      "video model",
+      "render cost",
+      "daily render limit",
+      "retake",
+      "Rendering a Si-nema shot",
+      "Open Si-nema"
+    ],
+    "links": [
+      {
+        "label": "Open Si-nema",
+        "href": "./sinema.html?from=botdee"
+      }
+    ],
+    "page": "",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-sinema-stencils",
+    "title": "Si-nema stencils",
+    "body": "A Si-nema stencil is a place you measured in Spatial Studio, saved with named cameras such as apt_bedroom.cam_bedside. Publish a Si-nema grant for the project, then choose Save as Si-nema stencil on the FloqR tab. Si-nema keeps only the stencil tag, the camera names, and the pinned revision. Your plan, photos, and 3D stay in Spatial Studio. A room with an estimated size stays labeled estimated until you add measurements. Si-nema is in beta.",
+    "audiences": [
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "si-nema stencil",
+      "sinema stencil",
+      "save as si-nema stencil",
+      "camera preset",
+      "apt_bedroom.cam_bedside",
+      "stencil tag",
+      "spatial studio cameras",
+      "Si-nema stencils",
+      "Open Si-nema"
+    ],
+    "links": [
+      {
+        "label": "Open Si-nema",
+        "href": "./sinema.html?from=botdee"
+      }
+    ],
+    "page": "",
+    "source": "help-repository-seed"
+  },
+  {
     "id": "help-sinema-virtual-set",
     "title": "Si-nema virtual set",
     "body": "Si-nema loads a granted FloqMedia Spatial Studio project as a virtual set. FloqR stores the project id and the pinned revision only — photos, poses, meshes, and semantic geometry stay on FloqMedia. The first FloqR scene save starts a 48-hour edit window from that original server timestamp; later saves do not reset it. After 48 hours, edits need a separate authorization. A video model cannot preserve this geometry exactly.",
     "audiences": [
-      "patron"
+      "patron",
+      "serviceMember",
+      "venueAdmin",
+      "masterAdmin"
     ],
     "searchPhrases": [
       "si-nema",
@@ -3129,6 +3356,33 @@
       }
     ],
     "page": "",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-smartview-place-content",
+    "title": "Place SMARTview content",
+    "body": "Edit Firestore smartViewPlaces for a canonical city (paris, milan, miami, monaco, washington-dc). Aliases: one per line — Monaco and Monte Carlo map to the same place; Washington DC accepts DC, D.C., and District of Columbia. Things to do: three to five lines shown on the BOT DEE Place Things tab. Security tab copy is patron-facing safety guidance. Save with SOS2FA + reason; Publish makes rows live for BOT DEE (city-only chat shows Things and Security when published). Seed script scripts/seed-smartview-places.js can merge defaults — run with --apply only when appropriate.",
+    "audiences": [
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "place smartview content",
+      "smartview places",
+      "monaco monte carlo alias",
+      "washington dc alias",
+      "things to do place tab",
+      "place security tab",
+      "Place SMARTview content",
+      "SMARTvisual Studio"
+    ],
+    "links": [
+      {
+        "label": "SMARTvisual Studio",
+        "href": "./master-admin.html?hash=smartvisualStudio"
+      }
+    ],
+    "page": "master-admin.html",
     "source": "help-repository-seed"
   },
   {
@@ -3195,6 +3449,31 @@
       }
     ],
     "page": "index.html#categoryPage",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-smartvisuals-studio",
+    "title": "SMARTvisual Studio",
+    "body": "SMARTvisual Studio is the Master Admin library for SMARTstencils and SMARTbackgrounds. Search and preview packaged art as images. Saved Place SMARTview cards are listed on the right — click one to edit packaged assignment or open Place SMARTview content (aliases, things to do, security). Published SMARTbackgrounds appear in the library list. Drafts need a name, sanitizer and SOS2FA to queue for review; the reason is asked once, at Publish. Review / Publish: select a queued draft so Asset detail shows that file, then Publish (SOS2FA + reason). SMARTbackgrounds accept SVG, JPEG, PNG, or WebP; SMARTstencils stay SVG. Patrons only see published registry assets until Pages ships the file. Ads stay a separate labeled slot.",
+    "audiences": [
+      "venueAdmin",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "smartvisual studio",
+      "smartstencils",
+      "smartbackgrounds",
+      "place smartview content",
+      "master admin smartvisuals",
+      "SMARTvisual Studio"
+    ],
+    "links": [
+      {
+        "label": "SMARTvisual Studio",
+        "href": "./master-admin.html?hash=smartvisualStudio"
+      }
+    ],
+    "page": "master-admin.html",
     "source": "help-repository-seed"
   },
   {
@@ -3572,6 +3851,75 @@
       }
     ],
     "page": "index.html#templates",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-translate-overview",
+    "title": "About Translate (beta)",
+    "body": "Translate lets people who do not share a language talk to each other. Each person picks the language they want to hear (it starts as your FloqR language) and speaks in their own. Use it phone to phone, in a meeting room where many people join, or by sharing one pair of earbuds. Translate is for people 18 and over. Your speech is translated by Google Gemini and never kept as audio; a room's typed transcript is deleted after 24 hours.",
+    "audiences": [
+      "patron",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "translate",
+      "translation",
+      "what is translate",
+      "tell me about translate",
+      "how does translate work",
+      "interpreter",
+      "talk in another language",
+      "speak another language",
+      "phone to phone",
+      "meeting room translate",
+      "share earbuds",
+      "shared earbuds",
+      "airpods translate",
+      "live translation",
+      "translate beta",
+      "About Translate (beta)",
+      "Open Translate"
+    ],
+    "links": [
+      {
+        "label": "Open Translate",
+        "href": "./translate.html?from=botdee"
+      }
+    ],
+    "page": "translate.html",
+    "source": "help-repository-seed"
+  },
+  {
+    "id": "help-translate-phone-to-phone",
+    "title": "Start a Phone to phone chat in Translate",
+    "body": "Open Translate, choose Phone to phone and pick the language you want to hear. Tap Invite a friend to send the join link by text message (US and Canada), WhatsApp (rest of the world), email, or to a friend on Mingl; a small QR button shows a code your friend can scan. The main button tells you the next step: wait for your friend, Click to Schedule if you want to chat later, then Connect Now. Both of you watch a 20-second FloqR ad before the chat opens. In Chat settings choose text, voice or both and whether to show your own transcript. Tap X to close the room.",
+    "audiences": [
+      "patron",
+      "masterAdmin"
+    ],
+    "searchPhrases": [
+      "phone to phone",
+      "invite a friend translate",
+      "translate invite",
+      "translate join link",
+      "translate qr",
+      "schedule a translate chat",
+      "schedule translate",
+      "translate chat room",
+      "chat settings translate",
+      "translate transcript",
+      "translate whatsapp invite",
+      "connect now",
+      "Start a Phone to phone chat in Translate",
+      "Open Translate"
+    ],
+    "links": [
+      {
+        "label": "Open Translate",
+        "href": "./translate.html?from=botdee"
+      }
+    ],
+    "page": "translate.html",
     "source": "help-repository-seed"
   },
   {

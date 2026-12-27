@@ -501,15 +501,27 @@
       </tbody></table>`;
   }
 
+  /** Latest invoices and how each was sent. Restricted data: this list is the only place a browser reads the collection. */
+  function invoicesHtml(rows) {
+    const sent = d => Object.entries(d || {}).filter(([, v]) => v && typeof v === "object").map(([channel, v]) => `${channel} ${v.ok === false ? "failed" : "sent"}`).join(", ") || d?.status || "—";
+    const word = {paid: "Paid", invoiced: "Due", refunded: "Refunded", "partially-refunded": "Partly refunded", void: "Cancelled"};
+    return `<h4 data-floqr-help-id="help-master-ad-invoices" data-floqr-help-title="Invoices" data-floqr-help-search="ad invoices|send invoice again|invoice failed|unpaid invoice"
+        data-floqr-help-body="The latest 50 invoices for single ads, monthly ads, advertising subscriptions and Si-nema listings. Renewals are added within 6 hours of Stripe collecting them. Sent shows each channel; use Send again when one failed. Mark an unpaid invoice as paid in the Approval queue or Live ads. This is restricted data: names, emails and payment references.">Invoices (latest 50) <span class="small">· Restricted</span></h4>
+      ${rows ? `<table class="ad-mgmt-table"><thead><tr><th>Issued (UTC)</th><th>Invoice</th><th>Billed to</th><th>For</th><th>Amount</th><th>Status</th><th>Sent</th><th></th></tr></thead><tbody>
+      ${rows.map(v => `<tr><td>${esc(formatWhen(v.issuedAtMs))}</td><td><a href="./ad-invoice.html?n=${encodeURIComponent(v.invoiceNumber)}" target="_blank" rel="noopener">${esc(v.invoiceNumber)}</a></td><td>${esc(v.billToName || "—")}<br><span class="small">${esc(v.billToEmail || v.billToPhoneMasked || "")}</span></td><td>${esc(v.title || v.itemName || "")}</td><td>${esc(money(v.amountCents, v.currency))}</td><td>${esc(word[v.paymentStatus] || "Paid")}${v.paymentStatus === "invoiced" && v.dueAtMs ? ` ${esc(dateInput(v.dueAtMs))}` : ""}</td><td>${esc(sent(v.delivery))}</td><td><button type="button" class="secondary" data-resend-invoice="${esc(v.invoiceNumber)}">Send again</button></td></tr>`).join("") || '<tr><td colspan="8">No invoices yet.</td></tr>'}
+      </tbody></table>` : '<p class="sub small">Invoices could not be loaded.</p>'}`;
+  }
+
   async function renderSettings(host) {
     const list = host.querySelector("[data-ad-list]");
     list.innerHTML = '<p class="sub small">Loading…</p>';
     try {
-      const [settingsSnap, accountsSnap, auditSnap, clubSubs] = await Promise.all([
+      const [settingsSnap, accountsSnap, auditSnap, clubSubs, invoices] = await Promise.all([
         db().collection("adSettings").doc("global").get(),
         db().collection("adInvoiceAccounts").limit(100).get(),
         db().collection("adAuditLogs").orderBy("createdAtMs", "desc").limit(AUDIT_LIMIT).get(),
-        db().collection("clubAdSubscriptions").limit(200).get().then(snap => snap.docs.map(doc => ({...(doc.data() || {}), id: doc.id}))).catch(() => [])
+        db().collection("clubAdSubscriptions").limit(200).get().then(snap => snap.docs.map(doc => ({...(doc.data() || {}), id: doc.id}))).catch(() => []),
+        db().collection("adInvoices").orderBy("issuedAtMs", "desc").limit(50).get().then(snap => snap.docs.map(doc => doc.data() || {})).catch(() => null)
       ]);
       const s = {...(root.FLOQRAdCampaigns?.settings?.() || {}), ...(settingsSnap.exists ? settingsSnap.data() : {})};
       const accounts = accountsSnap.docs.map(doc => doc.data() || {});
@@ -533,6 +545,7 @@
           return `<tr><td>${esc(c.name || c.clubId || c.id)}${c.contactEmail ? `<br><span class="small">${esc(c.contactEmail)}</span>` : ""}</td><td>${c.isFloqRadsvcsubscribed === 1 ? 1 : 0}</td><td>${live ? `$${esc(((Number(c.priceCents) || 0) / 100).toFixed(2))} ${c.interval === "year" ? "a year" : "a month"}` : "—"}</td><td>${esc(state)}${c.cancelBillingRequired ? ". Account deleted: cancel it in Stripe" : ""}</td><td>${live ? esc(formatWhen(c.periodEndMs)) : "—"}</td><td>${c.notice ? `${esc(formatWhen(c.notice.atMs))}<br><span class="small">${esc((c.notice.sent || []).join(", ") || "not sent")}${c.notice.failed?.length ? `; failed: ${esc(c.notice.failed.join(", "))}` : ""}</span>` : "—"}</td><td>${live || !(c.kind === "company" || c.noticeDue) ? "" : `<button type="button" class="secondary" data-resend="${esc(c.id)}">Send link again</button>`}</td></tr>`;
         }).join("") || '<tr><td colspan="7">Nobody has accepted the terms yet.</td></tr>'}
         </tbody></table>
+        ${invoicesHtml(invoices)}
         <h4>Invoice accounts (pay later, net terms)</h4>
         <p class="sub small">Only posters listed here can choose “Invoice me”. Poster key looks like <code>club:&lt;locationId&gt;</code>, <code>promoter:&lt;uid&gt;</code> or <code>promotionGroup:&lt;groupId&gt;</code>.</p>
         <div class="ad-mgmt-grid">
@@ -584,6 +597,18 @@
       });
       list.querySelectorAll("[data-resend]").forEach(button => button.addEventListener("click", () =>
         adService(button, {action: "resend", accountId: button.dataset.resend}, result => `Sent by ${result.sent.join(", ")}.`)));
+      root.FLOQRHelpAttach?.mountAll?.(list);
+      list.querySelectorAll("[data-resend-invoice]").forEach(button => button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const result = await call("resendAdInvoice", {invoiceNumber: button.dataset.resendInvoice});
+          setStatus(host, result.failed || !result.channels.length ? "The invoice could not be sent on every channel. See the Sent column." : `Sent by ${result.channels.join(", ")}.`, result.failed || !result.channels.length ? "error" : "ok");
+          renderSettings(host);
+        } catch (error) {
+          setStatus(host, errorText(error), "error");
+          button.disabled = false;
+        }
+      }));
       list.querySelector("[data-save-account]").addEventListener("click", async () => {
         const v = key => list.querySelector(`[data-a="${key}"]`);
         const reason = askReason("Why change this invoice account?");

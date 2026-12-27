@@ -1,77 +1,68 @@
-/* Ad invoice view: public by intake link (?t=) or signed-in owner / Master Admin (?n=).
-   Design notes: .cursor/rules/design-notes-ad-campaigns-business.mdc */
+/* Ad invoice view (ADR 0043). getAdInvoice decides who may open it.
+   ?t=<token>            a texted ad, by its private link
+   ?n=<number>           signed in: the person billed, an admin of the club, or Master Admin (?invoice= in emails before s3.6.014)
+   ?n=<number>#t=<token> an outside company, by its private link */
 (function () {
   "use strict";
 
   if (!firebase.apps.length) firebase.initializeApp(window.firebaseConfig);
 
+  const {T, esc, money, date, statusText} = window.FLOQRAdInvoices;
   const params = new URLSearchParams(location.search);
   const token = params.get("t") || "";
-  const number = params.get("n") || "";
+  const number = params.get("n") || params.get("invoice") || "";
+  const companyToken = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  let invoice = null;
 
-  function byId(id) {
-    return document.getElementById(id);
-  }
+  const byId = id => document.getElementById(id);
+  const setStatus = message => { byId("adInvoiceStatus").textContent = message || ""; };
 
-  function t(key, fallback) {
-    const value = window.FLOQRI18n?.t?.(key);
-    return value && value !== key ? value : fallback;
-  }
-
-  function setStatus(message) {
-    byId("adInvoiceStatus").textContent = message || "";
-  }
-
-  function money(cents, currency) {
-    const value = Number(cents || 0) / 100;
-    try {
-      return new Intl.NumberFormat(undefined, {style: "currency", currency: String(currency || "usd").toUpperCase()}).format(value);
-    } catch (_) {
-      return `$${value.toFixed(2)}`;
-    }
-  }
-
-  function render(inv) {
-    byId("adInvoiceNumber").textContent = inv.invoiceNumber || "—";
-    byId("adInvoiceItem").textContent = inv.title || "—";
-    byId("adInvoiceTotal").textContent = money(inv.amountCents, inv.currency);
-    byId("adInvoiceState").textContent = inv.statusLabel || inv.paymentStatus || "—";
-    byId("adInvoiceIssued").textContent = inv.issuedAtIso ? new Date(inv.issuedAtIso).toLocaleString() : "—";
-    byId("adInvoiceLines").textContent = (Array.isArray(inv.lines) ? inv.lines : []).join("\n");
+  function render() {
+    if (!invoice) return;
+    const inv = invoice;
+    const how = {subscription: T("adinvoice.paySub", "Subscription, by card"), invoice: T("adinvoice.payInvoice", "By invoice")}[inv.paymentMode] || T("adinvoice.payCard", "Card");
+    const rows = [
+      [T("adinvoice.number", "Invoice"), inv.invoiceNumber],
+      [T("adinvoice.issued", "Issued"), date(inv.issuedAtMs)],
+      [T("adinvoice.billTo", "Billed to"), [inv.billToName, inv.billToEmail, inv.billToPhoneMasked].filter(Boolean).join(" · ")],
+      [T("adinvoice.item", "Ad"), [inv.title, inv.itemName].filter(Boolean).join(" · ")],
+      [T("adinvoice.period", "Period"), inv.periodEndMs ? `${date(inv.periodStartMs)} – ${date(inv.periodEndMs)}` : ""],
+      [T("adinvoice.contract", "Contract"), inv.contractRef],
+      [T("adinvoice.payment", "Payment"), how],
+      [T("adinvoice.state", "Status"), statusText(inv)],
+      [T("adinvoice.reference", "Payment reference"), inv.paymentReference],
+      [T("adinvoice.total", "Total"), money(inv.amountCents, inv.currency)]
+    ].filter(([, value]) => value);
+    byId("adInvoiceRows").innerHTML = rows.map(([label, value]) => `<div><span>${esc(label)}</span><strong><bdi>${esc(value)}</bdi></strong></div>`).join("");
+    byId("adInvoiceNotes").textContent = [inv.noRefund ? T("adinvoice.noRefund", "Payments for ads are not refunded, except where the law requires it.") : "",
+      T("adinvoice.confidential", "Confidential: billing data for the billed account only.")].filter(Boolean).join(" ");
     byId("adInvoiceCard").classList.remove("hidden");
     setStatus("");
   }
 
   async function fetchInvoice(data) {
-    setStatus(t("adinvoice.loading", "Loading invoice…"));
+    setStatus(T("adinvoice.loading", "Loading invoice…"));
     try {
-      const fn = firebase.app().functions("us-central1").httpsCallable("getAdInvoice");
-      render((await fn(data))?.data || {});
+      invoice = (await firebase.app().functions("us-central1").httpsCallable("getAdInvoice")(data))?.data || null;
+      render();
     } catch (error) {
-      setStatus(String(error?.message || "").replace(/^.*?:\s(?=[A-Z])/, "") || t("adinvoice.notFound", "Invoice not found."));
+      setStatus(error?.code === "functions/not-found" ? T("adinvoice.notFound", "Invoice not found.")
+        : String(error?.message || "").replace(/^.*?:\s(?=[A-Z])/, "") || T("adinvoice.notFound", "Invoice not found."));
     }
   }
 
   function start() {
     byId("adInvoicePrintBtn").addEventListener("click", () => window.print());
-    if (token) {
-      fetchInvoice({token});
-      return;
-    }
-    if (!number) {
-      setStatus(t("adinvoice.notFound", "Invoice not found."));
-      return;
-    }
-    setStatus(t("adinvoice.signIn", "Restoring your session…"));
+    window.addEventListener("floqr:ui-language", render);
+    if (token) { fetchInvoice({token}); return; }
+    if (!number) { setStatus(T("adinvoice.notFound", "Invoice not found.")); return; }
+    if (companyToken) { fetchInvoice({invoiceNumber: number, companyToken}); return; }
+    setStatus(T("adinvoice.signIn", "Restoring your session…"));
     const unsubscribe = firebase.auth().onAuthStateChanged(user => {
       unsubscribe();
-      if (user) {
-        fetchInvoice({invoiceNumber: number});
-      } else if (window.FLOQRSessionShell?.redirectToLogin) {
-        window.FLOQRSessionShell.redirectToLogin();
-      } else {
-        setStatus(t("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."));
-      }
+      if (user) fetchInvoice({invoiceNumber: number});
+      else if (window.FLOQRSessionShell?.redirectToLogin) window.FLOQRSessionShell.redirectToLogin();
+      else setStatus(T("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."));
     });
   }
 

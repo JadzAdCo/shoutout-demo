@@ -102,7 +102,8 @@
   /** Accepted: a company makes its ads here; a club goes to Club Admin, where its ad is drafted from its own record. */
   function readyScreen() {
     const {service, account} = view;
-    byId("adServiceBody").innerHTML = `<h2>${esc(account.name)}</h2><p>${esc(T("adsvc.ready", "You can make ads now. FLOQR approves each ad before it runs."))}</p><div id="adServiceAd"></div>`;
+    byId("adServiceBody").innerHTML = `<h2>${esc(account.name)}</h2><p>${esc(T("adsvc.ready", "You can make ads now. FLOQR approves each ad before it runs."))}</p><div id="adServiceAd"></div><div id="adServiceInvoices"></div>`;
+    root.FLOQRAdInvoices.mount(byId("adServiceInvoices"), {clubId: token ? "" : account.id, token});
     root.FLOQRClubAd.mount(byId("adServiceAd"), {clubId: account.id, token, club: {brandName: account.name}, service, adHref: token ? "" : `./admin.html?location=${encodeURIComponent(account.id)}&panel=inappmarketing`});
   }
 

@@ -365,28 +365,49 @@ function invoiceNumberFor(id, nowMs = Date.now()) {
   return `FLOQR-AD-${statsDayKey(nowMs)}-${text(id, 40).replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase()}`;
 }
 
+const day = ms => new Date(Number(ms) || 0).toISOString().slice(0, 10);
+
+/** paid | invoiced (due) | refunded | partially-refunded | void (nothing due). */
+function invoiceStatus(inv = {}) {
+  return ["invoiced", "refunded", "partially-refunded", "void"].includes(inv.paymentStatus) ? inv.paymentStatus : "paid";
+}
+
+function invoiceStatusLabel(inv = {}) {
+  const status = invoiceStatus(inv);
+  if (status === "invoiced") return inv.dueAtMs ? `Due ${day(inv.dueAtMs)}` : "Due";
+  if (status === "partially-refunded") return `Paid, ${money(inv.refundedCents)} refunded`;
+  return {refunded: "Refunded", void: "Cancelled, nothing due"}[status] || "Paid";
+}
+
+/** The invoice as plain lines, for the email, its PDF and the FLOQR Inbox. */
 function buildInvoiceLines(inv = {}) {
-  const placementLabel = inv.placementType === "minglGist" ? "Mingl Gist" : "Inline (Search, Mingl, RydR)";
+  const ad = !!inv.placementType;
+  const how = {subscription: "Subscription, paid by card", invoice: "Invoice (net terms)"}[inv.paymentMode] || "Paid by card";
   return [
-    "FLOQR — Ad invoice",
+    "FLOQR — Advertising invoice",
     `Invoice: ${text(inv.invoiceNumber, 60) || "—"}`,
     `Date: ${text(inv.issuedAtIso, 40) || new Date().toISOString()}`,
     `Bill to: ${text(inv.billToName, 120) || "—"}`,
     inv.billToEmail ? `Email: ${text(inv.billToEmail, 200)}` : null,
     inv.billToPhoneMasked ? `Phone: ${text(inv.billToPhoneMasked, 40)}` : null,
+    inv.contractRef ? `Contract: ${text(inv.contractRef, 120)}` : null,
     "",
-    `Ad: ${text(inv.title, 80) || "—"}`,
-    `Placement: ${placementLabel}`,
-    `Run: ${Number(inv.runDays) || 7} days from ${text(inv.startDate, 10) || "approval"}`,
-    `Payment: ${inv.paymentMode === "subscription" ? "Monthly subscription" : inv.paymentMode === "invoice" ? "Invoice (net terms)" : "Paid by card"}`,
-    `Status: ${text(inv.statusLabel, 60) || "Paid — awaiting FLOQR approval"}`,
+    inv.itemName ? `Service: ${text(inv.itemName, 160)}` : null,
+    inv.title ? `${ad ? "Ad" : "For"}: ${text(inv.title, 80)}` : null,
+    ad ? `Placement: ${inv.placementType === "minglGist" ? "Mingl Gist" : "Inline (Search, Mingl, RydR)"}` : null,
+    inv.periodEndMs ? `Period: ${day(inv.periodStartMs)} to ${day(inv.periodEndMs)}`
+      : ad ? `Run: ${Number(inv.runDays) || 7} days from ${text(inv.startDate, 10) || "approval"}` : null,
+    `Payment: ${how}`,
+    `Status: ${invoiceStatusLabel(inv)}`,
     "",
     `Total: ${money(inv.amountCents)} ${String(inv.currency || "usd").toUpperCase()}`,
     inv.stripePaymentIntentId ? `Stripe payment: ${text(inv.stripePaymentIntentId, 80)}` : null,
+    inv.paidReference ? `Payment reference: ${text(inv.paidReference, 120)}` : null,
     "",
     inv.noRefund
       ? "FLOQR reviews every ad before it runs. Payments for ads are not refunded, except where the law requires it."
-      : "FLOQR reviews every ad before it runs. If it is rejected you are refunded."
+      : "FLOQR reviews every ad before it runs. If it is rejected you are refunded.",
+    "Confidential: billing data for the billed account only."
   ].filter(line => line !== null);
 }
 
@@ -431,5 +452,7 @@ module.exports = {
   newToken,
   money,
   invoiceNumberFor,
+  invoiceStatus,
+  invoiceStatusLabel,
   buildInvoiceLines
 };

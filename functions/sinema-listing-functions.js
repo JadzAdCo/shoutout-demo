@@ -10,6 +10,8 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const core = require("./sinema-listing-core");
 const adTerms = require("./ad-service-terms");
+const { idOf, latestPaymentIntent } = require("./ad-invoices");
+const { invoiceNumberFor } = require("./ad-core");
 const { isServerAdminAuth } = require("./admin-trust");
 const { assertSos2faSession } = require("./sos2fa-functions");
 
@@ -181,11 +183,10 @@ async function refundStrayPayment(listingId, orderId, session = {}) {
   const stripe = stripeClient();
   const out = { status: "manual-review" };
   try {
-    const subscriptionId = text(session?.subscription, 200);
+    const subscriptionId = idOf(session?.subscription);
     if (subscriptionId) {
       await stripe.subscriptions.cancel(subscriptionId);
-      const invoices = await stripe.invoices.list({ subscription: subscriptionId, limit: 1 });
-      const paymentIntent = invoices.data?.[0]?.payment_intent || "";
+      const paymentIntent = await latestPaymentIntent(stripe, subscriptionId);
       if (paymentIntent) {
         const r = await stripe.refunds.create(
           { payment_intent: paymentIntent, metadata: { listingId, orderId, reason: "sinema-listing-stray-payment" } },
@@ -304,6 +305,7 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
   const name = listing.data.identity?.businessName || "Si-nema listing";
   await orderRef.set({
     orderType: "sinemaListing",
+    invoiceNumber: invoiceNumberFor(orderRef.id, nowClaimMs),
     ownerUid: auth.uid,
     ownerEmail: emailOf(auth),
     status: "checkout-created",
@@ -406,13 +408,18 @@ async function fulfillSinemaListingOrder(orderId, order = {}, session = {}) {
     tx.set(ref, { status, paymentStatus: "paid", serviceOrderId: orderId, paidAtMs: nowMs, updatedAtMs: nowMs, expireAt: expireAtFor(next, nowMs) }, { merge: true });
     tx.set(privRef, {
       stripeCheckoutSessionId: text(session?.id, 200),
-      stripeSubscriptionId: text(session?.subscription, 200),
-      stripeCustomerId: text(session?.customer, 200),
+      stripeSubscriptionId: idOf(session?.subscription),
+      stripeCustomerId: idOf(session?.customer),
       expireAt: expireAtFor(next, nowMs),
       updatedAtMs: nowMs
     }, { merge: true });
     return { already: false, listing: next };
   });
+  // Also on a repeat, in case the first try stopped after the listing was marked paid. An invoice is written once.
+  if (!result.stray) {
+    const business = text(result.listing.data?.identity?.businessName, 80);
+    await adHelpers().recordInvoice(orderId, order, session, { listingId, accountKey: text(result.listing.data?.identity?.posterKey, 200), title: business, billToName: business, noRefund: result.listing.noRefund ? 1 : 0 });
+  }
   if (result.already) return { listingId, alreadyFulfilled: true };
   if (result.stray) {
     // Paid after a cancel, or a second checkout: never attach it to the listing; cancel and refund it.
@@ -529,8 +536,7 @@ exports.sinemaListingReview = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }, 
           await stripe.subscriptions.cancel(priv.stripeSubscriptionId).catch((error) => {
             if (error?.code !== "resource_missing") throw error; // already ended
           });
-          const invoices = listing.noRefund ? null : await stripe.invoices.list({ subscription: priv.stripeSubscriptionId, limit: 1 });
-          const paymentIntent = invoices?.data?.[0]?.payment_intent || "";
+          const paymentIntent = listing.noRefund ? "" : await latestPaymentIntent(stripe, priv.stripeSubscriptionId);
           if (listing.noRefund) {
             refund = { status: "no-refund" };
           } else if (paymentIntent) {

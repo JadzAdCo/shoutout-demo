@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Advertising invoices",
+    "body": "Every advertising payment has an invoice: single ads, monthly ads, advertising subscriptions and Si-nema listings. Each renewal gets its own. It is emailed as a PDF and stays here. You see the invoices you paid and those of clubs you manage. Nobody else can open them."
+  },
   "help-ad-campaigns": {
     "title": "Ad Campaigns",
     "body": "Elect a Business account in My Profile to open Ad Campaigns. Choose Inline ($45 / 7 days — shows while using FloqR features) or Mingl Gist ($25 / 7 days — shows while scrolling Mingl stories). Upload a PNG/JPEG/GIF flyer or paste HTML. Target all patrons or match profile datapoints. Submit sends the campaign to Master Admin for approval and scheduling."

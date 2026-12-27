@@ -241,7 +241,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -267,6 +267,8 @@ gcloud firestore fields ttls list
 | `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` | Provider update forms and first messages only (s3.5.095); every document carries `expireAt` |
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
+| `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
+| `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
 
 Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can switch them on from **Master Admin → Legal & Retention → Data Retention → Turn on automatic deletion**; the commands above remain the fallback. Translate stays Off + Test until it is.
 
@@ -392,3 +394,15 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** the club contact is covered by the existing export and erasure in `functions/privacy-dsar-functions.js` (ads published by that account). Subscriptions: exported; erasure removes the person and keeps the club's billing record, flagged so FLOQR stops the billing.
 - **ADR:** `docs/adr/0040-club-ads.md`.
+
+### A27. Advertising invoices (s3.6.014, ADR 0043)
+- **Purpose:** one invoice per advertising payment (single ad, monthly ad, advertising subscription, Si-nema listing, each renewal), for the customer and for FLOQR's accounts.
+- **Legal basis:** legal obligation to keep accounting records, Art. 6(1)(c); performance of the contract, Art. 6(1)(b). _Counsel to confirm the period per launch country._
+- **People:** whoever pays for advertising: club staff, promoters, businesses, outside companies. Not patrons as such.
+- **Data (label: restricted):** `adInvoices/{number}`: billed name and email, masked phone (and the full number for ads that came in by text, used only to send the invoice), item, amount, period, status, contract reference, Stripe payment and invoice ids, how it was sent. No card data. `adCampaignPrivate/{ad}`: contact, accepted terms, Stripe ids, and the approving Master Admin, which used to be on the public ad.
+- **Access:** the person billed, admins of the club it is for, and an outside company by its private link, each through `getAdInvoice` / `listAdInvoices`, which leave out link hashes and full phone numbers. Master Admin in Ads, Settings & billing. Browsers cannot read either collection directly, Master Admin excepted. A number that is not yours gives the same answer as one that does not exist.
+- **Recipients:** Stripe (payment), SendGrid (email with PDF), Twilio (text for ads that came in by text).
+- **Retention:** the receipt retention period in force on the day of the invoice (`expireAt` + automatic deletion).
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** both collections are in the My Privacy export. On account deletion the invoice stays, as Art. 17(3)(b) allows, without name, email, phone or account id; ad contacts are deleted, or reduced to the Stripe reference while a monthly payment still has to be stopped. A company that uses its stop link gets the same.
+- **ADR:** `docs/adr/0043-ad-invoices.md`.

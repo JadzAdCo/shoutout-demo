@@ -153,7 +153,8 @@
       <div class="queue-actions"><button id="${id("Submit")}" class="primary" type="button">${esc(T("ads.c.submit", "Continue to payment"))}</button></div>
       <p id="${id("Status")}" class="status" role="status" aria-live="polite"></p>
       <h3>${esc(T("ads.c.mine", "My ads"))} <button id="${id("Refresh")}" type="button">${esc(T("ads.c.refresh", "Refresh"))}</button></h3>
-      <div id="${id("Mine")}" class="report-block"></div>`;
+      <div id="${id("Mine")}" class="report-block"></div>
+      <div id="${id("Invoices")}"></div>`;
   }
 
   function createComposer(host, options = {}) {
@@ -274,7 +275,6 @@
 
     function mineRow(row) {
       const when = row.startsAtMs ? `${new Date(row.startsAtMs).toISOString().slice(0, 10)} → ${row.endsAtMs ? new Date(row.endsAtMs).toISOString().slice(0, 10) : "…"}` : "";
-      const invoiceHref = row.invoiceNumber ? root.FLOQRNav?.stampCurrentVersion?.("./ad-invoice.html", {n: row.invoiceNumber}) || `./ad-invoice.html?n=${encodeURIComponent(row.invoiceNumber)}` : "";
       return `<div class="queue-item" data-ad-row="${esc(row.id)}">
         <div class="message-envelope-head"><strong>${esc(row.title || "Ad")}</strong><span>${esc(statusLabel(row.status))}</span></div>
         <p class="sub small">${esc(row.posterLabel || "")} · ${esc(row.placementType === "minglGist" ? "Mingl Gist" : "Inline")} · ${esc(row.creativeType || "image")} · ${esc(money(row.priceCents))} · ${esc(row.paymentStatus || "")}${when ? ` · ${esc(when)}` : ""}</p>
@@ -282,7 +282,6 @@
         ${row.rejectReason ? `<p class="sub small">${esc(row.rejectReason)}</p>` : ""}
         <div class="queue-actions">
           ${row.status === "awaiting_payment" && row.mine ? `<button type="button" class="primary" data-ad-pay="${esc(row.id)}">${esc(T("ads.c.payNow", "Pay now"))}</button>` : ""}
-          ${invoiceHref ? `<a class="button-link" href="${esc(invoiceHref)}" target="_blank" rel="noopener">${esc(T("ads.c.viewInvoice", "Invoice"))}</a>` : ""}
         </div>
       </div>`;
     }
@@ -329,6 +328,7 @@
       $("Price")?.classList.toggle("hidden", none);
       $("AgreeRow")?.classList.toggle("hidden", none);
       syncPayment();
+      root.FLOQRAdInvoices?.mount($("Invoices"), {clubId: preferKey.startsWith("club:") ? preferKey.slice(5) : ""});
       await refreshMine();
       return identities;
     }

@@ -35,14 +35,8 @@
       </div>
     </header>
     <div id="adInvoiceCard" class="card hidden">
-      <div class="report-table">
-        <div><span data-i18n="adinvoice.number">Invoice</span><strong id="adInvoiceNumber"></strong></div>
-        <div><span data-i18n="adinvoice.item">Ad</span><strong id="adInvoiceItem"></strong></div>
-        <div><span data-i18n="adinvoice.total">Total</span><strong id="adInvoiceTotal"></strong></div>
-        <div><span data-i18n="adinvoice.state">Status</span><strong id="adInvoiceState"></strong></div>
-        <div><span data-i18n="adinvoice.issued">Issued</span><strong id="adInvoiceIssued"></strong></div>
-      </div>
-      <pre id="adInvoiceLines" class="ad-invoice-lines"></pre>
+      <div id="adInvoiceRows" class="report-table"></div>
+      <p id="adInvoiceNotes" class="sub small"></p>
       <button id="adInvoicePrintBtn" class="secondary" type="button" data-i18n="adinvoice.print">Print or save as PDF</button>
     </div>
   </section>
@@ -57,5 +51,6 @@
 <script src="./floqr-session-shell.js?v=s3.6.014"></script>
 <script src="./floqr-nav.js?v=s3.6.014"></script>
 <script src="./floqr-save-busy.js?v=s3.6.014"></script>
+<script src="./floqr-ad-invoices.js?v=s3.6.014"></script>
 <script src="./ad-invoice-app.js?v=s3.6.014"></script></body>
 </html>

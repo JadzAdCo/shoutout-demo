@@ -39,15 +39,20 @@ const file = {
   download: async () => [jpeg]
 };
 const db = {collection, runTransaction: async fn => fn({get: r => r.get(), set: (r, data, options) => r.set(data, options)})};
-const firestore = Object.assign(() => db, {FieldValue: {serverTimestamp: () => "now"}, Timestamp: {fromMillis: ms => ms}});
+const firestore = Object.assign(() => db, {FieldValue: {serverTimestamp: () => "now", delete: () => undefined}, Timestamp: {fromMillis: ms => ms}});
 /* Fake Stripe: subscriptions and checkout sessions it was asked to make or change. */
 const subs = new Map();
 const sessions = new Map();
 const charges = [];
 const refunds = [];
+let renewals = [];
 const stripe = {
   refunds: {create: async params => { refunds.push(params); return {id: "re_1", status: "succeeded"}; }},
-  invoices: {list: async () => ({data: [{payment_intent: "pi_1"}]})},
+  // Current Stripe: no payment_intent on an invoice; the payment is under payments.
+  invoices: {
+    list: async params => (params.subscription ? {data: [{payments: {data: [{payment: {payment_intent: "pi_1"}}]}}]} : {data: renewals, has_more: false}),
+    retrieve: async id => ({id, payments: {data: [{payment: {payment_intent: {id: `pi_${id}`}}}]}, lines: {data: [{period: {start: 1798300000, end: 1800900000}}]}})
+  },
   checkout: {sessions: {
     create: async params => { charges.push(params); const id = `cs_${charges.length}`; sessions.set(id, {id, status: "open", url: `https://checkout.example/${id}`}); return sessions.get(id); },
     retrieve: async id => sessions.get(id),
@@ -71,6 +76,7 @@ const fakes = {
   },
   stripe: function Stripe() { return stripe; },
   "./mail-log": {...require("./mail-log"), sendSystemMail: async mail => { if (broken) throw new Error("down"); mails.push(mail); return {ok: true, status: 202}; }},
+  "./receipt-delivery": {...require("./receipt-delivery"), sendgridMailWithAttachment: async mail => { if (broken) throw new Error("down"); mails.push(mail); return 202; }},
   "./twilio-log": {...require("./twilio-log"), sendTwilioMessagesApi: async sms => { texts.push(sms); return {ok: true}; }},
   "./sos2fa-functions": {assertSos2faSession: async () => ({email: "", sessionId: "s"})}
 };
@@ -101,7 +107,7 @@ const row = () => docs.get("clubAdSubscriptions/c1");
 const soon = () => Math.floor(Date.now() / 1000) + 30 * 86400;
 const stripeSub = (id, extra = {}) => { const s = {id, status: "active", customer: "cus_1", metadata: {clubId: "c1"}, items: {data: [{current_period_end: soon()}]}, ...extra}; subs.set(id, s); return s; };
 const pay = async (orderId, id) => { stripeSub(id); sessions.forEach(x => { x.status = "complete"; }); return fulfill(orderId, docs.get(`serviceOrders/${orderId}`), {id: "cs", subscription: id}); };
-const reset = () => { [docs, subs, sessions].forEach(m => m.clear()); charges.length = 0; refunds.length = 0; mails.length = 0; texts.length = 0; broken = false; docs.set("clubLocations/c1", {locationName: "Test Club", adminUids: ["u1"]}); };
+const reset = () => { [docs, subs, sessions].forEach(m => m.clear()); charges.length = 0; refunds.length = 0; renewals = []; mails.length = 0; texts.length = 0; broken = false; docs.set("clubLocations/c1", {locationName: "Test Club", adminUids: ["u1"]}); };
 
 test("at $0 the terms are accepted first; then a club ad is free and goes straight to approval", async () => {
   reset();
@@ -424,4 +430,148 @@ test("a Si-nema listing: terms first; a rejected one is not refunded and stops b
   docs.set("sinemaAdListingPrivate/listing2", {stripeSubscriptionId: "sub_s2"});
   await reject("listing2");
   assert.equal(refunds.length, 1);
+});
+
+/* ---------- invoices (ADR 0043) ---------- */
+
+const invoiceRows = () => [...docs].filter(([path]) => path.startsWith("adInvoices/")).map(([, row]) => row);
+const stranger = {uid: "u9", token: {}};
+const boss = {uid: "m", token: {masterAdmin: true}};
+const open = (who, data) => fns.getAdInvoice.run({auth: who, data});
+const listFor = async (who, data = {}) => (await fns.listAdInvoices.run({auth: who, data})).invoices.map(row => row.invoiceNumber);
+const cycle = (id, orderType, orderId, extra = {}) => ({
+  id, billing_reason: "subscription_cycle", amount_paid: 2500, currency: "usd", created: 1800900000, parent: {subscription_details: {metadata: {orderType, orderId}}},
+  payments: {data: [{payment: {payment_intent: `pi_${id}`}}]}, lines: {data: [{period: {start: 1800900000, end: 1803500000}}]}, ...extra
+});
+
+test("a subscription has an invoice for the first payment and for each renewal, once each", async () => {
+  reset();
+  await save({clubAdMonthlyCents: 2500});
+  const {orderId} = await subscribe("month");
+  stripeSub("sub_1");
+  const paid = {id: "cs", subscription: {id: "sub_1"}, invoice: "in_1", customer_details: {email: "billing@club.example"}};
+  await fulfill(orderId, docs.get(`serviceOrders/${orderId}`), paid);
+  await fulfill(orderId, docs.get(`serviceOrders/${orderId}`), paid);
+  assert.equal(invoiceRows().length, 1);
+  const [first] = invoiceRows();
+  assert.equal(first.invoiceNumber, docs.get(`serviceOrders/${orderId}`).invoiceNumber);
+  assert.deepEqual([first.accountKey, first.amountCents, first.stripePaymentIntentId, first.dataClass, first.noRefund], ["club:c1", 2500, "pi_in_1", "restricted", 1]);
+  assert.equal(first.periodEndMs, 1800900000000);
+  assert.ok(first.expireAt.getTime() - first.issuedAtMs > 6.9 * 365 * 86400000, "kept for the receipt period");
+
+  renewals = [cycle("in_2", "clubAdSubscription", orderId), cycle("in_x", "staffSchedulingSubscription", orderId), cycle("in_y", "clubAdSubscription", orderId, {billing_reason: "subscription_create"}),
+    cycle("in_z", "clubAdSubscription", orderId, {amount_paid: 0})];
+  await fns.syncAdInvoices.run({});
+  await fns.syncAdInvoices.run({});
+  assert.equal(invoiceRows().length, 2);
+  const second = invoiceRows().find(row => row.stripeInvoiceId === "in_2");
+  assert.deepEqual([second.title, second.billToEmail, second.stripePaymentIntentId, second.periodStartMs, second.delivery.status], ["Test Club", "billing@club.example", "pi_in_2", 1800900000000, "pending"]);
+
+  // A refund made in Stripe reaches the right invoice only.
+  await fns.__adHelpers.applyInvoiceRefund({payment_intent: "pi_in_2", amount: 2500, amount_refunded: 1000});
+  assert.equal(second.paymentStatus, "paid", "the old copy");
+  assert.deepEqual(invoiceRows().map(row => row.paymentStatus), ["paid", "partially-refunded"]);
+});
+
+test("who can open an invoice: the person billed, the club's admins, Master Admin, a company by its link; nobody else", async () => {
+  reset();
+  const base = {ownerUid: "u2", accountKey: "club:c1", title: "Friday", amountCents: 4500, paymentStatus: "paid", issuedAtMs: 1, intakeTokenHash: "hash", deliverPhone: "+15550001111", stripePaymentIntentId: "pi_9"};
+  docs.set("adInvoices/N1", {invoiceNumber: "N1", ...base});
+  docs.set("adInvoices/N2", {invoiceNumber: "N2", ...base, ownerUid: "u3", accountKey: "promoter:u3"});
+  docs.set("adInvoices/N3", {invoiceNumber: "N3", ...base, ownerUid: "", accountKey: "company:company-a"});
+  const owner = {uid: "u2", token: {}};
+  for (const who of [owner, auth, boss]) {
+    const seen = await open(who, {invoiceNumber: "N1"});
+    assert.equal(seen.amountCents, 4500);
+    assert.doesNotMatch(JSON.stringify(seen), /hash|0001111|u2/);
+  }
+  const no = {code: "not-found"};
+  await assert.rejects(open(stranger, {invoiceNumber: "N1"}), no);
+  await assert.rejects(open(stranger, {invoiceNumber: "missing"}), no);
+  await assert.rejects(open(auth, {invoiceNumber: "N2"}), no);
+  await assert.rejects(open(auth, {invoiceNumber: "N3"}), no);
+  await assert.rejects(open(null, {invoiceNumber: "N1"}), {code: "unauthenticated"});
+  assert.deepEqual(await listFor(auth, {clubId: "c1"}), ["N1"]);
+  assert.deepEqual(await listFor(owner, {clubId: "c1"}), ["N1"], "an ad poster sees what they paid for");
+  assert.deepEqual(await listFor(stranger, {clubId: "c1"}), []);
+  assert.deepEqual(await listFor(auth), []);
+
+  const crypto = require("node:crypto");
+  const token = "a".repeat(43);
+  docs.set("clubAdSubscriptions/company-a", {kind: "company", name: "Acme", contactEmail: "ads@acme.example", isFloqRadsvcsubscribed: 1, linkHash: crypto.createHash("sha256").update(token).digest("hex")});
+  assert.deepEqual(await listFor(null, {token}), ["N3"]);
+  assert.equal((await open(null, {invoiceNumber: "N3", companyToken: token})).invoiceNumber, "N3");
+  await assert.rejects(open(null, {invoiceNumber: "N1", companyToken: token}), no);
+});
+
+test("an invoice is sent once, its link opens the page, and Master Admin can send a failed one again", async () => {
+  reset();
+  docs.set("adInvoices/N1", {invoiceNumber: "N1", ownerUid: "u1", billToEmail: "a@b.example", title: "Friday", amountCents: 4500, paymentStatus: "paid", noRefund: 1, delivery: {status: "pending"}});
+  const created = () => fns.onAdInvoiceCreated.run({data: {}, params: {invoiceNumber: "N1"}});
+  broken = true;
+  await created();
+  assert.deepEqual([docs.get("adInvoices/N1").delivery.status, docs.get("adInvoices/N1").delivery.email.ok, docs.get("adInvoices/N1").delivery.inbox.ok], ["failed", false, true]);
+  broken = false;
+  await created();
+  assert.equal(mails.length, 0, "a repeated trigger does not send");
+  const again = await fns.resendAdInvoice.run({auth: boss, data: {invoiceNumber: "N1"}});
+  assert.deepEqual([again.failed, again.channels, mails.length], [false, ["email"], 1]);
+  assert.match(mails[0].textBody, /ad-invoice\.html\?n=N1/);
+  assert.match(Buffer.from(mails[0].pdfBase64, "base64").toString("latin1"), /Confidential/);
+  const page = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "ad-invoice-app.js"), "utf8");
+  assert.match(page, /params\.get\("n"\) \|\| params\.get\("invoice"\)/, "links in older emails still open");
+});
+
+test("a pay-later ad: due date and billing email from its account; cancelled when the ad is rejected; no staff email on a live ad", async () => {
+  reset();
+  docs.set("adInvoiceAccounts/club:c1", {enabled: true, netDays: 30, billingEmail: "accounts@club.example", contractRef: "K-7"});
+  const make = () => fns.createAdCampaign.run({auth, data: {posterType: "club", posterId: "c1", acceptTerms: true,
+    campaign: {title: "Friday", placementType: "inline", runDays: 7, paymentMode: "invoice", mediaStoragePath: "adMedia/u1/a.jpg"}}});
+  const one = await make();
+  const inv = () => docs.get(`adInvoices/${one.invoiceNumber}`);
+  assert.deepEqual([inv().billToEmail, inv().contractRef, Math.round((inv().dueAtMs - inv().issuedAtMs) / 86400000), inv().paymentStatus], ["accounts@club.example", "K-7", 30, "invoiced"]);
+  await fns.rejectAdCampaign.run({auth: boss, data: {campaignId: one.campaignId, reason: "Not allowed here"}});
+  assert.equal(inv().paymentStatus, "void");
+  await assert.rejects(fns.markAdInvoicePaid.run({auth: boss, data: {campaignId: one.campaignId, reference: "check 12"}}), /no open invoice/);
+
+  const two = await make();
+  await fns.markAdInvoicePaid.run({auth: boss, data: {campaignId: two.campaignId, reference: "check 12"}});
+  assert.deepEqual([docs.get(`adInvoices/${two.invoiceNumber}`).paymentStatus, docs.get(`adInvoices/${two.invoiceNumber}`).paidReference], ["paid", "check 12"]);
+  await fns.approveAdCampaign.run({auth: boss, data: {campaignId: two.campaignId}});
+  assert.equal(docs.get(`spotAdCampaigns/${two.campaignId}`).approvedByEmail, undefined);
+  assert.ok("approvedByEmail" in docs.get(`adCampaignPrivate/${two.campaignId}`));
+});
+
+test("a card payment that Stripe returns as a whole record is stored by its id", async () => {
+  reset();
+  docs.set("spotAdCampaigns/ad1", {title: "Friday", status: "awaiting_payment", posterKey: "club:c1", publishedByUid: "u1", noRefund: 1, placementType: "inline"});
+  docs.set("adCampaignPrivate/ad1", {ownerUid: "u1"});
+  await fns.__adHelpers.fulfillAdOrder("o1", {campaignId: "ad1", amountCents: 4500, orderType: "adCampaign"}, {id: "cs", payment_intent: {id: "pi_7"}, customer: {id: "cus_7"}});
+  assert.equal(docs.get("adCampaignPrivate/ad1").stripePaymentIntentId, "pi_7");
+  assert.equal(invoiceRows()[0].stripePaymentIntentId, "pi_7");
+});
+
+test("export has the invoices; deleting the account keeps them without the person", async () => {
+  reset();
+  const billing = require("./ad-invoices");
+  docs.set("adInvoices/N1", {invoiceNumber: "N1", ownerUid: "u1", accountKey: "promoter:u1", posterKey: "promoter:u1", title: "My night", billToName: "Pat", billToEmail: "p@x.example", deliverPhone: "+1", amountCents: 4500, paymentStatus: "paid"});
+  docs.set("adCampaignPrivate/a1", {ownerUid: "u1", contactEmail: "p@x.example"});
+  docs.set("adCampaignPrivate/a2", {ownerUid: "u1", contactEmail: "p@x.example", stripeSubscriptionId: "sub_1"});
+  const out = await billing.exportAdBilling(db, "u1");
+  assert.deepEqual([out.invoices[0].billToEmail, out.adContacts.length], ["p@x.example", 2]);
+  assert.deepEqual(await billing.eraseAdBilling(db, "u1"), {invoicesKeptWithoutName: 1, contactsDeleted: 1, contactsTombstoned: 1});
+  assert.equal(docs.get("adInvoices/N1").amountCents, 4500);
+  assert.doesNotMatch(JSON.stringify([...docs].filter(([path]) => path.startsWith("ad"))), /u1"|Pat|p@x|My night/);
+  assert.equal(docs.get("adCampaignPrivate/a2").cancelBillingRequired, true);
+});
+
+test("labels and rules: invoices and ad contacts are restricted, and browsers cannot read them", () => {
+  const fs = require("node:fs");
+  const dc = require("./data-classification-core");
+  const access = dc.parseRulesAccess(fs.readFileSync(require("node:path").join(__dirname, "..", "firestore.rules"), "utf8"));
+  for (const name of ["adInvoices", "adCampaignPrivate"]) {
+    assert.deepEqual(access[name], {read: "master", write: "none"});
+    const row = dc.CATALOG.find(item => item.collection === name);
+    assert.deepEqual([row.classificationLevel || dc.deriveLevel(row), row.containsPII], ["restricted", 1], name);
+  }
 });

@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.6.014";
 const NEXT_NUM = "3.6.014";
-const NOTE = "Every ad form now asks you to accept the terms before you pay. Payments for ads, monthly ads and Si-nema listings are not refunded, except where the law requires it.";
+const NOTE = "Every ad form now asks you to accept the terms before you pay, and payments for ads are not refunded, except where the law requires it. Every advertising payment, renewals included, now has an invoice you can open, and only the billed account can see it.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

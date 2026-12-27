@@ -49,6 +49,28 @@
       ]
     },
     {
+      "sourceId": "help:help-ad-invoices",
+      "id": "help-ad-invoices",
+      "kind": "help",
+      "label": "Advertising invoices",
+      "blurb": "Every advertising payment has an invoice: single ads, monthly ads, advertising subscriptions and Si-nema listings. Each renewal gets its own. It is emailed as a PDF and stays here. You see the invoices you paid and those of clubs you manage. Nobody else can open them.",
+      "href": "./patron-portal.html?from=botdee&tab=ad-campaigns",
+      "phrases": [
+        "advertising invoices",
+        "every advertising payment has an invoice single ads monthly ads advertising subscriptions and si-nema listings. each renewal gets its own. it is emailed as a pd",
+        "ad invoice",
+        "advertising invoice",
+        "invoice",
+        "my invoices",
+        "billing",
+        "ad receipt",
+        "invoice pdf",
+        "subscription invoice",
+        "ad campaigns",
+        "help-ad-invoices"
+      ]
+    },
+    {
       "sourceId": "help:help-ai-recommendations",
       "id": "help-ai-recommendations",
       "kind": "help",
@@ -1132,7 +1154,7 @@
       "id": "help-club-in-app-marketing",
       "kind": "help",
       "label": "In-app marketing",
-      "blurb": "Post a flyer or a video of 30 seconds or less as your club. Once it is paid and approved by FLOQR it shows on the Search loading splash, Mingl, RydR and other FLOQR screens. Club ad posters lets a team member post ads for the club (Club Ad Poster role). No SMS credits required.",
+      "blurb": "Post a flyer or a video of 30 seconds or less as your club. Once it is paid and approved by FLOQR it shows on the Search loading splash, Mingl, RydR and other FLOQR screens. Club ad posters lets a team member post ads for the club (Club Ad Poster role). No SMS credits required. M",
       "href": "./admin.html?from=botdee#panelInAppMarketing",
       "phrases": [
         "in-app marketing",
