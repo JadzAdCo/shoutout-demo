@@ -31,3 +31,14 @@ test("the privacy page names the company and the privacy address, and promises n
   assert.ok(read("docs/RECORD-OF-PROCESSING.md").includes(PRIVACY_EMAIL));
   assert.equal(read("floqr-i18n.js").split('"pg.privacy.controller":').length - 1, 11);
 });
+
+test("the legal drafts give one support address and leave no contact blank", () => {
+  const {SUPPORT_EMAIL} = require("./company-details");
+  const {TEMPLATES} = require("../floqr-legal-docs.js");
+  const body = slug => TEMPLATES.find(row => row.doc.slug === slug).doc.body;
+  for (const slug of ["terms-of-service", "acceptable-use", "ai-disclosure", "refund-cancellation-policy", "accessibility-statement"]) {
+    assert.ok(body(slug).includes(SUPPORT_EMAIL), slug);
+  }
+  assert.equal(body("acceptable-use").split(SUPPORT_EMAIL).length - 1, 2); // reports, and authorities
+  for (const row of TEMPLATES) assert.doesNotMatch(row.doc.body, /\[[^\]]*(contact|support) email\]/, row.id);
+});
