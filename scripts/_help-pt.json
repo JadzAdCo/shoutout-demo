@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Faturas de publicidade",
+    "body": "Cada pagamento de publicidade tem uma fatura: anúncios avulsos, anúncios mensais, assinaturas de publicidade e cadastros Si-nema. Cada renovação tem a sua. Ela é enviada por e-mail em PDF e fica aqui. Você vê as faturas que pagou e as dos clubes que administra. Ninguém mais pode abri-las."
+  },
   "help-ad-campaigns": {
     "title": "Campanhas publicitárias",
     "body": "Escolha uma conta Business em My Profile para abrir Ad Campaigns. Inline (45 $ / 7 dias — ao usar o FloqR) ou Mingl Gist (25 $ / 7 dias — ao percorrer o Mingl). Carregue PNG/JPEG/GIF ou cole HTML. Público: todos ou datapoints do perfil. O envio vai para Master Admin para aprovação e agendamento."

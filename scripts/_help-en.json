@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Advertising invoices",
+    "body": "Every advertising payment has an invoice: single ads, monthly ads, advertising subscriptions and Si-nema listings. Each renewal gets its own. It is emailed as a PDF and stays here. You see the invoices you paid and those of clubs you manage. Nobody else can open them."
+  },
   "help-ad-campaigns": {
     "title": "Ad Campaigns",
     "body": "Elect a Business account in My Profile to open Ad Campaigns. Choose Inline ($45 / 7 days — shows while using FloqR features) or Mingl Gist ($25 / 7 days — shows while scrolling Mingl stories). Upload a PNG/JPEG/GIF flyer or paste HTML. Target all patrons or match profile datapoints. Submit sends the campaign to Master Admin for approval and scheduling."
@@ -601,7 +605,7 @@
   },
   "help-sinema-ad-listings": {
     "title": "Si-nema ad listings",
-    "body": "List your business or an ad surface (LED truck, coffee trailer, billboard, ShoutOut display, WindowAds and more) so directors can place it in Si-nema movies. The steps go in order and none can be skipped: business, stencil or creative, scene rules, licences, then pricing. Pay the monthly listing fee plus appearance packs or a CPM budget. FloqMedia reviews every paid listing and refunds it if it is not approved. Movies that show your brand carry a paid-placement disclosure."
+    "body": "List your business or an ad surface (LED truck, coffee trailer, billboard, ShoutOut display, WindowAds and more) so directors can place it in Si-nema movies. The steps go in order and none can be skipped: business, stencil or creative, scene rules, licences, then pricing. Pay the monthly listing fee plus appearance packs or a CPM budget. FloqMedia reviews every paid listing. Payments are not refunded. Movies that show your brand carry a paid-placement disclosure."
   },
   "help-translate-overview": {
     "title": "About Translate (beta)",

@@ -11,6 +11,8 @@ const {HttpsError} = require("firebase-functions/v2/https");
 const terms = require("./ad-service-terms");
 const messages = require("./ad-service-messages");
 const {workerAllowsNotifyChannel} = require("./scheduling-core");
+const {invoiceNumberFor} = require("./ad-core");
+const {eraseCompanyInvoices} = require("./ad-invoices");
 
 const COLLECTION = "clubAdSubscriptions";
 const ORDER_TYPE = "clubAdSubscription";
@@ -96,7 +98,7 @@ function channelsFor(profile = {}, email = "", phone = "") {
   };
 }
 
-function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf, send, readSettings, canManageClub, writeAdAudit, notifyMasterAdmins}) {
+function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf, send, readSettings, canManageClub, writeAdAudit, notifyMasterAdmins, recordInvoice}) {
   const refFor = id => db.collection(COLLECTION).doc(id);
   const page = suffix => `${siteOrigin()}/ad-service.html${suffix}`;
 
@@ -163,6 +165,7 @@ function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf,
   /* ---------- the terms page ---------- */
 
   async function view(request) {
+    if (request.data?.action === "terms") return {terms: await terms.current(db)};
     if (request.data?.action === "stop") return stop(request);
     const who = await party(request);
     let account = await load(who.id);
@@ -187,6 +190,7 @@ function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf,
   async function stop(request) {
     const who = await company(request.data?.token);
     if (isLive(await load(who.id))) throw new HttpsError("failed-precondition", "Cancel the subscription first.");
+    await eraseCompanyInvoices(db, who.id);
     await refFor(who.id).delete();
     await writeAdAudit({eventType: "adService.stopped", request, detail: {accountId: who.id}});
     return {stopped: true};
@@ -244,7 +248,7 @@ function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf,
     });
     const itemName = `FLOQR advertising subscription, ${interval === "year" ? "yearly" : "monthly"}`;
     await orderRef.set({
-      orderType: ORDER_TYPE, ownerUid: who.uid, ownerEmail: who.email, adAccountId: id, clubLocationId: who.kind === "club" ? id : "", interval,
+      orderType: ORDER_TYPE, ownerUid: who.uid, ownerEmail: who.email, adAccountId: id, accountName: who.name, invoiceNumber: invoiceNumberFor(orderRef.id, nowMs), clubLocationId: who.kind === "club" ? id : "", interval,
       status: "checkout-created", paymentStatus: "unpaid", currency: "usd", amountCents, unitAmountCents: amountCents, quantity: 1,
       itemName, description: "FLOQR approves each ad before it runs. Subscription payments are not refunded.", termsVersion: live.version,
       product: ORDER_TYPE, paymentModel: "floqr-platform", checkoutMode: "subscription", createdAt: new Date(nowMs), updatedAt: new Date(nowMs)
@@ -311,6 +315,10 @@ function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf,
       priceCents: cents(order.amountCents),
       [KEY]: 1,
       pendingOrderId: "", pendingSessionId: ""
+    });
+    const company = id.startsWith("company-");
+    await recordInvoice(orderId, order, session, {
+      accountKey: `${company ? "company" : "club"}:${id}`, title: text(order.accountName || current.name, 80), billToName: text(order.accountName || current.name, 120)
     });
     await writeAdAudit({eventType: "clubAdSubscription.paid", actorUid: text(order.ownerUid, 128), detail: {accountId: id, orderId, interval: order.interval}});
     return {clubId: id, duplicate: false};

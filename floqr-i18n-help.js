@@ -2,12 +2,12 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.6.013";
+  const VERSION = "s3.6.014";
   const packs = {
     "ru": {
       "help-sinema-ad-listings": {
         title: "Рекламные объявления Si-nema",
-        body: "Разместите свой бизнес или рекламную поверхность (LED-грузовик, кофейный трейлер, билборд, экран ShoutOut, WindowAds и другое), чтобы режиссёры могли использовать их в фильмах Si-nema. Шаги идут по порядку, пропустить ни один нельзя: бизнес, стенсил или креатив, правила сцен, лицензии, затем цены. Оплатите ежемесячную плату за объявление и пакеты показов или бюджет CPM. FloqMedia проверяет каждое оплаченное объявление и возвращает деньги, если оно не одобрено. Фильмы с вашим брендом содержат пометку о платном размещении."
+        body: "Разместите свой бизнес или рекламную поверхность (LED-грузовик, кофейный трейлер, билборд, экран ShoutOut, WindowAds и другое), чтобы режиссёры могли использовать их в фильмах Si-nema. Шаги идут по порядку, пропустить ни один нельзя: бизнес, стенсил или креатив, правила сцен, лицензии, затем цены. Оплатите ежемесячную плату за объявление и пакеты показов или бюджет CPM. FloqMedia проверяет каждое оплаченное объявление. Платежи не возвращаются. Фильмы с вашим брендом содержат пометку о платном размещении."
       },
       "help-vip-club-admin": {
         title: "Управление VIP reserV в Club Admin",
@@ -277,9 +277,13 @@
         title: "Добро пожаловать в FLOQR",
         body: "Войдите через Google, Microsoft, Facebook или с помощью одноразового пароля (OTP). OTP — это короткий код, который FLOQR отправляет на вашу почту, в WhatsApp (по всему миру) или по SMS (только номера США и Канады). Введите код в течение нескольких минут, чтобы войти, — пароль запоминать не нужно. Каждый код действует только один раз. Никому не сообщайте свой код."
       },
+      "help-ad-invoices": {
+        title: "Счета за рекламу",
+        body: "На каждый платёж за рекламу есть счёт: разовая реклама, ежемесячная реклама, рекламная подписка и размещения Si-nema. На каждое продление — отдельный. Счёт приходит на почту в PDF и остаётся здесь. Вы видите счета, которые оплатили, и счета клубов, которыми управляете. Никто другой открыть их не может."
+      },
       "help-ad-campaigns": {
         title: "Рекламные кампании",
-        body: "Публикуйте изображение флаера или видео до 30 секунд от имени своего бизнеса, клуба, промо-группы или услуги (DJ, фотограф, промоутер, FloqQ). Выберите Inline ($45 / 7 дней — экран загрузки поиска и экраны функций) или Mingl Gist ($25 / 7 дней — лента историй), срок показа и аудиторию (возраст, пол, города, интересы). Оплата картой или ежемесячной подпиской; одобренные аккаунты могут платить по счёту. FLOQR проверяет каждое оплаченное объявление перед показом, за отклонённые деньги возвращаются. В разделе «Мои объявления» видны статус, показы, клики и счёт."
+        body: "Публикуйте изображение флаера или видео до 30 секунд от имени своего бизнеса, клуба, промо-группы или услуги (DJ, фотограф, промоутер, FloqQ). Выберите Inline ($45 / 7 дней — экран загрузки поиска и экраны функций) или Mingl Gist ($25 / 7 дней — лента историй), срок показа и аудиторию (возраст, пол, города, интересы). Оплата картой или ежемесячной подпиской; одобренные аккаунты могут платить по счёту. FLOQR проверяет каждое оплаченное объявление перед показом. Платежи за рекламу не возвращаются. В разделе «Мои объявления» видны статус, показы, клики и счёт."
       },
       "help-completed-shoutouts": {
         title: "Завершённые ShoutOuts",
@@ -567,7 +571,7 @@
       },
       "help-club-in-app-marketing": {
         title: "In-app маркетинг",
-        body: "Публикуйте флаер или видео до 30 секунд от имени клуба. После оплаты и одобрения FLOQR реклама показывается на экране загрузки поиска, в Mingl, RydR и на других экранах FLOQR. В разделе «Публикаторы рекламы клуба» можно разрешить сотруднику публиковать рекламу (роль Club Ad Poster). SMS-кредиты не нужны."
+        body: "Публикуйте флаер или видео до 30 секунд от имени клуба. После оплаты и одобрения FLOQR реклама показывается на экране загрузки поиска, в Mingl, RydR и на других экранах FLOQR. В разделе «Публикаторы рекламы клуба» можно разрешить сотруднику публиковать рекламу (роль Club Ad Poster). SMS-кредиты не нужны. «Создать рекламу» готовит объявление по данным вашего клуба. Сначала администратор клуба принимает условия. Платежи не возвращаются."
       },
       "help-public-media-sharing": {
         title: "Публичные медиа и обмен данными",
@@ -621,7 +625,7 @@
     "nl": {
       "help-sinema-ad-listings": {
         title: "Si-nema-advertenties",
-        body: "Plaats je bedrijf of een advertentievlak (ledwagen, koffietrailer, billboard, ShoutOut-scherm, WindowAds en meer) zodat regisseurs het in Si-nema-films kunnen gebruiken. De stappen gaan op volgorde en geen enkele kan worden overgeslagen: bedrijf, stencil of creatie, scèneregels, licenties en dan prijzen. Betaal de maandelijkse advertentiekosten plus pakketten verschijningen of een CPM-budget. FloqMedia beoordeelt elke betaalde advertentie en betaalt terug als die niet wordt goedgekeurd. Films die je merk tonen, vermelden dat het om betaalde plaatsing gaat."
+        body: "Plaats je bedrijf of een advertentievlak (ledwagen, koffietrailer, billboard, ShoutOut-scherm, WindowAds en meer) zodat regisseurs het in Si-nema-films kunnen gebruiken. De stappen gaan op volgorde en geen enkele kan worden overgeslagen: bedrijf, stencil of creatie, scèneregels, licenties en dan prijzen. Betaal de maandelijkse advertentiekosten plus pakketten verschijningen of een CPM-budget. FloqMedia beoordeelt elke betaalde advertentie. Betalingen worden niet terugbetaald. Films die je merk tonen, vermelden dat het om betaalde plaatsing gaat."
       },
       "help-vip-club-admin": {
         title: "VIP reserV-beheer voor Club Admin",
@@ -891,9 +895,13 @@
         title: "Welkom bij FLOQR",
         body: "Log in met Google, Microsoft, Facebook of een eenmalig wachtwoord (OTP). Een OTP is een korte code die FLOQR naar je e-mail, via WhatsApp (wereldwijd) of per SMS (alleen nummers uit de VS en Canada) stuurt. Typ de code binnen een paar minuten om in te loggen — geen wachtwoord om te onthouden. Elke code werkt maar één keer. Deel je code nooit met iemand."
       },
+      "help-ad-invoices": {
+        title: "Advertentiefacturen",
+        body: "Elke advertentiebetaling heeft een factuur: losse advertenties, maandadvertenties, advertentieabonnementen en Si-nema-vermeldingen. Elke verlenging krijgt een eigen factuur. Je krijgt die als pdf per e-mail en hij blijft hier staan. Je ziet de facturen die jij hebt betaald en die van clubs die je beheert. Niemand anders kan ze openen."
+      },
       "help-ad-campaigns": {
         title: "Advertentiecampagnes",
-        body: "Plaats een flyerafbeelding of een video van maximaal 30 seconden voor je bedrijf, club, promotiegroep of dienst (DJ, fotograaf, promoter, FloqQ). Kies Inline ($45 / 7 dagen — laadscherm van Zoeken en functieschermen) of Mingl Gist ($25 / 7 dagen — storyfeed), de looptijd en wie het moet zien (leeftijd, geslacht, steden, interesses). Betaal per kaart of met een maandabonnement; goedgekeurde accounts kunnen op factuur betalen. FLOQR controleert elke betaalde advertentie voordat ze draait en afgewezen advertenties worden terugbetaald. Mijn advertenties toont de status, weergaven, klikken en je factuur."
+        body: "Plaats een flyerafbeelding of een video van maximaal 30 seconden voor je bedrijf, club, promotiegroep of dienst (DJ, fotograaf, promoter, FloqQ). Kies Inline ($45 / 7 dagen — laadscherm van Zoeken en functieschermen) of Mingl Gist ($25 / 7 dagen — storyfeed), de looptijd en wie het moet zien (leeftijd, geslacht, steden, interesses). Betaal per kaart of met een maandabonnement; goedgekeurde accounts kunnen op factuur betalen. FLOQR controleert elke betaalde advertentie voordat ze draait. Betalingen voor advertenties worden niet terugbetaald. Mijn advertenties toont de status, weergaven, klikken en je factuur."
       },
       "help-completed-shoutouts": {
         title: "Voltooide ShoutOuts",
@@ -1181,7 +1189,7 @@
       },
       "help-club-in-app-marketing": {
         title: "In-app marketing",
-        body: "Plaats een flyer of een video van maximaal 30 seconden namens je club. Zodra hij betaald en door FLOQR goedgekeurd is, verschijnt hij op het laadscherm van Zoeken, in Mingl, RydR en op andere FLOQR-schermen. Met Advertentieplaatsers van de club laat je een teamlid advertenties plaatsen (rol Club Ad Poster). Geen sms-tegoed nodig."
+        body: "Plaats een flyer of een video van maximaal 30 seconden namens je club. Zodra hij betaald en door FLOQR goedgekeurd is, verschijnt hij op het laadscherm van Zoeken, in Mingl, RydR en op andere FLOQR-schermen. Met Advertentieplaatsers van de club laat je een teamlid advertenties plaatsen (rol Club Ad Poster). Geen sms-tegoed nodig. Advertentie maken stelt er een op uit de gegevens van je club. Een clubbeheerder accepteert eerst de voorwaarden. Betalingen worden niet terugbetaald."
       },
       "help-public-media-sharing": {
         title: "Openbare media en gegevensdeling",
@@ -1235,7 +1243,7 @@
     "fr": {
       "help-sinema-ad-listings": {
         title: "Annonces publicitaires Si-nema",
-        body: "Inscrivez votre entreprise ou un support publicitaire (camion LED, remorque café, panneau, écran ShoutOut, WindowAds, etc.) pour que les réalisateurs puissent le placer dans des films Si-nema. Les étapes se suivent et aucune ne peut être sautée : entreprise, stencil ou création, règles de scène, licences, puis tarifs. Payez les frais d’annonce mensuels plus des packs d’apparitions ou un budget CPM. FloqMedia vérifie chaque annonce payée et la rembourse si elle n’est pas approuvée. Les films qui montrent votre marque portent une mention de placement payant."
+        body: "Inscrivez votre entreprise ou un support publicitaire (camion LED, remorque café, panneau, écran ShoutOut, WindowAds, etc.) pour que les réalisateurs puissent le placer dans des films Si-nema. Les étapes se suivent et aucune ne peut être sautée : entreprise, stencil ou création, règles de scène, licences, puis tarifs. Payez les frais d’annonce mensuels plus des packs d’apparitions ou un budget CPM. FloqMedia vérifie chaque annonce payée. Les paiements ne sont pas remboursés. Les films qui montrent votre marque portent une mention de placement payant."
       },
       "help-vip-club-admin": {
         title: "Gestion VIP reserV du Club Admin",
@@ -1505,9 +1513,13 @@
         title: "Bienvenue sur FLOQR",
         body: "Connectez-vous avec Google, Microsoft, Facebook ou un mot de passe à usage unique (OTP). Un OTP est un code court que FLOQR envoie à votre e-mail, sur WhatsApp (monde entier) ou par SMS (numéros américains et canadiens uniquement). Saisissez le code en quelques minutes pour vous connecter — aucun mot de passe à retenir. Chaque code ne fonctionne qu'une fois. Ne partagez jamais votre code."
       },
+      "help-ad-invoices": {
+        title: "Factures publicitaires",
+        body: "Chaque paiement publicitaire a sa facture : annonces uniques, annonces mensuelles, abonnements publicitaires et annonces Si-nema. Chaque renouvellement a la sienne. Elle est envoyée par e-mail en PDF et reste ici. Vous voyez les factures que vous avez payées et celles des clubs que vous gérez. Personne d'autre ne peut les ouvrir."
+      },
       "help-ad-campaigns": {
         title: "Campagnes publicitaires",
-        body: "Publiez une image de flyer ou une vidéo de 30 secondes maximum pour votre entreprise, votre club, votre groupe de promotion ou votre service (DJ, photographe, promoteur, FloqQ). Choisissez Inline (45 $ / 7 jours — écran de chargement de la recherche et pages des fonctions) ou Mingl Gist (25 $ / 7 jours — fil de stories), la durée et qui doit la voir (âge, genre, villes, centres d'intérêt). Payez par carte ou par abonnement mensuel ; les comptes approuvés peuvent payer sur facture. FLOQR vérifie chaque publicité payée avant diffusion et les publicités refusées sont remboursées. Mes publicités affiche le statut, les vues, les clics et votre facture."
+        body: "Publiez une image de flyer ou une vidéo de 30 secondes maximum pour votre entreprise, votre club, votre groupe de promotion ou votre service (DJ, photographe, promoteur, FloqQ). Choisissez Inline (45 $ / 7 jours — écran de chargement de la recherche et pages des fonctions) ou Mingl Gist (25 $ / 7 jours — fil de stories), la durée et qui doit la voir (âge, genre, villes, centres d'intérêt). Payez par carte ou par abonnement mensuel ; les comptes approuvés peuvent payer sur facture. FLOQR vérifie chaque publicité payée avant diffusion. Les paiements pour les publicités ne sont pas remboursés. Mes publicités affiche le statut, les vues, les clics et votre facture."
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts terminés",
@@ -1795,7 +1807,7 @@
       },
       "help-club-in-app-marketing": {
         title: "Marketing in-app",
-        body: "Publiez un flyer ou une vidéo de 30 secondes maximum au nom de votre club. Une fois payée et approuvée par FLOQR, elle s'affiche sur l'écran de chargement de la recherche, dans Mingl, RydR et sur d'autres écrans FLOQR. Publicateurs d'annonces du club permet à un membre de l'équipe de publier pour le club (rôle Club Ad Poster). Aucun crédit SMS nécessaire."
+        body: "Publiez un flyer ou une vidéo de 30 secondes maximum au nom de votre club. Une fois payée et approuvée par FLOQR, elle s'affiche sur l'écran de chargement de la recherche, dans Mingl, RydR et sur d'autres écrans FLOQR. Publicateurs d'annonces du club permet à un membre de l'équipe de publier pour le club (rôle Club Ad Poster). Aucun crédit SMS nécessaire. Créer une annonce en prépare une à partir de la fiche de votre club. Un administrateur du club accepte d'abord les conditions. Les paiements ne sont pas remboursés."
       },
       "help-public-media-sharing": {
         title: "Médias publics et partage",
@@ -1849,7 +1861,7 @@
     "de": {
       "help-sinema-ad-listings": {
         title: "Si-nema-Werbeeinträge",
-        body: "Tragen Sie Ihr Unternehmen oder eine Werbefläche ein (LED-Truck, Kaffee-Anhänger, Plakatwand, ShoutOut-Display, WindowAds und mehr), damit Regisseure sie in Si-nema-Filmen platzieren können. Die Schritte folgen aufeinander und keiner kann übersprungen werden: Unternehmen, Stencil oder Werbemittel, Szenenregeln, Lizenzen, dann Preise. Zahlen Sie die monatliche Eintragsgebühr plus Auftrittspakete oder ein CPM-Budget. FloqMedia prüft jeden bezahlten Eintrag und erstattet ihn, wenn er nicht genehmigt wird. Filme mit Ihrer Marke tragen einen Hinweis auf bezahlte Platzierung."
+        body: "Tragen Sie Ihr Unternehmen oder eine Werbefläche ein (LED-Truck, Kaffee-Anhänger, Plakatwand, ShoutOut-Display, WindowAds und mehr), damit Regisseure sie in Si-nema-Filmen platzieren können. Die Schritte folgen aufeinander und keiner kann übersprungen werden: Unternehmen, Stencil oder Werbemittel, Szenenregeln, Lizenzen, dann Preise. Zahlen Sie die monatliche Eintragsgebühr plus Auftrittspakete oder ein CPM-Budget. FloqMedia prüft jeden bezahlten Eintrag. Zahlungen werden nicht erstattet. Filme mit Ihrer Marke tragen einen Hinweis auf bezahlte Platzierung."
       },
       "help-vip-club-admin": {
         title: "VIP reserV-Verwaltung im Club Admin",
@@ -2119,9 +2131,13 @@
         title: "Willkommen bei FLOQR",
         body: "Melde dich mit Google, Microsoft, Facebook oder einem Einmalpasswort (OTP) an. Ein OTP ist ein kurzer Code, den FLOQR an deine E-Mail, per WhatsApp (weltweit) oder per SMS (nur Nummern aus den USA und Kanada) sendet. Gib den Code innerhalb weniger Minuten ein, um dich anzumelden — kein Passwort nötig. Jeder Code funktioniert nur einmal. Teile deinen Code niemals mit anderen."
       },
+      "help-ad-invoices": {
+        title: "Werberechnungen",
+        body: "Zu jeder Werbezahlung gibt es eine Rechnung: einzelne Anzeigen, monatliche Anzeigen, Werbeabos und Si-nema-Einträge. Jede Verlängerung bekommt eine eigene. Sie kommt als PDF per E-Mail und bleibt hier. Sie sehen die Rechnungen, die Sie bezahlt haben, und die der Clubs, die Sie verwalten. Niemand sonst kann sie öffnen."
+      },
       "help-ad-campaigns": {
         title: "Werbekampagnen",
-        body: "Veröffentliche ein Flyer-Bild oder ein Video bis 30 Sekunden für dein Unternehmen, deinen Club, deine Promotion-Gruppe oder deinen Service (DJ, Fotograf, Promoter, FloqQ). Wähle Inline (45 $ / 7 Tage — Ladebildschirm der Suche und Funktionsseiten) oder Mingl Gist (25 $ / 7 Tage — Story-Feed), die Laufzeit und wer die Anzeige sehen soll (Alter, Geschlecht, Städte, Interessen). Bezahle per Karte oder Monatsabo; freigegebene Konten können auf Rechnung zahlen. FLOQR prüft jede bezahlte Anzeige vor dem Start, abgelehnte Anzeigen werden erstattet. Unter Meine Anzeigen siehst du Status, Aufrufe, Klicks und deine Rechnung."
+        body: "Veröffentliche ein Flyer-Bild oder ein Video bis 30 Sekunden für dein Unternehmen, deinen Club, deine Promotion-Gruppe oder deinen Service (DJ, Fotograf, Promoter, FloqQ). Wähle Inline (45 $ / 7 Tage — Ladebildschirm der Suche und Funktionsseiten) oder Mingl Gist (25 $ / 7 Tage — Story-Feed), die Laufzeit und wer die Anzeige sehen soll (Alter, Geschlecht, Städte, Interessen). Bezahle per Karte oder Monatsabo; freigegebene Konten können auf Rechnung zahlen. FLOQR prüft jede bezahlte Anzeige vor dem Start. Zahlungen für Anzeigen werden nicht erstattet. Unter Meine Anzeigen siehst du Status, Aufrufe, Klicks und deine Rechnung."
       },
       "help-completed-shoutouts": {
         title: "Abgeschlossene ShoutOuts",
@@ -2409,7 +2425,7 @@
       },
       "help-club-in-app-marketing": {
         title: "In-App-Marketing",
-        body: "Veröffentliche einen Flyer oder ein Video bis 30 Sekunden im Namen deines Clubs. Sobald die Anzeige bezahlt und von FLOQR freigegeben ist, erscheint sie auf dem Ladebildschirm der Suche, in Mingl, RydR und auf weiteren FLOQR-Seiten. Unter Anzeigen-Poster des Clubs kannst du einem Teammitglied das Veröffentlichen erlauben (Rolle Club Ad Poster). Keine SMS-Guthaben nötig."
+        body: "Veröffentliche einen Flyer oder ein Video bis 30 Sekunden im Namen deines Clubs. Sobald die Anzeige bezahlt und von FLOQR freigegeben ist, erscheint sie auf dem Ladebildschirm der Suche, in Mingl, RydR und auf weiteren FLOQR-Seiten. Unter Anzeigen-Poster des Clubs kannst du einem Teammitglied das Veröffentlichen erlauben (Rolle Club Ad Poster). Keine SMS-Guthaben nötig. Anzeige erstellen entwirft eine Anzeige aus den Daten deines Clubs. Zuerst akzeptiert ein Club-Admin die Bedingungen. Zahlungen werden nicht erstattet."
       },
       "help-public-media-sharing": {
         title: "Öffentliche Medien und Datenfreigabe",
@@ -2463,7 +2479,7 @@
     "es": {
       "help-sinema-ad-listings": {
         title: "Anuncios de Si-nema",
-        body: "Registra tu negocio o un soporte publicitario (camión LED, remolque de café, valla, pantalla ShoutOut, WindowAds y más) para que los directores puedan colocarlo en películas de Si-nema. Los pasos van en orden y ninguno se puede saltar: negocio, stencil o creatividad, reglas de escena, licencias y precios. Paga la cuota mensual del anuncio más paquetes de apariciones o un presupuesto CPM. FloqMedia revisa cada anuncio pagado y lo reembolsa si no se aprueba. Las películas que muestran tu marca llevan un aviso de colocación pagada."
+        body: "Registra tu negocio o un soporte publicitario (camión LED, remolque de café, valla, pantalla ShoutOut, WindowAds y más) para que los directores puedan colocarlo en películas de Si-nema. Los pasos van en orden y ninguno se puede saltar: negocio, stencil o creatividad, reglas de escena, licencias y precios. Paga la cuota mensual del anuncio más paquetes de apariciones o un presupuesto CPM. FloqMedia revisa cada anuncio pagado. Los pagos no se reembolsan. Las películas que muestran tu marca llevan un aviso de colocación pagada."
       },
       "help-vip-club-admin": {
         title: "Gestión de VIP reserV del Club Admin",
@@ -2733,9 +2749,13 @@
         title: "Bienvenido a FLOQR",
         body: "Inicia sesión con Google, Microsoft, Facebook o una contraseña de un solo uso (OTP). Un OTP es un código corto que FLOQR envía a tu correo, por WhatsApp (todo el mundo) o por SMS (solo números de EE. UU. y Canadá). Escribe el código en pocos minutos para iniciar sesión, sin contraseña que recordar. Cada código funciona una sola vez. Nunca compartas tu código."
       },
+      "help-ad-invoices": {
+        title: "Facturas de publicidad",
+        body: "Cada pago de publicidad tiene su factura: anuncios sueltos, anuncios mensuales, suscripciones de publicidad y fichas de Si-nema. Cada renovación tiene la suya. Se envía por correo en PDF y queda aquí. Ves las facturas que pagaste y las de los clubes que administras. Nadie más puede abrirlas."
+      },
       "help-ad-campaigns": {
         title: "Campañas publicitarias",
-        body: "Publica una imagen de flyer o un video de hasta 30 segundos para tu negocio, club, grupo de promoción o servicio (DJ, fotógrafo, promotor, FloqQ). Elige Inline ($45 / 7 días — pantalla de carga de la búsqueda y pantallas de funciones) o Mingl Gist ($25 / 7 días — historias), la duración y quién debe verlo (edad, género, ciudades, intereses). Paga con tarjeta o suscripción mensual; las cuentas aprobadas pueden pagar con factura. FLOQR revisa cada anuncio pagado antes de publicarlo y los anuncios rechazados se reembolsan. Mis anuncios muestra el estado, las vistas, los clics y tu factura."
+        body: "Publica una imagen de flyer o un video de hasta 30 segundos para tu negocio, club, grupo de promoción o servicio (DJ, fotógrafo, promotor, FloqQ). Elige Inline ($45 / 7 días — pantalla de carga de la búsqueda y pantallas de funciones) o Mingl Gist ($25 / 7 días — historias), la duración y quién debe verlo (edad, género, ciudades, intereses). Paga con tarjeta o suscripción mensual; las cuentas aprobadas pueden pagar con factura. FLOQR revisa cada anuncio pagado antes de publicarlo. Los pagos por anuncios no se reembolsan. Mis anuncios muestra el estado, las vistas, los clics y tu factura."
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts completados",
@@ -3023,7 +3043,7 @@
       },
       "help-club-in-app-marketing": {
         title: "Marketing in-app",
-        body: "Publica un flyer o un video de hasta 30 segundos en nombre de tu club. Cuando está pagado y aprobado por FLOQR, aparece en la pantalla de carga de la búsqueda, en Mingl, RydR y en otras pantallas de FLOQR. Publicadores de anuncios del club permite que un miembro del equipo publique anuncios para el club (rol Club Ad Poster). No necesitas créditos SMS."
+        body: "Publica un flyer o un video de hasta 30 segundos en nombre de tu club. Cuando está pagado y aprobado por FLOQR, aparece en la pantalla de carga de la búsqueda, en Mingl, RydR y en otras pantallas de FLOQR. Publicadores de anuncios del club permite que un miembro del equipo publique anuncios para el club (rol Club Ad Poster). No necesitas créditos SMS. Crear un anuncio prepara uno con los datos de tu club. Antes, un administrador del club acepta los términos. Los pagos no se reembolsan."
       },
       "help-public-media-sharing": {
         title: "Medios públicos y uso compartido de datos",
@@ -3077,7 +3097,7 @@
     "it": {
       "help-sinema-ad-listings": {
         title: "Inserzioni pubblicitarie Si-nema",
-        body: "Inserisci la tua attività o una superficie pubblicitaria (camion LED, rimorchio caffè, cartellone, display ShoutOut, WindowAds e altro) perché i registi possano inserirla nei film Si-nema. I passaggi sono in ordine e nessuno può essere saltato: attività, stencil o creatività, regole di scena, licenze e poi prezzi. Paga la quota mensile dell’inserzione più pacchetti di apparizioni o un budget CPM. FloqMedia controlla ogni inserzione pagata e la rimborsa se non viene approvata. I film che mostrano il tuo marchio riportano l’avviso di inserimento a pagamento."
+        body: "Inserisci la tua attività o una superficie pubblicitaria (camion LED, rimorchio caffè, cartellone, display ShoutOut, WindowAds e altro) perché i registi possano inserirla nei film Si-nema. I passaggi sono in ordine e nessuno può essere saltato: attività, stencil o creatività, regole di scena, licenze e poi prezzi. Paga la quota mensile dell’inserzione più pacchetti di apparizioni o un budget CPM. FloqMedia controlla ogni inserzione pagata. I pagamenti non sono rimborsabili. I film che mostrano il tuo marchio riportano l’avviso di inserimento a pagamento."
       },
       "help-vip-club-admin": {
         title: "Gestione VIP reserV del Club Admin",
@@ -3347,9 +3367,13 @@
         title: "Benvenuto su FLOQR",
         body: "Accedi con Google, Microsoft, Facebook o una password monouso (OTP). Un OTP è un codice breve che FLOQR invia alla tua email, su WhatsApp (in tutto il mondo) o via SMS (solo numeri di USA e Canada). Inserisci il codice entro pochi minuti per accedere, senza password da ricordare. Ogni codice funziona una sola volta. Non condividere mai il tuo codice."
       },
+      "help-ad-invoices": {
+        title: "Fatture pubblicitarie",
+        body: "Ogni pagamento pubblicitario ha una fattura: annunci singoli, annunci mensili, abbonamenti pubblicitari e inserzioni Si-nema. Ogni rinnovo ha la sua. Arriva via e-mail in PDF e resta qui. Vedi le fatture che hai pagato e quelle dei club che gestisci. Nessun altro può aprirle."
+      },
       "help-ad-campaigns": {
         title: "Campagne pubblicitarie",
-        body: "Pubblica un'immagine del flyer o un video fino a 30 secondi per la tua attività, il tuo club, il tuo gruppo promozionale o il tuo servizio (DJ, fotografo, promoter, FloqQ). Scegli Inline ($45 / 7 giorni — schermata di caricamento della ricerca e schermate delle funzioni) o Mingl Gist ($25 / 7 giorni — storie), la durata e chi deve vederlo (età, genere, città, interessi). Paga con carta o abbonamento mensile; gli account approvati possono pagare con fattura. FLOQR controlla ogni annuncio pagato prima della pubblicazione e gli annunci rifiutati vengono rimborsati. I miei annunci mostra stato, visualizzazioni, clic e fattura."
+        body: "Pubblica un'immagine del flyer o un video fino a 30 secondi per la tua attività, il tuo club, il tuo gruppo promozionale o il tuo servizio (DJ, fotografo, promoter, FloqQ). Scegli Inline ($45 / 7 giorni — schermata di caricamento della ricerca e schermate delle funzioni) o Mingl Gist ($25 / 7 giorni — storie), la durata e chi deve vederlo (età, genere, città, interessi). Paga con carta o abbonamento mensile; gli account approvati possono pagare con fattura. FLOQR controlla ogni annuncio pagato prima della pubblicazione. I pagamenti per gli annunci non sono rimborsabili. I miei annunci mostra stato, visualizzazioni, clic e fattura."
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts completati",
@@ -3637,7 +3661,7 @@
       },
       "help-club-in-app-marketing": {
         title: "Marketing in-app",
-        body: "Pubblica un flyer o un video fino a 30 secondi a nome del tuo club. Una volta pagato e approvato da FLOQR, appare nella schermata di caricamento della ricerca, in Mingl, RydR e in altre schermate FLOQR. Pubblicatori di annunci del club consente a un membro del team di pubblicare annunci per il club (ruolo Club Ad Poster). Nessun credito SMS necessario."
+        body: "Pubblica un flyer o un video fino a 30 secondi a nome del tuo club. Una volta pagato e approvato da FLOQR, appare nella schermata di caricamento della ricerca, in Mingl, RydR e in altre schermate FLOQR. Pubblicatori di annunci del club consente a un membro del team di pubblicare annunci per il club (ruolo Club Ad Poster). Nessun credito SMS necessario. Crea un annuncio ne prepara uno dai dati del tuo club. Prima un amministratore del club accetta i termini. I pagamenti non sono rimborsabili."
       },
       "help-public-media-sharing": {
         title: "Media pubblici e condivisione dei dati",
@@ -3691,7 +3715,7 @@
     "pt": {
       "help-sinema-ad-listings": {
         title: "Anúncios Si-nema",
-        body: "Cadastre sua empresa ou uma superfície publicitária (caminhão de LED, trailer de café, outdoor, tela ShoutOut, WindowAds e mais) para que diretores possam colocá-la em filmes Si-nema. As etapas seguem em ordem e nenhuma pode ser pulada: empresa, stencil ou criativo, regras de cena, licenças e depois preços. Pague a taxa mensal do anúncio mais pacotes de aparições ou um orçamento CPM. A FloqMedia analisa cada anúncio pago e reembolsa se ele não for aprovado. Filmes que mostram sua marca trazem um aviso de inserção paga."
+        body: "Cadastre sua empresa ou uma superfície publicitária (caminhão de LED, trailer de café, outdoor, tela ShoutOut, WindowAds e mais) para que diretores possam colocá-la em filmes Si-nema. As etapas seguem em ordem e nenhuma pode ser pulada: empresa, stencil ou criativo, regras de cena, licenças e depois preços. Pague a taxa mensal do anúncio mais pacotes de aparições ou um orçamento CPM. A FloqMedia analisa cada anúncio pago. Os pagamentos não são reembolsados. Filmes que mostram sua marca trazem um aviso de inserção paga."
       },
       "help-vip-club-admin": {
         title: "Gestão do VIP reserV no Club Admin",
@@ -3961,9 +3985,13 @@
         title: "Bem-vindo ao FLOQR",
         body: "Entre com Google, Microsoft, Facebook ou uma senha de uso único (OTP). Um OTP é um código curto que o FLOQR envia para o seu e-mail, pelo WhatsApp (mundial) ou por SMS (apenas números dos EUA e do Canadá). Digite o código em poucos minutos para entrar — sem senha para lembrar. Cada código funciona só uma vez. Nunca compartilhe o seu código."
       },
+      "help-ad-invoices": {
+        title: "Faturas de publicidade",
+        body: "Cada pagamento de publicidade tem uma fatura: anúncios avulsos, anúncios mensais, assinaturas de publicidade e cadastros Si-nema. Cada renovação tem a sua. Ela é enviada por e-mail em PDF e fica aqui. Você vê as faturas que pagou e as dos clubes que administra. Ninguém mais pode abri-las."
+      },
       "help-ad-campaigns": {
         title: "Campanhas publicitárias",
-        body: "Publique uma imagem de flyer ou um vídeo até 30 segundos para o seu negócio, clube, grupo de promoção ou serviço (DJ, fotógrafo, promotor, FloqQ). Escolha Inline ($45 / 7 dias — ecrã de carregamento da pesquisa e ecrãs de funcionalidades) ou Mingl Gist ($25 / 7 dias — histórias), a duração e quem o deve ver (idade, género, cidades, interesses). Pague com cartão ou subscrição mensal; contas aprovadas podem pagar com fatura. A FLOQR revê cada anúncio pago antes de ir para o ar e os anúncios rejeitados são reembolsados. Os meus anúncios mostra o estado, as visualizações, os cliques e a sua fatura."
+        body: "Publique uma imagem de flyer ou um vídeo até 30 segundos para o seu negócio, clube, grupo de promoção ou serviço (DJ, fotógrafo, promotor, FloqQ). Escolha Inline ($45 / 7 dias — ecrã de carregamento da pesquisa e ecrãs de funcionalidades) ou Mingl Gist ($25 / 7 dias — histórias), a duração e quem o deve ver (idade, género, cidades, interesses). Pague com cartão ou subscrição mensal; contas aprovadas podem pagar com fatura. A FLOQR revê cada anúncio pago antes de ir para o ar. Os pagamentos por anúncios não são reembolsados. Os meus anúncios mostra o estado, as visualizações, os cliques e a sua fatura."
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts concluídos",
@@ -4251,7 +4279,7 @@
       },
       "help-club-in-app-marketing": {
         title: "Marketing in-app",
-        body: "Publique um flyer ou um vídeo até 30 segundos em nome do seu clube. Depois de pago e aprovado pela FLOQR, aparece no ecrã de carregamento da pesquisa, no Mingl, no RydR e noutros ecrãs FLOQR. Publicadores de anúncios do clube permite que um membro da equipa publique anúncios para o clube (função Club Ad Poster). Não são necessários créditos SMS."
+        body: "Publique um flyer ou um vídeo até 30 segundos em nome do seu clube. Depois de pago e aprovado pela FLOQR, aparece no ecrã de carregamento da pesquisa, no Mingl, no RydR e noutros ecrãs FLOQR. Publicadores de anúncios do clube permite que um membro da equipa publique anúncios para o clube (função Club Ad Poster). Não são necessários créditos SMS. Criar um anúncio prepara um com os dados do seu clube. Antes, um administrador do clube aceita os termos. Os pagamentos não são reembolsados."
       },
       "help-public-media-sharing": {
         title: "Mídia pública e compartilhamento de dados",
@@ -4305,7 +4333,7 @@
     "el": {
       "help-sinema-ad-listings": {
         title: "Διαφημιστικές καταχωρίσεις Si-nema",
-        body: "Καταχωρίστε την επιχείρησή σας ή μια διαφημιστική επιφάνεια (φορτηγό LED, τρέιλερ καφέ, πινακίδα, οθόνη ShoutOut, WindowAds και άλλα) ώστε οι σκηνοθέτες να την τοποθετούν σε ταινίες Si-nema. Τα βήματα ακολουθούν σειρά και κανένα δεν παραλείπεται: επιχείρηση, stencil ή δημιουργικό, κανόνες σκηνής, άδειες και μετά τιμές. Πληρώστε το μηνιαίο τέλος καταχώρισης και πακέτα εμφανίσεων ή προϋπολογισμό CPM. Η FloqMedia ελέγχει κάθε πληρωμένη καταχώριση και την επιστρέφει αν δεν εγκριθεί. Οι ταινίες που δείχνουν τη μάρκα σας φέρουν ένδειξη πληρωμένης τοποθέτησης."
+        body: "Καταχωρίστε την επιχείρησή σας ή μια διαφημιστική επιφάνεια (φορτηγό LED, τρέιλερ καφέ, πινακίδα, οθόνη ShoutOut, WindowAds και άλλα) ώστε οι σκηνοθέτες να την τοποθετούν σε ταινίες Si-nema. Τα βήματα ακολουθούν σειρά και κανένα δεν παραλείπεται: επιχείρηση, stencil ή δημιουργικό, κανόνες σκηνής, άδειες και μετά τιμές. Πληρώστε το μηνιαίο τέλος καταχώρισης και πακέτα εμφανίσεων ή προϋπολογισμό CPM. Η FloqMedia ελέγχει κάθε πληρωμένη καταχώριση. Οι πληρωμές δεν επιστρέφονται. Οι ταινίες που δείχνουν τη μάρκα σας φέρουν ένδειξη πληρωμένης τοποθέτησης."
       },
       "help-vip-club-admin": {
         title: "Διαχείριση VIP reserV από τον Club Admin",
@@ -4575,9 +4603,13 @@
         title: "Καλώς ήρθατε στο FLOQR",
         body: "Συνδεθείτε με Google, Microsoft, Facebook ή με κωδικό μίας χρήσης (OTP). Το OTP είναι ένας σύντομος κωδικός που στέλνει το FLOQR στο email σας, στο WhatsApp (παγκοσμίως) ή με SMS (μόνο αριθμοί ΗΠΑ και Καναδά). Πληκτρολογήστε τον κωδικό μέσα σε λίγα λεπτά για να συνδεθείτε — χωρίς κωδικό πρόσβασης να θυμάστε. Κάθε κωδικός λειτουργεί μόνο μία φορά. Μην κοινοποιείτε ποτέ τον κωδικό σας."
       },
+      "help-ad-invoices": {
+        title: "Τιμολόγια διαφήμισης",
+        body: "Κάθε πληρωμή διαφήμισης έχει τιμολόγιο: μεμονωμένες διαφημίσεις, μηνιαίες διαφημίσεις, συνδρομές διαφήμισης και καταχωρίσεις Si-nema. Κάθε ανανέωση έχει το δικό της. Στέλνεται με email σε PDF και μένει εδώ. Βλέπετε τα τιμολόγια που πληρώσατε και όσα αφορούν club που διαχειρίζεστε. Κανείς άλλος δεν μπορεί να τα ανοίξει."
+      },
       "help-ad-campaigns": {
         title: "Διαφημιστικές καμπάνιες",
-        body: "Δημοσιεύστε εικόνα flyer ή βίντεο έως 30 δευτερόλεπτα για την επιχείρηση, το club, την ομάδα προώθησης ή την υπηρεσία σας (DJ, φωτογράφος, promoter, FloqQ). Επιλέξτε Inline ($45 / 7 ημέρες — οθόνη φόρτωσης αναζήτησης και οθόνες λειτουργιών) ή Mingl Gist ($25 / 7 ημέρες — ιστορίες), τη διάρκεια και ποιος θα τη βλέπει (ηλικία, φύλο, πόλεις, ενδιαφέροντα). Πληρώστε με κάρτα ή μηνιαία συνδρομή· οι εγκεκριμένοι λογαριασμοί μπορούν να πληρώνουν με τιμολόγιο. Το FLOQR ελέγχει κάθε πληρωμένη διαφήμιση πριν προβληθεί και οι απορριφθείσες επιστρέφονται. Στο Οι διαφημίσεις μου βλέπετε κατάσταση, προβολές, κλικ και τιμολόγιο."
+        body: "Δημοσιεύστε εικόνα flyer ή βίντεο έως 30 δευτερόλεπτα για την επιχείρηση, το club, την ομάδα προώθησης ή την υπηρεσία σας (DJ, φωτογράφος, promoter, FloqQ). Επιλέξτε Inline ($45 / 7 ημέρες — οθόνη φόρτωσης αναζήτησης και οθόνες λειτουργιών) ή Mingl Gist ($25 / 7 ημέρες — ιστορίες), τη διάρκεια και ποιος θα τη βλέπει (ηλικία, φύλο, πόλεις, ενδιαφέροντα). Πληρώστε με κάρτα ή μηνιαία συνδρομή· οι εγκεκριμένοι λογαριασμοί μπορούν να πληρώνουν με τιμολόγιο. Το FLOQR ελέγχει κάθε πληρωμένη διαφήμιση πριν προβληθεί. Οι πληρωμές για διαφημίσεις δεν επιστρέφονται. Στο Οι διαφημίσεις μου βλέπετε κατάσταση, προβολές, κλικ και τιμολόγιο."
       },
       "help-completed-shoutouts": {
         title: "Ολοκληρωμένα ShoutOuts",
@@ -4865,7 +4897,7 @@
       },
       "help-club-in-app-marketing": {
         title: "Marketing in-app",
-        body: "Δημοσιεύστε ένα flyer ή ένα βίντεο έως 30 δευτερόλεπτα εκ μέρους του club σας. Μόλις πληρωθεί και εγκριθεί από το FLOQR, εμφανίζεται στην οθόνη φόρτωσης της αναζήτησης, στο Mingl, στο RydR και σε άλλες οθόνες του FLOQR. Με τους Δημοσιευτές διαφημίσεων του club επιτρέπετε σε μέλος της ομάδας να δημοσιεύει για το club (ρόλος Club Ad Poster). Δεν χρειάζονται μονάδες SMS."
+        body: "Δημοσιεύστε ένα flyer ή ένα βίντεο έως 30 δευτερόλεπτα εκ μέρους του club σας. Μόλις πληρωθεί και εγκριθεί από το FLOQR, εμφανίζεται στην οθόνη φόρτωσης της αναζήτησης, στο Mingl, στο RydR και σε άλλες οθόνες του FLOQR. Με τους Δημοσιευτές διαφημίσεων του club επιτρέπετε σε μέλος της ομάδας να δημοσιεύει για το club (ρόλος Club Ad Poster). Δεν χρειάζονται μονάδες SMS. Η «Δημιουργία διαφήμισης» ετοιμάζει μία από τα στοιχεία του club σας. Πρώτα ένας διαχειριστής του club αποδέχεται τους όρους. Οι πληρωμές δεν επιστρέφονται."
       },
       "help-public-media-sharing": {
         title: "Δημόσια Μέσα και Κοινοποίηση Δεδομένων",
@@ -4919,7 +4951,7 @@
     "pl": {
       "help-sinema-ad-listings": {
         title: "Ogłoszenia reklamowe Si-nema",
-        body: "Dodaj swoją firmę lub nośnik reklamowy (ciężarówka LED, przyczepa z kawą, billboard, ekran ShoutOut, WindowAds i inne), aby reżyserzy mogli umieszczać je w filmach Si-nema. Kroki idą po kolei i żadnego nie można pominąć: firma, stencil lub kreacja, zasady scen, licencje, a potem cennik. Zapłać miesięczną opłatę za ogłoszenie oraz pakiety wystąpień lub budżet CPM. FloqMedia sprawdza każde opłacone ogłoszenie i zwraca pieniądze, jeśli nie zostanie zatwierdzone. Filmy pokazujące Twoją markę mają oznaczenie płatnego lokowania."
+        body: "Dodaj swoją firmę lub nośnik reklamowy (ciężarówka LED, przyczepa z kawą, billboard, ekran ShoutOut, WindowAds i inne), aby reżyserzy mogli umieszczać je w filmach Si-nema. Kroki idą po kolei i żadnego nie można pominąć: firma, stencil lub kreacja, zasady scen, licencje, a potem cennik. Zapłać miesięczną opłatę za ogłoszenie oraz pakiety wystąpień lub budżet CPM. FloqMedia sprawdza każde opłacone ogłoszenie. Płatności nie podlegają zwrotowi. Filmy pokazujące Twoją markę mają oznaczenie płatnego lokowania."
       },
       "help-vip-club-admin": {
         title: "Zarządzanie VIP reserV w Club Admin",
@@ -5189,9 +5221,13 @@
         title: "Witamy w FLOQR",
         body: "Zaloguj się przez Google, Microsoft, Facebook lub hasłem jednorazowym (OTP). OTP to krótki kod, który FLOQR wysyła na Twój e-mail, przez WhatsApp (cały świat) lub SMS-em (tylko numery z USA i Kanady). Wpisz kod w ciągu kilku minut, aby się zalogować — bez hasła do zapamiętania. Każdy kod działa tylko raz. Nigdy nikomu nie udostępniaj swojego kodu."
       },
+      "help-ad-invoices": {
+        title: "Faktury za reklamy",
+        body: "Każda płatność za reklamę ma fakturę: pojedyncze reklamy, reklamy miesięczne, subskrypcje reklamowe i ogłoszenia Si-nema. Każde odnowienie ma własną. Przychodzi e-mailem w PDF i zostaje tutaj. Widzisz faktury, które opłacasz, oraz faktury klubów, którymi zarządzasz. Nikt inny nie może ich otworzyć."
+      },
       "help-ad-campaigns": {
         title: "Kampanie reklamowe",
-        body: "Opublikuj obraz ulotki lub wideo do 30 sekund dla swojej firmy, klubu, grupy promocyjnej lub usługi (DJ, fotograf, promotor, FloqQ). Wybierz Inline ($45 / 7 dni — ekran ładowania wyszukiwania i ekrany funkcji) lub Mingl Gist ($25 / 7 dni — relacje), czas emisji i odbiorców (wiek, płeć, miasta, zainteresowania). Zapłać kartą lub subskrypcją miesięczną; zatwierdzone konta mogą płacić na fakturę. FLOQR sprawdza każdą opłaconą reklamę przed emisją, a odrzucone są zwracane. Moje reklamy pokazuje status, wyświetlenia, kliknięcia i fakturę."
+        body: "Opublikuj obraz ulotki lub wideo do 30 sekund dla swojej firmy, klubu, grupy promocyjnej lub usługi (DJ, fotograf, promotor, FloqQ). Wybierz Inline ($45 / 7 dni — ekran ładowania wyszukiwania i ekrany funkcji) lub Mingl Gist ($25 / 7 dni — relacje), czas emisji i odbiorców (wiek, płeć, miasta, zainteresowania). Zapłać kartą lub subskrypcją miesięczną; zatwierdzone konta mogą płacić na fakturę. FLOQR sprawdza każdą opłaconą reklamę przed emisją. Płatności za reklamy nie podlegają zwrotowi. Moje reklamy pokazuje status, wyświetlenia, kliknięcia i fakturę."
       },
       "help-completed-shoutouts": {
         title: "Zakończone ShoutOuts",
@@ -5479,7 +5515,7 @@
       },
       "help-club-in-app-marketing": {
         title: "Marketing in-app",
-        body: "Opublikuj ulotkę lub wideo do 30 sekund w imieniu klubu. Po opłaceniu i zatwierdzeniu przez FLOQR reklama pojawia się na ekranie ładowania wyszukiwania, w Mingl, RydR i na innych ekranach FLOQR. Publikujący reklamy klubu pozwala członkowi zespołu publikować reklamy dla klubu (rola Club Ad Poster). Kredyty SMS nie są potrzebne."
+        body: "Opublikuj ulotkę lub wideo do 30 sekund w imieniu klubu. Po opłaceniu i zatwierdzeniu przez FLOQR reklama pojawia się na ekranie ładowania wyszukiwania, w Mingl, RydR i na innych ekranach FLOQR. Publikujący reklamy klubu pozwala członkowi zespołu publikować reklamy dla klubu (rola Club Ad Poster). Kredyty SMS nie są potrzebne. Utwórz reklamę przygotowuje ją na podstawie danych klubu. Najpierw administrator klubu akceptuje regulamin. Płatności nie podlegają zwrotowi."
       },
       "help-public-media-sharing": {
         title: "Udostępnianie mediów publicznych i danych",
@@ -5533,7 +5569,7 @@
     "ar": {
       "help-sinema-ad-listings": {
         title: "إعلانات Si-nema",
-        body: "أدرج نشاطك التجاري أو مساحة إعلانية (شاحنة LED، مقطورة قهوة، لوحة إعلانية، شاشة ShoutOut، WindowAds وغيرها) ليتمكن المخرجون من وضعها في أفلام Si-nema. الخطوات بالترتيب ولا يمكن تخطي أي منها: النشاط التجاري، الاستنسل أو المادة الإعلانية، قواعد المشهد، التراخيص، ثم التسعير. ادفع رسوم الإعلان الشهرية مع باقات الظهور أو ميزانية CPM. تراجع FloqMedia كل إعلان مدفوع وتسترد المبلغ إذا لم تتم الموافقة عليه. تحمل الأفلام التي تعرض علامتك التجارية إفصاحًا عن الظهور المدفوع."
+        body: "أدرج نشاطك التجاري أو مساحة إعلانية (شاحنة LED، مقطورة قهوة، لوحة إعلانية، شاشة ShoutOut، WindowAds وغيرها) ليتمكن المخرجون من وضعها في أفلام Si-nema. الخطوات بالترتيب ولا يمكن تخطي أي منها: النشاط التجاري، الاستنسل أو المادة الإعلانية، قواعد المشهد، التراخيص، ثم التسعير. ادفع رسوم الإعلان الشهرية مع باقات الظهور أو ميزانية CPM. تراجع FloqMedia كل إعلان مدفوع. لا تُسترد المدفوعات. تحمل الأفلام التي تعرض علامتك التجارية إفصاحًا عن الظهور المدفوع."
       },
       "help-vip-club-admin": {
         title: "إدارة VIP reserV لدى Club Admin",
@@ -5803,9 +5839,13 @@
         title: "مرحباً بك في FLOQR",
         body: "سجّل الدخول عبر Google أو Microsoft أو Facebook أو بكلمة مرور لمرة واحدة (OTP). رمز OTP هو رمز قصير يرسله FLOQR إلى بريدك الإلكتروني أو عبر WhatsApp (عالمياً) أو عبر SMS (لأرقام الولايات المتحدة وكندا فقط). اكتب الرمز خلال دقائق قليلة لتسجيل الدخول، دون الحاجة إلى تذكّر كلمة مرور. كل رمز يعمل مرة واحدة فقط. لا تشارك رمزك مع أي شخص."
       },
+      "help-ad-invoices": {
+        title: "فواتير الإعلانات",
+        body: "لكل دفعة إعلانية فاتورة: الإعلانات المفردة والإعلانات الشهرية واشتراكات الإعلانات وقوائم Si-nema. ولكل تجديد فاتورته الخاصة. تُرسل بالبريد الإلكتروني بصيغة PDF وتبقى هنا. ترى الفواتير التي دفعتها وفواتير الأندية التي تديرها. لا يمكن لأي شخص آخر فتحها."
+      },
       "help-ad-campaigns": {
         title: "حملات إعلانية",
-        body: "انشر صورة منشور دعائي أو فيديو حتى 30 ثانية لنشاطك التجاري أو ناديك أو مجموعة الترويج أو خدمتك (DJ، مصوّر، مروّج، FloqQ). اختر Inline (45$ / 7 أيام — شاشة تحميل البحث وشاشات الميزات) أو Mingl Gist (25$ / 7 أيام — القصص)، ومدة العرض ومن يجب أن يراه (العمر، الجنس، المدن، الاهتمامات). ادفع بالبطاقة أو باشتراك شهري؛ ويمكن للحسابات المعتمدة الدفع بفاتورة. تراجع FLOQR كل إعلان مدفوع قبل عرضه، وتُسترد قيمة الإعلانات المرفوضة. تعرض إعلاناتي الحالة والمشاهدات والنقرات وفاتورتك."
+        body: "انشر صورة منشور دعائي أو فيديو حتى 30 ثانية لنشاطك التجاري أو ناديك أو مجموعة الترويج أو خدمتك (DJ، مصوّر، مروّج، FloqQ). اختر Inline (45$ / 7 أيام — شاشة تحميل البحث وشاشات الميزات) أو Mingl Gist (25$ / 7 أيام — القصص)، ومدة العرض ومن يجب أن يراه (العمر، الجنس، المدن، الاهتمامات). ادفع بالبطاقة أو باشتراك شهري؛ ويمكن للحسابات المعتمدة الدفع بفاتورة. تراجع FLOQR كل إعلان مدفوع قبل عرضه. لا تُسترد مدفوعات الإعلانات. تعرض إعلاناتي الحالة والمشاهدات والنقرات وفاتورتك."
       },
       "help-completed-shoutouts": {
         title: "ShoutOuts المكتملة",
@@ -6093,7 +6133,7 @@
       },
       "help-club-in-app-marketing": {
         title: "التسويق داخل التطبيق",
-        body: "انشر منشورًا دعائيًا أو فيديو حتى 30 ثانية باسم ناديك. بعد الدفع وموافقة FLOQR يظهر على شاشة تحميل البحث وفي Mingl وRydR وشاشات FLOQR الأخرى. يتيح ناشرو إعلانات النادي لأحد أعضاء الفريق نشر إعلانات للنادي (دور Club Ad Poster). لا حاجة إلى رصيد SMS."
+        body: "انشر منشورًا دعائيًا أو فيديو حتى 30 ثانية باسم ناديك. بعد الدفع وموافقة FLOQR يظهر على شاشة تحميل البحث وفي Mingl وRydR وشاشات FLOQR الأخرى. يتيح ناشرو إعلانات النادي لأحد أعضاء الفريق نشر إعلانات للنادي (دور Club Ad Poster). لا حاجة إلى رصيد SMS. يُعدّ «إنشاء إعلان» إعلانًا من بيانات ناديك. يقبل أحد مسؤولي النادي الشروط أولًا. المدفوعات غير قابلة للاسترداد."
       },
       "help-public-media-sharing": {
         title: "وسائل الإعلام العامة ومشاركة البيانات",

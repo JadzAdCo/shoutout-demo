@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Advertentiefacturen",
+    "body": "Elke advertentiebetaling heeft een factuur: losse advertenties, maandadvertenties, advertentieabonnementen en Si-nema-vermeldingen. Elke verlenging krijgt een eigen factuur. Je krijgt die als pdf per e-mail en hij blijft hier staan. Je ziet de facturen die jij hebt betaald en die van clubs die je beheert. Niemand anders kan ze openen."
+  },
   "help-ad-campaigns": {
     "title": "Advertentiecampagnes",
     "body": "Kies een Business account in My Profile om Ad Campaigns te openen. Inline ($45 / 7 dagen — tijdens FloqR-gebruik) of Mingl Gist ($25 / 7 dagen — tijdens Mingl-scrollen). Upload PNG/JPEG/GIF of plak HTML. Richt je op alle patrons of op profiel-datapoints. Indienen gaat naar Master Admin voor goedkeuring en planning."

@@ -12,6 +12,10 @@
     "help-ad-campaigns": [
       "patron"
     ],
+    "help-ad-invoices": [
+      "patron",
+      "venueAdmin"
+    ],
     "help-ai-crawl-gemini": [
       "masterAdmin"
     ],

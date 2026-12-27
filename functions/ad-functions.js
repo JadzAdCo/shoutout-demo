@@ -11,6 +11,9 @@ const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {defineSecret} = require("firebase-functions/params");
 const core = require("./ad-core");
 const clubAdSubscription = require("./club-ad-subscription");
+const adTerms = require("./ad-service-terms");
+const adInvoices = require("./ad-invoices");
+const {idOf} = adInvoices;
 const {normalizeE164, sanitizeTwilioSecret, twilioWhatsAppAddress, describeTwilioAccountSid, explainTwilioDeliveryError} = require("./messaging-core");
 const {sendTwilioMessagesApi, maskPhone, hashPhone} = require("./twilio-log");
 const {buildInvoicePdfBase64, sendgridMailWithAttachment} = require("./receipt-delivery");
@@ -361,7 +364,7 @@ async function createAdCheckout({campaignId, campaign, ownerUid = "", ownerEmail
     unitAmountCents: campaign.amountCents,
     quantity: 1,
     itemName,
-    description: "FLOQR reviews every ad before it runs. Rejected ads are refunded.",
+    description: "FLOQR reviews every ad before it runs. Payments for ads are not refunded.",
     product: "adCampaign",
     paymentModel: "floqr-platform",
     checkoutMode: subscription ? "subscription" : "payment",
@@ -379,6 +382,7 @@ async function createAdCheckout({campaignId, campaign, ownerUid = "", ownerEmail
     client_reference_id: orderRef.id,
     metadata,
     billing_address_collection: "auto",
+    custom_text: {submit: {message: "Payments for ads are not refunded, except where the law requires it."}},
     line_items: [{
       price_data: {
         currency: "usd",
@@ -430,25 +434,20 @@ async function fulfillAdOrder(orderId, order = {}, session = {}) {
     }, {merge: true});
     tx.set(privateRef, {
       stripeCheckoutSessionId: text(session?.id, 200),
-      stripePaymentIntentId: text(session?.payment_intent, 200),
-      stripeSubscriptionId: text(session?.subscription, 200),
-      stripeCustomerId: text(session?.customer, 200),
-      paidEmail: text(session?.customer_details?.email, 200)
+      stripePaymentIntentId: idOf(session?.payment_intent),
+      stripeSubscriptionId: idOf(session?.subscription),
+      stripeCustomerId: idOf(session?.customer),
+      paidEmail: text(session?.customer_details?.email, 200),
+      expireAt: new Date(Date.now() + adInvoices.PRIVATE_KEEP_MS)
     }, {merge: true});
     return {already: false, campaign: {...campaign, status}, priv};
   });
-  if (result.already) return {campaignId, alreadyFulfilled: true};
-  await writeInvoice({
-    campaignId,
-    campaign: result.campaign,
-    priv: result.priv,
-    invoiceNumber,
-    amountCents: Number(order.amountCents || result.campaign.priceCents || 0),
-    statusLabel: "Paid — awaiting FLOQR approval",
-    paymentStatus: "paid",
-    stripePaymentIntentId: text(session?.payment_intent, 200),
-    billToEmail: text(session?.customer_details?.email, 200) || result.priv.contactEmail || ""
+  // Also on a repeat, in case the first try stopped after the ad was marked paid. An invoice is written once.
+  await invoices.recordOrder(orderId, {...order, invoiceNumber, amountCents: Number(order.amountCents || result.campaign.priceCents || 0)}, session, {
+    ...invoiceFieldsOf(campaignId, result.campaign, result.priv),
+    billToEmail: text(session?.customer_details?.email, 200) || text(result.priv.contactEmail, 200)
   });
+  if (result.already) return {campaignId, alreadyFulfilled: true};
   await notifyMasterAdmins({
     title: "Paid ad awaiting approval",
     body: `${result.campaign.posterLabel || "An advertiser"} paid for “${result.campaign.title || "an ad"}”. Review it in Master Admin → Ad Management.`,
@@ -459,40 +458,97 @@ async function fulfillAdOrder(orderId, order = {}, session = {}) {
   return {campaignId, alreadyFulfilled: false};
 }
 
-async function writeInvoice({campaignId, campaign, priv, invoiceNumber, amountCents, statusLabel, paymentStatus, stripePaymentIntentId = "", billToEmail = ""}) {
-  const ref = db.collection("adInvoices").doc(invoiceNumber);
-  const existing = await ref.get();
-  if (existing.exists) return invoiceNumber;
-  const nowMs = Date.now();
-  await ref.set({
-    invoiceNumber,
+/* ---------- invoices (ADR 0043) ---------- */
+
+/** What an ad adds to its invoice. */
+function invoiceFieldsOf(campaignId, campaign, priv = {}) {
+  return {
     campaignId,
     ownerUid: text(campaign.publishedByUid, 128),
-    posterKey: text(campaign.posterKey, 200),
+    accountKey: text(campaign.posterKey, 200),
     title: text(campaign.title, 80),
     placementType: text(campaign.placementType, 20),
     runDays: Number(campaign.runDays || 7),
     startDate: text(campaign.proposedStartDate, 10),
     paymentMode: text(campaign.paymentMode, 20),
-    paymentStatus,
-    statusLabel,
-    amountCents: Math.max(0, Math.round(amountCents)),
-    currency: "usd",
+    noRefund: campaign.noRefund ? 1 : 0,
     billToName: text(priv.contactName || campaign.posterLabel, 120),
-    billToEmail: text(billToEmail || priv.contactEmail, 200),
+    billToEmail: text(priv.contactEmail, 200),
     billToPhoneMasked: priv.contactPhone ? maskPhone(priv.contactPhone) : "",
     deliverChannel: text(priv.contactChannel, 20),
     deliverPhone: text(priv.contactPhone, 40),
-    intakeTokenHash: text(priv.intakeTokenHash, 80),
-    stripePaymentIntentId: text(stripePaymentIntentId, 200),
-    issuedAtMs: nowMs,
-    issuedAtIso: new Date(nowMs).toISOString(),
-    delivery: {status: "pending"},
-    createdAt: FieldValue.serverTimestamp()
-  });
-  await db.collection("spotAdCampaigns").doc(campaignId).set({invoiceNumber}, {merge: true});
-  return invoiceNumber;
+    intakeTokenHash: text(priv.intakeTokenHash, 80)
+  };
 }
+
+/** The invoice behind the private link of a texted ad. */
+async function intakeInvoice(token) {
+  const {id, row} = await intakeByToken(token);
+  const campaign = row.campaignId ? (await db.collection("spotAdCampaigns").doc(row.campaignId).get()).data() || {} : {};
+  if (!campaign.invoiceNumber) throw new HttpsError("not-found", "No invoice yet. It appears once payment is confirmed.");
+  const inv = (await db.collection(adInvoices.COLLECTION).doc(campaign.invoiceNumber).get()).data();
+  if (!inv || inv.intakeTokenHash !== id) throw new HttpsError("not-found", "Invoice not found.");
+  return inv;
+}
+
+/** Email with a PDF, a text for ads that came in by text, and the FLOQR Inbox. Returns what happened on each. */
+async function sendInvoice(inv, lines, {again = false} = {}) {
+  const delivery = {};
+  const attempt = async (channel, run) => {
+    try {
+      const status = await run();
+      delivery[channel] = {ok: true, status: text(status, 40) || "sent"};
+    } catch (error) {
+      delivery[channel] = {ok: false, status: "failed", error: text(error?.code || error?.message, 120)};
+    }
+  };
+  // Only a signed-in person can open the page by number. A texted ad and a company use their own private link.
+  const link = inv.ownerUid ? `${publicOrigin()}/ad-invoice.html?n=${encodeURIComponent(inv.invoiceNumber)}` : "";
+  const how = link ? `View online: ${link}`
+    : inv.intakeTokenHash ? "You can also open it from your ad link." : "You can also open it from your FLOQR advertising page, with the link in your first email.";
+  if (inv.deliverPhone && inv.deliverChannel) {
+    await attempt("message", async () => {
+      const priv = (await db.collection("adCampaignPrivate").doc(inv.campaignId).get()).data() || {};
+      const body = `FLOQR invoice ${inv.invoiceNumber}: ${core.money(inv.amountCents)} for “${inv.title}”. Status: ${core.invoiceStatusLabel(inv)}. Open your ad link to view the invoice.`;
+      const result = await sendIntakeReply({creds: twilioCredentials(), channel: inv.deliverChannel, to: inv.deliverPhone, from: text(priv.replyFrom, 60), body, purpose: "ad-invoice", campaignId: inv.campaignId});
+      if (result.ok !== true) throw new Error(text(result.status, 40) || "not accepted");
+      return result.status;
+    });
+  }
+  if (inv.billToEmail) {
+    await attempt("email", () => sendgridMailWithAttachment({
+      apiKey: secretValue(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
+      to: inv.billToEmail,
+      from: process.env.FLOQR_RECEIPT_FROM || "login@floqr.com",
+      subject: `FLOQR advertising invoice ${inv.invoiceNumber}`,
+      textBody: `${lines.join("\n")}\n\n${how}`,
+      htmlBody: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${[...lines, "", how].map(l => l.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]))).join("\n")}</pre>`,
+      filename: `${inv.invoiceNumber}.pdf`,
+      pdfBase64: buildInvoicePdfBase64(lines)
+    }));
+  }
+  if (inv.ownerUid && !again) {
+    await attempt("inbox", async () => {
+      await db.collection("inboxNotifications").add({
+        recipientUid: inv.ownerUid,
+        type: "adInvoice",
+        title: `Advertising invoice ${inv.invoiceNumber}`,
+        body: lines.join("\n"),
+        invoiceNumber: inv.invoiceNumber,
+        campaignId: text(inv.campaignId, 160),
+        link,
+        read: false,
+        createdAt: FieldValue.serverTimestamp()
+      });
+    });
+  }
+  return delivery;
+}
+
+const invoices = adInvoices.create({
+  db, stripeClient, canManageClub, isMasterAdmin: isMasterAdminAuth, intakeInvoice, writeAdAudit, send: sendInvoice, FieldValue,
+  companyByToken: token => clubAdSubs.company(token)
+});
 
 async function syncAdSubscription(subscription = {}) {
   const meta = subscription.metadata || {};
@@ -529,6 +585,7 @@ const adServiceSend = {
 };
 const clubAdSubs = clubAdSubscription.create({
   db, stripeClient, safeReturnBase, siteOrigin: publicOrigin, emailOf, send: adServiceSend, readSettings, canManageClub, writeAdAudit, notifyMasterAdmins,
+  recordInvoice: invoices.recordOrder,
   phoneOf: profile => normalizeE164(profile.phone || profile.smsPhone || profile.phoneNumber || profile.mobile || "")
 });
 const AD_SERVICE_SECRETS = [STRIPE_SECRET_KEY, SENDGRID_API_KEY, ...TWILIO_SECRETS];
@@ -582,16 +639,19 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   if (!check.ok) throw new HttpsError("invalid-argument", check.errors.join(" "));
   const value = check.value;
   if (value.paymentMode === "free") throw new HttpsError("invalid-argument", "Free launch ads are made with Make an ad in Club Admin.");
+  const adTermsAcceptance = await adTerms.requireAcceptance(db, request.data);
   const media = await verifyUploadedMedia(request.data?.campaign?.mediaStoragePath, auth.uid);
   const {runDays, amountCents} = priceForValue(value);
   if (!amountCents) throw new HttpsError("invalid-argument", "Pick a valid placement and run length.");
   let paymentStatus = "unpaid";
   let status = "awaiting_payment";
+  let billing = {};
   if (value.paymentMode === "invoice") {
     const account = await db.collection("adInvoiceAccounts").doc(poster.key).get();
     if (!account.exists || account.data()?.enabled !== true) {
       throw new HttpsError("failed-precondition", "Invoice billing is not enabled for this account. Pay by card, or ask FLOQR to open an invoice account.");
     }
+    billing = account.data();
     paymentStatus = "invoiced";
     status = "pending_approval";
   }
@@ -609,6 +669,7 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
     publishedByUid: auth.uid,
+    noRefund: 1,
     source: "ad-portal",
     createdAtMs: nowMs,
     updatedAtMs: nowMs,
@@ -619,16 +680,22 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
     ownerUid: auth.uid,
     contactEmail: ctx.email,
     contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120),
-    createdAtMs: nowMs
+    adTermsAcceptance,
+    createdAtMs: nowMs,
+    expireAt: new Date(nowMs + adInvoices.PRIVATE_KEEP_MS)
   });
   await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: value.paymentMode, amountCents}});
   if (value.paymentMode === "invoice") {
-    const invoiceNumber = core.invoiceNumberFor(ref.id);
+    const invoiceNumber = core.invoiceNumberFor(ref.id, nowMs);
     const campaign = (await ref.get()).data() || {};
-    await writeInvoice({
-      campaignId: ref.id, campaign, priv: {contactEmail: ctx.email, contactName: ctx.profile.displayName || ctx.email},
-      invoiceNumber, amountCents, statusLabel: "Invoice due — awaiting FLOQR approval", paymentStatus: "invoiced", billToEmail: ctx.email
+    await invoices.record({
+      ...invoiceFieldsOf(ref.id, campaign, {contactName: poster.label, contactEmail: text(billing.billingEmail, 200) || ctx.email}),
+      invoiceNumber, amountCents, paymentStatus: "invoiced", issuedAtMs: nowMs,
+      itemName: `FLOQR ${value.placementType === "minglGist" ? "Mingl Gist" : "Inline"} ad — ${runDays} days`,
+      contractRef: text(billing.contractRef, 120),
+      dueAtMs: nowMs + Math.min(90, Math.max(0, Number(billing.netDays) || 0)) * 86400000
     });
+    await ref.set({invoiceNumber}, {merge: true});
     await notifyMasterAdmins({
       title: "Invoiced ad awaiting approval",
       body: `${poster.label} submitted “${value.title}” on invoice terms.`,
@@ -716,7 +783,8 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
   if (!company) {
     await db.collection("adCampaignPrivate").doc(ref.id).set({
       campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
-      contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
+      contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs,
+      expireAt: new Date(nowMs + adInvoices.PRIVATE_KEEP_MS)
     });
   }
   await clubAdSubs.touch(poster.posterId, account);
@@ -738,6 +806,9 @@ exports.startAdCampaignCheckout = onCall({region: "us-central1", secrets: [STRIP
   const campaign = snap.data() || {};
   if (campaign.publishedByUid !== auth.uid) throw new HttpsError("permission-denied", "Not your ad.");
   if (campaign.status !== "awaiting_payment") throw new HttpsError("failed-precondition", "This ad is already paid or closed.");
+  const adTermsAcceptance = await adTerms.requireAcceptance(db, request.data);
+  await snap.ref.set({noRefund: 1}, {merge: true});
+  await db.collection("adCampaignPrivate").doc(campaignId).set({adTermsAcceptance}, {merge: true});
   const base = safeReturnBase(request);
   return startCheckoutForExisting(campaignId, campaign, auth, base);
 });
@@ -960,11 +1031,12 @@ exports.approveAdCampaign = onCall({region: "us-central1", timeoutSeconds: 30, m
     startsAtMs: flight.startsAtMs,
     endsAtMs,
     approvedAtMs: Date.now(),
-    approvedByEmail: email,
     updatedAtMs: Date.now(),
-    ...(verdict.waived ? {paymentStatus: "waived", waiveReason: reason} : {})
+    ...(verdict.waived ? {paymentStatus: "waived"} : {})
   };
-  await ref.set(patch, {merge: true});
+  // A live ad can be read by anyone, so who approved it and why it was free stay on the private record.
+  await ref.set({...patch, approvedByEmail: FieldValue.delete(), waiveReason: FieldValue.delete()}, {merge: true});
+  await db.collection("adCampaignPrivate").doc(id).set({approvedByEmail: email, ...(verdict.waived ? {waiveReason: reason} : {})}, {merge: true});
   await writeAdAudit({eventType: "ad.approved", request, campaignId: id, reason, before: {status: campaign.status, paymentStatus: campaign.paymentStatus}, after: patch, sessionId});
   if (campaign.publishedByUid) {
     await db.collection("inboxNotifications").add({
@@ -986,16 +1058,26 @@ exports.rejectAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   const {id, ref, campaign} = await loadCampaignForAdmin(request.data?.campaignId);
   const reason = requireReason(request);
   let refund = {status: "not-applicable"};
-  if (campaign.paymentStatus === "paid" && request.data?.refund !== false) {
+  /* No refunds (owner, Dec 26 2026). A monthly ad is stopped, so nobody pays again for an ad that cannot run.
+     Ads bought before s3.6.014 were promised a refund and keep it (no noRefund mark). */
+  if (campaign.paymentStatus === "paid" && campaign.noRefund) {
+    refund = {status: "no-refund"};
+    const priv = (await db.collection("adCampaignPrivate").doc(id).get()).data() || {};
+    if (priv.stripeSubscriptionId) {
+      try {
+        await stripeClient().subscriptions.cancel(priv.stripeSubscriptionId);
+      } catch (error) {
+        console.error("rejected ad subscription cancel failed", {campaignId: id, code: error?.code || error?.type});
+        throw new HttpsError("internal", "Stripe could not stop this ad's monthly payment, so the ad was not rejected. Try again.");
+      }
+    }
+  } else if (campaign.paymentStatus === "paid" && request.data?.refund !== false) {
     const priv = (await db.collection("adCampaignPrivate").doc(id).get()).data() || {};
     try {
       const stripe = stripeClient();
       if (priv.stripeSubscriptionId) await stripe.subscriptions.cancel(priv.stripeSubscriptionId);
       let paymentIntent = priv.stripePaymentIntentId;
-      if (!paymentIntent && priv.stripeSubscriptionId) {
-        const invoices = await stripe.invoices.list({subscription: priv.stripeSubscriptionId, limit: 1});
-        paymentIntent = invoices.data?.[0]?.payment_intent || "";
-      }
+      if (!paymentIntent && priv.stripeSubscriptionId) paymentIntent = await adInvoices.latestPaymentIntent(stripe, priv.stripeSubscriptionId);
       if (paymentIntent) {
         const r = await stripe.refunds.create({payment_intent: paymentIntent, metadata: {campaignId: id, reason: "ad-rejected"}}, {idempotencyKey: `floqr-ad-refund-${id}`});
         refund = {status: r.status, refundId: r.id};
@@ -1015,6 +1097,9 @@ exports.rejectAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
     refundStatus: refund.status
   };
   await ref.set(patch, {merge: true});
+  // Refunded under the old promise, or an unpaid invoice for an ad that will not run: nothing is owed.
+  if (patch.paymentStatus === "refunded") await invoices.setStatus(campaign.invoiceNumber, "refunded", {refundedCents: Number(campaign.priceCents) || 0, refundedAtMs: Date.now()});
+  else if (campaign.paymentStatus === "invoiced") await invoices.setStatus(campaign.invoiceNumber, "void");
   await writeAdAudit({eventType: "ad.rejected", request, campaignId: id, reason, before: {status: campaign.status}, after: patch, detail: refund, sessionId});
   if (campaign.publishedByUid) {
     await db.collection("inboxNotifications").add({
@@ -1093,10 +1178,9 @@ exports.markAdInvoicePaid = onCall({region: "us-central1", timeoutSeconds: 30, m
   const {id, ref, campaign} = await loadCampaignForAdmin(request.data?.campaignId);
   const reference = text(request.data?.reference, 120);
   if (reference.length < 3) throw new HttpsError("invalid-argument", "Enter the payment reference (check number, wire id…).");
+  if (campaign.paymentStatus !== "invoiced" || campaign.status === "rejected") throw new HttpsError("failed-precondition", "This ad has no open invoice.");
   await ref.set({paymentStatus: "paid", status: campaign.status === "awaiting_payment" ? "pending_approval" : campaign.status, paidAtMs: Date.now(), updatedAtMs: Date.now()}, {merge: true});
-  if (campaign.invoiceNumber) {
-    await db.collection("adInvoices").doc(campaign.invoiceNumber).set({paymentStatus: "paid", statusLabel: "Paid", paidReference: reference, paidAtMs: Date.now()}, {merge: true});
-  }
+  await invoices.setStatus(campaign.invoiceNumber, "paid", {paidReference: reference, paidAtMs: Date.now()});
   await writeAdAudit({eventType: "ad.invoice_paid", request, campaignId: id, reason: reference, before: {paymentStatus: campaign.paymentStatus}, after: {paymentStatus: "paid"}, sessionId});
   return {ok: true};
 });
@@ -1471,6 +1555,7 @@ exports.startAdIntakeCheckout = onCall({region: "us-central1", secrets: [STRIPE_
   const contactEmail = text(request.data?.email, 200).toLowerCase();
   if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new HttpsError("invalid-argument", "Check the email address.");
   const contactName = text(request.data?.name, 120) || value.advertiser || row.phoneMasked;
+  const adTermsAcceptance = await adTerms.requireAcceptance(db, request.data);
   const {runDays, amountCents} = priceForValue(value);
   const flight = core.computeFlight(value.startDate, runDays);
   const poster = {posterType: "thirdParty", posterId: row.phoneHash, key: core.posterKey("thirdParty", row.phoneHash), label: value.advertiser || contactName};
@@ -1488,6 +1573,7 @@ exports.startAdIntakeCheckout = onCall({region: "us-central1", secrets: [STRIPE_
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
     publishedByUid: "",
+    noRefund: 1,
     source: "ad-intake",
     intakeChannel: row.channel,
     ...(row.campaignId ? {} : {createdAtMs: nowMs}),
@@ -1501,7 +1587,9 @@ exports.startAdIntakeCheckout = onCall({region: "us-central1", secrets: [STRIPE_
     contactChannel: row.channel,
     replyFrom: row.replyFrom,
     intakeTokenHash: id,
-    createdAtMs: nowMs
+    adTermsAcceptance,
+    createdAtMs: nowMs,
+    expireAt: new Date(nowMs + adInvoices.PRIVATE_KEEP_MS)
   }, {merge: true});
   await ref.set({status: "checkout-started", campaignId: campaignRef.id, updatedAtMs: nowMs}, {merge: true});
   const base = safeReturnBase(request);
@@ -1531,7 +1619,7 @@ async function markAdOrderPaid(orderId, session) {
       paymentStatus: "paid",
       paidAt: order.paidAt || FieldValue.serverTimestamp(),
       stripeCheckoutSessionId: text(session?.id, 200),
-      stripePaymentIntentId: text(session?.payment_intent, 200),
+      stripePaymentIntentId: idOf(session?.payment_intent),
       customerEmail: text(session?.customer_details?.email, 200),
       updatedAt: FieldValue.serverTimestamp()
     }, {merge: true});
@@ -1559,31 +1647,24 @@ exports.confirmAdIntakePayment = onCall({region: "us-central1", secrets: [STRIPE
 });
 
 exports.getAdInvoice = onCall({region: "us-central1", timeoutSeconds: 15, memory: "256MiB"}, async request => {
-  let invoiceSnap = null;
-  if (request.data?.token) {
-    const {id, row} = await intakeByToken(request.data.token);
-    const campaign = row.campaignId ? (await db.collection("spotAdCampaigns").doc(row.campaignId).get()).data() || {} : {};
-    if (!campaign.invoiceNumber) throw new HttpsError("not-found", "No invoice yet. It appears once payment is confirmed.");
-    invoiceSnap = await db.collection("adInvoices").doc(campaign.invoiceNumber).get();
-    if (invoiceSnap.exists && invoiceSnap.data()?.intakeTokenHash !== id) throw new HttpsError("permission-denied", "This invoice belongs to a different link.");
-  } else {
-    const auth = requireAuth(request);
-    const number = text(request.data?.invoiceNumber, 80);
-    invoiceSnap = await db.collection("adInvoices").doc(number).get();
-    if (invoiceSnap.exists && invoiceSnap.data()?.ownerUid !== auth.uid && !isMasterAdminAuth(auth)) throw new HttpsError("permission-denied", "Not your invoice.");
-  }
-  if (!invoiceSnap?.exists) throw new HttpsError("not-found", "Invoice not found.");
-  const inv = invoiceSnap.data() || {};
-  return {
-    invoiceNumber: inv.invoiceNumber,
-    title: inv.title,
-    amountCents: inv.amountCents,
-    currency: inv.currency,
-    paymentStatus: inv.paymentStatus,
-    statusLabel: inv.statusLabel,
-    issuedAtIso: inv.issuedAtIso,
-    lines: core.buildInvoiceLines(inv)
-  };
+  return invoices.view(request);
+});
+
+/** The invoices of the signed-in person, of a club they manage ({clubId}), or of a company by its private link ({token}). */
+exports.listAdInvoices = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => invoices.list(request));
+
+/** Master Admin: send an invoice again. */
+exports.resendAdInvoice = onCall({region: "us-central1", secrets: [SENDGRID_API_KEY, ...TWILIO_SECRETS], timeoutSeconds: 60, memory: "256MiB"}, async request => {
+  const {sessionId} = await assertSos2faSession(request);
+  return invoices.resend(request, sessionId);
+});
+
+/** Safety net: renewals are invoiced when Stripe reports them (invoice.paid). This catches missed ones and keeps that report switched on. */
+exports.syncAdInvoices = onSchedule({region: "us-central1", schedule: "every 6 hours", timeZone: "UTC", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 300, memory: "256MiB"}, async () => {
+  const instant = await invoices.ensureInstant().catch(error => `failed: ${text(error?.code || error?.type || error?.message, 80)}`);
+  const result = await invoices.syncRenewals();
+  console.info("syncAdInvoices", JSON.stringify({instant, ...result}));
+  if (result.failed) throw new Error(`${result.failed} renewal invoices could not be written.`);
 });
 
 /* ---------- invoice delivery ---------- */
@@ -1595,51 +1676,7 @@ exports.onAdInvoiceCreated = onDocumentCreated({
   timeoutSeconds: 60,
   memory: "256MiB"
 }, async event => {
-  const snap = event.data;
-  if (!snap) return;
-  const inv = snap.data() || {};
-  const delivery = {};
-  const lines = core.buildInvoiceLines(inv);
-  const link = inv.intakeTokenHash ? "" : `${publicOrigin()}/ad-invoice.html?invoice=${encodeURIComponent(inv.invoiceNumber)}`;
-  if (inv.deliverPhone && inv.deliverChannel) {
-    const privSnap = await db.collection("adCampaignPrivate").doc(inv.campaignId).get();
-    const replyFrom = text(privSnap.data()?.replyFrom, 60);
-    const body = `FLOQR invoice ${inv.invoiceNumber}: ${core.money(inv.amountCents)} for “${inv.title}”. Status: ${inv.statusLabel}. FLOQR reviews your ad before it runs. Open your ad link to view the invoice.`;
-    const result = await sendIntakeReply({creds: twilioCredentials(), channel: inv.deliverChannel, to: inv.deliverPhone, from: replyFrom, body, purpose: "ad-invoice", campaignId: inv.campaignId});
-    delivery.message = {status: result.status, ok: result.ok === true};
-  }
-  if (inv.billToEmail) {
-    try {
-      const status = await sendgridMailWithAttachment({
-        apiKey: secretValue(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
-        to: inv.billToEmail,
-        from: process.env.FLOQR_RECEIPT_FROM || "login@floqr.com",
-        subject: `FLOQR ad invoice ${inv.invoiceNumber}`,
-        textBody: `${lines.join("\n")}${link ? `\n\nView online: ${link}` : ""}`,
-        htmlBody: `<pre style="font-family:Arial,sans-serif">${lines.map(l => l.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]))).join("\n")}</pre>`,
-        filename: `${inv.invoiceNumber}.pdf`,
-        pdfBase64: buildInvoicePdfBase64(lines)
-      });
-      delivery.email = {status: text(status, 40) || "sent"};
-    } catch (error) {
-      delivery.email = {status: "failed", error: text(error?.code || error?.message, 120)};
-    }
-  }
-  if (inv.ownerUid) {
-    await db.collection("inboxNotifications").add({
-      recipientUid: inv.ownerUid,
-      type: "adInvoice",
-      title: `Ad invoice ${inv.invoiceNumber}`,
-      body: lines.join("\n"),
-      invoiceNumber: inv.invoiceNumber,
-      campaignId: inv.campaignId,
-      link,
-      read: false,
-      createdAt: FieldValue.serverTimestamp()
-    });
-    delivery.inbox = {status: "sent"};
-  }
-  await snap.ref.set({delivery: {...delivery, status: "done", deliveredAtMs: Date.now()}}, {merge: true});
+  await invoices.deliver(event.params.invoiceNumber);
 });
 
 /* ---------- housekeeping ---------- */
@@ -1649,14 +1686,21 @@ exports.expireAdCampaigns = onSchedule({region: "us-central1", schedule: "every 
   const active = await db.collection("spotAdCampaigns").where("status", "==", "active").limit(400).get();
   const batch = db.batch();
   let expired = 0;
+  let writes = 0;
   active.docs.forEach(doc => {
-    const ends = Number(doc.data()?.endsAtMs || 0);
+    const ad = doc.data() || {};
+    const ends = Number(ad.endsAtMs || 0);
     if (ends && ends < now) {
       batch.set(doc.ref, {status: "expired", expiredAtMs: now}, {merge: true});
       expired += 1;
+      writes += 1;
+    } else if (ad.approvedByEmail) {
+      // Approved before s3.6.014, when the admin's email was on the public ad. It is also in the audit log.
+      batch.set(doc.ref, {approvedByEmail: FieldValue.delete()}, {merge: true});
+      writes += 1;
     }
   });
-  if (expired) await batch.commit();
+  if (writes) await batch.commit();
   const oldDedupe = await db.collection("adEventDedupe").where("expireAtMs", "<", now).limit(400).get();
   if (!oldDedupe.empty) {
     const b = db.batch();
@@ -1674,4 +1718,4 @@ exports.expireAdCampaigns = onSchedule({region: "us-central1", schedule: "every 
   console.info("expireAdCampaigns", {expired, dedupeCleared: oldDedupe.size});
 });
 
-exports.__adHelpers = {fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};
+exports.__adHelpers = {recordInvoice: invoices.recordOrder, applyInvoiceRefund: invoices.applyRefund, onInvoicePaid: invoices.onInvoicePaid, fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};

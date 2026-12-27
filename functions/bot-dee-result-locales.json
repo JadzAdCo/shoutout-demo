@@ -575,6 +575,14 @@
           "label": "Willkommen bei FLOQR",
           "blurb": "Melde dich mit Google, Microsoft, Facebook oder einem Einmalpasswort (OTP) an. Ein OTP ist ein kurzer Code, den FLOQR an deine E-Mail, per WhatsApp (weltweit) oder per SMS (nur Nummern aus den USA und Kanada) sendet. Gib den Code innerhalb weniger Minuten ein, um dich anzumelden "
         },
+        "help:help-ad-invoices": {
+          "label": "Werberechnungen",
+          "blurb": "Zu jeder Werbezahlung gibt es eine Rechnung: einzelne Anzeigen, monatliche Anzeigen, Werbeabos und Si-nema-Einträge. Jede Verlängerung bekommt eine eigene. Sie kommt als PDF per E-Mail und bleibt hier. Sie sehen die Rechnungen, die Sie bezahlt haben, und die der Clubs, die Sie ve"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Werberechnungen",
+          "blurb": "Zu jeder Werbezahlung gibt es eine Rechnung: einzelne Anzeigen, monatliche Anzeigen, Werbeabos und Si-nema-Einträge. Jede Verlängerung bekommt eine eigene. Sie kommt als PDF per E-Mail und bleibt hier. Sie sehen die Rechnungen, die Sie bezahlt haben, und die der Clubs, die Sie ve"
+        },
         "help:help-ad-campaigns": {
           "label": "Werbekampagnen",
           "blurb": "Veröffentliche ein Flyer-Bild oder ein Video bis 30 Sekunden für dein Unternehmen, deinen Club, deine Promotion-Gruppe oder deinen Service (DJ, Fotograf, Promoter, FloqQ). Wähle Inline (45 $ / 7 Tage — Ladebildschirm der Suche und Funktionsseiten) oder Mingl Gist (25 $ / 7 Tage —"
@@ -1869,6 +1877,14 @@
         "intent:help-welcome": {
           "label": "Bienvenue sur FLOQR",
           "blurb": "Connectez-vous avec Google, Microsoft, Facebook ou un mot de passe à usage unique (OTP). Un OTP est un code court que FLOQR envoie à votre e-mail, sur WhatsApp (monde entier) ou par SMS (numéros américains et canadiens uniquement). Saisissez le code en quelques minutes pour vous "
+        },
+        "help:help-ad-invoices": {
+          "label": "Factures publicitaires",
+          "blurb": "Chaque paiement publicitaire a sa facture : annonces uniques, annonces mensuelles, abonnements publicitaires et annonces Si-nema. Chaque renouvellement a la sienne. Elle est envoyée par e-mail en PDF et reste ici. Vous voyez les factures que vous avez payées et celles des clubs q"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Factures publicitaires",
+          "blurb": "Chaque paiement publicitaire a sa facture : annonces uniques, annonces mensuelles, abonnements publicitaires et annonces Si-nema. Chaque renouvellement a la sienne. Elle est envoyée par e-mail en PDF et reste ici. Vous voyez les factures que vous avez payées et celles des clubs q"
         },
         "help:help-ad-campaigns": {
           "label": "Campagnes publicitaires",
@@ -3165,6 +3181,14 @@
           "label": "Bienvenido a FLOQR",
           "blurb": "Inicia sesión con Google, Microsoft, Facebook o una contraseña de un solo uso (OTP). Un OTP es un código corto que FLOQR envía a tu correo, por WhatsApp (todo el mundo) o por SMS (solo números de EE. UU. y Canadá). Escribe el código en pocos minutos para iniciar sesión, sin contr"
         },
+        "help:help-ad-invoices": {
+          "label": "Facturas de publicidad",
+          "blurb": "Cada pago de publicidad tiene su factura: anuncios sueltos, anuncios mensuales, suscripciones de publicidad y fichas de Si-nema. Cada renovación tiene la suya. Se envía por correo en PDF y queda aquí. Ves las facturas que pagaste y las de los clubes que administras. Nadie más pue"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Facturas de publicidad",
+          "blurb": "Cada pago de publicidad tiene su factura: anuncios sueltos, anuncios mensuales, suscripciones de publicidad y fichas de Si-nema. Cada renovación tiene la suya. Se envía por correo en PDF y queda aquí. Ves las facturas que pagaste y las de los clubes que administras. Nadie más pue"
+        },
         "help:help-ad-campaigns": {
           "label": "Campañas publicitarias",
           "blurb": "Publica una imagen de flyer o un video de hasta 30 segundos para tu negocio, club, grupo de promoción o servicio (DJ, fotógrafo, promotor, FloqQ). Elige Inline ($45 / 7 días — pantalla de carga de la búsqueda y pantallas de funciones) o Mingl Gist ($25 / 7 días — historias), la d"
@@ -4459,6 +4483,14 @@
         "intent:help-welcome": {
           "label": "Benvenuto su FLOQR",
           "blurb": "Accedi con Google, Microsoft, Facebook o una password monouso (OTP). Un OTP è un codice breve che FLOQR invia alla tua email, su WhatsApp (in tutto il mondo) o via SMS (solo numeri di USA e Canada). Inserisci il codice entro pochi minuti per accedere, senza password da ricordare."
+        },
+        "help:help-ad-invoices": {
+          "label": "Fatture pubblicitarie",
+          "blurb": "Ogni pagamento pubblicitario ha una fattura: annunci singoli, annunci mensili, abbonamenti pubblicitari e inserzioni Si-nema. Ogni rinnovo ha la sua. Arriva via e-mail in PDF e resta qui. Vedi le fatture che hai pagato e quelle dei club che gestisci. Nessun altro può aprirle."
+        },
+        "intent:help-ad-invoices": {
+          "label": "Fatture pubblicitarie",
+          "blurb": "Ogni pagamento pubblicitario ha una fattura: annunci singoli, annunci mensili, abbonamenti pubblicitari e inserzioni Si-nema. Ogni rinnovo ha la sua. Arriva via e-mail in PDF e resta qui. Vedi le fatture che hai pagato e quelle dei club che gestisci. Nessun altro può aprirle."
         },
         "help:help-ad-campaigns": {
           "label": "Campagne pubblicitarie",
@@ -5755,6 +5787,14 @@
           "label": "Bem-vindo ao FLOQR",
           "blurb": "Entre com Google, Microsoft, Facebook ou uma senha de uso único (OTP). Um OTP é um código curto que o FLOQR envia para o seu e-mail, pelo WhatsApp (mundial) ou por SMS (apenas números dos EUA e do Canadá). Digite o código em poucos minutos para entrar — sem senha para lembrar. Ca"
         },
+        "help:help-ad-invoices": {
+          "label": "Faturas de publicidade",
+          "blurb": "Cada pagamento de publicidade tem uma fatura: anúncios avulsos, anúncios mensais, assinaturas de publicidade e cadastros Si-nema. Cada renovação tem a sua. Ela é enviada por e-mail em PDF e fica aqui. Você vê as faturas que pagou e as dos clubes que administra. Ninguém mais pode "
+        },
+        "intent:help-ad-invoices": {
+          "label": "Faturas de publicidade",
+          "blurb": "Cada pagamento de publicidade tem uma fatura: anúncios avulsos, anúncios mensais, assinaturas de publicidade e cadastros Si-nema. Cada renovação tem a sua. Ela é enviada por e-mail em PDF e fica aqui. Você vê as faturas que pagou e as dos clubes que administra. Ninguém mais pode "
+        },
         "help:help-ad-campaigns": {
           "label": "Campanhas publicitárias",
           "blurb": "Publique uma imagem de flyer ou um vídeo até 30 segundos para o seu negócio, clube, grupo de promoção ou serviço (DJ, fotógrafo, promotor, FloqQ). Escolha Inline ($45 / 7 dias — ecrã de carregamento da pesquisa e ecrãs de funcionalidades) ou Mingl Gist ($25 / 7 dias — histórias),"
@@ -7049,6 +7089,14 @@
         "intent:help-welcome": {
           "label": "Добро пожаловать в FLOQR",
           "blurb": "Войдите через Google, Microsoft, Facebook или с помощью одноразового пароля (OTP). OTP — это короткий код, который FLOQR отправляет на вашу почту, в WhatsApp (по всему миру) или по SMS (только номера США и Канады). Введите код в течение нескольких минут, чтобы войти, — пароль зап"
+        },
+        "help:help-ad-invoices": {
+          "label": "Счета за рекламу",
+          "blurb": "На каждый платёж за рекламу есть счёт: разовая реклама, ежемесячная реклама, рекламная подписка и размещения Si-nema. На каждое продление — отдельный. Счёт приходит на почту в PDF и остаётся здесь. Вы видите счета, которые оплатили, и счета клубов, которыми управляете. Никто друг"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Счета за рекламу",
+          "blurb": "На каждый платёж за рекламу есть счёт: разовая реклама, ежемесячная реклама, рекламная подписка и размещения Si-nema. На каждое продление — отдельный. Счёт приходит на почту в PDF и остаётся здесь. Вы видите счета, которые оплатили, и счета клубов, которыми управляете. Никто друг"
         },
         "help:help-ad-campaigns": {
           "label": "Рекламные кампании",
@@ -8345,6 +8393,14 @@
           "label": "Καλώς ήρθατε στο FLOQR",
           "blurb": "Συνδεθείτε με Google, Microsoft, Facebook ή με κωδικό μίας χρήσης (OTP). Το OTP είναι ένας σύντομος κωδικός που στέλνει το FLOQR στο email σας, στο WhatsApp (παγκοσμίως) ή με SMS (μόνο αριθμοί ΗΠΑ και Καναδά). Πληκτρολογήστε τον κωδικό μέσα σε λίγα λεπτά για να συνδεθείτε — χωρίς"
         },
+        "help:help-ad-invoices": {
+          "label": "Τιμολόγια διαφήμισης",
+          "blurb": "Κάθε πληρωμή διαφήμισης έχει τιμολόγιο: μεμονωμένες διαφημίσεις, μηνιαίες διαφημίσεις, συνδρομές διαφήμισης και καταχωρίσεις Si-nema. Κάθε ανανέωση έχει το δικό της. Στέλνεται με email σε PDF και μένει εδώ. Βλέπετε τα τιμολόγια που πληρώσατε και όσα αφορούν club που διαχειρίζεστε"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Τιμολόγια διαφήμισης",
+          "blurb": "Κάθε πληρωμή διαφήμισης έχει τιμολόγιο: μεμονωμένες διαφημίσεις, μηνιαίες διαφημίσεις, συνδρομές διαφήμισης και καταχωρίσεις Si-nema. Κάθε ανανέωση έχει το δικό της. Στέλνεται με email σε PDF και μένει εδώ. Βλέπετε τα τιμολόγια που πληρώσατε και όσα αφορούν club που διαχειρίζεστε"
+        },
         "help:help-ad-campaigns": {
           "label": "Διαφημιστικές καμπάνιες",
           "blurb": "Δημοσιεύστε εικόνα flyer ή βίντεο έως 30 δευτερόλεπτα για την επιχείρηση, το club, την ομάδα προώθησης ή την υπηρεσία σας (DJ, φωτογράφος, promoter, FloqQ). Επιλέξτε Inline ($45 / 7 ημέρες — οθόνη φόρτωσης αναζήτησης και οθόνες λειτουργιών) ή Mingl Gist ($25 / 7 ημέρες — ιστορίες"
@@ -9639,6 +9695,14 @@
         "intent:help-welcome": {
           "label": "Witamy w FLOQR",
           "blurb": "Zaloguj się przez Google, Microsoft, Facebook lub hasłem jednorazowym (OTP). OTP to krótki kod, który FLOQR wysyła na Twój e-mail, przez WhatsApp (cały świat) lub SMS-em (tylko numery z USA i Kanady). Wpisz kod w ciągu kilku minut, aby się zalogować — bez hasła do zapamiętania. K"
+        },
+        "help:help-ad-invoices": {
+          "label": "Faktury za reklamy",
+          "blurb": "Każda płatność za reklamę ma fakturę: pojedyncze reklamy, reklamy miesięczne, subskrypcje reklamowe i ogłoszenia Si-nema. Każde odnowienie ma własną. Przychodzi e-mailem w PDF i zostaje tutaj. Widzisz faktury, które opłacasz, oraz faktury klubów, którymi zarządzasz. Nikt inny nie"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Faktury za reklamy",
+          "blurb": "Każda płatność za reklamę ma fakturę: pojedyncze reklamy, reklamy miesięczne, subskrypcje reklamowe i ogłoszenia Si-nema. Każde odnowienie ma własną. Przychodzi e-mailem w PDF i zostaje tutaj. Widzisz faktury, które opłacasz, oraz faktury klubów, którymi zarządzasz. Nikt inny nie"
         },
         "help:help-ad-campaigns": {
           "label": "Kampanie reklamowe",
@@ -10935,6 +10999,14 @@
           "label": "Welkom bij FLOQR",
           "blurb": "Log in met Google, Microsoft, Facebook of een eenmalig wachtwoord (OTP). Een OTP is een korte code die FLOQR naar je e-mail, via WhatsApp (wereldwijd) of per SMS (alleen nummers uit de VS en Canada) stuurt. Typ de code binnen een paar minuten om in te loggen — geen wachtwoord om "
         },
+        "help:help-ad-invoices": {
+          "label": "Advertentiefacturen",
+          "blurb": "Elke advertentiebetaling heeft een factuur: losse advertenties, maandadvertenties, advertentieabonnementen en Si-nema-vermeldingen. Elke verlenging krijgt een eigen factuur. Je krijgt die als pdf per e-mail en hij blijft hier staan. Je ziet de facturen die jij hebt betaald en die"
+        },
+        "intent:help-ad-invoices": {
+          "label": "Advertentiefacturen",
+          "blurb": "Elke advertentiebetaling heeft een factuur: losse advertenties, maandadvertenties, advertentieabonnementen en Si-nema-vermeldingen. Elke verlenging krijgt een eigen factuur. Je krijgt die als pdf per e-mail en hij blijft hier staan. Je ziet de facturen die jij hebt betaald en die"
+        },
         "help:help-ad-campaigns": {
           "label": "Advertentiecampagnes",
           "blurb": "Plaats een flyerafbeelding of een video van maximaal 30 seconden voor je bedrijf, club, promotiegroep of dienst (DJ, fotograaf, promoter, FloqQ). Kies Inline ($45 / 7 dagen — laadscherm van Zoeken en functieschermen) of Mingl Gist ($25 / 7 dagen — storyfeed), de looptijd en wie h"
@@ -12230,6 +12302,14 @@
           "label": "مرحباً بك في FLOQR",
           "blurb": "سجّل الدخول عبر Google أو Microsoft أو Facebook أو بكلمة مرور لمرة واحدة (OTP). رمز OTP هو رمز قصير يرسله FLOQR إلى بريدك الإلكتروني أو عبر WhatsApp (عالمياً) أو عبر SMS (لأرقام الولايات المتحدة وكندا فقط). اكتب الرمز خلال دقائق قليلة لتسجيل الدخول، دون الحاجة إلى تذكّر كلمة مرور"
         },
+        "help:help-ad-invoices": {
+          "label": "فواتير الإعلانات",
+          "blurb": "لكل دفعة إعلانية فاتورة: الإعلانات المفردة والإعلانات الشهرية واشتراكات الإعلانات وقوائم Si-nema. ولكل تجديد فاتورته الخاصة. تُرسل بالبريد الإلكتروني بصيغة PDF وتبقى هنا. ترى الفواتير التي دفعتها وفواتير الأندية التي تديرها. لا يمكن لأي شخص آخر فتحها."
+        },
+        "intent:help-ad-invoices": {
+          "label": "فواتير الإعلانات",
+          "blurb": "لكل دفعة إعلانية فاتورة: الإعلانات المفردة والإعلانات الشهرية واشتراكات الإعلانات وقوائم Si-nema. ولكل تجديد فاتورته الخاصة. تُرسل بالبريد الإلكتروني بصيغة PDF وتبقى هنا. ترى الفواتير التي دفعتها وفواتير الأندية التي تديرها. لا يمكن لأي شخص آخر فتحها."
+        },
         "help:help-ad-campaigns": {
           "label": "حملات إعلانية",
           "blurb": "انشر صورة منشور دعائي أو فيديو حتى 30 ثانية لنشاطك التجاري أو ناديك أو مجموعة الترويج أو خدمتك (DJ، مصوّر، مروّج، FloqQ). اختر Inline (45$ / 7 أيام — شاشة تحميل البحث وشاشات الميزات) أو Mingl Gist (25$ / 7 أيام — القصص)، ومدة العرض ومن يجب أن يراه (العمر، الجنس، المدن، الاهتمامات"
@@ -12808,11 +12888,11 @@
         },
         "help:help-club-in-app-marketing": {
           "label": "التسويق داخل التطبيق",
-          "blurb": "انشر منشورًا دعائيًا أو فيديو حتى 30 ثانية باسم ناديك. بعد الدفع وموافقة FLOQR يظهر على شاشة تحميل البحث وفي Mingl وRydR وشاشات FLOQR الأخرى. يتيح ناشرو إعلانات النادي لأحد أعضاء الفريق نشر إعلانات للنادي (دور Club Ad Poster). لا حاجة إلى رصيد SMS."
+          "blurb": "انشر منشورًا دعائيًا أو فيديو حتى 30 ثانية باسم ناديك. بعد الدفع وموافقة FLOQR يظهر على شاشة تحميل البحث وفي Mingl وRydR وشاشات FLOQR الأخرى. يتيح ناشرو إعلانات النادي لأحد أعضاء الفريق نشر إعلانات للنادي (دور Club Ad Poster). لا حاجة إلى رصيد SMS. يُعدّ «إنشاء إعلان» إعلانًا من "
         },
         "intent:help-club-in-app-marketing": {
           "label": "التسويق داخل التطبيق",
-          "blurb": "انشر منشورًا دعائيًا أو فيديو حتى 30 ثانية باسم ناديك. بعد الدفع وموافقة FLOQR يظهر على شاشة تحميل البحث وفي Mingl وRydR وشاشات FLOQR الأخرى. يتيح ناشرو إعلانات النادي لأحد أعضاء الفريق نشر إعلانات للنادي (دور Club Ad Poster). لا حاجة إلى رصيد SMS."
+          "blurb": "انشر منشورًا دعائيًا أو فيديو حتى 30 ثانية باسم ناديك. بعد الدفع وموافقة FLOQR يظهر على شاشة تحميل البحث وفي Mingl وRydR وشاشات FLOQR الأخرى. يتيح ناشرو إعلانات النادي لأحد أعضاء الفريق نشر إعلانات للنادي (دور Club Ad Poster). لا حاجة إلى رصيد SMS. يُعدّ «إنشاء إعلان» إعلانًا من "
         },
         "help:help-public-media-sharing": {
           "label": "وسائل الإعلام العامة ومشاركة البيانات",

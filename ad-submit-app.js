@@ -163,12 +163,17 @@
       setStatus(t("adsubmit.needHttps", "The link must start with https://"));
       return;
     }
+    if (!byId("adSubmitAgree").checked) {
+      setStatus(t("ads.noRefund.need", "Accept the terms and conditions first."));
+      return;
+    }
     busy = true;
     byId("adSubmitPayBtn").disabled = true;
     setStatus(t("ads.c.redirecting", "Opening secure checkout…"));
     try {
       const result = (await callable("startAdIntakeCheckout")({
         token,
+        acceptTerms: true,
         details,
         name: byId("adSubmitName").value.trim(),
         email: byId("adSubmitEmail").value.trim()

@@ -14,14 +14,35 @@ function money(cents = 0) {
   return `$${(Math.max(0, Number(cents) || 0) / 100).toFixed(2)}`;
 }
 
+/* Characters of the PDF's built-in font that are not plain ASCII or Latin-1. Greek, Cyrillic and Arabic are not in it. */
+const WIN_ANSI = {"€": 0x80, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97};
+
 function pdfEscape(value = "") {
-  return String(value || "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+  return [...String(value || "")].map(ch => {
+    if (ch === "\\" || ch === "(" || ch === ")") return `\\${ch}`;
+    const code = WIN_ANSI[ch] || ch.codePointAt(0);
+    if (code >= 32 && code < 127) return ch;
+    return code <= 255 && code >= 128 ? `\\${code.toString(8)}` : "?";
+  }).join("");
+}
+
+/** Lines that fit the page: broken at spaces, or inside a word that is longer than a line. */
+function pdfWrap(line, max = 84) {
+  const out = [];
+  let rest = String(line == null ? "" : line);
+  while (rest.length > max) {
+    const space = rest.lastIndexOf(" ", max);
+    const cut = space > max / 2 ? space : max;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut).trimStart();
+  }
+  return [...out, rest];
 }
 
 /** Minimal single-page Helvetica PDF (no external deps). */
 function buildInvoicePdfBase64(lines = []) {
   const contentLines = ["BT", "/F1 12 Tf", "50 760 Td", "14 TL"];
-  (lines.length ? lines : ["FLOQR receipt"]).forEach((line, index) => {
+  (lines.length ? lines.flatMap(line => pdfWrap(line)) : ["FLOQR receipt"]).forEach((line, index) => {
     if (index === 0) contentLines.push(`(${pdfEscape(line)}) Tj`);
     else contentLines.push("T*", `(${pdfEscape(line)}) Tj`);
   });
@@ -32,7 +53,7 @@ function buildInvoicePdfBase64(lines = []) {
     "2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n",
     "3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources<< /Font<< /F1 5 0 R >> >> >>endobj\n",
     `4 0 obj<< /Length ${Buffer.byteLength(stream, "utf8")} >>stream\n${stream}\nendstream\nendobj\n`,
-    "5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n"
+    "5 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>endobj\n"
   ];
   let pdf = "%PDF-1.4\n";
   const offsets = [0];

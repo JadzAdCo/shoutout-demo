@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Werberechnungen",
+    "body": "Zu jeder Werbezahlung gibt es eine Rechnung: einzelne Anzeigen, monatliche Anzeigen, Werbeabos und Si-nema-Einträge. Jede Verlängerung bekommt eine eigene. Sie kommt als PDF per E-Mail und bleibt hier. Sie sehen die Rechnungen, die Sie bezahlt haben, und die der Clubs, die Sie verwalten. Niemand sonst kann sie öffnen."
+  },
   "help-ad-campaigns": {
     "title": "Werbekampagnen",
     "body": "Wählen Sie in My Profile ein Business-Konto, um Ad Campaigns zu öffnen. Inline (45 $ / 7 Tage — während FloqR-Nutzung) oder Mingl Gist (25 $ / 7 Tage — beim Mingl-Scrollen). PNG/JPEG/GIF hochladen oder HTML einfügen. Zielgruppe: alle oder Profildatenpunkte. Einreichung geht an Master Admin zur Freigabe und Planung."

@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Faktury za reklamy",
+    "body": "Każda płatność za reklamę ma fakturę: pojedyncze reklamy, reklamy miesięczne, subskrypcje reklamowe i ogłoszenia Si-nema. Każde odnowienie ma własną. Przychodzi e-mailem w PDF i zostaje tutaj. Widzisz faktury, które opłacasz, oraz faktury klubów, którymi zarządzasz. Nikt inny nie może ich otworzyć."
+  },
   "help-ad-campaigns": {
     "title": "Kampanie reklamowe",
     "body": "Wybierz konto Business w My Profile, aby otworzyć Ad Campaigns. Inline (45 $ / 7 dni — podczas używania FloqR) lub Mingl Gist (25 $ / 7 dni — podczas przewijania Mingl). Prześlij PNG/JPEG/GIF lub wklej HTML. Grupy: wszyscy lub datapointy profilu. Wysłanie trafia do Master Admin do zatwierdzenia i harmonogramu."
