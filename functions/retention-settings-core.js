@@ -53,6 +53,7 @@ const TTL_GROUPS = Object.freeze([
   {group: "clubAdSubscriptions", what: "Advertising accounts (accepted terms and price, plan, status, Stripe references; name and email of an outside company)", period: "2 years after the paid period ends or the last use; an unpaid checkout or an invitation nobody accepted 30 days"},
   // s3.6.014 (ADR docs/adr/0043-ad-invoices.md).
   {group: "adInvoices", what: "Advertising invoices (who was billed, what for, amount, payment reference)", period: "The receipt period set above, from the day of the invoice; without the person's name once the account is deleted"},
+  {group: "savedChats", what: "BOT DEE chats a patron cleared with Clr (last 24 messages of each, newest 10)", period: "90 days after clearing"},
   {group: "adCampaignPrivate", what: "Private contact, terms acceptance and Stripe references of each ad", period: "2 years after the last payment"}
 ]);
 

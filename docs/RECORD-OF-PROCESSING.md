@@ -121,6 +121,17 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Rights:** full export from both BOT DEE settings and My Privacy; "Delete saved history" keeps approved facts, research items and settings; account deletion removes all.
 - **ADR:** `docs/adr/0041-botdee-chat-data-rights.md`.
 
+### A9c. BOT DEE saved chats (Clr, s3.6.027)
+- **Purpose:** let a patron clear the chat and still find the old one, as they asked.
+- **Legal basis:** providing the service the patron requested (Art. 6(1)(b)). _Counsel to confirm._
+- **People:** signed-in patrons who type Clr and confirm.
+- **Data:** the last 24 messages of the cleared chat, its first line as a label, and the time, in `botDeeThreads/{uid}/savedChats`. A message may hold whatever the patron typed.
+- **Recipients:** Google (Firebase) as processor. Saved chats are never sent to Gemini.
+- **Transfers:** US today (us-central1); moves with the rest of Firestore to the EU for EU patrons before public launch.
+- **Retention:** newest 10 chats, 90 days (Firestore TTL on `expireAt`, group `savedChats`).
+- **Rights:** exported and erased with the BOT DEE chat (A9b); "Delete saved history" removes them.
+- **ADR:** `docs/adr/0046-botdee-clear.md`.
+
 ### A9a. VIP Door Pass order in BOT DEE chat
 - **Purpose:** put together the order the patron asked for and confirm it before a payment link is made.
 - **Legal basis:** steps the patron requests before a contract (Art. 6(1)(b)). _Counsel to confirm._

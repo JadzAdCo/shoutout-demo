@@ -171,6 +171,7 @@
     ["botDeeThreads/memories", "ownMaster", 1, "User-controlled BOT DEE memories; Functions-write; opt-in"],
     ["botDeeThreads/webAnswers", "ownMaster", 1, "BOT DEE web answers beta: full Gemini Google Search answer (text, image URLs, sources, Search Suggestions) linked to one model turn by webAnswerId; owner-read; Functions-write; reopen never re-calls Gemini"],
     ["botDeeThreads/research", "ownMaster", 1, "BOT DEE research library items (IDs/notes, not Google Places copies)"],
+    ["botDeeThreads/savedChats", "ownMaster", 1, "Chats the patron cleared with Clr: label and up to 24 messages; newest 10; expireAt 90 days, TTL; owner-read; Functions-write; never sent to Gemini"],
     ["botDeeThreads/summaries", "ownMaster", 1, "BOT DEE conversation summaries; Functions-write"],
     ["botDeeThreads/executions", "ownMaster", 0, "Per-thread workflow checkpoints (legacy nested path)"],
     ["botDeeExecutions", "ownMaster", 0, "BOT DEE workflow checkpoints and idempotency receipts; Functions-write"],

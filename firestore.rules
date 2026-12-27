@@ -960,6 +960,13 @@ service cloud.firestore {
  && get(/databases/$(database)/documents/botDeeThreads/$(threadId)).data.uid == request.auth.uid;
  allow write: if false;
  }
+ // Chats saved by "Clr" (ADR 0046): owner-read, Functions-write, 90 days.
+ match /savedChats/{chatId} {
+ allow read: if signedIn()
+ && request.auth.uid == threadId
+ && resource.data.uid == request.auth.uid;
+ allow write: if false;
+ }
  match /executions/{executionId} {
  allow read: if signedIn()
  && request.auth.uid == threadId
