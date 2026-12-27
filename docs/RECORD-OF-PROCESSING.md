@@ -8,7 +8,7 @@ Started 11 Dec 2026 (s3.4.033) under the owner's data-governance rule (`.cursor/
 |---|---|
 | Controller legal entity | Jadz Marketing & Ad Co LLC, trading as FloqMedia (FLOQR) |
 | Address | 8 The Green, Ste B, Dover, DE 19901-3618, USA |
-| Privacy contact | _Owner to confirm (published at `https://floqr.app/privacy.html` at cutover)_ |
+| Privacy contact | privacy@floqr.app (published on `privacy.html`) |
 | DPO / EU representative (Art. 27) | _Owner to decide whether required_ |
 
 ## Processors

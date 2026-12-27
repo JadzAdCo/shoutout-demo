@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.018",
+    "text": "s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions, privacy@floqr.app.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions, privacy@floqr.app."
+  },
+  {
     "id": "s3.6.017",
     "text": "s3.6.017: Advertising invoices, the advertising terms and the draft Terms of Service now name the company behind FLOQR and its address.",
     "audiences": [

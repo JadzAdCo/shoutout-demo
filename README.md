@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.017 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.018 (stable)
 
+- s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions, privacy@floqr.app.
 - s3.6.017: Advertising invoices, the advertising terms and the draft Terms of Service now name the company behind FLOQR and its address.
 - s3.6.016: FLOQR emails now come from floqr.app, and Master Admin can change the sender address and send a test email.
 - s3.6.015: Opening an invoice link while signed out now shows how to sign in.
