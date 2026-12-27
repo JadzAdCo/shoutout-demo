@@ -267,7 +267,7 @@
     "## Sharing",
     "We never sell, lease or trade biometric data. We share it only with the processors that run the feature (Google for AI processing; [avatar provider] for likeness features), under contracts that require the same protection.", "",
     "## Your rights and contact",
-    "Delete your data in My Privacy, or write to [privacy contact email]."
+    "Delete your data in My Privacy, or write to privacy@floqr.app."
   ]);
 
   const AI_BODY = doc([

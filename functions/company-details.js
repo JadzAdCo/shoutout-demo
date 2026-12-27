@@ -6,4 +6,6 @@ const LEGAL_NAME = "Jadz Marketing & Ad Co LLC";
 const TRADE_NAME = "FloqMedia";
 const ADDRESS = "8 The Green, Ste B, Dover, DE 19901-3618, USA";
 
-module.exports = {LEGAL_NAME, TRADE_NAME, ADDRESS, ISSUER: `${LEGAL_NAME}, trading as ${TRADE_NAME}, ${ADDRESS}`};
+const PRIVACY_EMAIL = "privacy@floqr.app";
+
+module.exports = {LEGAL_NAME, TRADE_NAME, ADDRESS, PRIVACY_EMAIL, ISSUER: `${LEGAL_NAME}, trading as ${TRADE_NAME}, ${ADDRESS}`};
