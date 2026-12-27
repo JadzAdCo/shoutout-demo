@@ -20,6 +20,8 @@ The owner wants a club's information turned into an ad with one tap, shown in th
 ## Update (s3.6.011)
 Replaces the "Club ads are paid" switch with the subscription above. `createClubAd` was missing from `functions/index.js` in s3.6.004, so it was never deployed and Make an ad could not submit; it is exported now and a test checks it.
 
+Superseded in part by ADR 0042 (s3.6.013): the terms and the price are accepted on `ad-service.html` before any use, and outside companies can subscribe too.
+
 ## Rejected
 - A paid switch with a free allowance and a price per 14-day run (pull request #412): the owner wants a subscription.
 - A BOT DEE ad: BOT DEE has no ad space.

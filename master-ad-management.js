@@ -509,7 +509,7 @@
         db().collection("adSettings").doc("global").get(),
         db().collection("adInvoiceAccounts").limit(100).get(),
         db().collection("adAuditLogs").orderBy("createdAtMs", "desc").limit(AUDIT_LIMIT).get(),
-        db().collection("clubAdSubscriptions").limit(200).get().then(snap => snap.docs.map(doc => doc.data() || {})).catch(() => [])
+        db().collection("clubAdSubscriptions").limit(200).get().then(snap => snap.docs.map(doc => ({...(doc.data() || {}), id: doc.id}))).catch(() => [])
       ]);
       const s = {...(root.FLOQRAdCampaigns?.settings?.() || {}), ...(settingsSnap.exists ? settingsSnap.data() : {})};
       const accounts = accountsSnap.docs.map(doc => doc.data() || {});
@@ -517,10 +517,21 @@
       const sourcesHtml = await adSourcesHtml(s);
       list.innerHTML = `${sourcesHtml}
         <h4>Rotation</h4>${settingsFormHtml(s)}
-        <h4>Club advertising subscriptions</h4>
-        <p class="sub small">At $0 for both prices, every club makes ads for free. With a price, a club subscribes in Club Admin. A price change applies to new subscriptions. Setting both back to $0 stops every renewal.</p>
-        <table class="ad-mgmt-table"><thead><tr><th>Club</th><th>Plan</th><th>Status</th><th>Paid until (UTC)</th></tr></thead><tbody>
-        ${clubSubs.filter(c => c.status && c.status !== "pending").map(c => `<tr><td>${esc(c.clubId)}</td><td>$${esc(((Number(c.priceCents) || 0) / 100).toFixed(2))} ${c.interval === "year" ? "a year" : "a month"}</td><td>${esc(c.status)}${c.cancelAtPeriodEnd ? ", ends then" : ""}${c.cancelBillingRequired ? ". Account deleted: cancel it in Stripe" : ""}</td><td>${esc(formatWhen(c.periodEndMs))}</td></tr>`).join("") || '<tr><td colspan="4">No subscriptions yet.</td></tr>'}
+        <h4>Advertising service</h4>
+        <p class="sub small">Everyone accepts the terms and the price before making ads. When you go from $0 to a price, every account is set back to 0 and gets a message with a link to accept it. Nobody is charged until they accept and pay. A later price change applies to new subscriptions. Setting both back to $0 stops every renewal. Terms: Legal &amp; Retention → Legal Documents.</p>
+        <div class="ad-mgmt-grid">
+          <label>Company that asked to advertise <input data-co="name" maxlength="80"></label>
+          <label>Contact email <input data-co="email" type="email" maxlength="200"></label>
+          <label>Language of the email <select data-co="lang">${[["en", "English"], ["fr", "Français"], ["de", "Deutsch"], ["es", "Español"], ["nl", "Nederlands"], ["ru", "Русский"], ["it", "Italiano"], ["pt", "Português"], ["el", "Ελληνικά"], ["pl", "Polski"], ["ar", "العربية"]].map(([code, name]) => `<option value="${code}">${name}</option>`).join("")}</select></label>
+        </div>
+        <button type="button" class="secondary" data-invite-company>Email the terms and link</button>
+        <table class="ad-mgmt-table"><thead><tr><th>Account</th><th>isFloqRadsvcsubscribed</th><th>Plan</th><th>Status</th><th>Paid until (UTC)</th><th>Last message</th><th></th></tr></thead><tbody>
+        ${clubSubs.map(c => {
+          const last = (c.acceptances || []).slice(-1)[0];
+          const live = ["active", "trialing"].includes(c.status);
+          const state = live ? `${c.status}${c.cancelAtPeriodEnd ? ", ends then" : ""}` : c.noticeDue ? "Waiting for them to accept the price" : c.isFloqRadsvcsubscribed === 1 ? (last?.priceCents ? "Accepted, not paid" : "Accepted, free") : c.status === "invited" ? "Invited" : c.status || "Not accepted";
+          return `<tr><td>${esc(c.name || c.clubId || c.id)}${c.contactEmail ? `<br><span class="small">${esc(c.contactEmail)}</span>` : ""}</td><td>${c.isFloqRadsvcsubscribed === 1 ? 1 : 0}</td><td>${live ? `$${esc(((Number(c.priceCents) || 0) / 100).toFixed(2))} ${c.interval === "year" ? "a year" : "a month"}` : "—"}</td><td>${esc(state)}${c.cancelBillingRequired ? ". Account deleted: cancel it in Stripe" : ""}</td><td>${live ? esc(formatWhen(c.periodEndMs)) : "—"}</td><td>${c.notice ? `${esc(formatWhen(c.notice.atMs))}<br><span class="small">${esc((c.notice.sent || []).join(", ") || "not sent")}${c.notice.failed?.length ? `; failed: ${esc(c.notice.failed.join(", "))}` : ""}</span>` : "—"}</td><td>${live || !(c.kind === "company" || c.noticeDue) ? "" : `<button type="button" class="secondary" data-resend="${esc(c.id)}">Send link again</button>`}</td></tr>`;
+        }).join("") || '<tr><td colspan="7">Nobody has accepted the terms yet.</td></tr>'}
         </tbody></table>
         <h4>Invoice accounts (pay later, net terms)</h4>
         <p class="sub small">Only posters listed here can choose “Invoice me”. Poster key looks like <code>club:&lt;locationId&gt;</code>, <code>promoter:&lt;uid&gt;</code> or <code>promotionGroup:&lt;groupId&gt;</code>.</p>
@@ -548,12 +559,31 @@
         try {
           const saved = await call("setAdSettings", {settings, reason: "Master Admin settings"});
           const failed = Number(saved?.clubAdRenewals?.failed) || 0;
-          setStatus(host, failed ? `Settings saved, but ${failed} club subscriptions could not be stopped. Cancel them in Stripe.` : "Settings saved. Patrons pick them up on their next search.", failed ? "error" : "ok");
+          const told = saved?.adServiceNotice;
+          setStatus(host, told ? `Settings saved. Advertising now has a price: ${told.told} of ${told.accounts} accounts were messaged${told.notReached ? `, ${told.notReached} could not be reached` : ""}.`
+            : failed ? `Settings saved, but ${failed} club subscriptions could not be stopped. Cancel them in Stripe.` : "Settings saved. Patrons pick them up on their next search.", failed || told?.notReached ? "error" : "ok");
           renderSettings(host);
         } catch (error) {
           setStatus(host, errorText(error), "error");
         }
       });
+      const adService = async (button, data, done) => {
+        button.disabled = true;
+        try {
+          const result = await call("adServiceAdmin", data);
+          setStatus(host, result.sent?.length ? done(result) : "Nothing could be sent. Check the address and try again.", result.sent?.length ? "ok" : "error");
+          renderSettings(host);
+        } catch (error) {
+          setStatus(host, errorText(error), "error");
+          button.disabled = false;
+        }
+      };
+      list.querySelector("[data-invite-company]").addEventListener("click", event => {
+        const field = key => list.querySelector(`[data-co="${key}"]`).value.trim();
+        adService(event.currentTarget, {action: "invite", name: field("name"), email: field("email"), lang: field("lang")}, () => "Email sent.");
+      });
+      list.querySelectorAll("[data-resend]").forEach(button => button.addEventListener("click", () =>
+        adService(button, {action: "resend", accountId: button.dataset.resend}, result => `Sent by ${result.sent.join(", ")}.`)));
       list.querySelector("[data-save-account]").addEventListener("click", async () => {
         const v = key => list.querySelector(`[data-a="${key}"]`);
         const reason = askReason("Why change this invoice account?");

@@ -16,6 +16,6 @@ test("a function the deploy left out is reported; helpers are not", () => {
 
 test("the full deploy runs the check and names the club ad functions as first-time", () => {
   assert.match(yml, /DEPLOYED="\$\{FNS\[\*\]\} \$NOT_LIVE" node functions\/scripts\/check-all-functions-deployed\.js/);
-  const firstTime = yml.slice(yml.indexOf("getCloudUsage", yml.indexOf("First-time Cloud Usage")) - 400);
-  ["createClubAd", "clubAdSubscribe", "clubAdSubscriptionUpdate"].forEach(name => assert.ok(firstTime.includes(`${name} \\`), name));
+  const firstTime = yml.slice(yml.indexOf("getCloudUsage", yml.indexOf("First-time Cloud Usage")) - 600);
+  ["adServiceTerms", "adServiceAdmin", "createClubAd", "clubAdSubscribe", "clubAdSubscriptionUpdate"].forEach(name => assert.ok(firstTime.includes(`${name} \\`), name));
 });

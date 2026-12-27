@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="referrer" content="no-referrer"/>
+  <meta name="robots" content="noindex"/>
+  <title data-i18n="adsvc.title">FLOQR advertising</title>
+  <script>
+    /* Paint Site chrome before CSS so feature landings are not stuck on Nightlife. */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite"; /* old uiChrome blackDarkGreen meant purple (s3.4.038) */
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=s3.6.013"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.6.013"/>
+  <style>
+    .ad-service main{max-width:720px;margin:0 auto;padding:16px 16px 56px}
+    .ad-service-head{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:14px}
+    .ad-service-head h1{grid-column:2;margin:0;font-size:20px;text-align:center}
+    .ad-service-head .global-back-btn{position:static;justify-self:start;margin:0}
+    .ad-service-plans{display:flex;flex-wrap:wrap;gap:10px;border:0;padding:0;margin:0 0 12px}
+    .ad-service-plans legend{padding:0;margin-bottom:8px;font-weight:700}
+    .ad-service-plans label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px}
+    .ad-service-plans input{width:auto;margin:0}
+    .ad-service-terms{max-height:42vh;overflow:auto;padding:4px 14px;border:1px solid var(--line);border-radius:12px;line-height:1.55}
+    .ad-service-terms h3{margin:1.2em 0 .3em;font-size:16px}
+    .ad-service-agree{display:flex;align-items:flex-start;gap:10px;margin:14px 0}
+    .ad-service-agree input{width:22px;height:22px;flex:none;margin:0}
+  </style>
+</head>
+<body class="ad-service">
+<main class="app">
+  <header class="ad-service-head">
+    <a id="floqrGlobalBack" class="global-back-btn buttonlike" href="./index.html" data-i18n="nav.backShort">&lt; Back</a>
+    <h1 data-i18n="adsvc.title">FLOQR advertising</h1>
+  </header>
+  <section id="adServiceBody" class="card"><p data-i18n="page.clubEmbed.loading">Loading…</p></section>
+  <p id="adServiceStatus" class="status" role="status" aria-live="polite"></p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js?v=s3.6.013"></script>
+<script src="./floqr-i18n.js?v=s3.6.013"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.6.013"></script>
+<script src="./floqr-chrome-audit.js?v=s3.6.013"></script>
+<script src="./floqr-nav.js?v=s3.6.013"></script>
+<script src="./floqr-legal-docs.js?v=s3.6.013"></script>
+<script src="./floqr-club-ad.js?v=s3.6.013"></script>
+<script src="./ad-service-app.js?v=s3.6.013"></script></body>
+</html>
