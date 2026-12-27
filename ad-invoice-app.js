@@ -24,6 +24,7 @@
     const rows = [
       [T("adinvoice.number", "Invoice"), inv.invoiceNumber],
       [T("adinvoice.issued", "Issued"), date(inv.issuedAtMs)],
+      [T("adinvoice.from", "From"), inv.issuer],
       [T("adinvoice.billTo", "Billed to"), [inv.billToName, inv.billToEmail, inv.billToPhoneMasked].filter(Boolean).join(" · ")],
       [T("adinvoice.item", "Ad"), [inv.title, inv.itemName].filter(Boolean).join(" · ")],
       [T("adinvoice.period", "Period"), inv.periodEndMs ? `${date(inv.periodStartMs)} – ${date(inv.periodEndMs)}` : ""],

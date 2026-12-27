@@ -153,7 +153,7 @@ flowchart LR
 |---|---|
 | ~~Switch on Firestore TTL policies~~ Done (owner, 13 Dec 2026) | Owner |
 | Vertex AI EU endpoint for EU patrons | Claude, when the owner schedules it with the EU migration |
-| Controller legal entity, contact/DPO for the processing record and notice | Owner |
+| Controller contact/DPO (the entity is Jadz Marketing & Ad Co LLC, trading as FloqMedia) for the processing record and notice | Owner |
 | Counsel review of the privacy notice; DPIA | Owner + counsel |
 | Confirm Mode 1 TTS model name against the live key | Claude, during testing |
 | Counsel review of Share earbuds biometric anchors (D8); BIPA-style written policy if Illinois patrons are allowed | Owner + counsel (flag in Master Admin → Translate Anchors) |
