@@ -130,9 +130,10 @@ async function runWebAnswer({apiKey, query, lang, settings, localNow = null}) {
     const answer = web.buildWebAnswer(response, {maxImages: images ? row.maxImages : 0});
     if (answer.safetyBlocked) return {status: "blocked", topic: "safety", answer: null};
     if (!answer.text && !answer.blocks.length) return {status: "empty", answer: null};
-    // s3.6.022: a "web answer" with no source was not grounded in search. It is not shown as one.
-    if (!answer.sources.length) {
-      console.warn(JSON.stringify({event: "botdee.web_answer_unsourced"}));
+    // s3.6.024: an answer is a web answer only if it was built from a search (a source, a search query, or a searched
+    // image). Text with none of these came from the model's memory and is shown as "nothing found".
+    if (!web.isGroundedAnswer(answer)) {
+      console.warn(JSON.stringify({event: "botdee.web_answer_ungrounded"}));
       return {status: "empty", answer: null};
     }
     const answerTerm = web.matchBlockedTerm(answer.text, row.extraBlockedTerms);

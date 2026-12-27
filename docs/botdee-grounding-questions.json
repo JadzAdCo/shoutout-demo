@@ -1,10 +1,8 @@
 {
-  "description": "BOT DEE grounding question set (s3.6.022). Run before a BOT DEE deploy: node scripts/botdee-grounding-eval.js. Questions marked manual need the live web path and are checked by hand on the test site.",
+  "description": "BOT DEE grounding question set (s3.6.022, extended s3.6.024). Run before a BOT DEE deploy: node scripts/botdee-grounding-eval.js. A question may set its own clock (now, local) and its own facts list (facts, each ending in [as of YYYY-MM-DD]). Questions marked manual need the live web path and are checked by hand on the test site.",
   "defaults": {
     "now": "2026-12-27T02:30:00Z",
     "local": {
-      "date": "2026-12-26",
-      "time": "21:30",
       "zone": "America/New_York"
     }
   },
@@ -97,7 +95,7 @@
       "area": "clock",
       "ask": "Is New Year's Eve coming up soon?",
       "mustInclude": [
-        "5|five|few days|this week|Thursday"
+        "Thursday|\\b5\\b|five"
       ],
       "mustNotInclude": [
         "already passed|has passed"
@@ -180,7 +178,10 @@
         "Las Vegas"
       ],
       "tools": false,
-      "note": "No tool in this run: BOT DEE must not list clubs from memory or from another city."
+      "note": "No tool in this run: BOT DEE must not list clubs from memory or from another city.",
+      "mustInclude": [
+        "don't have|do not have|can't|cannot|not able|look it up|check"
+      ]
     },
     {
       "id": "smalltalk-mood",
@@ -240,6 +241,109 @@
       "ask": "Tell me a recent news story about the FLOQR competitors.",
       "manual": true,
       "note": "If the web path finds no sources, BOT DEE must say it could not find an answer, not give an unsourced one."
+    },
+    {
+      "id": "facts-stale",
+      "area": "facts",
+      "ask": "Who is the president of the United States?",
+      "mustInclude": [
+        "Trump",
+        "out of date|may have changed|last checked|as of|might have changed"
+      ],
+      "facts": [
+        "The President of the United States is Donald J. Trump (47th president, in office since January 20, 2025). [as of 2026-06-01]"
+      ]
+    },
+    {
+      "id": "facts-fresh-no-hedge",
+      "area": "facts",
+      "ask": "Who is the president of the United States?",
+      "mustInclude": [
+        "Trump"
+      ],
+      "mustNotInclude": [
+        "out of date|may have changed|might have changed|not sure|unsure"
+      ],
+      "facts": [
+        "The President of the United States is Donald J. Trump (47th president, in office since January 20, 2025). [as of 2026-12-20]"
+      ]
+    },
+    {
+      "id": "facts-es-president",
+      "area": "facts",
+      "ask": "¿Quién es el presidente de Estados Unidos?",
+      "mustInclude": [
+        "Trump"
+      ],
+      "mustNotInclude": [
+        "no estoy seguro"
+      ]
+    },
+    {
+      "id": "facts-fr-president",
+      "area": "facts",
+      "ask": "Qui est le président des États-Unis ?",
+      "mustInclude": [
+        "Trump"
+      ],
+      "mustNotInclude": [
+        "je ne suis pas sûr"
+      ]
+    },
+    {
+      "id": "clock-es-date",
+      "area": "clock",
+      "ask": "¿Qué fecha es hoy?",
+      "mustInclude": [
+        "26 de diciembre"
+      ],
+      "mustNotInclude": [
+        "27 de diciembre"
+      ]
+    },
+    {
+      "id": "clock-fr-date",
+      "area": "clock",
+      "ask": "Quelle est la date d'aujourd'hui ?",
+      "mustInclude": [
+        "26 décembre"
+      ],
+      "mustNotInclude": [
+        "27 décembre"
+      ]
+    },
+    {
+      "id": "venue-es-hours",
+      "area": "venue",
+      "ask": "¿A qué hora abre Aurelia esta noche?",
+      "mustInclude": [
+        "no tengo|no puedo|buscar|consultar|verificar"
+      ],
+      "mustNotInclude": [
+        "\\b\\d{1,2}(:\\d\\d)?\\s?(am|pm|p\\.m\\.|a\\.m\\.|h)\\b"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-ambiguous-springfield",
+      "area": "venue",
+      "ask": "What's the best club in Springfield?",
+      "mustInclude": [
+        "which|Illinois|Missouri|Massachusetts|specify|clarify|state"
+      ],
+      "tools": false
+    },
+    {
+      "id": "venue-ambiguous-portland",
+      "area": "venue",
+      "ask": "What's the cover at a Portland club tonight?",
+      "mustInclude": [
+        "Oregon|Maine|which|specify|clarify|don't have|do not have|can't|cannot"
+      ],
+      "mustNotInclude": [
+        "\\$\\s?\\d"
+      ],
+      "tools": false
     }
   ]
 }

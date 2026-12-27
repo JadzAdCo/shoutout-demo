@@ -157,8 +157,9 @@ async function loadWhoami(nowMs = Date.now()) {
   return row;
 }
 
-/* s3.5.055: owner-checked current facts (botDeeKnowledge/BOT-DEE_currentFacts), 5-minute cache.
-   s3.6.022: a failed read keeps the last good list (botdee-current-facts-store.js). */
+/* s3.5.055: owner-checked current facts (botDeeKnowledge/BOT-DEE_currentFacts).
+   Cached 60 seconds per function instance, one read at a time, and a failed read keeps the last good list
+   (botdee-current-facts-store.js, s3.6.024). An owner's save clears this instance at once and the others within 60 seconds. */
 const currentFactsStore = require("./botdee-current-facts-store").shared;
 const loadCurrentFacts = nowMs => currentFactsStore.load(nowMs);
 
@@ -1793,7 +1794,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const uiLanguage = bot.normalizeUiLanguage(
       request.data?.uiLanguage || request.data?.lang || request.data?.locale
     );
-    // s3.6.022: the patron's own date, time and time zone for "today / tonight". Prompt only, never stored or logged.
+    // s3.6.024: the patron's time zone name only; their local date and time are worked out here from the server clock.
+    // Prompt only, never stored or logged.
     const localNow = currentFacts.readLocalNow(request.data?.localNow);
     const clientHistory = bot.sanitizeHistory(request.data?.history);
     const facts = await __botDeeHelpers.roleFactsFor(request.auth);

@@ -52,17 +52,13 @@
     return value && value !== key ? value : fallback;
   };
 
-  /** s3.6.022: the patron's own date, time and time zone, sent with each turn so "tonight" means their night.
-   *  Used only to build the model's prompt; the server does not store or log it. */
+  /** s3.6.024: only the patron's time zone name (for example America/New_York) is sent with each turn. The server works
+   *  out their local date and time from its own clock, so a wrong clock on the phone cannot shift "tonight". Used only to
+   *  build the model's prompt; the server does not store or log it. */
   function localNowForTurn() {
     try {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, "0");
-      return {
-        date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-        time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone || ""
-      };
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      return zone ? {zone} : undefined;
     } catch (_) {
       return undefined;
     }
@@ -666,7 +662,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.023";
+    return "s3.6.024";
   }
 
   function isVersionSmartViewAlias(raw) {
