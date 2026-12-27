@@ -514,6 +514,17 @@ function buildWebAnswer(response, opts) {
   };
 }
 
+/** s3.6.024: was this answer built from a search? True when it lists a source, or Gemini ran at least one web or image
+ *  search, or it carries a searched image. Sources alone are too strict: Gemini can run a search and return the grounding
+ *  chunks without a usable https link. Text with none of these came from the model's memory. */
+function isGroundedAnswer(answer) {
+  const a = answer && typeof answer === "object" ? answer : {};
+  return (Array.isArray(a.sources) && a.sources.length > 0)
+    || (Array.isArray(a.searchQueries) && a.searchQueries.length > 0)
+    || (Array.isArray(a.imageQueries) && a.imageQueries.length > 0)
+    || Number(a.imageCount) > 0;
+}
+
 /** Firestore record for botDeeThreads/{uid}/webAnswers/{answerId}. Written once; never re-fetched. */
 function storedRecord(input) {
   const row = input && typeof input === "object" ? input : {};
@@ -590,6 +601,7 @@ module.exports = {
   isAnswerId,
   safeHttpsUrl,
   buildWebAnswer,
+  isGroundedAnswer,
   storedRecord,
   clientRecord
 };

@@ -48,7 +48,8 @@ async function main() {
     if (q.manual) { console.log(`MANUAL  ${q.id}: ${q.ask}  (${q.note || ""})`); continue; }
     const now = Date.parse(q.now || set.defaults.now);
     const local = q.local === null ? null : q.local || set.defaults.local;
-    const system = [bot.systemInstruction("patron", "en", null, null), facts.groundingInstruction(row, now, local)].join("\n\n");
+    const factsRow = Array.isArray(q.facts) ? {facts: q.facts} : row;
+    const system = [bot.systemInstruction("patron", "en", null, null), facts.groundingInstruction(factsRow, now, local)].join("\n\n");
     const reply = await ai.models.generateContent({
       model: bot.TEXT_MODEL,
       contents: [{role: "user", parts: [{text: q.ask}]}],
