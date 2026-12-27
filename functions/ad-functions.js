@@ -1659,10 +1659,11 @@ exports.resendAdInvoice = onCall({region: "us-central1", secrets: [SENDGRID_API_
   return invoices.resend(request, sessionId);
 });
 
-/** Stripe collects renewals by itself. This writes their invoices, so it does not depend on a webhook setting in Stripe. */
+/** Safety net: renewals are invoiced when Stripe reports them (invoice.paid). This catches missed ones and keeps that report switched on. */
 exports.syncAdInvoices = onSchedule({region: "us-central1", schedule: "every 6 hours", timeZone: "UTC", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 300, memory: "256MiB"}, async () => {
+  const instant = await invoices.ensureInstant().catch(error => `failed: ${text(error?.code || error?.type || error?.message, 80)}`);
   const result = await invoices.syncRenewals();
-  console.info("syncAdInvoices", result);
+  console.info("syncAdInvoices", JSON.stringify({instant, ...result}));
   if (result.failed) throw new Error(`${result.failed} renewal invoices could not be written.`);
 });
 
@@ -1717,4 +1718,4 @@ exports.expireAdCampaigns = onSchedule({region: "us-central1", schedule: "every 
   console.info("expireAdCampaigns", {expired, dedupeCleared: oldDedupe.size});
 });
 
-exports.__adHelpers = {recordInvoice: invoices.recordOrder, applyInvoiceRefund: invoices.applyRefund, fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};
+exports.__adHelpers = {recordInvoice: invoices.recordOrder, applyInvoiceRefund: invoices.applyRefund, onInvoicePaid: invoices.onInvoicePaid, fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};

@@ -1,6 +1,7 @@
 /* FLOQR advertising invoices (ADR 0043): one record per payment, for single ads, monthly ads, advertising subscriptions and
    Si-nema listings. Every read goes through canView(); browsers cannot read the collection, apart from Master Admin.
-   The first payment is written when checkout is fulfilled. Renewals are picked up from Stripe by syncRenewals().
+   The first payment is written when checkout is fulfilled. A renewal is written when Stripe reports it (invoice.paid);
+   syncRenewals() catches any that were missed.
    Classification: restricted (billing and contact data). Kept for the receipt retention period, expireAt + TTL. */
 "use strict";
 
@@ -152,6 +153,25 @@ function create({db, stripeClient, canManageClub, isMasterAdmin, intakeInvoice, 
     return "written";
   }
 
+  const isRenewal = invoice => invoice?.billing_reason === "subscription_cycle" && invoice.amount_paid > 0 && ORDER_TYPES.includes(orderMetaOf(invoice).orderType);
+
+  /** Stripe invoice.paid. The event has no payment details, so the invoice is read again. Other products' renewals are left alone. */
+  async function onInvoicePaid(event = {}) {
+    if (event.billing_reason !== "subscription_cycle") return "not-ours";
+    const invoice = await stripeClient().invoices.retrieve(event.id, {expand: ["payments"]});
+    return isRenewal(invoice) ? recordRenewal(invoice) : "not-ours";
+  }
+
+  /** Makes sure Stripe reports paid renewals to our webhook. Adds that one event and keeps every other setting. */
+  async function ensureInstant() {
+    const {data = []} = await stripeClient().webhookEndpoints.list({limit: 100});
+    const ours = data.filter(row => /\/stripeFloqrWebhook\/?$/.test(row.url) && row.status === "enabled");
+    if (!ours.length) return "no-endpoint";
+    const missing = ours.filter(row => !row.enabled_events.includes("*") && !row.enabled_events.includes("invoice.paid"));
+    for (const row of missing) await stripeClient().webhookEndpoints.update(row.id, {enabled_events: [...row.enabled_events, "invoice.paid"]});
+    return missing.length ? "switched-on" : "on";
+  }
+
   /** Every paid renewal of our advertising subscriptions. Repeating it is harmless. One bad row never stops the others. */
   async function syncRenewals(nowMs = Date.now()) {
     const out = {written: 0, known: 0, skipped: 0, failed: 0};
@@ -160,7 +180,7 @@ function create({db, stripeClient, canManageClub, isMasterAdmin, intakeInvoice, 
       const list = await stripeClient().invoices.list({...params, ...(after ? {starting_after: after} : {})});
       const rows = list.data || [];
       for (const invoice of rows) {
-        if (invoice.billing_reason !== "subscription_cycle" || !(invoice.amount_paid > 0) || !ORDER_TYPES.includes(orderMetaOf(invoice).orderType)) continue;
+        if (!isRenewal(invoice)) continue;
         try {
           out[await recordRenewal(invoice)] += 1;
         } catch (error) {
@@ -264,7 +284,7 @@ function create({db, stripeClient, canManageClub, isMasterAdmin, intakeInvoice, 
     return result;
   }
 
-  return {record, recordOrder, syncRenewals, setStatus, applyRefund, view, list, deliver, resend};
+  return {record, recordOrder, onInvoicePaid, ensureInstant, syncRenewals, setStatus, applyRefund, view, list, deliver, resend};
 }
 
 /* ---------- data-subject requests (privacy-dsar-functions.js) ---------- */

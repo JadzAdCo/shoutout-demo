@@ -46,12 +46,17 @@ const sessions = new Map();
 const charges = [];
 const refunds = [];
 let renewals = [];
+let endpoints = [];
 const stripe = {
   refunds: {create: async params => { refunds.push(params); return {id: "re_1", status: "succeeded"}; }},
   // Current Stripe: no payment_intent on an invoice; the payment is under payments.
   invoices: {
     list: async params => (params.subscription ? {data: [{payments: {data: [{payment: {payment_intent: "pi_1"}}]}}]} : {data: renewals, has_more: false}),
-    retrieve: async id => ({id, payments: {data: [{payment: {payment_intent: {id: `pi_${id}`}}}]}, lines: {data: [{period: {start: 1798300000, end: 1800900000}}]}})
+    retrieve: async id => renewals.find(row => row.id === id) || ({id, payments: {data: [{payment: {payment_intent: {id: `pi_${id}`}}}]}, lines: {data: [{period: {start: 1798300000, end: 1800900000}}]}})
+  },
+  webhookEndpoints: {
+    list: async () => { if (broken) throw new Error("not allowed"); return {data: endpoints}; },
+    update: async (id, patch) => Object.assign(endpoints.find(row => row.id === id), patch)
   },
   checkout: {sessions: {
     create: async params => { charges.push(params); const id = `cs_${charges.length}`; sessions.set(id, {id, status: "open", url: `https://checkout.example/${id}`}); return sessions.get(id); },
@@ -471,6 +476,29 @@ test("a subscription has an invoice for the first payment and for each renewal, 
   await fns.__adHelpers.applyInvoiceRefund({payment_intent: "pi_in_2", amount: 2500, amount_refunded: 1000});
   assert.equal(second.paymentStatus, "paid", "the old copy");
   assert.deepEqual(invoiceRows().map(row => row.paymentStatus), ["paid", "partially-refunded"]);
+});
+
+test("a renewal is invoiced as soon as Stripe reports it; the 6-hour check does not repeat it and switches the report on", async () => {
+  reset();
+  await save({clubAdMonthlyCents: 2500});
+  const {orderId} = await subscribe("month");
+  await pay(orderId, "sub_1");
+  renewals = [cycle("in_2", "clubAdSubscription", orderId), cycle("in_s", "staffSchedulingSubscription", orderId)];
+  const paid = event => fns.__adHelpers.onInvoicePaid(event);
+  assert.equal(await paid({id: "in_2", billing_reason: "subscription_cycle"}), "written");
+  assert.equal(await paid({id: "in_2", billing_reason: "subscription_cycle"}), "known", "Stripe repeats events");
+  assert.equal(await paid({id: "in_s", billing_reason: "subscription_cycle"}), "not-ours");
+  assert.equal(await paid({id: "in_1", billing_reason: "subscription_create"}), "not-ours", "written at checkout");
+  assert.equal(invoiceRows().find(row => row.stripeInvoiceId === "in_2").stripePaymentIntentId, "pi_in_2");
+
+  const url = "https://example.com/stripeFloqrWebhook";
+  endpoints = [{id: "we_1", url, status: "enabled", enabled_events: ["charge.refunded"]}, {id: "we_2", url: "https://example.com/other", status: "enabled", enabled_events: ["charge.refunded"]}];
+  await fns.syncAdInvoices.run({});
+  await fns.syncAdInvoices.run({});
+  assert.deepEqual(endpoints.map(row => row.enabled_events), [["charge.refunded", "invoice.paid"], ["charge.refunded"]]);
+  assert.equal(invoiceRows().length, 2);
+  broken = true;
+  await fns.syncAdInvoices.run({}); // a key that may not change the setting does not stop the check
 });
 
 test("who can open an invoice: the person billed, the club's admins, Master Admin, a company by its link; nobody else", async () => {
