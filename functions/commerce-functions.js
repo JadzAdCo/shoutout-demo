@@ -33,7 +33,6 @@ const {
   formatPaidAt
 } = require("./receipt-delivery");
 const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
-const RECEIPT_FROM_EMAIL = process.env.FLOQR_EMAIL_OTP_FROM || "login@floqr.com";
 const {isServerAdminAuth} = require("./admin-trust");
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
   .split(",")
@@ -2390,7 +2389,6 @@ async function finalizePaidOrder(orderId, session) {
         receipt:finalReceipt,
         shoutoutId:shoutoutRef.id,
         sendgridApiKey:secretValueSafe(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
-        fromEmail:RECEIPT_FROM_EMAIL,
         routeToInbox: false,
         sendEmail: false,
         twilio:{
@@ -2762,7 +2760,6 @@ async function finalizePaidOrder(orderId, session) {
         receipt: vipReceipt,
         reservationId: fulfilled.reservationId,
         sendgridApiKey: secretValueSafe(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
-        fromEmail: RECEIPT_FROM_EMAIL,
         routeToInbox: true,
         sendEmail: true,
         portalLink: `./patron-portal.html?tab=guest-list-reserv&id=${encodeURIComponent(fulfilled.reservationId || "")}`,
@@ -2848,7 +2845,6 @@ async function finalizePaidOrder(orderId, session) {
         },
         receipt,
         sendgridApiKey: secretValueSafe(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
-        fromEmail: RECEIPT_FROM_EMAIL,
         routeToInbox: true,
         sendEmail: true,
         portalLink: "./patron-portal.html?tab=feature-orders"
@@ -3339,7 +3335,6 @@ exports.sendTestPaidShoutoutReceipt = onCall({
     receipt,
     shoutoutId:"stripe_test_preview",
     sendgridApiKey:secretValueSafe(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
-    fromEmail:RECEIPT_FROM_EMAIL,
     twilio:{
       accountSid:secretValueSafe(TWILIO_ACCOUNT_SID, "TWILIO_ACCOUNT_SID"),
       authToken:secretValueSafe(TWILIO_AUTH_TOKEN, "TWILIO_AUTH_TOKEN"),

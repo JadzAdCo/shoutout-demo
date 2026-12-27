@@ -21,7 +21,6 @@ if (!admin.apps.length) admin.initializeApp();
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 const MODEL = process.env.FLOQR_GEMINI_TEXT_MODEL || "gemini-3.6-flash";
-const FROM_EMAIL = "login@floqr.com";
 
 async function askGemini(prompt) {
   const {GoogleGenAI} = require("@google/genai");
@@ -39,7 +38,7 @@ async function askGemini(prompt) {
 /** The body is not logged: it holds a code or a private stop link. */
 async function sendMail({to, kind, subject, text, fromName = "FloqR", replyTo}) {
   const result = await sendSystemMail({
-    apiKey: SENDGRID_API_KEY.value(), kind, source: "pageUpdate", trigger: "function", to, from: FROM_EMAIL, fromName, replyTo, subject, textBody: text, redactBody: true
+    apiKey: SENDGRID_API_KEY.value(), kind, source: "pageUpdate", trigger: "function", to, fromName, replyTo, subject, textBody: text, redactBody: true
   });
   if (result?.ok === false) throw new Error("The email was not accepted.");
 }

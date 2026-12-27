@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.016",
+    "text": "s3.6.016: FLOQR emails now come from floqr.app, and Master Admin can change the sender address and send a test email.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.016: FLOQR emails now come from floqr.app, and Master Admin can change the sender address and send a test email."
+  },
+  {
     "id": "s3.6.015",
     "text": "s3.6.015: Opening an invoice link while signed out now shows how to sign in.",
     "audiences": [

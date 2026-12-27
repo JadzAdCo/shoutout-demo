@@ -1601,6 +1601,11 @@ service cloud.firestore {
  }
 
  // System-generated mail (SendGrid). Functions write; Master Admin search/view.
+ // Sender address of every FLOQR email (ADR 0044): read and changed only through the mailSender callable.
+ match /mailSettings/{id} {
+ allow read, write: if false;
+ }
+
  match /systemMailLogs/{id} {
  allow read: if isMasterAdmin();
  allow create, update, delete: if false;

@@ -18,7 +18,6 @@ const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 const EMAIL_OTP_PEPPER = defineSecret("EMAIL_OTP_PEPPER");
 const GOOGLE_PLACES_API_KEY = defineSecret("GOOGLE_PLACES_API_KEY");
-const EMAIL_OTP_FROM = process.env.FLOQR_EMAIL_OTP_FROM || "bans.don@gmail.com";
 const {assertSos2faSession, writeEntityManagementAudit} = require("./sos2fa-functions");
 const {isServerAdminAuth} = require("./admin-trust");
 const {evaluateOtpAttempt} = require("./otp-attempts");
@@ -1202,7 +1201,6 @@ async function sendEmailOtp(email, code) {
       source: "requestEmailOtp",
       trigger: "callable",
       to: delivery.deliveredTo,
-      from: EMAIL_OTP_FROM,
       subject: delivery.subject,
       textBody: body,
       htmlBody: `<p>${body.replace(/</g, "&lt;").replace(/\n/g, "<br/>")}</p>`,

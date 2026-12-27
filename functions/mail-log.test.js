@@ -21,8 +21,8 @@ test("system mail send path requests TLS 1.3 and logs Firestore", () => {
 test("OTP-style bodies redact six-digit codes in stored logs", () => {
   assert.match(redactSecrets("Your FLOQR sign-in code is 123456. Expires soon."), /••••••/);
   assert.doesNotMatch(redactSecrets("Your FLOQR sign-in code is 123456."), /123456/);
-  assert.deepEqual(emailsOf(["Don@Floqr.com", {email: "bans.don@gmail.com"}]), [
-    "don@floqr.com",
+  assert.deepEqual(emailsOf(["Don@Floqr.app", {email: "bans.don@gmail.com"}]), [
+    "don@floqr.app",
     "bans.don@gmail.com"
   ]);
 });

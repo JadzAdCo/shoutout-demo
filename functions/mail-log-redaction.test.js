@@ -29,7 +29,7 @@ function emailOtpCode() {
 
 async function storedRow(options) {
   writes.length = 0;
-  await assert.rejects(() => mailLog.sendSystemMail({apiKey: "", from: "login@floqr.com", to: "a@b.co", ...options}));
+  await assert.rejects(() => mailLog.sendSystemMail({apiKey: "", from: "login@floqr.app", to: "a@b.co", ...options}));
   assert.ok(writes.length >= 1, "mail log row written");
   return JSON.stringify(writes.map((row) => row.payload));
 }
