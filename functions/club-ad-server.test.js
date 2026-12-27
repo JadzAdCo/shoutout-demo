@@ -25,8 +25,8 @@ assert.ok(!/clubAdsPaid|clubAdFreePerClub/.test(fn), "no paid switch and no free
 
 // s3.6.004 shipped without this export, so Make an ad could never submit.
 const index = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
-["createClubAd", "clubAdSubscribe", "clubAdSubscriptionUpdate"].forEach(name => assert.ok(index.includes(`${name}: adFns.${name}`), `${name} is exported, so it deploys`));
-["createClubAd", "getAdPostingIdentities", "setAdSettings", "clubAdSubscribe", "clubAdSubscriptionUpdate", "stripeFloqrWebhook"].forEach(name =>
+["createClubAd", "adServiceTerms", "adServiceAdmin", "clubAdSubscribe", "clubAdSubscriptionUpdate"].forEach(name => assert.ok(index.includes(`${name}: adFns.${name}`), `${name} is exported, so it deploys`));
+["createClubAd", "getAdPostingIdentities", "setAdSettings", "adServiceTerms", "adServiceAdmin", "clubAdSubscribe", "clubAdSubscriptionUpdate", "stripeFloqrWebhook"].forEach(name =>
   assert.ok(new RegExp(`add_fns recordAdEvent[^\\n]*\\b${name}\\b`).test(fs.readFileSync(path.join(__dirname, "../.github/workflows/functions-ci.yml"), "utf8")), name));
 
 console.log("club-ad-server tests passed");

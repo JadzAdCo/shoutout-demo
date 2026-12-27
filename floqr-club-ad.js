@@ -73,15 +73,23 @@
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("picture")), "image/jpeg", 0.9));
   }
 
-  async function submit(clubId, title, body) {
-    const user = root.firebase.auth().currentUser;
-    if (!user) throw new Error("Sign in first.");
+  async function submit(clubId, title, body, token = "") {
+    const call = root.firebase.app().functions("us-central1").httpsCallable("createClubAd");
+    const user = token ? null : root.firebase.auth().currentUser;
+    if (!token && !user) throw new Error("Sign in first.");
     const blob = await renderImage(title, body);
+    if (token) return (await call({token, title, body, imageBase64: await base64(blob)}))?.data || {};
     const path = `adMedia/${user.uid}/${Date.now()}-club-ad.jpg`;
     await root.firebase.storage().ref().child(path).put(blob, {contentType: "image/jpeg"});
-    const call = root.firebase.app().functions("us-central1").httpsCallable("createClubAd");
     return (await call({clubId, title, body, mediaStoragePath: path}))?.data || {};
   }
+
+  const base64 = blob => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = () => reject(new Error("picture"));
+    reader.readAsDataURL(blob);
+  });
 
   function money(cents) {
     return `$${(Math.max(0, Number(cents) || 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
@@ -97,14 +105,6 @@
     return T("clubAd.freeNow", "Free now. FLOQR approves it first.");
   }
 
-  /** The prices on offer: monthly, yearly or both. */
-  function plansHtml({monthlyCents = 0, yearlyCents = 0, canManage = false} = {}) {
-    if (!canManage) return `<p class="small">${esc(T("clubAd.askAdmin", "Ask a club admin to subscribe to FLOQR advertising."))}</p>`;
-    const plan = (interval, cents, label) => cents ? `<button type="button" data-club-ad-plan="${interval}">${esc(label.replace("{price}", money(cents)))}</button>` : "";
-    return `<p class="small">${esc(T("clubAd.subscribeIntro", "Subscribe to FLOQR advertising to make club ads. Renews until you cancel."))}</p>
-      ${plan("month", monthlyCents, T("clubAd.perMonth", "{price} a month"))} ${plan("year", yearlyCents, T("clubAd.perYear", "{price} a year"))}`;
-  }
-
   /** Renewal date and one command: cancel, or keep it after cancelling. */
   function subscriptionHtml({free = false, subscribed = false, canManage = false, cancelAtPeriodEnd = false, periodEndMs = 0} = {}) {
     if (!subscribed) return "";
@@ -115,18 +115,21 @@
     return `<p class="small">${esc(line)}</p>${command}`;
   }
 
-  /** One button. Tap: the draft opens with the headline and text editable, or the plans when the club has to subscribe first. */
-  function mount(host, {clubId, club, service = {}}) {
+  /** One button. Before the terms are accepted it opens the terms page (ad-service.html). After that the draft opens, with the
+      headline and text editable. token: an outside company, which has no account. adHref: the ad is made on another page. */
+  function mount(host, {clubId, club, service = {}, token = "", adHref = ""}) {
     if (!host) return;
+    const link = href => `<a class="buttonlike primary" data-club-ad-link href="${esc(href)}">${esc(T("clubAd.make", "Make an ad"))}</a>`;
     if (service.canPost === false) {
+      if (service.canManage) { host.innerHTML = link(`./ad-service.html?club=${encodeURIComponent(clubId)}`); return; }
       host.innerHTML = `<button type="button" data-club-ad-make>${esc(T("clubAd.make", "Make an ad"))}</button>
-        <div data-club-ad-panel hidden>${plansHtml(service)}<p class="status" data-club-ad-status></p></div>`;
+        <div data-club-ad-panel hidden><p class="small">${esc(T("clubAd.askAdmin", "Ask a club admin to subscribe to FLOQR advertising."))}</p></div>`;
       wirePanel(host);
-      host.querySelectorAll("[data-club-ad-plan]").forEach(button => button.addEventListener("click", () => run(host, async status => {
-        status.textContent = T("ads.c.redirecting", "Opening secure checkout…");
-        const result = (await callable("clubAdSubscribe")({clubId, interval: button.dataset.clubAdPlan}))?.data || {};
-        root.location.assign(result.checkoutUrl);
-      })));
+      return;
+    }
+    if (adHref) {
+      host.innerHTML = `${link(adHref)}${subscriptionHtml(service)}<p class="status" data-club-ad-status></p>`;
+      wireSubscription(host, {clubId, club, service, token, adHref});
       return;
     }
     const d = draft(club);
@@ -142,27 +145,33 @@
     const panel = host.querySelector("[data-club-ad-panel]");
     const status = host.querySelector("[data-club-ad-status]");
     wirePanel(host);
-    host.querySelector("[data-club-ad-sub]")?.addEventListener("click", event => {
-      const cancel = event.currentTarget.dataset.clubAdSub === "cancel";
-      if (cancel && !root.confirm(T("clubAd.cancelConfirm", "Cancel the subscription? You can make ads until {date}.").replace("{date}", date(service.periodEndMs)))) return;
-      run(host, async () => {
-        const result = (await callable("clubAdSubscriptionUpdate")({clubId, cancel}))?.data || {};
-        mount(host, {clubId, club, service: result.service || service});
-        host.querySelector("[data-club-ad-panel]").hidden = false;
-      });
-    });
+    wireSubscription(host, {clubId, club, service, token, adHref});
     host.querySelector("[data-club-ad-send]").addEventListener("click", async event => {
       const button = event.currentTarget;
       button.disabled = true;
       status.textContent = "";
       try {
-        await submit(clubId, host.querySelector("[data-club-ad-title]").value, host.querySelector("[data-club-ad-body]").value);
+        await submit(clubId, host.querySelector("[data-club-ad-title]").value, host.querySelector("[data-club-ad-body]").value, token);
         status.textContent = T("clubAd.sent", "Sent. FLOQR will review your ad.");
         panel.querySelectorAll("input,textarea").forEach(el => { el.disabled = true; });
       } catch (error) {
         status.textContent = plain(error, T("clubAd.failed", "The ad could not be sent. Try again."));
         button.disabled = false;
       }
+    });
+  }
+
+  function wireSubscription(host, options) {
+    const {clubId, service, token} = options;
+    host.querySelector("[data-club-ad-sub]")?.addEventListener("click", event => {
+      const cancel = event.currentTarget.dataset.clubAdSub === "cancel";
+      if (cancel && !root.confirm(T("clubAd.cancelConfirm", "Cancel the subscription? You can make ads until {date}.").replace("{date}", date(service.periodEndMs)))) return;
+      run(host, async () => {
+        const result = (await callable("clubAdSubscriptionUpdate")({...(token ? {token} : {clubId}), cancel}))?.data || {};
+        mount(host, {...options, service: result.service || service});
+        const panel = host.querySelector("[data-club-ad-panel]");
+        if (panel) panel.hidden = false;
+      });
     });
   }
 
@@ -174,7 +183,7 @@
   /** Runs a billing action once: buttons stay off while it works and come back with the reason if it fails. */
   async function run(host, action) {
     const status = host.querySelector("[data-club-ad-status]");
-    const buttons = host.querySelectorAll("[data-club-ad-panel] button");
+    const buttons = host.querySelectorAll("[data-club-ad-panel] button, [data-club-ad-sub]");
     buttons.forEach(el => { el.disabled = true; });
     status.textContent = "";
     try {
@@ -185,5 +194,5 @@
     }
   }
 
-  root.FLOQRClubAd = {draft, renderImage, submit, mount, money, serviceNote, plansHtml, subscriptionHtml, WIDTH, HEIGHT};
+  root.FLOQRClubAd = {draft, renderImage, submit, mount, money, serviceNote, subscriptionHtml, WIDTH, HEIGHT};
 })(window);

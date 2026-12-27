@@ -15,6 +15,7 @@ const {normalizeE164, sanitizeTwilioSecret, twilioWhatsAppAddress, describeTwili
 const {sendTwilioMessagesApi, maskPhone, hashPhone} = require("./twilio-log");
 const {buildInvoicePdfBase64, sendgridMailWithAttachment} = require("./receipt-delivery");
 const {assertSos2faSession} = require("./sos2fa-functions");
+const {sendSystemMail} = require("./mail-log");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -28,6 +29,7 @@ const TWILIO_FROM_NUMBER = defineSecret("TWILIO_FROM_NUMBER");
 const TWILIO_WHATSAPP_FROM = defineSecret("TWILIO_WHATSAPP_FROM");
 const TWILIO_SECRETS = [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM];
 
+const AD_SERVICE_FROM = "login@floqr.com";
 const STRIPE_API_VERSION = "2026-06-24.dahlia";
 const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 const RETURN_ORIGINS = require("./public-origin").knownOrigins();
@@ -511,8 +513,33 @@ async function syncAdSubscription(subscription = {}) {
 
 /* ---------- club advertising subscription (ADR 0040) ---------- */
 
-const clubAdSubs = clubAdSubscription.create({db, stripeClient, safeReturnBase, emailOf, readSettings, canManageClub, writeAdAudit, notifyMasterAdmins});
+/** Messages of the advertising service (ADR 0042). Bodies hold a private link, so the mail log keeps no copy. */
+const adServiceSend = {
+  async email({to, subject, body, kind}) {
+    const result = await sendSystemMail({
+      apiKey: sanitizeTwilioSecret(secretValue(SENDGRID_API_KEY, "SENDGRID_API_KEY")), kind, source: "adService", trigger: "function",
+      to, from: AD_SERVICE_FROM, fromName: "FLOQR", subject, textBody: body, redactBody: true
+    });
+    if (result?.ok === false) throw new Error("The email was not accepted.");
+  },
+  async phone({channel, to, body}) {
+    const result = await sendIntakeReply({creds: twilioCredentials(), channel, to, body, purpose: "ad-service"});
+    if (!result?.ok || result.dryRun) throw new Error("The message was not accepted.");
+  }
+};
+const clubAdSubs = clubAdSubscription.create({
+  db, stripeClient, safeReturnBase, siteOrigin: publicOrigin, emailOf, send: adServiceSend, readSettings, canManageClub, writeAdAudit, notifyMasterAdmins,
+  phoneOf: profile => normalizeE164(profile.phone || profile.smsPhone || profile.phoneNumber || profile.mobile || "")
+});
+const AD_SERVICE_SECRETS = [STRIPE_SECRET_KEY, SENDGRID_API_KEY, ...TWILIO_SECRETS];
 
+/** The terms page: terms, prices and state for a club admin (signed in) or a company (private link). */
+exports.adServiceTerms = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 30, memory: "256MiB"}, request => clubAdSubs.view(request));
+/** Master Admin: invite a company, or send an account its link again. */
+exports.adServiceAdmin = onCall({region: "us-central1", secrets: AD_SERVICE_SECRETS, timeoutSeconds: 60, memory: "256MiB"}, async request => {
+  const {sessionId} = await assertSos2faSession(request);
+  return clubAdSubs.adminAction(request, sessionId);
+});
 exports.clubAdSubscribe = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "256MiB"}, request => clubAdSubs.subscribe(request));
 exports.clubAdSubscriptionUpdate = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "256MiB"}, request => clubAdSubs.update(request));
 
@@ -624,24 +651,40 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   return {campaignId: ref.id, status, ...checkout};
 });
 
+/** A company's ad picture arrives with the call: it has no account to upload with. Drawn in the browser, checked like any upload. */
+async function saveCompanyPicture(base64, accountId) {
+  const raw = String(base64 || "");
+  if (!raw || raw.length > 4000000) throw new HttpsError("invalid-argument", "The ad picture is missing or too large.");
+  const buffer = Buffer.from(raw, "base64");
+  const check = core.inspectAdMedia(buffer, "image/jpeg");
+  if (!check.ok || check.kind !== "image") throw new HttpsError("invalid-argument", check.error || "Club ads use a picture.");
+  const path = `adMedia/${accountId}/${Date.now()}-company-ad.jpg`;
+  return {...check, mediaUrl: await saveBufferToStorage(path, buffer, "image/jpeg"), mediaStoragePath: path};
+}
+
 /* Club ads (s3.5.100, ADR 0040): one tap from Club Admin. Free while the subscription prices are $0, then part of the club's advertising subscription.
    The ad is drafted from the club record in the browser; the server checks who may post, takes the club-name headline and
    text, checks the uploaded picture, and queues the ad for Master Admin approval. It never reads or stores a patron's data. */
 exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 60, memory: "512MiB"}, async request => {
-  const auth = requireAuth(request);
   const settings = await readSettings();
-  const ctx = await postingContext(auth);
-  const poster = ctx.identities.find(id => id.posterType === "club" && id.key === core.posterKey("club", request.data?.clubId));
+  /* An outside company comes with its private link (ADR 0042); a club ad needs a signed-in poster of that club. */
+  const company = request.data?.token ? await clubAdSubs.company(request.data.token) : null;
+  const auth = company ? {uid: ""} : requireAuth(request);
+  const ctx = company ? {email: "", profile: {}} : await postingContext(auth);
+  const poster = company
+    ? {key: `company:${company.id}`, posterType: "company", posterId: company.id, label: company.name}
+    : ctx.identities.find(id => id.posterType === "club" && id.key === core.posterKey("club", request.data?.clubId));
   if (!poster) throw new HttpsError("permission-denied", "You cannot post ads for that club.");
-  const service = await clubAdServiceFor(settings, poster.posterId, false);
-  if (!service.canPost) throw new HttpsError("failed-precondition", "Subscribe to FLOQR advertising to make club ads.");
+  const account = await clubAdSubs.load(poster.posterId);
+  const service = clubAdSubscription.serviceFor(settings, account);
+  if (!service.canPost) throw new HttpsError("failed-precondition", "Accept the FLOQR advertising terms before making ads.");
   const title = text(request.data?.title, 80);
   const body = text(request.data?.body, 240);
   if (!title) throw new HttpsError("invalid-argument", "Add a headline.");
   const waiting = await db.collection("spotAdCampaigns")
     .where("posterKey", "==", poster.key).where("source", "==", "club-ad").where("status", "==", "pending_approval").limit(4).get();
   if (waiting.size >= 3) throw new HttpsError("resource-exhausted", "Three club ads are already waiting for approval.");
-  const media = await verifyUploadedMedia(request.data?.mediaStoragePath, auth.uid);
+  const media = company ? await saveCompanyPicture(request.data?.imageBase64, company.id) : await verifyUploadedMedia(request.data?.mediaStoragePath, auth.uid);
   if (media.kind !== "image") throw new HttpsError("invalid-argument", "Club ads use a picture.");
   const value = {
     title, body, advertiser: poster.label, ctaLabel: "", ctaUrl: "", ticketUrl: "",
@@ -656,7 +699,7 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
     slots: [...core.CLUB_AD_SLOTS],
     status: "pending_approval",
     paymentStatus: "waived",
-    waiveReason: service.subscribed ? "Included in the club's advertising subscription" : "Club advertising is free",
+    waiveReason: service.subscribed ? "Included in the advertising subscription" : "Advertising is free",
     paymentMode: "free",
     runDays: core.CLUB_AD_RUN_DAYS,
     priceCents: 0,
@@ -669,10 +712,14 @@ exports.createClubAd = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KE
     updatedAtMs: nowMs,
     createdAt: FieldValue.serverTimestamp()
   });
-  await db.collection("adCampaignPrivate").doc(ref.id).set({
-    campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
-    contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
-  });
+  // A company's contact stays on its account only, so deleting the account deletes it.
+  if (!company) {
+    await db.collection("adCampaignPrivate").doc(ref.id).set({
+      campaignId: ref.id, ownerUid: auth.uid, contactEmail: ctx.email,
+      contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120), createdAtMs: nowMs
+    });
+  }
+  await clubAdSubs.touch(poster.posterId, account);
   await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: "free", subscribed: service.subscribed, source: "club-ad"}});
   await notifyMasterAdmins({
     title: "Club ad awaiting approval",
@@ -1108,7 +1155,7 @@ exports.purgeAdIntake = onCall({region: "us-central1", timeoutSeconds: 300, memo
   return {ok: true, deleted};
 });
 
-exports.setAdSettings = onCall({region: "us-central1", secrets: [STRIPE_SECRET_KEY], timeoutSeconds: 300, memory: "256MiB"}, async request => {
+exports.setAdSettings = onCall({region: "us-central1", secrets: AD_SERVICE_SECRETS, timeoutSeconds: 540, memory: "256MiB"}, async request => {
   const {email, sessionId} = await assertSos2faSession(request);
   const input = request.data?.settings || {};
   const before = await readSettings();
@@ -1134,8 +1181,10 @@ exports.setAdSettings = onCall({region: "us-central1", secrets: [STRIPE_SECRET_K
   await db.collection("adSettings").doc("global").set(next, {merge: true});
   /* Back to $0: nobody keeps paying for a free service. */
   const clubAdRenewals = clubAdSubscription.isFree(next) && !clubAdSubscription.isFree(before) ? await clubAdSubs.stopRenewals() : null;
-  await writeAdAudit({eventType: "ad.settings_changed", request, reason: text(request.data?.reason, 500), before, after: next, detail: clubAdRenewals, sessionId});
-  return {ok: true, settings: next, ...(clubAdRenewals ? {clubAdRenewals} : {})};
+  /* From $0 to a price: everyone accepts again, with the price, before making more ads. */
+  const adServiceNotice = clubAdSubscription.isFree(before) && !clubAdSubscription.isFree(next) ? await clubAdSubs.startCharging(next) : null;
+  await writeAdAudit({eventType: "ad.settings_changed", request, reason: text(request.data?.reason, 500), before, after: next, detail: clubAdRenewals || adServiceNotice, sessionId});
+  return {ok: true, settings: next, ...(clubAdRenewals ? {clubAdRenewals} : {}), ...(adServiceNotice ? {adServiceNotice} : {})};
 });
 
 exports.setAdInvoiceAccount = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => {
