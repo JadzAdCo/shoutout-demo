@@ -39,12 +39,15 @@ const file = {
   download: async () => [jpeg]
 };
 const db = {collection, runTransaction: async fn => fn({get: r => r.get(), set: (r, data, options) => r.set(data, options)})};
-const firestore = Object.assign(() => db, {FieldValue: {serverTimestamp: () => "now"}});
+const firestore = Object.assign(() => db, {FieldValue: {serverTimestamp: () => "now"}, Timestamp: {fromMillis: ms => ms}});
 /* Fake Stripe: subscriptions and checkout sessions it was asked to make or change. */
 const subs = new Map();
 const sessions = new Map();
 const charges = [];
+const refunds = [];
 const stripe = {
+  refunds: {create: async params => { refunds.push(params); return {id: "re_1", status: "succeeded"}; }},
+  invoices: {list: async () => ({data: [{payment_intent: "pi_1"}]})},
   checkout: {sessions: {
     create: async params => { charges.push(params); const id = `cs_${charges.length}`; sessions.set(id, {id, status: "open", url: `https://checkout.example/${id}`}); return sessions.get(id); },
     retrieve: async id => sessions.get(id),
@@ -74,7 +77,9 @@ const fakes = {
 const load = Module._load;
 Module._load = function (name, ...rest) { return fakes[name] || load.call(this, name, ...rest); };
 process.env.STRIPE_SECRET_KEY = "fake";
+fakes["./feature-services-functions"] = {__featureServiceHelpers: {assertFeatureAccess: async () => true}};
 const fns = require("./ad-functions");
+const sinema = require("./sinema-listing-functions");
 Module._load = load;
 
 const auth = {uid: "u1", token: {}};
@@ -96,7 +101,7 @@ const row = () => docs.get("clubAdSubscriptions/c1");
 const soon = () => Math.floor(Date.now() / 1000) + 30 * 86400;
 const stripeSub = (id, extra = {}) => { const s = {id, status: "active", customer: "cus_1", metadata: {clubId: "c1"}, items: {data: [{current_period_end: soon()}]}, ...extra}; subs.set(id, s); return s; };
 const pay = async (orderId, id) => { stripeSub(id); sessions.forEach(x => { x.status = "complete"; }); return fulfill(orderId, docs.get(`serviceOrders/${orderId}`), {id: "cs", subscription: id}); };
-const reset = () => { [docs, subs, sessions].forEach(m => m.clear()); charges.length = 0; mails.length = 0; texts.length = 0; broken = false; docs.set("clubLocations/c1", {locationName: "Test Club", adminUids: ["u1"]}); };
+const reset = () => { [docs, subs, sessions].forEach(m => m.clear()); charges.length = 0; refunds.length = 0; mails.length = 0; texts.length = 0; broken = false; docs.set("clubLocations/c1", {locationName: "Test Club", adminUids: ["u1"]}); };
 
 test("at $0 the terms are accepted first; then a club ad is free and goes straight to approval", async () => {
   reset();
@@ -325,9 +330,98 @@ test("the published terms replace the built-in text, and both copies are the sam
   reset();
   const built = require("./ad-service-terms");
   assert.equal(require("../floqr-legal-docs").template(built.SLUG).body, built.BODY);
-  assert.match(built.BODY, /Subscription payments are not refunded/);
+  assert.match(built.BODY, /Payments for advertising are not refunded/);
   assert.equal((await terms()).terms.body, built.BODY);
   docs.set(`legalPublished/${built.SLUG}`, {title: "New", body: "New text", version: 2});
   await subscribe("");
   assert.equal(row().acceptances[0].termsVersion, "v2");
+});
+
+test("the paid ad form: terms first; a rejected ad is not refunded and its monthly payment stops", async () => {
+  reset();
+  const send = extra => fns.createAdCampaign.run({auth, data: {posterType: "club", posterId: "c1", ...extra,
+    campaign: {title: "Friday", placementType: "inline", runDays: 31, paymentMode: "subscription", mediaStoragePath: "adMedia/u1/a.jpg"}}});
+  await assert.rejects(send({}), /Accept the terms and conditions first/);
+  assert.equal(charges.length, 0);
+  const {campaignId, orderId} = await send({acceptTerms: true});
+  const ad = () => docs.get(`spotAdCampaigns/${campaignId}`);
+  assert.equal(ad().noRefund, 1);
+  assert.equal(docs.get(`adCampaignPrivate/${campaignId}`).adTermsAcceptance.termsHash.length, 64);
+  assert.match(charges[0].custom_text.submit.message, /not refunded/);
+  assert.doesNotMatch(docs.get(`serviceOrders/${orderId}`).description, /are refunded/);
+  await assert.rejects(fns.startAdCampaignCheckout.run({auth, data: {campaignId}}), /Accept the terms/);
+
+  stripeSub("sub_ad");
+  Object.assign(ad(), {paymentStatus: "paid", status: "pending_approval"});
+  docs.get(`adCampaignPrivate/${campaignId}`).stripeSubscriptionId = "sub_ad";
+  const reject = () => fns.rejectAdCampaign.run({auth, data: {campaignId, reason: "Not allowed here", refund: true}});
+  const working = stripe.subscriptions.cancel;
+  stripe.subscriptions.cancel = async () => { throw new Error("down"); };
+  await assert.rejects(reject(), /was not rejected/);
+  assert.equal(ad().status, "pending_approval");
+  stripe.subscriptions.cancel = working;
+  assert.equal((await reject()).refund.status, "no-refund");
+  assert.deepEqual([ad().status, subs.get("sub_ad").status, refunds.length], ["rejected", "canceled", 0]);
+
+  // Bought before s3.6.014, when a refund was promised.
+  docs.set("spotAdCampaigns/old", {title: "Old", status: "pending_approval", paymentStatus: "paid"});
+  docs.set("adCampaignPrivate/old", {stripePaymentIntentId: "pi_1"});
+  await fns.rejectAdCampaign.run({auth, data: {campaignId: "old", reason: "Not allowed here"}});
+  assert.equal(refunds.length, 1);
+});
+
+test("no form or invoice promises a refund for a new ad, and each one sends the acceptance", () => {
+  const fs = require("node:fs");
+  const read = name => fs.readFileSync(require("node:path").join(__dirname, "..", name), "utf8");
+  const forms = {"floqr-ad-composer.js": "createAdCampaign", "ad-submit-app.js": "startAdIntakeCheckout", "floqr-sinema-listing.js": "sinemaListingCheckout"};
+  for (const [name, callable] of Object.entries(forms)) {
+    const source = read(name);
+    assert.match(source.slice(source.indexOf(callable)), /acceptTerms: true/, name);
+    assert.doesNotMatch(source, /(are|is|it) refunded|refunds it|you are refunded/, name);
+  }
+  for (const name of ["patron-portal.html", "admin.html", "botdee-help-repository.js", "floqr-help-pack-patron.js", "floqr-i18n-help.js", "functions/help-verbiage-public-source.json"]) {
+    assert.doesNotMatch(read(name), /rejected ads are refunded|refunds it if it is not approved|refusées sont remboursées|Anzeigen werden erstattet|rechazados se reembolsan/, name);
+  }
+  assert.equal(require("./sinema-listing-core").publicView("x", {noRefund: 1}).noRefund, 1, "Master Admin needs it for the Reject button");
+  assert.match(read("ad-submit.html"), /id="adSubmitAgree"/);
+  assert.match(read("functions/sinema-listing-functions.js"), /requireAcceptance\(db, request\.data\)/);
+  const {buildInvoiceLines} = require("./ad-core");
+  assert.match(buildInvoiceLines({noRefund: 1}).join(" "), /not refunded/);
+  assert.match(buildInvoiceLines({}).join(" "), /you are refunded/, "older invoices keep their promise");
+});
+
+test("a Si-nema listing: terms first; a rejected one is not refunded and stops billing; an older one keeps its refund", async t => {
+  reset();
+  // The callable looks its helpers up while it runs, so the fakes stay on here.
+  Module._load = function (name, ...rest) { return fakes[name] || load.call(this, name, ...rest); };
+  t.after(() => { Module._load = load; });
+  const listing = {ownerUid: "u1", kind: "business", status: "draft", readyForCheckout: true, completedSteps: ["identity", "stencil", "rules", "licences", "pricing"], data: {identity: {businessName: "Cafe"}},
+    quote: {firstChargeCents: 4900, monthlyCents: 4900, lines: [{code: "listing_fee", label: "Listing", cents: 4900, recurring: "month"}]}};
+  docs.set("sinemaAdListings/listing1", {...listing});
+  const pay = extra => sinema.sinemaListingCheckout.run({auth, data: {listingId: "listing1", ...extra}, rawRequest: {headers: {}}});
+  await assert.rejects(pay({}), /Accept the terms and conditions first/);
+  assert.equal(charges.length, 0);
+  await pay({acceptTerms: true});
+  assert.match(charges[0].custom_text.submit.message, /not refunded/);
+  assert.equal(docs.get("sinemaAdListings/listing1").noRefund, 1);
+  assert.equal(docs.get("sinemaAdListingPrivate/listing1").adTermsAcceptance.termsHash.length, 64);
+
+  const boss = {uid: "m", token: {admin: true, masterAdmin: true, email: "x"}};
+  const reject = id => sinema.sinemaListingReview.run({auth: boss, data: {listingId: id, decision: "reject", reason: "Not suitable for films"}});
+  stripeSub("sub_s1");
+  Object.assign(docs.get("sinemaAdListings/listing1"), {status: "pending_approval", paymentStatus: "paid"});
+  docs.get("sinemaAdListingPrivate/listing1").stripeSubscriptionId = "sub_s1";
+  const working = stripe.subscriptions.cancel;
+  stripe.subscriptions.cancel = async () => { throw new Error("down"); };
+  await assert.rejects(reject("listing1"), /was not rejected/);
+  assert.equal(docs.get("sinemaAdListings/listing1").status, "pending_approval");
+  stripe.subscriptions.cancel = working;
+  assert.equal((await reject("listing1")).refund.status, "no-refund");
+  assert.deepEqual([docs.get("sinemaAdListings/listing1").status, subs.get("sub_s1").status, refunds.length], ["rejected", "canceled", 0]);
+
+  stripeSub("sub_s2");
+  docs.set("sinemaAdListings/listing2", {...listing, status: "pending_approval", paymentStatus: "paid"});
+  docs.set("sinemaAdListingPrivate/listing2", {stripeSubscriptionId: "sub_s2"});
+  await reject("listing2");
+  assert.equal(refunds.length, 1);
 });

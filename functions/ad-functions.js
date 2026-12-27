@@ -11,6 +11,7 @@ const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {defineSecret} = require("firebase-functions/params");
 const core = require("./ad-core");
 const clubAdSubscription = require("./club-ad-subscription");
+const adTerms = require("./ad-service-terms");
 const {normalizeE164, sanitizeTwilioSecret, twilioWhatsAppAddress, describeTwilioAccountSid, explainTwilioDeliveryError} = require("./messaging-core");
 const {sendTwilioMessagesApi, maskPhone, hashPhone} = require("./twilio-log");
 const {buildInvoicePdfBase64, sendgridMailWithAttachment} = require("./receipt-delivery");
@@ -361,7 +362,7 @@ async function createAdCheckout({campaignId, campaign, ownerUid = "", ownerEmail
     unitAmountCents: campaign.amountCents,
     quantity: 1,
     itemName,
-    description: "FLOQR reviews every ad before it runs. Rejected ads are refunded.",
+    description: "FLOQR reviews every ad before it runs. Payments for ads are not refunded.",
     product: "adCampaign",
     paymentModel: "floqr-platform",
     checkoutMode: subscription ? "subscription" : "payment",
@@ -379,6 +380,7 @@ async function createAdCheckout({campaignId, campaign, ownerUid = "", ownerEmail
     client_reference_id: orderRef.id,
     metadata,
     billing_address_collection: "auto",
+    custom_text: {submit: {message: "Payments for ads are not refunded, except where the law requires it."}},
     line_items: [{
       price_data: {
         currency: "usd",
@@ -476,6 +478,7 @@ async function writeInvoice({campaignId, campaign, priv, invoiceNumber, amountCe
     paymentMode: text(campaign.paymentMode, 20),
     paymentStatus,
     statusLabel,
+    noRefund: campaign.noRefund ? 1 : 0,
     amountCents: Math.max(0, Math.round(amountCents)),
     currency: "usd",
     billToName: text(priv.contactName || campaign.posterLabel, 120),
@@ -582,6 +585,7 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   if (!check.ok) throw new HttpsError("invalid-argument", check.errors.join(" "));
   const value = check.value;
   if (value.paymentMode === "free") throw new HttpsError("invalid-argument", "Free launch ads are made with Make an ad in Club Admin.");
+  const adTermsAcceptance = await adTerms.requireAcceptance(db, request.data);
   const media = await verifyUploadedMedia(request.data?.campaign?.mediaStoragePath, auth.uid);
   const {runDays, amountCents} = priceForValue(value);
   if (!amountCents) throw new HttpsError("invalid-argument", "Pick a valid placement and run length.");
@@ -609,6 +613,7 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
     publishedByUid: auth.uid,
+    noRefund: 1,
     source: "ad-portal",
     createdAtMs: nowMs,
     updatedAtMs: nowMs,
@@ -619,6 +624,7 @@ exports.createAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
     ownerUid: auth.uid,
     contactEmail: ctx.email,
     contactName: text(ctx.profile.displayName || ctx.profile.username || ctx.email, 120),
+    adTermsAcceptance,
     createdAtMs: nowMs
   });
   await writeAdAudit({eventType: "ad.created", request, campaignId: ref.id, detail: {posterKey: poster.key, paymentMode: value.paymentMode, amountCents}});
@@ -738,6 +744,9 @@ exports.startAdCampaignCheckout = onCall({region: "us-central1", secrets: [STRIP
   const campaign = snap.data() || {};
   if (campaign.publishedByUid !== auth.uid) throw new HttpsError("permission-denied", "Not your ad.");
   if (campaign.status !== "awaiting_payment") throw new HttpsError("failed-precondition", "This ad is already paid or closed.");
+  const adTermsAcceptance = await adTerms.requireAcceptance(db, request.data);
+  await snap.ref.set({noRefund: 1}, {merge: true});
+  await db.collection("adCampaignPrivate").doc(campaignId).set({adTermsAcceptance}, {merge: true});
   const base = safeReturnBase(request);
   return startCheckoutForExisting(campaignId, campaign, auth, base);
 });
@@ -986,7 +995,20 @@ exports.rejectAdCampaign = onCall({region: "us-central1", secrets: [STRIPE_SECRE
   const {id, ref, campaign} = await loadCampaignForAdmin(request.data?.campaignId);
   const reason = requireReason(request);
   let refund = {status: "not-applicable"};
-  if (campaign.paymentStatus === "paid" && request.data?.refund !== false) {
+  /* No refunds (owner, Dec 26 2026). A monthly ad is stopped, so nobody pays again for an ad that cannot run.
+     Ads bought before s3.6.014 were promised a refund and keep it (no noRefund mark). */
+  if (campaign.paymentStatus === "paid" && campaign.noRefund) {
+    refund = {status: "no-refund"};
+    const priv = (await db.collection("adCampaignPrivate").doc(id).get()).data() || {};
+    if (priv.stripeSubscriptionId) {
+      try {
+        await stripeClient().subscriptions.cancel(priv.stripeSubscriptionId);
+      } catch (error) {
+        console.error("rejected ad subscription cancel failed", {campaignId: id, code: error?.code || error?.type});
+        throw new HttpsError("internal", "Stripe could not stop this ad's monthly payment, so the ad was not rejected. Try again.");
+      }
+    }
+  } else if (campaign.paymentStatus === "paid" && request.data?.refund !== false) {
     const priv = (await db.collection("adCampaignPrivate").doc(id).get()).data() || {};
     try {
       const stripe = stripeClient();
@@ -1471,6 +1493,7 @@ exports.startAdIntakeCheckout = onCall({region: "us-central1", secrets: [STRIPE_
   const contactEmail = text(request.data?.email, 200).toLowerCase();
   if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw new HttpsError("invalid-argument", "Check the email address.");
   const contactName = text(request.data?.name, 120) || value.advertiser || row.phoneMasked;
+  const adTermsAcceptance = await adTerms.requireAcceptance(db, request.data);
   const {runDays, amountCents} = priceForValue(value);
   const flight = core.computeFlight(value.startDate, runDays);
   const poster = {posterType: "thirdParty", posterId: row.phoneHash, key: core.posterKey("thirdParty", row.phoneHash), label: value.advertiser || contactName};
@@ -1488,6 +1511,7 @@ exports.startAdIntakeCheckout = onCall({region: "us-central1", secrets: [STRIPE_
     proposedStartsAtMs: flight.startsAtMs,
     proposedEndsAtMs: flight.endsAtMs,
     publishedByUid: "",
+    noRefund: 1,
     source: "ad-intake",
     intakeChannel: row.channel,
     ...(row.campaignId ? {} : {createdAtMs: nowMs}),
@@ -1501,6 +1525,7 @@ exports.startAdIntakeCheckout = onCall({region: "us-central1", secrets: [STRIPE_
     contactChannel: row.channel,
     replyFrom: row.replyFrom,
     intakeTokenHash: id,
+    adTermsAcceptance,
     createdAtMs: nowMs
   }, {merge: true});
   await ref.set({status: "checkout-started", campaignId: campaignRef.id, updatedAtMs: nowMs}, {merge: true});

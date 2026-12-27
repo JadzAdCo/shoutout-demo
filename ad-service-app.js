@@ -1,6 +1,7 @@
 /* FLOQR advertising: read and accept the terms and the price (ADR 0042).
    ad-service.html?club=<id>    a club admin, signed in
    ad-service.html#t=<token>    an outside company, by the private link in its email (no account)
+   ad-service.html?terms=1       the terms to read, for the other ad forms
    ad-service.html#stop=<token> a company that is not interested: its details are deleted
    The server decides everything: this page sends back the terms and the price it showed, and the server refuses if either changed. */
 (function (root) {
@@ -48,6 +49,8 @@
 
   const priceLabel = (interval, cents) => (interval === "year" ? T("clubAd.perYear", "{price} a year", {price: money(cents)}) : T("clubAd.perMonth", "{price} a month", {price: money(cents)}));
 
+  const governs = () => (lang().slice(0, 2) === "en" ? "" : `<p class="small">${esc(T("pg.legal.englishGoverns", "Legal documents are shown in English, the version that governs."))}</p>`);
+
   function plans() {
     const s = view.service;
     return [["month", s.monthlyCents], ["year", s.yearlyCents]].filter(([, cents]) => cents);
@@ -66,7 +69,7 @@
         `<label><input type="radio" name="plan" value="${interval}" ${i ? "" : "checked"}> ${esc(priceLabel(interval, cents))}</label>`).join("")}</fieldset>`}
       <ul>${points.map(point => `<li>${esc(point)}</li>`).join("")}</ul>
       <h3>${esc(T("adsvc.terms", "Terms and conditions"))}</h3>
-      ${lang().slice(0, 2) === "en" ? "" : `<p class="small">${esc(T("pg.legal.englishGoverns", "Legal documents are shown in English, the version that governs."))}</p>`}
+      ${governs()}
       <div class="ad-service-terms" tabindex="0" lang="en" dir="ltr">${root.FLOQRLegalDocs.renderBody(terms.body)}</div>
       <label class="ad-service-agree"><input type="checkbox" id="adServiceAgree"><span id="adServiceAgreeText"></span></label>
       <button type="button" class="primary" id="adServiceAccept" disabled>${esc(service.free ? T("adsvc.accept", "Accept") : T("adsvc.acceptPay", "Accept and pay"))}</button>`;
@@ -112,6 +115,15 @@
     }));
   }
 
+  async function readTerms() {
+    try {
+      const {terms} = (await callable("adServiceTerms")({action: "terms"})).data;
+      show(() => { byId("adServiceBody").innerHTML = `<h2>${esc(T("adsvc.terms", "Terms and conditions"))}</h2>${governs()}<div lang="en" dir="ltr">${root.FLOQRLegalDocs.renderBody(terms.body)}</div>`; });
+    } catch (error) {
+      setStatus(reason(error));
+    }
+  }
+
   function signInScreen() {
     byId("adServiceBody").innerHTML = `<p>${esc(T("adsvc.signIn", "Sign in with the FLOQR account that manages this club."))}</p>
       <button type="button" class="primary" id="adServiceSignIn">${esc(T("pg.smsConsent.signIn", "Sign in with Google"))}</button>
@@ -138,6 +150,7 @@
   function start() {
     if (!root.firebase.apps.length) root.firebase.initializeApp(root.firebaseConfig);
     root.addEventListener("floqr:ui-language", () => paint());
+    if (params.get("terms") === "1") { readTerms(); return; }
     if (stopToken) { show(stopScreen); return; }
     if (token) { load(true); return; }
     if (!clubId) { show(() => { byId("adServiceBody").innerHTML = `<p>${esc(T("adsvc.noLink", "Open this page from the link in your message, or from Make an ad in Club Admin."))}</p>`; }); return; }

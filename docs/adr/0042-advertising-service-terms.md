@@ -14,6 +14,13 @@ FLOQR advertising is free now and becomes a paid subscription when Master Admin 
 - **No refunds on subscriptions**, stated in the terms, at the checkbox and at checkout. The terms keep rights that the law does not allow to be waived, and a double charge is corrected.
 - **The text** is in `functions/ad-service-terms.js` until Master Admin publishes `advertising-service-terms` in Legal Documents. Every acceptance records the version and hash.
 
+## Update (s3.6.014): no refunds on any ad form
+Owner's decision, Dec 26 2026. The paid ad form (Club Admin and My Portal), the form behind the texted link, and the Si-nema listing now ask for the same terms before payment, and the server refuses without it.
+- Ads and listings bought from now on have `noRefund: 1`. Rejecting one refunds nothing and stops its monthly payment; if Stripe cannot stop it, the rejection fails so nobody is charged for an ad that cannot run.
+- Anything bought earlier was promised a refund on rejection and keeps it (no `noRefund`).
+- The proof (terms version, hash, time) is `adTermsAcceptance` on `adCampaignPrivate` or `sinemaAdListingPrivate`, kept as long as that document.
+- Double charges are still corrected. VIP reserV deposits have their own refund policy and are not changed.
+
 ## Rejected
 - Charging existing free users automatically: they never agreed to a price.
 - An account for each company: more data and more steps for someone who only wants to advertise.
@@ -22,7 +29,6 @@ FLOQR advertising is free now and becomes a paid subscription when Master Admin 
 ## Consequences
 - A lawyer has to review the terms, the no-refund rule per country, and the 2-year period. The terms name no legal entity, address or governing law yet.
 - Anyone with a company's link can manage its ads, so the email says to keep it private.
-- Per-campaign ads bought with the paid ad form are not part of this service and keep their own rules.
 
 ## Data
 `docs/RECORD-OF-PROCESSING.md` A26. No new collection.

@@ -276,7 +276,8 @@
       return `<table class="ad-mgmt-table"><tbody>${q.lines.map(l => `<tr><td>${esc(l.code === "listing_fee" ? T("sinemalist.lineFee", "Si-nema listing (monthly)") : l.code === "cpm_budget" ? T("sinemalist.lineCpm", "CPM budget (prepaid)") : `${l.count} × ${priceKeyLabel(l.code.slice(5))}`)}</td><td>${esc(money(l.cents))}</td></tr>`).join("")}
         <tr><th>${esc(T("sinemalist.dueToday", "Due today"))}</th><th>${esc(money(q.firstChargeCents))}</th></tr>
         <tr><td>${esc(T("sinemalist.thenMonthly", "Then each month"))}</td><td>${esc(money(q.monthlyCents))}</td></tr></tbody></table>
-        <p class="sub small">${esc(T("sinemalist.reviewNote", "FloqMedia reviews every paid listing before directors can use it. If it is not approved, you are refunded."))}</p>`;
+        <p class="sub small">${esc(T("sinemalist.reviewNote", "FloqMedia reviews every paid listing before directors can use it."))}</p>
+        <label class="consent-checkbox" style="grid-column:1/-1"><input type="checkbox" data-sl-agree/><span>${esc(T("ads.noRefund.agree", "I accept the terms and conditions. Payments for ads and listings are not refunded, except where the law requires it."))} <a href="./ad-service.html?terms=1" target="_blank" rel="noopener">${esc(T("ads.noRefund.read", "Read the terms"))}</a></span></label>`;
     }
 
     const STEP_HTML = {identity: identityHtml, stencil: stencilHtml, creative: creativeHtml, rules: rulesHtml, licences: licencesHtml, pricing: pricingHtml};
@@ -368,7 +369,7 @@
             ${canCancel ? `<button type="button" class="secondary" data-act="cancel">${esc(T("sinemalist.cancel", "Cancel listing"))}</button>` : ""}
           </div></article>`;
       }).join("");
-      host.innerHTML = `<p class="sub small">${esc(T("sinemalist.intro", "List your business or an ad surface so directors can place it in Si-nema movies. Every step is required, in order. FloqMedia reviews each paid listing, and refunds it if it is not approved."))}</p>
+      host.innerHTML = `<p class="sub small">${esc(T("sinemalist.intro", "List your business or an ad surface so directors can place it in Si-nema movies. Every step is required, in order. FloqMedia reviews every paid listing before directors can use it."))}</p>
         <div class="row">
           <button type="button" data-new="business">${esc(T("sinemalist.newBusiness", "New business listing"))}</button>
           <button type="button" class="secondary" data-new="surface">${esc(T("sinemalist.newSurface", "New ad surface listing"))}</button>
@@ -450,10 +451,16 @@
 
     async function pay(listing) {
       if (state.busy) return;
+      // The checkout step has the checkbox. "Pay" on the list has none, so it asks.
+      const agree = host.querySelector("[data-sl-agree]");
+      if (agree ? !agree.checked : !root.confirm(T("ads.noRefund.agree", "I accept the terms and conditions. Payments for ads and listings are not refunded, except where the law requires it."))) {
+        setStatus(T("ads.noRefund.need", "Accept the terms and conditions first."), "error");
+        return;
+      }
       lock(true);
       setStatus(T("sinemalist.toCheckout", "Opening secure checkout…"));
       try {
-        const res = await call("sinemaListingCheckout", {listingId: listing.id, returnBase: root.location.origin + root.location.pathname.replace(/[^/]*$/, "")});
+        const res = await call("sinemaListingCheckout", {listingId: listing.id, acceptTerms: true, returnBase: root.location.origin + root.location.pathname.replace(/[^/]*$/, "")});
         if (res.checkoutUrl) root.location.assign(res.checkoutUrl);
       } catch (error) {
         lock(false);

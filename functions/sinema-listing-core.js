@@ -468,6 +468,7 @@ function publicView(id, listing = {}) {
     kind: listing.kind,
     status: listing.status,
     paymentStatus: listing.paymentStatus || "unpaid",
+    noRefund: listing.noRefund ? 1 : 0,
     data: listing.data || {},
     completedSteps: listing.completedSteps || [],
     workflowStep: listing.workflowStep,

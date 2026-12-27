@@ -163,6 +163,7 @@ function create({db, stripeClient, safeReturnBase, siteOrigin, emailOf, phoneOf,
   /* ---------- the terms page ---------- */
 
   async function view(request) {
+    if (request.data?.action === "terms") return {terms: await terms.current(db)};
     if (request.data?.action === "stop") return stop(request);
     const who = await party(request);
     let account = await load(who.id);

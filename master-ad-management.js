@@ -267,9 +267,9 @@
       } else if (act === "reject") {
         const reason = askReason("Why is this ad rejected? The poster sees this reason.");
         if (!reason) return;
-        const refund = campaign.paymentStatus === "paid" ? root.confirm("Refund the card payment through Stripe?") : false;
+        const refund = campaign.paymentStatus === "paid" && !campaign.noRefund ? root.confirm("This ad was bought when rejected ads were still refunded. Refund the card payment through Stripe?") : false;
         const res = await call("rejectAdCampaign", {campaignId, reason, refund});
-        setStatus(host, `Rejected. Refund: ${res?.refund?.status || "not applicable"}.`, "ok");
+        setStatus(host, res?.refund?.status === "no-refund" ? "Rejected. No refund; any subscription is stopped." : `Rejected. Refund: ${res?.refund?.status || "not applicable"}.`, "ok");
       } else if (["pause", "resume", "end"].includes(act)) {
         const reason = askReason(`Reason to ${act} this ad`);
         if (!reason) return;
@@ -1004,7 +1004,7 @@
       </fieldset>
       <div class="row">
         <button type="button" data-sinema-act="approve" disabled>Approve</button>
-        <button type="button" class="secondary" data-sinema-act="reject">Reject and refund</button>
+        <button type="button" class="secondary" data-sinema-act="reject">${l.noRefund || l.paymentStatus !== "paid" ? "Reject" : "Reject and refund"}</button>
       </div>` : ""}
     </article>`;
   }
@@ -1050,12 +1050,12 @@
           }
         });
         card.querySelector('[data-sinema-act="reject"]')?.addEventListener("click", async () => {
-          const reason = askReason("Reason for the owner (shown to them; payment is refunded)", 5);
+          const reason = askReason(`Reason for the owner (shown to them${l.noRefund || l.paymentStatus !== "paid" ? "" : "; bought when refunds were promised, so the payment is refunded"})`, 5);
           if (!reason) return;
-          setStatus(host, "Rejecting and refunding…");
+          setStatus(host, "Rejecting…");
           try {
             const out = await call("sinemaListingReview", {listingId: l.id, decision: "reject", reason});
-            setStatus(host, `Rejected.${out.refund?.status ? ` Refund ${out.refund.status}.` : ""}`, "ok");
+            setStatus(host, out.refund?.status === "no-refund" ? "Rejected. No refund; the subscription is stopped." : `Rejected.${out.refund?.status ? ` Refund ${out.refund.status}.` : ""}`, "ok");
             await renderSinemaListings(host);
           } catch (error) {
             setStatus(host, errorText(error), "error");

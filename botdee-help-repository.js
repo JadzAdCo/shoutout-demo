@@ -1871,7 +1871,7 @@
     {
       id: "help-ad-campaigns",
       title: "Ad Campaigns",
-      body: "Post a flyer image or a video of 30 seconds or less for your business, club, promotion group or service (DJ, photographer, promoter, FloqQ). Choose Inline ($45 / 7 days — Search loading splash and feature screens) or Mingl Gist ($25 / 7 days — story scroll), the run length and who should see it (age, gender, cities, interests). Pay by card or monthly subscription; approved accounts can use an invoice. FLOQR reviews every paid ad before it runs, and rejected ads are refunded. My ads shows the status, views, clicks and your invoice.",
+      body: "Post a flyer image or a video of 30 seconds or less for your business, club, promotion group or service (DJ, photographer, promoter, FloqQ). Choose Inline ($45 / 7 days — Search loading splash and feature screens) or Mingl Gist ($25 / 7 days — story scroll), the run length and who should see it (age, gender, cities, interests). Pay by card or monthly subscription; approved accounts can use an invoice. FLOQR reviews every paid ad before it runs. Payments for ads are not refunded. My ads shows the status, views, clicks and your invoice.",
       searchPhrases: [
         "ad campaigns", "advertise", "business account", "inline ad", "mingl gist ad",
         "flyer ad", "html ad", "sponsored", "post an ad", "advertisement"

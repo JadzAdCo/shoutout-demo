@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.014",
+    "text": "s3.6.014: Every ad form now asks you to accept the terms before you pay. Payments for ads, monthly ads and Si-nema listings are not refunded, except where the law requires it.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.014: Every ad form now asks you to accept the terms before you pay. Payments for ads, monthly ads and Si-nema listings are not refunded, except where the law requires it."
+  },
+  {
     "id": "s3.6.013",
     "text": "s3.6.013: FLOQR advertising: read and accept the terms and the price before making ads. When it goes from free to paid, everyone who uses it gets a message with a link. Companies without an account can join by email.",
     "audiences": [

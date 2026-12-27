@@ -702,6 +702,7 @@ html.floqr-desktop-browser #categoryPage.page.active .search-icon-row{
 .privacy-datapoint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
 .privacy-datapoint-grid label{border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.16);padding:10px;display:flex;align-items:flex-start;gap:8px}
 .privacy-datapoint-grid input[type="checkbox"],.profile-grid .consent-checkbox input[type="checkbox"]{width:auto;min-width:24px;max-width:24px;height:24px;justify-self:start;margin:0;accent-color:#1597ff}
+.consent-checkbox a{color:inherit;text-decoration:underline}
 .profile-grid .consent-checkbox{display:flex;align-items:center;gap:10px;min-height:54px}
 .profile-grid .consent-checkbox span,.privacy-datapoint-grid label span{min-width:0;overflow-wrap:anywhere}
 .card-subsection{margin-top:16px;border-top:1px solid rgba(255,255,255,.14);padding-top:14px}

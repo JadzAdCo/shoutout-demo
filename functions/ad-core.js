@@ -384,7 +384,9 @@ function buildInvoiceLines(inv = {}) {
     `Total: ${money(inv.amountCents)} ${String(inv.currency || "usd").toUpperCase()}`,
     inv.stripePaymentIntentId ? `Stripe payment: ${text(inv.stripePaymentIntentId, 80)}` : null,
     "",
-    "FLOQR reviews every ad before it runs. If it is rejected you are refunded."
+    inv.noRefund
+      ? "FLOQR reviews every ad before it runs. Payments for ads are not refunded, except where the law requires it."
+      : "FLOQR reviews every ad before it runs. If it is rejected you are refunded."
   ].filter(line => line !== null);
 }
 
