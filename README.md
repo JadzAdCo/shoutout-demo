@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.012 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.013 (stable)
 
+- s3.6.013: FLOQR advertising: read and accept the terms and the price before making ads. When it goes from free to paid, everyone who uses it gets a message with a link. Companies without an account can join by email.
 - s3.6.012: Make an ad in Club Admin now reaches FLOQR: its server functions are live. Deploys now fail when a new function is left out.
 - s3.6.011: Make an ad in Club Admin now submits, and it is free. Master Admin → Ad Management sets a monthly and a yearly price for the club advertising subscription; both start at $0.
 - s3.6.011: Make an ad in Club Admin now submits. Master Admin → Ad Management sets the club ad price per 14-day run and the free ads each club gets once club ads are paid.
