@@ -34,12 +34,12 @@ test("clock line carries the server date; facts block tells Gemini to answer fro
 
 test("every Gemini path that talks to patrons or reads dated pages gets the date", () => {
   const fn = read("functions/bot-dee-functions.js");
-  assert.match(fn, /const groundingLine = currentFacts\.groundingInstruction\(await loadCurrentFacts\(\)\)/);
+  assert.match(fn, /const groundingLine = currentFacts\.groundingInstruction\(await loadCurrentFacts\(\), Date\.now\(\), localNow\)/);
   assert.match(fn, /bot\.systemInstruction\(role, lang, allowed, personalization\),\n\s+groundingLine,/);
   assert.match(fn, /exports\.getBotDeeCurrentFacts = onCall/);
   assert.match(fn, /exports\.setBotDeeCurrentFacts = onCall/);
   assert.match(fn, /assertSos2faSession\(request\);[\s\S]{0,400}currentFacts\.validateEdit/);
-  assert.match(read("functions/botdee-web-functions.js"), /botdee-current-facts-core"\)\.clockLine\(\)/);
+  assert.match(read("functions/botdee-web-functions.js"), /botdee-current-facts-core"\)\.webGroundingInstruction\(factsRow, Date\.now\(\), localNow\)/);
   assert.match(read("functions/botdee-voice-core.js"), /botdee-current-facts-core"\)\.clockLine\(\)/);
   assert.match(read("functions/ai-discovery-functions.js"), /systemInstruction:\{parts:\[\{text:require\("\.\/botdee-current-facts-core"\)\.clockLine\(\)\}\]\}/);
   assert.match(require("./discovery-gemini-extract").buildPrompt({nowMs: Date.parse("2026-12-20T00:00:00Z")}), /Today \(server clock, UTC\): 2026-12-20/);

@@ -18,6 +18,9 @@ function db() {
   return admin.firestore();
 }
 
+// s3.6.022: the same owner-checked facts the main chat uses (own cache, keeps the last good list on a failed read).
+const loadFactsRow = () => require("./botdee-current-facts-store").shared.load();
+
 async function loadWebSettings() {
   try {
     const snap = await db().doc(web.SETTINGS_DOC).get();
@@ -65,7 +68,7 @@ async function classifyTopic(ai, subject, settings, kind, timeoutMs) {
   return web.parseTopicVerdict(body, topics);
 }
 
-function groundedConfig(settings, lang, withImages, signal) {
+function groundedConfig(settings, lang, withImages, signal, {factsRow = null, localNow = null} = {}) {
   const searchTypes = withImages ? {webSearch: {}, imageSearch: {}} : {webSearch: {}};
   return {
     systemInstruction: [
@@ -75,7 +78,8 @@ function groundedConfig(settings, lang, withImages, signal) {
       "Do not use markdown headings, tables, or code. Do not print raw URLs; sources are shown separately.",
       "Stay neutral and factual. Do not discuss sexual content, partisan politics, or other controversial topics.",
       // s3.5.055: the real date (Gemini's training data is older); search results are newer than memory.
-      require("./botdee-current-facts-core").clockLine()
+      // s3.6.022: plus the patron's own date and the owner's current facts, so this path agrees with the main chat.
+      require("./botdee-current-facts-core").webGroundingInstruction(factsRow, Date.now(), localNow)
     ].join(" "),
     tools: [{googleSearch: {searchTypes}}],
     safetySettings: web.safetySettings(settings),
@@ -84,14 +88,14 @@ function groundedConfig(settings, lang, withImages, signal) {
   };
 }
 
-async function groundedSearch(ai, query, settings, lang, deadlineMs) {
+async function groundedSearch(ai, query, settings, lang, deadlineMs, grounding = {}) {
   const run = async withImages => {
     const controller = new AbortController();
     const remaining = Math.max(2000, deadlineMs - Date.now());
     return withTimeout(ai.models.generateContent({
       model: TEXT_MODEL,
       contents: [{role: "user", parts: [{text: query}]}],
-      config: groundedConfig(settings, lang, withImages, controller.signal)
+      config: groundedConfig(settings, lang, withImages, controller.signal, grounding)
     }), remaining, controller).then(reply => { meter.recordGeminiUsage("botDeeWeb", reply); return reply; });
   };
   if (settings.imageSearch === 1 && settings.maxImages > 0) {
@@ -110,7 +114,7 @@ async function groundedSearch(ai, query, settings, lang, deadlineMs) {
  * Run one web answer. Never throws: returns {status, answer, topic?, error?}.
  * status: ok | empty | blocked | failed | timeout
  */
-async function runWebAnswer({apiKey, query, lang, settings}) {
+async function runWebAnswer({apiKey, query, lang, settings, localNow = null}) {
   const row = web.normalizeSettings(settings);
   const startedAt = Date.now();
   const deadline = startedAt + row.timeoutMs;
@@ -121,10 +125,16 @@ async function runWebAnswer({apiKey, query, lang, settings}) {
     const gate = await classifyTopic(ai, query, row, "question", Math.min(6000, row.timeoutMs));
     if (gate.blocked) return {status: "blocked", topic: gate.topic, answer: null};
 
-    const {response, images} = await groundedSearch(ai, query, row, lang, deadline);
+    const factsRow = await loadFactsRow();
+    const {response, images} = await groundedSearch(ai, query, row, lang, deadline, {factsRow, localNow});
     const answer = web.buildWebAnswer(response, {maxImages: images ? row.maxImages : 0});
     if (answer.safetyBlocked) return {status: "blocked", topic: "safety", answer: null};
     if (!answer.text && !answer.blocks.length) return {status: "empty", answer: null};
+    // s3.6.022: a "web answer" with no source was not grounded in search. It is not shown as one.
+    if (!answer.sources.length) {
+      console.warn(JSON.stringify({event: "botdee.web_answer_unsourced"}));
+      return {status: "empty", answer: null};
+    }
     const answerTerm = web.matchBlockedTerm(answer.text, row.extraBlockedTerms);
     if (answerTerm) return {status: "blocked", topic: "term", answer: null};
     const remaining = deadline - Date.now();
@@ -173,9 +183,9 @@ async function logWebFailure(uid, status, detail) {
  * Full web fallback for one chat turn. Returns an executeBotSession-shaped outcome.
  * The chat reply is the {patron} notice; the full answer goes to storage + `webAnswer`.
  */
-async function webFallbackOutcome({apiKey, uid, query, userPrompt, uiLanguage, patronName, conversationId, settings, persist}) {
+async function webFallbackOutcome({apiKey, uid, query, userPrompt, uiLanguage, patronName, conversationId, settings, persist, localNow = null}) {
   const lang = uiLanguage || "en";
-  const result = await runWebAnswer({apiKey, query, lang, settings});
+  const result = await runWebAnswer({apiKey, query, lang, settings, localNow});
   console.info(JSON.stringify({
     event: "botdee.web_answer",
     uid,

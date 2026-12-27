@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.022 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.023 (stable)
 
+- s3.6.023: BOT DEE knows the patron's own date and time, answers web questions from the same owner-checked facts, keeps the last good facts when a read fails, and no longer shows web answers that have no sources.
 - s3.6.022: Face to face and the other Translate screens say what went wrong (translation unavailable, could not be understood, slow, offline) in 11 languages, retry once on the server, and outline the speaker whose turn failed.
 - s3.6.021: The draft legal documents now give one address for support, safety reports, accessibility help and authorities.
 - s3.6.020: BOT DEE answers small talk like Oh God, how are your day? and a plain No to the founder offer, instead of a search card.
