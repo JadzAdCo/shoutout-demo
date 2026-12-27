@@ -208,14 +208,14 @@
 
   // s3.4.061 (owner request, 13 Dec 2026): the documents the UK, EU, US/Canada and other-region launches need that the
   // site did not have yet. Each is a plain-language starter draft. It is "Draft for counsel review" until a Master
-  // Admin publishes it; [square brackets] mark facts the owner must fill in (legal entity, address, contacts).
+  // Admin publishes it; [square brackets] mark facts the owner must fill in (contacts, governing law).
   const DRAFT_LINE = "**Status:** Draft for counsel review. It is not legal advice. Text in [square brackets] must be filled in before publishing.";
   const doc = lines => lines.join("\n");
 
   const TERMS_BODY = doc([
     "# Terms of Service", "", DRAFT_LINE, "",
     "## 1. Who we are",
-    "FLOQR is run by [legal entity name], [registered address] (\"FLOQR\", \"we\"). These terms apply when you use the FLOQR website and apps, including ShoutOut, BOT DEE, Translate, Mingl, VIP reserV and BartR.", "",
+    "FLOQR is run by Jadz Marketing & Ad Co LLC, trading as FloqMedia, 8 The Green, Ste B, Dover, DE 19901-3618, USA (\"FLOQR\", \"we\"). These terms apply when you use the FLOQR website and apps, including ShoutOut, BOT DEE, Translate, Mingl, VIP reserV and BartR.", "",
     "## 2. Who can use FLOQR",
     "- You must be 18 or older. Bookings and passes for venues that serve alcohol need you to be 21 or older where the law says so.",
     "- You must give true information and keep your sign-in details safe.", "",
@@ -450,6 +450,8 @@
 
   /* Same text as functions/ad-service-terms.js, which is used until this is published. */
   const AD_SERVICE_TERMS_BODY = `These terms apply when a venue, business or person ("you") uses the FLOQR advertising service ("the service"). By ticking the box and pressing Accept, you agree to them and to the price shown on that page. If you accept for a business, you confirm that you may do so.
+
+The service is provided by Jadz Marketing & Ad Co LLC, trading as FloqMedia, 8 The Green, Ste B, Dover, DE 19901-3618, USA ("FLOQR").
 
 ## 1. The service
 You can make ads for your venue or business. FLOQR shows approved ads in the FLOQR app, for example in Translate, ShoutOut and VIP reserV. Ads made with Make an ad run for 14 days each. With the ad form you can also buy a single ad or a monthly ad, and you can list a business or an ad surface in Si-nema; the form shows how long it runs. FLOQR does not promise a number of views, clicks, visits or sales.

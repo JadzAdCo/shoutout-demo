@@ -27,7 +27,7 @@ Owner's decision, Dec 26 2026. The paid ad form (Club Admin and My Portal), the 
 - Translating the full terms: the site shows legal documents in English, the version that governs.
 
 ## Consequences
-- A lawyer has to review the terms, the no-refund rule per country, and the 2-year period. The terms name no legal entity, address or governing law yet.
+- A lawyer has to review the terms, the no-refund rule per country, and the 2-year period. The terms name the company and its address since s3.6.017; they name no governing law yet.
 - Anyone with a company's link can manage its ads, so the email says to keep it private.
 
 ## Data
