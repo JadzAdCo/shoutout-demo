@@ -368,9 +368,9 @@ function isMoodPrompt(raw) {
   const moodCore =
     "(?:how are you|how re you|how r you|hows it going|how s it going|how is it going|" +
     "how you doing|how are things|how have you been|hows your day|how s your day|how is your day|" +
-    "how was your day|what s new|whats new|how do you feel|you good|you okay|you ok|" +
+    "how are your day|how are you today|how is your day going|how s your day going|how s your day been|how was your day today|what s new|whats new|how do you feel|you good|you okay|you ok|" +
     "how goes it|hows everything|how s everything|how is everything)";
-  if (new RegExp(`^(?:(?:hey|hi|hello|howdy|yo)\\s+)?${moodCore}(?:\\s+today)?${CHITCHAT_TAIL}$`).test(q)) {
+  if (new RegExp(`^(?:(?:hey|hi|hello|howdy|yo|oh(?: my)? (?:god|gosh|goodness)|oh|well|so|ok|okay)\\s+)?${moodCore}(?:\\s+today)?${CHITCHAT_TAIL}$`).test(q)) {
     return true;
   }
   return false;

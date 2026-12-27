@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.020",
+    "text": "s3.6.020: BOT DEE answers small talk like Oh God, how are your day? and a plain No to the founder offer, instead of a search card.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.020: BOT DEE answers small talk like Oh God, how are your day? and a plain No to the founder offer, instead of a search card."
+  },
+  {
     "id": "s3.6.019",
     "text": "s3.6.019: Public FLOQR email addresses are now hidden from simple address-collecting bots. You still see them and can tap them.",
     "audiences": [

@@ -205,9 +205,9 @@
     const moodCore =
       "(?:how are you|how re you|how r you|hows it going|how s it going|how is it going|" +
       "how you doing|how are things|how have you been|hows your day|how s your day|how is your day|" +
-      "how was your day|what s new|whats new|how do you feel|you good|you okay|you ok|" +
+      "how was your day|how are your day|how is your day going|how s your day going|how s your day been|what s new|whats new|how do you feel|you good|you okay|you ok|" +
       "how goes it|hows everything|how s everything|how is everything)";
-    return new RegExp(`^(?:(?:hey|hi|hello|howdy|yo)\\s+)?${moodCore}(?:\\s+today)?${CHITCHAT_TAIL}$`).test(q);
+    return new RegExp(`^(?:(?:hey|hi|hello|howdy|yo|oh(?: my)? (?:god|gosh|goodness)|oh|well|so|ok|okay)\\s+)?${moodCore}(?:\\s+today)?${CHITCHAT_TAIL}$`).test(q);
   }
 
   function isGreetingPrompt(raw) {
@@ -650,7 +650,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.019";
+    return "s3.6.020";
   }
 
   function isVersionSmartViewAlias(raw) {
