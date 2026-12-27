@@ -26,7 +26,7 @@ exports.KEEP = [
     "WE'RE OUTSIDE LLC", "BAD BOY INC.", "BADDB$CHES CORP", "TONIGHT, WE TAKE THE FIELD TOGETHER",
     "Tesla Model Y Robotaxi", "6 min", "14 min", "1.8 mi", "239 mi", "17th St & K St NW"),
   ...keep("FLOQR contact details",
-    "www.floqmedia.com", "sales@floqmedia.com", "+1 (888) WE-FLOQQ", "https://floqr.app", "https://floqr.app/privacy.html", "privacy@floqr.app",
+    "www.floqmedia.com", "sales@floqmedia.com", "+1 (888) WE-FLOQQ", "https://floqr.app", "https://floqr.app/privacy.html", "the name “privacy” at floqr.app",
     "Jadz Marketing & Ad Co LLC (FloqMedia), 8 The Green, Ste B, Dover, DE 19901-3618, USA"),
   ...keep("search phrase BOT DEE understands in English (the translated hint around it says so)",
     "“I want to be able to…”", "Onboarding", "make me a superstar", "create a schedule", "publish schedule", "website ingest",
