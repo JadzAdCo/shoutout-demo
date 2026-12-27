@@ -208,8 +208,10 @@
 
   // s3.4.061 (owner request, 13 Dec 2026): the documents the UK, EU, US/Canada and other-region launches need that the
   // site did not have yet. Each is a plain-language starter draft. It is "Draft for counsel review" until a Master
-  // Admin publishes it; [square brackets] mark facts the owner must fill in (contacts, governing law).
+  // Admin publishes it; [square brackets] mark facts the owner must fill in (governing law, copyright agent).
   const DRAFT_LINE = "**Status:** Draft for counsel review. It is not legal advice. Text in [square brackets] must be filled in before publishing.";
+  // One address for support, safety, accessibility and authorities (owner, 27 Dec 2026). Built here so address collectors find nothing to copy.
+  const SUPPORT_EMAIL = ["support", "floqr.app"].join(String.fromCharCode(64));
   const doc = lines => lines.join("\n");
 
   const TERMS_BODY = doc([
@@ -232,7 +234,7 @@
     "## 8. Liability",
     "We provide FLOQR \"as is\" to the extent the law allows. Nothing in these terms limits rights you have under consumer law where you live.", "",
     "## 9. Changes and contact",
-    "We tell you before material changes take effect. Questions: [contact email]. These terms are governed by the laws of [governing law], unless the law where you live says otherwise."
+    "We tell you before material changes take effect. Questions: " + SUPPORT_EMAIL + ". These terms are governed by the laws of [governing law], unless the law where you live says otherwise."
   ]);
 
   const AUP_BODY = doc([
@@ -246,11 +248,11 @@
     "- Spam, scams, or collecting other people's data.",
     "- Recording or sharing a Translate conversation without the other people's permission.", "",
     "## Reporting",
-    "Use Report in a chat or room, or write to [safety contact email]. We review reports, act on illegal content quickly, and tell the person what we did and why.", "",
+    "Use Report in a chat or room, or write to " + SUPPORT_EMAIL + ". We review reports, act on illegal content quickly, and tell the person what we did and why.", "",
     "## What we can do",
     "Remove content, limit features, or suspend an account. You can ask us to review a decision by replying to our notice.", "",
     "## Contact point for authorities",
-    "Authorities and regulators can reach us at [authority contact email] (EU Digital Services Act and UK Online Safety Act contact point)."
+    "Authorities and regulators can reach us at " + SUPPORT_EMAIL + " (EU Digital Services Act and UK Online Safety Act contact point)."
   ]);
 
   const BIOMETRIC_BODY = doc([
@@ -281,7 +283,7 @@
     "## Who provides the AI",
     "Google Gemini (language and speech) and [avatar provider] (avatar). See our Subprocessor List.", "",
     "## Questions",
-    "Write to [contact email]."
+    "Write to " + SUPPORT_EMAIL + "."
   ]);
 
   const COOKIE_BODY = doc([
@@ -308,7 +310,7 @@
     "## How refunds are paid",
     "Refunds go back through Stripe to the original payment method, usually within 5 to 10 business days.", "",
     "## Contact",
-    "[support email]."
+    SUPPORT_EMAIL + "."
   ]);
 
   const ACCESSIBILITY_BODY = doc([
@@ -321,7 +323,7 @@
     "## Known gaps",
     "[List any parts not yet accessible and when they will be fixed.] Last reviewed: [date].", "",
     "## Ask for help",
-    "If something doesn't work for you, write to [accessibility contact email] and we will help and fix it."
+    "If something doesn't work for you, write to " + SUPPORT_EMAIL + " and we will help and fix it."
   ]);
 
   const DMCA_BODY = doc([

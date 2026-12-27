@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.020 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.021 (stable)
 
+- s3.6.021: The draft legal documents now give one address for support, safety reports, accessibility help and authorities.
 - s3.6.020: BOT DEE answers small talk like Oh God, how are your day? and a plain No to the founder offer, instead of a search card.
 - s3.6.019: Public FLOQR email addresses are now hidden from simple address-collecting bots. You still see them and can tap them.
 - s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions.
