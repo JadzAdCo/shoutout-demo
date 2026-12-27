@@ -58,12 +58,14 @@
     if (!number) { setStatus(T("adinvoice.notFound", "Invoice not found.")); return; }
     if (companyToken) { fetchInvoice({invoiceNumber: number, companyToken}); return; }
     setStatus(T("adinvoice.signIn", "Restoring your session…"));
-    const unsubscribe = firebase.auth().onAuthStateChanged(user => {
-      unsubscribe();
+    // This page is public (private links open it), so the usual move to the sign-in page does not happen here.
+    firebase.auth().onAuthStateChanged(user => {
+      byId("adInvoiceSignIn").classList.toggle("hidden", !!user);
       if (user) fetchInvoice({invoiceNumber: number});
-      else if (window.FLOQRSessionShell?.redirectToLogin) window.FLOQRSessionShell.redirectToLogin();
       else setStatus(T("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."));
     });
+    byId("adInvoiceSignInBtn").addEventListener("click", () => firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      .catch(() => setStatus(T("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."))));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
