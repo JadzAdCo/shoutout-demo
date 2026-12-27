@@ -3473,7 +3473,9 @@ exports.getBotDeeCurrentFacts = onCall(ADMIN_CALL_OPTS, async request => {
 const CURRENT_FACTS_ERRORS = {
   facts_empty: "Add at least one fact, one per line.",
   facts_too_many: `Use at most ${currentFacts.MAX_FACTS} facts.`,
-  fact_too_long: `Each fact can be at most ${currentFacts.MAX_FACT_CHARS} characters.`
+  fact_too_long: `Each fact can be at most ${currentFacts.MAX_FACT_CHARS} characters.`,
+  fact_date_invalid: "A date in [as of YYYY-MM-DD] or [expires YYYY-MM-DD] must be a real day and sit at the very end of the line.",
+  fact_expiry_before_check: "A fact cannot expire on or before the day it was checked."
 };
 
 exports.setBotDeeCurrentFacts = onCall(ADMIN_CALL_OPTS, async request => {
