@@ -897,6 +897,7 @@
     byId("botDeeSkillNotify")?.addEventListener("change", event => setSkillNotify(event.target));
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCurrentFactsReload")?.addEventListener("click", () => loadBotDeeCurrentFacts());
+    byId("botDeeGroundingCheck")?.addEventListener("click", () => runBotDeeGroundingCheck());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
     byId("botDeeGeminiSave")?.addEventListener("click", () => saveBotDeeGeminiSettings());
@@ -1553,6 +1554,54 @@
       setStatus("botDeeCurrentFactsStatus", "Saved. BOT DEE uses the new facts within a minute.");
     } catch (error) {
       setStatus("botDeeCurrentFactsStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE grounding check (s3.6.026) — runs the fixed question set against Gemini on the server. Read-only; nothing is saved. */
+  let groundingRunning = false;
+
+  /** Fill the result block: one summary line, then one line per failed question. Text only, never HTML. */
+  function renderGroundingResult(data) {
+    const box = byId("botDeeGroundingResult");
+    if (!box) return;
+    box.textContent = "";
+    const results = Array.isArray(data?.results) ? data.results : [];
+    const failed = results.filter(r => !r.ok);
+    const head = document.createElement("div");
+    head.textContent = `${data?.passed || 0} of ${data?.ran || 0} passed`
+      + (data?.notRun ? ` · ${data.notRun} not run (time ran out)` : "")
+      + (Array.isArray(data?.manual) && data.manual.length ? ` · ${data.manual.length} need a live web run` : "")
+      + ` · ${data?.model || ""} · ${data?.ranAtIso || ""}`;
+    box.appendChild(head);
+    failed.forEach(r => {
+      const row = document.createElement("div");
+      row.textContent = `FAIL ${r.id}: ${(r.problems || []).join("; ")} — answer: ${r.answer || "(none)"}`;
+      box.appendChild(row);
+    });
+    box.hidden = false;
+  }
+
+  async function runBotDeeGroundingCheck() {
+    if (groundingRunning) return;
+    if (!isUnlocked()) {
+      setStatus("botDeeCurrentFactsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    groundingRunning = true;
+    const button = byId("botDeeGroundingCheck");
+    if (button) button.disabled = true;
+    setStatus("botDeeCurrentFactsStatus", "Running the grounding questions… this takes up to a minute or two.");
+    try {
+      const sessionId = root.FLOQRSOS2FA?.getSessionId?.(SCOPE) || "";
+      const fn = root.firebase.app().functions("us-central1").httpsCallable("runBotDeeGroundingCheck", {timeout: 295000});
+      const result = await fn({sos2faSessionId: sessionId});
+      renderGroundingResult(result?.data || {});
+      setStatus("botDeeCurrentFactsStatus", "");
+    } catch (error) {
+      setStatus("botDeeCurrentFactsStatus", errorText(error));
+    } finally {
+      groundingRunning = false;
+      if (button) button.disabled = false;
     }
   }
 

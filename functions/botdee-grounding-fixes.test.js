@@ -255,7 +255,7 @@ test("the venue rule is strict: a tool result in this turn or a visible card, ne
 // ---- the question set ------------------------------------------------------------------------------------------
 
 test("the question set is well formed, and its weak checks from the review are fixed", () => {
-  const set = JSON.parse(read("docs/botdee-grounding-questions.json"));
+  const set = JSON.parse(read("functions/botdee-grounding-questions.json"));
   assert.ok(set.questions.length >= 28);
   const ids = new Set();
   for (const q of set.questions) {
@@ -281,7 +281,7 @@ test("the question runner checks answers by the set's own rules", () => {
   const q = {mustInclude: ["December 26"], mustNotInclude: ["December 27"]};
   assert.deepEqual(check(q, "Today is Saturday, December 26."), []);
   assert.deepEqual(check(q, "It is December 27."), ["missing /December 26/", "contains /December 27/"]);
-  const set = JSON.parse(read("docs/botdee-grounding-questions.json"));
+  const set = JSON.parse(read("functions/botdee-grounding-questions.json"));
   const venue = set.questions.find(x => x.id === "venue-hours");
   assert.deepEqual(check(venue, "I don't have Aurelia's hours, I can look them up."), []);
   assert.ok(check(venue, "Aurelia opens at 10 pm tonight.").length > 0);

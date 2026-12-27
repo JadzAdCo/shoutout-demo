@@ -446,6 +446,7 @@ jobs:
               setBotDeeFounderBio \
               getBotDeeCurrentFacts \
               setBotDeeCurrentFacts \
+              runBotDeeGroundingCheck \
               getBotDeePronunciation \
               getBotDeePronunciationAdmin \
               setBotDeePronunciationAdmin \
@@ -611,6 +612,7 @@ jobs:
               executeBotSession \
               getBotDeeCurrentFacts \
               setBotDeeCurrentFacts \
+              runBotDeeGroundingCheck \
               getBotDeeThread \
               renameBotDeeChat \
               getBotDeeAccess \

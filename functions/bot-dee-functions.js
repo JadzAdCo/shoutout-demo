@@ -23,6 +23,7 @@ const execution = require("./botdee-execution");
 const whoami = require("./botdee-whoami-core");
 const founderTold = require("./botdee-founder-told-core");
 const currentFacts = require("./botdee-current-facts-core");
+const groundingCheck = require("./botdee-grounding-check-core");
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {__botDeeHelpers} = require("./data-classification-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
@@ -3520,6 +3521,40 @@ exports.setBotDeeCurrentFacts = onCall(ADMIN_CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, facts: after.facts, revision: after.revision, updatedAtIso: after.updatedAtIso, updatedByEmail: after.updatedByEmail};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+// s3.6.026: owner-only grounding check. Runs the fixed question set (botdee-grounding-questions.json) against Gemini with the
+// server's own key, using the owner's saved facts for questions that carry none. Read-only: nothing is stored, no answer or
+// question is logged (only the event name and counts), and the result goes back to the Master Admin who asked. One run at a
+// time and a two-minute pause between runs per server copy, so a double click or a loop cannot run up Gemini cost.
+const GROUNDING_CHECK_PAUSE_MS = 2 * 60 * 1000;
+let groundingCheckBusy = false;
+let groundingCheckLastMs = 0;
+
+exports.runBotDeeGroundingCheck = onCall({region: "us-central1", timeoutSeconds: 300, memory: "512MiB", secrets: [GEMINI_API_KEY]}, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    await assertSos2faSession(request);
+    const wait = GROUNDING_CHECK_PAUSE_MS - (Date.now() - groundingCheckLastMs);
+    if (groundingCheckBusy) throw new HttpsError("failed-precondition", "A grounding check is already running. Wait for it to finish.");
+    if (wait > 0) throw new HttpsError("resource-exhausted", `Wait ${Math.ceil(wait / 1000)} seconds before running the check again.`);
+    const apiKey = geminiKey();
+    if (!apiKey) throw new HttpsError("failed-precondition", "BOT DEE has no Gemini key configured.");
+    const only = Array.isArray(request.data?.only) ? request.data.only.slice(0, 64).map(id => String(id).slice(0, 64)) : null;
+    groundingCheckBusy = true;
+    try {
+      const factsRow = await loadCurrentFacts(Date.now());
+      const out = await groundingCheck.runChecks({ai: new GoogleGenAI({apiKey}), liveFactsRow: factsRow, only});
+      console.log("botdee.grounding_check", {ran: out.ran, passed: out.passed, notRun: out.notRun});
+      return {ok: true, model: bot.TEXT_MODEL, ranAtIso: new Date().toISOString(), ...out};
+    } finally {
+      groundingCheckBusy = false;
+      groundingCheckLastMs = Date.now();
+    }
   } catch (error) {
     throw asHttps(error);
   }

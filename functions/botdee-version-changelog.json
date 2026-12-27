@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.026",
+    "text": "s3.6.026: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.026: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine."
+  },
+  {
     "id": "s3.6.025",
     "text": "s3.6.025: Owners can set an expiration date on each BOT DEE current fact; after it BOT DEE still answers but says the fact may be out of date.",
     "audiences": [
