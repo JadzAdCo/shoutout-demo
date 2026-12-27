@@ -106,7 +106,7 @@
     const id = name => `${prefix}${name}`;
     const genders = [["any", T("ads.c.genderAny", "Everyone")], ["female", T("ads.c.genderFemale", "Women")], ["male", T("ads.c.genderMale", "Men")], ["nonbinary", T("ads.c.genderNonbinary", "Non-binary")]];
     return `
-      <p class="sub small">${esc(T("ads.c.intro", "Post a flyer or a video up to 30 seconds. Pay, then FLOQR reviews it before it runs. Rejected ads are refunded."))}</p>
+      <p class="sub small">${esc(T("ads.c.intro", "Post a flyer or a video up to 30 seconds. Pay, then FLOQR reviews it before it runs."))}</p>
       <p id="${id("NoIdentity")}" class="sub small hidden">${esc(T("ads.c.noIdentity", "Your account cannot post ads yet. Club admins, club ad posters, promoters, promotion groups, DJs, photographers and service members can post ads."))}</p>
       <div id="${id("Form")}" class="profile-grid">
         <label>${esc(T("ads.c.postAs", "Post as"))}<select id="${id("PostAs")}"></select></label>
@@ -149,10 +149,12 @@
         </div>
       </fieldset>
       <p id="${id("Price")}" class="sub"></p>
+      <div id="${id("AgreeRow")}" class="profile-grid"><label class="consent-checkbox" style="grid-column:1/-1"><input id="${id("Agree")}" type="checkbox"/><span>${esc(T("ads.noRefund.agree", "I accept the terms and conditions. Payments for ads and listings are not refunded, except where the law requires it."))} <a href="./ad-service.html?terms=1" target="_blank" rel="noopener">${esc(T("ads.noRefund.read", "Read the terms"))}</a></span></label></div>
       <div class="queue-actions"><button id="${id("Submit")}" class="primary" type="button">${esc(T("ads.c.submit", "Continue to payment"))}</button></div>
       <p id="${id("Status")}" class="status" role="status" aria-live="polite"></p>
       <h3>${esc(T("ads.c.mine", "My ads"))} <button id="${id("Refresh")}" type="button">${esc(T("ads.c.refresh", "Refresh"))}</button></h3>
-      <div id="${id("Mine")}" class="report-block"></div>`;
+      <div id="${id("Mine")}" class="report-block"></div>
+      <div id="${id("Invoices")}"></div>`;
   }
 
   function createComposer(host, options = {}) {
@@ -243,6 +245,7 @@
       if (!user || !identity) return setStatus(T("ads.c.noIdentity", "Your account cannot post ads yet."));
       const campaign = collectCampaign();
       if (!campaign.title) return setStatus(T("ads.c.needHeadline", "Add a headline."));
+      if (!$("Agree").checked) return setStatus(T("ads.noRefund.need", "Accept the terms and conditions first."));
       $("Submit").disabled = true;
       try {
         const file = $("Media")?.files?.[0];
@@ -253,6 +256,7 @@
         const result = await call("createAdCampaign", {
           posterType: identity.posterType,
           posterId: identity.posterId,
+          acceptTerms: true,
           campaign: {...campaign, creativeType: check.kind, mediaStoragePath}
         });
         if (result.checkoutUrl) {
@@ -271,7 +275,6 @@
 
     function mineRow(row) {
       const when = row.startsAtMs ? `${new Date(row.startsAtMs).toISOString().slice(0, 10)} → ${row.endsAtMs ? new Date(row.endsAtMs).toISOString().slice(0, 10) : "…"}` : "";
-      const invoiceHref = row.invoiceNumber ? root.FLOQRNav?.stampCurrentVersion?.("./ad-invoice.html", {n: row.invoiceNumber}) || `./ad-invoice.html?n=${encodeURIComponent(row.invoiceNumber)}` : "";
       return `<div class="queue-item" data-ad-row="${esc(row.id)}">
         <div class="message-envelope-head"><strong>${esc(row.title || "Ad")}</strong><span>${esc(statusLabel(row.status))}</span></div>
         <p class="sub small">${esc(row.posterLabel || "")} · ${esc(row.placementType === "minglGist" ? "Mingl Gist" : "Inline")} · ${esc(row.creativeType || "image")} · ${esc(money(row.priceCents))} · ${esc(row.paymentStatus || "")}${when ? ` · ${esc(when)}` : ""}</p>
@@ -279,7 +282,6 @@
         ${row.rejectReason ? `<p class="sub small">${esc(row.rejectReason)}</p>` : ""}
         <div class="queue-actions">
           ${row.status === "awaiting_payment" && row.mine ? `<button type="button" class="primary" data-ad-pay="${esc(row.id)}">${esc(T("ads.c.payNow", "Pay now"))}</button>` : ""}
-          ${invoiceHref ? `<a class="button-link" href="${esc(invoiceHref)}" target="_blank" rel="noopener">${esc(T("ads.c.viewInvoice", "Invoice"))}</a>` : ""}
         </div>
       </div>`;
     }
@@ -296,9 +298,10 @@
     }
 
     async function payExisting(campaignId) {
+      if (!root.confirm(T("ads.noRefund.agree", "I accept the terms and conditions. Payments for ads and listings are not refunded, except where the law requires it."))) return;
       setStatus(T("ads.c.redirecting", "Opening secure checkout…"));
       try {
-        const result = await call("startAdCampaignCheckout", {campaignId});
+        const result = await call("startAdCampaignCheckout", {campaignId, acceptTerms: true});
         if (result.checkoutUrl) root.location.assign(result.checkoutUrl);
       } catch (error) {
         setStatus(errorText(error));
@@ -323,7 +326,9 @@
       $("Audience")?.classList.toggle("hidden", none);
       $("Submit")?.classList.toggle("hidden", none);
       $("Price")?.classList.toggle("hidden", none);
+      $("AgreeRow")?.classList.toggle("hidden", none);
       syncPayment();
+      root.FLOQRAdInvoices?.mount($("Invoices"), {clubId: preferKey.startsWith("club:") ? preferKey.slice(5) : ""});
       await refreshMine();
       return identities;
     }

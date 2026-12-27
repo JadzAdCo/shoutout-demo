@@ -21,7 +21,7 @@ Business: identity → stencil → rules → licences → pricing. Surface: iden
 Prices from the design doc live only in `sinema-listing-core.js`: $49/month listing fee; appearance packs of 5, 10 or 25 (business: background $25, location $75, prop $40; surfaces: arena wall $60, LED truck hero pull-up $45, pass-by $25, coffee trailer $35, ShoutOut display $35, billboard $30, WindowAds $30, delivery car $25, LED poster $20); or a prepaid CPM budget of $100 to $50,000. Checkout is a Stripe subscription (monthly listing fee) with the pack or budget as a one-time line on the first invoice.
 
 ### D4. Review before anything reaches a film
-A paid listing waits in `pending_approval`. A Master Admin with an SOS2FA session must tick every check (rights verified, marks verified, and the stencil or creative checked) to approve, or give a reason to reject; rejection cancels the subscription and refunds the first invoice. Only `active` listings will be offered to films (phase 2).
+A paid listing waits in `pending_approval`. A Master Admin with an SOS2FA session must tick every check (rights verified, marks verified, and the stencil or creative checked) to approve, or give a reason to reject; rejection cancels the subscription (listings paid before s3.6.014 also get the first invoice refunded; see ADR 0042). Only `active` listings will be offered to films (phase 2).
 
 ### D5. Data storage and compliance
 | Record | Contents | Retention | Enforced by |

@@ -2243,12 +2243,12 @@ service cloud.firestore {
  }
 
  match /adCampaignPrivate/{id} {
- allow read: if isMasterAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+ allow read: if isMasterAdmin();
  allow write: if false;
  }
 
  match /adInvoices/{id} {
- allow read: if isMasterAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+ allow read: if isMasterAdmin();
  allow write: if false;
  }
 

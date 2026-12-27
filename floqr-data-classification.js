@@ -38,14 +38,14 @@
   // [collection, preset, containsPII, description]
   const ROWS = [
     ["adAuditLogs", "master", 0, "Ad Management audit trail"],
-    ["adCampaignPrivate", "master", 0, "Private ad campaign settings"],
+    ["adCampaignPrivate", "ownMaster", 1, "Private side of each ad: poster uid, contact name, email and phone, accepted terms, Stripe ids, approving admin; Functions-only write, Master Admin read; the poster gets theirs in the data export; expireAt TTL (2 years after the last payment)"],
     ["adEventDedupe", "secret", 0, "Ad event de-duplication keys (hashed campaign|viewer|event|window); expireAt 1 h, TTL; Functions-only"],
     ["adEventThrottle", "secret", 0, "Ad event rate limits per hashed viewer; expireAt 10 min, TTL; Functions-only"],
     ["adIntakeOptOuts", "master", 1, "Advertisers who opted out of SMS / WhatsApp intake"],
     ["adIntakeSubmissions", "master", 1, "Ad requests received by SMS / WhatsApp"],
-    ["adInvoiceAccounts", "master", 1, "Advertiser billing accounts"],
-    ["adInvoices", "master", 1, "Advertiser invoices"],
-    ["adPosterDelegations", "master", 0, "Who may post ads for an advertiser"],
+    ["adInvoiceAccounts", "master", 1, "Accounts allowed to pay later: poster key, billing email, contract reference, net days; Master Admin only"],
+    ["adInvoices", "ownClubAdmin", 1, "Advertising invoices: billed name, email and masked phone, item, amount, status, Stripe references. Read by the person billed, admins of the club it is for (both only through getAdInvoice / listAdInvoices) and Master Admin; Functions-only write; expireAt TTL (receipt retention period)"],
+    ["adPosterDelegations", "ownClubAdmin", 1, "Who may post ads for an advertiser"],
     ["adSettings", "public", 0, "Published ad prices"],
     ["adStats", "master", 0, "Ad impression totals"],
     ["adStatsDaily", "master", 0, "Daily ad impression totals"],
@@ -306,6 +306,15 @@
 
   // Field-level overrides inside a broader collection: [collection, field, preset, containsPII, description]
   const FIELD_ROWS = [
+    ["adInvoices", "billToName", "ownClubAdmin", 1, "Who is billed; removed when the account is deleted"],
+    ["adInvoices", "billToEmail", "ownClubAdmin", 1, "Billing email; removed when the account is deleted"],
+    ["adInvoices", "billToPhoneMasked", "ownClubAdmin", 1, "Last digits of the phone an ad was texted from"],
+    ["adInvoices", "stripePaymentIntentId", "ownClubAdmin", 0, "Stripe payment reference; no card data"],
+    ["adInvoices", "deliverPhone", "master", 1, "Full phone number an ad was texted from; never returned to a browser other than Master Admin's"],
+    ["adInvoices", "intakeTokenHash", "master", 0, "Hash of the private link of a texted ad; never returned by a callable"],
+    ["adCampaignPrivate", "contactPhone", "master", 1, "Full phone number an ad was texted from"],
+    ["adCampaignPrivate", "contactEmail", "ownMaster", 1, "Contact email of the poster"],
+    ["adCampaignPrivate", "approvedByEmail", "master", 1, "Master Admin who approved the ad; moved off the public ad in s3.6.014"],
     ["users", "marketingMediaConsent", "ownClubAdmin", 1, "Staff consent to appear in a club's marketing media (Club Admins of the affiliated club)"],
     ["users", "email", "ownMaster", 1, "Account email"],
     ["users", "phone", "ownMaster", 1, "Account phone number (client-visible; claimPatronPhone also writes E.164)"],

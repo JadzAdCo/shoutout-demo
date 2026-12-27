@@ -9,6 +9,9 @@ const Stripe = require("stripe");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const core = require("./sinema-listing-core");
+const adTerms = require("./ad-service-terms");
+const { idOf, latestPaymentIntent } = require("./ad-invoices");
+const { invoiceNumberFor } = require("./ad-core");
 const { isServerAdminAuth } = require("./admin-trust");
 const { assertSos2faSession } = require("./sos2fa-functions");
 
@@ -180,11 +183,10 @@ async function refundStrayPayment(listingId, orderId, session = {}) {
   const stripe = stripeClient();
   const out = { status: "manual-review" };
   try {
-    const subscriptionId = text(session?.subscription, 200);
+    const subscriptionId = idOf(session?.subscription);
     if (subscriptionId) {
       await stripe.subscriptions.cancel(subscriptionId);
-      const invoices = await stripe.invoices.list({ subscription: subscriptionId, limit: 1 });
-      const paymentIntent = invoices.data?.[0]?.payment_intent || "";
+      const paymentIntent = await latestPaymentIntent(stripe, subscriptionId);
       if (paymentIntent) {
         const r = await stripe.refunds.create(
           { payment_intent: paymentIntent, metadata: { listingId, orderId, reason: "sinema-listing-stray-payment" } },
@@ -281,6 +283,10 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
     if (plan.reason === "payment_processing") throw new HttpsError("failed-precondition", "Your payment was received and is being confirmed. Refresh in a minute.");
     throw invalid({ reason: plan.reason });
   }
+  // Accepted before any payment (ADR 0042). noRefund marks what was bought on these terms; earlier listings keep the refund they were promised.
+  const acceptance = await adTerms.requireAcceptance(db, request.data);
+  await ref.set({ noRefund: 1 }, { merge: true });
+  await db.collection(C.priv).doc(id).set({ adTermsAcceptance: acceptance }, { merge: true });
   if (plan.action === "reuse") return { orderId: listing.serviceOrderId, checkoutUrl: plan.url, reused: true };
   const base = adHelpers().safeReturnBase(request);
   const quote = listing.quote;
@@ -299,6 +305,7 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
   const name = listing.data.identity?.businessName || "Si-nema listing";
   await orderRef.set({
     orderType: "sinemaListing",
+    invoiceNumber: invoiceNumberFor(orderRef.id, nowClaimMs),
     ownerUid: auth.uid,
     ownerEmail: emailOf(auth),
     status: "checkout-created",
@@ -307,7 +314,7 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
     amountCents: quote.firstChargeCents,
     quantity: 1,
     itemName: `Si-nema ad network listing — ${name}`,
-    description: "FloqMedia reviews every listing before it is offered to films. Rejected listings are refunded.",
+    description: "FloqMedia reviews every listing before it is offered to films. Payments are not refunded.",
     product: "sinemaListing",
     paymentModel: "floqr-platform",
     checkoutMode: "subscription",
@@ -323,6 +330,7 @@ exports.sinemaListingCheckout = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }
     client_reference_id: orderRef.id,
     metadata,
     subscription_data: { metadata },
+    custom_text: { submit: { message: "Payments for ads and listings are not refunded, except where the law requires it." } },
     billing_address_collection: "auto",
     customer_email: emailOf(auth) || undefined,
     line_items: quote.lines.map((line) => ({
@@ -360,7 +368,7 @@ exports.sinemaListingCancel = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }, 
     // An open Checkout session is expired first, so a cancelled listing cannot be paid later.
     const session = listing.status === "awaiting_payment" ? await currentSession(listing) : null;
     const plan = core.cancelPlan(listing, session);
-    if (!plan.ok) throw new HttpsError("failed-precondition", "Your payment was received and is being confirmed. FloqMedia will refund it if the listing is not approved.");
+    if (!plan.ok) throw new HttpsError("failed-precondition", "Your payment was received and is being confirmed.");
     if (plan.expireSession) await stripeClient().checkout.sessions.expire(session.id);
     const next = { ...listing, status: "cancelled", updatedAtMs: nowMs };
     await ref.set({ status: "cancelled", updatedAtMs: nowMs, expireAt: expireAtFor(next, nowMs) }, { merge: true });
@@ -377,7 +385,7 @@ exports.sinemaListingCancel = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }, 
     await audit("sinemaListing.cancelAtPeriodEnd", { request, listingId: id });
     return { ok: true, status: "active", cancelAtPeriodEnd: true };
   }
-  throw new HttpsError("failed-precondition", "A listing under review cannot be cancelled yet. FloqMedia will refund it if it is not approved.");
+  throw new HttpsError("failed-precondition", "A listing under review cannot be cancelled yet.");
 });
 
 /* ---------- fulfillment (called by commerce finalizePaidOrder) ---------- */
@@ -400,13 +408,18 @@ async function fulfillSinemaListingOrder(orderId, order = {}, session = {}) {
     tx.set(ref, { status, paymentStatus: "paid", serviceOrderId: orderId, paidAtMs: nowMs, updatedAtMs: nowMs, expireAt: expireAtFor(next, nowMs) }, { merge: true });
     tx.set(privRef, {
       stripeCheckoutSessionId: text(session?.id, 200),
-      stripeSubscriptionId: text(session?.subscription, 200),
-      stripeCustomerId: text(session?.customer, 200),
+      stripeSubscriptionId: idOf(session?.subscription),
+      stripeCustomerId: idOf(session?.customer),
       expireAt: expireAtFor(next, nowMs),
       updatedAtMs: nowMs
     }, { merge: true });
     return { already: false, listing: next };
   });
+  // Also on a repeat, in case the first try stopped after the listing was marked paid. An invoice is written once.
+  if (!result.stray) {
+    const business = text(result.listing.data?.identity?.businessName, 80);
+    await adHelpers().recordInvoice(orderId, order, session, { listingId, accountKey: text(result.listing.data?.identity?.posterKey, 200), title: business, billToName: business, noRefund: result.listing.noRefund ? 1 : 0 });
+  }
   if (result.already) return { listingId, alreadyFulfilled: true };
   if (result.stray) {
     // Paid after a cancel, or a second checkout: never attach it to the listing; cancel and refund it.
@@ -520,19 +533,24 @@ exports.sinemaListingReview = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }, 
       try {
         const stripe = stripeClient();
         if (priv.stripeSubscriptionId) {
-          await stripe.subscriptions.cancel(priv.stripeSubscriptionId);
-          const invoices = await stripe.invoices.list({ subscription: priv.stripeSubscriptionId, limit: 1 });
-          const paymentIntent = invoices.data?.[0]?.payment_intent || "";
-          if (paymentIntent) {
+          await stripe.subscriptions.cancel(priv.stripeSubscriptionId).catch((error) => {
+            if (error?.code !== "resource_missing") throw error; // already ended
+          });
+          const paymentIntent = listing.noRefund ? "" : await latestPaymentIntent(stripe, priv.stripeSubscriptionId);
+          if (listing.noRefund) {
+            refund = { status: "no-refund" };
+          } else if (paymentIntent) {
             const r = await stripe.refunds.create({ payment_intent: paymentIntent, metadata: { listingId: id, reason: "sinema-listing-rejected" } }, { idempotencyKey: `floqr-sinema-listing-refund-${id}` });
             refund = { status: r.status, refundId: r.id };
           } else {
             refund = { status: "manual-review" };
           }
         } else {
-          refund = { status: "manual-review" };
+          refund = { status: listing.noRefund ? "no-refund" : "manual-review" };
         }
       } catch (error) {
+        // Never leave a rejected listing that is still charged every month.
+        if (listing.noRefund) throw new HttpsError("internal", "Stripe could not stop this listing's monthly payment, so the listing was not rejected. Try again.");
         refund = { status: "failed", error: text(error?.message, 200) };
       }
     }
@@ -553,7 +571,7 @@ exports.sinemaListingReview = onCall({ ...CALL, secrets: [STRIPE_SECRET_KEY] }, 
     await notify(listing.ownerUid, {
       type: "sinemaListingRejected",
       title: "Your Si-nema listing was not approved",
-      body: `${why.reason}${patch.paymentStatus === "refunded" ? " Your payment is being refunded." : ""}`,
+      body: `${why.reason}${patch.paymentStatus === "refunded" ? " Your payment is being refunded." : listing.noRefund && listing.paymentStatus === "paid" ? " Your subscription is stopped, so you will not be charged again." : ""}`,
       listingId: id,
       link: "./patron-portal.html?tab=ad-campaigns"
     });

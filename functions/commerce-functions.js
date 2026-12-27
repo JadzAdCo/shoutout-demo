@@ -3057,6 +3057,9 @@ exports.stripeFloqrWebhook = onRequest({
       if (orderId) await releaseCommerceInventoryReservation(orderId, "checkout-session-expired");
     } else if (event.type === "charge.refunded") {
       await recordRefundEvent(session);
+      await require("./ad-functions").__adHelpers.applyInvoiceRefund(session);
+    } else if (event.type === "invoice.paid") {
+      await require("./ad-functions").__adHelpers.onInvoicePaid(session);
     } else if (["charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed"].includes(event.type)) {
       await recordDisputeEvent(session, event.type);
     } else if (["customer.subscription.updated", "customer.subscription.deleted"].includes(event.type)) {

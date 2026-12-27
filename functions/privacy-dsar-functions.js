@@ -18,6 +18,7 @@ const botDeeChatPrivacy = require("./botdee-chat-privacy");
 const privacyRetention = require("./privacy-retention");
 const sinemaListingPrivacy = require("./sinema-listing-privacy");
 const clubAdSubscription = require("./club-ad-subscription");
+const adInvoices = require("./ad-invoices");
 const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
 
@@ -73,6 +74,13 @@ async function eraseFeatureData(uid) {
     console.warn("eraseClubAdSubscriptions", err?.message || err);
     out.clubAdSubscriptions = {error: text(err?.message, 200)};
   }
+  // s3.6.014: ad invoices and the private contact of each ad (ADR docs/adr/0043-ad-invoices.md).
+  try {
+    out.adBilling = await adInvoices.eraseAdBilling(db, uid);
+  } catch (err) {
+    console.warn("eraseAdBilling", err?.message || err);
+    out.adBilling = {error: text(err?.message, 200)};
+  }
   // s3.5.071: door passes (ADR docs/adr/0031-guest-pass-sending.md).
   try {
     out.passes = await passesPrivacy.erasePasses(db, uid);
@@ -103,7 +111,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.passes?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -205,6 +213,11 @@ exports.exportPatronData = onCall({
     bundles.clubAdSubscriptions = await clubAdSubscription.exportClubAdSubscriptions(db, uid);
   } catch (err) {
     bundles.clubAdSubscriptions = {_queryError: text(err?.message, 200)};
+  }
+  try {
+    bundles.adBilling = await adInvoices.exportAdBilling(db, uid);
+  } catch (err) {
+    bundles.adBilling = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({

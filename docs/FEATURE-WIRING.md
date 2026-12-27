@@ -540,6 +540,7 @@ Cache-bust: `display.css` / `display-app.js` `?v=s3.2.94`. Manual test: `s3-2-94
 | Routes | `patron-portal.html?tab=appearance` (`portalAppearance`); aliases `chrome` / `site-chrome` / `theme` |
 | Profile chrome | Page title `portal.title` = **Profile & Settings**; manage blurb in title `?` (`help-my-profile`); global Back = compact left `< Back` via `FLOQRNav.applyGlobalBack` after i18n; FloqR mark under Back (`.floqr-page-brand`) |
 | Receipts | `payment-return.html` / `ad-invoice.html` / `pass.html` — early-paint `data-floqr-chrome` + `floqr-chrome-scheme.js`; payment-return hydrates `users.isSiteChrome` after auth |
+| Ad invoices (ADR 0043) | `functions/ad-invoices.js` writes `adInvoices` for every ad, subscription, Si-nema and renewal payment. Read through `getAdInvoice` / `listAdInvoices` only (person billed, club admins, company link); rules: Master Admin read, no client write. Label: restricted. UI: `floqr-ad-invoices.js`, `ad-invoice.html`, Master Admin → Ads → Settings & billing |
 | Chrome audit | `floqr-chrome-audit.js` — Master Admin switch starts a localStorage session; each loaded page probes expected vs actual → pass/fail. Master Admin → Diagnostics → Manual Feature Tests → **Read Site chrome audit** / **Copy chrome fix prompt** |
 | i18n / help | `nav.appearance`, `appearance.*`, `chrome.*` (+ blurbs / `lockedHint`); BOT DEE `help-chrome-scheme` → Appearance; Master `help-chrome-audit` |
 

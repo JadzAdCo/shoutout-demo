@@ -56,7 +56,7 @@ Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI 
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeeFounderTold botDeePatronFeedback venueFloorMapDrafts venueFloorMaps adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeeFounderTold botDeePatronFeedback venueFloorMapDrafts venueFloorMaps adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list

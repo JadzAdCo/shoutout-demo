@@ -70,7 +70,7 @@ Checkout is a Stripe subscription: the monthly listing fee plus the packs or CPM
 | `sinemaListingCheckout` | owner | Stripe Checkout for a complete listing |
 | `sinemaListingCancel` | owner | Draft or unpaid → cancelled; live → cancels at period end |
 | `sinemaListingAdminQueue` | Master Admin | Listings by status with contact email |
-| `sinemaListingReview` | Master Admin + SOS2FA | Approve (checklist) or reject (reason, refund) |
+| `sinemaListingReview` | Master Admin + SOS2FA | Approve (checklist) or reject (reason; stops the subscription, refunds only listings bought before s3.6.014) |
 
 Deploy with `[firebase-deploy-sinema-ads]` in the squash-merge title (also deploys `stripeFloqrWebhook`, `confirmFloqrCheckoutSession`, `exportPatronData`, `fulfillPatronDelete`). `firestore.rules` must be deployed for the two new deny-all collections.
 

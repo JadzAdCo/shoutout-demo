@@ -1,4 +1,8 @@
 {
+  "help-ad-invoices": {
+    "title": "Factures publicitaires",
+    "body": "Chaque paiement publicitaire a sa facture : annonces uniques, annonces mensuelles, abonnements publicitaires et annonces Si-nema. Chaque renouvellement a la sienne. Elle est envoyée par e-mail en PDF et reste ici. Vous voyez les factures que vous avez payées et celles des clubs que vous gérez. Personne d'autre ne peut les ouvrir."
+  },
   "help-ad-campaigns": {
     "title": "Campagnes publicitaires",
     "body": "Choisissez un compte Business dans My Profile pour ouvrir Ad Campaigns. Inline (45 $ / 7 jours — pendant l’usage de FloqR) ou Mingl Gist (25 $ / 7 jours — en scrollant Mingl). Téléversez PNG/JPEG/GIF ou collez du HTML. Ciblez tous les patrons ou des datapoints. L’envoi part vers Master Admin pour approbation et planning."

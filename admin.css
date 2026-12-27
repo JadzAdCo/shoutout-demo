@@ -84,11 +84,11 @@ button.metric-card{font:inherit;color:inherit;text-align:left;width:100%;appeara
 .report-table{display:grid;gap:10px}
 .report-table div{display:flex;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(0,0,0,.18)}
 .report-table span{color:var(--muted);font-weight:800}
-.report-table strong{text-align:right}
+.report-table strong{text-align:end}
 .report-list{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:720px){
   .report-table div{display:block}
-  .report-table strong{display:block;text-align:left;margin-top:5px}
+  .report-table strong{display:block;text-align:start;margin-top:5px}
   .admin-tabs{
     flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;
     -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
@@ -562,7 +562,7 @@ html.floqr-mobile-browser .profile-grid,
 html.floqr-mobile-browser .media-template-grid,
 html.floqr-mobile-browser .metric-grid{grid-template-columns:1fr!important}
 html.floqr-mobile-browser .report-table div{display:grid;grid-template-columns:1fr;gap:4px}
-html.floqr-mobile-browser .report-table strong{text-align:left}
+html.floqr-mobile-browser .report-table strong{text-align:start}
 html.floqr-mobile-browser .queue-item{padding:14px;border-radius:16px}
 html.floqr-mobile-browser .manual-test-choice{width:100%!important;justify-content:flex-start}
 html.floqr-tablet-browser .admin-shell{padding-left:22px;padding-right:22px}
@@ -598,7 +598,7 @@ html.floqr-desktop-browser a.admin-tab-link.buttonlike{
   }
   .admin-grid,.profile-grid,.patron-merge-grid,.media-template-grid,.metric-grid{grid-template-columns:1fr!important}
   .report-table div{display:grid;grid-template-columns:1fr;gap:4px}
-  .report-table strong{text-align:left}
+  .report-table strong{text-align:start}
   .queue-item{padding:14px;border-radius:16px}
   .manual-test-choice{width:100%!important;justify-content:flex-start}
 }
