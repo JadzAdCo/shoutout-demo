@@ -299,7 +299,6 @@ async function sendClubAlertEmail({to, subject, body}) {
       source: "sendClubAlertEmail",
       trigger: "function",
       to,
-      from: "login@floqr.com",
       fromName: "FLOQR Club Ops",
       subject,
       textBody: body
@@ -676,7 +675,6 @@ exports.onScheduleNotifyQueued = onDocumentCreated({
           source: "onScheduleNotifyQueued",
           trigger: "firestore",
           to: assigneeEmail,
-          from: "login@floqr.com",
           fromName: "FLOQR Scheduling",
           subject: "Confirm your FLOQR shift",
           textBody: body

@@ -249,6 +249,7 @@ module.exports = {
   removeVenueEmployee: sos2faFns.removeVenueEmployee,
   twilioDebuggerWebhook: twilioDebuggerFns.twilioDebuggerWebhook,
   sendgridMailEvents: mailLogFns.sendgridMailEvents,
+  mailSender: require("./mail-sender-functions").mailSender,
   getAdPostingIdentities: adFns.getAdPostingIdentities,
   createAdCampaign: adFns.createAdCampaign,
   createClubAd: adFns.createClubAd,

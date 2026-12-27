@@ -264,6 +264,7 @@
     ["suprstrSessions/callerCandidates", "public", 0, "floqCast phone connection details"],
     ["suprstrSessions/displayJoins", "public", 0, "floqCast display rejoin pings for renegotiate"],
     ["system", "master", 0, "System records"],
+    ["mailSettings", "master", 1, "Sender address of every FLOQR email, and the Master Admin who last changed it; Functions-only read and write"],
     ["systemMailLogs", "master", 1, "Email delivery logs"],
     ["templates", "public", 0, "ShoutOut templates"],
     ["translationOverrides", "public", 0, "Translation corrections"],

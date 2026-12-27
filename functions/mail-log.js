@@ -9,6 +9,7 @@ const https = require("https");
 const crypto = require("crypto");
 const admin = require("firebase-admin");
 const {redactSecrets, plainPreview} = require("./secret-redaction");
+const mailSender = require("./mail-sender");
 
 const SENDGRID_HOST = "api.sendgrid.com";
 const MAIL_SEND_PATH = "/v3/mail/send";
@@ -175,6 +176,7 @@ function mergeDeliveryStatus(current, incoming) {
  * Send a system email via SendGrid over TLS 1.3 and persist a Mail Logging row.
  * Codes are masked in every stored subject/body. With redactBody (OTP / SOS2FA) the body
  * is not stored at all: only bodyTemplateId + a masked bodyPreview.
+ * The sender is always the address set in Master Admin (mail-sender.js); a `from` in the call is ignored.
  */
 async function sendSystemMail({
   apiKey,
@@ -182,7 +184,6 @@ async function sendSystemMail({
   source = "sendSystemMail",
   trigger = "function",
   to,
-  from,
   fromName = "FLOQR",
   replyTo,
   subject,
@@ -196,7 +197,8 @@ async function sendSystemMail({
 } = {}) {
   const mailLogId = newMailLogId();
   const recipients = emailsOf(to);
-  const fromEmail = text(from, 200).toLowerCase();
+  let fromEmail = mailSender.DEFAULT_FROM;
+  try { fromEmail = await mailSender.current(db()); } catch (_) { /* no database here: the default sender */ }
   const now = Date.now();
   const storeText = redactBody ? "" : redactSecrets(textBody);
   const storeHtml = redactBody ? "" : redactSecrets(htmlBody);
@@ -313,18 +315,22 @@ async function sendSystemMail({
   }
 
   try {
-    const res = await httpsJson({
-      path: MAIL_SEND_PATH,
-      method: "POST",
-      apiKey,
-      payload
-    });
+    const post = () => httpsJson({path: MAIL_SEND_PATH, method: "POST", apiKey, payload});
+    let res = await post();
+    if (fromEmail !== mailSender.DEFAULT_FROM && mailSender.isSenderRefusal(res.status, res.body)) {
+      // SendGrid no longer accepts the address that was set. Sign-in codes must still go out.
+      console.error("mail sender refused, using the default", {mailLogId});
+      if (payload.reply_to.email === fromEmail) payload.reply_to.email = mailSender.DEFAULT_FROM;
+      fromEmail = payload.from.email = mailSender.DEFAULT_FROM;
+      res = await post();
+    }
     const ok = res.status === 202 || (res.status >= 200 && res.status < 300);
     const sendgridMessageId = text(res.headers["x-message-id"] || res.headers["X-Message-Id"], 200);
     const tlsApiOk = String(res.tlsProtocol || "").toUpperCase().includes("TLSV1.3")
       || String(res.tlsProtocol || "").includes("1.3");
     const error = ok ? "" : text(res.body, 500);
     await writeLog(mailLogId, {
+      from: fromEmail,
       status: ok ? "accepted" : "failed",
       sendOk: ok,
       httpStatus: res.status,
@@ -346,6 +352,7 @@ async function sendSystemMail({
     return {
       ok: true,
       status: res.status,
+      from: fromEmail,
       mailLogId,
       sendgridMessageId,
       tlsProtocol: res.tlsProtocol || "",

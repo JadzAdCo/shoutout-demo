@@ -36,7 +36,6 @@ const SOS2FA_RECOVERY_CODE = defineSecret("SOS2FA_RECOVERY_CODE");
 const RECOVERY_UNTIL_ISO = "2027-01-16T05:00:00Z";
 
 const SOS2FA_SECRETS = [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, SOS2FA_PEPPER, SENDGRID_API_KEY];
-const SOS2FA_FROM_EMAIL = "login@floqr.com";
 const SESSION_TTL_MS = 60 * 60 * 1000;
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -147,7 +146,6 @@ async function sendgridMailSos2fa({to, code}) {
       source: "requestSos2faCode",
       trigger: "callable",
       to,
-      from: SOS2FA_FROM_EMAIL,
       subject: "Your FLOQR SOS2FA code",
       textBody: body,
       htmlBody: `<p>${body.replace(/</g, "&lt;")}</p>`,

@@ -578,6 +578,7 @@ jobs:
             # Redeploy from origin/main after Instant Crawl merge cancelled the first batch run.
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
+              mailSender \
               listAdInvoices \
               resendAdInvoice \
               syncAdInvoices \

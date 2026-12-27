@@ -1694,7 +1694,6 @@ async function sendPatronFeedback({uid, text, lang, channel, nowMs, plan, contac
       source: "executeBotSession",
       trigger: "patron",
       to: mail.to,
-      from: mail.from,
       fromName: mail.fromName,
       subject: mail.subject,
       textBody: mail.textBody,

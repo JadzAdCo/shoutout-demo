@@ -32,3 +32,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0038](0038-ask-panel-and-music-discovery.md) | Ask BOT DEE panel on the chat engine with venue and people cards; finding people by music uses the Music interests tick, on by default (demo) | Proposed (s3.5.094) | [Lucid](https://lucid.app/lucidchart/dafabb6b-791b-40b9-bb86-e17444ed93fb/view) |
 | [0039](0039-provider-page-updates.md) | Provider update forms, public provider pages and first messages: nothing goes live without Master Admin, FloqR writes and a person sends | Proposed (s3.5.095) | — |
 | [0043](0043-ad-invoices.md) | Advertising invoices: one per payment and renewal, one access check, restricted label, kept for the receipt period | Proposed (s3.6.014) | [Lucidchart](https://lucid.app/lucidchart/17e731e8-d8b9-447a-b590-ba144bfa46a4/view) |
+| [0044](0044-email-sender.md) | One email sender for all FLOQR mail, set and tested in Master Admin | Proposed (s3.6.016) | — |
