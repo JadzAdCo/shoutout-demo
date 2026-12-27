@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.023",
+    "text": "s3.6.023: BOT DEE knows the patron's own date and time, answers web questions from the same owner-checked facts, keeps the last good facts when a read fails, and no longer shows web answers that have no sources.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.023: BOT DEE knows the patron's own date and time, answers web questions from the same owner-checked facts, keeps the last good facts when a read fails, and no longer shows web answers that have no sources."
+  },
+  {
     "id": "s3.6.022",
     "text": "s3.6.022: Face to face and the other Translate screens say what went wrong (translation unavailable, could not be understood, slow, offline) in 11 languages, retry once on the server, and outline the speaker whose turn failed.",
     "audiences": [

@@ -52,6 +52,22 @@
     return value && value !== key ? value : fallback;
   };
 
+  /** s3.6.022: the patron's own date, time and time zone, sent with each turn so "tonight" means their night.
+   *  Used only to build the model's prompt; the server does not store or log it. */
+  function localNowForTurn() {
+    try {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return {
+        date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+        time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+        zone: Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+      };
+    } catch (_) {
+      return undefined;
+    }
+  }
+
   function currentUiLanguage() {
     try {
       if (typeof global.FLOQRI18n?.getLanguage === "function") {
@@ -650,7 +666,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.022";
+    return "s3.6.023";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1642,6 +1658,7 @@
         threadId: threadId || undefined,
         conversationId: liveConversationId || undefined,
         uiLanguage: currentUiLanguage(),
+        localNow: localNowForTurn(),
         roomSmartViewDeclined: loadRoomDeclined(),
         joinToken: pendingJoinToken || undefined,
         roomId: pendingJoinRoomId || undefined,
