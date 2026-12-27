@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.018",
-    "text": "s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions, privacy@floqr.app.",
+    "id": "s3.6.019",
+    "text": "s3.6.019: Public FLOQR email addresses are now hidden from simple address-collecting bots. You still see them and can tap them.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions, privacy@floqr.app."
+    "whatsNewText": "s3.6.019: Public FLOQR email addresses are now hidden from simple address-collecting bots. You still see them and can tap them."
+  },
+  {
+    "id": "s3.6.018",
+    "text": "s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.018: The Privacy Policy now names the company responsible for your data and the address for privacy questions."
   },
   {
     "id": "s3.6.017",

@@ -39,7 +39,7 @@ test("Search splash ships the FloqMedia house card with corrected spelling and t
   assert.match(card, /Facebook &amp; Instagram/);
   assert.match(card, /@FloqMedia/);
   assert.match(card, /href="https:\/\/www\.floqmedia\.com"/);
-  assert.match(card, /href="mailto:sales@floqmedia\.com"/);
+  assert.match(card, /<a data-mail="sales\/floqmedia\.com"/);
   assert.match(card, /href="tel:\+18889335677"/);
   assert.match(card, /\+1 \(888\) WE-FLOQQ/);
   assert.doesNotMatch(html, /FlowMedia|FaceBook|www\/floq|WeFLOQq/);

@@ -215,7 +215,7 @@ test("wiring: chat branch, secret, voice routing, governance records", () => {
   assert.match(rop, /botDeeWhatsNewSeen botDeePatronFeedback[\w ]*; do/);
   assert.match(read("docs/wiki/Data-Retention-Setup.md"), /botDeePatronFeedback/);
   assert.equal((read("floqr-i18n.js").match(/"pg\.privacy\.botDeeFeedback":/g) || []).length, 11);
-  assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.botDeeFeedback">[^<]*asks whether the team may contact you[^<]*write to feedback@floqmedia\.com to have it deleted/);
+  assert.match(read("privacy.html"), /data-i18n="pg\.privacy\.botDeeFeedback">[^<]*asks whether the team may contact you[^<]*write to \{mail:feedback\/floqmedia\.com\} to have it deleted/);
   assert.ok(fs.existsSync(path.join(ROOT, "docs/adr/0008-botdee-feedback-and-style.md")));
   assert.match(read("docs/adr/README.md"), /0008-botdee-feedback-and-style\.md/);
 });
