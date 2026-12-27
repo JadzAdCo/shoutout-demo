@@ -299,7 +299,6 @@ async function writeFloqrInboxReceipt({
 async function sendgridMailWithAttachment({
   apiKey,
   to,
-  from,
   subject,
   textBody,
   htmlBody,
@@ -317,7 +316,6 @@ async function sendgridMailWithAttachment({
     source: "deliverServiceReceipt",
     trigger: "function",
     to,
-    from,
     subject,
     textBody,
     htmlBody,
@@ -375,7 +373,6 @@ async function deliverServiceReceipt({
   shoutoutId = "",
   reservationId = "",
   sendgridApiKey = "",
-  fromEmail = "login@floqr.com",
   twilio = {},
   routeToInbox = true,
   sendEmail = true,
@@ -419,7 +416,6 @@ async function deliverServiceReceipt({
       emailStatus = await sendgridMailWithAttachment({
         apiKey: sendgridApiKey,
         to: ownerEmail,
-        from: fromEmail,
         subject: `FLOQR receipt ${receipt.invoiceNumber || receipt.referenceNumber || ""}`.trim(),
         textBody,
         htmlBody,

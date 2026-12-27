@@ -23,7 +23,6 @@ const TWILIO_AUTH_TOKEN = defineSecret("TWILIO_AUTH_TOKEN");
 const TWILIO_FROM_NUMBER = defineSecret("TWILIO_FROM_NUMBER");
 const TWILIO_WHATSAPP_FROM = defineSecret("TWILIO_WHATSAPP_FROM");
 const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
-const PASS_FROM_EMAIL = "login@floqr.com";
 const CALL_OPTS_MSG = {
   region: "us-central1",
   cors: true,
@@ -572,7 +571,7 @@ exports.sharePass = onCall(CALL_OPTS_MSG, async request => {
       await sendSystemMail({
         apiKey: String(SENDGRID_API_KEY.value() || "").trim(),
         kind: "door-pass", source: "passes-functions", trigger: "patron",
-        to: toEmail, from: PASS_FROM_EMAIL, fromName: "FLOQR",
+        to: toEmail, fromName: "FLOQR",
         subject: `[FLOQR] Door pass · ${venue}`, textBody: body, redactBody: true
       });
       delivery.ok = true;

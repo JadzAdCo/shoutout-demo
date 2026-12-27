@@ -32,7 +32,6 @@ const TWILIO_FROM_NUMBER = defineSecret("TWILIO_FROM_NUMBER");
 const TWILIO_WHATSAPP_FROM = defineSecret("TWILIO_WHATSAPP_FROM");
 const TWILIO_SECRETS = [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, TWILIO_WHATSAPP_FROM];
 
-const AD_SERVICE_FROM = "login@floqr.com";
 const STRIPE_API_VERSION = "2026-06-24.dahlia";
 const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 const RETURN_ORIGINS = require("./public-origin").knownOrigins();
@@ -519,7 +518,6 @@ async function sendInvoice(inv, lines, {again = false} = {}) {
     await attempt("email", () => sendgridMailWithAttachment({
       apiKey: secretValue(SENDGRID_API_KEY, "SENDGRID_API_KEY"),
       to: inv.billToEmail,
-      from: process.env.FLOQR_RECEIPT_FROM || "login@floqr.com",
       subject: `FLOQR advertising invoice ${inv.invoiceNumber}`,
       textBody: `${lines.join("\n")}\n\n${how}`,
       htmlBody: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${[...lines, "", how].map(l => l.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]))).join("\n")}</pre>`,
@@ -574,7 +572,7 @@ const adServiceSend = {
   async email({to, subject, body, kind}) {
     const result = await sendSystemMail({
       apiKey: sanitizeTwilioSecret(secretValue(SENDGRID_API_KEY, "SENDGRID_API_KEY")), kind, source: "adService", trigger: "function",
-      to, from: AD_SERVICE_FROM, fromName: "FLOQR", subject, textBody: body, redactBody: true
+      to, fromName: "FLOQR", subject, textBody: body, redactBody: true
     });
     if (result?.ok === false) throw new Error("The email was not accepted.");
   },

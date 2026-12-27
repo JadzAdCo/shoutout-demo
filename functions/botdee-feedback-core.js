@@ -12,7 +12,6 @@
 
 const COLLECTION = "botDeePatronFeedback";
 const TO = "feedback@floqmedia.com";
-const FROM = "login@floqr.com"; // the existing mail sender, the allowed exception until floqr.app mail is verified
 const SENT_RETENTION_MS = 365 * 24 * 60 * 60 * 1000; // 12 months after sending
 const DRAFT_TTL_MS = 60 * 60 * 1000; // an unanswered draft lapses after an hour
 const DAILY_LIMIT = 5;
@@ -306,7 +305,7 @@ function email({text, lang, channel, uid, appVersion, nowMs, feedbackId, plan}) 
     `Sent: ${when}`,
     `Copy: ${COLLECTION}/${feedbackId} (kept 12 months, deleted with the patron's data on request)`
   ].join("\n");
-  return {to: TO, from: FROM, fromName: "BOT DEE", subject, textBody};
+  return {to: TO, fromName: "BOT DEE", subject, textBody};
 }
 
 function contactLines(plan) {
@@ -349,7 +348,6 @@ function stateExpireAtMs(stateWrite, nowMs) {
 module.exports = {
   COLLECTION,
   TO,
-  FROM,
   SENT_RETENTION_MS,
   DRAFT_TTL_MS,
   DAILY_LIMIT,

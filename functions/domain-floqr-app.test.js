@@ -1,7 +1,6 @@
 /**
  * s3.4.038: the production domain is floqr.app, not floqr.com. No served page, script or function
- * names a floqr.com web address. Mail senders (login@floqr.com) stay until the floqr.app mail
- * domain is verified with the mail provider; they are the only allowed exception.
+ * names a floqr.com web address. Mail comes from one setting (functions/mail-sender.js), floqr.app by default.
  */
 "use strict";
 const test = require("node:test");
@@ -26,7 +25,7 @@ test("no served file names a floqr.com web address (the domain is floqr.app)", (
   const hits = [];
   for (const file of files(ROOT)) {
     const src = fs.readFileSync(file, "utf8");
-    for (const m of src.matchAll(/(?<![@\w])(?:[a-z]+\.)?floqr(?:\\)?\.com\b/gi)) hits.push(`${path.relative(ROOT, file)}: ${m[0]}`);
+    for (const m of src.matchAll(/(?<![\w])(?:[a-z]+\.)?floqr(?:\\)?\.com\b/gi)) hits.push(`${path.relative(ROOT, file)}: ${m[0]}`);
   }
   assert.deepEqual(hits, []);
 });
