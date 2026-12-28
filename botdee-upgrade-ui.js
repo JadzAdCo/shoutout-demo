@@ -52,17 +52,15 @@
   }
 
   async function loadConsent() {
-    if (!byId("botDeeConsentArchive") && !byId("botDeeKnowsList")) return;
+    if (!byId("botDeeConsentMemory") && !byId("botDeeKnowsList")) return;
     try {
       const data = await call("getBotDeeConsent");
       if (data && Object.prototype.hasOwnProperty.call(data, "hasUsedBotDee")) {
         applyUsageFlag(data.hasUsedBotDee);
       }
       const c = data.consent || {};
-      const archive = byId("botDeeConsentArchive");
       const mem = byId("botDeeConsentMemory");
       const pers = byId("botDeeConsentPersonalize");
-      if (archive) archive.checked = c.archive === 1;
       if (mem) mem.checked = c.memory === 1;
       if (pers) pers.checked = c.personalization === 1;
       await loadKnows(c);
@@ -75,12 +73,11 @@
     setLine("botDeeUpgradeStatus", t("botdee.chatThinking", "BOT DEE is thinking…"));
     try {
       const next = {
-        archive: byId("botDeeConsentArchive")?.checked ? 1 : 0,
         memory: byId("botDeeConsentMemory")?.checked ? 1 : 0,
         personalization: byId("botDeeConsentPersonalize")?.checked ? 1 : 0
       };
       await call("setBotDeeConsent", next);
-      setLine("botDeeUpgradeStatus", t("botdee.memorySaved", "Saved. The 5-minute pause still ends the live chat; opted-in history stays."));
+      setLine("botDeeUpgradeStatus", t("botdee.memorySaved", "Saved. The 5-minute pause still ends the live chat; your chat history stays."));
       await loadKnows(next);
     } catch (error) {
       setLine("botDeeUpgradeStatus", t("botdee.chatError", "BOT DEE could not answer. Try again in a moment."));
@@ -304,7 +301,7 @@
     stampChatLink();
     if (bound) {
       if (byId("botDeeSmartViewDemo")) loadMySmartView().catch(() => {});
-      if (byId("botDeeConsentArchive") || byId("botDeeKnowsList")) loadConsent();
+      if (byId("botDeeConsentMemory") || byId("botDeeKnowsList")) loadConsent();
       return;
     }
     bound = true;
@@ -324,7 +321,7 @@
       }
     });
     if (byId("botDeeSmartViewDemo")) loadMySmartView().catch(() => {});
-    if (byId("botDeeConsentArchive") || byId("botDeeKnowsList")) loadConsent();
+    if (byId("botDeeConsentMemory") || byId("botDeeKnowsList")) loadConsent();
   }
 
   global.FLOQRBotDeeUpgradeUi = {

@@ -258,3 +258,12 @@ test("the New chat button saves through the same path as Clr", () => {
   assert.match(chat, /if \(answer === "no"\)[^\n]+\n\s*return saveAndStartFresh\(\);/);
   assert.equal(chat.split('callable("clearBotDeeChat")').length - 1, 1);
 });
+
+test("chats are saved automatically: no save box, and saving My BOT DEE never deletes a chat", () => {
+  assert.doesNotMatch(read("patron-portal.html"), /botDeeConsentArchive/);
+  assert.doesNotMatch(read("botdee-upgrade-ui.js"), /botDeeConsentArchive/);
+  assert.doesNotMatch(read("floqr-i18n.js"), /memoryArchiveOptIn/);
+  const source = read("functions/botdee-upgrade-functions.js");
+  const save = source.slice(source.indexOf("exports.setBotDeeConsent"), source.indexOf("exports.listBotDeeMemories"));
+  assert.doesNotMatch(save, /request\.data\?\.archive|collection\("archive"\)/);
+});

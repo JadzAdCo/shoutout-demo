@@ -227,7 +227,7 @@
       },
       "help-botdee-memory": {
         title: "Сохранённые чаты BOT DEE",
-        body: "Откройте Функции и заказы → Мой BOT DEE, чтобы сохранять чаты после паузы, экспортировать или удалять историю. Пятиминутная пауза завершает живую сессию. При согласии BOT DEE сохраняет чат. Гости не сохраняются. Mingl остаётся в Mingl."
+        body: "Откройте Функции и заказы → Мой BOT DEE, чтобы экспортировать или удалить историю чатов. Пятиминутная пауза завершает живую сессию. Чаты сохраняются автоматически, пока вы вошли в аккаунт. Гости не сохраняются. Mingl остаётся в Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Что BOT DEE знает обо мне",
@@ -849,7 +849,7 @@
       },
       "help-botdee-memory": {
         title: "Opgeslagen BOT DEE-chats",
-        body: "Open Functies & bestellingen → Mijn BOT DEE om chats na de pauze op te slaan, te exporteren of geschiedenis te wissen. De pauze van vijf minuten beëindigt de live sessie. Met opt-in bewaart BOT DEE de chat. Gasten worden niet bewaard. Mingl blijft Mingl."
+        body: "Open Functies & bestellingen → Mijn BOT DEE om je chatgeschiedenis te exporteren of te wissen. De pauze van vijf minuten beëindigt de live sessie. Chats worden automatisch bewaard zolang je bent ingelogd. Gasten worden niet bewaard. Mingl blijft Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Wat BOT DEE van mij weet",
@@ -1471,7 +1471,7 @@
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE enregistrés",
-        body: "Ouvrez Fonctionnalités et commandes → Mon BOT DEE pour enregistrer les chats après la pause, exporter ou supprimer l’historique. La pause de cinq minutes termine la session en direct. Si vous acceptez, BOT DEE conserve le chat. Les invités ne sont pas enregistrés. Mingl reste dans Mingl."
+        body: "Ouvrez Fonctionnalités et commandes → Mon BOT DEE pour exporter ou supprimer l’historique de vos chats. La pause de cinq minutes termine la session en direct. Les chats sont enregistrés automatiquement quand vous êtes connecté. Les invités ne sont pas enregistrés. Mingl reste dans Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Ce que BOT DEE sait de moi",
@@ -2093,7 +2093,7 @@
       },
       "help-botdee-memory": {
         title: "Gespeicherte BOT DEE-Chats",
-        body: "Öffnen Sie Funktionen & Bestellungen → Mein BOT DEE, um Chats nach der Pause zu speichern, zu exportieren oder den Verlauf zu löschen. Die 5-Minuten-Pause beendet die Live-Sitzung. Mit Opt-in behält BOT DEE den Chat. Gäste werden nicht gespeichert. Mingl bleibt Mingl."
+        body: "Öffnen Sie Funktionen & Bestellungen → Mein BOT DEE, um Ihren Chatverlauf zu exportieren oder zu löschen. Die 5-Minuten-Pause beendet die Live-Sitzung. Chats werden automatisch gespeichert, solange Sie angemeldet sind. Gäste werden nicht gespeichert. Mingl bleibt Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Was BOT DEE von mir weiß",
@@ -2715,7 +2715,7 @@
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE guardados",
-        body: "Abra Funciones y pedidos → Mi BOT DEE para guardar chats tras la pausa, exportar o borrar historial. La pausa de cinco minutos termina la sesión en vivo. Si acepta, BOT DEE guarda el chat. Los invitados no se guardan. Mingl se queda en Mingl."
+        body: "Abra Funciones y pedidos → Mi BOT DEE para exportar o borrar su historial de chat. La pausa de cinco minutos termina la sesión en vivo. Los chats se guardan automáticamente mientras tenga la sesión iniciada. Los invitados no se guardan. Mingl se queda en Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Lo que BOT DEE sabe de mí",
@@ -3337,7 +3337,7 @@
       },
       "help-botdee-memory": {
         title: "Chat BOT DEE salvate",
-        body: "Apri Funzioni e ordini → Il mio BOT DEE per salvare le chat dopo la pausa, esportare o eliminare la cronologia. La pausa di cinque minuti chiude la sessione dal vivo. Con opt-in BOT DEE tiene la chat. Gli ospiti non vengono salvati. Mingl resta in Mingl."
+        body: "Apri Funzioni e ordini → Il mio BOT DEE per esportare o eliminare la cronologia delle chat. La pausa di cinque minuti chiude la sessione dal vivo. Le chat vengono salvate automaticamente quando hai effettuato l’accesso. Gli ospiti non vengono salvati. Mingl resta in Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Cosa BOT DEE sa di me",
@@ -3959,7 +3959,7 @@
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE guardados",
-        body: "Abra Funcionalidades e encomendas → O meu BOT DEE para guardar chats após a pausa, exportar ou apagar histórico. A pausa de cinco minutos termina a sessão ao vivo. Se aderir, o BOT DEE guarda o chat. Convidados não são guardados. Mingl fica no Mingl."
+        body: "Abra Funcionalidades e encomendas → O meu BOT DEE para exportar ou apagar o seu histórico de chat. A pausa de cinco minutos termina a sessão ao vivo. Os chats são guardados automaticamente enquanto tiver a sessão iniciada. Convidados não são guardados. Mingl fica no Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "O que o BOT DEE sabe de mim",
@@ -4581,7 +4581,7 @@
       },
       "help-botdee-memory": {
         title: "Αποθηκευμένες συνομιλίες BOT DEE",
-        body: "Ανοίξτε Λειτουργίες & παραγγελίες → Το BOT DEE μου για αποθήκευση μετά την παύση, εξαγωγή ή διαγραφή ιστορικού. Η παύση πέντε λεπτών κλείνει τη ζωντανή συνεδρία. Με opt-in το BOT DEE κρατά τη συνομιλία. Οι επισκέπτες δεν αποθηκεύονται. Το Mingl μένει στο Mingl."
+        body: "Ανοίξτε Λειτουργίες & παραγγελίες → Το BOT DEE μου για εξαγωγή ή διαγραφή του ιστορικού συνομιλιών σας. Η παύση πέντε λεπτών κλείνει τη ζωντανή συνεδρία. Οι συνομιλίες αποθηκεύονται αυτόματα όσο είστε συνδεδεμένοι. Οι επισκέπτες δεν αποθηκεύονται. Το Mingl μένει στο Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Τι γνωρίζει το BOT DEE για μένα",
@@ -5203,7 +5203,7 @@
       },
       "help-botdee-memory": {
         title: "Zapisane czaty BOT DEE",
-        body: "Otwórz Funkcje i zamówienia → Mój BOT DEE, aby zapisywać czaty po pauzie, eksportować lub usuwać historię. Pięciominutowa pauza kończy sesję na żywo. Po zgodzie BOT DEE zachowuje czat. Goście nie są zapisywani. Mingl zostaje w Mingl."
+        body: "Otwórz Funkcje i zamówienia → Mój BOT DEE, aby wyeksportować lub usunąć historię czatów. Pięciominutowa pauza kończy sesję na żywo. Czaty są zapisywane automatycznie, gdy jesteś zalogowany. Goście nie są zapisywani. Mingl zostaje w Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Co BOT DEE wie o mnie",
@@ -5825,7 +5825,7 @@
       },
       "help-botdee-memory": {
         title: "محادثات BOT DEE المحفوظة",
-        body: "افتح الميزات والطلبات → BOT DEE الخاص بي لحفظ المحادثات بعد التوقف أو التصدير أو الحذف. توقف الخمس دقائق ينهي الجلسة المباشرة. إذا وافقت، يحتفظ BOT DEE بالمحادثة. لا يُحفظ الضيوف. يبقى Mingl في Mingl."
+        body: "افتح الميزات والطلبات → BOT DEE الخاص بي لتصدير سجل محادثاتك أو حذفه. توقف الخمس دقائق ينهي الجلسة المباشرة. تُحفظ المحادثات تلقائيًا ما دمت مسجّل الدخول. لا يُحفظ الضيوف. يبقى Mingl في Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "ما يعرفه BOT DEE عني",

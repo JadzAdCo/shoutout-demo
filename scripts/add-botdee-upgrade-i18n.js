@@ -11,7 +11,6 @@ const CHROME_ORDER = ["en", "fr", "de", "es", "nl", "ru", "it", "pt", "el", "pl"
 const KEYS = [
   "botdee.memoryTitle",
   "botdee.memoryTimeoutNote",
-  "botdee.memoryArchiveOptIn",
   "botdee.memoryFactsOptIn",
   "botdee.memoryPersonalizeOptIn",
   "botdee.memorySave",

@@ -1829,8 +1829,8 @@
     {
       id: "help-botdee-memory",
       title: "BOT DEE saved chats",
-      body: "Open Feature & Orders → My BOT DEE to save chats after the pause, export, or delete history. The five-minute pause ends the live BOT DEE session. If you opt in, BOT DEE keeps that chat so you can come back later. Guests are not saved. Mingl conversations stay in Mingl.",
-      searchPhrases: ["saved chat", "bot dee memory", "opt in history", "export bot dee", "delete bot dee history", "pause vs save", "five minute pause", "300 seconds", "my bot dee", "feature and orders", "memory settings"],
+      body: "Open Feature & Orders → My BOT DEE to export or delete your chat history. Chats are saved automatically while you are signed in, so you can come back later. The five-minute pause ends the live BOT DEE session. Guests are not saved. Mingl conversations stay in Mingl.",
+      searchPhrases: ["saved chat", "bot dee memory", "chat history", "export bot dee", "delete bot dee history", "pause vs save", "five minute pause", "300 seconds", "my bot dee", "feature and orders", "memory settings"],
       links: [
         {label: "My BOT DEE", href: pageUrl("./patron-portal.html", {tab: "feature-orders", sub: "botdee"})},
         {label: "Open BOT DEE", href: pageUrl("./botdee.html")}

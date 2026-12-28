@@ -18,6 +18,8 @@ The owner wants a BOT DEE command that works like `clear` in a terminal: save th
 - **Group chats:** refused until the patron leaves the room, because the room belongs to everyone in it.
 - **Chats cleared under s3.6.027** hold their own copy of up to 24 messages. They stay readable; the deploy removes their end date.
 
+- **No "save this chat" box** (owner, 28 Dec 2026): chats are saved automatically, so the opt-in checkbox in My BOT DEE is gone. Saving that form no longer deletes anything about chats.
+
 ## GDPR
 - Retention: no end date; until the patron deletes the history ("Delete saved history") or the account. The privacy page says so in 11 languages. Counsel confirms.
 - Owner-read, Functions-write (`firestore.rules`). Included in full in both exports, "Delete saved history" and account deletion. Cleared chats are never sent to Gemini again.
