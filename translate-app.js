@@ -29,10 +29,58 @@
   function fn(name) {
     return firebase.app().functions("us-central1").httpsCallable(name);
   }
-  async function call(name, data) {
-    const res = await fn(name)(data || {});
-    return res.data;
+  /** s3.6.034: an on-device diagnostics log, so a hiccup can be replayed afterwards. It keeps event names, error codes,
+   *  languages, counts and times, NEVER anything said or typed, and it stays in this tab (never sent anywhere). The owner
+   *  opens translate.html?diag=1 and taps "Copy diagnostics" to paste it into a message. Cleared when the tab closes. */
+  const DIAG_KEY = "floqr.translate.diag";
+  const DIAG_MAX = 80;
+  function diagRead() {
+    try { return JSON.parse(sessionStorage.getItem(DIAG_KEY) || "[]"); } catch (_) { return []; }
   }
+  function diag(event, fields) {
+    try {
+      const rows = diagRead();
+      const clean = {};
+      for (const [k, v] of Object.entries(fields || {})) {
+        if (typeof v === "number" || typeof v === "boolean") clean[k] = v;
+        else if (v != null) clean[k] = String(v).slice(0, 60);
+      }
+      rows.push({at: new Date().toISOString(), event, ...clean});
+      sessionStorage.setItem(DIAG_KEY, JSON.stringify(rows.slice(-DIAG_MAX)));
+    } catch (_) { /* a full or blocked storage must never break Translate */ }
+  }
+  const diagCode = err => String(err?.code || err?.message || err || "unknown").slice(0, 60);
+  async function call(name, data) {
+    const t0 = Date.now();
+    try {
+      const res = await fn(name)(data || {});
+      diag("call.ok", {name, ms: Date.now() - t0});
+      return res.data;
+    } catch (err) {
+      diag("call.fail", {name, ms: Date.now() - t0, code: diagCode(err)});
+      throw err;
+    }
+  }
+  /** Only with ?diag=1: a small copy button (symbol only), so a person can paste the log into a message. */
+  function mountDiagButton() {
+    if (!/[?&]diag=1(&|$)/.test(location.search) || document.getElementById("trDiagBtn")) return;
+    const b = document.createElement("button");
+    b.id = "trDiagBtn";
+    b.type = "button";
+    b.className = "tr-diag-btn";
+    b.textContent = "\u29c9"; // a copy symbol: this owner-only button has no words, so it needs no translations
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(diagText()); b.textContent = "\u2713"; }
+      catch (_) { b.textContent = "\u2715"; window.prompt("", diagText()); }
+      setTimeout(() => { b.textContent = "\u29c9"; }, 2500);
+    });
+    document.body.appendChild(b);
+  }
+  function diagText() {
+    return JSON.stringify({page: "translate", at: new Date().toISOString(), agent: String(navigator.userAgent || "").slice(0, 120),
+      online: navigator.onLine !== false, events: diagRead()}, null, 1);
+  }
+  global.FLOQRTranslateDiag = {read: diagRead, text: diagText, add: diag};
 
   function status(msg, kind) {
     const el = $("trStatus");
@@ -590,15 +638,18 @@
   async function joinRoom(code) {
     status(t("translate.room.joining", "Joining…"));
     const byInvite = !String(code || "").trim() && inviteRoomId;
+    diag("join.start", {by: byInvite ? "link" : "code", hear: hearLang, signedIn: !!user});
     let out;
     try {
       out = await call("joinTranslateRoom", byInvite ? {roomId: inviteRoomId, hearLanguage: hearLang} : {code, hearLanguage: hearLang});
     } catch (err) {
+      diag("join.fail", {by: byInvite ? "link" : "code", code: diagCode(err)});
       // s3.4.097: the two of you already have a conversation open; go back to it instead of starting a second one.
       const again = resumePairSession(err);
       if (again) { await again; return; }
       throw err;
     }
+    diag("join.ok", {mode: out.mode});
     await leaveOpenRoomBeforeSwitch(out.roomId);
     await enterRoom(out.roomId, out.mode, "");
   }
@@ -840,7 +891,7 @@
     $("trRoomTitle").title = label;
     if (room.code) paintInvite(room.code);
     paintSlotAd();
-    room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => status(errorText(err), "error"));
+    room.unsubRoom = ref.onSnapshot(snap => paintRoom(snap.data()), err => { diag("room.watch.fail", {code: diagCode(err)}); status(errorText(err), "error"); });
     // s3.5.014: what is already in the chat when you open it is shown, not read aloud. Only turns that arrive
     // after the first server snapshot are spoken.
     let historyLoaded = false;
@@ -860,7 +911,7 @@
           }
         });
         if (firstServer) setTimeout(() => { const l = $("trRoomLog"); if (l) l.scrollTop = l.scrollHeight; }, 50); // open on the newest message
-      }, err => status(errorText(err), "error"));
+      }, err => { diag("turns.watch.fail", {code: diagCode(err)}); status(errorText(err), "error"); });
     try { history.replaceState(null, "", "./translate.html?room=" + encodeURIComponent(roomId)); } catch (_) {}
     loadFriends();
   }
@@ -1211,10 +1262,19 @@
     return {myLang, text: mine ? turn.transcript : (turn.translations?.[myLang] || turn.transcript)};
   }
 
+  /** s3.6.034: someone else's message that has no version in the language I hear. It used to show their original words
+   *  with nothing to say the translation had failed. */
+  function untranslatedFor(turn, mine) {
+    if (mine || turn.isBot === true) return false;
+    const myLang = room.data?.members?.[user.uid]?.hearLanguage || hearLang;
+    return !turn.translations?.[myLang] && !!turn.sourceLanguage && turn.sourceLanguage !== myLang;
+  }
+
   function turnBodyHtml(turn, mine) {
     const {text} = turnText(turn, mine);
     return `<span class="tr-who">${esc(mine ? t("translate.room.you", "you") : turn.speakerName)}</span>`
       + `<span class="tr-said">${esc(text)}</span>`
+      + (untranslatedFor(turn, mine) ? `<span class="tr-failed" role="status">${esc(t("translate.untranslated", "Couldn't translate this one. Ask them to send it again."))}</span>` : "")
       + (mine || text === turn.transcript ? "" : `<span class="tr-heard">${esc(turn.transcript)}</span>`)
       + (turn.editedAtMs ? `<span class="tr-edited">${esc(t("translate.room.edited", "(edited)"))}</span>` : "");
   }
@@ -1232,6 +1292,11 @@
     if (id) room.turnEls.set(id, {li, turn});
     if (mine && id) addMoreButton(li, id);
     li.scrollIntoView({block: "end", behavior: "smooth"});
+    const failed = untranslatedFor(turn, mine);
+    if (failed) {
+      diag("turn.untranslated", {hear: myLang, source: turn.sourceLanguage, speak});
+      return; // never read the original words aloud as if they were the translation
+    }
     if (speak && !mine && room.out !== "text") {
       room.queue.push({text, lang: myLang});
       drainSpeech();
@@ -1642,7 +1707,9 @@
       room.micOn = true;
       $("trMicBtn").setAttribute("aria-pressed", "true");
       $("trMicBtn").classList.add("tr-mic-on");
+      diag("mic.on", {});
     } catch (err) {
+      diag("mic.fail", {code: diagCode(err)});
       status(errorText(err), "error");
     }
   }
@@ -1662,6 +1729,7 @@
       const out = await call("translateRoomTurn", {roomId: room.id, audio: clip.audio, mimeType: clip.mimeType});
       $("trRoomState").textContent = out.empty ? t("translate.notHeard", "I didn't catch that.") : "";
     } catch (err) {
+      diag("send.clip.fail", {code: diagCode(err)});
       $("trRoomState").textContent = errorText(err);
     }
   }
@@ -1681,6 +1749,7 @@
       if (asksBot && !out.empty) askBotDee(question, out.turnId || ""); // not awaited: the message box is free again at once
       return !out.empty;
     } catch (err) {
+      diag("send.text.fail", {code: diagCode(err)});
       $("trRoomState").textContent = errorText(err);
       return false;
     }
@@ -2414,6 +2483,8 @@
       fitHeight();
     }
     if (global.FLOQRNav?.applyGlobalBack) global.FLOQRNav.applyGlobalBack();
+    diag("page.open", {online: navigator.onLine !== false, link: !!new URLSearchParams(location.search).get("room")});
+    mountDiagButton();
     if (!global.firebase) return status(t("translate.err.generic", "Something went wrong. Try again."), "error");
     if (!global.firebase.apps?.length && global.firebaseConfig) firebase.initializeApp(global.firebaseConfig);
     // s3.5.009: a join or invite link opened while signed out goes to sign-in first and comes back here.
