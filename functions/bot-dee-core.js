@@ -11,7 +11,6 @@ const RESULT_LOCALES = require("./bot-dee-result-locales.json");
 const helpVerbiage = require("./help-verbiage-core");
 
 const MAX_HISTORY = 12;
-const MAX_STORED_EVENTS = 24;
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_MODEL_CHARS = 8000;
 const MAX_RESULTS = 8;
@@ -1288,7 +1287,6 @@ module.exports = {
   TEXT_MODEL,
   MAX_TOOL_ROUNDS,
   MAX_HISTORY,
-  MAX_STORED_EVENTS,
   MAX_MESSAGE_CHARS,
   MAX_MODEL_CHARS,
   DEFAULT_DURABLE_THREADS,

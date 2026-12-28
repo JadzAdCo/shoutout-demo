@@ -367,7 +367,7 @@
   {
     "id": "help-botdee-clear",
     "title": "Clear the chat with Clr",
-    "body": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Saved chats keep the last 24 messages, up to 10 chats, for 90 days.",
+    "body": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Clearing deletes nothing: the whole chat stays under Chats until you delete your history or account.",
     "audiences": [
       "patron",
       "serviceMember",
@@ -489,7 +489,7 @@
   {
     "id": "help-botdee-memory",
     "title": "BOT DEE saved chats",
-    "body": "Open Feature & Orders → My BOT DEE to save chats after the pause, export, or delete history. The five-minute pause ends the live BOT DEE session. If you opt in, BOT DEE keeps that chat so you can come back later. Guests are not saved. Mingl conversations stay in Mingl.",
+    "body": "Open Feature & Orders → My BOT DEE to export or delete your chat history. Chats are saved automatically while you are signed in, so you can come back later. The five-minute pause ends the live BOT DEE session. Guests are not saved. Mingl conversations stay in Mingl.",
     "audiences": [
       "patron",
       "serviceMember",
@@ -499,7 +499,7 @@
     "searchPhrases": [
       "saved chat",
       "bot dee memory",
-      "opt in history",
+      "chat history",
       "export bot dee",
       "delete bot dee history",
       "pause vs save",

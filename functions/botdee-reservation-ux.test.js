@@ -71,7 +71,8 @@ test("chat client hides quiet turns from the transcript, restore and recap", () 
   assert.match(src, /const quietTurn = !!\(opts && opts\.quiet === true && !voiceTurn\)/);
   assert.match(src, /if \(!quietTurn\) appendBubble\("user", text\)/);
   assert.match(src, /quiet: quietTurn \|\| undefined/);
-  assert.match(src, /if \(row\.quiet\) \{\s*pushHistory\(row\.role, text, true\);/);
+  assert.match(src, /if \(row\.quiet !== true\) \{\s*appendBubble\(/);
+  assert.match(src, /pushHistory\(row\.role, text, row\.quiet === true \? true : undefined\)/);
   assert.match(src, /filter\(row => !\(row && row\.quiet\)\)/);
   // The quiet path still records conversation/thread ids (no early return before them).
   const quietAt = src.indexOf("if (quietVip) {");

@@ -604,11 +604,7 @@ async function persistExchange(uid, settings, userText, modelText, opts) {
     }
     if (!firstSeq) firstSeq = userSeq;
     eventCount = modelSeq;
-    while (eventCount - firstSeq + 1 > bot.MAX_STORED_EVENTS && firstSeq <= eventCount) {
-      const staleId = bot.eventDocId(firstSeq);
-      if (staleId) tx.delete(events.doc(staleId));
-      firstSeq += 1;
-    }
+    // Every message is kept (owner, 27 Dec 2026, ADR 0046); only the patron deletes chat history.
     const slices = titleSlicesFrom(ids, nextTurns, []);
     tx.set(ref, {
       schemaVersion: bot.THREAD_SCHEMA_VERSION,
@@ -1069,11 +1065,6 @@ async function persistModelTurn(uid, settings, modelText, opts) {
       tx.set(ref.collection("events").doc(modelId), eventFields(eventRow, ids.currentConversationId));
     }
     eventCount = modelSeq;
-    while (eventCount - firstSeq + 1 > bot.MAX_STORED_EVENTS && firstSeq <= eventCount) {
-      const staleId = bot.eventDocId(firstSeq);
-      if (staleId) tx.delete(ref.collection("events").doc(staleId));
-      firstSeq += 1;
-    }
     tx.set(ref, {
       lastModelAtMs: now,
       revision: Math.max(0, Math.floor(Number(prev.revision) || 0)) + 1,
