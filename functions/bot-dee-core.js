@@ -808,7 +808,8 @@ function clipModelText(raw) {
 }
 
 /** Canonical stored miss copy — must match `botdee.chatEmpty` English. Client localizes it. */
-const SEARCH_MISS_FALLBACK = "No answer yet — try asking another way.";
+const SEARCH_MISS_FALLBACK = "I am unsure about what happened. Can you please try again or ask the question in another way?";
+const SEARCH_MISS_FALLBACK_PREVIOUS = "No answer yet — try asking another way.";
 const SEARCH_MISS_FALLBACK_LEGACY = "No answer yet — try quick intent search.";
 
 function isSearchMissReply(raw) {
@@ -816,6 +817,7 @@ function isSearchMissReply(raw) {
   return !text
     || /could not find a clear match/i.test(text)
     || text === SEARCH_MISS_FALLBACK
+    || text === SEARCH_MISS_FALLBACK_PREVIOUS
     || text === SEARCH_MISS_FALLBACK_LEGACY;
 }
 

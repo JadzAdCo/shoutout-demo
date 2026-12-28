@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.028 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.030 (stable)
 
+- s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages).
 - s3.6.028: BOT DEE now keeps your whole chat. Clr and New chat delete nothing: the full chat stays under Chats until you delete it.
 - s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.
 - s3.6.025: BOT DEE current facts now expire only on a date the owner sets (or never); the fixed 90-day age limit is gone.
