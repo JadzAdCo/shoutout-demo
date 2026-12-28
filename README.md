@@ -1,6 +1,7 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.026 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.029 (stable)
 
-- s3.6.026: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine.
+- s3.6.029: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine.
+- s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.
 - s3.6.025: BOT DEE current facts now expire only on a date the owner sets (or never); the fixed 90-day age limit is gone.
 - s3.6.025: Owners can set an expiration date on each BOT DEE current fact; after it BOT DEE still answers but says the fact may be out of date.
 - s3.6.024: BOT DEE works out the patron's local date on the server from the time zone only, dates each owner fact, reads the facts once at a time, and treats a web answer as real only if a search ran.

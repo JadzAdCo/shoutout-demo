@@ -440,6 +440,8 @@ jobs:
               executeBotSession \
               getBotDeeThread \
               renameBotDeeChat \
+              clearBotDeeChat \
+              openBotDeeSavedChat \
               saveBotDeePersonalization \
               setBotDeeSettings \
               getBotDeeFounderBio \
@@ -615,6 +617,8 @@ jobs:
               runBotDeeGroundingCheck \
               getBotDeeThread \
               renameBotDeeChat \
+              clearBotDeeChat \
+              openBotDeeSavedChat \
               getBotDeeAccess \
               getBotDeeCapabilityManifest \
               getBotDeeConsent \

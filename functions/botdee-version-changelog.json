@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.026",
-    "text": "s3.6.026: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine.",
+    "id": "s3.6.029",
+    "text": "s3.6.029: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.026: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine."
+    "whatsNewText": "s3.6.029: Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine."
+  },
+  {
+    "id": "s3.6.027",
+    "text": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats."
   },
   {
     "id": "s3.6.025",

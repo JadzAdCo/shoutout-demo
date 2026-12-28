@@ -6,9 +6,9 @@
 
 const THREADS = "botDeeThreads";
 const EXECUTIONS = "botDeeExecutions";
-const SUBCOLLECTIONS = ["events", "archive", "memories", "webAnswers", "research", "summaries", "executions"];
+const SUBCOLLECTIONS = ["events", "archive", "memories", "webAnswers", "research", "summaries", "executions", "savedChats"];
 /* "Delete saved history" keeps what the patron manages separately: approved facts, research items and settings. */
-const HISTORY = ["events", "archive", "webAnswers", "summaries", "executions"];
+const HISTORY = ["events", "archive", "webAnswers", "summaries", "executions", "savedChats"];
 const HISTORY_FIELDS = ["turns", "history", "summary", "chatTitles", "currentConversationId", "archiveConversationId",
   "headlessShoutOutDraft", "headlessVipDraft", "headlessDoorDraft", "reservationRoomDraft", "sessionWorkflow",
   "joinedRoomId", "joinedRoomConversationId"];

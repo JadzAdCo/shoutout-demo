@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.6.026";
-const NEXT_NUM = "3.6.026";
+const NEXT = "s3.6.029";
+const NEXT_NUM = "3.6.029";
 const NOTE = "Master Admin can now run the BOT DEE grounding check against Gemini from the panel, with no key needed on the owner's machine.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
