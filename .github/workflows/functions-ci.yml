@@ -738,6 +738,16 @@ jobs:
             DEPLOYED="${FNS[*]} $NOT_LIVE" node functions/scripts/check-all-functions-deployed.js
           fi
 
+      - name: Remove the 90-day end date from cleared BOT DEE chats (ADR 0046)
+        if: contains(github.event.head_commit.message, '[firebase-deploy-botdee]')
+        continue-on-error: true
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          node functions/scripts/remove-saved-chat-end-dates.js
+
       - name: Run the ad invoice check once and show its result
         if: contains(github.event.head_commit.message, '[firebase-deploy-ads]')
         continue-on-error: true

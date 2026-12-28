@@ -121,15 +121,15 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Rights:** full export from both BOT DEE settings and My Privacy; "Delete saved history" keeps approved facts, research items and settings; account deletion removes all.
 - **ADR:** `docs/adr/0041-botdee-chat-data-rights.md`.
 
-### A9c. BOT DEE saved chats (Clr, s3.6.027)
-- **Purpose:** let a patron clear the chat and still find the old one, as they asked.
-- **Legal basis:** providing the service the patron requested (Art. 6(1)(b)). _Counsel to confirm._
-- **People:** signed-in patrons who type Clr and confirm, or tap New chat.
-- **Data:** the last 24 messages of the cleared chat, its first line as a label, and the time, in `botDeeThreads/{uid}/savedChats`. A message may hold whatever the patron typed.
-- **Recipients:** Google (Firebase) as processor. Saved chats are never sent to Gemini.
+### A9c. BOT DEE chat history (Clr and New chat, s3.6.028)
+- **Purpose:** let a patron clear the chat and find the whole old chat again under Chats.
+- **Legal basis:** providing the service the patron requested (Art. 6(1)(b)). _Counsel to confirm, including the open-ended retention._
+- **People:** signed-in patrons who chat with BOT DEE.
+- **Data:** every message of their chats (`botDeeThreads/{uid}/events`); per cleared chat its first line as a label, the time, and which messages belong to it (`savedChats`). A message may hold whatever the patron typed.
+- **Recipients:** Google (Firebase) as processor. Cleared chats are never sent to Gemini again.
 - **Transfers:** US today (us-central1); moves with the rest of Firestore to the EU for EU patrons before public launch.
-- **Retention:** newest 10 chats, 90 days (Firestore TTL on `expireAt`, group `savedChats`).
-- **Rights:** exported and erased with the BOT DEE chat (A9b); "Delete saved history" removes them.
+- **Retention:** no end date (owner decision, 27 Dec 2026): until the patron deletes the history or the account. Before s3.6.028 only the newest 24 messages were kept.
+- **Rights:** exported and erased with the BOT DEE chat (A9b); "Delete saved history" removes all of it.
 - **ADR:** `docs/adr/0046-botdee-clear.md`.
 
 ### A9a. VIP Door Pass order in BOT DEE chat

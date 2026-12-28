@@ -1,21 +1,27 @@
-/* BOT DEE "Clr" (ADR 0046): save the current chat, then start a new one in the same session.
- * The thread keeps only the newest 24 events, so a cleared chat gets its own copy:
- *   botDeeThreads/{uid}/savedChats/{conversationId}  {uid, label, turns, savedAtMs, expireAt}
- * Newest 10 chats, 90 days (Firestore TTL on expireAt). One transaction: a chat is never cleared without being saved. */
+/* BOT DEE "Clr" and New chat (ADR 0046): save the current chat, then start a new one in the same session.
+ * Clearing never deletes (owner, 27 Dec 2026). Every message stays in the chat history it was written to,
+ * botDeeThreads/{uid}/events, and a cleared chat is one entry that points at its messages:
+ *   botDeeThreads/{uid}/savedChats/{conversationId}  {uid, label, fromSeq, toSeq, savedAtMs}
+ * No end date and no limit: same retention as the history, until the patron deletes it or the account.
+ * Loading (owner, 28 Dec 2026): a session starts with the last 5 days and at most 2,000 words. Anything older is
+ * sent only when the patron taps "Load more": each tap brings another 5 days or 2,000 words, whichever comes first.
+ * Chats cleared under s3.6.027 hold their own `turns` instead; they are read as they are. */
 "use strict";
 
 const threads = require("./bot-dee-thread");
 const bot = require("./bot-dee-core");
 
 const COLLECTION = "savedChats";
-const KEEP_DAYS = 90;
-const MAX_SAVED = 10;
 const LABEL_MAX = 80;
+const RECENT_DAYS = 5;
+const MAX_WORDS = 2000;
+const READ_PAGE = 60; // messages read from the database at a time while filling a window
 /* Unfinished work belongs to the chat it was started in. A table hold is its own record and runs out by itself. */
 const FRESH_START_FIELDS = ["headlessShoutOutDraft", "headlessVipDraft", "headlessDoorDraft", "reservationRoomDraft",
   "sessionWorkflow", "joinedRoomId", "joinedRoomConversationId", "lastSummary"];
 
 const threadRef = (db, uid) => db.collection("botDeeThreads").doc(bot.threadIdForUid(uid));
+const whole = value => Math.max(0, Math.floor(Number(value) || 0));
 
 function savedTurn(row) {
   const turn = {role: row.role === "model" ? "model" : "user", text: String(row.text || "")};
@@ -26,84 +32,136 @@ function savedTurn(row) {
   return turn;
 }
 
-/** The current chat: stored events since the last clear, oldest first. */
-function currentTurns(rows, fromSeq) {
-  return rows.filter(row => row && row.text && (Number(row.seq) || 0) >= fromSeq)
-    .sort((a, b) => a.seq - b.seq).map(savedTurn);
-}
-
 function labelFor(turns) {
-  const first = turns.find(row => row.role === "user" && !row.quiet) || turns[0];
+  const first = turns.find(row => row.role === "user") || turns[0];
   return threads.clipChatTitle(first ? first.text : "").slice(0, LABEL_MAX);
 }
 
 const summaryRow = (id, row) => ({chatId: id, label: String(row.label || ""), savedAtMs: Number(row.savedAtMs) || 0});
 
 /** Returns {ok, saved, conversationId, savedChats} or {ok: false, reason: "room"} inside a group chat. */
-async function clearChat(db, uid, {nextId, nowMs = Date.now(), FieldValue, Timestamp}) {
+async function clearChat(db, uid, {nextId, nowMs = Date.now(), FieldValue}) {
   const ref = threadRef(db, uid);
   const conversationId = threads.clipConversationId(nextId) || threads.mintConversationId();
-  return db.runTransaction(async tx => {
+  const result = await db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     const prev = snap.exists ? snap.data() || {} : {};
     const current = threads.clipConversationId(prev.currentConversationId);
     if (prev.joinedRoomId && prev.joinedRoomConversationId && prev.joinedRoomConversationId === current) {
       return {ok: false, reason: "room"};
     }
-    const events = await tx.get(ref.collection("events").orderBy("seq", "desc").limit(bot.MAX_STORED_EVENTS));
-    const savedSnap = await tx.get(ref.collection(COLLECTION).orderBy("savedAtMs", "desc").limit(MAX_SAVED + 5));
-    const live = savedSnap.docs.filter(doc => !isExpired(doc.data(), nowMs));
-    const list = live.map(doc => summaryRow(doc.id, doc.data()));
-    const turns = currentTurns(events.docs.map(doc => doc.data()), Math.max(1, Number(prev.retrievalFromSeq) || 0));
-    if (!turns.length) return {ok: true, saved: false, conversationId: current || conversationId, savedChats: list.slice(0, MAX_SAVED)};
+    const fromSeq = Math.max(1, whole(prev.retrievalFromSeq));
+    const toSeq = whole(prev.eventCount);
+    const first = await tx.get(ref.collection("events").where("seq", ">=", fromSeq).orderBy("seq", "asc").limit(10));
+    const opening = first.docs.map(doc => doc.data()).filter(row => row.text);
+    if (!opening.length || toSeq < fromSeq) return {ok: true, saved: false, conversationId: current || conversationId};
 
-    // A new id when the current one was already saved once, so an older copy is never overwritten.
-    const id = current && !savedSnap.docs.some(doc => doc.id === current) ? current : threads.mintConversationId();
-    const row = {uid, label: labelFor(turns), turns, savedAtMs: nowMs, expireAt: Timestamp.fromMillis(nowMs + KEEP_DAYS * 86400000)};
-    const savedChats = [summaryRow(id, row), ...list].slice(0, MAX_SAVED);
-    const keep = new Set([...savedChats.map(item => item.chatId), conversationId]);
-    savedSnap.docs.filter(doc => !keep.has(doc.id)).forEach(doc => tx.delete(doc.ref));
-    tx.set(ref.collection(COLLECTION).doc(id), row);
+    // A new id when the current one already names a saved chat, so an earlier entry is never overwritten.
+    const taken = current ? (await tx.get(ref.collection(COLLECTION).doc(current))).exists : true;
+    const id = taken ? threads.mintConversationId() : current;
+    tx.set(ref.collection(COLLECTION).doc(id), {uid, label: labelFor(opening), fromSeq, toSeq, savedAtMs: nowMs});
 
     const titles = threads.normalizeChatTitles(prev.chatTitles);
     if (current && id !== current && titles[current]) titles[id] = titles[current];
-    Object.keys(titles).forEach(key => { if (threads.clipConversationId(key) && !keep.has(key)) delete titles[key]; });
     tx.update(ref, {
       status: "fresh",
       turns: [],
       summary: "",
-      conversationEpoch: Math.max(1, Math.floor(Number(prev.conversationEpoch) || 1)) + 1,
+      conversationEpoch: Math.max(1, whole(prev.conversationEpoch)) + 1,
       currentConversationId: conversationId,
       archiveConversationId: id,
-      retrievalFromSeq: Math.max(0, Math.floor(Number(prev.eventCount) || 0)) + 1,
+      retrievalFromSeq: toSeq + 1,
       lastMessageAtMs: 0,
       chatTitles: titles,
-      revision: Math.max(0, Math.floor(Number(prev.revision) || 0)) + 1,
+      revision: whole(prev.revision) + 1,
       updatedAtMs: nowMs,
       ...Object.fromEntries(FRESH_START_FIELDS.map(field => [field, FieldValue.delete()]))
     });
-    return {ok: true, saved: true, conversationId, savedChats, chatTitles: titles};
+    return {ok: true, saved: true, conversationId, chatTitles: titles};
   });
+  return result.ok ? {...result, ...(await listSavedChats(db, uid, {nowMs}))} : result;
 }
 
-/* TTL deletion can take a day; an expired chat is never listed or opened meanwhile. */
-function isExpired(row, nowMs) {
-  const at = row && row.expireAt && typeof row.expireAt.toMillis === "function" ? row.expireAt.toMillis() : 0;
-  return !!at && at <= nowMs;
+const recentSinceMs = nowMs => nowMs - RECENT_DAYS * 86400000;
+const wordCount = text => (String(text || "").match(/\S+/g) || []).length;
+
+/** Newest messages first from `readPage(beforeSeq)`, whole messages only, until 2,000 words or 5 days.
+    The 5 days end now at session start (`sinceMs`); on "Load more" they end at the next older message, so a tap
+    after a quiet month still brings something.
+    `olderSeq`: ask for messages before this number to go further back; 0 when there are none. */
+async function fillWindow(readPage, beforeSeq, sinceMs = 0) {
+  const turns = [];
+  let words = 0;
+  let since = sinceMs;
+  for (let before = beforeSeq; ;) {
+    const rows = await readPage(before);
+    for (const row of rows) {
+      const count = wordCount(row.text);
+      const at = Number(row.atMs) || 0;
+      if (!since && at) since = recentSinceMs(at);
+      const tooOld = at > 0 && at < since;
+      if (tooOld || (turns.length && words + count > MAX_WORDS)) return {turns: turns.reverse(), olderSeq: whole(row.seq) + 1};
+      words += count;
+      if (row.text) turns.push(row);
+    }
+    if (rows.length < READ_PAGE) return {turns: turns.reverse(), olderSeq: 0};
+    before = whole(rows[rows.length - 1].seq);
+  }
 }
 
-async function listSavedChats(db, uid, nowMs = Date.now()) {
-  const snap = await threadRef(db, uid).collection(COLLECTION).orderBy("savedAtMs", "desc").limit(MAX_SAVED).get();
-  return snap.docs.filter(doc => !isExpired(doc.data(), nowMs)).map(doc => summaryRow(doc.id, doc.data() || {}));
+const eventReader = (ref, fromSeq) => async before => {
+  const page = await ref.collection("events").where("seq", ">=", fromSeq).where("seq", "<", before)
+    .orderBy("seq", "desc").limit(READ_PAGE).get();
+  return page.docs.map(doc => doc.data());
+};
+
+/** The current chat at session start: last 5 days, at most 2,000 words. */
+async function recentChat(db, uid, state, nowMs = Date.now()) {
+  const from = Math.max(1, whole(state.retrievalFromSeq));
+  const got = await fillWindow(eventReader(threadRef(db, uid), from), whole(state.eventCount) + 1, recentSinceMs(nowMs));
+  const newest = new Map((state.turns || []).map(turn => [whole(turn.seq), turn])); // the thread's own rows carry pictures
+  return {...got, turns: got.turns.map(row => newest.get(whole(row.seq)) || {...savedTurn(row), seq: whole(row.seq)})};
 }
 
-async function openSavedChat(db, uid, chatId, nowMs = Date.now()) {
+/** Saved chats, newest first, 5 days at a time: up to now at session start, then on "Load more" the 5 days that end
+    at the next older chat (`beforeMs` = the oldest one already shown). `olderChats`: there are more. */
+async function listSavedChats(db, uid, {beforeMs = 0, nowMs = Date.now()} = {}) {
+  const chats = threadRef(db, uid).collection(COLLECTION);
+  const nextBefore = async ms => (await chats.where("savedAtMs", "<", ms).orderBy("savedAtMs", "desc").limit(1).get()).docs[0];
+  let since = recentSinceMs(nowMs);
+  let query = chats.where("savedAtMs", ">=", since);
+  if (whole(beforeMs)) {
+    const next = await nextBefore(whole(beforeMs));
+    if (!next) return {savedChats: [], olderChats: false};
+    since = recentSinceMs(whole(next.data().savedAtMs));
+    query = chats.where("savedAtMs", ">=", since).where("savedAtMs", "<", whole(beforeMs));
+  }
+  const snap = await query.orderBy("savedAtMs", "desc").get();
+  return {savedChats: snap.docs.map(doc => summaryRow(doc.id, doc.data() || {})), olderChats: !!(await nextBefore(since))};
+}
+
+/** 5 days or 2,000 words of a chat, ending before `beforeSeq` (or at its end). No chatId: the current chat. */
+async function openChat(db, uid, chatId, beforeSeq = 0) {
+  const ref = threadRef(db, uid);
   const id = threads.clipConversationId(chatId);
-  if (!id) return null;
-  const snap = await threadRef(db, uid).collection(COLLECTION).doc(id).get();
-  if (!snap.exists || isExpired(snap.data(), nowMs)) return null;
+  const before = whole(beforeSeq);
+  if (chatId && !id) return null;
+  const snap = await (id ? ref.collection(COLLECTION).doc(id) : ref).get();
+  if (!snap.exists) return null;
   const row = snap.data() || {};
-  return {...summaryRow(id, row), turns: (row.turns || []).map(turn => ({...savedTurn(turn), conversationId: id}))};
+  const conversationId = id || threads.clipConversationId(row.currentConversationId);
+  let read;
+  let end;
+  if (id && Array.isArray(row.turns)) {
+    const own = row.turns.map((turn, index) => ({...turn, seq: index + 1})).reverse();
+    read = async limit => own.filter(turn => turn.seq < limit).slice(0, READ_PAGE);
+    end = own.length + 1;
+  } else {
+    read = eventReader(ref, id ? whole(row.fromSeq) : Math.max(1, whole(row.retrievalFromSeq)));
+    end = (id ? whole(row.toSeq) : whole(row.eventCount)) + 1;
+  }
+  const got = await fillWindow(read, before ? Math.min(before, end) : end);
+  return {turns: got.turns.map(turn => ({...savedTurn(turn), conversationId})), olderSeq: got.olderSeq};
 }
 
-module.exports = {clearChat, listSavedChats, openSavedChat, COLLECTION, KEEP_DAYS, MAX_SAVED, FRESH_START_FIELDS};
+module.exports = {clearChat, listSavedChats, openChat, recentChat, COLLECTION, RECENT_DAYS, MAX_WORDS, READ_PAGE, FRESH_START_FIELDS};

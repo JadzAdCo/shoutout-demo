@@ -45,6 +45,19 @@
     "beenModsincelasttextenhun": 1
   },
   {
+    "id": "whatsnew-s3.6.028",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.028",
+      "body": "s3.6.028: BOT DEE now keeps your whole chat. Clr and New chat delete nothing: the full chat stays under Chats until you delete it."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  {
     "id": "whatsnew-s3.6.027",
     "audiences": [
       "patron"
@@ -1327,19 +1340,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.051",
       "body": "s3.3.051: Talk about a Cancun trip with BOT DEE and Room SMARTview opens — the same card as Open Room SMARTview Cancun Trip."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  {
-    "id": "whatsnew-s3.3.050",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.050",
-      "body": "s3.3.050: BOT DEE Mingl session invites (friends only, host plus 7 guests, guests can invite) + FloqR Stripe shared tab"
     },
     "locales": {},
     "beenModsincelasttextenhun": 1

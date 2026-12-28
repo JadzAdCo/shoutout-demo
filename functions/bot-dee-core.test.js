@@ -622,6 +622,10 @@ test("durable thread helpers isolate uid and idle window", () => {
   assert.match(kept[0].text, /\n1\. /);
   assert.equal(bot.isSearchMissReply("I could not find a clear match for your account yet."), true);
   assert.equal(bot.isSearchMissReply(bot.SEARCH_MISS_FALLBACK), true);
+  assert.match(bot.SEARCH_MISS_FALLBACK, /^I am unsure about what happened\./);
+  // Chats saved before s3.6.030 still hold the older line; it must still read as a miss.
+  assert.equal(bot.isSearchMissReply("No answer yet — try asking another way."), true);
+  assert.equal(bot.sanitizeBotReply("No answer yet — try asking another way."), bot.SEARCH_MISS_FALLBACK);
   assert.equal(bot.sanitizeBotReply("I could not find a clear match for your account yet."), bot.SEARCH_MISS_FALLBACK);
   assert.equal(bot.sanitizeBotReply(bot.SEARCH_MISS_FALLBACK), bot.SEARCH_MISS_FALLBACK);
   assert.match(bot.sanitizeBotReply("Hey — still here."), /still here/);

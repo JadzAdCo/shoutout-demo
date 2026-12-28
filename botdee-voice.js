@@ -442,7 +442,7 @@
     if (state.cancelled.has(id)) return;
     const spoken = toSpoken(reply) || t("botdee.chatEmpty", "I am unsure about what happened. Can you please try again or ask the question in another way?");
     const response = {result: spoken, scheduling: "WHEN_IDLE"};
-    // s3.6.030: what the patron said while this answer was being worked on. BOT DEE recaps it in its own words and asks first.
+    // s3.6.031: what the patron said while this answer was being worked on. BOT DEE recaps it in its own words and asks first.
     if (queued.length) response.queued_while_answering = queued;
     send({toolResponse: {functionResponses: [{id, name, response}]}});
     if (voiceAction && voiceAction.type === "close") {
