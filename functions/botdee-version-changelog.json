@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.030",
+    "text": "s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages)."
+  },
+  {
     "id": "s3.6.027",
     "text": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.",
     "audiences": [

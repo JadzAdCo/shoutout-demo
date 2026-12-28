@@ -664,7 +664,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.027";
+    return "s3.6.030";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1952,10 +1952,11 @@
     if (
       !text
       || /could not find a clear match/i.test(text)
+      || text === "I am unsure about what happened. Can you please try again or ask the question in another way?"
       || text === "No answer yet — try asking another way."
       || text === "No answer yet — try quick intent search."
     ) {
-      return t("botdee.chatEmpty", "No answer yet — try asking another way.");
+      return t("botdee.chatEmpty", "I am unsure about what happened. Can you please try again or ask the question in another way?");
     }
     if (text === "No problem. Just ask whenever you want it.") {
       return t("botdee.offer.declined", text);

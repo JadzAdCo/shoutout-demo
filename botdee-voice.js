@@ -401,7 +401,7 @@
       }
     }
     if (state.cancelled.has(id)) return;
-    const spoken = toSpoken(reply) || t("botdee.chatEmpty", "No answer yet — try asking another way.");
+    const spoken = toSpoken(reply) || t("botdee.chatEmpty", "I am unsure about what happened. Can you please try again or ask the question in another way?");
     send({toolResponse: {functionResponses: [{id, name, response: {result: spoken, scheduling: "WHEN_IDLE"}}]}});
     if (voiceAction && voiceAction.type === "close") {
       const afterMs = Math.min(15000, Math.max(1000, Number(voiceAction.afterMs) || 4000));

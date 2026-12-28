@@ -131,8 +131,8 @@ test("BOT DEE page is a guarded satellite with chat only (no Quick intent search
   assert.match(popout, /window\.close/);
   assert.doesNotMatch(popout, /floqr-session-shell/);
   assert.match(read("bot-dee-chat.js"), /botdee\.chatEmpty/);
-  assert.match(read("bot-dee-chat.js"), /No answer yet — try asking another way/);
-  assert.match(read("functions/bot-dee-core.js"), /SEARCH_MISS_FALLBACK = "No answer yet — try asking another way\."/);
+  assert.match(read("bot-dee-chat.js"), /I am unsure about what happened\. Can you please try again or ask the question in another way\?/);
+  assert.match(read("functions/bot-dee-core.js"), /SEARCH_MISS_FALLBACK = "I am unsure about what happened\. Can you please try again or ask the question in another way\?"/);
   assert.match(read("functions/bot-dee-functions.js"), /receivedAtMs/);
   assert.match(read("functions/bot-dee-functions.js"), /storedUserText/);
   assert.match(read("functions/bot-dee-functions.js"), /clipStoredText\(rawMessage/);
