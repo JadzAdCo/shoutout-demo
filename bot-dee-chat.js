@@ -30,6 +30,9 @@
   let storedLastMessageAtMs = 0;
   let visitLiveTurns = [];
   let savedChats = [];
+  let recentCutoffMs = 0; // chats saved before this were not loaded at session start
+  let olderChats = false; // saved chats older than 5 days exist; their names load when asked
+  let olderSeq = 0; // the current chat goes further back than what was loaded
   let clearAsked = false; // "Clr" is waiting for a yes or no
   let chatsUiBound = false;
   let pendingJoinToken = "";
@@ -664,7 +667,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.027";
+    return "s3.6.028";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1580,7 +1583,7 @@
     setChatsOpen(false);
     disableClearChips();
     if (!answer) {
-      if (!history.length) {
+      if (!history.length && !olderSeq) {
         wipeTranscript();
         return clearSay("botdee.clear.empty", "This chat is already clear. What's next?");
       }
@@ -1611,6 +1614,7 @@
       if (data.ok !== true) throw new Error("not cleared");
       freshChat(data.conversationId);
       savedChats = Array.isArray(data.savedChats) ? data.savedChats : savedChats;
+      olderChats = data.olderChats === true;
       if (data.chatTitles) applyChatTitles(data.chatTitles);
       renderChatsList();
       if (data.saved === false) return clearSay("botdee.clear.doneUnsaved", "All clear. What's next?");
@@ -1641,6 +1645,7 @@
     visitLiveTurns = [];
     storedTurns = [];
     storedArchiveTurns = [];
+    olderSeq = 0;
     lastVipSummaryKey = "";
     liveConversationId = clipConversationId(conversationId) || mintConversationId();
     storedConversationId = liveConversationId;
@@ -2131,19 +2136,51 @@
     if (log) log.innerHTML = "";
     history.length = 0;
     cloneTurns(turns).forEach(row => {
-      const media = row.role === "model" ? mergeMedia(row.media, harvestMediaFromText(row.text)) : [];
-      const text = modelBubbleText(row.role, row.text, media);
-      if (!text && !media.length) return;
-      // s3.4.013: quiet VIP reserV card selections stay in context, not on screen.
-      if (row.quiet) {
-        pushHistory(row.role, text, true);
-        return;
-      }
+      const text = showTurn(row);
+      if (text) pushHistory(row.role, text, row.quiet === true ? true : undefined);
+    });
+  }
+
+  /** One stored message on screen. Returns its text. */
+  function showTurn(row) {
+    const media = row.role === "model" ? mergeMedia(row.media, harvestMediaFromText(row.text)) : [];
+    const text = modelBubbleText(row.role, row.text, media);
+    if (!text && !media.length) return "";
+    // s3.4.013: quiet VIP reserV card selections stay in context, not on screen.
+    if (row.quiet !== true) {
       appendBubble(row.role === "user" ? "user" : "bot", text, null, media, null, null, {
         webAnswerId: row.role === "model" ? row.webAnswerId || "" : ""
       });
-      if (text) pushHistory(row.role, text);
+    }
+    return text;
+  }
+
+  /** "Load more" above the chat (ADR 0046): another 5 days or 2,000 words, only when the patron taps it. */
+  function offerOlder(chatId, beforeSeq) {
+    const log = byId("botDeeTranscript");
+    log?.querySelector(".botdee-older")?.remove();
+    if (!log || !beforeSeq) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "botdee-offer-chip botdee-older";
+    button.textContent = t("botdee.older.more", "Load more");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const data = (await callable("openBotDeeSavedChat")({chatId, beforeSeq}))?.data || {};
+        const shown = [...log.children].filter(node => node !== button);
+        const fromBottom = log.scrollHeight - log.scrollTop;
+        cloneTurns(data.turns).forEach(showTurn);
+        shown.forEach(node => log.appendChild(node));
+        offerOlder(chatId, Number(data.olderSeq) || 0);
+        log.scrollTop = log.scrollHeight - fromBottom;
+      } catch (error) {
+        console.warn("BOT DEE older messages failed", error?.message || error);
+        button.disabled = false;
+        setStatus(t("botdee.older.failed", "Older chat couldn't be loaded. Try again."));
+      }
     });
+    log.prepend(button);
   }
 
   function recapStatusLine(turns) {
@@ -2253,7 +2290,7 @@
     if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return;
     clearAsked = false;
     setChatsOpen(false);
-    if (history.length) {
+    if (history.length || olderSeq) {
       await saveAndStartFresh();
     } else {
       freshChat(mintConversationId());
@@ -2288,12 +2325,44 @@
       restoreTurns(data.turns);
       history.length = 0;
       current.forEach(row => history.push(row));
+      offerOlder(chatId, Number(data.olderSeq) || 0);
       setStatus(t("botdee.clear.savedView", "Saved chat. Your next message continues your current chat."));
     } catch (error) {
       console.warn("BOT DEE saved chat failed", error?.message || error);
       setStatus(t("botdee.clear.openFailed", "That saved chat couldn't be opened."));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** The current chat, when nothing in it is recent enough to have loaded. */
+  async function openCurrentOlder() {
+    setChatsOpen(false);
+    setBusy(true);
+    try {
+      const data = (await callable("openBotDeeSavedChat")({}))?.data || {};
+      storedTurns = cloneTurns(data.turns);
+      olderSeq = Number(data.olderSeq) || 0;
+      resumeSlice(storedTurns);
+      offerOlder("", olderSeq);
+    } catch (error) {
+      console.warn("BOT DEE older chat failed", error?.message || error);
+      setStatus(t("botdee.older.failed", "Older chat couldn't be loaded. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function showOlderChats() {
+    try {
+      const data = (await callable("openBotDeeSavedChat")({list: "older", beforeMs: savedChats.length ? savedChats[savedChats.length - 1].savedAtMs : recentCutoffMs}))?.data || {};
+      const have = new Set(savedChats.map(row => row.chatId));
+      savedChats = [...savedChats, ...(data.savedChats || []).filter(row => !have.has(row.chatId))];
+      olderChats = data.olderChats === true;
+      renderChatsList();
+    } catch (error) {
+      console.warn("BOT DEE older chats failed", error?.message || error);
+      setStatus(t("botdee.older.failed", "Older chat couldn't be loaded. Try again."));
     }
   }
 
@@ -2378,13 +2447,22 @@
       const line = firstUserLine(row.slice);
       const fallback = [when, line].filter(Boolean).join(" · ") || t("botdee.chatsPanelTitle", "Chats");
       const title = titleForChat(row.chatId, fallback);
-      addRow(title, index === 0 && storedTurns.length && title === fallback ? "" : (title !== fallback ? fallback : ""), () => resumeSlice(row.slice), false, row.chatId);
+      addRow(title, index === 0 && storedTurns.length && title === fallback ? "" : (title !== fallback ? fallback : ""), () => {
+        resumeSlice(row.slice);
+        if (row.slice === storedTurns) offerOlder("", olderSeq);
+      }, false, row.chatId);
     });
+    if (!storedTurns.length && olderSeq) {
+      const when = formatChatWhen(storedLastMessageAtMs) || t("botdee.chatsPanelTitle", "Chats");
+      const title = titleForChat(storedConversationId, when);
+      addRow(title, title === when ? "" : when, openCurrentOlder, false, storedConversationId);
+    }
     savedChats.forEach(row => {
       const line = [formatChatWhen(row.savedAtMs), row.label].filter(Boolean).join(" · ");
       const title = titleForChat(row.chatId, line);
       addRow(title, title === line ? "" : line, () => openSavedChat(row.chatId), false, row.chatId);
     });
+    if (olderChats) addRow(t("botdee.older.more", "Load more"), "", showOlderChats, false, "");
   }
 
   function armRenameClickSwallow(pointerId, btn) {
@@ -2591,10 +2669,14 @@
           if (data.threadId) threadId = String(data.threadId);
           applyChatTitles(data.chatTitles);
           savedChats = Array.isArray(data.savedChats) ? data.savedChats : [];
+          olderChats = data.olderChats === true;
+          recentCutoffMs = Number(data.recentSinceMs) || 0;
+          olderSeq = Number(data.olderSeq) || 0;
           applyHasUsed(data);
           global.FLOQRBotDeePersonalization?.applyFromThread?.(data, true);
           if (durableEnabled && (
             (Array.isArray(data.turns) && data.turns.length)
+            || olderSeq
             || (data.status === "idle_ended" && Array.isArray(data.archiveTurns) && data.archiveTurns.length)
           )) {
             landCollapsed(data);

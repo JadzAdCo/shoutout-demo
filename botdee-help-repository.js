@@ -192,6 +192,19 @@
     "locales": {},
     "beenModsincelasttextenhun": 1
   },
+  "whatsnew-s3.6.028": {
+    "id": "whatsnew-s3.6.028",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.028",
+      "body": "s3.6.028: BOT DEE now keeps your whole chat. Clr and New chat delete nothing: the full chat stays under Chats until you delete it."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
   "whatsnew-s3.6.027": {
     "id": "whatsnew-s3.6.027",
     "audiences": [
@@ -1478,19 +1491,6 @@
     },
     "locales": {},
     "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.050": {
-    "id": "whatsnew-s3.3.050",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.050",
-      "body": "s3.3.050: BOT DEE Mingl session invites (friends only, host plus 7 guests, guests can invite) + FloqR Stripe shared tab"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
   }
 };
   /* help-verbiage-snapshot:end */
@@ -1829,8 +1829,8 @@
     {
       id: "help-botdee-memory",
       title: "BOT DEE saved chats",
-      body: "Open Feature & Orders → My BOT DEE to save chats after the pause, export, or delete history. The five-minute pause ends the live BOT DEE session. If you opt in, BOT DEE keeps that chat so you can come back later. Guests are not saved. Mingl conversations stay in Mingl.",
-      searchPhrases: ["saved chat", "bot dee memory", "opt in history", "export bot dee", "delete bot dee history", "pause vs save", "five minute pause", "300 seconds", "my bot dee", "feature and orders", "memory settings"],
+      body: "Open Feature & Orders → My BOT DEE to export or delete your chat history. Chats are saved automatically while you are signed in, so you can come back later. The five-minute pause ends the live BOT DEE session. Guests are not saved. Mingl conversations stay in Mingl.",
+      searchPhrases: ["saved chat", "bot dee memory", "chat history", "export bot dee", "delete bot dee history", "pause vs save", "five minute pause", "300 seconds", "my bot dee", "feature and orders", "memory settings"],
       links: [
         {label: "My BOT DEE", href: pageUrl("./patron-portal.html", {tab: "feature-orders", sub: "botdee"})},
         {label: "Open BOT DEE", href: pageUrl("./botdee.html")}
@@ -1852,7 +1852,7 @@
     {
       id: "help-botdee-clear",
       title: "Clear the chat with Clr",
-      body: "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Saved chats keep the last 24 messages, up to 10 chats, for 90 days.",
+      body: "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Clearing deletes nothing: the whole chat stays under Chats until you delete your history or account.",
       searchPhrases: ["clr", "clear chat", "clear command", "clear screen", "new chat", "saved chats", "start over"],
       links: [{label: "Open BOT DEE", href: pageUrl("./botdee.html")}],
       audiences: ["patron", "serviceMember", "venueAdmin", "masterAdmin"],

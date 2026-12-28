@@ -13,7 +13,11 @@ const bot = require("./bot-dee-core");
 
 const MILAN_TALK = "Let's talk about reservations for Milan";
 const MILAN_TALK_LOWER = "Let's talk about reservations in milan";
-const AURELIA_DEC27 = "reserve a table at Aurelia on December 27th at 10pm";
+// Ten days ahead, so the booking night never slips into the past (a fixed "Dec 27" failed on Dec 28).
+const SOON = new Date(Date.now() + 10 * 86400000);
+const SOON_SAID = `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][SOON.getUTCMonth()]} ${SOON.getUTCDate()}, ${SOON.getUTCFullYear()}`;
+const SOON_ISO_END = SOON.toISOString().slice(4, 10);
+const AURELIA_SOON = `reserve a table at Aurelia on ${SOON_SAID} at 10pm`;
 const MIAMI_VIP = "VIP reservations in Miami";
 
 test("city reservation talk opens Room SMARTreservation only (no Place attach)", () => {
@@ -38,16 +42,16 @@ test("city reservation talk opens Room SMARTreservation only (no Place attach)",
 });
 
 test("named club + date prefills reservation room facts", () => {
-  assert.equal(reserv.isReservationRoomUtterance(AURELIA_DEC27), true);
-  const facts = reserv.parseReservationFacts(AURELIA_DEC27);
+  assert.equal(reserv.isReservationRoomUtterance(AURELIA_SOON), true);
+  const facts = reserv.parseReservationFacts(AURELIA_SOON);
   assert.equal(facts.clubQuery, "temp-democlub-1");
   assert.match(facts.venueName, /aurelia/i);
   assert.equal(facts.nightInvalid, false);
-  assert.match(facts.night, /-12-27$/);
+  assert.ok(facts.night.endsWith(SOON_ISO_END), facts.night);
   assert.equal(facts.timeInvalid, false);
   assert.match(facts.eventTime, /^22:00$/);
 
-  const session = reserv.buildReservationRoomSession(AURELIA_DEC27);
+  const session = reserv.buildReservationRoomSession(AURELIA_SOON);
   assert.equal(session.handled, true);
   assert.equal(session.smartViews[0].facts.venueName, facts.venueName);
   assert.equal(session.smartViews[0].facts.night, facts.night);

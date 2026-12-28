@@ -56,7 +56,7 @@ Retention dates only work if Firestore's TTL (time-to-live) policies are on. CI 
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices savedChats adCampaignPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeeFounderTold botDeePatronFeedback venueFloorMapDrafts venueFloorMaps adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
+for g in translateRooms turns translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate doohSimPlays doohFeedPlays doohSimScreens adGamSettings botDeeWhatsNewSeen botDeeFounderTold botDeePatronFeedback venueFloorMapDrafts venueFloorMaps adEventDedupe adEventThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -75,7 +75,6 @@ gcloud firestore fields ttls list
 | `botDeeWhatsNewSeen` | When a patron last asked BOT DEE "what's new" | 12 months after their last ask |
 | `botDeeFounderTold` | When BOT DEE last told a patron the founder story | 24 hours after the last telling |
 | `botDeePatronFeedback` | Feedback patrons sent through BOT DEE, and open drafts | 12 months after sending; drafts 1 hour |
-| `savedChats` | BOT DEE chats a patron cleared with Clr | 90 days after clearing |
 | `venueFloorMapDrafts` | Floor-map drafts published from Spatial Studio to a venue | 180 days, or until replaced or discarded |
 | `venueFloorMaps` | VIP reserV maps a venue admin turned off | 180 days after Turn off (live maps stay) |
 | `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` | Provider update forms and first messages | 30 days; 180 days, 90 days or 2 years; 1 to 3 years; 2 hours |

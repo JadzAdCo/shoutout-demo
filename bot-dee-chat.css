@@ -4046,3 +4046,9 @@ html.botdee-web-pop-open body {
 .botdee-offer-chip{appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:inherit;border-radius:999px;padding:8px 16px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
 .botdee-offer-chip:hover:not(:disabled){background:rgba(255,255,255,.18)}
 .botdee-offer-chip:disabled{opacity:.5;cursor:default}
+
+/* "Load more" above the chat (ADR 0046) */
+.botdee-older {
+  display: block;
+  margin: 0 auto 10px;
+}
