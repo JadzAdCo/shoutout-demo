@@ -26,4 +26,4 @@ The owner wants a BOT DEE command that works like `clear` in a terminal: save th
 Messages trimmed before s3.6.028 are gone and cannot be brought back.
 
 ## Diagram
-Lucidchart: https://lucid.app/lucidchart/f0d8ccf2-3b9c-4efe-bcc7-485e50de1b2c/edit
+Lucidchart: https://lucid.app/lucidchart/01e6252c-d751-4340-aff9-e79c977a0008/edit
