@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.031",
+    "text": "s3.6.031: BOT DEE voice: if the patron speaks while it is still answering, it asks them to hold on, then recaps in its own words what they said and asks whether they still want an answer.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.031: BOT DEE voice: if the patron speaks while it is still answering, it asks them to hold on, then recaps in its own words what they said and asks whether they still want an answer."
+  },
+  {
     "id": "s3.6.027",
     "text": "s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.",
     "audiences": [

@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.027 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.031 (stable)
 
+- s3.6.031: BOT DEE voice: if the patron speaks while it is still answering, it asks them to hold on, then recaps in its own words what they said and asks whether they still want an answer.
 - s3.6.027: Type Clr or Clear to BOT DEE to save the current chat and start a new one. He asks yes or no first; saved chats are under Chats.
 - s3.6.025: BOT DEE current facts now expire only on a date the owner sets (or never); the fixed 90-day age limit is gone.
 - s3.6.025: Owners can set an expiration date on each BOT DEE current fact; after it BOT DEE still answers but says the fact may be out of date.

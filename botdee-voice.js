@@ -375,6 +375,44 @@
     reconnect();
   }
 
+  // s3.6.030: one question is answered at a time. Anything said meanwhile is queued; when the first answer is ready it goes out
+  // (on the first call, or on the next live call if Gemini cancelled the first) with the queued words, and BOT DEE recaps them.
+  function createAskQueue(ask, isCancelled) {
+    let batch = null;
+    const deliver = (b) => {
+      if (b.delivered) return null;
+      b.delivered = true;
+      return {reply: b.answer.reply, voiceAction: b.answer.voiceAction, queued: b.queued.slice()};
+    };
+    async function handle(id, utterance) {
+      if (batch) {
+        const b = batch;
+        b.queued.push(utterance);
+        await b.done;
+        return isCancelled(b.firstId) ? deliver(b) : null;
+      }
+      const b = {firstId: id, queued: [], delivered: false, answer: {reply: "", voiceAction: null}, done: null};
+      batch = b;
+      b.done = Promise.resolve().then(() => ask(utterance)).then(a => { b.answer = a || b.answer; }, () => {});
+      await b.done;
+      batch = null;
+      return isCancelled(id) ? null : deliver(b);
+    }
+    return {handle};
+  }
+
+  async function askChat(utterance) {
+    const chat = global.FLOQRBotDeeChat;
+    for (let i = 0; i < 20; i += 1) {
+      const result = await chat?.askFromVoice?.(utterance);
+      if (!result?.busy) return {reply: result?.reply || "", voiceAction: result?.voiceAction || null};
+      await new Promise(r => global.setTimeout(r, 500));
+    }
+    return {reply: "", voiceAction: null};
+  }
+
+  const askQueue = createAskQueue(askChat, id => state.cancelled.has(id));
+
   async function answerToolCall(call) {
     const id = call?.id;
     const name = call?.name;
@@ -383,26 +421,30 @@
       return;
     }
     const utterance = String(call.args?.utterance || "").trim().slice(0, 2000);
+    cancelGoodbyeClose(); // the patron spoke again: they changed their mind
     let reply = "";
     let voiceAction = null;
-    cancelGoodbyeClose(); // the patron spoke again: they changed their mind
+    let queued = [];
     if (utterance.length >= 2) {
       touch();
       state.stats.askCount += 1;
-      const chat = global.FLOQRBotDeeChat;
-      for (let i = 0; i < 20; i += 1) {
-        const result = await chat?.askFromVoice?.(utterance);
-        if (!result?.busy) {
-          reply = result?.reply || "";
-          voiceAction = result?.voiceAction || null;
-          break;
-        }
-        await new Promise(r => global.setTimeout(r, 500));
+      const out = await askQueue.handle(id, utterance);
+      if (out) {
+        reply = out.reply;
+        voiceAction = out.voiceAction;
+        queued = out.queued;
+      } else if (!state.cancelled.has(id)) {
+        // Another call carries the answer (and the recap of what was said meanwhile): close this one without speech.
+        send({toolResponse: {functionResponses: [{id, name, response: {result: "", scheduling: "SILENT"}}]}});
+        return;
       }
     }
     if (state.cancelled.has(id)) return;
-    const spoken = toSpoken(reply) || t("botdee.chatEmpty", "No answer yet — try asking another way.");
-    send({toolResponse: {functionResponses: [{id, name, response: {result: spoken, scheduling: "WHEN_IDLE"}}]}});
+    const spoken = toSpoken(reply) || t("botdee.chatEmpty", "I am unsure about what happened. Can you please try again or ask the question in another way?");
+    const response = {result: spoken, scheduling: "WHEN_IDLE"};
+    // s3.6.030: what the patron said while this answer was being worked on. BOT DEE recaps it in its own words and asks first.
+    if (queued.length) response.queued_while_answering = queued;
+    send({toolResponse: {functionResponses: [{id, name, response}]}});
     if (voiceAction && voiceAction.type === "close") {
       const afterMs = Math.min(15000, Math.max(1000, Number(voiceAction.afterMs) || 4000));
       state.goodbye = {timer: 0, pending: {afterMs, estMs: speakingMs(spoken), atMs: Date.now()}};
@@ -771,6 +813,7 @@
     mode: () => state.mode,
     voiceSessionId: () => state.session?.voiceSessionId || "",
     toSpoken,
+    createAskQueue,
     modeFor,
     liveUrl,
     base64ToFloat32

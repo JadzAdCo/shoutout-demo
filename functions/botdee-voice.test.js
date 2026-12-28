@@ -194,3 +194,61 @@ test("token request: SDK converts the Live config, sends no field_mask (regressi
   }
   assert.ok(Object.isFrozen(voice.ASK_BOTDEE), "shared constant stays frozen; config gets a copy");
 });
+
+test("s3.6.030 queue: a question asked while one is being answered is queued and recapped, never answered twice", async () => {
+  const client = loadClient();
+  const cancelled = new Set();
+  let release;
+  const asked = [];
+  const ask = u => { asked.push(u); return new Promise(r => { release = () => r({reply: "First answer.", voiceAction: null}); }); };
+  const q = client.createAskQueue(ask, id => cancelled.has(id));
+  // 1) Gemini keeps the first call open: the first call carries the answer plus the queued words.
+  const first = q.handle("c1", "who is the president");
+  await Promise.resolve();
+  const second = q.handle("c2", "and where is Vegas");
+  release();
+  const [a, b] = [await first, await second];
+  assert.deepEqual(Array.from(asked), ["who is the president"], "the queued question is not sent to BOT DEE yet");
+  assert.equal(a.reply, "First answer.");
+  assert.deepEqual(Array.from(a.queued), ["and where is Vegas"]);
+  assert.equal(b, null, "the second call is closed silently");
+});
+
+test("s3.6.030 queue: when Gemini cancels the first call, the next live call carries the answer and the recap", async () => {
+  const client = loadClient();
+  const cancelled = new Set(["c1"]);
+  let release;
+  const q = client.createAskQueue(() => new Promise(r => { release = () => r({reply: "Answer one.", voiceAction: null}); }), id => cancelled.has(id));
+  const first = q.handle("c1", "question one");
+  await Promise.resolve();
+  const second = q.handle("c2", "question two");
+  const third = q.handle("c3", "question three");
+  release();
+  const [a, b, c] = [await first, await second, await third];
+  assert.equal(a, null, "a cancelled call is never answered");
+  assert.equal(b.reply, "Answer one.");
+  assert.deepEqual(Array.from(b.queued), ["question two", "question three"], "everything said meanwhile, in order");
+  assert.equal(c, null, "only one call speaks");
+});
+
+test("s3.6.030 queue: a failed answer does not strand the queue, and the next question starts fresh", async () => {
+  const client = loadClient();
+  let n = 0;
+  const q = client.createAskQueue(() => (n++ === 0 ? Promise.reject(new Error("x")) : Promise.resolve({reply: "ok", voiceAction: null})), () => false);
+  const a = await q.handle("c1", "one");
+  assert.equal(a.reply, "");
+  const b = await q.handle("c2", "two");
+  assert.equal(b.reply, "ok");
+  assert.deepEqual(Array.from(b.queued), []);
+});
+
+test("s3.6.030 voice rules: hold line, and recap in BOT DEE's own words by what the patron meant", () => {
+  const text = voice.voiceSystemInstruction({lang: "en", mode: "private"});
+  assert.match(text, /One moment please, I'm working on answering your first question\. Please ask again when I'm done, or I will respond once I am done\./);
+  assert.match(text, /queued_while_answering/);
+  assert.match(text, /While I was answering your first question, I understand you asked/);
+  assert.match(text, /While I was answering your first question, I understand you were looking for/);
+  assert.match(text, /While I was answering your first question, I understand you stated:/);
+  assert.match(text, /never word for word/);
+  assert.match(text, /only after they say yes/);
+});
