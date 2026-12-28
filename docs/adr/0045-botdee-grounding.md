@@ -42,7 +42,8 @@ Cloud Functions runs several copies of the function, each with its own memory. A
 - **Minimisation:** this release sends less than the first version, which sent the browser's date and time as well as the zone.
 - **Record of processing, privacy page, data subject access and erasure, retention:** unchanged, since nothing is stored.
 - **EU patrons:** processing in the EU still waits on moving Gemini calls to the Vertex AI EU endpoint before public launch (ADR 0001, decision 6).
-- **Waiting on the owner:** the Lucidchart diagram for this feature; confirming the Gemini terms for the project's account match the statement above before public launch.
+- **Diagram:** Lucidchart, "BOT DEE grounding (ADR 0045)": https://lucid.app/lucidchart/c9fe2563-fcc9-4ce0-af5e-8ce5d3980dfa/edit
+- **Waiting on the owner:** confirming the Gemini terms for the project's account match the statement above before public launch.
 
 ## Expiration dates (s3.6.025)
 The owner can end a fact line with `[expires YYYY-MM-DD]`, and optionally `[as of YYYY-MM-DD]`, in either order.
