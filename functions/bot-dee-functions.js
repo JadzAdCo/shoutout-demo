@@ -3800,9 +3800,14 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
       sessionReset,
       retrievalFromSeq: state.retrievalFromSeq
     });
+    // What the browser gets at session start: last 5 days, at most 2,000 words (ADR 0046). BOT DEE's own context is not changed.
+    const chats = require("./botdee-saved-chats");
     let savedChats = [];
+    let olderChats = false;
+    let recent = {turns: [], olderSeq: 0};
     try {
-      savedChats = await require("./botdee-saved-chats").listSavedChats(db, uid);
+      ({savedChats, olderChats} = await chats.listSavedChats(db, uid));
+      if (!sessionReset) recent = await chats.recentChat(db, uid, state);
     } catch (err) {
       console.warn("BOT DEE saved chats failed", err?.message || err);
     }
@@ -3812,7 +3817,7 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
     const archiveConversationId = threads.clipConversationId(state.archiveConversationId)
       || threads.conversationIdFromTurns(archiveTurns);
     if (currentConversationId) {
-      retrievalTurns.forEach(row => {
+      recent.turns.forEach(row => {
         if (row && !row.conversationId) row.conversationId = currentConversationId;
       });
     }
@@ -3840,8 +3845,9 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
       durable: true,
       status: state.status,
       threadId: state.threadId,
-      turns: retrievalTurns,
-      archiveTurns,
+      turns: recent.turns,
+      olderSeq: recent.olderSeq,
+      archiveTurns: archiveTurns.filter(row => (Number(row.atMs) || 0) >= Date.now() - chats.RECENT_DAYS * 86400000),
       consent: state.consent,
       hasUsedBotDee: state.hasUsedBotDee === 1 ? 1 : 0,
       conversationEpoch: state.conversationEpoch,
@@ -3854,6 +3860,8 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
       profileFirstName,
       chatTitles,
       savedChats,
+      olderChats,
+      recentSinceMs: Date.now() - chats.RECENT_DAYS * 86400000,
       [prefs.LAST_USED_FIELD]: Number(state[prefs.LAST_USED_FIELD]) || 0
     };
   } catch (error) {
@@ -3877,11 +3885,14 @@ exports.clearBotDeeChat = onCall(GET_THREAD_OPTS, async request => {
   }
 });
 
+/** "Load more" (ADR 0046): another 5 days or 2,000 words of one chat, or the names of 5 more days of saved chats. */
 exports.openBotDeeSavedChat = onCall(GET_THREAD_OPTS, async request => {
   try {
     if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
     await audit.assertFeatureAccess(request.auth, "botDee", request);
-    const chat = await require("./botdee-saved-chats").openSavedChat(db, request.auth.uid, request.data?.chatId, request.data?.afterSeq);
+    const chats = require("./botdee-saved-chats");
+    if (request.data?.list === "older") return await chats.listSavedChats(db, request.auth.uid, {beforeMs: request.data?.beforeMs || Date.now()});
+    const chat = await chats.openChat(db, request.auth.uid, request.data?.chatId, request.data?.beforeSeq);
     if (!chat) throw new HttpsError("not-found", "That chat is no longer saved.");
     return chat;
   } catch (error) {

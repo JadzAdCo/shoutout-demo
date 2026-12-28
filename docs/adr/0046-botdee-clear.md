@@ -13,7 +13,8 @@ The owner wants a BOT DEE command that works like `clear` in a terminal: save th
 - **New chat button:** the same save-and-start-fresh, without the question.
 - **Whole chat kept:** messages are no longer trimmed at 24. All stay in `botDeeThreads/{uid}/events`.
 - **Save and start fresh:** `clearBotDeeChat`, one transaction. It writes one `savedChats` entry (label, first and last message number), starts a new conversation and moves `retrievalFromSeq` past the old messages, so BOT DEE no longer reads them. No message is copied, moved or deleted. Unfinished orders start over. Approved facts and settings stay.
-- **Reading a saved chat:** `openBotDeeSavedChat`, from the Chats list, in pages until complete. It can be renamed like any chat. The current chat stays the one BOT DEE continues.
+- **What loads at session start** (owner, 28 Dec 2026): the last 5 days of the current chat, at most 2,000 words, and the names of chats saved in the last 5 days. Older text and names are not sent to the browser until the patron taps **Load more** (above the chat, or at the end of the Chats list). Each tap brings another 5 days or 2,000 words, whichever comes first, whole messages only; the 5 days are counted back from the next older message, so a tap after a quiet spell still shows something. What BOT DEE himself reads (the newest 12 messages) is unchanged.
+- **Reading a saved chat:** `openBotDeeSavedChat`, from the Chats list, its newest 5 days or 2,000 words first, then **Load more**. It can be renamed like any chat. The current chat stays the one BOT DEE continues.
 - **Group chats:** refused until the patron leaves the room, because the room belongs to everyone in it.
 - **Chats cleared under s3.6.027** hold their own copy of up to 24 messages. They stay readable; the deploy removes their end date.
 

@@ -19,7 +19,7 @@ function fakeDb(seed = {}) {
   const snap = p => ({id: p.split("/").pop(), ref: ref(p), exists: docs.has(p), data: () => docs.get(p)});
   const query = (p, q = {tests: []}) => ({
     doc: id => ref(`${p}/${id}`),
-    where: (f, op, v) => query(p, {...q, tests: [...q.tests, row => (op === ">=" ? row[f] >= v : row[f] <= v)]}),
+    where: (f, op, v) => query(p, {...q, tests: [...q.tests, row => (op === ">=" ? row[f] >= v : row[f] < v)]}),
     orderBy: (field, dir) => query(p, {...q, field, dir}),
     limit: max => query(p, {...q, max}),
     get: async () => {
@@ -56,12 +56,12 @@ function thread(count = 4, extra = {}) {
 const eventCount = docs => [...docs.keys()].filter(k => k.includes("/events/")).length;
 const clear = (db, extra = {}) => saved.clearChat(db, "u", {nextId: id(2), nowMs: NOW, FieldValue, ...extra});
 async function readAll(db, chatId) {
-  const turns = [];
-  for (let after = 0; ;) {
-    const page = await saved.openSavedChat(db, "u", chatId, after);
-    turns.push(...page.turns);
-    if (!page.nextSeq) return turns;
-    after = page.nextSeq;
+  let turns = [];
+  for (let before = 0; ;) {
+    const page = await saved.openChat(db, "u", chatId, before);
+    turns = [...page.turns, ...turns];
+    if (!page.olderSeq) return turns;
+    before = page.olderSeq;
   }
 }
 
@@ -105,14 +105,63 @@ test("clearing deletes nothing: the entry points at the messages, and BOT DEE st
   assert.deepEqual(threads.assembleRetrievalTurns({docTurns: row.turns, events, retrievalFromSeq: row.retrievalFromSeq}), []);
 });
 
-test("a long chat is kept whole and read back in full, page by page", async () => {
-  const total = saved.PAGE * 2 + 7;
-  const {db} = fakeDb(thread(total));
+const words = n => Array.from({length: n}, (_, i) => `w${i}`).join(" ");
+const DAY = 86400000;
+function sized(count, wordsEach, atMs) {
+  const seed = thread(count);
+  for (let seq = 1; seq <= count; seq += 1) Object.assign(seed[`botDeeThreads/u/events/e${seq}`], {text: words(wordsEach), atMs: atMs(seq)});
+  return seed;
+}
+
+test("a long chat is kept whole and read back in full, 2,000 words at a time", async () => {
+  const {db} = fakeDb(sized(205, 100, () => NOW));
   await clear(db);
-  const turns = await readAll(db, id(1));
-  assert.equal(turns.length, total);
-  assert.equal(turns[0].text, "line 1");
-  assert.equal(turns[total - 1].text, `line ${total}`);
+  const first = await saved.openChat(db, "u", id(1));
+  assert.equal(first.turns.length, 20);
+  assert.equal(first.olderSeq, 186);
+  assert.equal((await readAll(db, id(1))).length, 205);
+});
+
+test("session start: at most 2,000 words", async () => {
+  const {db, docs} = fakeDb(sized(100, 100, () => NOW));
+  const got = await saved.recentChat(db, "u", docs.get("botDeeThreads/u"), NOW);
+  assert.equal(got.turns.length, 20);
+  assert.equal(got.turns[19].seq, 100);
+  assert.equal(got.olderSeq, 81);
+  assert.equal((await saved.openChat(db, "u", "", got.olderSeq)).turns.length, 20);
+});
+
+test("session start: nothing older than 5 days, and a patron can still ask for it", async () => {
+  const {db, docs} = fakeDb(sized(10, 5, seq => NOW - (seq <= 7 ? 6 : 1) * DAY));
+  const state = docs.get("botDeeThreads/u");
+  const got = await saved.recentChat(db, "u", state, NOW);
+  assert.deepEqual(got.turns.map(t => t.seq), [8, 9, 10]);
+  assert.equal(got.olderSeq, 8);
+  assert.equal((await saved.openChat(db, "u", "", got.olderSeq)).turns.length, 7);
+  const later = await saved.recentChat(db, "u", state, NOW + 30 * DAY);
+  assert.deepEqual([later.turns.length, later.olderSeq], [0, 11]);
+  assert.equal((await saved.openChat(db, "u", "", later.olderSeq)).turns.length, 10);
+});
+
+test("Load more: another 5 days or 2,000 words, whichever comes first", async () => {
+  // Messages 1-4: 30 days ago. 5-8: 12 days ago. 9-10: yesterday.
+  const {db, docs} = fakeDb(sized(10, 5, seq => NOW - (seq <= 4 ? 30 : seq <= 8 ? 12 : 1) * DAY));
+  const start = await saved.recentChat(db, "u", docs.get("botDeeThreads/u"), NOW);
+  assert.deepEqual([start.turns.length, start.olderSeq], [2, 9]);
+  const second = await saved.openChat(db, "u", "", start.olderSeq);
+  assert.deepEqual([second.turns.length, second.olderSeq], [4, 5]); // stops at 5 days
+  const third = await saved.openChat(db, "u", "", second.olderSeq);
+  assert.deepEqual([third.turns.length, third.olderSeq], [4, 0]); // nothing left: no button
+});
+
+test("the Chats list also loads 5 days at a time", async () => {
+  const seed = thread(0);
+  [1, 4, 6, 8, 40].forEach((days, i) => { seed[`botDeeThreads/u/savedChats/${id(20 + i)}`] = {uid: "u", label: `${days}d`, fromSeq: 1, toSeq: 1, savedAtMs: NOW - days * DAY}; });
+  const {db} = fakeDb(seed);
+  const names = page => [page.savedChats.map(c => c.label), page.olderChats];
+  assert.deepEqual(names(await saved.listSavedChats(db, "u", {nowMs: NOW})), [["1d", "4d"], true]);
+  assert.deepEqual(names(await saved.listSavedChats(db, "u", {beforeMs: NOW - 4 * DAY})), [["6d", "8d"], true]);
+  assert.deepEqual(names(await saved.listSavedChats(db, "u", {beforeMs: NOW - 8 * DAY})), [["40d"], false]);
 });
 
 test("a second clear saves only the new chat, and an empty chat saves nothing", async () => {
@@ -145,9 +194,9 @@ test("no limit and no end date: 60 saved chats all stay, with their names", asyn
 
 test("a chat cleared under s3.6.027, with its own copy, still opens; a bad id does not", async () => {
   const {db} = fakeDb({...thread(0), [`botDeeThreads/u/savedChats/${id(9)}`]: {uid: "u", label: "old", savedAtMs: 1, turns: [{role: "user", text: "kept"}]}});
-  assert.deepEqual((await saved.openSavedChat(db, "u", id(9))).turns.map(t => t.text), ["kept"]);
-  assert.equal(await saved.openSavedChat(db, "u", "../other"), null);
-  assert.equal(await saved.openSavedChat(db, "u", id(8)), null);
+  assert.deepEqual((await saved.openChat(db, "u", id(9))).turns.map(t => t.text), ["kept"]);
+  assert.equal(await saved.openChat(db, "u", "../other"), null);
+  assert.equal(await saved.openChat(db, "u", id(8)), null);
 });
 
 test("BOT DEE's own writes never delete a message, however long the chat gets", () => {
@@ -197,7 +246,7 @@ test("wiring: asked in the browser, deployed, owner-read, exported, erased by th
   assert.ok(!require("./retention-settings-core").TTL_GROUPS.some(row => row.group === "savedChats"), "no automatic deletion");
   for (const file of ["privacy.html", "floqr-i18n.js", "floqr-i18n-help.js", "botdee-help-repository.js"]) assert.doesNotMatch(read(file), /Clr[^"<]{0,220}\b(24|90)\b/, file);
   const packs = read("floqr-i18n.js");
-  for (const key of new Set([...chat.matchAll(/"(botdee\.clear\.\w+)"/g)].map(m => m[1]))) {
+  for (const key of new Set([...chat.matchAll(/"(botdee\.(?:clear|older)\.\w+)"/g)].map(m => m[1]))) {
     assert.equal(packs.split(`"${key}":`).length - 1, 11, key);
   }
 });
@@ -205,7 +254,7 @@ test("wiring: asked in the browser, deployed, owner-read, exported, erased by th
 test("the New chat button saves through the same path as Clr", () => {
   const chat = read("bot-dee-chat.js");
   const start = chat.slice(chat.indexOf("async function startNewChat"), chat.indexOf("function resumeSlice"));
-  assert.match(start, /if \(history\.length\) \{\s*await saveAndStartFresh\(\);/);
+  assert.match(start, /if \(history\.length \|\| olderSeq\) \{\s*await saveAndStartFresh\(\);/);
   assert.match(chat, /if \(answer === "no"\)[^\n]+\n\s*return saveAndStartFresh\(\);/);
   assert.equal(chat.split('callable("clearBotDeeChat")').length - 1, 1);
 });

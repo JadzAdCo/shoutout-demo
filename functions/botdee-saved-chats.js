@@ -3,6 +3,8 @@
  * botDeeThreads/{uid}/events, and a cleared chat is one entry that points at its messages:
  *   botDeeThreads/{uid}/savedChats/{conversationId}  {uid, label, fromSeq, toSeq, savedAtMs}
  * No end date and no limit: same retention as the history, until the patron deletes it or the account.
+ * Loading (owner, 28 Dec 2026): a session starts with the last 5 days and at most 2,000 words. Anything older is
+ * sent only when the patron taps "Load more": each tap brings another 5 days or 2,000 words, whichever comes first.
  * Chats cleared under s3.6.027 hold their own `turns` instead; they are read as they are. */
 "use strict";
 
@@ -11,7 +13,9 @@ const bot = require("./bot-dee-core");
 
 const COLLECTION = "savedChats";
 const LABEL_MAX = 80;
-const PAGE = 300; // messages sent to the browser per call; it asks again until the chat is complete
+const RECENT_DAYS = 5;
+const MAX_WORDS = 2000;
+const READ_PAGE = 60; // messages read from the database at a time while filling a window
 /* Unfinished work belongs to the chat it was started in. A table hold is its own record and runs out by itself. */
 const FRESH_START_FIELDS = ["headlessShoutOutDraft", "headlessVipDraft", "headlessDoorDraft", "reservationRoomDraft",
   "sessionWorkflow", "joinedRoomId", "joinedRoomConversationId", "lastSummary"];
@@ -75,35 +79,89 @@ async function clearChat(db, uid, {nextId, nowMs = Date.now(), FieldValue}) {
     });
     return {ok: true, saved: true, conversationId, chatTitles: titles};
   });
-  return result.ok ? {...result, savedChats: await listSavedChats(db, uid)} : result;
+  return result.ok ? {...result, ...(await listSavedChats(db, uid, {nowMs}))} : result;
 }
 
-/** Every saved chat, newest first. */
-async function listSavedChats(db, uid) {
-  const snap = await threadRef(db, uid).collection(COLLECTION).orderBy("savedAtMs", "desc").get();
-  return snap.docs.map(doc => summaryRow(doc.id, doc.data() || {}));
+const recentSinceMs = nowMs => nowMs - RECENT_DAYS * 86400000;
+const wordCount = text => (String(text || "").match(/\S+/g) || []).length;
+
+/** Newest messages first from `readPage(beforeSeq)`, whole messages only, until 2,000 words or 5 days.
+    The 5 days end now at session start (`sinceMs`); on "Load more" they end at the next older message, so a tap
+    after a quiet month still brings something.
+    `olderSeq`: ask for messages before this number to go further back; 0 when there are none. */
+async function fillWindow(readPage, beforeSeq, sinceMs = 0) {
+  const turns = [];
+  let words = 0;
+  let since = sinceMs;
+  for (let before = beforeSeq; ;) {
+    const rows = await readPage(before);
+    for (const row of rows) {
+      const count = wordCount(row.text);
+      const at = Number(row.atMs) || 0;
+      if (!since && at) since = recentSinceMs(at);
+      const tooOld = at > 0 && at < since;
+      if (tooOld || (turns.length && words + count > MAX_WORDS)) return {turns: turns.reverse(), olderSeq: whole(row.seq) + 1};
+      words += count;
+      if (row.text) turns.push(row);
+    }
+    if (rows.length < READ_PAGE) return {turns: turns.reverse(), olderSeq: 0};
+    before = whole(rows[rows.length - 1].seq);
+  }
 }
 
-/** One page of a saved chat, oldest first. `nextSeq` is set while there is more. */
-async function openSavedChat(db, uid, chatId, afterSeq = 0) {
-  const id = threads.clipConversationId(chatId);
-  if (!id) return null;
+const eventReader = (ref, fromSeq) => async before => {
+  const page = await ref.collection("events").where("seq", ">=", fromSeq).where("seq", "<", before)
+    .orderBy("seq", "desc").limit(READ_PAGE).get();
+  return page.docs.map(doc => doc.data());
+};
+
+/** The current chat at session start: last 5 days, at most 2,000 words. */
+async function recentChat(db, uid, state, nowMs = Date.now()) {
+  const from = Math.max(1, whole(state.retrievalFromSeq));
+  const got = await fillWindow(eventReader(threadRef(db, uid), from), whole(state.eventCount) + 1, recentSinceMs(nowMs));
+  const newest = new Map((state.turns || []).map(turn => [whole(turn.seq), turn])); // the thread's own rows carry pictures
+  return {...got, turns: got.turns.map(row => newest.get(whole(row.seq)) || {...savedTurn(row), seq: whole(row.seq)})};
+}
+
+/** Saved chats, newest first, 5 days at a time: up to now at session start, then on "Load more" the 5 days that end
+    at the next older chat (`beforeMs` = the oldest one already shown). `olderChats`: there are more. */
+async function listSavedChats(db, uid, {beforeMs = 0, nowMs = Date.now()} = {}) {
+  const chats = threadRef(db, uid).collection(COLLECTION);
+  const nextBefore = async ms => (await chats.where("savedAtMs", "<", ms).orderBy("savedAtMs", "desc").limit(1).get()).docs[0];
+  let since = recentSinceMs(nowMs);
+  let query = chats.where("savedAtMs", ">=", since);
+  if (whole(beforeMs)) {
+    const next = await nextBefore(whole(beforeMs));
+    if (!next) return {savedChats: [], olderChats: false};
+    since = recentSinceMs(whole(next.data().savedAtMs));
+    query = chats.where("savedAtMs", ">=", since).where("savedAtMs", "<", whole(beforeMs));
+  }
+  const snap = await query.orderBy("savedAtMs", "desc").get();
+  return {savedChats: snap.docs.map(doc => summaryRow(doc.id, doc.data() || {})), olderChats: !!(await nextBefore(since))};
+}
+
+/** 5 days or 2,000 words of a chat, ending before `beforeSeq` (or at its end). No chatId: the current chat. */
+async function openChat(db, uid, chatId, beforeSeq = 0) {
   const ref = threadRef(db, uid);
-  const snap = await ref.collection(COLLECTION).doc(id).get();
+  const id = threads.clipConversationId(chatId);
+  const before = whole(beforeSeq);
+  if (chatId && !id) return null;
+  const snap = await (id ? ref.collection(COLLECTION).doc(id) : ref).get();
   if (!snap.exists) return null;
   const row = snap.data() || {};
-  const stamp = turn => ({...savedTurn(turn), conversationId: id});
-  if (Array.isArray(row.turns)) return {...summaryRow(id, row), turns: row.turns.map(stamp), nextSeq: 0};
-  const from = Math.max(whole(row.fromSeq), whole(afterSeq));
-  const page = await ref.collection("events").where("seq", ">=", from).where("seq", "<=", whole(row.toSeq))
-    .orderBy("seq", "asc").limit(PAGE).get();
-  const rows = page.docs.map(doc => doc.data());
-  const last = rows.length ? whole(rows[rows.length - 1].seq) : 0;
-  return {
-    ...summaryRow(id, row),
-    turns: rows.filter(item => item.text).map(stamp),
-    nextSeq: rows.length === PAGE && last < whole(row.toSeq) ? last + 1 : 0
-  };
+  const conversationId = id || threads.clipConversationId(row.currentConversationId);
+  let read;
+  let end;
+  if (id && Array.isArray(row.turns)) {
+    const own = row.turns.map((turn, index) => ({...turn, seq: index + 1})).reverse();
+    read = async limit => own.filter(turn => turn.seq < limit).slice(0, READ_PAGE);
+    end = own.length + 1;
+  } else {
+    read = eventReader(ref, id ? whole(row.fromSeq) : Math.max(1, whole(row.retrievalFromSeq)));
+    end = (id ? whole(row.toSeq) : whole(row.eventCount)) + 1;
+  }
+  const got = await fillWindow(read, before ? Math.min(before, end) : end);
+  return {turns: got.turns.map(turn => ({...savedTurn(turn), conversationId})), olderSeq: got.olderSeq};
 }
 
-module.exports = {clearChat, listSavedChats, openSavedChat, COLLECTION, PAGE, FRESH_START_FIELDS};
+module.exports = {clearChat, listSavedChats, openChat, recentChat, COLLECTION, RECENT_DAYS, MAX_WORDS, READ_PAGE, FRESH_START_FIELDS};
