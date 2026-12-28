@@ -91,7 +91,7 @@
       },
       "help-botdee-clear": {
         "title": "Очистить чат командой Clr",
-        "body": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. В сохранённых чатах хранятся последние 24 сообщения, до 10 чатов, 90 дней."
+        "body": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. Очистка ничего не удаляет: весь чат остаётся в разделе «Чаты», пока вы не удалите историю или аккаунт."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -227,7 +227,7 @@
       },
       "help-botdee-memory": {
         title: "Сохранённые чаты BOT DEE",
-        body: "Откройте Функции и заказы → Мой BOT DEE, чтобы сохранять чаты после паузы, экспортировать или удалять историю. Пятиминутная пауза завершает живую сессию. При согласии BOT DEE сохраняет чат. Гости не сохраняются. Mingl остаётся в Mingl."
+        body: "Откройте Функции и заказы → Мой BOT DEE, чтобы экспортировать или удалить историю чатов. Пятиминутная пауза завершает живую сессию. Чаты сохраняются автоматически, пока вы вошли в аккаунт. Гости не сохраняются. Mingl остаётся в Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Что BOT DEE знает обо мне",
@@ -713,7 +713,7 @@
       },
       "help-botdee-clear": {
         "title": "Maak de chat leeg met Clr",
-        "body": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Bewaarde chats houden de laatste 24 berichten, tot 10 chats, 90 dagen lang."
+        "body": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Leegmaken verwijdert niets: de hele chat blijft onder Chats staan tot je je geschiedenis of account verwijdert."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -849,7 +849,7 @@
       },
       "help-botdee-memory": {
         title: "Opgeslagen BOT DEE-chats",
-        body: "Open Functies & bestellingen → Mijn BOT DEE om chats na de pauze op te slaan, te exporteren of geschiedenis te wissen. De pauze van vijf minuten beëindigt de live sessie. Met opt-in bewaart BOT DEE de chat. Gasten worden niet bewaard. Mingl blijft Mingl."
+        body: "Open Functies & bestellingen → Mijn BOT DEE om je chatgeschiedenis te exporteren of te wissen. De pauze van vijf minuten beëindigt de live sessie. Chats worden automatisch bewaard zolang je bent ingelogd. Gasten worden niet bewaard. Mingl blijft Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Wat BOT DEE van mij weet",
@@ -1335,7 +1335,7 @@
       },
       "help-botdee-clear": {
         "title": "Effacer le chat avec Clr",
-        "body": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Les chats enregistrés gardent les 24 derniers messages, 10 chats au maximum, pendant 90 jours."
+        "body": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Rien n’est supprimé : le chat entier reste dans Chats jusqu’à ce que vous supprimiez votre historique ou votre compte."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -1471,7 +1471,7 @@
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE enregistrés",
-        body: "Ouvrez Fonctionnalités et commandes → Mon BOT DEE pour enregistrer les chats après la pause, exporter ou supprimer l’historique. La pause de cinq minutes termine la session en direct. Si vous acceptez, BOT DEE conserve le chat. Les invités ne sont pas enregistrés. Mingl reste dans Mingl."
+        body: "Ouvrez Fonctionnalités et commandes → Mon BOT DEE pour exporter ou supprimer l’historique de vos chats. La pause de cinq minutes termine la session en direct. Les chats sont enregistrés automatiquement quand vous êtes connecté. Les invités ne sont pas enregistrés. Mingl reste dans Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Ce que BOT DEE sait de moi",
@@ -1957,7 +1957,7 @@
       },
       "help-botdee-clear": {
         "title": "Den Chat mit Clr leeren",
-        "body": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Gespeicherte Chats behalten die letzten 24 Nachrichten, bis zu 10 Chats, 90 Tage lang."
+        "body": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Leeren löscht nichts: Der ganze Chat bleibt unter Chats, bis du deinen Verlauf oder dein Konto löschst."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -2093,7 +2093,7 @@
       },
       "help-botdee-memory": {
         title: "Gespeicherte BOT DEE-Chats",
-        body: "Öffnen Sie Funktionen & Bestellungen → Mein BOT DEE, um Chats nach der Pause zu speichern, zu exportieren oder den Verlauf zu löschen. Die 5-Minuten-Pause beendet die Live-Sitzung. Mit Opt-in behält BOT DEE den Chat. Gäste werden nicht gespeichert. Mingl bleibt Mingl."
+        body: "Öffnen Sie Funktionen & Bestellungen → Mein BOT DEE, um Ihren Chatverlauf zu exportieren oder zu löschen. Die 5-Minuten-Pause beendet die Live-Sitzung. Chats werden automatisch gespeichert, solange Sie angemeldet sind. Gäste werden nicht gespeichert. Mingl bleibt Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Was BOT DEE von mir weiß",
@@ -2579,7 +2579,7 @@
       },
       "help-botdee-clear": {
         "title": "Limpia el chat con Clr",
-        "body": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Los chats guardados conservan los últimos 24 mensajes, hasta 10 chats, durante 90 días."
+        "body": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Limpiar no borra nada: el chat completo sigue en Chats hasta que elimines tu historial o tu cuenta."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -2715,7 +2715,7 @@
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE guardados",
-        body: "Abra Funciones y pedidos → Mi BOT DEE para guardar chats tras la pausa, exportar o borrar historial. La pausa de cinco minutos termina la sesión en vivo. Si acepta, BOT DEE guarda el chat. Los invitados no se guardan. Mingl se queda en Mingl."
+        body: "Abra Funciones y pedidos → Mi BOT DEE para exportar o borrar su historial de chat. La pausa de cinco minutos termina la sesión en vivo. Los chats se guardan automáticamente mientras tenga la sesión iniciada. Los invitados no se guardan. Mingl se queda en Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Lo que BOT DEE sabe de mí",
@@ -3201,7 +3201,7 @@
       },
       "help-botdee-clear": {
         "title": "Pulisci la chat con Clr",
-        "body": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Le chat salvate conservano gli ultimi 24 messaggi, fino a 10 chat, per 90 giorni."
+        "body": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Pulire non elimina nulla: l’intera chat resta in Chat finché non elimini la cronologia o l’account."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -3337,7 +3337,7 @@
       },
       "help-botdee-memory": {
         title: "Chat BOT DEE salvate",
-        body: "Apri Funzioni e ordini → Il mio BOT DEE per salvare le chat dopo la pausa, esportare o eliminare la cronologia. La pausa di cinque minuti chiude la sessione dal vivo. Con opt-in BOT DEE tiene la chat. Gli ospiti non vengono salvati. Mingl resta in Mingl."
+        body: "Apri Funzioni e ordini → Il mio BOT DEE per esportare o eliminare la cronologia delle chat. La pausa di cinque minuti chiude la sessione dal vivo. Le chat vengono salvate automaticamente quando hai effettuato l’accesso. Gli ospiti non vengono salvati. Mingl resta in Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Cosa BOT DEE sa di me",
@@ -3823,7 +3823,7 @@
       },
       "help-botdee-clear": {
         "title": "Limpe o chat com Clr",
-        "body": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Os chats guardados mantêm as últimas 24 mensagens, até 10 chats, durante 90 dias."
+        "body": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Limpar não apaga nada: o chat completo fica em Chats até eliminar o seu histórico ou a sua conta."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -3959,7 +3959,7 @@
       },
       "help-botdee-memory": {
         title: "Chats BOT DEE guardados",
-        body: "Abra Funcionalidades e encomendas → O meu BOT DEE para guardar chats após a pausa, exportar ou apagar histórico. A pausa de cinco minutos termina a sessão ao vivo. Se aderir, o BOT DEE guarda o chat. Convidados não são guardados. Mingl fica no Mingl."
+        body: "Abra Funcionalidades e encomendas → O meu BOT DEE para exportar ou apagar o seu histórico de chat. A pausa de cinco minutos termina a sessão ao vivo. Os chats são guardados automaticamente enquanto tiver a sessão iniciada. Convidados não são guardados. Mingl fica no Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "O que o BOT DEE sabe de mim",
@@ -4445,7 +4445,7 @@
       },
       "help-botdee-clear": {
         "title": "Καθαρίστε τη συνομιλία με Clr",
-        "body": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Κρατούνται τα τελευταία 24 μηνύματα, έως 10 συνομιλίες, για 90 ημέρες."
+        "body": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Ο καθαρισμός δεν διαγράφει τίποτα: ολόκληρη η συνομιλία μένει στις Συνομιλίες μέχρι να διαγράψετε το ιστορικό ή τον λογαριασμό σας."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -4581,7 +4581,7 @@
       },
       "help-botdee-memory": {
         title: "Αποθηκευμένες συνομιλίες BOT DEE",
-        body: "Ανοίξτε Λειτουργίες & παραγγελίες → Το BOT DEE μου για αποθήκευση μετά την παύση, εξαγωγή ή διαγραφή ιστορικού. Η παύση πέντε λεπτών κλείνει τη ζωντανή συνεδρία. Με opt-in το BOT DEE κρατά τη συνομιλία. Οι επισκέπτες δεν αποθηκεύονται. Το Mingl μένει στο Mingl."
+        body: "Ανοίξτε Λειτουργίες & παραγγελίες → Το BOT DEE μου για εξαγωγή ή διαγραφή του ιστορικού συνομιλιών σας. Η παύση πέντε λεπτών κλείνει τη ζωντανή συνεδρία. Οι συνομιλίες αποθηκεύονται αυτόματα όσο είστε συνδεδεμένοι. Οι επισκέπτες δεν αποθηκεύονται. Το Mingl μένει στο Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Τι γνωρίζει το BOT DEE για μένα",
@@ -5067,7 +5067,7 @@
       },
       "help-botdee-clear": {
         "title": "Wyczyść czat poleceniem Clr",
-        "body": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Zapisane czaty zachowują ostatnie 24 wiadomości, do 10 czatów, przez 90 dni."
+        "body": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Czyszczenie niczego nie usuwa: cały czat pozostaje w sekcji Czaty, dopóki nie usuniesz historii lub konta."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -5203,7 +5203,7 @@
       },
       "help-botdee-memory": {
         title: "Zapisane czaty BOT DEE",
-        body: "Otwórz Funkcje i zamówienia → Mój BOT DEE, aby zapisywać czaty po pauzie, eksportować lub usuwać historię. Pięciominutowa pauza kończy sesję na żywo. Po zgodzie BOT DEE zachowuje czat. Goście nie są zapisywani. Mingl zostaje w Mingl."
+        body: "Otwórz Funkcje i zamówienia → Mój BOT DEE, aby wyeksportować lub usunąć historię czatów. Pięciominutowa pauza kończy sesję na żywo. Czaty są zapisywane automatycznie, gdy jesteś zalogowany. Goście nie są zapisywani. Mingl zostaje w Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "Co BOT DEE wie o mnie",
@@ -5689,7 +5689,7 @@
       },
       "help-botdee-clear": {
         "title": "امسح المحادثة بالأمر Clr",
-        "body": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. تحتفظ المحادثات المحفوظة بآخر 24 رسالة، حتى 10 محادثات، لمدة 90 يومًا."
+        "body": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. المسح لا يحذف شيئًا: تبقى المحادثة كاملة ضمن المحادثات حتى تحذف سجلك أو حسابك."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -5825,7 +5825,7 @@
       },
       "help-botdee-memory": {
         title: "محادثات BOT DEE المحفوظة",
-        body: "افتح الميزات والطلبات → BOT DEE الخاص بي لحفظ المحادثات بعد التوقف أو التصدير أو الحذف. توقف الخمس دقائق ينهي الجلسة المباشرة. إذا وافقت، يحتفظ BOT DEE بالمحادثة. لا يُحفظ الضيوف. يبقى Mingl في Mingl."
+        body: "افتح الميزات والطلبات → BOT DEE الخاص بي لتصدير سجل محادثاتك أو حذفه. توقف الخمس دقائق ينهي الجلسة المباشرة. تُحفظ المحادثات تلقائيًا ما دمت مسجّل الدخول. لا يُحفظ الضيوف. يبقى Mingl في Mingl."
       },
       "help-botdee-knows-of-me": {
         title: "ما يعرفه BOT DEE عني",

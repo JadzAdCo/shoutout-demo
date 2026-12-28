@@ -90,8 +90,11 @@ exports.getBotDeeConsent = onCall(CALL_OPTS, async request => {
 exports.setBotDeeConsent = onCall(CALL_OPTS, async request => {
   try {
     const uid = await requireBotDee(request);
+    // Chats are saved automatically (owner, 28 Dec 2026): there is no archive choice any more. An older page may still
+    // send `archive`; it is ignored, and saving this form never deletes chats. Only "Delete saved history" does.
+    const before = await threadRef(uid).get();
     const next = memory.normalizeConsent({
-      archive: request.data?.archive,
+      archive: consentFromThread(before.exists ? before.data() : {}).archive,
       memory: request.data?.memory,
       personalization: request.data?.personalization,
       publicProfileEnrichment: 0,
@@ -104,17 +107,10 @@ exports.setBotDeeConsent = onCall(CALL_OPTS, async request => {
       consent: next,
       updatedAtMs: Date.now()
     }, {merge: true});
-    if (next.archive === 0 || next.memory === 0) {
+    if (next.memory === 0) {
       const plan = memory.deletionPlan(next);
       const batch = db.batch();
       let writes = 0;
-      if (plan.deleteArchive) {
-        const archive = await threadRef(uid).collection("archive").limit(200).get();
-        archive.docs.forEach(doc => {
-          batch.delete(doc.ref);
-          writes += 1;
-        });
-      }
       if (plan.deleteMemories) {
         const mems = await threadRef(uid).collection("memories").limit(50).get();
         mems.docs.forEach(doc => {
