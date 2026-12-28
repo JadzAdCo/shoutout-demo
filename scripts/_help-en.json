@@ -449,7 +449,7 @@
   },
   "help-botdee-clear": {
     "title": "Clear the chat with Clr",
-    "body": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Saved chats keep the last 24 messages, up to 10 chats, for 90 days."
+    "body": "Type Clr or Clear (capitals do not matter; your language's own word works too). BOT DEE asks yes or no. On yes, the chat is saved under Chats and a new one starts in the same session. Unfinished orders start over. Clearing deletes nothing: the whole chat stays under Chats until you delete your history or account."
   },
   "help-botdee-version-smartview": {
     "title": "Version SMARTview",

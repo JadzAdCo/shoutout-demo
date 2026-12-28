@@ -664,7 +664,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.027";
+    return "s3.6.028";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -2282,10 +2282,16 @@
     clearAsked = false;
     setBusy(true);
     try {
-      const data = (await callable("openBotDeeSavedChat")({chatId}))?.data || {};
-      if (!Array.isArray(data.turns) || !data.turns.length) throw new Error("missing");
+      const turns = [];
+      for (let afterSeq = 0; ;) {
+        const page = (await callable("openBotDeeSavedChat")({chatId, afterSeq}))?.data || {};
+        turns.push(...(Array.isArray(page.turns) ? page.turns : []));
+        if (!(Number(page.nextSeq) > afterSeq)) break;
+        afterSeq = Number(page.nextSeq);
+      }
+      if (!turns.length) throw new Error("missing");
       const current = history.slice();
-      restoreTurns(data.turns);
+      restoreTurns(turns);
       history.length = 0;
       current.forEach(row => history.push(row));
       setStatus(t("botdee.clear.savedView", "Saved chat. Your next message continues your current chat."));

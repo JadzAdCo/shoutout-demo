@@ -13,7 +13,6 @@ const HISTORY_FIELDS = ["turns", "history", "summary", "chatTitles", "currentCon
   "headlessShoutOutDraft", "headlessVipDraft", "headlessDoorDraft", "reservationRoomDraft", "sessionWorkflow",
   "joinedRoomId", "joinedRoomConversationId"];
 const PAGE = 300;
-const EXPORT_MAX = 3000;
 
 function plain(value) {
   if (value && typeof value.toMillis === "function") return value.toMillis();
@@ -29,10 +28,10 @@ async function exportBotDeeChat(db, uid) {
   const snap = await ref.get();
   const out = {thread: snap.exists ? plain(snap.data() || {}) : null};
   for (const name of SUBCOLLECTIONS) {
-    const rows = await ref.collection(name).limit(EXPORT_MAX).get();
+    const rows = await ref.collection(name).get();
     out[name] = rows.docs.map(doc => ({id: doc.id, ...plain(doc.data() || {})}));
   }
-  const receipts = await db.collection(EXECUTIONS).where("ownerUid", "==", uid).limit(EXPORT_MAX).get();
+  const receipts = await db.collection(EXECUTIONS).where("ownerUid", "==", uid).get();
   out.actionReceipts = receipts.docs.map(doc => ({id: doc.id, ...plain(doc.data() || {})}));
   return out;
 }

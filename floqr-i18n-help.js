@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.6.027";
+  const VERSION = "s3.6.028";
   const packs = {
     "ru": {
       "help-sinema-ad-listings": {
@@ -91,7 +91,7 @@
       },
       "help-botdee-clear": {
         "title": "Очистить чат командой Clr",
-        "body": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. В сохранённых чатах хранятся последние 24 сообщения, до 10 чатов, 90 дней."
+        "body": "Введите Clr или Clear (регистр не важен; слово на вашем языке тоже подходит). BOT DEE спросит: да или нет. Если да, чат сохранится в разделе «Чаты», и в том же сеансе начнётся новый. Незавершённые заказы начинаются заново. Очистка ничего не удаляет: весь чат остаётся в разделе «Чаты», пока вы не удалите историю или аккаунт."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -713,7 +713,7 @@
       },
       "help-botdee-clear": {
         "title": "Maak de chat leeg met Clr",
-        "body": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Bewaarde chats houden de laatste 24 berichten, tot 10 chats, 90 dagen lang."
+        "body": "Typ Clr of Clear (hoofdletters maken niet uit; het woord in je eigen taal werkt ook). BOT DEE vraagt ja of nee. Bij ja wordt de chat bewaard onder Chats en begint in dezelfde sessie een nieuwe. Onafgemaakte bestellingen beginnen opnieuw. Leegmaken verwijdert niets: de hele chat blijft onder Chats staan tot je je geschiedenis of account verwijdert."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -1335,7 +1335,7 @@
       },
       "help-botdee-clear": {
         "title": "Effacer le chat avec Clr",
-        "body": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Les chats enregistrés gardent les 24 derniers messages, 10 chats au maximum, pendant 90 jours."
+        "body": "Tapez Clr ou Clear (majuscules ou non ; le mot de votre langue fonctionne aussi). BOT DEE demande oui ou non. Si oui, le chat est enregistré dans Chats et un nouveau commence dans la même session. Les commandes non terminées repartent de zéro. Rien n’est supprimé : le chat entier reste dans Chats jusqu’à ce que vous supprimiez votre historique ou votre compte."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -1957,7 +1957,7 @@
       },
       "help-botdee-clear": {
         "title": "Den Chat mit Clr leeren",
-        "body": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Gespeicherte Chats behalten die letzten 24 Nachrichten, bis zu 10 Chats, 90 Tage lang."
+        "body": "Tippe Clr oder Clear (Großschreibung egal; das Wort deiner Sprache geht auch). BOT DEE fragt ja oder nein. Bei Ja wird der Chat unter Chats gespeichert und in derselben Sitzung beginnt ein neuer. Unfertige Bestellungen beginnen von vorn. Leeren löscht nichts: Der ganze Chat bleibt unter Chats, bis du deinen Verlauf oder dein Konto löschst."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -2579,7 +2579,7 @@
       },
       "help-botdee-clear": {
         "title": "Limpia el chat con Clr",
-        "body": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Los chats guardados conservan los últimos 24 mensajes, hasta 10 chats, durante 90 días."
+        "body": "Escribe Clr o Clear (las mayúsculas no importan; también vale la palabra de tu idioma). BOT DEE pregunta sí o no. Si dices sí, el chat se guarda en Chats y empieza uno nuevo en la misma sesión. Los pedidos sin terminar empiezan de cero. Limpiar no borra nada: el chat completo sigue en Chats hasta que elimines tu historial o tu cuenta."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -3201,7 +3201,7 @@
       },
       "help-botdee-clear": {
         "title": "Pulisci la chat con Clr",
-        "body": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Le chat salvate conservano gli ultimi 24 messaggi, fino a 10 chat, per 90 giorni."
+        "body": "Scrivi Clr o Clear (maiuscole o minuscole non contano; vale anche la parola della tua lingua). BOT DEE chiede sì o no. Se rispondi sì, la chat viene salvata in Chat e ne inizia una nuova nella stessa sessione. Gli ordini non finiti ripartono da capo. Pulire non elimina nulla: l’intera chat resta in Chat finché non elimini la cronologia o l’account."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -3823,7 +3823,7 @@
       },
       "help-botdee-clear": {
         "title": "Limpe o chat com Clr",
-        "body": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Os chats guardados mantêm as últimas 24 mensagens, até 10 chats, durante 90 dias."
+        "body": "Escreva Clr ou Clear (maiúsculas não importam; a palavra do seu idioma também funciona). O BOT DEE pergunta sim ou não. Se disser sim, o chat fica guardado em Chats e começa um novo na mesma sessão. Os pedidos por terminar recomeçam do zero. Limpar não apaga nada: o chat completo fica em Chats até eliminar o seu histórico ou a sua conta."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -4445,7 +4445,7 @@
       },
       "help-botdee-clear": {
         "title": "Καθαρίστε τη συνομιλία με Clr",
-        "body": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Κρατούνται τα τελευταία 24 μηνύματα, έως 10 συνομιλίες, για 90 ημέρες."
+        "body": "Γράψτε Clr ή Clear (τα κεφαλαία δεν έχουν σημασία· λειτουργεί και η λέξη της γλώσσας σας). Το BOT DEE ρωτά ναι ή όχι. Αν πείτε ναι, η συνομιλία αποθηκεύεται στις Συνομιλίες και ξεκινά νέα στην ίδια συνεδρία. Οι ανολοκλήρωτες παραγγελίες ξεκινούν από την αρχή. Ο καθαρισμός δεν διαγράφει τίποτα: ολόκληρη η συνομιλία μένει στις Συνομιλίες μέχρι να διαγράψετε το ιστορικό ή τον λογαριασμό σας."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -5067,7 +5067,7 @@
       },
       "help-botdee-clear": {
         "title": "Wyczyść czat poleceniem Clr",
-        "body": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Zapisane czaty zachowują ostatnie 24 wiadomości, do 10 czatów, przez 90 dni."
+        "body": "Wpisz Clr lub Clear (wielkość liter nie ma znaczenia; działa też słowo w Twoim języku). BOT DEE zapyta: tak czy nie. Po „tak” czat zostaje zapisany w sekcji Czaty, a w tej samej sesji zaczyna się nowy. Niedokończone zamówienia zaczynają się od nowa. Czyszczenie niczego nie usuwa: cały czat pozostaje w sekcji Czaty, dopóki nie usuniesz historii lub konta."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",
@@ -5689,7 +5689,7 @@
       },
       "help-botdee-clear": {
         "title": "امسح المحادثة بالأمر Clr",
-        "body": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. تحتفظ المحادثات المحفوظة بآخر 24 رسالة، حتى 10 محادثات، لمدة 90 يومًا."
+        "body": "اكتب Clr أو Clear (لا فرق بين الأحرف الكبيرة والصغيرة، وتعمل كلمة لغتك أيضًا). يسألك BOT DEE: نعم أم لا. عند نعم تُحفظ المحادثة ضمن المحادثات وتبدأ محادثة جديدة في الجلسة نفسها. تبدأ الطلبات غير المكتملة من جديد. المسح لا يحذف شيئًا: تبقى المحادثة كاملة ضمن المحادثات حتى تحذف سجلك أو حسابك."
       },
       "help-botdee-version-smartview": {
         title: "Version SMARTview",

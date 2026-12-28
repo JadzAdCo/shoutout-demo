@@ -1,25 +1,29 @@
 # ADR 0046: Clear the BOT DEE chat with "Clr"
 
-Status: accepted (owner, 27 Dec 2026, s3.6.027)
+Status: accepted (owner, 27 Dec 2026, s3.6.027; storage corrected in s3.6.028)
 
 ## Context
-The owner wants a BOT DEE command that works like `clear` in a terminal: save the current chat, then start a new one in the same session, after a yes or no. The "New chat" button only emptied the screen; the server keeps one running conversation and only its newest 24 messages.
+The owner wants a BOT DEE command that works like `clear` in a terminal: save the current chat, then start a new one in the same session, after a yes or no. The "New chat" button only emptied the screen, and the server kept only the newest 24 messages of everything.
+
+**Clearing is not deleting.** A cleared chat goes into the chat history that already exists and follows its retention. s3.6.027 added a 90-day end date and a 10-chat limit without asking the owner; both were wrong and are removed.
 
 ## Decision
 - **Command:** `Clr`, `Clear`, `Cls` in every language, plus each of the 11 languages' own word (`botdee-clear.js`). Whole message only, any capitals, typed or spoken. Words that mean "delete" or "cancel" are left out.
 - **Confirm:** BOT DEE asks; Yes / No buttons, typed or spoken answers work. Any other message drops the question and is answered as usual. The command and the answer are handled in the browser: not stored, not sent to the AI.
-- **Save and start fresh:** `clearBotDeeChat` does both in one transaction, so a chat is never cleared unless it was saved. It copies the current messages to `botDeeThreads/{uid}/savedChats/{conversationId}`, mints a new conversation, moves `retrievalFromSeq` past the old messages (BOT DEE no longer reads them) and drops unfinished orders. Approved facts and settings stay. A table hold is its own record and runs out by itself.
-- **New chat button** (owner, 27 Dec 2026): the same save-and-start-fresh, without the question.
-- **Reading a saved chat:** `openBotDeeSavedChat`, from the Chats list. It can be renamed like any chat. The current chat stays the one BOT DEE continues.
+- **New chat button:** the same save-and-start-fresh, without the question.
+- **Whole chat kept:** messages are no longer trimmed at 24. All stay in `botDeeThreads/{uid}/events`.
+- **Save and start fresh:** `clearBotDeeChat`, one transaction. It writes one `savedChats` entry (label, first and last message number), starts a new conversation and moves `retrievalFromSeq` past the old messages, so BOT DEE no longer reads them. No message is copied, moved or deleted. Unfinished orders start over. Approved facts and settings stay.
+- **Reading a saved chat:** `openBotDeeSavedChat`, from the Chats list, in pages until complete. It can be renamed like any chat. The current chat stays the one BOT DEE continues.
 - **Group chats:** refused until the patron leaves the room, because the room belongs to everyone in it.
+- **Chats cleared under s3.6.027** hold their own copy of up to 24 messages. They stay readable; the deploy removes their end date.
 
 ## GDPR
-- New personal data: a copy of up to 24 messages per cleared chat. Newest 10 chats, 90 days (`expireAt`, TTL group `savedChats`); an expired chat is hidden at once.
-- Owner-read, Functions-write (`firestore.rules`). Included in both exports, "Delete saved history" and account deletion. Never sent to Gemini.
+- Retention: no end date; until the patron deletes the history ("Delete saved history") or the account. The privacy page says so in 11 languages. Counsel confirms.
+- Owner-read, Functions-write (`firestore.rules`). Included in full in both exports, "Delete saved history" and account deletion. Cleared chats are never sent to Gemini again.
 - Same region as the rest of the chat; moves to the EU with it for EU patrons.
 
 ## Limits
-Messages older than the newest 24 are already gone from the server before Clr runs, so they cannot be saved.
+Messages trimmed before s3.6.028 are gone and cannot be brought back.
 
 ## Diagram
 Lucidchart: https://lucid.app/lucidchart/f0d8ccf2-3b9c-4efe-bcc7-485e50de1b2c/edit

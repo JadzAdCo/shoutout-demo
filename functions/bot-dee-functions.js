@@ -3861,7 +3861,7 @@ exports.getBotDeeThread = onCall(GET_THREAD_OPTS, async request => {
   }
 });
 
-/** "Clr" (ADR 0046): save the caller's current chat and start a new one. The browser asks yes or no first. */
+/** Clr and New chat (ADR 0046): save the caller's current chat and start a new one. Deletes nothing. */
 exports.clearBotDeeChat = onCall(GET_THREAD_OPTS, async request => {
   try {
     if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
@@ -3870,8 +3870,7 @@ exports.clearBotDeeChat = onCall(GET_THREAD_OPTS, async request => {
     if (!settings.durableThreads) throw new HttpsError("failed-precondition", "Chats are not being saved.");
     return await require("./botdee-saved-chats").clearChat(db, request.auth.uid, {
       nextId: request.data?.conversationId,
-      FieldValue,
-      Timestamp: admin.firestore.Timestamp
+      FieldValue
     });
   } catch (error) {
     throw asHttps(error);
@@ -3882,7 +3881,7 @@ exports.openBotDeeSavedChat = onCall(GET_THREAD_OPTS, async request => {
   try {
     if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
     await audit.assertFeatureAccess(request.auth, "botDee", request);
-    const chat = await require("./botdee-saved-chats").openSavedChat(db, request.auth.uid, request.data?.chatId);
+    const chat = await require("./botdee-saved-chats").openSavedChat(db, request.auth.uid, request.data?.chatId, request.data?.afterSeq);
     if (!chat) throw new HttpsError("not-found", "That chat is no longer saved.");
     return chat;
   } catch (error) {
