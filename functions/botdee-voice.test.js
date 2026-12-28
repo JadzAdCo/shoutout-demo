@@ -250,5 +250,8 @@ test("s3.6.030 voice rules: hold line, and recap in BOT DEE's own words by what 
   assert.match(text, /While I was answering your first question, I understand you were looking for/);
   assert.match(text, /While I was answering your first question, I understand you stated:/);
   assert.match(text, /never word for word/);
+  assert.match(text, /do not translate word for word/);
+  assert.match(text, /natively/);
+  assert.match(text, /culture/);
   assert.match(text, /only after they say yes/);
 });
