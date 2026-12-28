@@ -63,5 +63,5 @@ The owner can end a fact line with `[expires YYYY-MM-DD]`, and optionally `[as o
 - One question is answered at a time. Anything the patron says meanwhile is queued in the browser for that call only. Nothing is stored.
 - BOT DEE says a hold line, then speaks the first answer, then recaps what it understood in its own words (never word for word): "I understand you asked ...", "you were looking for ...", or "you stated: ...", chosen by what the patron meant. It asks whether they still want an answer and only then answers.
 - If Gemini cancels the first call, the next live call carries the answer and the recap.
-- Wording lives in the voice system instruction (`functions/botdee-voice-core.js`), so it follows the patron's spoken language. Not verified against a live session.
+- Wording lives in the voice system instruction (`functions/botdee-voice-core.js`), so it follows the language BOT DEE is replying in: the site language, or another one if the patron clearly speaks it. Not verified against a live session.
 - Typed chat is not part of this change.
