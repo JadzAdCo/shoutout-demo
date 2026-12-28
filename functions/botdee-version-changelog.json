@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.030",
+    "text": "s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages)."
+  },
+  {
     "id": "s3.6.028",
     "text": "s3.6.028: BOT DEE now keeps your whole chat. Clr and New chat delete nothing: the full chat stays under Chats until you delete it.",
     "audiences": [
