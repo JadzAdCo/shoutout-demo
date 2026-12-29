@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.050",
+    "text": "s3.6.050: The ad invoice page sends a signed-out visitor to the main FLOQR sign-in page and back to the invoice, instead of a Google-only button.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.050: The ad invoice page sends a signed-out visitor to the main FLOQR sign-in page and back to the invoice, instead of a Google-only button."
+  },
+  {
     "id": "s3.6.048",
     "text": "s3.6.048: No hold clock on a paid pass, and the BOT DEE pass layer now has a Send to friends link into the Passes Vault.",
     "audiences": [
