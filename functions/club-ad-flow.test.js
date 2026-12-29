@@ -610,3 +610,17 @@ test("a signed-out visitor to an invoice link is offered sign-in, not left waiti
   assert.match(read("ad-invoice.html"), /id="adInvoiceSignInBtn"/);
   assert.doesNotMatch(read("ad-invoice-app.js"), /redirectToLogin/);
 });
+
+test("issue 11 (s3.6.047): the ad invoice page sends a signed-out visitor to the main FLOQR sign-in, not a Google-only button", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const app = fs.readFileSync(path.join(__dirname, "..", "ad-invoice-app.js"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "ad-invoice.html"), "utf8");
+  assert.doesNotMatch(app, /GoogleAuthProvider|signInWithPopup/);
+  assert.match(app, /FLOQRSessionShell\?\.loginHref\?\.\(\)/);
+  assert.match(app, /window\.location\.replace\(signInHref\(\)\)/);
+  assert.match(html, /<a id="adInvoiceSignInBtn"[^>]*href="\.\/\?profileRequired=sign-in"/);
+  assert.doesNotMatch(html, /Sign in with Google/);
+  // Private links (token, or number plus company token) still open without a session.
+  assert.match(app, /if \(token\) \{ fetchInvoice\(\{token\}\); return; \}/);
+  assert.match(app, /if \(companyToken\) \{ fetchInvoice\(\{invoiceNumber: number, companyToken\}\); return; \}/);
+});

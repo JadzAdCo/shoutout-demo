@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.048 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.050 (stable)
 
+- s3.6.050: The ad invoice page sends a signed-out visitor to the main FLOQR sign-in page and back to the invoice, instead of a Google-only button.
 - s3.6.048: No hold clock on a paid pass, and the BOT DEE pass layer now has a Send to friends link into the Passes Vault.
 - s3.6.046: BOT DEE answers about the founder only when the patron asks about our founder, so a passing "the founder" in their own sentence no longer triggers the bio.
 - s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way.
