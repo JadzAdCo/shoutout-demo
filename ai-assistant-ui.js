@@ -5,6 +5,7 @@
   const byId = id => document.getElementById(id);
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
   const IDEA_KEY = "floqr.studioIdea";
+  const OPEN_PLACE_KEY = "floqr.openPlace.v1";
 
   let mounted = false;
   let db = null;
@@ -105,7 +106,9 @@
       name,
       photo: imageUrl(data.venueHeroUrl || view.heroUrl || row.heroImage || row.imageUrl || row.photoURL || data.venueLogoUrl),
       line: [data.city || row.city, music].filter(Boolean).join(" · "),
-      href: id ? (window.FLOQRNav?.shoutoutLink?.({locationId: id}) || "./") : "./botdee.html"
+      // s3.6.054 (issue 3): a venue card opens its Place SMARTview, never the ShoutOut flow.
+      placeView: id ? full : null,
+      href: id ? `./botdee.html?openPlace=${encodeURIComponent(id)}` : "./botdee.html"
     };
   }
 
@@ -132,7 +135,7 @@
       name: String(item.title || data.locationName || data.eventName || item.id),
       photo: imageUrl(data.heroImage || data.imageUrl || data.photoURL),
       line: [data.city, listOf(data.genres).slice(0, 2).join(", ")].filter(Boolean).join(" · "),
-      href: item.type === "event" ? shoutoutLink({eventId:item.id}) : shoutoutLink({locationId:item.id})
+      href: item.type === "event" ? shoutoutLink({eventId:item.id}) : `./club-profile.html?location=${encodeURIComponent(item.id)}`
     };
   }
 
@@ -198,7 +201,7 @@
 
   function cardHtml(card) {
     const initial = esc(card.name.charAt(0).toUpperCase());
-    return `<a class="ai-card" href="${esc(card.href)}">
+    return `<a class="ai-card" href="${esc(card.href)}"${card.placeView ? ` data-open-place="${esc(card.placeView.canonicalFloqrPageId || "")}"` : ""}>
       ${card.photo ? `<img class="ai-card-photo" src="${esc(card.photo)}" alt="" loading="lazy"/>` : `<span class="ai-card-photo" aria-hidden="true">${initial}</span>`}
       <span class="ai-card-text"><strong>${esc(card.name)}</strong>${card.line ? `<span>${esc(card.line)}</span>` : ""}</span>
       <span class="ai-card-arrow" aria-hidden="true">›</span>
@@ -265,6 +268,13 @@
         const result = await askAssistant(query, user, profile);
         answer.innerHTML = `<p class="ai-question">${esc(query)}</p>${renderAnswer(result)}`;
         answer.querySelectorAll("[data-ai-say]").forEach(btn => btn.addEventListener("click", () => ask(btn.dataset.aiSay)));
+        // s3.6.054 (issue 3): hand the venue's public view to the BOT DEE page so it opens the Place SMARTview.
+        answer.querySelectorAll("[data-open-place]").forEach(link => link.addEventListener("click", () => {
+          const card = (result.cards || []).find(c => c.placeView && String(c.placeView.canonicalFloqrPageId || "") === link.dataset.openPlace);
+          try {
+            if (card) window.sessionStorage.setItem(OPEN_PLACE_KEY, JSON.stringify({id: link.dataset.openPlace, view: card.placeView, at: Date.now()}));
+          } catch (e) { /* storage blocked: BOT DEE opens without the card */ }
+        }));
         answer.querySelector("[data-ai-action]")?.addEventListener("click", () => {
           try {
             if (result.idea) window.sessionStorage.setItem(IDEA_KEY, result.idea);

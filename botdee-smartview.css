@@ -2410,3 +2410,14 @@ a.botdee-sv-chip:hover, a.botdee-sv-chip:focus-visible { background: color-mix(i
   font-size: 0.68rem;
   opacity: 0.85;
 }
+
+/* s3.6.056 (issue 3, owner canvas): every mini SMARTcard (people, venue, place, event) is the same size. */
+.botdee-sv-people-mini-hit,
+.botdee-sv-venue-mini-hit,
+.botdee-sv-place-mini-hit {
+  box-sizing: border-box;
+  height: 88px;
+  min-height: 88px;
+  max-height: 88px;
+  overflow: hidden;
+}
