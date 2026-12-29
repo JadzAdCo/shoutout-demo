@@ -609,6 +609,8 @@ function vipSmartOutcome(reply, lang, extra = {}) {
     toolRounds: extra.toolRounds == null ? 1 : extra.toolRounds,
     uiLanguage: lang,
     smartViews: extra.smartViews || [],
+    ...(extra.replyKey ? {replyKey: extra.replyKey, replyVars: extra.replyVars || null} : {}),
+    ...(extra.offer ? {offer: extra.offer} : {}),
     geminiOnView: false
   };
 }
@@ -903,7 +905,7 @@ async function reservationVenueStep({reservMod, attached, previousDraft, userPro
     const out = {views: [view], facts: nextFacts, draftPatch: decision.draftPatch || {}};
     if (decision.reply) {
       // s3.4.012: near-miss venue ("Aurelius" → Aurelia) — say which venue BOT DEE took, then the room line.
-      const roomLine = nextFacts.dateAsk
+      const roomLine = require("./botdee-dates").isIso(nextFacts.dateAsk)
         ? reservMod.dateAskText(nextFacts.dateAsk)
         : view.needsBookingMode
         ? reservMod.bookingModeAskText()
@@ -979,7 +981,7 @@ async function mergeReservationRoomWithVip(outcome, stored, userPrompt, received
   return next;
 }
 
-async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, previousDraft, joinedRoomId) {
+async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, previousDraft, joinedRoomId, history) {
   const lang = bot.normalizeUiLanguage(uiLanguage);
   const allowed = allowedFeatures || null;
   const headless = require("./headless-vip-core");
@@ -987,7 +989,10 @@ async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, 
   const threadsMod = require("./bot-dee-thread");
   const tools = require("./bot-dee-tools");
   const uid = session?.userId || session?.request?.auth?.uid || "";
-  const parsed = headless.parseVipExecute(userPrompt);
+  const parsed = headless.parseVipExecute(userPrompt, {lang});
+  const dates = require("./botdee-dates");
+  const dateAnswer = dates.answer(userPrompt, previousDraft?.dateAsk, {history, lang});
+  if (dateAnswer === "yes") parsed.night = previousDraft.dateAsk;
   if (parsed.cancel && previousDraft) {
     const cancelHoldId = String(previousDraft.holdId || "").trim();
     if (cancelHoldId) {
@@ -1091,6 +1096,21 @@ async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, 
       toolRounds: 0
     });
   }
+  // ADR 0047: the date is settled before anything else. A night or hold already chosen stays until the patron says yes.
+  const dateReply = parsed.dateAsk ? dates.askReply(parsed.dateAsk)
+    : dateAnswer === "no" ? dates.noReply()
+      : parsed.nightInvalid ? dates.whichReply() : null;
+  if (dateReply) {
+    if (!parsed.dateAsk) merged.dateAsk = dates.OPEN;
+    try { await threadsMod.persistHeadlessVipDraft(uid, merged); } catch (_) {}
+    const view = vipView.buildVipSmartView({
+      draft: merged,
+      venueName: headless.clubDisplayName(merged.clubQuery) || merged.clubQuery,
+      mode: merged.holdId ? "hold" : "draft",
+      holdExpiresAtMs: merged.holdExpiresAtMs
+    });
+    return vipSmartOutcome(dateReply.reply, lang, {...dateReply, model: "headless-draft", toolRounds: 0, smartViews: [view]});
+  }
   const needs = headless.interactiveNeeds(merged);
   const venueName = headless.clubDisplayName(merged.clubQuery) || merged.clubQuery;
   let floor = null;
@@ -1109,6 +1129,7 @@ async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, 
     try { await threadsMod.persistHeadlessVipDraft(uid, merged); } catch (_) {}
     const view = vipView.buildVipSmartView({...viewBase, mode: "draft"});
     return vipSmartOutcome(headless.missingAsk(needs, merged), lang, {
+      ...(needs.includes("night") && !needs.includes("club") ? dates.whichReply() : {}),
       model: "headless-draft",
       toolRounds: 0,
       smartViews: [view]
@@ -2156,7 +2177,16 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     let parserForceRoom = false;
     let parserForceVip = false;
     let parserForceShout = false;
-  if (!outcome) {
+    // ADR 0047: the answer to "Do you mean January 7, 2027?" belongs to the feature that asked; no model call.
+    const dateMod = require("./botdee-dates");
+    const dateOpts = {history, nowMs: receivedAtMs, lang: bot.normalizeUiLanguage(uiLanguage)};
+    const vipDateTurn = !outcome && !!dateMod.answer(userPrompt, stored.headlessVipDraft?.dateAsk, dateOpts);
+    const dateTurn = vipDateTurn || (!outcome && !!(
+      dateMod.answer(userPrompt, stored.reservationRoomDraft?.dateAsk, dateOpts)
+      || dateMod.answer(userPrompt, stored.headlessDoorDraft?.dateAsk, dateOpts)
+    ));
+    if (vipDateTurn) parserForceVip = true;
+  if (!outcome && !dateTurn) {
     const placeToolsParser = require("./bot-dee-tools");
     try {
       await placeToolsParser.primeCityCatalog();
@@ -2211,10 +2241,11 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       workflow: turnWorkflow,
       previousDraft: previousResDraft,
       history,
+      lang: dateOpts.lang,
       nowMs: receivedAtMs
     });
     const reservationRoomAsk = reservMod.isReservationRoomUtterance(userPrompt, {workflow: turnWorkflow});
-    if (outcome && reservMod.shouldOpenReservationSession(userPrompt, {workflow: turnWorkflow, previousDraft: previousResDraft, history, nowMs: receivedAtMs})) {
+    if (outcome && reservMod.shouldOpenReservationSession(userPrompt, {workflow: turnWorkflow, previousDraft: previousResDraft, ...dateOpts})) {
       const alreadyRoom = Array.isArray(outcome.smartViews)
         && outcome.smartViews.some(row => row && row.kind === "botDeeReservationRoom");
       if (!alreadyRoom) outcome = null;
@@ -2265,6 +2296,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       || !!require("./botdee-seasonal-core").seasonalGreeting(userPrompt);
     const generalQuestion = headlessShout.looksLikeQuestion(userPrompt);
     const shoutFollowUp = !!(previousShoutDraft
+      && !dateTurn
       && !chatLike
       && headlessShout.isInteractiveFollowUp(userPrompt, previousShoutDraft, previousShoutRow));
     const placeQuoted = intentCore.isBotPlaceSelfQuote(userPrompt);
@@ -2276,7 +2308,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const previousVipDraft = stored.headlessVipDraft || null;
     const vipFollowUp = !!(previousVipDraft
       && !chatLike
-      && require("./headless-vip-core").isInteractiveFollowUp(userPrompt, previousVipDraft));
+      && require("./headless-vip-core").isInteractiveFollowUp(userPrompt, previousVipDraft, dateOpts));
     const roomClassified = roomAttached.classified || {};
     const roomTakesPriority = !!(roomAttached.handled && (
       roomClassified.level === "explicit"
@@ -2310,7 +2342,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       try {
         const tools = require("./bot-dee-tools");
         turn = await door.run(userPrompt, {
-          draft: stored.headlessDoorDraft, remember: !!stored.durable,
+          draft: stored.headlessDoorDraft, remember: !!stored.durable, history, lang: dateOpts.lang,
           auth: session.request.auth, returnBase: session?.request?.data?.returnBase,
           resolveClub: tools.resolveClubLocationId,
           venueInfo: async id => {
@@ -2327,7 +2359,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         try { await require("./bot-dee-thread").persistHeadlessDoorDraft(uid, turn.draft); } catch (_) {}
       }
       if (turn.handled) {
-        outcome = {...vipSmartOutcome(turn.reply, uiLanguage, {model: "headless-door-pass", toolRounds: 0, results: turn.results}), skipPlaceAttach: true};
+        outcome = {...vipSmartOutcome(turn.reply, uiLanguage, {...(turn.date || {}), model: "headless-door-pass", toolRounds: 0, results: turn.results}), skipPlaceAttach: true};
       }
     }
     if (!outcome && collabUtterance) {
@@ -2356,7 +2388,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     peopleIntent = peopleCards.classifyPeopleSearchIntent(userPrompt);
     skipPlaceSearch = placeTools.skipPlaceSearchPrompt(userPrompt);
     allowHistoryPlace = !!(vipFollowUp
-      || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft))
+      || (previousVipDraft && !chatLike && headlessVipMod.isInteractiveFollowUp(userPrompt, previousVipDraft, dateOpts))
       || placeTools.isBareVenueFollowUp(userPrompt));
     placeClassified = skipPlaceSearch
       ? {intent: "none", needle: "", tokens: [], placeTokens: [], cuisineTokens: [], leftoverTokens: []}
@@ -2673,13 +2705,13 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         skipPlaceAttach: true
       };
       // Yes / No under "Do you mean January 7, 2027?"
-      if (draft.dateAsk && outcome.reply.endsWith(reservMod.dateAskText(draft.dateAsk))) {
+      if (dateMod.isIso(draft.dateAsk) && outcome.reply.endsWith(reservMod.dateAskText(draft.dateAsk))) {
         outcome.offer = {kind: "bookingDate", date: draft.dateAsk};
       }
     } else if (vipExecute) {
       try {
         outcome = await tryHeadlessVip(
-          userPrompt, session, uiLanguage, allowedFeatures, previousVipDraft, stored.joinedRoomId
+          userPrompt, session, uiLanguage, allowedFeatures, previousVipDraft, stored.joinedRoomId, history
         );
         if (outcome && stored.reservationRoomDraft) {
           outcome = await mergeReservationRoomWithVip(outcome, stored, userPrompt, receivedAtMs, uid);

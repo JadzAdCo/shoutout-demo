@@ -20,7 +20,10 @@ const ALIASES = Object.freeze({
     "κράτηση", "κρατηση", "κλείσε τραπέζι",
     "zarezerwować", "rezerwacja",
     "reserveren", "tafel reserveren",
-    "احجز", "حجز", "طاولة"
+    "احجز", "حجز", "طاولة",
+    // How a patron says it: "Reserviere einen Tisch", "Prenota un tavolo" (s3.6.042).
+    "reserviere", "reservier", "buche einen tisch", "tisch buchen", "réserve", "réservez", "resérvame",
+    "reserveer", "boek een tafel", "tafel boeken", "prenota", "prenotami", "забронируй", "зарезервир", "zarezerwuj", "κράτησε"
   ],
   shoutout: [
     "shoutout", "shout out", "throw a shoutout",

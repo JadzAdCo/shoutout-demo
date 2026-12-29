@@ -67,18 +67,20 @@ test("a venue question first keeps the date question for the next turn", () => {
   assert.equal(next.reply, "Do you mean January 7, 2027?");
 });
 
-test("the VIP Door Pass shows the year when it is not this year", async () => {
-  const run = prompt => door.run(prompt, {nowMs: NOW, resolveClub: async () => "c1", venueInfo: async () => ({name: "Aurelia", priceCents: 2000, currency: "usd"})});
-  assert.match((await run("2 VIP door passes at Aurelia January 7")).reply, /Thursday, Jan 7, 2027/);
+test("the VIP Door Pass asks first, and shows the year when it is not this year", async () => {
+  const run = (prompt, draft) => door.run(prompt, {nowMs: NOW, draft, resolveClub: async () => "c1", venueInfo: async () => ({name: "Aurelia", priceCents: 2000, currency: "usd"})});
+  const first = await run("2 VIP door passes at Aurelia January 7");
+  assert.equal(first.reply, "Do you mean January 7, 2027?");
+  assert.match((await run("yes", first.draft)).reply, /Thursday, Jan 7, 2027/);
   assert.match((await run("2 VIP door passes at Aurelia December 31")).reply, /Thursday, Dec 31, \$/);
 });
 
 test("wiring: history reaches the booking turn, the buttons show, 11 languages", () => {
   const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
   const server = read("functions/bot-dee-functions.js");
-  assert.match(server, /previousDraft: previousResDraft,\s*history,\s*nowMs: receivedAtMs/);
+  assert.match(server, /previousDraft: previousResDraft,\s*history,\s*lang: dateOpts\.lang,\s*nowMs: receivedAtMs/);
   assert.match(server, /outcome\.offer = \{kind: "bookingDate"/);
   assert.match(read("bot-dee-chat.js"), /if \(askDate && !quietVip\) appendYesNoChips/);
   const packs = read("floqr-i18n.js");
-  for (const key of ["dateAsk", "dateNo", "dateYes", "dateYesMode"]) assert.equal(packs.split(`"botdee.rsv.${key}":`).length - 1, 11, key);
+  for (const key of ["dateAsk", "dateNo", "dateWhich", "dateYes", "dateYesMode"]) assert.equal(packs.split(`"botdee.rsv.${key}":`).length - 1, 11, key);
 });
