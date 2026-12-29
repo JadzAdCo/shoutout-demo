@@ -30,6 +30,7 @@
     const email = String(f.email || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) missing.push("email");
     if (!String(f.phone || "").trim()) missing.push("phone");
+    if (!f.residence) missing.push("residence");
     return missing;
   }
 

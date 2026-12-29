@@ -25,7 +25,8 @@ To stop one event, add its name to an array field `blockedEvents`. To stop every
 ## 4. Check
 1. Open Search in a private window. The question appears. Choose **No thanks**: nothing shows in Segment → **Debugger**.
 2. Open another private window and choose **I'm 18 or over, allow**: one `Page Viewed` shows, with no name, email or address.
-3. Refused events and removed fields are in the function logs (search `tracking:`). The logs name the field, never its value.
+3. Sign in as a member who confirmed the United States: pages are counted without a question. Untick **Analytics consent** in My Privacy: counting stops.
+4. Refused events and removed fields are in the function logs (search `tracking:`). The logs name the field, never its value.
 
 ## 5. Ad links
 A link to floqr.app keeps the ad's own code (`gclid`, `gbraid`, `wbraid`, `fbclid`, `msclkid`, `ttclid`). Links from freeshoutout.com must pass that part of the address on.

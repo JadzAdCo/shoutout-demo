@@ -25,7 +25,11 @@ for (const [key, vals] of Object.entries(DATA.replace || {})) {
   });
 }
 for (const [key, vals] of Object.entries(DATA.add)) {
-  if (lineOf(key).length) continue;
+  const have = lineOf(key);
+  if (have.length === ORDER.length) {
+    have.forEach((i, n) => { lines[i] = `${lines[i].match(/^\s*/)[0]}${JSON.stringify(key)}: ${JSON.stringify(vals[n])},`; });
+    continue;
+  }
   const at = lineOf("translate.end");
   if (at.length !== ORDER.length) throw new Error("anchor translate.end: " + at.length);
   for (let n = at.length - 1; n >= 0; n--) {

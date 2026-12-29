@@ -276,6 +276,16 @@
           <input id="profilePhone" class="hidden" type="tel" autocomplete="tel"/>
           <p id="profilePhoneHint" class="field-hint" data-i18n="portal.phone.hint">Used for SMS and WhatsApp.</p>
         </label>
+        <div>
+          <label><span><span data-i18n="residence.label">Country of residence</span><span aria-hidden="true"> *</span></span>
+            <select id="profileResidence" required aria-required="true"></select>
+          </label>
+          <label class="consent-line">
+            <input id="profileResidenceConfirm" type="checkbox" required aria-required="true" aria-describedby="profileResidenceNote"/>
+            <span data-i18n="residence.confirm">I confirm that I live in this country</span>
+          </label>
+          <p id="profileResidenceNote" class="field-hint" hidden></p>
+        </div>
       </div>
       <p class="profile-required-note" data-i18n="pg.index.requiredNote">This is all FLOQR needs to create your account. Adding the details below helps your friends and BOT DEE get to know you, so they can truly interact with you. Fill in any of them before you save, or add them later in Profile &amp; Settings.</p>
       <button data-i18n="app.save" id="saveProfileBtn" class="primary" type="button">Save</button>
@@ -1030,6 +1040,7 @@
 <script src="./floqr-geo-search.js?v=s3.6.045"></script>
 <script src="./floqr-geo-catalog.js?v=s3.6.045"></script>
 <script src="./floqr-profile-locale.js?v=s3.6.045"></script>
+<script src="./floqr-residence.js?v=s3.6.045"></script>
 <script src="./floqr-feature-landing.js?v=s3.6.045"></script>
 <script src="./ai-location-service.js?v=s3.6.045"></script>
 <script src="./ai-notification-service.js?v=s3.6.045"></script>

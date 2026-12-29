@@ -2593,6 +2593,8 @@
       regionCode: profile.regionCode || profile.taxiRegionCode || "",
       phone: profile.phone || user.phoneNumber || ""
     });
+    // Filled only with a confirmed country, so choosing one here is the confirmation.
+    window.FLOQRGeoCatalog?.fillCountrySelect?.(byId("editResidence"), window.FLOQRResidence?.confirmed?.(profile));
     if (byId("editTaxiPickupAddress")) byId("editTaxiPickupAddress").value = profile.taxiPickupAddress || profile.pickupAddress || "";
     byId("editLanguage").value = profile.preferredLanguage || defaultPreferredLanguage(profile) || "";
     byId("editGender").value = profile.gender || "";
@@ -2643,8 +2645,9 @@
     if (byId("editCommerceRefundPolicy")) byId("editCommerceRefundPolicy").value = profile.commerceRefundPolicy || "";
     byId("privacyMarketing").checked = !!profile.marketingConsent;
     MARKETING_CHOICES.forEach(([id, field]) => { if (byId(id)) byId(id).checked = profile.marketingConsent === true && profile[field] === true; });
-    byId("privacyAnalytics").checked = !!profile.analyticsConsent;
-    byId("privacySharing").checked = !!profile.dataSharingConsent;
+    const privacyShown = window.FLOQRResidence?.privacyDefaults?.(profile) || {};
+    byId("privacyAnalytics").checked = !!privacyShown.analytics;
+    byId("privacySharing").checked = !!privacyShown.sharing;
     if (byId("privacyDoNotSell")) byId("privacyDoNotSell").checked = !!profile.doNotSellOrShare;
     // s3.5.025: the switch counts only when it was ticked under the "shown to everyone in the chat" wording (botDeeChatShared)
     if (byId("privacyBotDeeChat")) byId("privacyBotDeeChat").checked = profile.botDeeChatContext === true && profile.botDeeChatShared === true;
@@ -2951,6 +2954,12 @@
       }
       return;
     }
+    const residence = byId("editResidence")?.value || "";
+    if (!residence) {
+      setText("portalStatus", tt("residence.required", null, "Choose the country you live in."));
+      byId("editResidence")?.focus();
+      return;
+    }
     const pickupParts = pickupCheck?.ok && !pickupCheck.empty ? pickupCheck.parts : null;
     const countryCode = editGeoCtl?.countryCode?.() || byId("editCountry")?.value || "";
     const countryName = editGeoCtl?.countryName?.() || window.FLOQRGeoCatalog?.countryNameOf?.(countryCode) || "";
@@ -3003,6 +3012,7 @@
       commerceStoreName:byId("editCommerceStoreName")?.value.trim() || `${byId("editDisplayName").value.trim() || "My"} BartR shop`,
       commerceContact:byId("editCommerceContact")?.value.trim() || "",
       commerceRefundPolicy:byId("editCommerceRefundPolicy")?.value.trim() || "",
+      ...window.FLOQRResidence?.answer?.(residence, currentProfile),
       ...translationState,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
@@ -3093,8 +3103,7 @@
     }, async () => {
     const prefs = {
       marketingConsent: byId("privacyMarketing").checked,
-      analyticsConsent: byId("privacyAnalytics").checked,
-      dataSharingConsent: byId("privacySharing").checked,
+      ...window.FLOQRResidence?.privacyAnswers?.(currentProfile, {analytics: byId("privacyAnalytics").checked, sharing: byId("privacySharing").checked}),
       doNotSellOrShare: !!byId("privacyDoNotSell")?.checked,
       birthdayNotifyOthers: !!byId("privacyBirthdayNotifyOthers")?.checked,
       birthdayNotificationScope: byId("privacyBirthdayNotificationScope")?.value || "none",
@@ -3122,7 +3131,7 @@
     await db.collection("users").doc(user.uid).set(merged, {merge:true});
     await db.collection("privacyConsents").add({uid:user.uid, email:user.email || "", ...merged, createdAt: firebase.firestore.FieldValue.serverTimestamp()});
     try {
-      window.FLOQRConsentMode?.updateFromPrefs?.(merged);
+      window.FLOQRConsentMode?.updateFromPrefs?.({...currentProfile, ...merged});
     } catch (_) { /* ignore */ }
     setText("portalStatus", tt("pp.msg.privacySaved", null, "Privacy preferences saved."));
     await loadPortal(user);
@@ -5535,6 +5544,13 @@
       } catch (_) {}
     } catch (_) {}
     fillProfileForm(profile, user);
+    window.FLOQRResidence?.askIfNeeded?.({db, user, profile})
+      .then(row => {
+        if (!row) return;
+        Object.assign(currentProfile, row);
+        fillProfileForm({...profile, ...row}, user);
+      })
+      .catch(error => console.warn("Country of residence question failed", error?.message || error));
     paintMemberConnectStatus(lastMemberConnectResult);
     renderStaffConsentManager();
     try {
@@ -5743,8 +5759,9 @@
     }
     byId("privacyReport").innerHTML = simpleRows([
       ["Marketing Consent", profile.marketingConsent ? "Yes" : "No"],
-      ["Analytics Consent", profile.analyticsConsent ? "Yes" : "No"],
-      ["Data Sharing Consent", profile.dataSharingConsent ? "Yes" : "No"],
+      ["Country of residence", window.FLOQRGeoCatalog?.countryNameOf?.(window.FLOQRResidence?.confirmed?.(profile)) || "Not confirmed"],
+      ["Analytics Consent", window.FLOQRResidence?.privacyDefaults?.(profile).analytics ? "Yes" : "No"],
+      ["Data Sharing Consent", window.FLOQRResidence?.privacyDefaults?.(profile).sharing ? "Yes" : "No"],
       ["Do Not Sell or Share", profile.doNotSellOrShare ? "Yes" : "No"],
       ["Public Mingl Datapoints", publicMinglDatapoints(profile).map(key => PUBLIC_MINGL_DATAPOINTS.find(point => point.key === key)?.label || key).join(", ") || "None"]
     ]);

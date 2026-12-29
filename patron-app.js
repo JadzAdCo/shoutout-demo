@@ -107,6 +107,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   let profileHeightCtl = null;
   let profilePickupCtl = null;
   let profileGeoCtl = null;
+  let residenceCtl = null;
   let lastProfileReadError = null;
   let minglCandidates = [];
   let minglConnections = [];
@@ -2346,6 +2347,11 @@ var FLOQR_PATRON_L = function (key, en, vars) {
 
   function showSignupProfile() {
     prefillSignupProfile();
+    residenceCtl = window.FLOQRResidence?.bindSignup?.({
+      selectEl: byId("profileResidence"), confirmEl: byId("profileResidenceConfirm"), noteEl: byId("profileResidenceNote"),
+      countryEl: byId("profileCountry"), analyticsEl: byId("profileAnalyticsConsent"),
+      profile: cachedUserProfile, phone: currentUser?.phoneNumber
+    }) || null;
     showPage("signupProfilePage");
   }
 
@@ -2408,7 +2414,8 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const email = String(currentUser.email || byId("profileEmail")?.value || "").trim();
       const missing = window.FLOQRProfileStatus?.missingRequired?.({
         firstName, lastName, handle: rawHandle, email,
-        phone: byId("profilePhoneNational")?.value || ""
+        phone: byId("profilePhoneNational")?.value || "",
+        residence: residenceCtl?.value() || ""
       }) || [];
       if (missing.length) {
         const names = {
@@ -2416,10 +2423,11 @@ var FLOQR_PATRON_L = function (key, en, vars) {
           lastName: L("pg.index.lastName", "Last name"),
           handle: L("pg.index.minglName", "Mingl name"),
           email: L("pg.index.email", "Email"),
-          phone: L("pg.index.cellPhone", "Cell phone")
+          phone: L("pg.index.cellPhone", "Cell phone"),
+          residence: L("residence.label", "Country of residence")
         };
         status.textContent = L("pg.index.requiredMissing", "Fill in every required field: {fields}.", {fields: missing.map(k => names[k]).join(", ")});
-        const firstEl = {firstName: "profileFirstName", lastName: "profileLastName", handle: "profileUsername", email: "profileEmail", phone: "profilePhoneNational"}[missing[0]];
+        const firstEl = {firstName: "profileFirstName", lastName: "profileLastName", handle: "profileUsername", email: "profileEmail", phone: "profilePhoneNational", residence: byId("profileResidence")?.value ? "profileResidenceConfirm" : "profileResidence"}[missing[0]];
         byId(firstEl)?.focus();
         return;
       }
@@ -2495,7 +2503,8 @@ var FLOQR_PATRON_L = function (key, en, vars) {
         favoriteBeverages: splitCSV(byId("profileBeverageChoices")?.value || "Champagne, Tequila, Mocktails"),
         instagramHandle: floqrId().normalizeInstagramHandle?.(byId("profileInstagram").value) || "",
         xHandle: byId("profileX").value.trim(),
-        analyticsConsent: byId("profileAnalyticsConsent").checked,
+        ...window.FLOQRResidence?.answer?.(residenceCtl?.value() || "", cachedUserProfile),
+        ...residenceCtl?.analytics(),
         marketingConsent: byId("profileMarketingConsent").checked,
         referredByPromoterId: new URL(window.location.href).searchParams.get("promoter") || "",
         preferredLanguage: window.FLOQRI18n?.getLanguage?.() || "",
@@ -2532,6 +2541,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       cachedUserProfile = {...existingProfile, ...savePayload};
 
       status.textContent = L("pa.profileSaved", "Profile saved.");
+      window.FLOQRTracking?.recheck?.();
       await continueToMainCategories();
     } catch (e) {
       console.error(e);
@@ -2570,6 +2580,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     if (byId("minglLandingPage")?.classList.contains("active") && !featureServiceAllows("mingl")) showPage("categoryPage");
     if (byId("intentSearchPage")?.classList.contains("active") && !featureServiceAllows("botDee")) showPage("categoryPage");
     runStartVenueQuery();
+    window.FLOQRResidence?.askIfNeeded?.({db, user: currentUser, profile: cachedUserProfile})
+      .then(row => { if (row) cachedUserProfile = {...cachedUserProfile, ...row}; })
+      .catch(error => console.warn("Country of residence question failed", error?.message || error));
   }
 
   function rememberSignedInHint(user) {
@@ -6993,6 +7006,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       if (!byId("profileCountry")?.value && (hint.ipCountryCode || hint.ipCountry)) {
         profileGeoCtl?.setCountry?.(hint.ipCountryCode || hint.ipCountry, {silent: true});
       }
+      residenceCtl?.suggestIp(hint.ipCountryCode || hint.ipCountry);
       applyProfileHeightUnit();
     }).catch(() => {});
     byId("profileCountry")?.addEventListener("change", () => applyProfileHeightUnit({fromCountry: true}));

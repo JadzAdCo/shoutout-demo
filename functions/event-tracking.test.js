@@ -12,6 +12,8 @@ const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 const VISITOR = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const ADULT = {ageBand: "21+", ageBandSetAtMs: NOW, analyticsConsent: true};
 
+const lives = code => ({residenceCountry: code, residenceConfirmedAtMs: NOW});
+
 function setup({settings = {on: true}, users = {}, key = "wk", status = 200} = {}) {
   const stores = {trackingSettings: new Map([["global", settings]]), users: new Map(Object.entries(users)), trackingIds: new Map(), adClicks: new Map()};
   const db = {
@@ -35,11 +37,14 @@ function setup({settings = {on: true}, users = {}, key = "wk", status = 200} = {
 }
 const page = {event: "Page Viewed", properties: {route: "home"}};
 
-test("no answer means no, and only 18 or over is ever counted", async () => {
+test("no answer means no outside the US, and only 18 or over is ever counted", async () => {
   for (const [profile, reason] of [
     [undefined, "age"], [{analyticsConsent: true}, "age"], [{...ADULT, ageBand: "under18"}, "age"],
-    [{...ADULT, analyticsConsent: undefined}, "unanswered"], [{...ADULT, analyticsConsent: false}, "no"],
-    [{...ADULT, countryCode: "CN"}, "blocked"], [{...ADULT, deletedAt: 1}, "blocked"]
+    [{...ADULT, analyticsConsent: undefined}, "country"], [{...ADULT, analyticsConsent: false}, "no"],
+    [{...ADULT, analyticsConsent: undefined, countryCode: "US", country: "United States"}, "country"],
+    [{...ADULT, analyticsConsent: undefined, residenceCountry: "US"}, "country"], [{...ADULT, analyticsConsent: undefined, ...lives("FR")}, "unanswered"],
+    [{...ADULT, ...lives("US"), analyticsConsent: false}, "no"], [{...ADULT, ...lives("US"), ageBand: "under18", analyticsConsent: undefined}, "age"],
+    [{...ADULT, ...lives("CN")}, "blocked"], [{...ADULT, countryCode: "CN"}, "blocked"], [{...ADULT, deletedAt: 1}, "blocked"]
   ]) {
     const t = setup({users: profile ? {ana: profile} : {}});
     assert.deepEqual(await t.track({...page, uid: "ana"}), {sent: false, reason});
@@ -64,6 +69,16 @@ test("ads need their own yes; Do Not Sell and the browser signal overrule it", (
   assert.equal(ads({dataSharingConsent: true, doNotSellOrShare: true}), false);
   assert.equal(ads({dataSharingConsent: true}, {gpc: true}), false);
   assert.equal(core.visitorConsent({analytics: true, id: VISITOR, ads: true, gpc: true}).ads, false);
+});
+
+test("a patron who confirmed they live in the US is counted until they opt out", async () => {
+  const row = {...ADULT, analyticsConsent: undefined, ...lives("US")};
+  const t = setup({users: {ana: row}});
+  assert.equal((await t.track({...page, uid: "ana"})).sent, true);
+  const ads = (extra, options) => core.patronConsent({...row, ...extra}, {nowMs: NOW, ...options}).ads;
+  assert.equal(ads({}), true);
+  for (const extra of [{dataSharingConsent: false}, {doNotSellOrShare: true}, {analyticsConsent: false}, lives("FR")]) assert.equal(ads(extra), false);
+  assert.equal(ads({}, {gpc: true}), false);
 });
 
 test("off until switched on and given a key; one event can be blocked", async () => {
@@ -178,7 +193,7 @@ function browser({pathname = "/index.html", search = "", on = true, reply = {sen
   vm.runInNewContext(read("floqr-tracking.js"), {window, URL, URLSearchParams, console, setTimeout, clearTimeout});
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const find = (el, test) => [el, ...el.children.flatMap(child => find(child, test))].filter(test);
-  return {window, calls, writes, settle, box: () => byId.floqrTrackingAsk, press: async (n, tick) => {
+  return {window, reply: next => { reply = next; }, calls, writes, settle, box: () => byId.floqrTrackingAsk, press: async (n, tick) => {
     const box = byId.floqrTrackingAsk;
     if (tick) find(box, el => el.type === "checkbox")[0].checked = true;
     find(box, el => el.tag === "button")[n].on.click();
@@ -233,6 +248,19 @@ test("page: a signed-in patron without an answer is asked, and the answer goes t
   const signal = browser({gpc: true});
   await signal.settle();
   assert.equal(JSON.stringify(signal.box()).includes("checkbox"), false, "no ads tick with the browser opt-out signal");
+});
+
+test("page: a new country is checked at once", async () => {
+  const b = browser({user: {uid: "ana"}, reply: {sent: false, reason: "unanswered"}});
+  await b.settle();
+  assert.ok(b.box());
+  const before = b.calls.length;
+  b.reply({sent: true});
+  await b.window.FLOQRTracking.recheck();
+  assert.equal(b.box(), undefined);
+  assert.equal(b.calls.length, before + 1);
+  await b.window.FLOQRTracking.recheck();
+  assert.equal(b.calls.length, before + 1, "nothing is counted twice");
 });
 
 test("page: helpers", () => {

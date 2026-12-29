@@ -345,6 +345,8 @@
     ["phoneIndex", "uid", "secret", 0, "Owner uid of this mobile"],
     ["phoneIndex", "phoneE164", "secret", 1, "Normalized E.164 stored on the uniqueness index"],
     ["users", "countryCode", "ownMaster", 0, "ISO country from the static in-page catalog"],
+    ["users", "residenceCountry", "ownMaster", 0, "Country the patron confirmed they live in (ISO code), required; picks the consent rule (ADR 0054). Not shown to other patrons; exported and erased with the account"],
+    ["users", "residenceConfirmedAtMs", "ownMaster", 0, "When the patron confirmed that country"],
     ["users", "regionCode", "ownMaster", 0, "State / province / region code for taxi pickup"],
     ["users", "taxiPickupAddress", "ownMaster", 1, "Private RydR pickup line (composed street + city + ZIP/postal)"],
     ["users", "taxiStreetNumber", "ownMaster", 1, "Private RydR street number"],

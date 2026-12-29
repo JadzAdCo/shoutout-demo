@@ -1602,4 +1602,6 @@ New marketing email or Inbox code must use `functions/marketing-messages.js`. Te
 | Mingl Connection Initiated | `trackMinglHourly`, city counts of ten or more |
 | Ad that brought someone | `floqr-tracking.js` → `saveAdClick` → `adClicks`; joined to a paid booking as `click_id` |
 
+Country of residence (required, picks the consent rule): `floqr-residence.js` on `index.html` (Create your profile, one-time question) and `patron-portal.html` (Edit Profile, My Privacy) → `users.residenceCountry`, `residenceConfirmedAtMs`. Tests: `functions/residence.test.js`.
+
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.

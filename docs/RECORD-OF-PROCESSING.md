@@ -258,7 +258,8 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 
 ### A30. Event tracking (s3.6.045, ADR 0054)
 - **Purpose:** count how FloqR's features are used, and see which ad led to a booking.
-- **Legal basis:** consent (Art. 6(1)(a)); consent for keeping an id on the device. 18 or over only. _Counsel to confirm per country._
+- **Legal basis:** consent (Art. 6(1)(a)); consent for keeping an id on the device. Patrons who confirmed they live in the US: notice when they confirm the country, and an opt-out in My Privacy. 18 or over only. _Counsel to confirm per country, including US state laws._
+- **Country of residence:** `users/{uid}.residenceCountry` and `residenceConfirmedAtMs`, required and confirmed by the patron. Purpose: apply the right privacy rules. Kept with the account, exported with it, removed on deletion, not shown to other patrons.
 - **Data sent to Segment:** a random id, the event and its listed fields (`EVENTS` in `functions/event-tracking.js`): page name, kind of referring site, kind of search and range of results, languages and length of a Translate chat, ShoutOut template, venue, paid booking amount, simulated or real ride. Mingl: a city's hourly count of ten or more, with no person. No name, contact details, IP address, typed words or record ids.
 - **Data kept in FloqR:** `trackingIds/{uid}` (random id) and `adClicks/{id}` (uid, ad network, its click id, time). A visitor's answer, a random id and an ad click stay on their own device. A `privacyConsents` row per answer of a signed-in patron.
 - **Recipients:** Twilio Segment as processor. Data processing agreement: to be accepted by the owner before switch-on.

@@ -1,5 +1,6 @@
 /* Page views, searches and the ad that brought someone here (ADR docs/adr/0054-event-tracking.md).
- * Nothing runs until trackingSettings/global has on: true. Nothing is kept on the device or sent before a yes.
+ * Nothing runs until trackingSettings/global has on: true. Nothing is kept on the device or sent before a yes,
+ * except for a signed-in patron who confirmed they live in the US: the server counts them until they say no.
  * The server (trackEvent, saveAdClick) checks every answer again and removes anything that is not on its list. */
 (function (root) {
   "use strict";
@@ -75,9 +76,10 @@
     }
     if (Number(read("sessionStorage", pauseKey()) || 0) > Date.now()) return;
     const result = await call("trackEvent", {event, properties, gpc: gpc(), ...(user ? {} : {visitor: {id: said.id, analytics: true, ads: said.ads === true, gpc: gpc()}})});
-    if (result.sent || !["no", "age", "blocked", "unanswered"].includes(result.reason)) return;
+    if (result.sent || !["no", "age", "blocked", "country", "unanswered"].includes(result.reason)) return;
     // Ask the server again in ten minutes, so a change in My Privacy is picked up.
     write("sessionStorage", pauseKey(), Date.now() + PAUSE_MS);
+    // "country": the patron is asked where they live first (floqr-residence.js), then recheck() comes back here.
     if (result.reason === "unanswered") ask();
   }
 
@@ -164,6 +166,14 @@
     doc.body.appendChild(box);
   }
 
+  /** After the patron confirms a country: the rule may have changed, so ask the server again now. */
+  function recheck() {
+    if (!read("sessionStorage", pauseKey())) return;
+    write("sessionStorage", pauseKey(), null);
+    root.document.getElementById("floqrTrackingAsk")?.remove();
+    return Promise.all([pageViewed(), adClick()]);
+  }
+
   async function start() {
     if (!root.firebase?.apps?.length || !root.firebase.firestore || !root.firebase.auth) return;
     const cached = read("sessionStorage", "floqrTrackingOn");
@@ -189,7 +199,7 @@
     });
   }
 
-  root.FLOQRTracking = {searched, pageName, referrerType, adClickFrom, countBucket};
+  root.FLOQRTracking = {searched, recheck, pageName, referrerType, adClickFrom, countBucket};
   if (root.document?.readyState === "loading") root.document.addEventListener("DOMContentLoaded", start);
   else if (root.document) start();
 })(window);

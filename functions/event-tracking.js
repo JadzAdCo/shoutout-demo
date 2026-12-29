@@ -1,7 +1,8 @@
 /* Event tracking: the one way out to Twilio Segment (ADR docs/adr/0054-event-tracking.md).
  * An event leaves only if all of these hold:
  *   1. trackingSettings/global has on: true and does not list the event under blockedEvents.
- *   2. The person said yes (My Privacy, or the question on Search) and is 18 or over. No answer means no, in every country.
+ *   2. The person is 18 or over and said yes (My Privacy, or the question on Search). A patron who confirmed they live in
+ *      the US is counted until they say no. For everyone else, visitors included, no answer means no.
  *   3. Every field is on the list below. There are no free-text fields; anything else is removed.
  * trackingIds/{uid}   a random id Segment sees instead of the account id. Deleting it cuts the link for good.
  * adClicks/{id}       which Google, Meta, Microsoft or TikTok ad brought a patron here, if they agreed to that. */
@@ -84,10 +85,14 @@ function clean(event, input = {}) {
 function patronConsent(profile, {gpc = false, nowMs = Date.now()} = {}) {
   const row = profile || {};
   const no = reason => ({analytics: false, ads: false, reason});
-  if (row.deletedAt || age.countryOf(row) === "CN") return no("blocked");
+  // Only the country the patron confirmed counts here. countryCode may be a guess.
+  const home = row.residenceConfirmedAtMs > 0 ? row.residenceCountry : "";
+  if (row.deletedAt || home === "CN" || age.countryOf(row) === "CN") return no("blocked");
   if (!age.check(row, 18, nowMs).allowed) return no("age");
-  const ads = row.dataSharingConsent === true && row.doNotSellOrShare !== true && !gpc;
-  if (typeof row.analyticsConsent !== "boolean") return {analytics: false, ads, reason: "unanswered"};
+  const us = home === "US";
+  const adsYes = typeof row.dataSharingConsent === "boolean" ? row.dataSharingConsent : us && row.analyticsConsent !== false;
+  const ads = adsYes && row.doNotSellOrShare !== true && !gpc;
+  if (typeof row.analyticsConsent !== "boolean") return {analytics: us, ads, reason: us ? "" : home ? "unanswered" : "country"};
   return {analytics: row.analyticsConsent, ads, reason: row.analyticsConsent ? "" : "no"};
 }
 
