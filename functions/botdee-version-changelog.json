@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.041",
+    "text": "s3.6.041: The paid Pass ready strip in BOT DEE now goes after 30 seconds and the pass appears on Search as a SMARTnotification with Open pass.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.041: The paid Pass ready strip in BOT DEE now goes after 30 seconds and the pass appears on Search as a SMARTnotification with Open pass."
+  },
+  {
     "id": "s3.6.040",
     "text": "s3.6.040: Master Admin → Features → BOT DEE → Test grounding: owner-only check of BOT DEE against a fixed question set; no pause between runs and no 14-day expiring count (owner decision).",
     "audiences": [
