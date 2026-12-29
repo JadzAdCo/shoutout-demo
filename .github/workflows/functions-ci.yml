@@ -380,6 +380,12 @@ jobs:
               executeBotSession
             echo "Features SMARTview callables + executeBotSession deploy tagged"
           fi
+          # [firebase-deploy-scheduling] deploys the Staff Scheduling callables that notify a worker (s3.6.039).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-scheduling\]'; then
+            SUBSET=1
+            add_fns createScheduleShift updateScheduleShift publishScheduleShifts deleteScheduleShift deleteScheduleShifts respondToScheduleShift respondToScheduleShifts
+            echo "Staff Scheduling callables only"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-voice\]'; then
             SUBSET=1
             add_fns startBotDeeVoice endBotDeeVoice

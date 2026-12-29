@@ -87,3 +87,9 @@ Deep link for responses: `scheduling.html?owner=…&shift=…`
 - [ ] Worker receives in-app notification; SMS/WhatsApp when enabled + credits remain
 - [ ] Promoting company and DJ portals share the same shift model with their own ownerKey
 - [ ] Cancelling Stripe subscription flips entitlement to `staffSchedulingPaid=0` / canceled
+
+## Search SMARTnotification (s3.6.039)
+
+When a shift is assigned and awaits the worker's answer, the worker's Search screen shows a SMARTnotification at once: "Shift: [venue], [day], [start]–[end]" with Approve and Decline. It reads the worker's own shifts through `listScheduleShifts` (`mineOnly`) and answers through `respondToScheduleShift`, so it adds no storage and no new retention. It disappears once the shift is answered or over.
+
+Channels follow what the venue elected in Club Admin → Notifications (In-app, Email, SMS, WhatsApp, Push). Club Admin saves `inApp`, `email`, `push`, `smsEnabled` and `whatsappEnabled`; `clubAllowsNotifyChannel` reads all of them (before s3.6.039 it ignored unticked In-app, Email and Push). DJ and promoting-company owners have no venue settings, so SMS and WhatsApp stay off for their workers until per-owner credit wallets exist.
