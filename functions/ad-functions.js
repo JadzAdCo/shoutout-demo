@@ -1256,7 +1256,7 @@ exports.setAdSettings = onCall({region: "us-central1", secrets: AD_SERVICE_SECRE
     clubAdMonthlyCents: clubAdPrices.month,
     clubAdYearlyCents: clubAdPrices.year,
     maxIntakePerPhonePerDay: Math.min(50, Math.max(1, Math.round(Number(input.maxIntakePerPhonePerDay ?? before.maxIntakePerPhonePerDay) || 5))),
-    updatedByEmail: email,
+    // World-readable record: who changed it is in the ad audit log written below.
     updatedAtMs: Date.now()
   };
   const priceProblem = clubAdSubscription.priceError(next);

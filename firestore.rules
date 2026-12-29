@@ -1527,8 +1527,10 @@ service cloud.firestore {
 
  // LED player device → club binding. Public read so display.html?ip= can resolve without auth.
  // Only Master Admins write bindings (ip, locationId).
+ // A board looks up its own binding by id; listing every board and its IP is staff only.
  match /displayDevices/{deviceId} {
- allow read: if true;
+ allow get: if true;
+ allow list: if isMasterAdmin();
  allow create, update, delete: if isMasterAdmin();
  }
 
