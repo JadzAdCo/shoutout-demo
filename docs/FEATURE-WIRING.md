@@ -1593,7 +1593,7 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 
 New marketing email or Inbox code must use `functions/marketing-messages.js`. Tests: `functions/message-optout.test.js`.
 
-## Event tracking (s3.6.045, ADR 0054)
+## Event tracking (s3.6.054, ADR 0054)
 | Event | Comes from |
 |---|---|
 | Page Viewed | `floqr-tracking.js` on Search, My Profile, Translate, VIP, Rydr → `trackEvent` |

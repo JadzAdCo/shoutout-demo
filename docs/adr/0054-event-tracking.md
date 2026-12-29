@@ -1,6 +1,6 @@
 # ADR 0054: Event tracking through Twilio Segment, by the rule of the country someone lives in
 
-Status: proposed (s3.6.045). Owner approved the work on Dec 29 2026: FloqR is for people 18 or over, and keep it simple.
+Status: proposed (s3.6.054). Owner approved the work on Dec 29 2026: FloqR is for people 18 or over, and keep it simple.
 
 ## Context
 FloqR had no measure of how its features are used, and no record of which ad brought someone. Twilio Segment can pass such events on to other tools, but it takes whatever it is given.
