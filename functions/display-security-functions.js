@@ -731,7 +731,8 @@ exports.setVenueDisplayIps = onCall({
     displayTokenRequired,
     displayIpNotes: notes,
     displayIpUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    displayIpUpdatedBy: email,
+    // clubLocations is world-readable: who changed it is saved on displayBoardSecrets below.
+    displayIpUpdatedBy: admin.firestore.FieldValue.delete(),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   };
   if (!clubSnap.exists) {
@@ -743,6 +744,7 @@ exports.setVenueDisplayIps = onCall({
   await db.collection("displayBoardSecrets").doc(locationId).set({
     locationId,
     tokenRequired: displayTokenRequired,
+    displayIpUpdatedBy: email,
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     updatedBy: email
   }, {merge: true});
@@ -760,7 +762,6 @@ exports.setVenueDisplayIps = onCall({
       location: locationId,
       displayBoard: text(data.displayBoard, 40) || "primary",
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedBy: email,
       source: "master_display_security"
     }, {merge: true});
   });

@@ -222,7 +222,7 @@
         <span class="display-security-badge ${tokenOn ? "is-on" : "is-off"}">Token lock ${tokenOn ? "ON" : "OFF"}</span>
         <span class="display-security-badge">${ipCount} approved IP${ipCount === 1 ? "" : "s"}</span>
       </div>
-      <p class="sub small">Updated by: ${esc(data.displayIpUpdatedBy || "—")}</p>`;
+      <p class="sub small">Updated by: ${esc(data.savedBy || "—")}</p>`;
   }
 
   async function loadVenueDisplaySecurity() {
@@ -244,7 +244,10 @@
         byId("displaySecurityTokenRequired").checked = data.displayTokenRequired !== false;
       }
       if (byId("displaySecurityNotes")) byId("displaySecurityNotes").value = data.displayIpNotes || "";
-      renderDisplaySecurityStatus(data, ips);
+      // Who saved it is on the staff-only record; clubLocations is public.
+      const privateSnap = await firebase.firestore().collection("displayBoardSecrets").doc(locationId).get().catch(() => null);
+      const saved = privateSnap?.exists ? privateSnap.data() || {} : {};
+      renderDisplaySecurityStatus({...data, savedBy: saved.displayIpUpdatedBy || saved.updatedBy || ""}, ips);
       setText("displaySecurityStatus", snap.exists
         ? `Loaded display security for ${locationId}.`
         : `No clubLocations doc yet for ${locationId} — save will create settings.`);
