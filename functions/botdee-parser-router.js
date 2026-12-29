@@ -75,7 +75,7 @@ async function executeParserPlan(plan, ctx) {
   const reserv = require("./botdee-reservation-room");
   const intentCore = require("./botdee-session-intent");
   const reserveWorkflow = ctx.sessionWorkflow || intentCore.classifySessionWorkflow(userPrompt);
-  if (reserv.shouldOpenReservationSession(userPrompt, {previousDraft: ctx.reservationDraft, workflow: reserveWorkflow})) {
+  if (reserv.shouldOpenReservationSession(userPrompt, {previousDraft: ctx.reservationDraft, workflow: reserveWorkflow, history: ctx.history})) {
     return {kind: "reservation"};
   }
   if (dispatch === "vip" && (reserveWorkflow.intents || []).includes("reserve")) {
@@ -242,4 +242,4 @@ module.exports = {
   planParserRoute: parser.planParserRoute,
   executeParserPlan,
   miniPlaceFromParsed
-};
+};
