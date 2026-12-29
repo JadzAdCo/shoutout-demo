@@ -195,13 +195,6 @@
         if (bound) return bound;
       }
     } catch (e) {}
-    try {
-      const snap = await db.collection("displayDevices").where("ip", "==", ip).limit(1).get();
-      if (!snap.empty) {
-        const data = snap.docs[0].data() || {};
-        return String(data.locationId || data.clubLocationId || data.location || "").trim();
-      }
-    } catch (e) {}
     return "";
   }
 

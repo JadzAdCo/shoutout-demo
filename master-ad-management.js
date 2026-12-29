@@ -481,7 +481,7 @@
       <label>Max intake messages per phone per day <input type="number" min="1" max="50" data-s="maxIntakePerPhonePerDay" value="${esc(s.maxIntakePerPhonePerDay || 5)}"></label>
     </div>
     <button type="button" data-save-settings>Save settings</button>
-    <p class="sub small">Last changed ${esc(formatWhen(s.updatedAtMs))}${s.updatedByEmail ? ` by ${esc(s.updatedByEmail)}` : ""}.</p>`;
+    <p class="sub small">Last changed ${esc(formatWhen(s.updatedAtMs))}.</p>`;
   }
 
   /** s3.5.001 (ADR 0018): the ad-source order and each source's state, read-only. Status calls are best effort. */
