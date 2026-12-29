@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.046",
+    "text": "s3.6.046: BOT DEE answers about the founder only when the patron asks about our founder, so a passing \"the founder\" in their own sentence no longer triggers the bio.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.046: BOT DEE answers about the founder only when the patron asks about our founder, so a passing \"the founder\" in their own sentence no longer triggers the bio."
+  },
+  {
     "id": "s3.6.042",
     "text": "s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way.",
     "audiences": [
