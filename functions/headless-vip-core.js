@@ -11,7 +11,6 @@ const livePlans = require("./vip-live-plans");
 const shout = require("./headless-shoutout-core");
 
 const SCHEMA_KIND = "botDeeVip";
-const DEFAULT_PARTY = 2;
 
 const CLUB_ALIASES = shout.CLUB_NAME_ALIASES || Object.freeze({
   aurelia: "temp-democlub-1",
@@ -215,14 +214,9 @@ function readNight(raw, opts = {}) {
   return {night: read.ask ? "" : read.iso, dateAsk: read.ask ? read.iso : "", nightInvalid: false};
 }
 
+/** Guests the words say, in any of the 11 languages; 0 when they do not, and then BOT DEE asks. */
 function parsePartySize(raw) {
-  const source = String(raw || "");
-  const party = source.match(/\b(?:party(?:\s*size)?|for|table for|we(?:['’]re| are)?)\s+(\d{1,2})\b/i);
-  if (party) return Math.max(1, Math.min(40, Number(party[1])));
-  const ofUs = source.match(/\b(\d{1,2})\s+(?:of us|people|guests|pax)\b/i);
-  if (ofUs) return Math.max(1, Math.min(40, Number(ofUs[1])));
-  if (/^\d{1,2}$/.test(source.trim())) return Math.max(1, Math.min(40, Number(source.trim())));
-  return 0;
+  return require("./botdee-party").readParty(raw);
 }
 
 function extractSectionNeedle(raw) {
@@ -485,12 +479,6 @@ function sectionCapacity(clubLocationId, sectionId) {
   return cap || 0;
 }
 
-function clampPartySize(size, maxCapacity) {
-  const cap = Math.max(0, Math.floor(Number(maxCapacity) || 0));
-  const n = Math.max(0, Math.min(40, Math.floor(Number(size) || 0)));
-  if (cap > 0 && n > cap) return cap;
-  return n;
-}
 
 function emptyDraft() {
   return {
@@ -552,8 +540,6 @@ function mergeInteractiveDraft(previous, parsed = {}) {
   if (parsed.consentId) next.consentId = parsed.consentId;
   if (parsed.holdExpiresAtMs) next.holdExpiresAtMs = Math.max(0, Math.floor(Number(parsed.holdExpiresAtMs) || 0));
   if (next.sectionId && !next.maxCapacity) next.maxCapacity = sectionCapacity(next.clubQuery, next.sectionId);
-  if (!next.partySize) next.partySize = DEFAULT_PARTY;
-  next.partySize = clampPartySize(next.partySize, next.maxCapacity);
   return next;
 }
 
@@ -563,7 +549,9 @@ function interactiveNeeds(draft) {
   if (!row.clubQuery) needs.push("club");
   if (!row.night) needs.push("night");
   if (!row.sectionId) needs.push("section");
+  // More guests than the table seats is asked about too, never cut down quietly.
   if (!row.partySize) needs.push("party");
+  else if (row.sectionId && row.maxCapacity && row.partySize > row.maxCapacity) needs.push("fit");
   return needs;
 }
 
@@ -612,6 +600,8 @@ function isFloorNavPrompt(raw, draft) {
   });
 }
 
+const fitReply = row => require("./botdee-party").tooManyReply(row.sectionLabel || row.sectionId, row.maxCapacity, row.partySize);
+
 function missingAsk(needs, draft) {
   const row = clipInteractiveDraft(draft);
   if (needs.includes("club")) {
@@ -626,7 +616,8 @@ function missingAsk(needs, draft) {
     }
     return "Tap an area on the floor map (Mezzanine, West Booths, Dance Floor, Bar Lounge), or say V1 / C10.";
   }
-  if (needs.includes("party")) return "How many guests?";
+  if (needs.includes("party")) return require("./botdee-party").ASK_TEXT;
+  if (needs.includes("fit")) return fitReply(row).reply;
   return "VIP reserV is ready — say hold it to reserve, or pick another table.";
 }
 
@@ -659,7 +650,6 @@ function applySectionMatch(draft, query) {
     next.sectionId = match.matches[0].id;
     next.sectionLabel = match.matches[0].label;
     next.maxCapacity = Math.max(0, Math.floor(Number(match.matches[0].maxCapacity) || sectionCapacity(club, next.sectionId)));
-    next.partySize = clampPartySize(next.partySize || DEFAULT_PARTY, next.maxCapacity);
   } else {
     next.sectionId = "";
     next.sectionLabel = "";
@@ -672,7 +662,6 @@ module.exports = {
   catalogFor,
   planFileForClub,
   SCHEMA_KIND,
-  DEFAULT_PARTY,
   CLUB_ALIASES,
   text,
   fold,
@@ -702,7 +691,6 @@ module.exports = {
   mapLiteForClub,
   applyFloorStatus,
   listBookableVenues,
-  clampPartySize,
   sectionCapacity,
   emptyDraft,
   clipInteractiveDraft,
@@ -710,6 +698,7 @@ module.exports = {
   interactiveNeeds,
   isInteractiveFollowUp,
   missingAsk,
+  fitReply,
   detachStaleHold,
   applySectionMatch
 };

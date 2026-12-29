@@ -396,6 +396,7 @@ function shoutOutSmartOutcome(reply, lang, extra = {}) {
     toolRounds: extra.toolRounds == null ? 1 : extra.toolRounds,
     uiLanguage: lang,
     smartViews: Array.isArray(extra.smartViews) ? extra.smartViews : [],
+    ...(extra.replyKey ? {replyKey: extra.replyKey, replyVars: extra.replyVars || null} : {}),
     shoutOutPreview: extra.shoutOutPreview || ""
   };
 }
@@ -528,6 +529,18 @@ async function tryHeadlessShoutOut(userPrompt, session, uiLanguage, allowedFeatu
       toolRounds: 0,
       smartViews: [],
       shoutOutPreview: "closed"
+    });
+  }
+  // ADR 0047: the template is the patron's choice. The preview stays up with the templates to tap; nothing is sent yet.
+  if (!merged.templateChosen) {
+    merged.skipExtras = false;
+    try { await threads.persistHeadlessShoutOutDraft(uid, merged); } catch (_) {}
+    const ask = headless.templateAsk();
+    return shoutOutSmartOutcome(ask.reply, lang, {
+      ...ask,
+      model: "headless-draft",
+      toolRounds: 0,
+      smartViews: [shoutView.buildShoutOutSmartView({...viewBase, mode: "ready", needs: []})]
     });
   }
   if (!confirm) {
@@ -1060,7 +1073,6 @@ async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, 
   if (merged.sectionId && !merged.maxCapacity) {
     merged.maxCapacity = headless.sectionCapacity(merged.clubQuery, merged.sectionId);
   }
-  merged.partySize = headless.clampPartySize(merged.partySize || headless.DEFAULT_PARTY, merged.maxCapacity);
   const priorHoldId = String(previousDraft?.holdId || "").trim();
   merged = headless.detachStaleHold(previousDraft, merged);
   if (priorHoldId && priorHoldId !== merged.holdId) {
@@ -1129,7 +1141,10 @@ async function tryHeadlessVip(userPrompt, session, uiLanguage, allowedFeatures, 
     try { await threadsMod.persistHeadlessVipDraft(uid, merged); } catch (_) {}
     const view = vipView.buildVipSmartView({...viewBase, mode: "draft"});
     return vipSmartOutcome(headless.missingAsk(needs, merged), lang, {
-      ...(needs.includes("night") && !needs.includes("club") ? dates.whichReply() : {}),
+      ...(needs.includes("club") ? {}
+        : needs.includes("night") ? dates.whichReply()
+          : needs.includes("section") ? {}
+            : needs.includes("party") ? require("./botdee-party").askReply() : headless.fitReply(merged)),
       model: "headless-draft",
       toolRounds: 0,
       smartViews: [view]

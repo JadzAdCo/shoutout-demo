@@ -85,6 +85,12 @@ test("whoami routing (Bugbot #224): yes after an offer, founder names and who-ar
   for (const q of ["who is Don", "who is Don Papi", "tell me about @DonPapi", "Who is Don Banyong?", "who is Don Smith"]) {
     assert.equal(route(q), null, q);
   }
+  // s3.6.046 (issue 5): a passing "founder" in a patron's own sentence is not a question about our founder.
+  for (const q of ["I am the founder of a startup", "the founder of my company wants a table at Onyx", "my friend is a founder of a club", "tell me about the founder of Tesla", "can the founder of my group get a VIP table"]) {
+    assert.equal(route(q), null, q);
+  }
+  assert.deepEqual(route("tell me about the founder"), {kind: "highlights"});
+  assert.deepEqual(route("who is the founder?"), {kind: "highlights"});
   assert.equal(route("thanks"), null);
   assert.equal(route("yes"), null, "plain yes with no founder offer stays an ack");
   assert.deepEqual(route("yes", whoami.whoReply()), {kind: "highlights"});

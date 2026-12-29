@@ -610,6 +610,14 @@
     return wanted.includes(aliases[gender] || gender);
   }
 
+  /** True when the campaign is limited to an age range, a gender or a profile group. */
+  function usesProfileTargeting(campaign) {
+    const wanted = (Array.isArray(campaign.genders) ? campaign.genders : []).map(normalize).filter(Boolean);
+    return !!campaign.maximumAge
+      || (wanted.length > 0 && !wanted.includes("any"))
+      || (Array.isArray(campaign.requiredTargetGroups) && campaign.requiredTargetGroups.length > 0);
+  }
+
   function scoreCampaign(campaign, profile = {}, slot = "default", context = {}) {
     const status = String(campaign.status || "active");
     if (status === "pending_approval" || status === "rejected") return -999;
@@ -621,12 +629,17 @@
       if (status === "preview" && !isOn(adSettings.showDemoAds)) return -999;
     }
     if (!isScheduleLive(campaign)) return -999;
+    const prefs = typeof window !== "undefined" ? window.FLOQRPrivacyPrefs : null;
+    const personalizedOk = !prefs || prefs.allowsPersonalizedAds(profile);
     const age = profileAgeNumber(profile);
+    // The minimum age is a legal limit (alcohol, 21+), so it applies whatever the ad choice is.
     if (campaign.minimumAge) {
       if (!age || age < campaign.minimumAge) return -999;
     }
-    if (campaign.maximumAge && age && age > campaign.maximumAge) return -999;
-    if (!genderMatches(campaign, profile)) return -999;
+    // Opted out: age, gender and group targeting are not used, so an ad that depends on them is not shown.
+    if (!personalizedOk && !campaign.isHouseFallback && usesProfileTargeting(campaign)) return -999;
+    if (personalizedOk && campaign.maximumAge && age && age > campaign.maximumAge) return -999;
+    if (personalizedOk && !genderMatches(campaign, profile)) return -999;
     const placement = String(campaign.placementType || "");
     if (placement === "minglGist" && slot !== "mingl-gist" && slot !== "mingl") return -999;
     if (placement === "inline" && (slot === "mingl-gist")) {
@@ -635,11 +648,9 @@
     }
     const slotScore = campaignSlotScore(campaign, slot);
     if (slotScore < 0) return -999;
-    const requiredGroups = campaignRequiredGroupMatches(campaign, profile);
+    const requiredGroups = personalizedOk ? campaignRequiredGroupMatches(campaign, profile) : [];
     if (requiredGroups.some(group => !group.matches.length)) return -999;
     const targetMode = String(campaign.targetMode || "all");
-    const prefs = typeof window !== "undefined" ? window.FLOQRPrivacyPrefs : null;
-    const personalizedOk = !prefs || prefs.allowsPersonalizedAds(profile);
     const matches = personalizedOk ? campaignTargetMatches(campaign, profile) : [];
     const hasTags = splitTags(campaign.targetTags).length > 0;
     // Do Not Sell / GPC / sharing opt-out: still eligible for all-mode / house, not tag-targeted lift.

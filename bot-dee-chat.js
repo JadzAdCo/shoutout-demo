@@ -1872,7 +1872,7 @@
       const plainReply = displayReply(data.reply);
       const offer = data.offer && data.offer.kind === "place" && data.offer.place ? data.offer : null;
       // "Do you mean January 7, 2027?" and the answers to it. A venue line in front keeps BOT DEE's own text.
-      const dateKey = /^botdee\.rsv\.date/.test(String(data.replyKey || "")) ? String(data.replyKey) : "";
+      const dateKey = /^botdee\.(?:rsv\.(?:date|party)|so\.templateAsk)/.test(String(data.replyKey || "")) ? String(data.replyKey) : "";
       const askDate = data.offer?.kind === "bookingDate";
       const reply = versionCardOnly
         ? ""
@@ -1880,6 +1880,7 @@
           ? offerText(offer.place)
         : dateKey
           ? bookingDateText(dateKey, data.replyVars?.date || "", plainReply)
+            .replace(/\{(table|max|party|names)\}/g, (_, name) => String(data.replyVars?.[name] || ""))
         : String(data.replyKey || "").startsWith("botdee.music.")
           ? t(data.replyKey, replyVarsOk ? data.replyVars : plainReply)
         : peopleSearch?.replyKey

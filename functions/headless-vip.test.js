@@ -110,7 +110,7 @@ test("repeating the selected table is a re-select, not an auto-hold", () => {
   assert.equal(vip.isRepeatSelectedSection("V1", draft), true);
   assert.equal(vip.isConfirmHoldPrompt("V1"), false);
   assert.equal(vip.isConfirmHoldPrompt("hold it"), true);
-  assert.equal(vip.clampPartySize(12, 4), 4);
+  assert.equal(vip.clampPartySize, undefined, "a party is never cut down quietly");
   assert.ok(vip.listBookableVenues().some(row => row.id === "temp-democlub-1"));
 });
 

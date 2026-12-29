@@ -1,6 +1,6 @@
 # ADR 0047: BOT DEE asks when a booking date has no year and has already passed
 
-Status: accepted (s3.6.037, owner request 28 Dec 2026); extended to every booking feature in s3.6.042 (29 Dec 2026)
+Status: accepted (s3.6.037, owner request 28 Dec 2026); extended to every booking feature in s3.6.042 and to guests and ShoutOut templates in s3.6.051 (29 Dec 2026)
 
 ## Context
 On 28 December 2026 a patron asked for a table on "January 7". BOT DEE took this year, so January 7, 2026, and marked the night invalid. The owner wants BOT DEE to ask: "Do you mean January 7, 2027?"
@@ -19,13 +19,23 @@ Owner, 29 Dec 2026: "No assumptions", in all languages, and the same behaviour i
 - **A hold already made stays** until the patron says yes to another night.
 - **"interactive" / "headless" keeps the club, night and party.** Before s3.6.042 that answer wiped them and the card fell back to tonight.
 
+## Extended to everything he used to fill in (s3.6.051)
+Owner, 29 Dec 2026: "BOT DEE must be consistent in all areas. Never assume, always ask."
+
+- **Guests:** `functions/botdee-party.js` reads the number in 11 languages ("für vier", "на четверых", "لأربعة"). Not said: "How many guests?" It used to become 2 in the card, the hold and the AI's hold tool. The card shows a dash until the patron says.
+- **More guests than the table seats:** he says so and asks for another table or fewer guests. It used to be cut down to the table's size without a word.
+- **ShoutOut template:** "Which ShoutOut template would you like?" Nothing is sent until one is chosen. It used to be Traditional Black and White. The AI's ShoutOut tool asks too. The API for other companies keeps its documented default.
+- **Group floor plan:** the Guests box starts with the number of people in the room, and is empty when that is not known. It used to fall back to 2.
+- **VIP Door Pass** already asked how many passes.
+
+Fixed on the way: a ShoutOut draft's time was saved but not read back (since s3.6.010), so every draft counted as expired and "throw it" never sent anything.
+
 ## GDPR
 One extra field, `dateAsk`, in the existing drafts (`reservationRoomDraft`, `headlessVipDraft`, `headlessDoorDraft`) on the patron's chat thread. Same purpose, access, export, erasure and retention as those drafts. No new collection. The answer is matched by code, not sent to the AI.
 
 ## Limits
 - Dates are counted in New York time, as before.
-- Party size still starts at 2 when the patron gives none; the card and the reply show it.
-- Party size and times like "22h" are still read mostly from English wording.
+- Times like "22h" are still read mostly from English wording.
 
 ## Diagram
-Lucidchart: https://lucid.app/lucidchart/8163f8a3-70cf-420e-b013-d74ec8db852b/view
+Lucidchart: https://lucid.app/lucidchart/92cd434a-31a2-4e3d-9d6b-8d117287e853/view

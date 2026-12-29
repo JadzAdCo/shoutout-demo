@@ -70,7 +70,7 @@ const TOOL_DEFS = [
   {
     name: "startShoutOutCheckout",
     description:
-      "Throw a ShoutOut in one shot (API / third-party) after collectableInput1..N required slots are filled. Pass clubLocationId or locationName plus message/mainText (shoutout text / sign verbiage — never say LED copy). Optional templateId (default Traditional blackwhite), screenFormatId, includeAttribution + attribution (@handle), mediaUrl. Does not use SMARTview. Paid templates return checkoutUrl; free boards submit pending (shoutoutId). Never collect card data. Do not invent checkoutUrl. Football Intro, jerseys, Baller's Alert, Heist art, and photo boards return composeHref when a required photo slot is empty. BOT DEE chat collects from collectableInput1..N before calling this.",
+      "Throw a ShoutOut in one shot (API / third-party) after collectableInput1..N required slots are filled. Pass clubLocationId or locationName plus message/mainText (shoutout text / sign verbiage — never say LED copy). templateId is the patron's own choice: if they named none, ask which one, never pick. Optional screenFormatId, includeAttribution + attribution (@handle), mediaUrl. Does not use SMARTview. Paid templates return checkoutUrl; free boards submit pending (shoutoutId). Never collect card data. Do not invent checkoutUrl. Football Intro, jerseys, Baller's Alert, Heist art, and photo boards return composeHref when a required photo slot is empty. BOT DEE chat collects from collectableInput1..N before calling this.",
     parameters: obj({
       clubLocationId: str("Venue slug or display name (e.g. Aurelia, decades-washington-dc)."),
       locationName: str("Optional venue display name."),
@@ -78,7 +78,7 @@ const TOOL_DEFS = [
       message: str("Shoutout text / sign verbiage for the board."),
       mainText: str("Alias for message."),
       text: str("Alias for message."),
-      templateId: str("Optional template id. Default blackwhite. classicHalloween is paid."),
+      templateId: str("Template id the patron chose. Never choose for them; ask. classicHalloween is paid."),
       screenFormatId: str("Optional LED size: led-96x48, led-64x48, or led-64x32."),
       includeAttribution: str("Optional 1 to print the FloqR card @handle."),
       attribution: str("Optional @handle text when includeAttribution is set."),
@@ -109,7 +109,7 @@ const TOOL_DEFS = [
       clubLocationId: str("Venue id or display name (Aurelia)."),
       night: str("Night date YYYY-MM-DD."),
       sectionId: str("Floor section id or printed label (V1, C10). Not an area name."),
-      partySize: {type: Type.INTEGER, description: "Party size within section capacity."}
+      partySize: {type: Type.INTEGER, description: "Guests, as the patron said. Never assume: ask how many if they did not say."}
     }, ["clubLocationId", "night", "sectionId", "partySize"])
   },
   {

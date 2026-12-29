@@ -3093,8 +3093,8 @@
         recipientUid: item.submittedByUid || "",
         recipientEmail: item.submittedBy || item.submittedByEmail || "",
         createdByUid: firebase.auth().currentUser?.uid || "",
-        /* Completed receipts use paidShoutoutReceipt so Inbox CTA opens Feature & Orders / My ShoutOuts. */
-        type: isCompleted ? "paidShoutoutReceipt" : "shoutoutStatus",
+        /* Paid receipts are server-only (rules refuse paidShoutoutReceipt from club staff). The link opens My ShoutOuts. */
+        type: "shoutoutStatus",
         title: isCompleted ? (descriptive || title || "ShoutOut Approved") : (title || `ShoutOut ${status}`),
         body: lines.join("\n"),
         referenceNumber: item.referenceNumber || receipt.referenceNumber || "",
@@ -3307,8 +3307,7 @@
       idleCta: false,
       source: "clubAdminApproval",
       displayDurationSeconds: 600,
-      submittedBy: item.submittedBy || "unknown",
-      approvedBy: safeUser(auth.currentUser),
+      // World-readable record: who sent and approved it stays on the private shoutouts record.
       referenceNumber: item.referenceNumber || "",
       shoutoutId: id,
       approvedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -3364,8 +3363,6 @@
       status: "default",
       idleCta: true,
       source: "clubDefaultReset",
-      resetByUid: user.uid || "",
-      resetByEmail: safeUser(user),
       resetAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };

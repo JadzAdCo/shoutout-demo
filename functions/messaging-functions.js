@@ -420,8 +420,7 @@ async function applyInboundDecision(clubLocationId, action, shoutoutHint = "") {
     idleCta: false,
     source: "messagingApproval",
     displayDurationSeconds: 600,
-    submittedBy: item.submittedBy || "unknown",
-    approvedBy: "messaging-inbound",
+    // World-readable record: who sent and approved it stays on the private shoutouts record.
     referenceNumber: item.referenceNumber || "",
     shoutoutId: doc.id,
     approvedAt: admin.firestore.FieldValue.serverTimestamp(),

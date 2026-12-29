@@ -188,8 +188,8 @@ test("rotation serves only approved Firestore ads and honours age, gender and se
   assert.ok(api.scoreCampaign({...base, status: "paused"}, {}, "events") <= -999);
   const live = api.scoreCampaign({...base, status: "active"}, {}, "events");
   assert.ok(live > -100);
-  assert.ok(api.scoreCampaign({...base, status: "active", genders: ["female"]}, {gender: "male"}, "events") <= -999);
-  assert.ok(api.scoreCampaign({...base, status: "active", genders: ["female"]}, {gender: "female"}, "events") > -100);
+  assert.ok(api.scoreCampaign({...base, status: "active", genders: ["female"]}, {gender: "male", residenceCountry: "US"}, "events") <= -999);
+  assert.ok(api.scoreCampaign({...base, status: "active", genders: ["female"]}, {gender: "female", residenceCountry: "US"}, "events") > -100);
   assert.ok(api.scoreCampaign({...base, status: "active", minimumAge: 25}, {}, "events") <= -999);
   const unpaid = api.scoreCampaign({...base, status: "active", paymentStatus: "unpaid"}, {}, "events");
   assert.ok(live > unpaid, "paid ads outrank unpaid");

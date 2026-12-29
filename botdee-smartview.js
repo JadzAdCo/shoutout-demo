@@ -1962,7 +1962,7 @@
         <label>${esc(t("botdee.room.fpVenue", "Venue"))}<select data-fp="clubLocationId"${isHost ? "" : " disabled"}>${venueOptions}</select></label>
         <label>${esc(t("botdee.room.fpDate", "Date"))}<input type="date" data-fp="night" value="${esc(fp.night || "")}"${isHost ? "" : " disabled"}/></label>
         <label>${esc(t("botdee.room.fpTime", "Time"))}<input type="time" data-fp="time" value="${esc(fp.time || "")}"${isHost ? "" : " disabled"}/></label>
-        <label>${esc(t("botdee.room.fpParty", "Guests"))}<input type="number" min="1" max="40" data-fp="partySize" value="${esc(fp.partySize || collab.memberCount || 2)}"${isHost ? "" : " disabled"}/></label>
+        <label>${esc(t("botdee.room.fpParty", "Guests"))}<input type="number" min="1" max="40" data-fp="partySize" value="${esc(fp.partySize || collab.memberCount || "")}"${isHost ? "" : " disabled"}/></label>
         <div class="botdee-room-fp-views" role="group" aria-label="2D / 3D">
           <button type="button" data-fp-view="2d" class="${fp.view !== "3d" ? "is-on" : ""}"${isHost ? "" : " disabled"}>2D</button>
           <button type="button" data-fp-view="3d" class="${fp.view === "3d" ? "is-on" : ""}"${isHost ? "" : " disabled"}>3D</button>
@@ -3220,7 +3220,8 @@
       if (note) note.textContent = t("botdee.vip.passShow", "Show this QR at the door with ID 21+.");
       if (link) {
         link.hidden = false;
-        link.innerHTML = `<a href="./pass.html?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${esc(t("botdee.vip.passOpenFull", "Open full pass"))}</a>`;
+        // s3.6.048 (issue 10): sending lives in the Passes Vault (one place, one consent check); the layer links straight to it.
+        link.innerHTML = `<a href="./pass.html?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${esc(t("botdee.vip.passOpenFull", "Open full pass"))}</a> · <a href="./patron-portal.html?tab=passes" target="_blank" rel="noopener" data-vip-pass-send>${esc(t("botdee.vip.passSend", "Send to friends"))}</a>`;
       }
     } catch (error) {
       if (!body.isConnected) return;
@@ -3311,7 +3312,7 @@
     const venueChips = venues.map(row => vipChip(row.prompt || `at ${row.name}`, row.id === view.clubLocationId, row.name)).join("");
     const venue = String(view.venueName || "").replace(/temp-democlub-1/i, "Aurelia").trim();
     const cap = Math.max(0, Math.floor(Number(view.maxCapacity) || 0));
-    const party = Math.max(1, Math.floor(Number(view.partySize) || 2));
+    const party = Math.max(0, Math.floor(Number(view.partySize) || 0)); // 0 = not said yet, shown as a dash
     const maxParty = cap > 0 ? cap : 40;
     const payUrl = String(view.checkoutUrl || "").trim();
     const guest = view.guestMode === true;
@@ -3334,7 +3335,8 @@
     const areaNav = map?.selectedAreaId
       ? `${vipChip("all areas", false, t("botdee.vip.allAreas", "All areas"))}${areaChips}`
       : areaChips;
-    const holdClock = view.holdExpiresAtMs
+    // s3.6.048 (issue 2): the hold clock belongs to a hold or a checkout only, never to a paid pass.
+    const holdClock = view.holdExpiresAtMs && (mode === "hold" || mode === "checkout")
       ? `<p class="botdee-vip-clock" data-vip-clock></p>`
       : "";
     const terms = mode === "hold"
@@ -3364,8 +3366,8 @@
       ${collapsed || needsClub ? "" : `<div class="botdee-sv-tags">${tableChips}</div>`}
       <div class="botdee-vip-party">
         <span>${esc(t("botdee.vip.party", "Party"))}</span>
-        ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.max(1, party - 1)} guests" data-vip-quiet="1" aria-label="-">−</button>`}
-        <strong>${esc(String(party))}${cap ? ` <span class="botdee-vip-cap">${esc(t("botdee.vip.partyMax", "Max {n}").replace("{n}", String(cap)))}</span>` : ""}</strong>
+        ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.max(1, party - 1)} guests" data-vip-quiet="1" aria-label="-"${party > 1 ? "" : " disabled"}>−</button>`}
+        <strong>${party ? esc(String(party)) : "—"}${cap ? ` <span class="botdee-vip-cap">${esc(t("botdee.vip.partyMax", "Max {n}").replace("{n}", String(cap)))}</span>` : ""}</strong>
         ${guest ? "" : `<button type="button" class="botdee-vip-step" data-vip-prompt="${Math.min(maxParty, party + 1)} guests" data-vip-quiet="1" aria-label="+">+</button>`}
       </div>
       ${holdClock}
