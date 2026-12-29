@@ -3220,7 +3220,8 @@
       if (note) note.textContent = t("botdee.vip.passShow", "Show this QR at the door with ID 21+.");
       if (link) {
         link.hidden = false;
-        link.innerHTML = `<a href="./pass.html?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${esc(t("botdee.vip.passOpenFull", "Open full pass"))}</a>`;
+        // s3.6.048 (issue 10): sending lives in the Passes Vault (one place, one consent check); the layer links straight to it.
+        link.innerHTML = `<a href="./pass.html?t=${encodeURIComponent(token)}" target="_blank" rel="noopener">${esc(t("botdee.vip.passOpenFull", "Open full pass"))}</a> · <a href="./patron-portal.html?tab=passes" target="_blank" rel="noopener" data-vip-pass-send>${esc(t("botdee.vip.passSend", "Send to friends"))}</a>`;
       }
     } catch (error) {
       if (!body.isConnected) return;
@@ -3334,7 +3335,8 @@
     const areaNav = map?.selectedAreaId
       ? `${vipChip("all areas", false, t("botdee.vip.allAreas", "All areas"))}${areaChips}`
       : areaChips;
-    const holdClock = view.holdExpiresAtMs
+    // s3.6.048 (issue 2): the hold clock belongs to a hold or a checkout only, never to a paid pass.
+    const holdClock = view.holdExpiresAtMs && (mode === "hold" || mode === "checkout")
       ? `<p class="botdee-vip-clock" data-vip-clock></p>`
       : "";
     const terms = mode === "hold"
