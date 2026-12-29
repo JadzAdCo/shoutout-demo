@@ -268,13 +268,25 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export lists the person's own events, IP addresses included; other people are shown as "venue staff or FLOQR".
 - **ADR:** `docs/adr/0055-shoutout-evidence-log.md`.
 
+### A32. Checkout IP addresses (s3.6.059, ADR 0056)
+- **Purpose:** answer card disputes and payment fraud.
+- **Legal basis:** legitimate interest in preventing fraud and defending claims (Art. 6(1)(f)). _Counsel to confirm._
+- **People:** anyone who starts a FLOQR checkout.
+- **Data:** `paymentIpLog`: order id, account id, order type, IP address, browser, time. The order itself holds only the two-letter billing country, for sales tax.
+- **Access:** Functions-only. Master Admin opens one order at a time with a reason, and each opening is recorded.
+- **Retention:** 12 months after the checkout, or 120 days after a booked event if that is later. Paused while a card dispute is open. 120 days after the account is deleted. `expireAt` + automatic deletion. Addresses on older orders and receipts are moved or removed by the daily job `cleanPaymentIpsDaily`.
+- **Processors:** Google Firebase / Google Cloud. Stripe collects its own fraud data as a payment processor.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** listed in the My Privacy export (`paymentIps`).
+- **ADR:** `docs/adr/0056-payment-ip-and-text-approvals.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -302,6 +314,8 @@ gcloud firestore fields ttls list
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
 | `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
+| `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
+| `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
 

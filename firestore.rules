@@ -2018,6 +2018,9 @@ service cloud.firestore {
  match /shoutoutEvidenceDetails/{id} { allow read, write: if false; }
  match /shoutoutEvidenceSources/{id} { allow read, write: if false; }
  match /shoutoutEvidenceHead/{id} { allow read, write: if false; }
+ // Checkout IP addresses and text-approval numbers (ADR 0056): server only.
+ match /paymentIpLog/{id} { allow read, write: if false; }
+ match /clubTextApprovals/{id} { allow read, write: if false; }
 
  // History rows are added by the ShoutOut's sender or the venue's staff.
  function canAddShoutoutHistory(data) {

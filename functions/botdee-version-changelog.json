@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.059",
+    "text": "s3.6.059: Orders and receipts no longer hold the buyer's IP address: it stays 12 months in a locked log for card disputes. Replies to ShoutOut alerts name the ShoutOut by a short number.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.059: Orders and receipts no longer hold the buyer's IP address: it stays 12 months in a locked log for card disputes. Replies to ShoutOut alerts name the ShoutOut by a short number."
+  },
+  {
     "id": "s3.6.056",
     "text": "s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut.",
     "audiences": [

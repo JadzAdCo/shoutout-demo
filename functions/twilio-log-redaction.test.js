@@ -150,7 +150,7 @@ test("every Twilio body logger uses the shared secret-redaction module", () => {
   assert.match(debuggerHook, /redactDeep\(rawParsed\)/);
   const messaging = read("messaging-functions.js");
   assert.match(messaging, /body: text\(redactSecrets\(entry\.body\), 1600\)/);
-  assert.match(messaging, /body: text\(redactSecrets\(body\), 1600\)/);
+  assert.match(messaging, /parsed\.action && parsed\.code \? `\$\{parsed\.action\} \(code\) [^:]+: text\(redactSecrets\(body\), 1600\)/);
   assert.match(messaging, /codeProvided: !!parsed\.code/);
   assert.doesNotMatch(messaging, /code: text\(parsed\.code/);
   assert.match(read("marketing-campaign-functions.js"), /body: text\(redactSecrets\(body\), 1600\)/);
