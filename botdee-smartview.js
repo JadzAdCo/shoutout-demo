@@ -3559,15 +3559,59 @@
     const slim = Object.assign({}, view);
     delete slim.map; // floor maps are re-hydrated from vip-plans
     delete slim.mapFull;
+    /* s3.6.041: a paid pass strip lives for PASS_STRIP_MS, then the pass moves to a Search SMARTnotification.
+       The time it was first shown is kept so a reload does not start the 30 seconds again. */
+    let passSeenAtMs = 0;
+    if (String(view.mode || "") === "pass") {
+      const prev = readVipRow();
+      passSeenAtMs = prev && prev.uid === uid && Number(prev.passSeenAtMs) > 0 && vipPassKey(prev.view) === vipPassKey(view) ? Number(prev.passSeenAtMs) : now;
+    }
     try {
       store.setItem(VIP_CARD_STORE, JSON.stringify({
-        uid, savedAtMs: now, expiresAtMs: vipCardExpiresAtMs(view, now), view: slim,
+        uid, savedAtMs: now, expiresAtMs: vipCardExpiresAtMs(view, now), view: slim, passSeenAtMs,
         room: lastRsvView && isReservationRoomPayload(lastRsvView) ? lastRsvView : null
       }));
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  const PASS_STRIP_MS = 30 * 1000;
+
+  function vipPassKey(view) {
+    const v = view && typeof view === "object" ? view : {};
+    return String(v.mode || "") === "pass" ? `${v.reservationId || ""}|${v.clubLocationId || ""}|${v.night || ""}|${v.sectionId || ""}` : "";
+  }
+
+  function readVipRow() {
+    const store = vipStore();
+    if (!store) return null;
+    try {
+      const row = JSON.parse(store.getItem(VIP_CARD_STORE) || "null");
+      return row && typeof row === "object" ? row : null;
+    } catch (_) { return null; }
+  }
+
+  /** Milliseconds the paid pass strip may still show (0 = it is time for the Search SMARTnotification). */
+  function passStripLeftMs(row, nowMs) {
+    const seen = Number(row?.passSeenAtMs) || 0;
+    return seen > 0 ? Math.max(0, seen + PASS_STRIP_MS - (Number(nowMs) || Date.now())) : PASS_STRIP_MS;
+  }
+
+  /** The strip goes; the stored card stays, so Search can show the pass as a SMARTnotification. */
+  function retirePassStrip() {
+    if (vipDockExpiryTimer) clearTimeout(vipDockExpiryTimer);
+    vipDockExpiryTimer = 0;
+    stopHoldClock();
+    stopVipRoomWatch();
+    const el = vipPreviewHost();
+    if (!el) return;
+    el.hidden = true;
+    el.classList.remove("is-open");
+    el.innerHTML = "";
+    global.document?.body?.classList.remove("botdee-vip-dock-open");
+    if (cardPopShowing("vipDock")) closeAllCardPops();
   }
 
   function forgetVipCard() {
@@ -3596,6 +3640,7 @@
     if (host && !host.hidden) return false;
     const row = storedVipCard(vipCardOwnerUid, nowMs);
     if (!row) return false;
+    if (String(row.view?.mode || "") === "pass" && passStripLeftMs(row, nowMs) <= 0) return false;
     if (row.room) rememberRsvView(row.room);
     return dockVipPreview(row.view);
   }
@@ -3624,6 +3669,13 @@
     vipDockExpiryTimer = 0;
     const left = vipCardExpiresAtMs(view) - Date.now();
     if (!(left > 0) || left > 0x7fffffff) return;
+    if (String(view.mode || "") === "pass") {
+      vipDockExpiryTimer = setTimeout(() => {
+        vipDockExpiryTimer = 0;
+        if (lastVipView === view) retirePassStrip();
+      }, passStripLeftMs(readVipRow()) + 50);
+      return;
+    }
     vipDockExpiryTimer = setTimeout(() => {
       vipDockExpiryTimer = 0;
       if (lastVipView !== view) return;
@@ -3664,6 +3716,10 @@
     if (!el || !isLiveVipPreview(view)) {
       if (!isLiveVipPreview(view)) clearVipPreviewDock();
       return false;
+    }
+    if (String(view.mode || "") === "pass") {
+      const row = readVipRow();
+      if (row && row.uid === currentUid() && vipPassKey(row.view) === vipPassKey(view) && Number(row.passSeenAtMs) > 0 && passStripLeftMs(row) <= 0) return false;
     }
     stopHoldClock();
     el.hidden = false;
