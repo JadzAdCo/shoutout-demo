@@ -152,15 +152,7 @@ function callableErrorFields(error) {
   };
 }
 
-function extractClientIp(request) {
-  const req = request?.rawRequest || {};
-  const headers = req.headers || {};
-  const xf = String(headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const real = String(headers["x-real-ip"] || "").trim();
-  let ip = String(xf || real || req.ip || req.socket?.remoteAddress || req.connection?.remoteAddress || "").trim();
-  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
-  return ip.slice(0, 80);
-}
+const {trustedClientIp:extractClientIp} = require("./trusted-client-ip");
 
 function stripeClient() {
   const key = STRIPE_SECRET_KEY.value();
@@ -1509,8 +1501,6 @@ async function runCreateFloqrCheckoutSession(request) {
         ...payload,
         shoutout:{
           ...payload.shoutout,
-          clientIp:order.clientIp,
-          ipSource:"checkout-callable",
           actorEmail:text(payload.shoutout.submittedBy || request.auth.token?.email, 200).toLowerCase(),
           submittedByUid:text(payload.shoutout.submittedByUid || request.auth.uid, 120)
         }
@@ -1526,6 +1516,11 @@ async function runCreateFloqrCheckoutSession(request) {
       order.receiptStatus = "temp";
     }
     await createOrderWithInventoryReservation(orderRef, order);
+    if (type === "shoutout" && payload?.shoutout) {
+      await require("./shoutout-evidence-functions").recordSession(request, {
+        shoutoutId:`stripe_${orderRef.id}`, action:"checkout_started", data:{...order.payload.shoutout, status:"checkout"}
+      });
+    }
 
     const rydrLoc = type === "rydrFare" ? text(payload.clubLocationId, 120) : "";
     const rydrLocQuery = rydrLoc ? `&location=${encodeURIComponent(rydrLoc)}` : "";
@@ -2270,7 +2265,8 @@ async function finalizePaidOrder(orderId, session) {
   }, {merge:true});
 
   if (order.orderType === "shoutout" && order.payload?.shoutout) {
-    const shoutout = {...order.payload.shoutout};
+    // An order started before s3.6.055 may still carry an IP address; it stays on the payment order only.
+    const {clientIp:orderIp, ipSource:_ipSource, submitterIp:_submitterIp, ...shoutout} = order.payload.shoutout;
     const shoutoutRef = db.collection("shoutouts").doc(`stripe_${orderId}`);
     const clubShareCents = Number(order.clubShareCents ?? order.venueShareCents ?? 0);
     const floqrShareCents = Number(order.floqrShareCents || 0);
@@ -2282,7 +2278,7 @@ async function finalizePaidOrder(orderId, session) {
       amountCents:order.amountCents,
       cardLast4: cardFields.cardLast4 || order.cardLast4 || "",
       cardBrand: cardFields.cardBrand || order.cardBrand || "",
-      clientIp: text(order.clientIp || shoutout.clientIp, 80)
+      clientIp: text(order.clientIp || orderIp, 80)
     }), {
       paidAt,
       paidAtIso,
@@ -2295,7 +2291,7 @@ async function finalizePaidOrder(orderId, session) {
       itemName: text(order.itemName, 160),
       cardLast4: cardFields.cardLast4 || order.cardLast4 || "",
       cardBrand: cardFields.cardBrand || order.cardBrand || "",
-      clientIp: text(order.clientIp || shoutout.clientIp, 80),
+      clientIp: text(order.clientIp || orderIp, 80),
       statusLabel: "Pending Location Approval"
     });
     await shoutoutRef.set({
@@ -2314,12 +2310,10 @@ async function finalizePaidOrder(orderId, session) {
       submittedByUid:text(shoutout.submittedByUid || order.ownerUid, 120) || text(order.ownerUid, 120),
       submittedBy:text(shoutout.submittedBy || order.ownerEmail || order.customerEmail, 200).toLowerCase(),
       actorEmail:text(shoutout.actorEmail || shoutout.submittedBy || order.ownerEmail || order.customerEmail, 200).toLowerCase(),
-      clientIp:text(order.clientIp || shoutout.clientIp, 80),
-      ipSource:text(order.clientIp ? (order.ipSource || "checkout-callable") : (shoutout.ipSource || ""), 40),
       submittedAt:paidAt,
       paidAt,
       paidAtIso,
-      receipt:finalReceipt,
+      receipt:{...finalReceipt, clientIp:""},
       ...testFields
     }, {merge:true});
     await ref.set({

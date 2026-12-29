@@ -23,7 +23,7 @@ Do **not** run the region migration until the owner schedules it. Do **not** tre
 
 1. Classify the fields (existing data-classification gate).
 2. Keep the store **movable in-region** — no new US-hardcoded region assumptions in client code, no “this collection can only live in us-central1.”
-3. **Do not persist client IP** on `users/{uid}` or other patron docs. IP may inform language/locale in memory only.
+3. **IP addresses may be stored only in protected security logs, with a time limit**, never on `users/{uid}` or other patron docs. IP may inform language/locale in memory. Owner decision, 29 Dec 2026: `docs/adr/0054-shoutout-evidence-log.md`. Only the owner changes it.
 4. **Do not** ship EU PII to US-only logs, analytics, email debug, or vendors that cannot stay in-region.
 5. Functions that read/write that PII must be deployable in the same region as the data (today us-central1; EU Functions when the EU Firestore exists).
 6. Record the contract in `docs/FEATURE-WIRING.md` when you add PII.
@@ -38,7 +38,7 @@ Do **not** run the region migration until the owner schedules it. Do **not** tre
 ## Checklist (mental, every PII iteration)
 
 - [ ] New/changed patron PII can live in an EU Firestore later
-- [ ] No stored IP address
+- [ ] IP addresses only in protected security logs with a time limit (ADR 0054)
 - [ ] No US-only dead-end for EU personal data
 - [ ] Middle East region not invented
 - [ ] Migration itself only when the owner schedules it
@@ -46,5 +46,5 @@ Do **not** run the region migration until the owner schedules it. Do **not** tre
 ## FIX PROMPT
 
 ```
-GDPR residency (security compliance): EU/EEA/UK patron PII must be hostable in European Firebase/Firestore (eur3 / europe-west). Today live is us-central1 — do not treat that as the end state. Do not persist IP. Do not copy EU PII to US-only tools. Middle East location TBD (ask owner). Do not run the region split until scheduled. Resume: @gdpr$ / $residency$
+GDPR residency (security compliance): EU/EEA/UK patron PII must be hostable in European Firebase/Firestore (eur3 / europe-west). Today live is us-central1 — do not treat that as the end state. IP addresses may be stored only in protected security logs, with a time limit (owner decision, ADR 0054). Do not copy EU PII to US-only tools. Middle East location TBD (ask owner). Do not run the region split until scheduled. Resume: @gdpr$ / $residency$
 ```

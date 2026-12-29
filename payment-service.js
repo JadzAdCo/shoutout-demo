@@ -116,7 +116,6 @@
     requireUser();
     const correlationId = window.FLOQRLog?.correlationId?.("chk") || `chk_${Date.now().toString(36)}`;
     status?.("Preparing ShoutOut…");
-    try { await window.FLOQRClientIp?.ensure?.(); } catch (_e) {}
     try {
       const returnBase = new URL(".", window.location.href).href;
       const response = await callable("createHeadlessShoutOutCheckout")({
@@ -144,26 +143,11 @@
     requireUser();
     const correlationId = window.FLOQRLog?.correlationId?.("chk") || `chk_${Date.now().toString(36)}`;
     status?.("Opening secure Stripe checkout…");
-    try { await window.FLOQRClientIp?.ensure?.(); } catch (_e) {}
-    const sessionIp = window.FLOQRClientIp?.patchPayload?.({}) || window.FLOQRClientIp?.current?.() || {};
-    let checkoutPayload = payload;
-    if (payload?.shoutout && typeof payload.shoutout === "object") {
-      checkoutPayload = {
-        ...payload,
-        shoutout: window.FLOQRClientIp?.patchPayload?.(payload.shoutout) || {
-          ...payload.shoutout,
-          clientIp: sessionIp.clientIp || payload.shoutout.clientIp || "",
-          ipSource: sessionIp.clientIp ? (sessionIp.ipSource || "session-cache") : (payload.shoutout.ipSource || "")
-        }
-      };
-    } else if (sessionIp.clientIp) {
-      checkoutPayload = window.FLOQRClientIp?.patchPayload?.(payload) || {...payload, ...sessionIp};
-    }
+    const checkoutPayload = payload;
     await logClient("info", "checkout_start", `Starting ${orderType || "order"} checkout`, {
       orderType,
       clubLocationId: checkoutPayload?.clubLocationId || checkoutPayload?.shoutout?.clubLocationId || "",
       template: checkoutPayload?.shoutout?.template || "",
-      clientIp: sessionIp.clientIp || checkoutPayload?.shoutout?.clientIp || "",
       shoutoutTrailId: window.FLOQRLog?.readShoutoutTrailId?.() || ""
     }, correlationId);
     try {

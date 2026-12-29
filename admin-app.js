@@ -3111,7 +3111,12 @@
       });
     } catch(e) {}
   }
+  /** Tells the server who did this, so the evidence log has the sign-in. Never holds up the page. */
+  function recordShoutoutStep(details) {
+    try { firebase.app().functions("us-central1").httpsCallable("stampShoutoutActorContext")(details).catch(() => {}); } catch (_e) {}
+  }
   async function auditShoutout(id, item, action) {
+    recordShoutoutStep({shoutoutId: id, action});
     try { await db.collection("shoutoutAudit").add({shoutoutId:id, action, clubLocationId:item.clubLocationId||locationId, referenceNumber:item.referenceNumber||"", actorUid:auth.currentUser?.uid||"", actorEmail:safeUser(auth.currentUser), createdAt:firebase.firestore.FieldValue.serverTimestamp()}); } catch(e) {}
   }
 
@@ -3400,6 +3405,7 @@
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
     } catch(e) {}
+    recordShoutoutStep({action: "reset", clubLocationId: locationId});
     setText("adminStatus", `Display reset to club default: ${main}`);
     refreshLocationShell();
     loadReports();
@@ -3413,6 +3419,7 @@
       status: "rejected",
       rejectedAt: firebase.firestore.FieldValue.serverTimestamp(),
       rejectedBy: safeUser(auth.currentUser),
+      rejectedByUid: auth.currentUser?.uid || "",
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, {merge: true});
     try { await createStatusNotification(item, "rejected", "ShoutOut Rejected"); } catch (_e) {}

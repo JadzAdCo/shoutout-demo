@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.055",
+    "text": "s3.6.055: ShoutOuts have an evidence log: who sent, changed or approved each one, what it said and when; IP addresses are kept only there, for 12 months.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.055: ShoutOuts have an evidence log: who sent, changed or approved each one, what it said and when; IP addresses are kept only there, for 12 months."
+  },
+  {
     "id": "s3.6.053",
     "text": "s3.6.053: Personalized ads need a yes unless the person confirmed they live in the US; opting out also stops age, gender and group targeting; patrons get the Inbox notice when a club manager approves their ShoutOut.",
     "audiences": [
