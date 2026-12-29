@@ -285,8 +285,10 @@ function clubAllowsNotifyChannel(settings = {}, channel = "") {
   const key = text(channel, 20).toLowerCase();
   if (key === "sms") return settings.smsEnabled !== false && (settings.smsSubscribed || settings.smsPaidAt || settings.smsEnabled === true || settings.notifySms === true);
   if (key === "whatsapp") return settings.whatsappEnabled === true || settings.notifyWhatsapp === true;
-  if (key === "email") return settings.emailEnabled !== false && settings.notifyEmail !== false;
-  if (key === "inapp" || key === "in-app") return settings.notifyInApp !== false;
+  /* Club Admin → Notifications saves email / inApp / push (s3.6.039: these were ignored, so an unticked box still sent). */
+  if (key === "email") return settings.email !== false && settings.emailEnabled !== false && settings.notifyEmail !== false;
+  if (key === "inapp" || key === "in-app") return settings.inApp !== false && settings.notifyInApp !== false;
+  if (key === "push") return settings.push !== false && settings.notifyPush !== false;
   return true;
 }
 

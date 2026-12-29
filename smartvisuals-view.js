@@ -396,6 +396,96 @@
     </article>`;
   }
 
+  /* ---- Search SMARTnotification for an assigned shift (s3.6.039) --------------------------------------------
+     A service member who is assigned a shift sees it on Search at once, with Approve and Decline. The shift,
+     its status and who may answer all stay on the server (listScheduleShifts mineOnly, respondToScheduleShift);
+     nothing is stored here. */
+  function scheduleDay(ms) {
+    try { return new Date(ms).toLocaleDateString(undefined, {weekday: "short", month: "short", day: "numeric"}); } catch (_) { return ""; }
+  }
+
+  function scheduleTime(ms) {
+    try { return new Date(ms).toLocaleTimeString(undefined, {hour: "numeric", minute: "2-digit"}); } catch (_) { return ""; }
+  }
+
+  function scheduleLine(payload) {
+    return t("sv.scheduleLine", "Shift: {venue}, {day}, {start}\u2013{end}", {
+      venue: payload.venueName || payload.roleLabel || "",
+      day: scheduleDay(payload.startsAtMs),
+      start: scheduleTime(payload.startsAtMs),
+      end: scheduleTime(payload.endsAtMs)
+    });
+  }
+
+  function scheduleHref(payload) {
+    const q = new URLSearchParams({tab: "work-calendar", shift: String(payload.id || ""), from: "search"});
+    if (payload.ownerKey) q.set("owner", String(payload.ownerKey));
+    return `./patron-portal.html?${q.toString()}`;
+  }
+
+  function renderScheduleNotification(payload) {
+    return `<article class="sv-notify" data-sv="schedule-notification">
+      <div class="sv-notify-head">
+        <div class="sv-kicker">
+          <span class="sv-people-mark" aria-hidden="true">
+            <img class="sv-icon" src="./smartvisuals/stencils/calendar.svg" alt=""/>
+          </span>
+          <div>
+            <div class="sv-kicker-title">${esc(t("sv.scheduleTitle", "Shift to confirm"))}</div>
+            <span class="sv-kicker-sub">${esc(scheduleLine(payload))}</span>
+          </div>
+        </div>
+        <button type="button" class="sv-close" data-sv-dismiss aria-label="${esc(t("sv.dismiss", "Close"))}">\u00d7</button>
+      </div>
+      <div class="sv-actions">
+        <button type="button" class="sv-btn sv-btn-primary" data-sv-approve>${esc(t("sv.scheduleApprove", "Approve"))}</button>
+        <button type="button" class="sv-btn sv-btn-ghost" data-sv-decline>${esc(t("sv.scheduleDecline", "Decline"))}</button>
+      </div>
+      <p class="sv-kicker-sub" data-sv-schedule-status role="status" aria-live="polite"></p>
+    </article>`;
+  }
+
+  function scheduleRespond(host, payload, decision) {
+    const fns = functionsForNotify();
+    const call = fns?.httpsCallable?.("respondToScheduleShift");
+    const status = host.querySelector("[data-sv-schedule-status]");
+    if (!call) return;
+    host.querySelectorAll("[data-sv-approve],[data-sv-decline]").forEach(b => { b.disabled = true; });
+    call({shiftId: payload.id, decision, from: "search"}).then(() => {
+      if (status) status.textContent = decision === "approve" ? t("sv.scheduleConfirmed", "Shift confirmed.") : t("sv.scheduleDeclined", "Shift declined.");
+      host.querySelectorAll("[data-sv-approve],[data-sv-decline]").forEach(b => b.remove());
+      setTimeout(() => { host.hidden = true; host.innerHTML = ""; }, 2500);
+    }).catch(() => {
+      host.querySelectorAll("[data-sv-approve],[data-sv-decline]").forEach(b => { b.disabled = false; });
+      if (status) status.textContent = t("sv.scheduleError", "Couldn't save your answer. Try again.");
+    });
+  }
+
+  function mountSchedulePayload(host, payload) {
+    host.innerHTML = renderScheduleNotification(payload);
+    bindCard(host, payload, {onDismiss() { rememberDismiss(); host.hidden = true; host.innerHTML = ""; }});
+    host.querySelector("[data-sv-approve]")?.addEventListener("click", () => scheduleRespond(host, payload, "approve"));
+    host.querySelector("[data-sv-decline]")?.addEventListener("click", () => scheduleRespond(host, payload, "decline"));
+    host.hidden = false;
+  }
+
+  /** Pending, upcoming shifts for the signed-in assignee, as card payloads. */
+  function scheduleRows(res) {
+    const shifts = Array.isArray(res?.data?.shifts) ? res.data.shifts : [];
+    const now = Date.now();
+    return shifts
+      .filter(row => row && String(row.status || "").toLowerCase() === "pending" && Number(row.endsAtMs || 0) > now)
+      .map(row => ({
+        id: String(row.id || ""),
+        ownerKey: String(row.ownerKey || ""),
+        venueName: String(row.venueName || row.ownerName || ""),
+        roleLabel: String(row.roleLabel || ""),
+        startsAtMs: Number(row.startsAtMs || 0),
+        endsAtMs: Number(row.endsAtMs || 0)
+      }))
+      .filter(row => row.id && row.startsAtMs);
+  }
+
   function renderRoom(payload) {
     const visual = resolveVisual(payload);
     const host = payload.hostName || t("sv.host", "Host");
@@ -596,11 +686,13 @@
         ? t("sv.translateMiniMine", "Translate: you scheduled a chat")
         : t("sv.translateMini", "Translate with {name}", {name: p.hostName || t("sv.host", "Host")});
     }
+    if (item.type === "schedule") return t("sv.scheduleMini", "Shift: {venue}", {venue: p.venueName || p.roleLabel || ""});
     return t("sv.roomTitle", "BOT DEE Room Invitation");
   }
 
   function miniSub(item) {
     const p = item.payload;
+    if (item.type === "schedule") return `${scheduleDay(p.startsAtMs)}, ${scheduleTime(p.startsAtMs)}\u2013${scheduleTime(p.endsAtMs)}`;
     return item.type === "translate" ? translateWhen(p) : String(p.scheduledLabel || "");
   }
 
@@ -665,6 +757,7 @@
         const item = list[Number(el.getAttribute("data-sv-mini-open"))];
         if (!item) return;
         if (item.type === "translate") translateJoin(item.payload);
+        else if (item.type === "schedule") location.href = scheduleHref(item.payload);
         else openRoomOverlay(item.payload);
       }
     };
@@ -685,20 +778,28 @@
       const fns = functionsForNotify();
       const botCall = fns?.httpsCallable?.("listBotDeeRoomNotifications");
       if (!botCall) return;
+      const shiftCall = fns?.httpsCallable?.("listScheduleShifts");
       const trCall = fns?.httpsCallable?.("listTranslateNotifications");
       const rows = res => (Array.isArray(res?.data?.notifications) ? res.data.notifications : []);
-      const bot = botCall({}).then(rows);
+      /* A worker with no BOT DEE access still sees an assigned shift, so a refused BOT DEE call is only empty. */
+      const bot = botCall({}).then(rows).catch(() => []);
+      const shifts = shiftCall ? shiftCall({mineOnly: true}).then(scheduleRows).catch(() => []) : Promise.resolve([]);
       /* Not in the Translate beta? The call is refused and that part is empty. */
       const tr = trCall ? trCall({}).then(rows).catch(() => []) : Promise.resolve([]);
-      Promise.all([bot, tr]).then(([botRows, trRows]) => {
+      Promise.all([bot, tr, shifts]).then(([botRows, trRows, shiftRows]) => {
         if (dismissKey()) return;
         const items = [
           ...botRows.filter(row => row && row.demo !== true && Number(row.smartNotification) === 1).map(payload => ({type: "room", payload})),
+          ...shiftRows.map(payload => ({type: "schedule", payload})),
           ...trRows.filter(row => row && row.kind === "translate" && Number(row.smartNotification) === 1).map(payload => ({type: "translate", payload}))
         ];
         if (!items.length) return;
         if (items.length > 1 && mountMiniStack(host, items)) return;
         const first = items[0];
+        if (first.type === "schedule") {
+          mountSchedulePayload(host, first.payload);
+          return;
+        }
         if (first.type === "translate") {
           mountTranslatePayload(host, first.payload);
           return;
@@ -762,6 +863,7 @@
     renderAdSlot: adSlotHtml,
     renderNotification,
     renderTranslateNotification,
+    renderScheduleNotification,
     renderRoom,
     mountNotification,
     mountRoom,
