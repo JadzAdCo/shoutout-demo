@@ -33,3 +33,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0039](0039-provider-page-updates.md) | Provider update forms, public provider pages and first messages: nothing goes live without Master Admin, FloqR writes and a person sends | Proposed (s3.5.095) | — |
 | [0043](0043-ad-invoices.md) | Advertising invoices: one per payment and renewal, one access check, restricted label, kept for the receipt period | Proposed (s3.6.014) | [Lucidchart](https://lucid.app/lucidchart/17e731e8-d8b9-447a-b590-ba144bfa46a4/view) |
 | [0044](0044-email-sender.md) | One email sender for all FLOQR mail, set and tested in Master Admin | Proposed (s3.6.016) | — |
+| [0047](0047-botdee-booking-date-question.md) | BOT DEE asks "Do you mean January 7, 2027?" when a booking date has no year and has passed this year | Proposed (s3.6.037) | [Lucidchart](https://lucid.app/lucidchart/c4f4917b-31bb-4165-8444-4827bc2dca17/view) |

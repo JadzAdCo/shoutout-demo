@@ -87,7 +87,7 @@ test("chat shows localized offer text with Yes / No, thanks chips and keeps Engl
   const js = read("bot-dee-chat.js");
   assert.match(js, /function appendOfferChips\(offer\)/);
   assert.match(js, /\["botdee\.offer\.yes", "Yes"\], \["botdee\.offer\.no", "No, thanks"\]/);
-  assert.match(js, /pushHistory\("model", offer \? String\(data\.reply \|\| reply\) : reply/);
+  assert.match(js, /pushHistory\("model", offer \|\| dateKey \? String\(data\.reply \|\| reply\) : reply/);
   assert.match(js, /botdee\.offer\.declined/);
   assert.match(read("bot-dee-chat.css"), /\.botdee-offer-chip\{[^}]*min-height:44px/);
 });
