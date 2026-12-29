@@ -109,7 +109,7 @@ ADR `docs/adr/0006-gam-test-slot.md`.
 
 ## GDPR data residency (security compliance — not migrated yet)
 
-Owner requirement: **EU / EEA / UK patron PII must live on European Firebase/Firestore hosting** (GDPR). Live today is **`us-central1` only** — that is not the compliance end state. **Middle East location is undecided** (do not invent `me-central1` / `me-west1` / Europe). Do not run the split until the owner schedules it. IP addresses may be stored only in protected security logs, with a time limit (owner decision, ADR 0054; only the owner changes it). New PII stores must stay movable in-region.
+Owner requirement: **EU / EEA / UK patron PII must live on European Firebase/Firestore hosting** (GDPR). Live today is **`us-central1` only** — that is not the compliance end state. **Middle East location is undecided** (do not invent `me-central1` / `me-west1` / Europe). Do not run the split until the owner schedules it. IP addresses may be stored only in protected security logs, with a time limit (owner decision, ADR 0055; only the owner changes it). New PII stores must stay movable in-region.
 
 Resume: `@gdpr$` / `$residency$`. Rule: `.cursor/rules/gdpr-data-residency.mdc`. Technical Bible §1.16 / §11.3.
 
@@ -1593,7 +1593,7 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 
 New marketing email or Inbox code must use `functions/marketing-messages.js`. Tests: `functions/message-optout.test.js`.
 
-## ShoutOut evidence log (s3.6.055, ADR 0054)
+## ShoutOut evidence log (s3.6.055, ADR 0055)
 | Event | Where it is recorded |
 |---|---|
 | Any write to `shoutouts/{id}` (sent, edited, approved, rejected, ended, deleted) | Firestore trigger `onShoutoutEvidenceWrite`, with the account Firestore confirms; it also takes any IP address off the ShoutOut |

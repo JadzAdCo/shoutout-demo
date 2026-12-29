@@ -12,7 +12,7 @@ Same standing as `gdpr-data-residency.mdc` and `feature-data-classification-secu
 ## Before you store anything new
 
 1. **Purpose.** One sentence on why it is kept. No purpose → don't store it.
-2. **Minimise.** Store the least that works (e.g. age band, never the birth date; text, never audio). **IP addresses may be stored only in protected security logs, with a time limit.** Owner decision, 29 Dec 2026: `docs/adr/0054-shoutout-evidence-log.md`. Only the owner changes it.
+2. **Minimise.** Store the least that works (e.g. age band, never the birth date; text, never audio). **IP addresses may be stored only in protected security logs, with a time limit.** Owner decision, 29 Dec 2026: `docs/adr/0055-shoutout-evidence-log.md`. Only the owner changes it.
 3. **Retention + auto-delete.** Every patron-data record has a stated retention period **and** a field that enforces it:
    - `expireAt` (Firestore `Timestamp`) on the document, and
    - a Firestore **TTL policy** on `expireAt` for that collection group (listed in `docs/RECORD-OF-PROCESSING.md`; the owner switches it on — CI does not deploy indexes/TTL).

@@ -1,4 +1,4 @@
-# ADR 0054: ShoutOut evidence log, and where IP addresses may be stored
+# ADR 0055: ShoutOut evidence log, and where IP addresses may be stored
 
 Status: accepted (s3.6.055). Decided by the owner, Donald Banyong, on Dec 29 2026.
 **Only the owner changes this decision.** An AI agent or contributor who thinks it should change asks first and does not edit the rule files that point here.
@@ -56,7 +56,7 @@ This log supports those controls. It is not a certification, and counsel has not
 Payment orders keep the checkout address with the payment record. That is a separate decision for the owner.
 
 ## Data
-Purpose, legal basis, retention and rights: `docs/RECORD-OF-PROCESSING.md` A30. Automatic deletion: `expireAt` on all three collections.
+Purpose, legal basis, retention and rights: `docs/RECORD-OF-PROCESSING.md` A31. Automatic deletion: `expireAt` on all three collections.
 
 ## Diagram
 Not needed: every writer calls `functions/shoutout-evidence-functions.js` (`docs/FEATURE-WIRING.md`).

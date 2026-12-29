@@ -1,4 +1,4 @@
-/* ShoutOut evidence log: pure logic. I/O: ./shoutout-evidence-functions.js. ADR: docs/adr/0054-shoutout-evidence-log.md.
+/* ShoutOut evidence log: pure logic. I/O: ./shoutout-evidence-functions.js. ADR: docs/adr/0055-shoutout-evidence-log.md.
  * Each event is up to three records with the same id:
  *   shoutoutEvidence         what happened, linked to the entry before it by hash. No name, contact, message text or IP.
  *   shoutoutEvidenceDetails  who, and what was said (7 years)

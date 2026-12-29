@@ -1,4 +1,4 @@
-/* ShoutOut evidence log and a person's data requests. Called by privacy-dsar-functions.js. ADR: docs/adr/0054-shoutout-evidence-log.md.
+/* ShoutOut evidence log and a person's data requests. Called by privacy-dsar-functions.js. ADR: docs/adr/0055-shoutout-evidence-log.md.
  *   exportEvidence(db, uid)            what the log holds about this person; other people's identities are left out
  *   eraseEvidence(db, Timestamp, uid)  after account deletion the who, the words and the IP address go within 90 days
  *                                      (sooner if they were due sooner), unless a legal hold applies.

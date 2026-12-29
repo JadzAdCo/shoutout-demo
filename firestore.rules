@@ -2013,7 +2013,7 @@ service cloud.firestore {
  allow write: if false;
  }
 
- // ShoutOut evidence log (ADR 0054). Written and read only by Cloud Functions.
+ // ShoutOut evidence log (ADR 0055). Written and read only by Cloud Functions.
  match /shoutoutEvidence/{id} { allow read, write: if false; }
  match /shoutoutEvidenceDetails/{id} { allow read, write: if false; }
  match /shoutoutEvidenceSources/{id} { allow read, write: if false; }

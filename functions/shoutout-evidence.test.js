@@ -173,7 +173,7 @@ test("the IP address rule in the agent files points to the owner's decision", ()
   for (const file of ["CLAUDE.md", ".cursor/rules/gdpr-data-residency.mdc", ".cursor/rules/data-governance-retention.mdc", ".cursor/rules/feature-data-classification-security.mdc"]) {
     const src = read(file);
     assert.match(src, /IP addresses may be stored only in protected security logs, with a time limit/, file);
-    assert.match(src, /0054-shoutout-evidence-log/, file);
+    assert.match(src, /0055-shoutout-evidence-log/, file);
     assert.doesNotMatch(src, /(Never|\*\*Do not) persist client IP/, file);
   }
 });

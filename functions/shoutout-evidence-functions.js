@@ -1,5 +1,5 @@
 /* ShoutOut evidence log: who posted, changed, approved or removed each ShoutOut, what it said and when.
- * Server-written and add-only. Logic: ./shoutout-evidence-core.js. ADR: docs/adr/0054-shoutout-evidence-log.md.
+ * Server-written and add-only. Logic: ./shoutout-evidence-core.js. ADR: docs/adr/0055-shoutout-evidence-log.md.
  * Recording never blocks a ShoutOut: callers use tryRecord, and the Firestore trigger retries on its own. */
 "use strict";
 

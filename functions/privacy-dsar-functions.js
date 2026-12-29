@@ -97,7 +97,7 @@ async function eraseFeatureData(uid) {
     console.warn("erasePageUpdates", err?.message || err);
     out.pageUpdates = {error: text(err?.message, 200)};
   }
-  // s3.6.055: ShoutOut evidence log (ADR docs/adr/0054-shoutout-evidence-log.md): who, words and IP go within 90 days.
+  // s3.6.055: ShoutOut evidence log (ADR docs/adr/0055-shoutout-evidence-log.md): who, words and IP go within 90 days.
   try {
     out.shoutoutEvidence = await shoutoutEvidencePrivacy.eraseEvidence(db, admin.firestore.Timestamp, uid);
   } catch (err) {
@@ -229,7 +229,7 @@ exports.exportPatronData = onCall({
     bundles.adBilling = {_queryError: text(err?.message, 200)};
   }
 
-  // s3.6.055: what the ShoutOut evidence log holds about the patron (ADR docs/adr/0054-shoutout-evidence-log.md).
+  // s3.6.055: what the ShoutOut evidence log holds about the patron (ADR docs/adr/0055-shoutout-evidence-log.md).
   try {
     bundles.shoutoutEvidence = await shoutoutEvidencePrivacy.exportEvidence(db, uid);
   } catch (err) {

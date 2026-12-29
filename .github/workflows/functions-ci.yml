@@ -335,7 +335,7 @@ jobs:
             add_fns messagingInboundWebhook setVenueDisplayIps setAdSettings
             echo "Display board functions deploy tagged"
           fi
-          # [firebase-deploy-evidence] deploys the ShoutOut evidence log and every function that writes to it (ADR 0054).
+          # [firebase-deploy-evidence] deploys the ShoutOut evidence log and every function that writes to it (ADR 0055).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-evidence\]'; then
             SUBSET=1
             add_fns \

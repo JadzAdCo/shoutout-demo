@@ -256,7 +256,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** choices and stops are in the My Privacy export. Account deletion removes the choices and keeps the hashed stop, so a deleted account is not written to again.
 - **ADR:** `docs/adr/0048-message-opt-outs.md`.
 
-### A30. ShoutOut evidence log (s3.6.055, ADR 0054)
+### A31. ShoutOut evidence log (s3.6.055, ADR 0055)
 - **Purpose:** show who sent, changed, approved or removed a ShoutOut (a public post), what it said and when, if it is disputed, abusive or part of a legal case.
 - **Legal basis:** legitimate interest in security and in establishing or defending legal claims (Art. 6(1)(f), Art. 17(3)(e)). _Counsel to confirm._
 - **People:** patrons who send ShoutOuts; venue staff and FLOQR staff who approve, change or look at them.
@@ -266,7 +266,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Processors:** Google Firebase / Google Cloud. Cloud Logging gets the entry number and hash only.
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** My Privacy export lists the person's own events, IP addresses included; other people are shown as "venue staff or FLOQR".
-- **ADR:** `docs/adr/0054-shoutout-evidence-log.md`.
+- **ADR:** `docs/adr/0055-shoutout-evidence-log.md`.
 
 ## TTL policies (owner switches these on)
 

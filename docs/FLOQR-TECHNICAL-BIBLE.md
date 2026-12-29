@@ -328,7 +328,7 @@ See Section 12. Philosophy: **every money, approval, and device state change is 
 |---|---|
 | Phase 1 | `us-central1` + `us-east1` |
 | Phase 2 | Add `europe-west1`, `asia-southeast1` |
-| Data residency | **GDPR security compliance (owner 14 Nov 2026):** EU / EEA / UK patron PII must move to European Firebase/Firestore (`eur3` or `europe-west1` / `europe-west3`). Live today is `us-central1` — not the end state. Middle East region **TBD** (ask owner). IP addresses may be stored only in protected security logs, with a time limit (owner decision, ADR 0054). Do not run the split until scheduled. |
+| Data residency | **GDPR security compliance (owner 14 Nov 2026):** EU / EEA / UK patron PII must move to European Firebase/Firestore (`eur3` or `europe-west1` / `europe-west3`). Live today is `us-central1` — not the end state. Middle East region **TBD** (ask owner). IP addresses may be stored only in protected security logs, with a time limit (owner decision, ADR 0055). Do not run the split until scheduled. |
 
 Traffic: Geo DNS / Anycast CDN → nearest gateway → regional services. Shared global directory of venue IDs with region pointers.
 

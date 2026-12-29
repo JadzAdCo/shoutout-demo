@@ -28,7 +28,7 @@ Every storage decision must account for GDPR and other data-governance and compl
 
 ## IP addresses (owner decision, Dec 29 2026)
 
-**IP addresses may be stored only in protected security logs, with a time limit.** ShoutOut evidence log: 12 months. Never on `users`, ShoutOuts or other patron and venue records. This replaces the earlier "do not persist client IP", which an AI agent wrote and the owner never set. Reasons and history: `docs/adr/0054-shoutout-evidence-log.md`. Only the owner changes this rule: ask before editing it here or in `.cursor/rules/`.
+**IP addresses may be stored only in protected security logs, with a time limit.** ShoutOut evidence log: 12 months. Never on `users`, ShoutOuts or other patron and venue records. This replaces the earlier "do not persist client IP", which an AI agent wrote and the owner never set. Reasons and history: `docs/adr/0055-shoutout-evidence-log.md`. Only the owner changes this rule: ask before editing it here or in `.cursor/rules/`.
 
 ## Version numbers and merge order (owner rule, Dec 14 2026)
 
