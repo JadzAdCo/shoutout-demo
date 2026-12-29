@@ -439,6 +439,23 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
     : [{text: tr.roomPrompt(me.name, me.hearLanguage, targets) + await lexiconFor([me.hearLanguage, ...targets])}, {inlineData: {mimeType: clip.mimeType, data: clip.data}}]);
   const result = tr.normalizeRoomResult(reply, targets);
   if (result.empty) return {empty: true};
+  // s3.6.034: a language the model left out used to reach the reader as the ORIGINAL words with no sign anything failed.
+  // Ask once more for just the missing languages; whatever is still missing is recorded (codes only) so the app can say so.
+  let missing = tr.missingTranslations(result, targets);
+  if (missing.length) {
+    try {
+      const again = tr.normalizeRoomResult(await askJson([
+        {text: tr.roomPrompt(me.name, result.sourceLanguage || me.hearLanguage, missing, {typed: true}) + await lexiconFor([result.sourceLanguage, ...missing])},
+        {text: result.transcript}
+      ]), missing);
+      for (const code of missing) if (again.translations[code]) result.translations[code] = again.translations[code];
+    } catch (err) {
+      console.warn("translateRoomTurn retry failed", err?.code || err?.message || "");
+    }
+    const first = missing;
+    missing = tr.missingTranslations(result, targets);
+    console.warn("translateRoomTurn missing translation", {firstMissing: first.length, stillMissing: missing.length, typed: !!typedText, source: result.sourceLanguage || ""});
+  }
   // Board T4: skip another phone's loudspeaker replaying this speaker's own words (and exact double sends).
   // Typed messages never echo through a loudspeaker, so they skip this check (typing "ok" twice is real).
   if (!typedText) try {
@@ -456,6 +473,7 @@ exports.translateRoomTurn = onCall(AI_OPTS, async request => {
     sourceLanguage: result.sourceLanguage,
     transcript: result.transcript,
     translations: result.translations,
+    ...(missing.length ? {untranslated: missing} : {}),
     createdAtMs: nowMs,
     expireAt: admin.firestore.Timestamp.fromMillis(Number(room.expiresAtMs) || nowMs + tr.ROOM_TTL_MS)
   });

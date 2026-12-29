@@ -372,3 +372,8 @@ main:has(#trRoom:not(.hidden)) .tr-toprow .tr-top-title,main:has(#trRoom:not(.hi
    It now takes the free width of its row, never less than 13ch. */
 .tr-input{width:13ch;min-width:0}
 .tr-join-row .tr-input,#trJoinViewCodeRow .tr-input{flex:1 1 13ch;max-width:100%}
+
+/* s3.6.034: a message that could not be translated says so on the bubble, in the warning colour. */
+.tr-bubble .tr-failed{display:block;margin-top:4px;font-size:.82em;color:var(--floqr-warn,#ffb454)}
+/* Only with ?diag=1: the diagnostics copy button sits in the corner and takes no layout space. */
+.tr-diag-btn{position:fixed;left:8px;bottom:8px;z-index:50;padding:6px 10px;font-size:12px;border-radius:999px;border:1px solid currentColor;background:rgba(0,0,0,.6);color:#9fd;opacity:.85}
