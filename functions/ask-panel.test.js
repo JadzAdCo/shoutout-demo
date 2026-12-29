@@ -66,7 +66,8 @@ test("suggestions use the patron's city and music, with nothing about behaviour"
 test("a venue card has name, place and music; a retired venue gets none", () => {
   const card = panel().venueCard({kind: "venue", title: "Decades", canonicalFloqrPageId: "decades", floqrPublicData: {city: "Washington, DC", genres: ["EDM"]}});
   assert.strictEqual(card.line, "Washington, DC · EDM");
-  assert.strictEqual(card.href, "./?location=decades");
+  assert.strictEqual(card.href, "./botdee.html?openPlace=decades");
+  assert.strictEqual(card.placeView.canonicalFloqrPageId, "decades", "the card carries the venue's public view so BOT DEE opens the Place SMARTview, not ShoutOut");
 });
 
 test("main buttons are outlined in every theme, and the panel has one ask command", () => {
@@ -112,4 +113,14 @@ test("the music lookup returns only the eligible patron, never the asker or a bl
   } finally {
     Module._load = load;
   }
+});
+
+test("issue 3: the venue card opens the Place SMARTview and the BOT DEE page opens it once", () => {
+  const ui = read("ai-assistant-ui.js");
+  assert.match(ui, /openPlace=\$\{encodeURIComponent\(id\)\}/);
+  assert.doesNotMatch(ui.slice(ui.indexOf("function venueCard"), ui.indexOf("function personCard")), /shoutoutLink/);
+  const page = read("botdee-page.js");
+  assert.match(page, /function openPlaceFromAsk/);
+  assert.match(page, /removeItem\("floqr\.openPlace\.v1"\)/, "the handed-over view is used once");
+  assert.match(page, /openSessionPopout\(\{kind: "place", card\}\)/);
 });

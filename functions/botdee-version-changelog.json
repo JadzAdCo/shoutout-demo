@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.056",
+    "text": "s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut."
+  },
+  {
     "id": "s3.6.055",
     "text": "s3.6.055: ShoutOuts have an evidence log: who sent, changed or approved each one, what it said and when; IP addresses are kept only there, for 12 months.",
     "audiences": [
