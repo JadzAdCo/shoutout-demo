@@ -195,12 +195,86 @@
       return `<div class="queue-item">
         <strong>${esc(row.mainText || row.referenceNumber || "ShoutOut")}</strong>
         <p>${esc(row.venueName || row.clubLocationId || "Venue")} — ${esc(row.lifecyclePhase || row.status || "")} — ${esc(row.status || "")} — ${esc(row.paymentStatus || "")} — $${((Number(row.amountCents || 0) || 0) / 100).toFixed(2)}</p>
-        <p class="sub small">Actor ${esc(row.actorIdentifier || row.actorEmail || row.actorPhone || row.submittedByUid || "—")}${row.clientIp ? ` · IP ${esc(row.clientIp)}` : " · IP —"}${row.ipSource ? ` (${esc(row.ipSource)})` : ""}</p>
+        <p class="sub small">Actor ${esc(row.actorIdentifier || row.actorEmail || row.actorPhone || row.submittedByUid || "—")}</p>
         <small>Ref ${esc(row.referenceNumber || row.shoutoutId || row.id)} · Event ${esc(fmtDate(row.eventAt || row.eventAtMs))} · ${mediaNote}${row.legalHold ? " · LEGAL HOLD" : ""}${row.anonymized ? " · anonymized" : ""}${row.source ? ` · source ${esc(row.source)}` : ""}</small>
         ${row.subText ? `<p class="sub small">${esc(row.subText)}</p>` : ""}
         ${mediaLink}
+        <div class="actions">
+          <button type="button" data-so-evidence="${esc(row.shoutoutId || row.id)}">Evidence</button>
+          <button type="button" data-so-hold="${esc(row.shoutoutId || row.id)}" data-so-hold-on="${row.legalHold ? "" : "1"}">${row.legalHold ? "End legal hold" : "Legal hold"}</button>
+        </div>
+        <div data-so-evidence-box="${esc(row.shoutoutId || row.id)}"></div>
       </div>`;
     }).join("");
+  }
+
+  const evidenceBox = id => [...document.querySelectorAll("[data-so-evidence-box]")].find(el => el.dataset.soEvidenceBox === id);
+
+  function evidenceWho(row) {
+    const contact = [row.actorEmail, row.actorPhone].filter(Boolean).join(" · ");
+    if (row.kind === "text") return `Text message from ${contact || "an unknown number"}, with the club's code of the day`;
+    if (row.actorType === "server") return "FLOQR server";
+    if (row.actorType === "system") return "Automatic clean-up";
+    if (!row.actorConfirmed) return "Not confirmed";
+    return `${contact || "Signed-in person"} (account ${row.actorUid || "deleted"})${row.signInMethod ? `, signed in with ${row.signInMethod}` : ""}`;
+  }
+
+  function evidenceHtml(data) {
+    const rows = data.rows || [];
+    const whole = data.wholeLog;
+    const changed = rows.filter(row => ["entry", "details", "source"].some(key => row.check?.[key] === "changed"));
+    const verdict = !rows.length ? "No evidence yet. The log starts with ShoutOuts sent or changed from s3.6.055 on."
+      : changed.length ? `WARNING: ${changed.length} of ${rows.length} entries were changed after they were written.`
+        : `All ${rows.length} entries are unchanged.`;
+    const last = whole ? ` Whole log ${whole.ok ? "intact" : "NOT intact"} at the last daily check, ${fmtDate(whole.checkedAtMs)}.` : "";
+    return `<p><strong>${esc(verdict)}</strong>${esc(last)}</p>` + rows.map(row => {
+      const mismatch = row.namedActorUid && row.actorUid && row.actorType === "person" && row.kind === "change" && row.namedActorUid !== row.actorUid;
+      const lines = [
+        `Who: ${evidenceWho(row)}${mismatch ? `. The record names a different account: ${row.namedActorUid}` : ""}`,
+        row.ip ? `IP address: ${row.ip}` : row.check?.source === "deleted" ? "IP address: deleted on time" : "",
+        row.browser ? `Browser: ${row.browser}` : "",
+        row.mainText || row.subText ? `Text: ${[row.mainText, row.subText].filter(Boolean).join(" / ")}` : "",
+        row.reason ? `Reason: ${row.reason}` : "",
+        row.contentSha256 ? `Content fingerprint: ${row.contentSha256}` : "",
+        row.mediaSha256 ? `Media fingerprint: ${row.mediaSha256}` : row.mediaNote ? `Media: ${row.mediaNote}` : "",
+        row.messageId ? `Message id: ${row.messageId}` : ""
+      ].filter(Boolean);
+      return `<div class="queue-item"><strong>${esc(row.seq)}. ${esc(row.action)}</strong> <small>${esc(fmtDate(row.occurredAtMs))}</small>${lines.map(line => `<p class="sub small" style="overflow-wrap:anywhere">${esc(line)}</p>`).join("")}</div>`;
+    }).join("");
+  }
+
+  async function showEvidence(shoutoutId) {
+    const box = evidenceBox(shoutoutId);
+    if (!box) return;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="sub small">Opening the evidence log…</p>';
+    try {
+      const result = await functions().httpsCallable("getShoutoutEvidence")({shoutoutId});
+      box.innerHTML = evidenceHtml(result?.data || {});
+    } catch (err) {
+      box.innerHTML = `<p class="sub small">${esc(err.message || "Could not open the evidence log.")}</p>`;
+    }
+  }
+
+  async function changeHold(shoutoutId, hold) {
+    const reason = window.prompt(hold
+      ? "Legal hold keeps this ShoutOut's evidence, IP address and media past their end date. Reason:"
+      : "End the legal hold? Anything past its end date is then deleted. Reason:");
+    if (reason == null) return;
+    try {
+      await functions().httpsCallable("setShoutoutLegalHold")({shoutoutId, hold, reason});
+      await searchComplianceLogs();
+      setText("soComplianceStatus", hold ? "Legal hold is on." : "Legal hold ended.");
+    } catch (err) {
+      setText("soComplianceStatus", err.message || "Could not change the legal hold.");
+    }
+  }
+
+  function onResultsClick(event) {
+    const evidence = event.target.closest("[data-so-evidence]");
+    if (evidence) showEvidence(evidence.dataset.soEvidence);
+    const hold = event.target.closest("[data-so-hold]");
+    if (hold) changeHold(hold.dataset.soHold, hold.dataset.soHoldOn === "1");
   }
 
   function exportComplianceLogsCsv() {
@@ -225,8 +299,6 @@
       "actorEmail",
       "actorPhone",
       "submittedByUid",
-      "clientIp",
-      "ipSource",
       "mediaUrl",
       "mediaPurgeStatus",
       "mediaRetentionUntil",
@@ -252,8 +324,6 @@
         row.actorEmail || "",
         row.actorPhone || "",
         row.submittedByUid || "",
-        row.clientIp || "",
-        row.ipSource || "",
         row.mediaUrl || "",
         row.mediaPurgeStatus || "",
         fmtDate(row.mediaRetentionUntil),
@@ -284,6 +354,7 @@
         <div class="report-table">
           <div><span>Audit metadata retention</span><strong>${esc(data.auditRetentionYears || 7)} years</strong></div>
           <div><span>Media deletion</span><strong>${esc(data.mediaRetentionDays || 90)} days after completion</strong></div>
+          <div><span>IP addresses (evidence log only)</span><strong>12 months</strong></div>
           <div><span>Default search window</span><strong>${esc(data.uiDefaultSearchDays || 60)} days</strong></div>
           <div><span>Forever media archive</span><strong>No</strong></div>
           <div><span>Last media purge</span><strong>${esc(fmtDate(meta.lastMediaPurgeAt))} (${esc(meta.lastMediaPurgeCount ?? "—")})</strong></div>
@@ -292,6 +363,7 @@
         </div>
         <p class="sub small">${esc(data.policy?.audit || "")}</p>
         <p class="sub small">${esc(data.policy?.media || "")}</p>
+        <p class="sub small">${esc(data.policy?.evidence || "")}</p>
         <p class="sub small">${esc(data.policy?.uiWindow || "")}</p>
         <p class="sub small">${esc(data.policy?.note || "")}</p>`);
       setText("soRetentionStatus", "Retention policy loaded.");
@@ -333,6 +405,7 @@
       byId("soComplianceSearchBtn")?.addEventListener("click", () => searchComplianceLogs().catch(console.warn));
       byId("soComplianceRefreshBtn")?.addEventListener("click", () => searchComplianceLogs().catch(console.warn));
       byId("soComplianceExportCsvBtn")?.addEventListener("click", () => exportComplianceLogsCsv());
+      byId("soComplianceResults")?.addEventListener("click", onResultsClick);
       byId("soRetentionRefreshBtn")?.addEventListener("click", () => loadRetentionPolicy().catch(console.warn));
       byId("soComplianceBackfillBtn")?.addEventListener("click", () => runBackfill().catch(console.warn));
       byId("soComplianceRebuildBtn")?.addEventListener("click", () => runBackfill().catch(console.warn));
