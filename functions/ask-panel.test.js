@@ -124,3 +124,8 @@ test("issue 3: the venue card opens the Place SMARTview and the BOT DEE page ope
   assert.match(page, /removeItem\("floqr\.openPlace\.v1"\)/, "the handed-over view is used once");
   assert.match(page, /openSessionPopout\(\{kind: "place", card\}\)/);
 });
+
+test("issue 3: all four mini SMARTcards share one height", () => {
+  const css = read("botdee-smartview.css");
+  assert.match(css, /\.botdee-sv-people-mini-hit,\s*\.botdee-sv-venue-mini-hit,\s*\.botdee-sv-place-mini-hit \{[^}]*height: 88px;[^}]*max-height: 88px/);
+});
