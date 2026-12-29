@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.031 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.032 (stable)
 
+- s3.6.032: Typing while BOT DEE is still answering now works like speaking: it asks the patron to hold on, answers the first question, then recaps in its own words what was typed and asks if they still want an answer.
 - s3.6.031: BOT DEE voice: if the patron speaks while it is still answering, it asks them to hold on, then recaps in its own words what they said and asks whether they still want an answer.
 - s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages).
 - s3.6.028: BOT DEE now keeps your whole chat. Clr and New chat delete nothing: the full chat stays under Chats until you delete it.

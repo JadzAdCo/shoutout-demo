@@ -210,17 +210,20 @@ test("seeded What's New and Version sentences are the first lasttextenhun", () =
   assert.ok(version);
   assert.equal(version.beenModsincelasttextenhun, 1);
   assert.match(version.lasttextenhun.body, /Type Ver, Vers, or Version/);
-  const line = core.whatsNewSeedRecords(changelog, catalog).find(row => row.id === "whatsnew-s3.3.055");
+  // The seeded list is the newest 100 entries, so an old id slides out of it as releases are added.
+  // s3.6.032: use s3.3.055 while it is in the list, else the oldest entry that is (the plain-wording checks hold for all).
+  const seeds = core.whatsNewSeedRecords(changelog, catalog);
+  const line = seeds.find(row => row.id === "whatsnew-s3.3.055") || seeds[seeds.length - 1];
   assert.ok(line);
-  assert.match(line.lasttextenhun.body, /book or hold a table/);
-  assert.doesNotMatch(line.lasttextenhun.body, /unmount|headless|night rail/i);
+  if (line.id === "whatsnew-s3.3.055") assert.match(line.lasttextenhun.body, /book or hold a table/);
+  for (const row of seeds) assert.doesNotMatch(row.lasttextenhun.body, /unmount|headless|night rail/i);
   assert.equal(line.audienceLabel, "patron");
   const snapshot = core.pagesSnapshot([
     line,
     {id: "help-features-services", audiences: ["masterAdmin"], audienceLabel: "masterAdmin", lasttextenhun: {title: "Secret", body: "Master only."}, beenModsincelasttextenhun: 1}
   ]);
   assert.equal(snapshot.some(row => row.id === "help-features-services"), false);
-  assert.equal(snapshot.some(row => row.id === "whatsnew-s3.3.055"), true);
+  assert.equal(snapshot.some(row => row.id === line.id), true);
 });
 
 test("master help text is not in git and the scheduled job reads Firestore", async () => {

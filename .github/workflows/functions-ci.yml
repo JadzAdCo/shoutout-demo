@@ -446,6 +446,7 @@ jobs:
               setBotDeeSettings \
               getBotDeeFounderBio \
               setBotDeeFounderBio \
+              recapBotDeeQueued \
               getBotDeeCurrentFacts \
               setBotDeeCurrentFacts \
               getBotDeePronunciation \
@@ -611,6 +612,7 @@ jobs:
               setSmartVisualOverride \
               getSmartVisualAdPolicy \
               executeBotSession \
+              recapBotDeeQueued \
               getBotDeeCurrentFacts \
               setBotDeeCurrentFacts \
               getBotDeeThread \
