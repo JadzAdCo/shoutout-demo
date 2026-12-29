@@ -170,6 +170,34 @@ jobs:
           echo "Creating LUMA_AGENTS_API_KEY placeholder"
           printf 'not-configured' | firebase functions:secrets:set LUMA_AGENTS_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
 
+      - name: Ensure SEGMENT_WRITE_KEY exists (placeholder only)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          # The event tracking functions bind this secret, so a deploy fails if it is missing.
+          # Create a "not-configured" placeholder once; event-tracking.js sends nothing while it is there.
+          # Never overwrite: the real Segment key is set by hand (docs/wiki/Event-Tracking-Setup.md).
+          # Only an explicit "not found" creates it; any other error (network, token, permission)
+          # fails the job, so a real key is never replaced by the placeholder.
+          set -euo pipefail
+          set +x
+          set +e
+          firebase functions:secrets:get SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive >/dev/null 2>/tmp/segment-secret.err
+          GET_STATUS=$?
+          set -e
+          if [ "$GET_STATUS" -eq 0 ]; then
+            echo "SEGMENT_WRITE_KEY already exists"
+            exit 0
+          fi
+          if ! grep -qiE 'not ?found|NOT_FOUND|does not exist' /tmp/segment-secret.err; then
+            echo "Could not check SEGMENT_WRITE_KEY (not a not-found error); leaving it alone."
+            sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/segment-secret.err | head -5
+            exit 1
+          fi
+          echo "Creating SEGMENT_WRITE_KEY placeholder"
+          printf 'not-configured' | firebase functions:secrets:set SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
+
       - name: Recreate OIDC HTTP functions without plaintext secret env
         # Only when this job will also deploy those two HTTP functions.
         # A BOT DEE / crawl / SOS2FA subset must not delete them (s3.3.031).
@@ -317,6 +345,12 @@ jobs:
             SUBSET=1
             add_fns exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl getPublicRetention passRetentionSweep getAgeRules saveAgeRules requestAgeReview listAgeReviews resetPatronAge declineAgeReview syncVerifiedContact emailSignInRoute checkSmsRedirectNumber verifyContactPhoneWhatsApp
             echo "Privacy DSAR (export / delete) deploy tagged"
+          fi
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-tracking\]'; then
+            SUBSET=1
+            # Event tracking (ADR 0054). The two privacy callables carry its export and erasure.
+            add_fns trackEvent saveAdClick trackShoutoutCreated trackVipPaid trackRideRequested trackTranslateEnded trackMinglHourly exportPatronData requestPatronDelete fulfillPatronDelete enableRetentionTtl getRetentionSettings
+            echo "Event tracking deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then
             SUBSET=1
@@ -589,6 +623,13 @@ jobs:
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
               messageStop \
+              trackEvent \
+              saveAdClick \
+              trackShoutoutCreated \
+              trackVipPaid \
+              trackRideRequested \
+              trackTranslateEnded \
+              trackMinglHourly \
               mailSender \
               listAdInvoices \
               resendAdInvoice \

@@ -55,7 +55,10 @@ const TTL_GROUPS = Object.freeze([
   {group: "adInvoices", what: "Advertising invoices (who was billed, what for, amount, payment reference)", period: "The receipt period set above, from the day of the invoice; without the person's name once the account is deleted"},
   {group: "adCampaignPrivate", what: "Private contact, terms acceptance and Stripe references of each ad", period: "2 years after the last payment"},
   // s3.6.038 (ADR docs/adr/0048-message-opt-outs.md).
-  {group: "messageOptOuts", what: "Who said stop to texts, WhatsApp or marketing email (hashed number or address)", period: "5 years after the stop"}
+  {group: "messageOptOuts", what: "Who said stop to texts, WhatsApp or marketing email (hashed number or address)", period: "5 years after the stop"},
+  // s3.6.045 (ADR docs/adr/0054-event-tracking.md).
+  {group: "trackingIds", what: "The random id used for event tracking instead of the account id", period: "13 months, then a new one"},
+  {group: "adClicks", what: "Which ad brought a patron to FloqR, if they agreed", period: "90 days"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

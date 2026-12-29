@@ -1592,3 +1592,14 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | All | `patron-portal.html` → My Privacy → Event and offer messages (`users.marketing*`) | `mayMarket` (`functions/message-optout.js`) |
 
 New marketing email or Inbox code must use `functions/marketing-messages.js`. Tests: `functions/message-optout.test.js`.
+
+## Event tracking (s3.6.045, ADR 0054)
+| Event | Comes from |
+|---|---|
+| Page Viewed | `floqr-tracking.js` on Search, My Profile, Translate, VIP, Rydr → `trackEvent` |
+| Event Searched | `floqrSearch` in `ai-service.js` → `FLOQRTracking.searched` (never the words) → `trackEvent` |
+| Shoutout Created, VIP Reservation Completed, Rydr Requested, Translation Session Completed | Firestore triggers in `functions/event-tracking-functions.js`, from the saved record |
+| Mingl Connection Initiated | `trackMinglHourly`, city counts of ten or more |
+| Ad that brought someone | `floqr-tracking.js` → `saveAdClick` → `adClicks`; joined to a paid booking as `click_id` |
+
+Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.

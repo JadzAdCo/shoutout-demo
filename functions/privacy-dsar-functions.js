@@ -22,6 +22,7 @@ const adInvoices = require("./ad-invoices");
 const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
 const messageOptOut = require("./message-optout");
+const eventTracking = require("./event-tracking");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 /** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
@@ -96,6 +97,13 @@ async function eraseFeatureData(uid) {
     console.warn("erasePageUpdates", err?.message || err);
     out.pageUpdates = {error: text(err?.message, 200)};
   }
+  // s3.6.045: the random id used for event tracking, and ad clicks (ADR docs/adr/0054-event-tracking.md).
+  try {
+    out.eventTracking = await eventTracking.eraseTracking(db, uid);
+  } catch (err) {
+    console.warn("eraseTracking", err?.message || err);
+    out.eventTracking = {error: text(err?.message, 200)};
+  }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
   try {
@@ -112,7 +120,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.eventTracking?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -226,6 +234,13 @@ exports.exportPatronData = onCall({
     bundles.messageStops = await messageOptOut.exportStops(db, {email: request.auth.token?.email || profile.email, phone: profile.phoneNumber || profile.phone});
   } catch (err) {
     bundles.messageStops = {_queryError: text(err?.message, 200)};
+  }
+
+  // s3.6.045: event tracking (ADR docs/adr/0054-event-tracking.md).
+  try {
+    bundles.eventTracking = await eventTracking.exportTracking(db, uid);
+  } catch (err) {
+    bundles.eventTracking = {_queryError: text(err?.message, 200)};
   }
 
   await db.collection("privacyConsents").add({

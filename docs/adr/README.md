@@ -35,3 +35,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0044](0044-email-sender.md) | One email sender for all FLOQR mail, set and tested in Master Admin | Proposed (s3.6.016) | — |
 | [0047](0047-botdee-booking-date-question.md) | BOT DEE asks "Do you mean January 7, 2027?" when a booking date has no year and has passed this year | Proposed (s3.6.037) | [Lucidchart](https://lucid.app/lucidchart/c4f4917b-31bb-4165-8444-4827bc2dca17/view) |
 | [0048](0048-message-opt-outs.md) | One opt-out list and one consent check for texts, WhatsApp, marketing email and the Inbox | Proposed (s3.6.038) | — |
+| [0054](0054-event-tracking.md) | Event tracking through Twilio Segment: one server check, only with a yes, 18 or over, listed fields only, off by default | Proposed (s3.6.045) | — |
