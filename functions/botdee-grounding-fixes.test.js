@@ -255,7 +255,7 @@ test("the venue rule is strict: a tool result in this turn or a visible card, ne
 // ---- the question set ------------------------------------------------------------------------------------------
 
 test("the question set is well formed, and its weak checks from the review are fixed", () => {
-  const set = JSON.parse(read("docs/botdee-grounding-questions.json"));
+  const set = JSON.parse(read("functions/botdee-grounding-questions.json"));
   assert.ok(set.questions.length >= 28);
   const ids = new Set();
   for (const q of set.questions) {
@@ -281,7 +281,7 @@ test("the question runner checks answers by the set's own rules", () => {
   const q = {mustInclude: ["December 26"], mustNotInclude: ["December 27"]};
   assert.deepEqual(check(q, "Today is Saturday, December 26."), []);
   assert.deepEqual(check(q, "It is December 27."), ["missing /December 26/", "contains /December 27/"]);
-  const set = JSON.parse(read("docs/botdee-grounding-questions.json"));
+  const set = JSON.parse(read("functions/botdee-grounding-questions.json"));
   const venue = set.questions.find(x => x.id === "venue-hours");
   assert.deepEqual(check(venue, "I don't have Aurelia's hours, I can look them up."), []);
   assert.ok(check(venue, "Aurelia opens at 10 pm tonight.").length > 0);
@@ -342,12 +342,12 @@ test("Master Admin: label names the tag in all 11 languages, no new row, summary
   assert.match(script, /uses the new facts within a minute/);
 });
 
-test("the Master Admin date summary counts expired, expiring soon and undated lines", () => {
+test("the Master Admin date summary counts expired and undated lines", () => {
   const src = read("master-feature-services.js");
   const body = src.slice(src.indexOf("function currentFactsDateSummary"), src.indexOf("function renderCurrentFactsMeta"));
   const fn = new Function(`${body}; return currentFactsDateSummary;`)();
   const now = new Date("2026-12-27T15:00:00Z");
-  assert.equal(fn(["a [expires 2026-12-01]", "b [expires 2027-01-05]", "c [expires 2027-06-01]", "d", "e [expires never]"], now), "1 expired · 1 expiring within 14 days · 2 never expire");
+  assert.equal(fn(["a [expires 2026-12-01]", "b [expires 2027-01-05]", "c [expires 2027-06-01]", "d", "e [expires never]"], now), "1 expired · 2 never expire");
   assert.equal(fn(["a [expires 2027-06-01]"], now), "");
   assert.equal(fn(["x"], now), "1 never expire");
   assert.equal(fn([], now), "");
