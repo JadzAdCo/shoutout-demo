@@ -192,6 +192,32 @@
     "locales": {},
     "beenModsincelasttextenhun": 1
   },
+  "whatsnew-s3.6.042": {
+    "id": "whatsnew-s3.6.042",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.042",
+      "body": "s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.041": {
+    "id": "whatsnew-s3.6.041",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.041",
+      "body": "s3.6.041: The paid Pass ready strip in BOT DEE now goes after 30 seconds and the pass appears on Search as a SMARTnotification with Open pass."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
   "whatsnew-s3.6.037": {
     "id": "whatsnew-s3.6.037",
     "audiences": [
@@ -1462,32 +1488,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.076",
       "body": "s3.3.076: BOT DEE named Invite lorna + Search SMARTnotification for scheduled rooms + Miami-tagged Place SMARTview on Room SMARTview city asks"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.075": {
-    "id": "whatsnew-s3.3.075",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.075",
-      "body": "s3.3.075: Room SMARTview shared picks + 60% host election, VIP session popouts"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.074": {
-    "id": "whatsnew-s3.3.074",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.074",
-      "body": "s3.3.074: BOT DEE can throw a ShoutOut from chat using each template's listed inputs"
     },
     "locales": {},
     "beenModsincelasttextenhun": 1
