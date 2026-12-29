@@ -1,6 +1,7 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.6.038 (stable)
 
 - s3.6.038: Opt-outs: a STOP reply now stops every text and WhatsApp from FloqR, event and offer messages go only to patrons who ticked that channel in My Privacy, and marketing emails and Inbox messages carry a way to stop.
+- s3.6.037: Ask for a table on a date like January 7 without the year, and BOT DEE now checks first: Do you mean January 7, 2027?
 - s3.6.036: BOT DEE voice and typed-chat queue functions are redeployed: the deploys for s3.6.031 and s3.6.032 were replaced in the queue by later merges.
 - s3.6.035: BOT DEE keeps a copyable diagnostics log of the avatar and voice (open botdee.html?diag=1) so a mid-conversation avatar reset or a slow voice can be traced.
 - s3.6.034: Translate now tells you when a message could not be translated, retries it once, and keeps a copyable diagnostics log (open translate.html?diag=1).

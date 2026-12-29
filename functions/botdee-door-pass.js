@@ -74,7 +74,9 @@ function parse(raw, nowMs = Date.now()) {
 
 const money = (cents, currency) => new Intl.NumberFormat("en-US", {style: "currency", currency: String(currency || "usd").toUpperCase()})
   .format(cents / 100).replace(/\.00$/, "");
-const nightLabel = night => new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "long", month: "short", day: "numeric"})
+/* A night in another year always shows the year, so the patron can catch a wrong guess before paying (s3.6.037). */
+const nightLabel = (night, nowMs = Date.now()) => new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "long", month: "short", day: "numeric",
+  ...(night.slice(0, 4) === headless.tonightIso(nowMs).slice(0, 4) ? {} : {year: "numeric"})})
   .format(new Date(`${night}T12:00:00Z`));
 
 /**
@@ -125,10 +127,10 @@ async function run(userPrompt, {draft, nowMs = Date.now(), remember = true, auth
   }
   if (!next.quantity) {
     next.askedFor = "quantity";
-    return say(`How many for ${nightLabel(next.night)}? Up to ${MAX_QTY}.`);
+    return say(`How many for ${nightLabel(next.night, nowMs)}? Up to ${MAX_QTY}.`);
   }
   const total = money(venue.priceCents * next.quantity, venue.currency);
-  const order = `${next.quantity} VIP Door Pass${next.quantity > 1 ? "es" : ""}, ${venue.name}, ${nightLabel(next.night)}, ${total}`;
+  const order = `${next.quantity} VIP Door Pass${next.quantity > 1 ? "es" : ""}, ${venue.name}, ${nightLabel(next.night, nowMs)}, ${total}`;
   if (remember && !(agreed && !got.night && !got.quantity && !clubId)) {
     next.askedFor = "confirm";
     return say(`${order}. Shall I prepare the payment link? Reply yes or no.`);

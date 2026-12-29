@@ -1337,6 +1337,18 @@
     appendYesNoChips("", offerText(offer.place));
   }
 
+  /** A booking date in the patron's own language, always with the year: "January 7, 2027". */
+  function bookingDateText(key, iso, fallback) {
+    const day = new Date(`${iso}T12:00:00Z`);
+    if (Number.isNaN(day.getTime())) return t(key, fallback);
+    let date = iso;
+    try {
+      date = new Intl.DateTimeFormat(currentUiLanguage() || "en", {timeZone: "UTC", month: "long", day: "numeric", year: "numeric"}).format(day)
+        .replace(/\s*г\.$/, "");
+    } catch (_) {}
+    return t(key, fallback).replace("{date}", date);
+  }
+
   /** Yes / No, thanks under BOT DEE's last bubble. */
   function appendYesNoChips(extraClass, label) {
     const log = byId("botDeeTranscript");
@@ -1859,10 +1871,15 @@
         && Object.keys(data.replyVars).length > 0;
       const plainReply = displayReply(data.reply);
       const offer = data.offer && data.offer.kind === "place" && data.offer.place ? data.offer : null;
+      // "Do you mean January 7, 2027?" and the answers to it. A venue line in front keeps BOT DEE's own text.
+      const dateKey = /^botdee\.rsv\.date/.test(String(data.replyKey || "")) ? String(data.replyKey) : "";
+      const askDate = data.offer?.kind === "bookingDate";
       const reply = versionCardOnly
         ? ""
         : offer
           ? offerText(offer.place)
+        : dateKey
+          ? bookingDateText(dateKey, data.replyVars?.date || "", plainReply)
         : String(data.replyKey || "").startsWith("botdee.music.")
           ? t(data.replyKey, replyVarsOk ? data.replyVars : plainReply)
         : peopleSearch?.replyKey
@@ -1904,8 +1921,9 @@
       }
       if (roomView && roomView.roomId) startGroupSessionPoll(roomView.roomId);
       // The offer is recognised on the next turn from BOT DEE's own English reply, so keep that text in history.
-      pushHistory("model", offer ? String(data.reply || reply) : reply, !!quietVip);
+      pushHistory("model", offer || dateKey ? String(data.reply || reply) : reply, !!quietVip);
       if (offer && !quietVip) appendOfferChips(offer);
+      if (askDate && !quietVip) appendYesNoChips("", reply);
       if (reply && !quietVip) {
         const liveTurn = {role: "model", text: reply, conversationId: liveConversationId};
         if (webAnswer && webAnswer.answerId) liveTurn.webAnswerId = webAnswer.answerId;

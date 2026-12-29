@@ -182,9 +182,44 @@ function validateNightIso(iso, nowMs = Date.now()) {
   return {iso, invalid: false};
 }
 
+/* s3.6.037 (owner, 28 Dec 2026): "January 7" said in late December means next January, but BOT DEE never assumes it.
+   He asks "Do you mean January 7, 2027?" and books nothing for that night until the patron says yes. */
+const longDate = iso => new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "long", day: "numeric", year: "numeric"})
+  .format(new Date(`${iso}T12:00:00Z`));
+const dateAskText = iso => `Do you mean ${longDate(iso)}?`;
+const DATE_NO_TEXT = "No problem. Which date would you like?";
+
+/** Next year's date when the words name a month and day, no year, and that day has passed this year. Else "". */
+function dateToConfirm(raw, night, nowMs = Date.now()) {
+  const today = headless.tonightIso(nowMs);
+  if (!/^\d{4}-/.test(night) || night >= today || /\b20\d{2}\b/.test(String(raw || ""))) return "";
+  const next = `${Number(today.slice(0, 4)) + 1}${night.slice(4)}`;
+  return validateNightIso(next, nowMs).invalid ? "" : next;
+}
+
+function lastModelText(history) {
+  const turns = Array.isArray(history) ? history : [];
+  const last = [...turns].reverse().find(turn => turn && (turn.role === "model" || turn.role === "assistant"));
+  return String(last ? last.text || "" : "").trim();
+}
+
+/** What this turn does with the date question: "yes", "no", "date" (another date instead), or "". Only while it was
+    the last thing BOT DEE said, so a later "yes" to something else never books a night. */
+function dateAnswer(raw, opts = {}) {
+  const prev = opts.previousDraft;
+  if (!prev || typeof prev !== "object") return "";
+  const asked = lastModelText(opts.history);
+  const waiting = !!prev.dateAsk && asked.endsWith(dateAskText(prev.dateAsk));
+  if (!waiting && asked !== DATE_NO_TEXT) return "";
+  if (parseNamedNight(raw, opts.nowMs)) return "date";
+  return waiting ? require("./botdee-offer-first").classifyAnswer(raw) : "";
+}
+
 function parseReservationFacts(raw, nowMs = Date.now()) {
   const parsed = headless.parseVipExecute(raw);
-  const nightRaw = parseNamedNight(raw, nowMs);
+  const named = parseNamedNight(raw, nowMs);
+  const dateAsk = dateToConfirm(raw, named, nowMs);
+  const nightRaw = dateAsk ? "" : named;
   const nightCheck = validateNightIso(nightRaw || parsed.night, nowMs);
   const timeParsed = parseEventTime(raw);
   const timeInvalid = /\b(?:at|@)\s*\d/.test(raw) && !timeParsed.value
@@ -196,6 +231,7 @@ function parseReservationFacts(raw, nowMs = Date.now()) {
     venueName: parsed.clubQuery ? headless.clubDisplayName(parsed.clubQuery) : "",
     night: nightCheck.iso,
     nightInvalid: nightCheck.invalid,
+    dateAsk,
     partySize: parsed.partySize,
     sectionQuery: parsed.sectionQuery,
     eventTime: timeParsed.value,
@@ -343,6 +379,7 @@ function shouldOpenReservationSession(raw, opts = {}) {
   const options = opts && typeof opts === "object" ? opts : {};
   if (isReservationRoomUtterance(raw, options)) return true;
   if (options.previousDraft && bookingModeFromReply(raw)) return true;
+  if (dateAnswer(raw, options)) return true;
   // s3.4.011: BOT DEE asked which venue (or to spell it) — the next spelled / typed name continues the room.
   if (options.previousDraft && options.previousDraft.awaitingVenue
     && venueStep().venueTextFromTurn(raw, options.previousDraft).query) return true;
@@ -357,9 +394,21 @@ function venueStep() {
 function followUpFacts(venueText, previous, nowMs) {
   const facts = parseReservationFacts(`at ${venueText}`, nowMs);
   const prev = previous && typeof previous === "object" ? previous : {};
-  ["night", "partySize", "eventTime", "cityPlaceId", "sectionQuery"].forEach(key => {
+  ["night", "dateAsk", "partySize", "eventTime", "cityPlaceId", "sectionQuery"].forEach(key => {
     if (!facts[key] && prev[key]) facts[key] = prev[key];
   });
+  return facts;
+}
+
+/** Facts after an answer to the date question: everything already given stays; only the night changes. */
+function dateFacts(raw, answer, previous, nowMs) {
+  const said = parseReservationFacts(raw, nowMs);
+  const facts = {...said};
+  ["clubLocationId", "venueName", "partySize", "eventTime", "cityPlaceId", "sectionQuery"].forEach(key => {
+    if (!facts[key] && previous[key]) facts[key] = previous[key];
+  });
+  facts.clubQuery = facts.clubQuery || facts.clubLocationId || "";
+  if (answer !== "date") Object.assign(facts, {night: answer === "yes" ? previous.dateAsk : "", nightInvalid: false, dateAsk: ""});
   return facts;
 }
 
@@ -419,9 +468,11 @@ function buildReservationRoomSession(raw, opts = {}) {
   }
   const workflow = options.workflow || intentCore.classifySessionWorkflow(raw);
   const previous = options.previousDraft;
-  const venueTurn = venueStep().venueTextFromTurn(raw, previous);
+  const answer = isReservationRoomUtterance(raw, options) ? "" : dateAnswer(raw, options);
+  const venueTurn = answer ? {query: "", spelled: false} : venueStep().venueTextFromTurn(raw, previous);
   const followUp = !!(previous && previous.awaitingVenue && venueTurn.query && !isReservationRoomUtterance(raw, options));
-  const facts = followUp ? followUpFacts(venueTurn.query, previous, options.nowMs) : parseReservationFacts(raw, options.nowMs);
+  const facts = answer ? dateFacts(raw, answer, previous, options.nowMs)
+    : followUp ? followUpFacts(venueTurn.query, previous, options.nowMs) : parseReservationFacts(raw, options.nowMs);
   facts.venueQuery = venueTurn.query;
   const modeFromReply = bookingModeFromReply(raw);
   const bookingMode = modeFromReply || (previous && previous.bookingMode) || "";
@@ -451,6 +502,21 @@ function buildReservationRoomSession(raw, opts = {}) {
     replyKey = "botdee.rsv.reopen";
     reply = "Your Room SMARTreservation is still here — tap the card to continue VIP reserV in the room.";
   }
+  let replyVars = null;
+  if (facts.dateAsk) {
+    // Asked before anything else: the night has to be right first.
+    replyKey = "botdee.rsv.dateAsk";
+    reply = dateAskText(facts.dateAsk);
+    replyVars = {date: facts.dateAsk};
+  } else if (answer === "no") {
+    replyKey = "botdee.rsv.dateNo";
+    reply = DATE_NO_TEXT;
+    replyVars = {date: ""};
+  } else if (answer && facts.night && !facts.nightInvalid) {
+    replyKey = view.needsBookingMode ? "botdee.rsv.dateYesMode" : "botdee.rsv.dateYes";
+    reply = `Great, ${longDate(facts.night)}. ${reply}`;
+    replyVars = {date: facts.night};
+  }
   return {
     handled: true,
     workflow,
@@ -459,6 +525,7 @@ function buildReservationRoomSession(raw, opts = {}) {
     needsBookingMode: !bookingMode,
     reply,
     replyKey,
+    replyVars,
     smartViews,
     provider: "local-reservation-room",
     model: "reservationRoom",
@@ -477,6 +544,7 @@ function clipReservationDraft(draft) {
     cityPlaceId: text(draft.cityPlaceId, 80),
     night: text(draft.night, 12),
     nightInvalid: !!draft.nightInvalid,
+    dateAsk: text(draft.dateAsk, 12),
     eventTime: text(draft.eventTime, 8),
     timeInvalid: !!draft.timeInvalid,
     partySize: Math.max(0, Math.min(40, Math.floor(Number(draft.partySize) || 0))),
@@ -522,6 +590,9 @@ module.exports = {
   NON_RESERVATION_EXPLAINERS,
   isReservationRoomUtterance,
   parseNamedNight,
+  dateToConfirm,
+  dateAskText,
+  DATE_NO_TEXT,
   parseEventTime,
   validateNightIso,
   parseReservationFacts,
@@ -536,4 +607,4 @@ module.exports = {
   introReplyKey,
   bookingModeAskKey,
   bookingModeAskText
-};
+};

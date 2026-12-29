@@ -192,6 +192,84 @@
     "locales": {},
     "beenModsincelasttextenhun": 1
   },
+  "whatsnew-s3.6.037": {
+    "id": "whatsnew-s3.6.037",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.037",
+      "body": "s3.6.037: Ask for a table on a date like January 7 without the year, and BOT DEE now checks first: Do you mean January 7, 2027?"
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.036": {
+    "id": "whatsnew-s3.6.036",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.036",
+      "body": "s3.6.036: BOT DEE voice and typed-chat queue functions are redeployed: the deploys for s3.6.031 and s3.6.032 were replaced in the queue by later merges."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.035": {
+    "id": "whatsnew-s3.6.035",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.035",
+      "body": "s3.6.035: BOT DEE keeps a copyable diagnostics log of the avatar and voice (open botdee.html?diag=1) so a mid-conversation avatar reset or a slow voice can be traced."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.032": {
+    "id": "whatsnew-s3.6.032",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.032",
+      "body": "s3.6.032: Typing while BOT DEE is still answering now works like speaking: it asks the patron to hold on, answers the first question, then recaps in its own words what was typed and asks if they still want an answer."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.031": {
+    "id": "whatsnew-s3.6.031",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.031",
+      "body": "s3.6.031: BOT DEE voice: if the patron speaks while it is still answering, it asks them to hold on, then recaps in its own words what they said and asks whether they still want an answer."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.030": {
+    "id": "whatsnew-s3.6.030",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.030",
+      "body": "s3.6.030: When BOT DEE cannot find an answer, it now says it is unsure what happened and asks the patron to try again or ask another way (11 languages)."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
   "whatsnew-s3.6.028": {
     "id": "whatsnew-s3.6.028",
     "audiences": [
@@ -1410,84 +1488,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.074",
       "body": "s3.3.074: BOT DEE can throw a ShoutOut from chat using each template's listed inputs"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.072": {
-    "id": "whatsnew-s3.3.072",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.072",
-      "body": "s3.3.072: BOT DEE Search SMARTnotification compact Mingl Room Invitation matches the original Cancun phone card"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.071": {
-    "id": "whatsnew-s3.3.071",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.071",
-      "body": "s3.3.071: Room SMARTview Join Now or Set a schedule. A schedule is when the BOT DEE room starts and can appear on Search for invited Mingl friends. Join Now does not."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.070": {
-    "id": "whatsnew-s3.3.070",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.070",
-      "body": "s3.3.070: BOT DEE Room SMARTview: invite chips say That's you or Already in this session"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.055": {
-    "id": "whatsnew-s3.3.055",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.055",
-      "body": "s3.3.055: VIP reserV — book or hold a table interactively with BOT DEE, including the night you want, the 2D floor map, and cancel, which removes the booking panel."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.054": {
-    "id": "whatsnew-s3.3.054",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.054",
-      "body": "s3.3.054: BOT DEE people search matches names and handles only, not bios, and shows smaller cards when several people match."
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.051": {
-    "id": "whatsnew-s3.3.051",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.051",
-      "body": "s3.3.051: Talk about a Cancun trip with BOT DEE and Room SMARTview opens — the same card as Open Room SMARTview Cancun Trip."
     },
     "locales": {},
     "beenModsincelasttextenhun": 1

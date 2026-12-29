@@ -902,7 +902,9 @@ async function reservationVenueStep({reservMod, attached, previousDraft, userPro
     const out = {views: [view], facts: nextFacts, draftPatch: decision.draftPatch || {}};
     if (decision.reply) {
       // s3.4.012: near-miss venue ("Aurelius" → Aurelia) — say which venue BOT DEE took, then the room line.
-      const roomLine = view.needsBookingMode
+      const roomLine = nextFacts.dateAsk
+        ? reservMod.dateAskText(nextFacts.dateAsk)
+        : view.needsBookingMode
         ? reservMod.bookingModeAskText()
         : (attached.reply || "");
       out.reply = [decision.reply, roomLine].filter(Boolean).join(" ");
@@ -2182,6 +2184,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
           runGeminiSession,
           localSession,
           reservationDraft: stored.reservationRoomDraft || null,
+          history,
           localSessionOpts: {
             active, uiLanguage, allowedFeatures, featureFlags, personalization,
             roomSmartViewDeclined: roomDeclined, functionsReachable: true, geminiConfigured: !!apiKey, history
@@ -2206,10 +2209,11 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const reservationAttached = reservMod.buildReservationRoomSession(userPrompt, {
       workflow: turnWorkflow,
       previousDraft: previousResDraft,
+      history,
       nowMs: receivedAtMs
     });
     const reservationRoomAsk = reservMod.isReservationRoomUtterance(userPrompt, {workflow: turnWorkflow});
-    if (outcome && reservMod.shouldOpenReservationSession(userPrompt, {workflow: turnWorkflow, previousDraft: previousResDraft})) {
+    if (outcome && reservMod.shouldOpenReservationSession(userPrompt, {workflow: turnWorkflow, previousDraft: previousResDraft, history, nowMs: receivedAtMs})) {
       const alreadyRoom = Array.isArray(outcome.smartViews)
         && outcome.smartViews.some(row => row && row.kind === "botDeeReservationRoom");
       if (!alreadyRoom) outcome = null;
@@ -2656,6 +2660,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       outcome = {
         reply: venueStep && venueStep.reply ? venueStep.reply : reservationAttached.reply,
         replyKey: venueStep && venueStep.reply ? venueStep.replyKey : reservationAttached.replyKey,
+        replyVars: venueStep && venueStep.reply ? null : reservationAttached.replyVars,
         results: [],
         provider: reservationAttached.provider,
         model: reservationAttached.model,
@@ -2666,6 +2671,10 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         geminiOnView: false,
         skipPlaceAttach: true
       };
+      // Yes / No under "Do you mean January 7, 2027?"
+      if (draft.dateAsk && outcome.reply.endsWith(reservMod.dateAskText(draft.dateAsk))) {
+        outcome.offer = {kind: "bookingDate", date: draft.dateAsk};
+      }
     } else if (vipExecute) {
       try {
         outcome = await tryHeadlessVip(
