@@ -246,13 +246,23 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Change:** granting SMS consent no longer sets `marketingSmsConsent`. Withdrawing, or unticking SMS notifications in My Privacy, turns the consent off.
 - **Lawful basis:** consent. No new data, recipient or retention period.
 
+### A29. Event and offer messages, and stopping them (s3.6.038, ADR 0048)
+- **Purpose:** send events and offers only to patrons who agreed, on the channels they ticked, and never write again to someone who said stop.
+- **Legal basis:** consent for the messages (Art. 6(1)(a)); legal obligation and legitimate interest for keeping the stop (Art. 6(1)(c) and (f), Art. 21(3)). _Counsel to confirm per country._
+- **Data:** on `users/{uid}`: `marketingEmail`, `marketingEmailAt`, `marketingSmsConsent`, `marketingWhatsApp`, `marketingInbox`. `messageOptOuts/{SHA-256 of the phone or email}`: channels, how it came in, time. No number or address. A `privacyConsents` row per change.
+- **Recipients:** Twilio (texts, WhatsApp) and SendGrid (email) as processors.
+- **Retention:** choices with the account; a stop 5 years (`expireAt` + automatic deletion).
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** choices and stops are in the My Privacy export. Account deletion removes the choices and keeps the hashed stop, so a deleted account is not written to again.
+- **ADR:** `docs/adr/0048-message-opt-outs.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -278,6 +288,7 @@ gcloud firestore fields ttls list
 | `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` | Provider update forms and first messages only (s3.5.095); every document carries `expireAt` |
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
+| `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
 

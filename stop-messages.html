@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="referrer" content="no-referrer"/>
+  <meta name="robots" content="noindex,nofollow"/>
+  <title data-i18n="pg.stop.title">Stop messages from FLOQR</title>
+  <link rel="stylesheet" href="./styles.css?v=s3.6.038"/>
+  <link rel="stylesheet" href="./admin.css?v=s3.6.038"/>  <script>
+    /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
+    try{
+      var __floqrChromeMap={0:"nightlife",1:"traditional",2:"blackTiffany",3:"whiteBlack",4:"purpleWhite",5:"blackDarkGreen"};
+      var __floqrChromeRaw=localStorage.getItem("floqr.isSiteChrome");
+      var __floqrChrome=__floqrChromeMap[__floqrChromeRaw];
+      if(!__floqrChrome){
+        var __legacy=String(localStorage.getItem("floqr.uiChrome")||"").trim();
+        /* Old uiChrome "blackDarkGreen" meant purple; floqr-chrome-scheme.js migrates it to purpleWhite (s3.4.038). */
+        if(__legacy==="blackDarkGreen") __floqrChrome="purpleWhite";
+        else if(__legacy==="traditional"||__legacy==="nightlife"||__legacy==="blackTiffany"||__legacy==="whiteBlack"||__legacy==="purpleWhite") __floqrChrome=__legacy;
+      }
+      if(__floqrChrome){
+        document.documentElement.setAttribute("data-floqr-chrome",__floqrChrome);
+        document.documentElement.setAttribute("data-is-site-chrome",String(__floqrChromeRaw!=null&&__floqrChromeRaw!==""?__floqrChromeRaw:({nightlife:0,traditional:1,blackTiffany:2,whiteBlack:3,purpleWhite:4,blackDarkGreen:5})[__floqrChrome]));
+      }
+    }catch(_){}
+  </script>
+</head>
+<body>
+<a id="floqrGlobalBack" class="global-back-btn buttonlike" data-from="search" href="./?start=search" data-i18n="nav.backShort">&lt; Back</a>
+<main class="app admin-shell">
+  <section class="page active">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">FLOQR</p>
+        <h1 data-i18n="pg.stop.title">Stop messages from FLOQR</h1>
+      </div>
+    </header>
+    <div class="card">
+      <p data-i18n="pg.stop.body">Choose what to stop. Receipts, bookings and sign-in codes still arrive.</p>
+      <div class="queue-actions" id="stopActions">
+        <button id="stopEmailBtn" class="primary" type="button" data-i18n="pg.stop.email">Stop event and offer emails</button>
+        <button id="stopAllBtn" type="button" data-i18n="pg.stop.all">Stop all event and offer messages</button>
+      </div>
+      <p id="stopStatus" class="status" role="status" aria-live="polite"></p>
+      <p class="sub small" data-keep-visible="true"><a class="buttonlike" href="./patron-portal.html?tab=privacy#marketing-messages" data-i18n="nav.myPrivacy">My Privacy</a></p>
+    </div>
+  </section>
+</main>
+
+<script src="./firebase-config.js?v=s3.6.038"></script>
+<script src="./floqr-chrome-scheme.js?v=s3.6.038"></script>
+<script src="./floqr-chrome-audit.js?v=s3.6.038"></script>
+<script src="./floqr-i18n.js?v=s3.6.038"></script>
+<script src="./floqr-nav.js?v=s3.6.038"></script>
+<script src="./stop-messages-app.js?v=s3.6.038"></script><script>
+  document.addEventListener("DOMContentLoaded", () => window.FLOQRNav?.applyGlobalBack("floqrGlobalBack"));
+</script>
+</body>
+</html>

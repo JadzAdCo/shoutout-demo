@@ -82,6 +82,7 @@ gcloud firestore fields ttls list
 | `botDeeConsentProof` | Proof of each friend's consent (statement; voice clip for spoken consent) | Same as the consent |
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings and their contact / Stripe record | Drafts 90 days after the last edit; unpaid checkouts 30 days; open listings 3 years after the last change; closed listings 2 years |
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company | 2 years after the paid period ends or the last use; unpaid checkouts and unaccepted invitations 30 days |
+| `messageOptOuts` | Who said stop to texts, WhatsApp or marketing email (hashed) | 5 years after the stop |
 
 Only documents that have an `expireAt` field are affected. Other Inbox messages and BOT DEE room turns have no `expireAt` and are never touched.
 

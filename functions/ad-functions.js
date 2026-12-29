@@ -19,6 +19,7 @@ const {sendTwilioMessagesApi, maskPhone, hashPhone} = require("./twilio-log");
 const {buildInvoicePdfBase64, sendgridMailWithAttachment} = require("./receipt-delivery");
 const {assertSos2faSession} = require("./sos2fa-functions");
 const {sendSystemMail} = require("./mail-log");
+const optOut = require("./message-optout");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -1398,11 +1399,10 @@ async function handleAdIntakeMessage(req, form, {functionName = "messagingInboun
   const replyFrom = text(form.To, 60);
   if (!from) return false;
   const phoneHash = hashPhone(from);
-  const optOutRef = db.collection("adIntakeOptOuts").doc(phoneHash);
   const relevant = core.isAdIntakeMessage(form) || ["help", "stop", "start"].includes(command);
   if (!relevant) return false;
   if (command === "stop" || command === "start") {
-    const optedOut = (await optOutRef.get()).exists;
+    const optedOut = await optOut.isStopped(db, {phone: from}, channel);
     if (!optedOut && command === "start") return false;
     if (command === "stop" && optedOut) return true;
   }
@@ -1412,16 +1412,17 @@ async function handleAdIntakeMessage(req, form, {functionName = "messagingInboun
     return true;
   }
   if (command === "stop" || command === "start") {
-    if (command === "stop") await optOutRef.set({phoneHash, channel, createdAtMs: Date.now()}, {merge: true});
-    else await optOutRef.delete();
+    // s3.6.038: one list for every text and WhatsApp, not only ads (ADR 0048).
+    if (command === "stop") await optOut.recordStop(db, {phone: from, channels: ["sms", "whatsapp"], source: `reply-${channel}`});
+    else await optOut.clearStop(db, from);
     if (channel === "whatsapp") {
-      await sendIntakeReply({creds, channel, to: from, from: replyFrom, body: command === "stop"
-        ? "FLOQR: You will not get more ad messages from us. Reply START to undo."
-        : "FLOQR: You can send ads again. Send your flyer or a video up to 30 seconds."});
+      await sendIntakeReply({creds, channel, to: from, from: replyFrom, purpose: "opt-out-confirm", body: command === "stop"
+        ? "FLOQR: You will not get more messages from us at this number. Reply START to undo."
+        : "FLOQR: You can get messages from us again. Reply STOP to opt out."});
     }
     return command === "stop";
   }
-  if ((await optOutRef.get()).exists) return true;
+  if (await optOut.isStopped(db, {phone: from}, channel)) return true;
   if (command === "help") {
     await sendIntakeReply({creds, channel, to: from, from: replyFrom, body: "FLOQR ads: send a flyer image (JPG/PNG) or a video up to 30 seconds with a short caption. We reply with a link to pick your audience and pay. Reply STOP to opt out."});
     return true;

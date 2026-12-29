@@ -319,8 +319,11 @@ function inspectAdMedia(buffer, declaredType = "") {
 /* ---------- SMS / WhatsApp intake ---------- */
 
 function parseIntakeCommand(body = "") {
-  const word = String(body || "").trim().split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, "");
-  if (["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(word)) return "stop";
+  const words = String(body || "").trim().toUpperCase().replace(/[^A-Z\s]/g, "").split(/\s+/).filter(Boolean);
+  const word = words[0] || "";
+  if (["STOP", "STOPALL", "UNSUBSCRIBE", "REVOKE", "OPTOUT"].includes(word) || (word === "OPT" && words[1] === "OUT")) return "stop";
+  // On their own only: "Cancel my shift" is a message to the venue, not an opt-out.
+  if (words.length === 1 && ["CANCEL", "END", "QUIT"].includes(word)) return "stop";
   if (["START", "UNSTOP"].includes(word)) return "start";
   if (["HELP", "INFO"].includes(word)) return "help";
   if (["AD", "ADS", "ADVERT", "ADVERTISE", "PROMO", "FLYER"].includes(word)) return "ad";

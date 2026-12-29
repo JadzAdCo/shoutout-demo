@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.038",
+    "text": "s3.6.038: Opt-outs: a STOP reply now stops every text and WhatsApp from FloqR, event and offer messages go only to patrons who ticked that channel in My Privacy, and marketing emails and Inbox messages carry a way to stop.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.038: Opt-outs: a STOP reply now stops every text and WhatsApp from FloqR, event and offer messages go only to patrons who ticked that channel in My Privacy, and marketing emails and Inbox messages carry a way to stop."
+  },
+  {
     "id": "s3.6.036",
     "text": "s3.6.036: BOT DEE voice and typed-chat queue functions are redeployed: the deploys for s3.6.031 and s3.6.032 were replaced in the queue by later merges.",
     "audiences": [

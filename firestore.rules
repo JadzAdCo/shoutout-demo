@@ -2353,6 +2353,11 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Who said stop to texts, WhatsApp or marketing email (hashed number or address): Functions only (s3.6.038, ADR 0048)
+ match /messageOptOuts/{id} {
+ allow read, write: if false;
+ }
+
  // Only Mingl rooms exist for patrons; any other room type is Master Admin only.
  match /chatRooms/{roomId} {
  allow read: if isMasterAdmin() || isParticipant();
