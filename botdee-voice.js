@@ -320,6 +320,7 @@
         }
         if (msg.setupComplete && !ready) {
           ready = true;
+          diag("voice.ready", {ms: Date.now() - (state.connectT0 || Date.now())});
           resolve(ws);
         }
         onServerMessage(msg);
@@ -335,7 +336,9 @@
   }
 
   async function connect() {
+    state.connectT0 = Date.now();
     const session = await requestSession();
+    diag("voice.session", {ms: Date.now() - state.connectT0, resumed: !!state.handle});
     state.session = session;
     const ws = await openSocket(session);
     state.ws = ws;
@@ -345,8 +348,11 @@
     }
   }
 
+  const diag = (event, fields) => { try { global.FLOQRBotDeeDiag?.add(event, fields); } catch (_) {} };
+
   async function reconnect() {
     if (state.status === "off") return;
+    diag("voice.reconnect", {try: state.reconnectTries + 1, status: state.status});
     if (state.reconnectTries >= MAX_RECONNECTS) {
       stop("error");
       setStatus(t("botdee.voice.error", "Voice is unavailable right now. You can still type."));
@@ -372,6 +378,7 @@
 
   function onSocketLost() {
     if (state.status === "off") return;
+    diag("voice.socketLost", {status: state.status});
     reconnect();
   }
 
@@ -403,11 +410,18 @@
 
   async function askChat(utterance) {
     const chat = global.FLOQRBotDeeChat;
+    const askT0 = Date.now();
+    let busyRetries = 0;
     for (let i = 0; i < 20; i += 1) {
       const result = await chat?.askFromVoice?.(utterance);
-      if (!result?.busy) return {reply: result?.reply || "", voiceAction: result?.voiceAction || null};
+      if (!result?.busy) {
+        diag("voice.ask", {ms: Date.now() - askT0, busyRetries, answered: !!result?.reply, chars: utterance.length});
+        return {reply: result?.reply || "", voiceAction: result?.voiceAction || null};
+      }
+      busyRetries += 1;
       await new Promise(r => global.setTimeout(r, 500));
     }
+    diag("voice.ask", {ms: Date.now() - askT0, busyRetries, answered: false, chars: utterance.length});
     return {reply: "", voiceAction: null};
   }
 
@@ -458,6 +472,7 @@
       state.handle = String(msg.sessionResumptionUpdate.newHandle);
     }
     if (msg.goAway) {
+      diag("voice.goAway", {});
       reconnect();
       return;
     }

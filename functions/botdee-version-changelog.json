@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.035",
+    "text": "s3.6.035: BOT DEE keeps a copyable diagnostics log of the avatar and voice (open botdee.html?diag=1) so a mid-conversation avatar reset or a slow voice can be traced.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.035: BOT DEE keeps a copyable diagnostics log of the avatar and voice (open botdee.html?diag=1) so a mid-conversation avatar reset or a slow voice can be traced."
+  },
+  {
     "id": "s3.6.034",
     "text": "s3.6.034: Translate now tells you when a message could not be translated, retries it once, and keeps a copyable diagnostics log (open translate.html?diag=1).",
     "audiences": [

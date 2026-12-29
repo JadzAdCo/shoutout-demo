@@ -36,6 +36,49 @@
     return text;
   };
 
+  /* ---------- s3.6.035: on-device diagnostics (shared with botdee-voice.js as FLOQRBotDeeDiag) ----------
+   * Event names, error codes, modes and millisecond timings only, never anything said or typed. It stays in this tab
+   * (sessionStorage, last 120 events) and is never sent anywhere. Open botdee.html?diag=1 and tap the copy symbol to
+   * paste it into a message. Built to answer two questions: why the avatar sometimes resets mid conversation, and
+   * where the time goes before BOT DEE becomes audible. */
+  const DIAG_KEY = "floqr.botdee.diag";
+  const DIAG_MAX = 120;
+  function diagRead() {
+    try { return JSON.parse(global.sessionStorage.getItem(DIAG_KEY) || "[]"); } catch (_) { return []; }
+  }
+  function diag(event, fields) {
+    try {
+      const rows = diagRead();
+      const clean = {};
+      Object.keys(fields || {}).forEach(k => {
+        const v = fields[k];
+        if (typeof v === "number" || typeof v === "boolean") clean[k] = v;
+        else if (v != null) clean[k] = String(v).slice(0, 60);
+      });
+      rows.push(Object.assign({at: new Date().toISOString(), event}, clean));
+      global.sessionStorage.setItem(DIAG_KEY, JSON.stringify(rows.slice(-DIAG_MAX)));
+    } catch (_) { /* never let logging break the call */ }
+  }
+  function diagText() {
+    return JSON.stringify({page: "botdee", at: new Date().toISOString(), agent: String(global.navigator?.userAgent || "").slice(0, 120),
+      online: global.navigator?.onLine !== false, events: diagRead()}, null, 1);
+  }
+  function mountDiagButton() {
+    if (typeof document === "undefined" || !/[?&]diag=1(&|$)/.test(global.location?.search || "") || byId("botDeeDiagBtn")) return;
+    const b = document.createElement("button");
+    b.id = "botDeeDiagBtn";
+    b.type = "button";
+    b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:50;padding:6px 10px;font-size:12px;border-radius:999px;border:1px solid currentColor;background:rgba(0,0,0,.6);color:#9fd;opacity:.85";
+    b.textContent = "\u29c9"; // a copy symbol: this owner-only button has no words, so it needs no translations
+    b.addEventListener("click", async () => {
+      try { await global.navigator.clipboard.writeText(diagText()); b.textContent = "\u2713"; }
+      catch (_) { b.textContent = "\u2715"; global.prompt("", diagText()); }
+      global.setTimeout(() => { b.textContent = "\u29c9"; }, 2500);
+    });
+    document.body.appendChild(b);
+  }
+  global.FLOQRBotDeeDiag = {add: diag, read: diagRead, text: diagText};
+
   /* ---------- pure helpers (unit-tested from functions/botdee-face.test.js) ---------- */
 
   /** Did this bit of the input transcript address BOT DEE by name? */
@@ -281,6 +324,7 @@
 
   async function sleep(reason) {
     if (state.phase !== "live" && state.phase !== "connecting") return;
+    diag("face.sleep", {reason: reason || "none", phase: state.phase, sinceSpokeMs: Date.now() - (state.lastSpokeAt || Date.now())});
     state.phase = "sleeping";
     render();
     await teardownClient();
@@ -294,6 +338,8 @@
     state.phase = "connecting";
     render();
     const sessionAtStart = state.voiceSessionId;
+    const wakeT0 = Date.now();
+    diag("face.wake.start", {failures: state.failures});
     try {
       const fn = callable("startBotDeeFace");
       if (!fn) throw new Error("functions_unavailable");
@@ -322,8 +368,10 @@
       }
       state.phase = "live";
       state.lastSpokeAt = Date.now();
+      diag("face.wake.live", {ms: Date.now() - wakeT0, voice: state.voice});
       render();
     } catch (error) {
+      diag("face.wake.fail", {ms: Date.now() - wakeT0, code: error?.code || error?.message || "unknown"});
       state.failures += 1;
       const action = failureAction(error);
       console.warn("BOT DEE face start failed — voice only", error?.code || "", error?.message || error);
@@ -358,6 +406,9 @@
       contextId: `bd_${state.turnSeq}_${Date.now().toString(36)}`,
       textSent: false
     };
+    state.turn.t0 = Date.now();
+    state.turn.gotAudio = false;
+    diag("turn.begin", {n: state.turnSeq, owner: state.turn.owner, phase: state.phase});
   }
 
   /* ---------- hooks called by botdee-voice.js (each wrapped in try/catch there) ---------- */
@@ -376,6 +427,7 @@
       state.cartesia.failed = false;
     }
     state.phase = "sleeping";
+    diag("voice.start", {mode: state.mode, sameSession});
     resetTurn();
     startTimer();
     render();
@@ -383,6 +435,7 @@
   }
 
   function onVoiceStop() {
+    diag("voice.stop", {phase: state.phase});
     global.clearInterval(state.timer);
     state.timer = 0;
     state.voiceSessionId = "";
@@ -404,6 +457,10 @@
   /** Gemini audio chunk. true = the face took it (voice must not play it). */
   function takeAudio(b64) {
     if (!state.turn.active) beginTurnIfNeeded();
+    if (!state.turn.gotAudio) {
+      state.turn.gotAudio = true;
+      diag("turn.firstAudio", {n: state.turnSeq, ms: Date.now() - (state.turn.t0 || Date.now()), owner: state.turn.owner});
+    }
     if (state.turn.owner !== "face" || state.phase !== "live" || !state.audioIn) return false;
     if (usingClone()) {
       // Keep Gemini's audio for a replay. The 2 s Cartesia timer starts only when transcript text is sent
@@ -428,6 +485,7 @@
   }
 
   function onTurnComplete() {
+    if (state.turn.active) diag("turn.complete", {n: state.turnSeq, ms: Date.now() - (state.turn.t0 || Date.now()), audio: !!state.turn.gotAudio});
     if (state.turn.active && state.turn.owner === "face" && state.phase === "live") {
       if (usingClone()) {
         const p = state.cartesia.pending;
@@ -449,6 +507,7 @@
   }
 
   function onInterrupted() {
+    diag("turn.interrupted", {n: state.turnSeq, active: !!state.turn.active});
     if (state.turn.active && state.turn.owner === "face") {
       try { state.client?.interruptPersona(); } catch (_) {}
       endFaceSequence();
@@ -522,6 +581,7 @@
   }
 
   function bind() {
+    mountDiagButton();
     bindMore();
     const panel = byId("botDeeFace");
     if (!panel || panel.dataset.faceBound === "1") return;
