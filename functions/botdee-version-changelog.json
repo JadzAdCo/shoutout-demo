@@ -1,11 +1,19 @@
 [
   {
     "id": "s3.6.045",
-    "text": "s3.6.045: Event tracking through Twilio Segment, switched off: people 18 or over are asked first, and names, contact details and typed words are never sent.",
+    "text": "s3.6.045: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.045: Event tracking through Twilio Segment, switched off: people 18 or over are asked first, and names, contact details and typed words are never sent."
+    "whatsNewText": "s3.6.045: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent."
+  },
+  {
+    "id": "s3.6.042",
+    "text": "s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way."
   },
   {
     "id": "s3.6.041",

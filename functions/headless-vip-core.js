@@ -200,19 +200,19 @@ function resolveSectionQuery(clubLocationId, raw) {
   return {ok: false, matches: [], query, reason: "not_found"};
 }
 
-function parseNight(raw) {
-  const source = String(raw || "");
-  const iso = source.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
-  if (iso) return iso[1];
-  const us = source.match(/\b(\d{1,2})[\/.](\d{1,2})[\/.](20\d{2})\b/);
-  if (us) {
-    const mm = String(us[1]).padStart(2, "0");
-    const dd = String(us[2]).padStart(2, "0");
-    return `${us[3]}-${mm}-${dd}`;
-  }
-  const folded = fold(source);
-  if (/\btonight\b/.test(folded) || /\btoday\b/.test(folded)) return tonightIso();
-  return "";
+/** The night the words settle, or "". A date BOT DEE must confirm first comes from readNight as dateAsk. */
+function parseNight(raw, opts = {}) {
+  const read = require("./botdee-dates").readDate(raw, opts);
+  return read && !read.ask && !read.invalid ? read.iso : "";
+}
+
+/** {night, dateAsk, nightInvalid} from the patron's words (ADR 0047). */
+function readNight(raw, opts = {}) {
+  const dates = require("./botdee-dates");
+  const read = dates.readDate(raw, opts);
+  if (!read) return {night: "", dateAsk: "", nightInvalid: false};
+  if (read.invalid || read.iso < dates.today(opts.nowMs)) return {night: "", dateAsk: "", nightInvalid: true};
+  return {night: read.ask ? "" : read.iso, dateAsk: read.ask ? read.iso : "", nightInvalid: false};
 }
 
 function parsePartySize(raw) {
@@ -243,14 +243,14 @@ function extractSectionNeedle(raw) {
   return "";
 }
 
-function parseVipExecute(raw) {
+function parseVipExecute(raw, opts = {}) {
   const source = String(raw || "").trim();
   const clubFromAlias = resolveClubQuery(source);
   const at = source.match(/\b(?:at|@)\s+([A-Za-z][A-Za-z0-9 .'-]{1,40})/i);
   const clubFromAt = at ? resolveClubQuery(at[1]) : "";
   return {
     clubQuery: clubFromAt || clubFromAlias,
-    night: parseNight(source),
+    ...readNight(source, opts),
     sectionQuery: extractSectionNeedle(source),
     partySize: parsePartySize(source),
     confirmHold: isConfirmHoldPrompt(source),
@@ -306,7 +306,7 @@ function formatNightChip(iso) {
 
 function nightOptions(selectedIso, count = 7, nightMeta = []) {
   const start = tonightIso();
-  const selected = parseNight(selectedIso) || start;
+  const selected = parseNight(selectedIso);
   const want = Math.max(3, Math.min(14, Math.floor(Number(count) || 7)));
   const meta = Array.isArray(nightMeta) ? nightMeta : [];
   const byIso = new Map(meta.map(row => [parseNight(row.iso || row.night), row]).filter(pair => pair[0]));
@@ -496,6 +496,7 @@ function emptyDraft() {
   return {
     clubQuery: "",
     night: "",
+    dateAsk: "",
     sectionId: "",
     sectionLabel: "",
     sectionQuery: "",
@@ -522,6 +523,7 @@ function clipInteractiveDraft(draft = {}) {
   return {
     clubQuery: text(row.clubQuery || row.clubLocationId, 120),
     night: text(row.night, 12),
+    dateAsk: text(row.dateAsk, 12),
     sectionId: text(row.sectionId, 80),
     sectionLabel: text(row.sectionLabel, 80),
     sectionQuery: text(row.sectionQuery, 80),
@@ -539,6 +541,8 @@ function mergeInteractiveDraft(previous, parsed = {}) {
   const club = text(parsed.clubQuery, 120);
   if (club) next.clubQuery = club;
   if (parsed.night) next.night = parsed.night;
+  // A date still to be confirmed waits here; the night (and a hold on it) changes only after the patron says yes.
+  next.dateAsk = parsed.night ? "" : text(parsed.dateAsk, 12);
   if (parsed.partySize) next.partySize = parsed.partySize;
   if (parsed.sectionQuery) next.sectionQuery = parsed.sectionQuery;
   if (parsed.sectionId) next.sectionId = parsed.sectionId;
@@ -547,7 +551,6 @@ function mergeInteractiveDraft(previous, parsed = {}) {
   if (parsed.holdId) next.holdId = parsed.holdId;
   if (parsed.consentId) next.consentId = parsed.consentId;
   if (parsed.holdExpiresAtMs) next.holdExpiresAtMs = Math.max(0, Math.floor(Number(parsed.holdExpiresAtMs) || 0));
-  if (!next.night) next.night = tonightIso();
   if (next.sectionId && !next.maxCapacity) next.maxCapacity = sectionCapacity(next.clubQuery, next.sectionId);
   if (!next.partySize) next.partySize = DEFAULT_PARTY;
   next.partySize = clampPartySize(next.partySize, next.maxCapacity);
@@ -558,26 +561,34 @@ function interactiveNeeds(draft) {
   const row = clipInteractiveDraft(draft);
   const needs = [];
   if (!row.clubQuery) needs.push("club");
-  if (!row.sectionId) needs.push("section");
   if (!row.night) needs.push("night");
+  if (!row.sectionId) needs.push("section");
   if (!row.partySize) needs.push("party");
   return needs;
 }
 
-function isInteractiveFollowUp(raw, draft) {
+/** A date in the words that belongs to the draft: a short line, not a question about another day. */
+function givesDate(raw, opts) {
+  const read = require("./botdee-dates").readDate(raw, opts);
+  if (!read) return false;
+  return read.kind === "iso" || (String(raw).trim().split(/\s+/).length <= 10 && !/[?;؟]\s*$/.test(String(raw)));
+}
+
+function isInteractiveFollowUp(raw, draft, opts = {}) {
   if (!draft || typeof draft !== "object") return false;
   const row = clipInteractiveDraft(draft);
   const source = String(raw || "").trim();
   if (!source || source.length > 200) return false;
+  if (require("./botdee-dates").answer(source, row.dateAsk, opts)) return true;
   if (isVipExecutePrompt(source) || isCancelVipPrompt(source) || isConfirmHoldPrompt(source) || isAcceptTermsPrompt(source)) {
     return true;
   }
   if (resolveClubQuery(source)) return true;
   if (!row.clubQuery) {
-    return !!(parseNight(source) || parsePartySize(source) || isOverviewPrompt(source));
+    return !!(givesDate(source, opts) || parsePartySize(source) || isOverviewPrompt(source));
   }
   if (isOverviewPrompt(source)) return true;
-  if (parseNight(source) || parsePartySize(source)) return true;
+  if (givesDate(source, opts) || parsePartySize(source)) return true;
   if (extractSectionNeedle(source)) return true;
   if (isFloorNavPrompt(source, row)) return true;
   if (isBareAffirmative(source) && row.matches.length === 1 && !row.sectionId) return true;
@@ -606,14 +617,15 @@ function missingAsk(needs, draft) {
   if (needs.includes("club")) {
     return "Which club? VIP reserV beta is Decades, Lima Twist Club, or Aurelia.";
   }
+  // The night comes first: which tables are free depends on it, and BOT DEE never assumes tonight.
+  if (needs.includes("night")) return require("./botdee-dates").WHICH_TEXT;
   if (needs.includes("section")) {
     if (row.matches && row.matches.length) {
       const labels = row.matches.slice(0, 8).map(item => item.label).join(", ");
       return `That area has a few bookable tables: ${labels}. Tap a table on the map, or reply with a table id (for example V1).`;
     }
-    return "Tap a night, then an area on the floor map (Mezzanine, West Booths, Dance Floor, Bar Lounge), or say V1 / C10.";
+    return "Tap an area on the floor map (Mezzanine, West Booths, Dance Floor, Bar Lounge), or say V1 / C10.";
   }
-  if (needs.includes("night")) return "Which night? Tap a date on the card, or say tonight.";
   if (needs.includes("party")) return "How many guests?";
   return "VIP reserV is ready — say hold it to reserve, or pick another table.";
 }
@@ -673,6 +685,7 @@ module.exports = {
   listSections,
   resolveSectionQuery,
   parseNight,
+  readNight,
   parsePartySize,
   extractSectionNeedle,
   parseVipExecute,

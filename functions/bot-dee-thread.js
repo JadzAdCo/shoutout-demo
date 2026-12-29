@@ -885,6 +885,7 @@ async function persistHeadlessDoorDraft(uid, draft) {
   if (!ref) return {ok: false, error: "missing_uid"};
   const clean = draft && {
     clubLocationId: String(draft.clubLocationId || "").slice(0, 120), night: String(draft.night || "").slice(0, 10),
+    dateAsk: String(draft.dateAsk || "").slice(0, 10),
     quantity: Number(draft.quantity) || 0, askedFor: String(draft.askedFor || "").slice(0, 12), updatedAtMs: Number(draft.updatedAtMs) || Date.now()
   };
   await ref.set({headlessDoorDraft: clean || admin.firestore.FieldValue.delete(), updatedAtMs: Date.now()}, {merge: true});
