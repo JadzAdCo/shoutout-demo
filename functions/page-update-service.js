@@ -16,6 +16,7 @@ const english = require("./page-update-english");
 const {FORMS, fieldsOf, formForVenue} = require("./page-update-forms");
 const words = require("./page-update-text");
 const entity = require("./entity-page-core");
+const {isStopped} = require("./message-optout");
 const {ensureEntitySlug, resolveEntity} = require("./entity-page-store");
 const firstContact = require("./first-contact-core");
 const {eventDateFields, countryCode, normalizeHandle} = require("./discovery-normalize");
@@ -718,6 +719,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     const options = await messageOptions(row, "email");
     const {replyTo} = await settings(null, by, adminEmail);
     if (!replyTo) fail("failed-precondition", "Fill in where replies go first.");
+    if (await isStopped(db, {email: row.email}, "email")) fail("failed-precondition", "optedOut");
     const stopToken = newStopToken();
     const ref = contacts.doc(key);
     const old = await db.runTransaction(async tx => {

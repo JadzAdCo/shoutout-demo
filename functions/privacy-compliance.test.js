@@ -155,7 +155,9 @@ test("privacy DSAR module exports callables and portal wires them", () => {
 
 test("marketing broadcast honors marketingConsent and doNotSellOrShare", () => {
   const src = fs.readFileSync(path.join(root, "functions/marketing-campaign-functions.js"), "utf8");
-  assert.match(src, /marketingConsent/);
-  assert.match(src, /doNotSellOrShare/);
-  assert.match(src, /No eligible recipients after marketing consent/);
+  const check = fs.readFileSync(path.join(root, "functions/message-optout.js"), "utf8");
+  assert.match(src, /mayMarket\(/);
+  assert.match(check, /marketingConsent !== true|marketingConsent === true/);
+  assert.match(check, /doNotSellOrShare/);
+  assert.match(src, /Nobody on this list agreed to marketing/);
 });

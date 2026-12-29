@@ -355,6 +355,26 @@ async function sendTwilioMessagesApi({
     return {ok: false, dryRun: false, status: "invalid-sid", error, ...log};
   }
 
+  // s3.6.038: a number that replied STOP gets nothing but codes it asks for, whichever feature is sending (ADR 0048).
+  const optOut = require("./message-optout");
+  if (!optOut.ALWAYS_SENT.has(purpose)) {
+    let stopped = false;
+    try {
+      stopped = await optOut.isStopped(db(), {phone: destination}, channel === "whatsapp" ? "whatsapp" : "sms");
+    } catch (err) {
+      console.error("opt-out lookup failed", err?.message || err);
+      stopped = /^marketing/.test(purpose);
+    }
+    if (stopped) {
+      const error = "This number replied STOP, so the message was not sent. It can text START to get messages again.";
+      const log = await writeTwilioLog({
+        channel, feature: channel, purpose, source, clubLocationId, campaignId, shoutoutId, shiftId, actorUid, actorEmail,
+        to: destination, from: fromAddr, body: logBody, status: "unsubscribed", sendOk: false, dryRun: false, accountSidLast4, error, ...logMeta
+      });
+      return {ok: false, dryRun: false, status: "unsubscribed", error, ...log};
+    }
+  }
+
   const path = `/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`;
   const params = new URLSearchParams(template
     ? {To: destination, From: fromAddr, ContentSid: template, ContentVariables: String(contentVariables || "{}")}

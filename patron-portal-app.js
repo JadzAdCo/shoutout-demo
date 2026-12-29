@@ -2642,6 +2642,7 @@
     if (byId("editCommerceContact")) byId("editCommerceContact").value = profile.commerceContact || profile.email || user.email || "";
     if (byId("editCommerceRefundPolicy")) byId("editCommerceRefundPolicy").value = profile.commerceRefundPolicy || "";
     byId("privacyMarketing").checked = !!profile.marketingConsent;
+    MARKETING_CHOICES.forEach(([id, field]) => { if (byId(id)) byId(id).checked = profile.marketingConsent === true && profile[field] === true; });
     byId("privacyAnalytics").checked = !!profile.analyticsConsent;
     byId("privacySharing").checked = !!profile.dataSharingConsent;
     if (byId("privacyDoNotSell")) byId("privacyDoNotSell").checked = !!profile.doNotSellOrShare;
@@ -3061,6 +3062,25 @@
     setText("portalStatus", tt("pp.msg.translationManual", null, "English translation field is ready. Add the English version manually until live AI translation is configured."));
   }
 
+  /* s3.6.038: where a patron agreed to get events and offers. The server sends only where the tick is on (functions/message-optout.js). */
+  const MARKETING_CHOICES = [["privacyMktEmail", "marketingEmail"], ["privacyMktSms", "marketingSmsConsent"], ["privacyMktWhatsApp", "marketingWhatsApp"], ["privacyMktInbox", "marketingInbox"]];
+
+  function bindMarketingChoices() {
+    const consent = byId("privacyMarketing");
+    MARKETING_CHOICES.forEach(([id]) => byId(id)?.addEventListener("change", event => { if (event.target.checked) consent.checked = true; }));
+    consent?.addEventListener("change", () => { if (!consent.checked) MARKETING_CHOICES.forEach(([id]) => { if (byId(id)) byId(id).checked = false; }); });
+  }
+
+  async function stopInboxMarketing() {
+    const user = auth.currentUser;
+    if (!user) return;
+    await db.collection("users").doc(user.uid).set({marketingInbox: false, privacyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()}, {merge: true});
+    await db.collection("privacyConsents").add({uid: user.uid, email: user.email || "", type: "messageStop", channels: ["inbox"], source: "inbox-button", createdAt: firebase.firestore.FieldValue.serverTimestamp()});
+    if (byId("privacyMktInbox")) byId("privacyMktInbox").checked = false;
+    if (currentProfile) currentProfile.marketingInbox = false;
+    setText("portalStatus", tt("pp.mkt.stopped", null, "Stopped. You will not get event and offer messages in your Inbox."));
+  }
+
   async function savePrivacy() {
     const user = auth.currentUser;
     if (!user) return;
@@ -3089,6 +3109,9 @@
       privacyUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       privacyPolicyVersionAccepted: window.FLOQRPrivacyPrefs?.POLICY_VERSION || "s3.0.103"
     };
+    MARKETING_CHOICES.forEach(([id, field]) => { prefs[field] = prefs.marketingConsent && !!byId(id)?.checked; });
+    // A new yes after an unsubscribe. Saving an older yes again does not count as one.
+    if (prefs.marketingEmail && currentProfile?.marketingEmail !== true) prefs.marketingEmailAt = firebase.firestore.FieldValue.serverTimestamp();
     // Unticking SMS notifications withdraws the SMS consent recorded on sms-consent.html.
     if (!prefs.notifySms) prefs.smsNotificationConsent = false;
     const gpcPatch = window.FLOQRPrivacyPrefs?.patchFromGpc?.(prefs);
@@ -3680,6 +3703,7 @@
       <div class="message-body hidden">${linkify(rewriteScheduleNotifyBody(x.body))}${x.link ? `<p><a href="${esc(isScheduleInboxMessage(x) ? scheduleConfirmHref(x) : x.link)}" class="buttonlike">${esc(inboxLinkLabel(x))}</a></p>` : ""}
         ${canAcceptMingl ? `<p class="queue-actions"><button type="button" class="primary accept-mingl-inbox-btn" data-connection-id="${esc(connection?.connectionId || connection?.id || x.connectionId)}">${esc(tt("pp.mingl.accept", null, "Accept Mingl"))}</button><button type="button" class="deny-mingl-inbox-btn" data-connection-id="${esc(connection?.connectionId || connection?.id || x.connectionId)}">Deny</button></p>` : ""}
         ${alreadyMutual ? `<p><a class="buttonlike" href="${esc(window.FLOQRNav?.portalLink("./mingl-chat.html", { room: `mingl_${connection.id || connection.connectionId || ""}` }) || `./mingl-chat.html?room=mingl_${connection.id || connection.connectionId || ""}&from=portal`)}">${esc(tt("pp.mingl.openChat", null, "Open Mingl Chat"))}</a></p>` : ""}
+        ${x.messageCategory === "marketing" ? `<p class="queue-actions"><button type="button" class="stop-marketing-inbox-btn">${esc(tt("pp.mkt.stopThese", null, "Stop these messages"))}</button></p>` : ""}
         ${canDelete ? `<p class="queue-actions"><button type="button" class="ghost delete-inbox-btn" data-message-index="${index}">Delete</button></p>` : ""}
       </div>
     </div>`;
@@ -3698,6 +3722,18 @@
       button.addEventListener("click", event => {
         event.stopPropagation();
         denyPortalMinglRequest(button.dataset.connectionId || "");
+      });
+    });
+    document.querySelectorAll(".stop-marketing-inbox-btn").forEach(button => {
+      button.addEventListener("click", async event => {
+        event.stopPropagation();
+        button.disabled = true;
+        try {
+          await stopInboxMarketing();
+        } catch (error) {
+          button.disabled = false;
+          setText("portalStatus", `${tt("pg.stop.failed", null, "That did not work. Please try again.")} ${error?.code || ""}`.trim());
+        }
       });
     });
     document.querySelectorAll(".delete-inbox-btn").forEach(button => {
@@ -5772,6 +5808,7 @@
     bind("prepareProfileTranslationBtn", prepareProfileTranslation);
     bind("saveMediaSlotsBtn", saveMediaSlots);
     bind("savePrivacyBtn", savePrivacy);
+    bindMarketingChoices();
     bind("saveLanguageSettingsBtn", saveLanguageSettings);
     bind("saveUiAppLanguageBtn", saveUiAppLanguage);
     byId("uiAppLanguage")?.addEventListener("change", renderUiLanguagePreview);

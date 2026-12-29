@@ -193,7 +193,8 @@ async function sendSystemMail({
   extra = {},
   redactBody = false,
   templateId = "",
-  attachments = []
+  attachments = [],
+  headers = null
 } = {}) {
   const mailLogId = newMailLogId();
   const recipients = emailsOf(to);
@@ -305,6 +306,7 @@ async function sendSystemMail({
       ...(htmlBody ? [{type: "text/html", value: String(htmlBody)}] : [])
     ]
   };
+  if (headers) payload.headers = headers;
   if (attachmentNames.length) {
     payload.attachments = attachments.map((row) => ({
       content: row.content,
@@ -426,6 +428,10 @@ async function applyMailEvents(events = []) {
     const current = snap.exists ? snap.data() || {} : {};
     const eventsOut = Array.isArray(current.events) ? current.events.slice(-39) : [];
     eventsOut.push(eventRow);
+    // s3.6.038: a mail app's Unsubscribe or "spam" stops marketing email. This address is public, so only for an address this email went to.
+    if (["unsubscribe", "group_unsubscribe", "spamreport"].includes(eventName) && (current.to || []).includes(eventRow.email)) {
+      await require("./message-optout").recordStop(db(), {email: eventRow.email, channels: ["email"], source: `sendgrid-${eventName}`});
+    }
     const nextStatus = mapped ? mergeDeliveryStatus(current.status || "accepted", mapped) : (current.status || "accepted");
     await ref.set({
       status: nextStatus,

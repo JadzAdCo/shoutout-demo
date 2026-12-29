@@ -13,7 +13,7 @@ exports.FULL = [
   "floqr-oidc-authorize.html", "guest-list.html", "index.html", "master-admin.html", "mingl-chat.html",
   "legal.html", "mingl-gist.html", "pass.html", "patron-portal.html", "payment-return.html", "pickup.html", "privacy.html",
   "promoter-admin.html", "role-profiles.html", "role-request.html", "rydr.html", "scheduling.html", "services.html",
-  "shoutout-search.html", "sinema.html", "sms-consent.html", "staff-worksheet.html", "template-tags.html",
+  "shoutout-search.html", "sinema.html", "sms-consent.html", "stop-messages.html", "staff-worksheet.html", "template-tags.html",
   "translate.html", "translation-policy.html", "vip-door.html", "vip-terms.html", "vip.html"
 ];
 

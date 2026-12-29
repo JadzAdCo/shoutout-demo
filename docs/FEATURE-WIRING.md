@@ -1582,3 +1582,13 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | DJ schedule | `clubLocations.djSchedule` → provider page, `club-profile.html`, website feed (`club-public-feed-core.js`) |
 | Privacy | `functions/page-update-privacy.js`; TTL groups `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` |
 | Tests | `functions/page-update-*.test.js`, `functions/first-contact-core.test.js`, `functions/entity-page.test.js`, `rules-tests/firestore-page-updates.test.js` |
+
+## Opt-outs and event and offer messages (s3.6.038, ADR 0048)
+| Channel | How a person stops | Where it is checked |
+|---|---|---|
+| SMS, WhatsApp | Reply STOP → `messagingInboundWebhook` / `adIntakeWebhook` → `recordStop`; START undoes it | `sendTwilioMessagesApi` (`functions/twilio-log.js`), for every feature except sign-in codes; campaigns also use `mayMarket` |
+| Email | Link to `stop-messages.html`, or the mail app's own Unsubscribe → `messageStop`; SendGrid unsubscribe and spam events | `sendMarketingEmail` (`functions/marketing-messages.js`); the first email to a provider |
+| FloqR Inbox | "Stop these messages" on rows with `messageCategory: "marketing"` | `sendMarketingInbox` |
+| All | `patron-portal.html` → My Privacy → Event and offer messages (`users.marketing*`) | `mayMarket` (`functions/message-optout.js`) |
+
+New marketing email or Inbox code must use `functions/marketing-messages.js`. Tests: `functions/message-optout.test.js`.

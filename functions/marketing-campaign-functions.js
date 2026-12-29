@@ -19,6 +19,7 @@ const {
   TWILIO_BUDGET_CENTS
 } = require("./messaging-credits");
 const {sendTwilioMessagesApi, redactSecrets} = require("./twilio-log");
+const optOut = require("./message-optout");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -304,30 +305,20 @@ exports.sendClubMarketingCampaign = onCall({
   const channel = text(campaign.channel, 20) || "sms";
   const recipients = Array.isArray(request.data?.recipients) ? request.data.recipients : [];
   const normalized = [];
+  let notAgreed = 0;
   for (const raw of recipients.slice(0, broadcast ? 500 : 5)) {
     const phone = normalizeE164(raw?.phone || raw);
     if (!phone) continue;
     const rowChannel = text(raw?.channel, 20) || (channel === "both" ? "sms" : channel);
+    const sendOn = channel === "both" ? (rowChannel === "whatsapp" ? "whatsapp" : "sms") : channel;
     if (broadcast) {
-      // Honor marketingConsent / Do Not Sell when a matching user profile exists.
-      let allowed = true;
-      try {
-        const byPhone = await db.collection("users").where("phoneNumber", "==", phone).limit(1).get();
-        const alt = byPhone.empty
-          ? await db.collection("users").where("phone", "==", phone).limit(1).get()
-          : byPhone;
-        if (!alt.empty) {
-          const profile = alt.docs[0].data() || {};
-          if (profile.marketingConsent === false || profile.marketingConsent === 0
-            || String(profile.marketingConsent || "").toLowerCase() === "no"
-            || profile.doNotSellOrShare === true) {
-            allowed = false;
-          }
-        }
-      } catch (err) {
-        console.warn("marketing consent lookup", err?.message || err);
+      // s3.6.038: only people who agreed to marketing on this channel and have not stopped it. A failed lookup sends nothing.
+      if (!(await optOut.mayMarket(db, {channel: sendOn, phone})).ok) {
+        notAgreed += 1;
+        continue;
       }
-      if (!allowed) continue;
+    } else if (await optOut.isStopped(db, {phone}, sendOn)) {
+      throw new HttpsError("failed-precondition", "This number replied STOP. Text START from it first, then send the test again.");
     }
     normalized.push({phone, channel: rowChannel});
   }
@@ -336,7 +327,7 @@ exports.sendClubMarketingCampaign = onCall({
     throw new HttpsError(
       "invalid-argument",
       broadcast
-        ? "No eligible recipients after marketing consent / Do Not Sell filters. Provide opted-in phones."
+        ? "Nobody on this list agreed to marketing messages on this channel, so nothing was sent."
         : "Provide recipients [{phone, channel?}]. Enter a test phone in E.164 (example +12025550123)."
     );
   }
@@ -371,14 +362,11 @@ exports.sendClubMarketingCampaign = onCall({
         .map(part => text(part, 200))
         .filter(Boolean)
         .join(" — ")
-      || "FloqR update. Reply STOP to opt out.",
+      || "FloqR update.",
     vars
   );
-  const smsBody = `${composedSms}${/stop/i.test(composedSms) ? "" : " Reply STOP to opt out."}`.slice(0, 480);
-  const waBody = fillPlaceholders(
-    text(campaign.whatsappBody || campaign.body, 1000) || smsBody,
-    vars
-  );
+  const smsBody = optOut.withStopLine(composedSms, 480);
+  const waBody = optOut.withStopLine(fillPlaceholders(text(campaign.whatsappBody || campaign.body, 1000) || composedSms, vars), 1000);
 
   const actorUid = text(request.auth.uid, 160);
   const actorEmail = text(request.auth.token?.email, 200).toLowerCase();
@@ -471,7 +459,8 @@ exports.sendClubMarketingCampaign = onCall({
     failed: failed.length,
     status: nextStatus,
     remaining,
-    message: `Delivered ${realSent.length}/${results.length} via Twilio.`,
+    notAgreed,
+    message: `Delivered ${realSent.length}/${results.length} via Twilio.${notAgreed ? ` ${notAgreed} left out: they did not agree to marketing, or they opted out.` : ""}`,
     results: results.slice(0, 5)
   };
 });

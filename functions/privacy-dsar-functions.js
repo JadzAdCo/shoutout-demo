@@ -21,6 +21,7 @@ const clubAdSubscription = require("./club-ad-subscription");
 const adInvoices = require("./ad-invoices");
 const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
+const messageOptOut = require("./message-optout");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 /** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
@@ -220,6 +221,13 @@ exports.exportPatronData = onCall({
     bundles.adBilling = {_queryError: text(err?.message, 200)};
   }
 
+  // s3.6.038: whether this email or phone said stop (ADR docs/adr/0048-message-opt-outs.md).
+  try {
+    bundles.messageStops = await messageOptOut.exportStops(db, {email: request.auth.token?.email || profile.email, phone: profile.phoneNumber || profile.phone});
+  } catch (err) {
+    bundles.messageStops = {_queryError: text(err?.message, 200)};
+  }
+
   await db.collection("privacyConsents").add({
     uid,
     email: text(request.auth.token?.email, 200),
@@ -271,6 +279,8 @@ exports.requestPatronDelete = onCall({
     deletedAt: admin.firestore.FieldValue.serverTimestamp(),
     deletionTicketId: ticketRef.id,
     marketingConsent: false,
+    // The hashed stop in messageOptOuts stays, so a deleted account is not written to again.
+    ...Object.fromEntries([...Object.values(messageOptOut.CHOICE), "marketingEmailAt"].map(field => [field, admin.firestore.FieldValue.delete()])),
     analyticsConsent: false,
     dataSharingConsent: false,
     doNotSellOrShare: true,
@@ -373,6 +383,8 @@ exports.fulfillPatronDelete = onCall({
     phoneNumber: "",
     deletedAt: admin.firestore.FieldValue.serverTimestamp(),
     marketingConsent: false,
+    // The hashed stop in messageOptOuts stays, so a deleted account is not written to again.
+    ...Object.fromEntries([...Object.values(messageOptOut.CHOICE), "marketingEmailAt"].map(field => [field, admin.firestore.FieldValue.delete()])),
     analyticsConsent: false,
     dataSharingConsent: false,
     doNotSellOrShare: true,

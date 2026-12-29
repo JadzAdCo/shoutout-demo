@@ -13,6 +13,7 @@ module.exports = {
   ...require("./commerce-functions"),
   ...require("./messaging-functions"),
   ...require("./marketing-campaign-functions"),
+  ...require("./message-optout-functions"),
   ...require("./scheduling-functions"),
   ...require("./venue-ingest-functions"),
   ...require("./entity-page-functions"),
