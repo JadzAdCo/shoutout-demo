@@ -897,6 +897,7 @@
     byId("botDeeSkillNotify")?.addEventListener("change", event => setSkillNotify(event.target));
     byId("botDeeFounderReload")?.addEventListener("click", () => loadBotDeeFounderBio());
     byId("botDeeCurrentFactsReload")?.addEventListener("click", () => loadBotDeeCurrentFacts());
+    byId("botDeeGroundingCheck")?.addEventListener("click", () => runBotDeeGroundingCheck());
     byId("botDeeCityPreview")?.addEventListener("click", () => previewBotDeeCityToken());
     byId("botDeeCityToken")?.addEventListener("input", () => scheduleCitySuggest());
     byId("botDeeGeminiSave")?.addEventListener("click", () => saveBotDeeGeminiSettings());
@@ -1468,25 +1469,21 @@
     return String(byId("botDeeCurrentFacts")?.value || "").split(/\n+/).map(line => line.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
   }
 
-  /** s3.6.025: a short note on the date tags in the saved list: expired, expiring within 14 days, and lines with no
+  /** s3.6.025: a short note on the date tags in the saved list: expired and lines with no
    *  [expires ...] date (those never expire). Shown in the
    *  existing line under the editor, so the panel takes no extra space. */
   function currentFactsDateSummary(facts, now = new Date()) {
     const list = Array.isArray(facts) ? facts : [];
     const today = now.toISOString().slice(0, 10);
-    const soon = new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10);
     let expired = 0;
-    let expiringSoon = 0;
     let noExpiry = 0;
     list.forEach(line => {
       const m = /\[expires\s+(\d{4}-\d{2}-\d{2}|never)\]/i.exec(String(line));
       if (!m || m[1].toLowerCase() === "never") noExpiry += 1;
       else if (m[1] <= today) expired += 1;
-      else if (m[1] <= soon) expiringSoon += 1;
     });
     const parts = [];
     if (expired) parts.push(`${expired} expired`);
-    if (expiringSoon) parts.push(`${expiringSoon} expiring within 14 days`);
     if (noExpiry) parts.push(`${noExpiry} never expire`);
     return parts.join(" · ");
   }
@@ -1553,6 +1550,54 @@
       setStatus("botDeeCurrentFactsStatus", "Saved. BOT DEE uses the new facts within a minute.");
     } catch (error) {
       setStatus("botDeeCurrentFactsStatus", errorText(error));
+    }
+  }
+
+  /* BOT DEE grounding check (s3.6.026) — runs the fixed question set against Gemini on the server. Read-only; nothing is saved. */
+  let groundingRunning = false;
+
+  /** Fill the result block: one summary line, then one line per failed question. Text only, never HTML. */
+  function renderGroundingResult(data) {
+    const box = byId("botDeeGroundingResult");
+    if (!box) return;
+    box.textContent = "";
+    const results = Array.isArray(data?.results) ? data.results : [];
+    const failed = results.filter(r => !r.ok);
+    const head = document.createElement("div");
+    head.textContent = `${data?.passed || 0} of ${data?.ran || 0} passed`
+      + (data?.notRun ? ` · ${data.notRun} not run (time ran out)` : "")
+      + (Array.isArray(data?.manual) && data.manual.length ? ` · ${data.manual.length} need a live web run` : "")
+      + ` · ${data?.model || ""} · ${data?.ranAtIso || ""}`;
+    box.appendChild(head);
+    failed.forEach(r => {
+      const row = document.createElement("div");
+      row.textContent = `FAIL ${r.id}: ${(r.problems || []).join("; ")} — answer: ${r.answer || "(none)"}`;
+      box.appendChild(row);
+    });
+    box.hidden = false;
+  }
+
+  async function runBotDeeGroundingCheck() {
+    if (groundingRunning) return;
+    if (!isUnlocked()) {
+      setStatus("botDeeCurrentFactsStatus", "Unlock with SOS2FA to manage BOT DEE.");
+      return;
+    }
+    groundingRunning = true;
+    const button = byId("botDeeGroundingCheck");
+    if (button) button.disabled = true;
+    setStatus("botDeeCurrentFactsStatus", "Running the grounding questions… this takes up to a minute or two.");
+    try {
+      const sessionId = root.FLOQRSOS2FA?.getSessionId?.(SCOPE) || "";
+      const fn = root.firebase.app().functions("us-central1").httpsCallable("runBotDeeGroundingCheck", {timeout: 295000});
+      const result = await fn({sos2faSessionId: sessionId});
+      renderGroundingResult(result?.data || {});
+      setStatus("botDeeCurrentFactsStatus", "");
+    } catch (error) {
+      setStatus("botDeeCurrentFactsStatus", errorText(error));
+    } finally {
+      groundingRunning = false;
+      if (button) button.disabled = false;
     }
   }
 

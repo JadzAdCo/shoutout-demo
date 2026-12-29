@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.039 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.040 (stable)
 
+- s3.6.040: Master Admin → Features → BOT DEE → Test grounding: owner-only check of BOT DEE against a fixed question set; no pause between runs and no 14-day expiring count (owner decision).
 - s3.6.039: A service member assigned a shift sees it on Search at once as a SMARTnotification with Approve and Decline, and a venue's unticked In-app, Email or Push choice now stops that message.
 - s3.6.038: Opt-outs: a STOP reply now stops every text and WhatsApp from FloqR, event and offer messages go only to patrons who ticked that channel in My Privacy, and marketing emails and Inbox messages carry a way to stop.
 - s3.6.037: Ask for a table on a date like January 7 without the year, and BOT DEE now checks first: Do you mean January 7, 2027?
