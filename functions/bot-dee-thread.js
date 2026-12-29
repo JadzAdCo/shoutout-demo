@@ -408,6 +408,8 @@ function snapshotToState(snap, uid, settings, nowMs) {
     headlessShoutOutDraft: staleGeneration ? null : (data.headlessShoutOutDraft && typeof data.headlessShoutOutDraft === "object"
       ? data.headlessShoutOutDraft
       : null),
+    // Read back with the draft: without it every draft counted as expired on the next message (s3.6.010 to s3.6.050).
+    headlessShoutOutDraftAtMs: staleGeneration ? 0 : Math.max(0, Number(data.headlessShoutOutDraftAtMs) || 0),
     headlessVipDraft: staleGeneration ? null : (data.headlessVipDraft && typeof data.headlessVipDraft === "object"
       ? data.headlessVipDraft
       : null),

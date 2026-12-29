@@ -45,6 +45,45 @@
     "beenModsincelasttextenhun": 1
   },
   {
+    "id": "whatsnew-s3.6.051",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.051",
+      "body": "s3.6.051: BOT DEE never assumes, he asks: how many guests, what to do when a table is too small, and which ShoutOut template. ShoutOuts started in the chat can be sent again."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  {
+    "id": "whatsnew-s3.6.048",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.048",
+      "body": "s3.6.048: No hold clock on a paid pass, and the BOT DEE pass layer now has a Send to friends link into the Passes Vault."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  {
+    "id": "whatsnew-s3.6.046",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.046",
+      "body": "s3.6.046: BOT DEE answers about the founder only when the patron asks about our founder, so a passing \"the founder\" in their own sentence no longer triggers the bio."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  {
     "id": "whatsnew-s3.6.042",
     "audiences": [
       "patron"
@@ -1301,45 +1340,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.079",
       "body": "s3.3.079: Search Join Now attaches the existing BOT DEE Room SMARTview group chat (Don + Lorna names + shared turns)"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  {
-    "id": "whatsnew-s3.3.078",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.078",
-      "body": "s3.3.078: Search SMARTnotification for a Miami-tagged room uses Place SMARTview cards"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  {
-    "id": "whatsnew-s3.3.077",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.077",
-      "body": "s3.3.077: BOT DEE Room SMARTview Invite chip stays greyed with Invite sent (Lorna / MsLorna)"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  {
-    "id": "whatsnew-s3.3.076",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.076",
-      "body": "s3.3.076: BOT DEE named Invite lorna + Search SMARTnotification for scheduled rooms + Miami-tagged Place SMARTview on Room SMARTview city asks"
     },
     "locales": {},
     "beenModsincelasttextenhun": 1

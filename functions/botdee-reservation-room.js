@@ -251,7 +251,7 @@ function buildVipDraftFromFacts(facts) {
     clubQuery: facts.clubLocationId || facts.clubQuery || "",
     night: facts.night || "",
     sectionQuery: facts.sectionQuery || "",
-    partySize: facts.partySize || headless.DEFAULT_PARTY,
+    partySize: facts.partySize || 0,
     sectionId: "",
     sectionLabel: ""
   });

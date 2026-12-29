@@ -601,12 +601,17 @@ async function createVipHold(args, sessionRequest) {
   }
   const {night, error: nightError} = nightForTool(args?.night);
   if (!night) return {ok: false, tool: "createVipHold", clubLocationId, sectionId: match.matches[0].id, error: nightError};
+  const party = Math.floor(Number(args?.partySize) || 0);
+  if (party < 1) {
+    return {ok: false, tool: "createVipHold", clubLocationId, sectionId: match.matches[0].id,
+      error: `No party size yet. Ask the patron: "${require("./botdee-party").ASK_TEXT}"`};
+  }
   try {
     const result = await vip.runCreateVipHold(asRequest(sessionRequest, {
       clubLocationId,
       night,
       sectionId: match.matches[0].id,
-      partySize: args?.partySize || headlessVip.DEFAULT_PARTY
+      partySize: party
     }));
     return {ok: true, tool: "createVipHold", clubLocationId, sectionId: match.matches[0].id, ...result};
   } catch (error) {
@@ -2925,6 +2930,10 @@ const TOOL_RUNNERS = {
 async function runProductTool(name, args, sessionRequest) {
   const runner = TOOL_RUNNERS[name];
   if (!runner) return {ok: false, error: `Unknown tool: ${name}`};
+  // The AI never picks a ShoutOut template for the patron (ADR 0047).
+  if (name === "startShoutOutCheckout" && !(args?.templateId || args?.shoutout || args?.payload)) {
+    return {ok: false, tool: name, needs: ["template"], error: `No template yet. Ask the patron: "${headless.templateAsk().reply}"`};
+  }
   try {
     return await runner(args || {}, sessionRequest);
   } catch (error) {
