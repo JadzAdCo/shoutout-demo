@@ -57,3 +57,12 @@ The owner can end a fact line with `[expires YYYY-MM-DD]`, and optionally `[as o
 2. A separate date picker per fact in the Master Admin editor. Dates are typed as tags (see "Expiration dates"); the editor checks them on save and counts expired and expiring lines.
 3. The voice prompt itself still carries only the UTC clock; real requests reach the main chat, which has the patron's zone.
 4. Other Gemini callers that read dated pages (the crawl extractor, AI Discovery) still get only the UTC clock.
+
+## Voice: questions asked while an answer is being worked on (s3.6.031)
+
+- One question is answered at a time. Anything the patron says meanwhile is queued in the browser for that call only. Nothing is stored.
+- BOT DEE says a hold line, then speaks the first answer, then recaps what it understood in its own words (never word for word): "I understand you asked ...", "you were looking for ...", or "you stated: ...", chosen by what the patron meant. It asks whether they still want an answer and only then answers.
+- If Gemini cancels the first call, the next live call carries the answer and the recap.
+- Wording lives in the voice system instruction (`functions/botdee-voice-core.js`), so it follows the language BOT DEE is replying in: the site language, or another one if the patron clearly speaks it. Not verified against a live session.
+- Other languages: the English wording is a model of meaning, not a script. BOT DEE says what a native, polite host would say in that language and register.
+- Typed chat is not part of this change.
