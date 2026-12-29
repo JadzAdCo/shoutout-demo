@@ -213,16 +213,6 @@ async function listShoutOutTemplates(args, sessionRequest) {
   };
 }
 
-function clientIpFromRequest(sessionRequest) {
-  const req = sessionRequest?.rawRequest || {};
-  const headers = req.headers || {};
-  const xf = String(headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const real = String(headers["x-real-ip"] || "").trim();
-  let ip = xf || real || req.ip || req.socket?.remoteAddress || req.connection?.remoteAddress || "";
-  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
-  return String(ip || "").trim().slice(0, 80);
-}
-
 async function notifyClubPendingHeadlessShoutOut({
   clubLocationId,
   venue = {},
@@ -303,13 +293,10 @@ async function submitFreeHeadlessShoutOut({clubLocationId, shoutout, venue, auth
   } catch (_error) {
     profile = {};
   }
-  const clientIp = clientIpFromRequest(sessionRequest);
   const actor = require("./shoutout-compliance-functions").actorFieldsFromSources({
     submittedByUid: uid,
     submittedBy: email,
-    actorEmail: email,
-    clientIp,
-    ipSource: clientIp ? "headless-submit" : ""
+    actorEmail: email
   }, profile);
   const now = admin.firestore.FieldValue.serverTimestamp();
   const doc = {
@@ -330,14 +317,13 @@ async function submitFreeHeadlessShoutOut({clubLocationId, shoutout, venue, auth
     actorEmail: actor.actorEmail || email,
     actorPhone: actor.actorPhone || "",
     actorIdentifier: actor.actorIdentifier || email,
-    clientIp: actor.clientIp || "",
-    ipSource: actor.ipSource || "",
     referenceNumber,
     createdAt: now,
     submittedAt: now,
     updatedAt: now
   };
   const ref = await db.collection("shoutouts").add(doc);
+  await require("./shoutout-evidence-functions").recordSession(sessionRequest, {shoutoutId: ref.id, action: "submitted", data: doc});
   await db.collection("shoutoutAudit").add({
     shoutoutId: ref.id,
     action: "submitted",
@@ -345,8 +331,6 @@ async function submitFreeHeadlessShoutOut({clubLocationId, shoutout, venue, auth
     ownerUid: uid,
     actorUid: uid,
     actorEmail: actor.actorEmail || email,
-    clientIp: actor.clientIp || "",
-    ipSource: actor.ipSource || "",
     source: "headless",
     createdAt: now
   });

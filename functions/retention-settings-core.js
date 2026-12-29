@@ -55,7 +55,11 @@ const TTL_GROUPS = Object.freeze([
   {group: "adInvoices", what: "Advertising invoices (who was billed, what for, amount, payment reference)", period: "The receipt period set above, from the day of the invoice; without the person's name once the account is deleted"},
   {group: "adCampaignPrivate", what: "Private contact, terms acceptance and Stripe references of each ad", period: "2 years after the last payment"},
   // s3.6.038 (ADR docs/adr/0048-message-opt-outs.md).
-  {group: "messageOptOuts", what: "Who said stop to texts, WhatsApp or marketing email (hashed number or address)", period: "5 years after the stop"}
+  {group: "messageOptOuts", what: "Who said stop to texts, WhatsApp or marketing email (hashed number or address)", period: "5 years after the stop"},
+  // s3.6.055 (ADR docs/adr/0055-shoutout-evidence-log.md).
+  {group: "shoutoutEvidence", what: "ShoutOut evidence log: linked entries, no name, contact, text or IP address", period: "7 years"},
+  {group: "shoutoutEvidenceDetails", what: "ShoutOut evidence log: who posted, changed or approved, and what the ShoutOut said", period: "7 years; 90 days after the account is deleted; longer on a legal hold"},
+  {group: "shoutoutEvidenceSources", what: "ShoutOut evidence log: IP address and browser", period: "12 months; 90 days after the account is deleted; longer on a legal hold"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

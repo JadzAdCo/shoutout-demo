@@ -361,7 +361,24 @@ async function findClubByAlertPhone(phone) {
   return null;
 }
 
-async function applyInboundDecision(clubLocationId, action, shoutoutHint = "") {
+/** Which phone sent the decision. The number is what the message service reported, with the club's code of the day. */
+function recordTextDecision(doc, item, action, sender) {
+  return require("./shoutout-evidence-functions").tryRecord({
+    eventKey: `text|${doc.id}|${action}|${sender.messageSid || Date.now()}`,
+    shoutoutId: doc.id,
+    kind: "text",
+    action,
+    statusTo: action,
+    referenceNumber: item.referenceNumber,
+    clubLocationId: item.clubLocationId,
+    ownerUid: item.submittedByUid,
+    content: item,
+    messageId: sender.messageSid,
+    actor: {type: "phone", phone: sender.from, confirmed: false, authType: "club-code", signInMethod: "code of the day"}
+  });
+}
+
+async function applyInboundDecision(clubLocationId, action, shoutoutHint = "", sender = {}) {
   const snap = await db.collection("shoutouts").where("clubLocationId", "==", clubLocationId).where("status", "==", "pending").limit(20).get();
   if (snap.empty) return {ok: false, reason: "no-pending"};
   let doc = snap.docs[0];
@@ -395,6 +412,7 @@ async function applyInboundDecision(clubLocationId, action, shoutoutHint = "") {
       actorEmail: "sms-whatsapp",
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
+    await recordTextDecision(doc, item, "rejected", sender);
     return {ok: true, action: "reject", shoutoutId: doc.id};
   }
 
@@ -443,6 +461,7 @@ async function applyInboundDecision(clubLocationId, action, shoutoutHint = "") {
     actorEmail: "sms-whatsapp",
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
+  await recordTextDecision(doc, item, "approved", sender);
   return {ok: true, action: "approve", shoutoutId: doc.id};
 }
 
@@ -778,7 +797,7 @@ exports.messagingInboundWebhook = onRequest({
     res.status(200).type("text/xml").send("<Response></Response>");
     return;
   }
-  const result = await applyInboundDecision(club.id, parsed.action);
+  const result = await applyInboundDecision(club.id, parsed.action, "", {from, messageSid: text(form.MessageSid || form.SmsSid, 80)});
   if (result.ok) {
     await deliverToClubTargets(
       club.id,
