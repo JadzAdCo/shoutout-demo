@@ -152,6 +152,18 @@ function readDate(raw, {nowMs = Date.now(), lang = ""} = {}) {
   return null;
 }
 
+/** The words without their dates, so "for 7 January" is not read as 7 guests. */
+function withoutDates(raw) {
+  let s = fold(raw).replace(/(?<!\d)20\d{2}-\d{2}-\d{2}(?!\d)/g, " ").replace(FIRST, "1 ");
+  for (const re of [MONTH_DAY, DAY_MONTH]) {
+    const m = s.match(re);
+    const other = m && re === MONTH_DAY ? s.match(DAY_MONTH) : null;
+    // "for 4 January 7": keep the 4. "7 janvier": the day goes with its month.
+    if (m && !(other && !ENGLISH_MONTH.test(m[1]))) s = s.replace(m[0], " ");
+  }
+  return s.replace(NUMERIC, m => (/^\d{1,2}\.\d{1,2}$/.test(m) ? m : " ")).replace(/\s+/g, " ").trim();
+}
+
 const isIso = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 const longDate = iso => new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "long", day: "numeric", year: "numeric"})
   .format(new Date(`${iso}T12:00:00Z`));
@@ -181,4 +193,4 @@ const askReply = iso => ({reply: askText(iso), replyKey: "botdee.rsv.dateAsk", r
 const noReply = () => ({reply: NO_TEXT, replyKey: "botdee.rsv.dateNo", replyVars: {date: ""}});
 const whichReply = () => ({reply: WHICH_TEXT, replyKey: "botdee.rsv.dateWhich", replyVars: {date: ""}});
 
-module.exports = {OPEN, NO_TEXT, WHICH_TEXT, today, readDate, isIso, longDate, askText, answer, askReply, noReply, whichReply};
+module.exports = {fold, withoutDates, OPEN, NO_TEXT, WHICH_TEXT, today, readDate, isIso, longDate, askText, answer, askReply, noReply, whichReply};

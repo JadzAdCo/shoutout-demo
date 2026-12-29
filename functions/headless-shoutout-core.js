@@ -1365,6 +1365,16 @@ function composeShoutOutPayload({
   };
 }
 
+/** BOT DEE never picks the template (owner, 29 Dec 2026): he asks, with the first names to choose from. */
+function templateAsk() {
+  const names = ["blackwhite", "birthday", "neon", "gold"].map(id => HEADLESS_TEXT_TEMPLATES[id].name).join(", ");
+  return {
+    reply: `Which ShoutOut template would you like? For example: ${names}. Say its name or tap one on the preview.`,
+    replyKey: "botdee.so.templateAsk",
+    replyVars: {names}
+  };
+}
+
 function missingAsk(needs = [], templateRow) {
   const first = String((Array.isArray(needs) ? needs : [])[0] || "");
   if (!first) return "ShoutOut SMARTpreview is ready. Reply throw it to send, or cancel the shoutout.";
@@ -1417,6 +1427,7 @@ module.exports = {
   canonicalFormatId,
   shoutOutComposeHref,
   missingAsk,
+  templateAsk,
   newReferenceNumber,
   portalShoutOutHref,
   isComposerOnlyTemplate,
