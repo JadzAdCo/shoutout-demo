@@ -11,6 +11,7 @@ const {onDocumentCreated, onDocumentUpdated} = require("firebase-functions/v2/fi
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {defineSecret} = require("firebase-functions/params");
 const core = require("./event-tracking");
+const {trustedClientIp} = require("./trusted-client-ip");
 
 if (!admin.apps.length) admin.initializeApp();
 const SEGMENT_WRITE_KEY = defineSecret("SEGMENT_WRITE_KEY");
@@ -26,7 +27,7 @@ const WINDOW_MS = 10 * 60 * 1000;
 let calls = {at: 0, counts: new Map()};
 function assertNotFlooding(request) {
   if (Date.now() - calls.at > WINDOW_MS) calls = {at: Date.now(), counts: new Map()};
-  const from = request.rawRequest?.ip || "unknown";
+  const from = trustedClientIp(request) || "unknown";
   const count = (calls.counts.get(from) || 0) + 1;
   calls.counts.set(from, count);
   if (count > 60) throw new HttpsError("resource-exhausted", "Too many events.");

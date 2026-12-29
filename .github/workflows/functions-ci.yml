@@ -369,6 +369,16 @@ jobs:
             add_fns messagingInboundWebhook setVenueDisplayIps setAdSettings
             echo "Display board functions deploy tagged"
           fi
+          # [firebase-deploy-evidence] deploys the ShoutOut evidence log and every function that writes to it (ADR 0055).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-evidence\]'; then
+            SUBSET=1
+            add_fns \
+              onShoutoutEvidenceWrite getShoutoutEvidence setShoutoutLegalHold checkShoutoutEvidence \
+              onShoutoutComplianceWrite backfillShoutoutComplianceLogs getShoutoutComplianceRetention stampShoutoutActorContext getFloqrClientIp \
+              createFloqrCheckoutSession createHeadlessShoutOutCheckout confirmFloqrCheckoutSession stripeFloqrWebhook messagingInboundWebhook \
+              exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
+            echo "ShoutOut evidence log deploy tagged"
+          fi
           # [firebase-deploy-demoseed] deploys only seedTempDemoPack (temp demo accounts, own made-up phones).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-demoseed\]'; then
             SUBSET=1
@@ -764,6 +774,28 @@ jobs:
           echo "Deploying ${#FNS[@]} functions in batches of 20"
           BATCH=20
           SLEEP_BETWEEN=75
+          # The Firebase CLI refuses the first deploy of a function that retries on failure unless --force is passed,
+          # and that stops its whole batch. Each one is deployed alone, by name, so --force covers nothing else.
+          RETRIED=()
+          for f in onShoutoutEvidenceWrite trackShoutoutCreated trackVipPaid trackRideRequested trackTranslateEnded; do
+            printf '%s\n' "${FNS[@]}" | grep -qx "$f" || continue
+            echo "::group::Retrying function: $f"
+            for attempt in 1 2 3; do
+              if firebase deploy --only "functions:$f" --project shoutoutdemo-5b402 --non-interactive --force; then
+                break
+              fi
+              if [ "$attempt" = "3" ]; then
+                echo "::error::Deploy failed for: $f"
+                exit 1
+              fi
+              sleep "$SLEEP_BETWEEN"
+            done
+            echo "::endgroup::"
+            rest=()
+            for x in "${FNS[@]}"; do if [ "$x" != "$f" ]; then rest+=("$x"); fi; done
+            FNS=("${rest[@]}")
+            RETRIED+=("$f")
+          done
           for ((i=0; i<${#FNS[@]}; i+=BATCH)); do
             slice=("${FNS[@]:i:BATCH}")
             only=$(printf 'functions:%s,' "${slice[@]}" | sed 's/,$//')
@@ -787,6 +819,7 @@ jobs:
               sleep "$SLEEP_BETWEEN"
             fi
           done
+          FNS+=("${RETRIED[@]}")
           echo "All ${#FNS[@]} functions deployed."
           # s3.6.012: a full deploy only updates what functions:list knows plus the first-time list above, so a new
           # function could be skipped while the run said "success" (createClubAd, s3.6.004 and s3.6.011). Fail instead.

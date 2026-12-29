@@ -268,13 +268,25 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export includes the random id and ad clicks. Account deletion erases both, after which FloqR can't tell which events were the person's. An erasure request that also names Segment is done by hand in Segment with the id from the export.
 - **ADR:** `docs/adr/0054-event-tracking.md`.
 
+### A31. ShoutOut evidence log (s3.6.055, ADR 0055)
+- **Purpose:** show who sent, changed, approved or removed a ShoutOut (a public post), what it said and when, if it is disputed, abusive or part of a legal case.
+- **Legal basis:** legitimate interest in security and in establishing or defending legal claims (Art. 6(1)(f), Art. 17(3)(e)). _Counsel to confirm._
+- **People:** patrons who send ShoutOuts; venue staff and FLOQR staff who approve, change or look at them.
+- **Data:** `shoutoutEvidence`: action, time, status, venue, reference, SHA-256 fingerprints; no name, contact, text or IP address. `shoutoutEvidenceDetails`: account id, email, phone, sign-in method, the ShoutOut's text and media link. `shoutoutEvidenceSources`: IP address and browser.
+- **Access:** Functions-only. Master Admin opens one ShoutOut at a time, and each opening is recorded.
+- **Retention:** 7 years; IP address and browser 12 months; identity, text and IP address 90 days after the account is deleted. A legal hold pauses this for one ShoutOut. `expireAt` + automatic deletion. IP addresses on older ShoutOut records are taken off daily; on the older compliance log they are cleared at 12 months.
+- **Processors:** Google Firebase / Google Cloud. Cloud Logging gets the entry number and hash only.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** My Privacy export lists the person's own events, IP addresses included; other people are shown as "venue staff or FLOQR".
+- **ADR:** `docs/adr/0055-shoutout-evidence-log.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in trackingIds adClicks messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in trackingIds adClicks shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -302,6 +314,7 @@ gcloud firestore fields ttls list
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
 | `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
 | `trackingIds`, `adClicks` | Event tracking only (s3.6.057); every document carries `expireAt` (13 months / 90 days) |
+| `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
 

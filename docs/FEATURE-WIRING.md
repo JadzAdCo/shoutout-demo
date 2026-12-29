@@ -109,7 +109,7 @@ ADR `docs/adr/0006-gam-test-slot.md`.
 
 ## GDPR data residency (security compliance — not migrated yet)
 
-Owner requirement: **EU / EEA / UK patron PII must live on European Firebase/Firestore hosting** (GDPR). Live today is **`us-central1` only** — that is not the compliance end state. **Middle East location is undecided** (do not invent `me-central1` / `me-west1` / Europe). Do not run the split until the owner schedules it. Do not persist client IP. New PII stores must stay movable in-region.
+Owner requirement: **EU / EEA / UK patron PII must live on European Firebase/Firestore hosting** (GDPR). Live today is **`us-central1` only** — that is not the compliance end state. **Middle East location is undecided** (do not invent `me-central1` / `me-west1` / Europe). Do not run the split until the owner schedules it. IP addresses may be stored only in protected security logs, with a time limit (owner decision, ADR 0055; only the owner changes it). New PII stores must stay movable in-region.
 
 Resume: `@gdpr$` / `$residency$`. Rule: `.cursor/rules/gdpr-data-residency.mdc`. Technical Bible §1.16 / §11.3.
 
@@ -1605,3 +1605,16 @@ New marketing email or Inbox code must use `functions/marketing-messages.js`. Te
 Country of residence (required, picks the consent rule): `floqr-residence.js` on `index.html` (Create your profile, one-time question) and `patron-portal.html` (Edit Profile, My Privacy) → `users.residenceCountry`, `residenceConfirmedAtMs`. Tests: `functions/residence.test.js`.
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
+
+## ShoutOut evidence log (s3.6.055, ADR 0055)
+| Event | Where it is recorded |
+|---|---|
+| Any write to `shoutouts/{id}` (sent, edited, approved, rejected, ended, deleted) | Firestore trigger `onShoutoutEvidenceWrite`, with the account Firestore confirms; it also takes any IP address off the ShoutOut |
+| A person's own step on a page | `stampShoutoutActorContext` ({shoutoutId, action}), called by `patron-app.js`, `patron-portal-app.js`, `admin-app.js`: sign-in, IP address, browser |
+| Paid ShoutOut | `createFloqrCheckoutSession` records `checkout_started` under `stripe_{orderId}` |
+| Sent through BOT DEE | `functions/bot-dee-tools.js` |
+| Approved or rejected by text message | `applyInboundDecision` (`functions/messaging-functions.js`): phone number and message id |
+| Master Admin → ShoutOut → Completed Log → **Evidence** / **Legal hold** | `getShoutoutEvidence`, `setShoutoutLegalHold` (both recorded too) |
+| Daily check of the chain | `checkShoutoutEvidence` → `shoutoutComplianceMeta/evidence` |
+
+New code that changes a ShoutOut needs nothing extra: the trigger sees it. Code that acts for a signed-in person should also call `recordSession`. IP addresses come from `functions/trusted-client-ip.js`. Tests: `functions/shoutout-evidence.test.js`, `rules-tests/firestore-shoutout-evidence.test.js`.

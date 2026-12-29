@@ -161,7 +161,7 @@ test("every Throw a ShoutOut entry point goes through FLOQRNav.shoutoutLink / sh
   assert.match(embedHtml, /id="clubEmbedShoutout"[^>]*target="_blank"/);
 
   const assistant = read("ai-assistant-ui.js");
-  assert.match(assistant, /shoutoutLink\(\{locationId:item\.id\}\)/);
+  assert.match(assistant, /club-profile\.html\?location=\$\{encodeURIComponent\(item\.id\)\}/, "a venue record in the Ask panel opens its public view, not ShoutOut");
   assert.match(assistant, /shoutoutLink\(\{eventId:item\.id\}\)/);
   assert.doesNotMatch(assistant, /\.\/\?location=/);
   assert.doesNotMatch(read("intent-search.js"), /pageUrl\("\.\/", \{[^}]*\blocation:/, "BOT DEE results never hand-build a Search ?location= link");

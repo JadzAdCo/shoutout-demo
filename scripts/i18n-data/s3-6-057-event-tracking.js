@@ -148,17 +148,17 @@ module.exports = {
       "عدّ استخدام FLOQR: فقط بعد موافقتك (وإذا أكّدت أنك تعيش في الولايات المتحدة: ما لم توقف ذلك من صفحة خصوصيتي) وفقط إذا كان عمرك 18 عامًا أو أكثر. عندها يعدّ FLOQR الصفحات المفتوحة وعمليات البحث (دون الكلمات أبدًا) ومحادثات Translate ورسائل ShoutOut وحجوزات VIP والرحلات، مع تفاصيل مثل اللغة أو المكان أو السعر. يُستبدل حسابك برمز عشوائي يتغيّر بعد 13 شهرًا. ومن دون حساب، تبقى إجابتك ورمز عشوائي على جهازك مدة تصل إلى 180 يومًا. وإذا وافقت أيضًا على المشاركة لأغراض الإعلان، يحتفظ FLOQR لمدة 90 يومًا بالإعلان الذي أوصلك إلى هنا. يمكنك تغيير إجابتك في أي وقت من صفحة خصوصيتي. ويؤدي حذف حسابك إلى حذف الرمز وسجل الإعلان."
     ],
     "pg.privacy.segmentProcessor": [
-      "Twilio Segment, in the United States (counts of how FLOQR is used, only with your consent; no name, contact details or IP address)",
-      "Twilio Segment, aux États-Unis (mesures de l’utilisation de FLOQR, uniquement avec votre accord ; sans nom, coordonnées ni adresse IP)",
-      "Twilio Segment, in den USA (Zählungen zur Nutzung von FLOQR, nur mit Ihrer Einwilligung; ohne Name, Kontaktdaten oder IP-Adresse)",
-      "Twilio Segment, en Estados Unidos (recuentos del uso de FLOQR, solo con su consentimiento; sin nombre, datos de contacto ni dirección IP)",
-      "Twilio Segment, in de Verenigde Staten (tellingen van het gebruik van FLOQR, alleen met uw toestemming; zonder naam, contactgegevens of IP-adres)",
-      "Twilio Segment, США (подсчёт использования FLOQR, только с вашего согласия; без имени, контактов и IP-адреса)",
-      "Twilio Segment, negli Stati Uniti (conteggi sull’uso di FLOQR, solo con il tuo consenso; senza nome, contatti o indirizzo IP)",
-      "Twilio Segment, nos Estados Unidos (contagens do uso do FLOQR, só com o seu consentimento; sem nome, contactos ou endereço IP)",
-      "Twilio Segment, στις Ηνωμένες Πολιτείες (μετρήσεις χρήσης του FLOQR, μόνο με τη συγκατάθεσή σας· χωρίς όνομα, στοιχεία επικοινωνίας ή διεύθυνση IP)",
-      "Twilio Segment, w Stanach Zjednoczonych (zliczanie użycia FLOQR, tylko za Twoją zgodą; bez imienia i nazwiska, danych kontaktowych i adresu IP)",
-      "Twilio Segment، في الولايات المتحدة (أعداد استخدام FLOQR، بموافقتك فقط؛ دون اسم أو بيانات اتصال أو عنوان IP)"
+      "Twilio Segment, in the United States (counts of how FLOQR is used; no name, contact details or IP address)",
+      "Twilio Segment, aux États-Unis (mesures de l’utilisation de FLOQR ; sans nom, coordonnées ni adresse IP)",
+      "Twilio Segment, in den USA (Zählungen zur Nutzung von FLOQR; ohne Name, Kontaktdaten oder IP-Adresse)",
+      "Twilio Segment, en Estados Unidos (recuentos del uso de FLOQR; sin nombre, datos de contacto ni dirección IP)",
+      "Twilio Segment, in de Verenigde Staten (tellingen van het gebruik van FLOQR; zonder naam, contactgegevens of IP-adres)",
+      "Twilio Segment, США (подсчёт использования FLOQR; без имени, контактов и IP-адреса)",
+      "Twilio Segment, negli Stati Uniti (conteggi sull’uso di FLOQR; senza nome, contatti o indirizzo IP)",
+      "Twilio Segment, nos Estados Unidos (contagens do uso do FLOQR; sem nome, contactos ou endereço IP)",
+      "Twilio Segment, στις Ηνωμένες Πολιτείες (μετρήσεις χρήσης του FLOQR· χωρίς όνομα, στοιχεία επικοινωνίας ή διεύθυνση IP)",
+      "Twilio Segment, w Stanach Zjednoczonych (zliczanie użycia FLOQR; bez imienia i nazwiska, danych kontaktowych i adresu IP)",
+      "Twilio Segment، في الولايات المتحدة (أعداد استخدام FLOQR؛ دون اسم أو بيانات اتصال أو عنوان IP)"
     ]
   }
 };

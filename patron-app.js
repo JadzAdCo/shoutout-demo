@@ -2737,7 +2737,6 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     } catch (_) {}
 
     // Capture public IP for this ShoutOut session (server x-forwarded-for).
-    try { window.FLOQRClientIp?.ensure?.(); } catch (_) {}
 
     const earlyReturn = takeReturnUrl();
     if (earlyReturn) {
@@ -6418,9 +6417,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const canonicalTemplate = getTemplate(canonicalTemplateId);
       const shoutDualSubmit = isJerseyShoutDualTemplate();
       const mainRaw = (ballerFields.mainText || byId("mainText").value.trim());
-      try { await window.FLOQRClientIp?.ensure?.(); } catch (_) {}
-      const sessionIp = window.FLOQRClientIp?.current?.() || {};
-      const payload={ location:locationId(), club:locationId(), clubLocationId:locationId(), brandName:l.brandName, locationName:l.locationName, clubName:l.locationName, country:l.country, region:l.region, city:l.city, streetAddress:l.streetAddress || l.addressLine1 || "", postalCode:l.postalCode || "", fullAddress:l.fullAddress || window.FLOQRAddress?.fullAddress?.(l) || "", locationAddress:l.fullAddress || window.FLOQRAddress?.fullAddress?.(l) || "", locationLabel:l.locationLabel, template:canonicalTemplateId, templateName:jerseyFields.templateName || canonicalTemplate.name || t.name, templateClassName:canonicalTemplate.className || t.className || "neon", templateSupportsMedia:!!(footballIntro || t.supportsMedia || t.supportsImage || t.supportsVideo), screenFormatId:caps.formatId || byId("shoutoutScreenFormat")?.value || selectedScreenFormatId, screenFormatLabel:(window.FLOQR_DISPLAY_FORMATS?.[caps.formatId || byId("shoutoutScreenFormat")?.value || selectedScreenFormatId]?.label) || (caps.formatId || byId("shoutoutScreenFormat")?.value || selectedScreenFormatId || ""), textLayoutVersion:window.FLOQRTextLayout?.version || "", textProfileId:caps.profileId || t.textProfileId || "full", maxMainCharacters:caps.main, maxSubCharacters:isSoccerJerseyTemplate() ? 2 : caps.sub, lineCount:caps.lineCount, maxCharactersPerLine:caps.perLine, minimumFontPixels:caps.minimumFontPixels || 0, mainTextSizePercent:caps.mainTextSizePercent, subTextSizePercent:caps.subTextSizePercent, ...variantPayload, ...jerseyFields, ...ballerFields, mainText:fitTemplateText(shoutDualSubmit ? mainRaw : (mainRaw||"SHOUTOUT!"),"main"), subText:fitTemplateText(ballerFields.subText || (isSoccerJerseyTemplate() ? String(byId("soccerJerseyNumber")?.value || byId("subText")?.value || "").trim() : byId("subText").value.trim()) || "","sub"), ...mediaPayload, status: saveOnly ? "saved" : "pending", editable:true, submittedByUid:currentUser.uid, submittedBy:safeUser(), submittedAt:firebase.firestore.FieldValue.serverTimestamp(), savedAt: saveOnly ? firebase.firestore.FieldValue.serverTimestamp() : null, referenceNumber, clientIp: sessionIp.clientIp || "", ipSource: sessionIp.clientIp ? (sessionIp.ipSource || "session-cache") : "" };
+      const payload={ location:locationId(), club:locationId(), clubLocationId:locationId(), brandName:l.brandName, locationName:l.locationName, clubName:l.locationName, country:l.country, region:l.region, city:l.city, streetAddress:l.streetAddress || l.addressLine1 || "", postalCode:l.postalCode || "", fullAddress:l.fullAddress || window.FLOQRAddress?.fullAddress?.(l) || "", locationAddress:l.fullAddress || window.FLOQRAddress?.fullAddress?.(l) || "", locationLabel:l.locationLabel, template:canonicalTemplateId, templateName:jerseyFields.templateName || canonicalTemplate.name || t.name, templateClassName:canonicalTemplate.className || t.className || "neon", templateSupportsMedia:!!(footballIntro || t.supportsMedia || t.supportsImage || t.supportsVideo), screenFormatId:caps.formatId || byId("shoutoutScreenFormat")?.value || selectedScreenFormatId, screenFormatLabel:(window.FLOQR_DISPLAY_FORMATS?.[caps.formatId || byId("shoutoutScreenFormat")?.value || selectedScreenFormatId]?.label) || (caps.formatId || byId("shoutoutScreenFormat")?.value || selectedScreenFormatId || ""), textLayoutVersion:window.FLOQRTextLayout?.version || "", textProfileId:caps.profileId || t.textProfileId || "full", maxMainCharacters:caps.main, maxSubCharacters:isSoccerJerseyTemplate() ? 2 : caps.sub, lineCount:caps.lineCount, maxCharactersPerLine:caps.perLine, minimumFontPixels:caps.minimumFontPixels || 0, mainTextSizePercent:caps.mainTextSizePercent, subTextSizePercent:caps.subTextSizePercent, ...variantPayload, ...jerseyFields, ...ballerFields, mainText:fitTemplateText(shoutDualSubmit ? mainRaw : (mainRaw||"SHOUTOUT!"),"main"), subText:fitTemplateText(ballerFields.subText || (isSoccerJerseyTemplate() ? String(byId("soccerJerseyNumber")?.value || byId("subText")?.value || "").trim() : byId("subText").value.trim()) || "","sub"), ...mediaPayload, status: saveOnly ? "saved" : "pending", editable:true, submittedByUid:currentUser.uid, submittedBy:safeUser(), submittedAt:firebase.firestore.FieldValue.serverTimestamp(), savedAt: saveOnly ? firebase.firestore.FieldValue.serverTimestamp() : null, referenceNumber };
       if (saveOnly) {
         status.textContent = tt("page.shoutout.savingDraft", null, "Saving ShoutOut draft…");
         const shoutoutRef = await db.collection("shoutouts").add({
@@ -6438,10 +6435,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
           ownerUid: currentUser.uid,
           actorUid: currentUser.uid,
           actorEmail: safeUser(),
-          clientIp: payload.clientIp || "",
-          ipSource: payload.ipSource || "",
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         });
+        firebase.app().functions("us-central1").httpsCallable("stampShoutoutActorContext")({shoutoutId: shoutoutRef.id, action: "saved"}).catch(() => {});
         status.textContent = tt("page.shoutout.savedDraft", null, "Saved. Open Feature & Orders → My ShoutOuts → Saved to finish later.");
         showShoutoutConfirmation(payload, l, t, {
           redirectMs: 2200,
@@ -6496,11 +6492,9 @@ var FLOQR_PATRON_L = function (key, en, vars) {
       const shoutoutRef = await db.collection("shoutouts").add(payload);
       payload.shoutoutId = shoutoutRef.id;
       payload.modifyLink = `./patron-portal.html?tab=shoutouts&ref=${encodeURIComponent(payload.referenceNumber)}&id=${encodeURIComponent(shoutoutRef.id)}`;
-      await db.collection("shoutoutAudit").add({shoutoutId:shoutoutRef.id, action:"submitted", referenceNumber:payload.referenceNumber, ownerUid:currentUser.uid, actorUid:currentUser.uid, actorEmail:safeUser(), clientIp:payload.clientIp || "", ipSource:payload.ipSource || "", createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await db.collection("shoutoutAudit").add({shoutoutId:shoutoutRef.id, action:"submitted", referenceNumber:payload.referenceNumber, ownerUid:currentUser.uid, actorUid:currentUser.uid, actorEmail:safeUser(), createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       try {
-        const stamped = await firebase.app().functions("us-central1").httpsCallable("stampShoutoutActorContext")({shoutoutId: shoutoutRef.id});
-        const stampedIp = stamped?.data?.clientIp || "";
-        if (stampedIp) window.FLOQRClientIp?.writeCache?.(stampedIp, "callable");
+        await firebase.app().functions("us-central1").httpsCallable("stampShoutoutActorContext")({shoutoutId: shoutoutRef.id, action: "submitted"});
       } catch (stampErr) {
         console.warn("stampShoutoutActorContext skipped", stampErr?.message || stampErr);
       }
@@ -6683,7 +6677,6 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const focus = () => focusFirstEditorInput();
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(focus));
     else setTimeout(focus, 0);
-    try { window.FLOQRClientIp?.ensure?.(); } catch (_) {}
   }
 
 

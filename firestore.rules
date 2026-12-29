@@ -2013,11 +2013,30 @@ service cloud.firestore {
  allow write: if false;
  }
 
+ // ShoutOut evidence log (ADR 0055). Written and read only by Cloud Functions.
+ match /shoutoutEvidence/{id} { allow read, write: if false; }
+ match /shoutoutEvidenceDetails/{id} { allow read, write: if false; }
+ match /shoutoutEvidenceSources/{id} { allow read, write: if false; }
+ match /shoutoutEvidenceHead/{id} { allow read, write: if false; }
+
+ // History rows are added by the ShoutOut's sender or the venue's staff.
+ function canAddShoutoutHistory(data) {
+ return isMasterAdmin()
+ || (data.shoutoutId.matches('display-reset:.*') && isClubManager(data.get("clubLocationId", "none")))
+ || (!data.shoutoutId.matches('display-reset:.*')
+ && exists(/databases/$(database)/documents/shoutouts/$(data.shoutoutId))
+ && (
+ ownsSubmission(get(/databases/$(database)/documents/shoutouts/$(data.shoutoutId)).data, "submittedByUid", "submittedBy")
+ || isClubStaff(get(/databases/$(database)/documents/shoutouts/$(data.shoutoutId)).data.clubLocationId)
+ ));
+ }
+
  match /shoutoutAudit/{id} {
  allow create: if signedIn()
  && request.resource.data.shoutoutId is string
  && request.resource.data.action is string
- && request.resource.data.actorUid == request.auth.uid;
+ && request.resource.data.actorUid == request.auth.uid
+ && canAddShoutoutHistory(request.resource.data);
  allow read: if isMasterAdmin()
  || (
  signedIn()

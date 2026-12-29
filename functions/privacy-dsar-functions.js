@@ -23,6 +23,7 @@ const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
 const messageOptOut = require("./message-optout");
 const eventTracking = require("./event-tracking");
+const shoutoutEvidencePrivacy = require("./shoutout-evidence-privacy");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 /** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
@@ -104,6 +105,13 @@ async function eraseFeatureData(uid) {
     console.warn("eraseTracking", err?.message || err);
     out.eventTracking = {error: text(err?.message, 200)};
   }
+  // s3.6.055: ShoutOut evidence log (ADR docs/adr/0055-shoutout-evidence-log.md): who, words and IP go within 90 days.
+  try {
+    out.shoutoutEvidence = await shoutoutEvidencePrivacy.eraseEvidence(db, admin.firestore.Timestamp, uid);
+  } catch (err) {
+    console.warn("eraseEvidence", err?.message || err);
+    out.shoutoutEvidence = {error: text(err?.message, 200)};
+  }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
   try {
@@ -120,7 +128,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.eventTracking?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -227,6 +235,13 @@ exports.exportPatronData = onCall({
     bundles.adBilling = await adInvoices.exportAdBilling(db, uid);
   } catch (err) {
     bundles.adBilling = {_queryError: text(err?.message, 200)};
+  }
+
+  // s3.6.055: what the ShoutOut evidence log holds about the patron (ADR docs/adr/0055-shoutout-evidence-log.md).
+  try {
+    bundles.shoutoutEvidence = await shoutoutEvidencePrivacy.exportEvidence(db, uid);
+  } catch (err) {
+    bundles.shoutoutEvidence = {_queryError: text(err?.message, 200)};
   }
 
   // s3.6.038: whether this email or phone said stop (ADR docs/adr/0048-message-opt-outs.md).

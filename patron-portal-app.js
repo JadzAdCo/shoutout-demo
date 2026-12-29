@@ -1722,6 +1722,11 @@
     window.FLOQRTemplatePreview.openShoutout(row);
   }
 
+  /** Tells the server who did this, so the evidence log has the sign-in. Never holds up the page. */
+  function recordShoutoutStep(shoutoutId, action) {
+    try { firebase.app().functions("us-central1").httpsCallable("stampShoutoutActorContext")({shoutoutId, action}).catch(() => {}); } catch (_e) {}
+  }
+
   /**
    * Save pending → reusable Saved draft.
    * Unpaid: convert status to saved. Paid: copy a new saved draft (leave paid pending for club approval).
@@ -1741,6 +1746,7 @@
         savedAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, {merge: true});
+      recordShoutoutStep(row.id, "saved");
     } else {
       const snap = shoutoutAuditSnapshot(row);
       const ref = await db.collection("shoutouts").add({
@@ -1771,6 +1777,7 @@
         submittedAt: firebase.firestore.FieldValue.serverTimestamp(),
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+      recordShoutoutStep(ref.id, "saved");
       try {
         await db.collection("shoutoutAudit").add({
           shoutoutId: ref.id,
@@ -1809,6 +1816,7 @@
       cancelledAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, {merge: true});
+    recordShoutoutStep(row.id, "cancelled");
     try {
       await db.collection("shoutoutAudit").add({
         shoutoutId: row.id,
@@ -4822,6 +4830,7 @@
       update.resubmittedByUid = user.uid;
     }
     await db.collection("shoutouts").doc(activeShoutoutEditId).set(update, {merge:true});
+    recordShoutoutStep(activeShoutoutEditId, options.resubmit ? "submitted" : "edited");
     try {
       await db.collection("shoutoutAudit").add({
         shoutoutId:activeShoutoutEditId,

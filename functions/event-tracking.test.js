@@ -286,7 +286,8 @@ test("wiring: pages, search, export, both delete paths, retention, deploy lists"
   assert.match(dsar, /erased\.eventTracking\?\.error/);
   const groups = require("./retention-settings-core").TTL_GROUPS.map(row => row.group);
   for (const group of ["trackingIds", "adClicks"]) assert.ok(groups.includes(group));
-  const workflow = read(".github/workflows/functions-ci.yml");
+  // The list of functions that retry is checked in deploy-skipped-functions.test.js.
+  const workflow = read(".github/workflows/functions-ci.yml").replace(/for f in onShoutoutEvidenceWrite[^;]*;/, "");
   for (const name of Object.keys(require("./event-tracking-functions"))) assert.equal(workflow.match(new RegExp(`\\b${name}\\b`, "g"))?.length, 2, name);
   assert.match(workflow, /printf 'not-configured' \| firebase functions:secrets:set SEGMENT_WRITE_KEY/);
 });

@@ -19,3 +19,13 @@ test("the full deploy runs the check and names the club ad functions as first-ti
   const firstTime = yml.slice(yml.indexOf("getCloudUsage", yml.indexOf("First-time Cloud Usage")) - 600);
   ["adServiceTerms", "adServiceAdmin", "createClubAd", "clubAdSubscribe", "clubAdSubscriptionUpdate"].forEach(name => assert.ok(firstTime.includes(`${name} \\`), name));
 });
+
+test("every function that retries on failure is deployed alone with --force, and nothing else is", () => {
+  const all = require("./index");
+  const retrying = Object.keys(all).filter(name => all[name]?.__endpoint?.eventTrigger?.retry === true).sort();
+  const listed = yml.match(/RETRIED=\(\)\r?\n\s*for f in ([^;]+); do/)[1].trim().split(/\s+/).sort();
+  assert.deepEqual(listed, retrying);
+  const forced = yml.split(/\r?\n/).filter(line => /firebase deploy .*--force/.test(line));
+  assert.equal(forced.length, 1);
+  assert.match(forced[0], /--only "functions:\$f" /);
+});

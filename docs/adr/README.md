@@ -36,3 +36,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0047](0047-botdee-booking-date-question.md) | BOT DEE never assumes, he asks: date, guests, more guests than the table seats, ShoutOut template; one date reader and one guest reader in 11 languages | Accepted (s3.6.051) | [Lucidchart](https://lucid.app/lucidchart/92cd434a-31a2-4e3d-9d6b-8d117287e853/view) |
 | [0048](0048-message-opt-outs.md) | One opt-out list and one consent check for texts, WhatsApp, marketing email and the Inbox | Proposed (s3.6.038) | — |
 | [0054](0054-event-tracking.md) | Event tracking through Twilio Segment: one server check, by the rule of the confirmed country of residence, 18 or over, listed fields only, off by default | Proposed (s3.6.057) | — |
+| [0055](0055-shoutout-evidence-log.md) | ShoutOut evidence log; IP addresses only in protected security logs with a time limit (owner decision, only the owner changes it) | Accepted (s3.6.055) | — |

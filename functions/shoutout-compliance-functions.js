@@ -6,6 +6,8 @@
  * - Media blobs deleted after 90 days (not forever-archived)
  * - Reconstruct from shoutouts + shoutoutAudit + inboxNotifications when live docs were cleared
  * - shoutoutAudit remains append-only event stream
+ * - Who did what, and the IP address, are in the evidence log (./shoutout-evidence-functions.js), not here.
+ *   An IP address already on a record from before that log stays until it is 12 months old.
  */
 const crypto = require("crypto");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
@@ -18,6 +20,8 @@ const db = admin.firestore();
 const storage = admin.storage();
 
 const {isServerAdminAuth} = require("./admin-trust");
+const evidence = require("./shoutout-evidence-functions");
+const {IP_FIELDS, SESSION_EVENTS} = require("./shoutout-evidence-core");
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
   .split(",")
   .map((x) => x.trim().toLowerCase())
@@ -158,7 +162,7 @@ function buildComplianceRecord(shoutoutId, data = {}) {
   const actorPhone = text(data.actorPhone || data.submittedByPhone || data.phone || data.phoneNumber || "", 40);
   const actorIdentifier = text(data.actorIdentifier || actorEmail || actorPhone || "", 200).toLowerCase();
   const clientIp = text(data.clientIp || data.submitterIp || data.actorIp || "", 80);
-  const searchBlob = `${venueName} ${mainText} ${subText} ${clubLocationId} ${text(data.referenceNumber, 80)} ${text(data.locationLabel, 160)} ${actorIdentifier} ${clientIp}`.toLowerCase();
+  const searchBlob = `${venueName} ${mainText} ${subText} ${clubLocationId} ${text(data.referenceNumber, 80)} ${text(data.locationLabel, 160)} ${actorIdentifier}`.toLowerCase();
 
   return {
     shoutoutId: text(shoutoutId, 120),
@@ -323,20 +327,8 @@ function enrichVenue(data = {}, venueMap = new Map()) {
   };
 }
 
-function normalizeIp(raw = "") {
-  let ip = String(raw || "").trim();
-  if (!ip) return "";
-  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
-  return ip.slice(0, 80);
-}
-
-function extractClientIp(request) {
-  const req = request?.rawRequest || {};
-  const headers = req.headers || {};
-  const xf = String(headers["x-forwarded-for"] || "").split(",")[0].trim();
-  const real = String(headers["x-real-ip"] || "").trim();
-  const raw = xf || real || req.ip || req.socket?.remoteAddress || req.connection?.remoteAddress || "";
-  return normalizeIp(raw);
+function withoutIp(data = {}) {
+  return Object.fromEntries(Object.entries(data).filter(([key]) => !IP_FIELDS.includes(key)));
 }
 
 function profilePhone(profile = {}) {
@@ -354,13 +346,10 @@ function actorFieldsFromSources(data = {}, profile = {}) {
   ).toLowerCase();
   const phone = text(data.actorPhone || data.submittedByPhone || data.phone || profilePhone(profile), 40);
   const identifier = text(email || phone, 200).toLowerCase();
-  const clientIp = normalizeIp(data.clientIp || data.submitterIp || data.actorIp || "");
   return {
     actorEmail: email,
     actorPhone: phone,
     actorIdentifier: identifier,
-    clientIp,
-    ipSource: text(data.ipSource || (clientIp ? data.ipSource || "request" : ""), 40),
     submittedBy: email || text(data.submittedBy, 200).toLowerCase()
   };
 }
@@ -390,30 +379,6 @@ async function enrichActorIdentity(data = {}, userMap = null) {
     }
   }
   return {...data, ...actorFieldsFromSources(data, profile)};
-}
-
-async function resolveIpFromAppLogs(uid = "", shoutoutId = "", referenceNumber = "") {
-  const ownerUid = text(uid, 128);
-  if (!ownerUid) return {clientIp: "", ipSource: ""};
-  try {
-    const snap = await db.collection("appLogs")
-      .where("uid", "==", ownerUid)
-      .orderBy("createdAt", "desc")
-      .limit(40)
-      .get();
-    for (const doc of snap.docs) {
-      const row = doc.data() || {};
-      const details = row.details && typeof row.details === "object" ? row.details : {};
-      const ip = normalizeIp(row.clientIp || details.clientIp || "");
-      if (!ip) continue;
-      const blob = `${details.shoutoutId || ""} ${details.orderId || ""} ${details.referenceNumber || ""} ${row.correlationId || ""}`.toLowerCase();
-      const needle = text(shoutoutId || referenceNumber, 120).toLowerCase();
-      if (!needle || blob.includes(needle) || ["checkout", "shoutout"].includes(text(row.category, 40).toLowerCase())) {
-        return {clientIp: ip, ipSource: "appLogs"};
-      }
-    }
-  } catch (_e) {}
-  return {clientIp: "", ipSource: ""};
 }
 
 function parseInboxBodyFields(body = "") {
@@ -457,10 +422,8 @@ async function collectReconstructCandidates(limit = 300) {
     const data = enrichVenue(doc.data() || {}, venueMap);
     if (!shouldIndexShoutout(data)) return;
     mergeByShoutoutId(byId, doc.id, {
-      ...data,
+      ...withoutIp(data),
       actorEmail: text(data.submittedBy || data.actorEmail, 200).toLowerCase(),
-      clientIp: normalizeIp(data.clientIp || data.submitterIp || ""),
-      ipSource: text(data.ipSource || (data.clientIp ? "shoutouts" : ""), 40),
       source: "shoutouts"
     });
   });
@@ -497,8 +460,6 @@ async function collectReconstructCandidates(limit = 300) {
       approvedByUid: text(approved?.actorUid || "", 128),
       rejectedByUid: text(rejected?.actorUid || "", 128),
       actorEmail: text(submitted?.actorEmail || latest.actorEmail || approved?.actorEmail || "", 200).toLowerCase(),
-      clientIp: normalizeIp(submitted?.clientIp || latest.clientIp || ""),
-      ipSource: text(submitted?.clientIp || latest.clientIp ? "shoutoutAudit" : "", 40),
       submittedAt: submitted?.createdAt || null,
       approvedAt: approved?.createdAt || null,
       rejectedAt: rejected?.createdAt || null,
@@ -548,12 +509,7 @@ async function collectReconstructCandidates(limit = 300) {
     Array.from(byId.values()).map((row) => row.submittedByUid || row.ownerUid || "")
   );
   for (const [shoutoutId, data] of byId.entries()) {
-    let enriched = await enrichActorIdentity(data, userMap);
-    if (!enriched.clientIp) {
-      const fromLogs = await resolveIpFromAppLogs(enriched.submittedByUid, shoutoutId, enriched.referenceNumber);
-      if (fromLogs.clientIp) enriched = {...enriched, ...fromLogs};
-    }
-    byId.set(shoutoutId, enriched);
+    byId.set(shoutoutId, await enrichActorIdentity(data, userMap));
   }
 
   return {byId, venueMap, scanned: {
@@ -567,88 +523,65 @@ const onShoutoutComplianceWrite = onDocumentWritten("shoutouts/{shoutoutId}", as
   const after = event.data?.after;
   if (!after?.exists) return;
   const shoutoutId = event.params.shoutoutId;
-  const data = after.data() || {};
+  const data = withoutIp(after.data() || {});
   if (!shouldIndexShoutout(data)) return;
   const venueMap = await loadVenueMap();
-  let enriched = await enrichActorIdentity(enrichVenue({...data, source: "shoutouts"}, venueMap));
-  if (!enriched.clientIp) {
-    const fromLogs = await resolveIpFromAppLogs(enriched.submittedByUid, shoutoutId, enriched.referenceNumber);
-    if (fromLogs.clientIp) enriched = {...enriched, ...fromLogs};
-  }
+  const enriched = await enrichActorIdentity(enrichVenue({...data, source: "shoutouts"}, venueMap));
   await upsertComplianceLog(shoutoutId, enriched);
 });
 
+async function managesVenue(auth, clubLocationId) {
+  if (!clubLocationId || clubLocationId.includes("/")) return false;
+  const club = (await db.collection("clubLocations").doc(clubLocationId).get()).data();
+  if (!club) return false;
+  const listed = (list, value) => Array.isArray(list) && !!value && list.map(x => String(x || "").toLowerCase()).includes(String(value).toLowerCase());
+  if (listed(club.adminUids, auth.uid) || listed(club.masterAdminUids, auth.uid) || listed(club.adminEmails, emailOf(auth))) return true;
+  const assignment = await db.collection("clubAdminAssignments").doc(`${clubLocationId}_${auth.uid}`).get();
+  return text(assignment.data()?.status, 40) === "active";
+}
+
+/** The pages call this after a step on a ShoutOut. The evidence log then has who was signed in and the address our server saw. */
 const stampShoutoutActorContext = onCall({region: "us-central1"}, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
   const shoutoutId = text(request.data?.shoutoutId, 120);
-  if (!shoutoutId) throw new HttpsError("invalid-argument", "shoutoutId is required.");
-  const snap = await db.collection("shoutouts").doc(shoutoutId).get();
+  const action = text(request.data?.action, 20) || "submitted";
+  if (!SESSION_EVENTS.includes(action)) throw new HttpsError("invalid-argument", "Unknown action.");
+  if (action === "reset") {
+    const clubLocationId = text(request.data?.clubLocationId, 120);
+    if (!isServerAdminAuth(request.auth) && !(await managesVenue(request.auth, clubLocationId))) {
+      throw new HttpsError("permission-denied", "Only this venue's managers can record a display reset.");
+    }
+    await evidence.recordSession(request, {shoutoutId: `display-reset:${clubLocationId}`, action, data: {clubLocationId}});
+    return {ok: true};
+  }
+  if (!shoutoutId || shoutoutId.includes("/")) throw new HttpsError("invalid-argument", "shoutoutId is required.");
+  const ref = db.collection("shoutouts").doc(shoutoutId);
+  const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "ShoutOut not found.");
   const data = snap.data() || {};
   const ownerUid = text(data.submittedByUid || data.ownerUid, 128);
-  const email = emailOf(request.auth);
-  const isOwner = ownerUid && ownerUid === request.auth.uid;
-  const isMaster = isServerAdminAuth(request.auth);
-  if (!isOwner && !isMaster) throw new HttpsError("permission-denied", "Only the submitter or Master Admin can stamp actor context.");
-  const clientIp = extractClientIp(request);
-  const actor = await enrichActorIdentity({
-    ...data,
-    submittedByUid: ownerUid || request.auth.uid,
-    actorEmail: text(data.submittedBy || request.auth.token?.email || email, 200).toLowerCase(),
-    clientIp,
-    ipSource: clientIp ? "callable" : "",
-    source: "stampShoutoutActorContext"
-  });
-  const patch = {
-    clientIp: actor.clientIp,
-    ipSource: actor.ipSource,
-    actorEmail: actor.actorEmail,
-    actorPhone: actor.actorPhone,
-    actorIdentifier: actor.actorIdentifier,
-    submittedBy: actor.submittedBy || actor.actorEmail,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  };
-  await db.collection("shoutouts").doc(shoutoutId).set(patch, {merge: true});
-  await upsertComplianceLog(shoutoutId, {...data, ...actor, ...patch});
-  try {
-    await db.collection("appLogs").add({
-      level: "info",
-      category: "shoutout",
-      action: "actor_context_stamped",
-      message: "ShoutOut actor IP/identity stamped for compliance",
-      details: {shoutoutId, referenceNumber: text(data.referenceNumber, 80), clientIp: actor.clientIp},
-      uid: request.auth.uid,
-      email: actor.actorEmail,
-      clientIp: actor.clientIp,
-      source: "functions",
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
+  const isOwner = !!ownerUid && ownerUid === request.auth.uid;
+  if (!isOwner && !isServerAdminAuth(request.auth) && !(await managesVenue(request.auth, text(data.clubLocationId, 120)))) {
+    throw new HttpsError("permission-denied", "Only the sender, this venue's managers or Master Admin can do this.");
+  }
+  await evidence.recordSession(request, {shoutoutId, action, data});
+  if (isOwner && action === "submitted") {
+    const actor = await enrichActorIdentity({...withoutIp(data), actorEmail: text(data.submittedBy || emailOf(request.auth), 200).toLowerCase()});
+    await ref.update({
+      actorEmail: actor.actorEmail,
+      actorPhone: actor.actorPhone,
+      actorIdentifier: actor.actorIdentifier,
+      submittedBy: actor.submittedBy || actor.actorEmail,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
-  } catch (_e) {}
-  return {ok: true, shoutoutId, clientIp: actor.clientIp, actorIdentifier: actor.actorIdentifier};
+  }
+  return {ok: true, shoutoutId};
 });
 
-/** Signed-in session probe: return the caller's public IP for ShoutOut compliance attachment. */
+/** Kept for pages opened before s3.6.055, which ask for their own address. Nothing is stored or returned any more. */
 const getFloqrClientIp = onCall({region: "us-central1"}, async (request) => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
-  const clientIp = extractClientIp(request);
-  try {
-    await db.collection("appLogs").add({
-      level: "info",
-      category: "shoutout",
-      action: "client_ip_probe",
-      message: "Captured public IP for ShoutOut session",
-      details: {clientIp},
-      uid: request.auth.uid,
-      email: emailOf(request.auth),
-      clientIp,
-      source: "functions",
-      logCategory: "diagnostic",
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      createdAtMs: Date.now(),
-      expireAtMs: Date.now() + (30 * 24 * 60 * 60 * 1000)
-    });
-  } catch (_e) {}
-  return {ok: true, clientIp, ipSource: clientIp ? "session-callable" : ""};
+  return {ok: true, clientIp: "", ipSource: ""};
 });
 
 const purgeExpiredShoutoutMedia = onSchedule({
@@ -760,6 +693,7 @@ const getShoutoutComplianceRetention = onCall({region: "us-central1"}, async (re
     uiDefaultSearchDays: UI_DEFAULT_SEARCH_DAYS,
     policy: {
       media: `ShoutOut media is deleted ${MEDIA_RETENTION_DAYS} days after completion/approval.`,
+      evidence: "Evidence log: who posted, changed or approved each ShoutOut and what it said, 7 years. IP addresses are kept only there, for 12 months. A legal hold keeps both.",
       audit: `Audit metadata is retained ${AUDIT_RETENTION_YEARS} years, then anonymized (SOC 2 / NIST AU-11).`,
       uiWindow: `Master Admin default search window is ${UI_DEFAULT_SEARCH_DAYS} days; expand the date range to search older retained metadata.`,
       foreverMedia: false,
