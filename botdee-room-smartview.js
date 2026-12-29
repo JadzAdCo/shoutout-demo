@@ -1,6 +1,8 @@
 /* BOT DEE Room SMARTview v2 — deterministic intent routing.
    Confirm mints a join link (Functions-write live module). Shared tab / charge
    stay off. Classifier never writes Firestore. */
+/* Wrapped so its names stay its own: a second page file also has an "api", and the browser then refused to load it (s3.6.051). */
+(function () {
 "use strict";
 
 const SCHEMA_VERSION = "floqr.botDeeRoomSmartView/1";
@@ -847,3 +849,4 @@ if (typeof module === "object" && module.exports) {
 if (typeof globalThis !== "undefined") {
   globalThis.FLOQRBotDeeRoomSmartView = api;
 }
+})();

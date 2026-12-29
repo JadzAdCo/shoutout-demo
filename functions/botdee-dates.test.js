@@ -80,14 +80,17 @@ test("without a date BOT DEE asks which night and holds nothing", async () => {
   assert.equal((await say("hold it")).replyKey, "botdee.rsv.dateWhich");
   assert.deepEqual(holds, []);
   assert.equal((await say("January 7")).reply, "Do you mean January 7, 2027?");
-  await say("yes");
+  assert.equal((await say("yes")).replyKey, "botdee.rsv.partyAsk");
+  assert.equal((await say("hold it")).replyKey, "botdee.rsv.partyAsk");
+  assert.deepEqual(holds, []);
+  await say("4");
   await say("hold it");
   assert.deepEqual(holds, ["2027-01-07 aurelia-v1"]);
 });
 
 test("a night already held stays until the patron says yes to another", async () => {
   fresh();
-  for (const words of ["VIP reserV at Aurelia", "interactive", "tonight", "V1", "hold it"]) await say(words);
+  for (const words of ["VIP reserV at Aurelia", "interactive", "tonight", "V1", "for 4", "hold it"]) await say(words);
   assert.deepEqual(holds, ["2026-12-28 aurelia-v1"]);
   await say("January 9");
   assert.equal(thread().headlessVipDraft.holdId, "h1");

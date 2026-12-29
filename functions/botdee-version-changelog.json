@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.051",
+    "text": "s3.6.051: BOT DEE never assumes, he asks: how many guests, what to do when a table is too small, and which ShoutOut template. ShoutOuts started in the chat can be sent again.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.051: BOT DEE never assumes, he asks: how many guests, what to do when a table is too small, and which ShoutOut template. ShoutOuts started in the chat can be sent again."
+  },
+  {
     "id": "s3.6.050",
     "text": "s3.6.050: The ad invoice page sends a signed-out visitor to the main FLOQR sign-in page and back to the invoice, instead of a Google-only button.",
     "audiences": [

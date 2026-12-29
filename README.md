@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.050 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.051 (stable)
 
+- s3.6.051: BOT DEE never assumes, he asks: how many guests, what to do when a table is too small, and which ShoutOut template. ShoutOuts started in the chat can be sent again.
 - s3.6.050: The ad invoice page sends a signed-out visitor to the main FLOQR sign-in page and back to the invoice, instead of a Google-only button.
 - s3.6.048: No hold clock on a paid pass, and the BOT DEE pass layer now has a Send to friends link into the Passes Vault.
 - s3.6.046: BOT DEE answers about the founder only when the patron asks about our founder, so a passing "the founder" in their own sentence no longer triggers the bio.
