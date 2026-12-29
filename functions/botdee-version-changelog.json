@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.039",
+    "text": "s3.6.039: A service member assigned a shift sees it on Search at once as a SMARTnotification with Approve and Decline, and a venue's unticked In-app, Email or Push choice now stops that message.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.039: A service member assigned a shift sees it on Search at once as a SMARTnotification with Approve and Decline, and a venue's unticked In-app, Email or Push choice now stops that message."
+  },
+  {
     "id": "s3.6.038",
     "text": "s3.6.038: Opt-outs: a STOP reply now stops every text and WhatsApp from FloqR, event and offer messages go only to patrons who ticked that channel in My Privacy, and marketing emails and Inbox messages carry a way to stop.",
     "audiences": [
