@@ -47,7 +47,13 @@ test("FLOQRCanonical prefers floqr.app production origin", () => {
 test("FLOQRPrivacyPrefs blocks personalized ads for DNS / GPC / sharing false", () => {
   const sandbox = loadModule("floqr-privacy-prefs.js");
   const prefs = sandbox.FLOQRPrivacyPrefs;
-  assert.equal(prefs.allowsPersonalizedAds({}), true);
+  assert.equal(prefs.allowsPersonalizedAds({residenceCountry: "US"}), true, "US: no answer is allowed, with an opt-out");
+  assert.equal(prefs.allowsPersonalizedAds({countryCode: "US", country: "United States"}), false, "a guessed address country is not a confirmed one");
+  assert.equal(prefs.allowsPersonalizedAds({residenceCountry: "FR"}), false, "outside the US: no answer is a no");
+  assert.equal(prefs.allowsPersonalizedAds({}), false, "country unknown: no answer is a no");
+  assert.equal(prefs.allowsPersonalizedAds({residenceCountry: "FR", dataSharingConsent: true}), true);
+  assert.equal(prefs.allowsPersonalizedAds({residenceCountry: "US", analyticsConsent: false}), false, "a no to tracking, with no ad answer, is a no");
+  assert.equal(prefs.allowsPersonalizedAds({residenceCountry: "US", analyticsConsent: false, dataSharingConsent: true}), true);
   assert.equal(prefs.allowsPersonalizedAds({doNotSellOrShare: true}), false);
   assert.equal(prefs.allowsPersonalizedAds({dataSharingConsent: false}), false);
   assert.equal(prefs.allowsPersonalizedAds({dataSharingConsent: "no"}), false);
@@ -124,9 +130,20 @@ test("ad scoreCampaign demotes targeted ads when personalized ads blocked", () =
     weight: 10,
     isHouseFallback: false
   };
-  const profile = {city: "Washington DC", doNotSellOrShare: true};
+  const profile = {city: "Washington DC", residenceCountry: "US", doNotSellOrShare: true};
   assert.ok(api.scoreCampaign(campaign, profile, "default") <= -999);
-  assert.ok(api.scoreCampaign(campaign, {city: "Washington DC"}, "default") > -999);
+  const us = {city: "Washington DC", residenceCountry: "US", gender: "female", age: 30, hobbies: "golf"};
+  const out = {...us, doNotSellOrShare: true};
+  assert.ok(api.scoreCampaign(campaign, us, "default") > -999);
+  // Opting out also stops age, gender and group targeting; the legal minimum age still applies.
+  const open = {...campaign, targetMode: "all", targetTags: ""};
+  [{genders: ["female"]}, {maximumAge: 40}, {requiredTargetGroups: [{fields: ["hobbies"], tags: ["golf"]}]}].forEach(limit => {
+    assert.ok(api.scoreCampaign({...open, ...limit}, us, "default") > -999, JSON.stringify(limit));
+    assert.ok(api.scoreCampaign({...open, ...limit}, out, "default") <= -999, JSON.stringify(limit));
+  });
+  assert.ok(api.scoreCampaign({...open, genders: ["any"]}, out, "default") > -999);
+  assert.ok(api.scoreCampaign({...open, minimumAge: 21}, out, "default") > -999);
+  assert.ok(api.scoreCampaign({...open, minimumAge: 21}, {...out, age: 19}, "default") <= -999);
 });
 
 test("privacy DSAR module exports callables and portal wires them", () => {
