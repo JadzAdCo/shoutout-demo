@@ -1777,6 +1777,34 @@ async function nameConsentOutcome({ask, uid, uiLanguage}) {
   return out(core.chat(result.kind, lang, {name: result.name, url: result.url || ""}));
 }
 
+/**
+ * Typed-chat twin of the voice queue (s3.6.032): the patron typed while BOT DEE was still answering. One short AI call
+ * restates what they wrote in BOT DEE's own words and asks whether they still want an answer. No routing, no tools, nothing
+ * stored or logged; the browser keeps the queued text and sends it as a normal turn only if the patron says yes.
+ */
+exports.recapBotDeeQueued = onCall({...CALL_OPTS, timeoutSeconds: 30, memory: "256MiB"}, async request => {
+  if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in to chat with BOT DEE.");
+  await audit.assertFeatureAccess(request.auth, "botDee", request);
+  const queueCore = require("./botdee-queue-core");
+  const queued = queueCore.cleanQueued(request.data?.queued);
+  if (!queued.length) throw new HttpsError("invalid-argument", "Nothing was queued.");
+  const apiKey = geminiKey();
+  if (!apiKey) return {reply: ""};
+  const lang = bot.normalizeUiLanguage(request.data?.uiLanguage);
+  try {
+    const ai = new GoogleGenAI({apiKey});
+    const response = await ai.models.generateContent({
+      model: bot.TEXT_MODEL,
+      contents: [{role: "user", parts: [{text: queued.map((row, i) => `${i + 1}. ${row}`).join("\n")}]}],
+      config: {systemInstruction: queueCore.recapSystemInstruction(queueCore.LANG_NAMES[lang] || "English"), temperature: 0.4}
+    });
+    return {reply: String(response?.text || "").trim().slice(0, 600)};
+  } catch (error) {
+    console.warn("BOT DEE queue recap failed", error?.code || error?.message || "error");
+    return {reply: ""};
+  }
+});
+
 exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets, SENDGRID_API_KEY]}, async request => {
   try {
     if (!request.auth?.uid) {

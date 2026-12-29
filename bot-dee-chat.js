@@ -33,6 +33,12 @@
   let recentCutoffMs = 0; // chats saved before this were not loaded at session start
   let olderChats = false; // saved chats older than 5 days exist; their names load when asked
   let olderSeq = 0; // the current chat goes further back than what was loaded
+  // s3.6.032: typing is an input method like speaking. While BOT DEE answers, the box stays open; what is typed is queued,
+  // BOT DEE says one hold line, answers the first question, then recaps what it understood and asks if it is still wanted.
+  let answerInFlight = false;
+  let queuedTyped = [];
+  let queuedHoldShown = false;
+  let pendingQueued = [];
   let clearAsked = false; // "Clr" is waiting for a yes or no
   let chatsUiBound = false;
   let pendingJoinToken = "";
@@ -667,7 +673,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.6.031";
+    return "s3.6.032";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1449,13 +1455,54 @@
     log.scrollTop = log.scrollHeight;
   }
 
-  function setBusy(busy) {
+  function setBusy(busy, keepTyping) {
     const form = byId("botDeeChatForm");
     const input = byId("botDeeChatInput");
     const send = byId("botDeeChatSend");
+    answerInFlight = !!(busy && keepTyping);
     if (form) form.setAttribute("aria-busy", busy ? "true" : "false");
-    if (input) input.disabled = !!busy;
-    if (send) send.disabled = !!busy;
+    if (input) input.disabled = !!busy && !keepTyping;
+    if (send) send.disabled = !!busy && !keepTyping;
+  }
+
+  const QUEUE_YES = /^(?:yes|yeah|yep|yup|sure|ok|okay|please|go ahead|yes please|oui|ouais|bien sûr|bien sur|ja|jawohl|gerne|klar|ja bitte|sí|si|claro|vale|por favor|dale|graag|zeker|ja graag|да|ага|конечно|давай|sì|certo|sim|pode|ναι|βεβαίως|βεβαια|εντάξει|tak|jasne|pewnie|proszę|prosze|نعم|أجل|اجل|طبعا|نعم من فضلك)$/;
+
+  function isQueueYes(raw) {
+    const q = String(raw || "").toLowerCase().replace(/[.,!?¿¡;:'"“”…]+/g, " ").replace(/\s+/g, " ").trim();
+    return q.length > 0 && q.length <= 40 && QUEUE_YES.test(q);
+  }
+
+  /** Typed while BOT DEE is still answering: show it, queue it, say the hold line once. */
+  function queueWhileAnswering(raw) {
+    const text = String(raw || "").replace(/\s+/g, " ").trim().slice(0, 2000);
+    if (!text) return {reply: ""};
+    const input = byId("botDeeChatInput");
+    if (input) input.value = "";
+    appendBubble("user", text);
+    visitLiveTurns.push({role: "user", text, conversationId: liveConversationId});
+    queuedTyped.push(text);
+    if (!queuedHoldShown) {
+      queuedHoldShown = true;
+      appendBubble("bot", t("botdee.queueHold", "One moment please, I'm working on answering your first question. Please ask again when I'm done, or I will respond once I am done."));
+    }
+    return {reply: "", queued: true};
+  }
+
+  /** After the first answer: BOT DEE restates, in its own words, what was typed meanwhile and asks if it is still wanted. */
+  async function recapQueuedTyped(queued) {
+    pendingQueued = queued.slice();
+    setStatus(t("botdee.chatThinking", "BOT DEE is thinking…"));
+    let reply = "";
+    try {
+      const fn = callable("recapBotDeeQueued");
+      if (fn) reply = String(((await fn({queued, uiLanguage: currentUiLanguage()}))?.data || {}).reply || "").trim();
+    } catch (error) {
+      console.warn("BOT DEE queue recap failed", String(error?.code || "error"));
+    }
+    if (!reply) reply = t("botdee.queueRecapFallback", "While I was answering your first question, you sent another message. Do you still want an answer to it?");
+    appendBubble("bot", reply);
+    visitLiveTurns.push({role: "model", text: reply, conversationId: liveConversationId});
+    setStatus("");
   }
 
   function setStatus(message) {
@@ -1661,15 +1708,22 @@
     // s3.4.013: VIP reserV card selections (night, area, table, party) run quietly: no value-only bubble,
     // no per-step reply. BOT DEE posts one key/value summary once night, table and party are all set.
     const quietTurn = !!(opts && opts.quiet === true && !voiceTurn);
+    if (!voiceTurn && !quietTurn && answerInFlight && !restoreInFlight) return queueWhileAnswering(raw);
     if (restoreInFlight || byId("botDeeChatForm")?.getAttribute("aria-busy") === "true") return {reply: "", busy: true};
     // Keep intentional Shift+Enter newlines; collapse runs of spaces/tabs only.
-    const text = String(raw || "")
+    let text = String(raw || "")
       .replace(/[ \t]+\n/g, "\n")
       .replace(/\n{3,}/g, "\n\n")
       .replace(/[ \t]{2,}/g, " ")
       .trim()
       .slice(0, 2000);
     if (!text) return {reply: ""};
+    // s3.6.032: BOT DEE asked "do you still want an answer?" about what was typed meanwhile. A yes sends those words as the question.
+    let queuedAnswerText = "";
+    if (!voiceTurn && !quietTurn && pendingQueued.length) {
+      if (isQueueYes(text)) queuedAnswerText = pendingQueued.join(" ").slice(0, 2000);
+      pendingQueued = [];
+    }
     if (global.FLOQRBotDeePersonalization?.interceptSend?.(text)) {
       const inputEl = byId("botDeeChatInput");
       if (inputEl) inputEl.value = "";
@@ -1698,6 +1752,8 @@
     if (!quietTurn) appendBubble("user", text);
     pushHistory("user", text, quietTurn);
     if (!quietTurn) visitLiveTurns.push({role: "user", text, conversationId: liveConversationId});
+    // The patron's "yes" is shown as typed; the queued words go to BOT DEE as the real question.
+    if (queuedAnswerText) text = queuedAnswerText;
     setChatsOpen(false);
     renderChatsList();
 
@@ -1747,7 +1803,7 @@
     }
 
     markActive();
-    setBusy(true);
+    setBusy(true, true);
     setStatus(t("botdee.chatThinking", "BOT DEE is thinking…"));
 
     const fn = callable("executeBotSession");
@@ -1886,6 +1942,11 @@
     } finally {
       setBusy(false);
       if (!voiceTurn) focusComposerUnlessPopout();
+      if (queuedTyped.length) {
+        const queued = queuedTyped.splice(0);
+        queuedHoldShown = false;
+        global.setTimeout(() => { recapQueuedTyped(queued); }, 0);
+      }
     }
     return result;
   }
@@ -1919,7 +1980,7 @@
       if (event.key !== "Enter" && event.keyCode !== 13) return;
       if (event.shiftKey || event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
-      if (form?.getAttribute("aria-busy") === "true") return;
+      if (form?.getAttribute("aria-busy") === "true" && !answerInFlight) return;
       form?.requestSubmit ? form.requestSubmit() : form?.dispatchEvent(new Event("submit", {cancelable: true, bubbles: true}));
     });
     input?.addEventListener("focus", () => setChatsOpen(false));
@@ -2850,6 +2911,7 @@
     attachRoomSession,
     startGroupSessionPoll,
     getConversationId,
+    isQueueYes,
     openPhotoViewer,
     closePhotoViewer,
     scrollTranscriptToLatest,
