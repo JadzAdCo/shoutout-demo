@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.042 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.046 (stable)
 
+- s3.6.046: BOT DEE answers about the founder only when the patron asks about our founder, so a passing "the founder" in their own sentence no longer triggers the bio.
 - s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way.
 - s3.6.041: The paid Pass ready strip in BOT DEE now goes after 30 seconds and the pass appears on Search as a SMARTnotification with Open pass.
 - s3.6.040: Master Admin → Features → BOT DEE → Test grounding: owner-only check of BOT DEE against a fixed question set; no pause between runs and no 14-day expiring count (owner decision).

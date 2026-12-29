@@ -119,7 +119,10 @@ const WHO_RE = new RegExp(`^(?:(?:hey|hi|yo|ok|okay) )?(?:${BOT_NAME} )?(?:who a
 // Owner rule (Dec 10 2026): only questions that ask specifically about the FOUNDER get the bio.
 // "Who is Don?", "Don Papi", "@DonPapi" stay People searches: not every Don is the founder.
 const FOUNDER_RE = new RegExp([
-  `\\b(?:your|the|floqr(?: ?'?s)?|${BOT_NAME}(?: ?'?s)?|floqmedia(?: ?'?s)?) (?:founder|creator|maker)\\b`,
+  // s3.6.046: a passing "the founder" ("I am the founder of a startup") is not a question about OUR founder.
+  // Bare "the" only counts when the whole message asks for it (last two lines below).
+  `\\b(?:your|floqr(?: ?'?s)?|${BOT_NAME}(?: ?'?s)?|floqmedia(?: ?'?s)?) (?:founder|creator|maker)\\b`,
+  "^(?:tell me about|who is|who s|who's|about) (?:the )?(?:founder|creator|maker)$",
   "\\bwho (?:founded|created|built|made) (?:you|floqr|floqmedia|" + BOT_NAME + ")\\b",
   "\\bfounder of (?:floqr|floqmedia|" + BOT_NAME + ")\\b",
   "^(?:who is|who s|who's) (?:the )?founder$"
