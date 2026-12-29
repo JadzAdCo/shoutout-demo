@@ -478,6 +478,13 @@ function normalizeRoomResult(reply, targets) {
   return {sourceLanguage: normalizeLang(row.sourceLanguage), transcript, translations, empty: !transcript};
 }
 
+/** s3.6.034: the languages a message was NOT translated into (the model left them out or sent them empty).
+ *  The speaker's own language needs none. Codes only, never words, so it is safe to log. */
+function missingTranslations(result, targets) {
+  const have = result?.translations || {};
+  return (targets || []).filter(code => code !== result?.sourceLanguage && !have[code]);
+}
+
 /** Distinct languages members hear, sorted for stable prompts. */
 function roomTargets(room) {
   const set = new Set();
@@ -808,6 +815,7 @@ module.exports = {
   validateAnchorSave,
   normalizeRoomResult,
   roomTargets,
+  missingTranslations,
   newCode,
   normalizeCode,
   normalizeMode,
