@@ -40,12 +40,25 @@
     } catch (_) { /* ignore */ }
   }
 
-  /** Personalized ads / sale-or-share of profile tags — false when opted out or GPC. */
+  /**
+   * True only when the person confirmed the US as their country of residence (residenceCountry).
+   * countryCode / country are the address country, which sign-up can fill from a guess, so they don't count.
+   */
+  function isUnitedStates(profile = {}) {
+    return String(profile.residenceCountry || "").trim().toUpperCase() === "US";
+  }
+
+  /**
+   * Personalized ads / sale-or-share of profile tags — false when opted out or GPC.
+   * No answer yet: allowed in the United States only; elsewhere (or not confirmed) it needs a yes.
+   */
   function allowsPersonalizedAds(profile = {}) {
     if (detectGpc()) return false;
     if (truthy(profile.doNotSellOrShare)) return false;
     if (falsyExplicit(profile.dataSharingConsent)) return false;
-    return true;
+    if (truthy(profile.dataSharingConsent)) return true;
+    // No ad answer: a "no" to the tracking question counts as a no here too.
+    return isUnitedStates(profile) && !falsyExplicit(profile.analyticsConsent);
   }
 
   /**
@@ -74,6 +87,7 @@
     POLICY_VERSION,
     detectGpc,
     allowsPersonalizedAds,
+    isUnitedStates,
     allowsMarketing,
     patchFromGpc,
     truthy,
