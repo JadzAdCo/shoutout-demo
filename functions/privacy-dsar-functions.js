@@ -97,7 +97,7 @@ async function eraseFeatureData(uid) {
     console.warn("erasePageUpdates", err?.message || err);
     out.pageUpdates = {error: text(err?.message, 200)};
   }
-  // s3.6.054: the random id used for event tracking, and ad clicks (ADR docs/adr/0054-event-tracking.md).
+  // s3.6.057: the random id used for event tracking, and ad clicks (ADR docs/adr/0054-event-tracking.md).
   try {
     out.eventTracking = await eventTracking.eraseTracking(db, uid);
   } catch (err) {
@@ -236,7 +236,7 @@ exports.exportPatronData = onCall({
     bundles.messageStops = {_queryError: text(err?.message, 200)};
   }
 
-  // s3.6.054: event tracking (ADR docs/adr/0054-event-tracking.md).
+  // s3.6.057: event tracking (ADR docs/adr/0054-event-tracking.md).
   try {
     bundles.eventTracking = await eventTracking.exportTracking(db, uid);
   } catch (err) {

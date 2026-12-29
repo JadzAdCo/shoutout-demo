@@ -256,7 +256,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** choices and stops are in the My Privacy export. Account deletion removes the choices and keeps the hashed stop, so a deleted account is not written to again.
 - **ADR:** `docs/adr/0048-message-opt-outs.md`.
 
-### A30. Event tracking (s3.6.054, ADR 0054)
+### A30. Event tracking (s3.6.057, ADR 0054)
 - **Purpose:** count how FloqR's features are used, and see which ad led to a booking.
 - **Legal basis:** consent (Art. 6(1)(a)); consent for keeping an id on the device. Patrons who confirmed they live in the US: notice when they confirm the country, and an opt-out in My Privacy. 18 or over only. _Counsel to confirm per country, including US state laws._
 - **Country of residence:** `users/{uid}.residenceCountry` and `residenceConfirmedAtMs`, required and confirmed by the patron. Purpose: apply the right privacy rules. Kept with the account, exported with it, removed on deletion, not shown to other patrons.
@@ -301,7 +301,7 @@ gcloud firestore fields ttls list
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
 | `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
-| `trackingIds`, `adClicks` | Event tracking only (s3.6.054); every document carries `expireAt` (13 months / 90 days) |
+| `trackingIds`, `adClicks` | Event tracking only (s3.6.057); every document carries `expireAt` (13 months / 90 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
 

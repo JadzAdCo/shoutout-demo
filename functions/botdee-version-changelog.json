@@ -1,11 +1,11 @@
 [
   {
-    "id": "s3.6.054",
-    "text": "s3.6.054: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.",
+    "id": "s3.6.057",
+    "text": "s3.6.057: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.054: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent."
+    "whatsNewText": "s3.6.057: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent."
   },
   {
     "id": "s3.6.053",

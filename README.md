@@ -1,6 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.054 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.057 (stable)
 
-- s3.6.054: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.
+- s3.6.057: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.
 - s3.6.053: Personalized ads need a yes unless the person confirmed they live in the US; opting out also stops age, gender and group targeting; patrons get the Inbox notice when a club manager approves their ShoutOut.
 - s3.6.052: Display board records are smaller, and each board finds its venue with one direct lookup.
 - s3.6.051: BOT DEE never assumes, he asks: how many guests, what to do when a table is too small, and which ShoutOut template. ShoutOuts started in the chat can be sent again.

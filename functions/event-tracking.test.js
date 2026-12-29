@@ -1,5 +1,5 @@
 "use strict";
-// s3.6.054 (ADR 0054): an event leaves only with a yes, for people 18 or over, with listed fields.
+// s3.6.057 (ADR 0054): an event leaves only with a yes, for people 18 or over, with listed fields.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -269,8 +269,8 @@ test("page: helpers", () => {
   assert.equal(f.pageName("/admin.html"), "");
   assert.equal(f.referrerType("", "floqr.app"), "direct");
   assert.equal(f.referrerType("https://www.google.com/", "floqr.app"), "search");
-  assert.equal(f.referrerType("https://freeshoutout.com/x?a=1", "floqr.app"), "freeshoutout");
-  assert.equal(f.referrerType("https://notfreeshoutout.com/", "floqr.app"), "other");
+  assert.equal(f.referrerType("https://freeshoutouts.app/x?a=1", "floqr.app"), "freeshoutouts");
+  assert.equal(f.referrerType("https://notfreeshoutouts.app/", "floqr.app"), "other");
   assert.deepEqual([0, 5, 20, 21].map(f.countBucket), ["0", "1_5", "6_20", "over_20"]);
 });
 

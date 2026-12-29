@@ -35,7 +35,7 @@
     try { from = new URL(referrer).hostname.replace(/^www\./, ""); } catch (_) { return "direct"; }
     const is = domain => from === domain || from.endsWith(`.${domain}`);
     if (from === String(host || "").replace(/^www\./, "") || is("floqr.app")) return "floqr";
-    if (is("freeshoutout.com")) return "freeshoutout";
+    if (is("freeshoutouts.app")) return "freeshoutouts";
     if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia|yandex|baidu)\./.test(from)) return "search";
     if (["instagram.com", "facebook.com", "tiktok.com", "x.com", "t.co", "youtube.com", "linkedin.com", "snapchat.com", "threads.net", "reddit.com"].some(is)) return "social";
     return "other";

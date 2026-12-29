@@ -29,4 +29,4 @@ To stop one event, add its name to an array field `blockedEvents`. To stop every
 4. Refused events and removed fields are in the function logs (search `tracking:`). The logs name the field, never its value.
 
 ## 5. Ad links
-A link to floqr.app keeps the ad's own code (`gclid`, `gbraid`, `wbraid`, `fbclid`, `msclkid`, `ttclid`). Links from freeshoutout.com must pass that part of the address on.
+A link to floqr.app keeps the ad's own code (`gclid`, `gbraid`, `wbraid`, `fbclid`, `msclkid`, `ttclid`). Links from freeshoutouts.app must pass that part of the address on.

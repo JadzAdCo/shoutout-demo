@@ -33,7 +33,7 @@ const PAGES = Object.freeze({index: "home", "patron-portal": "patron-portal", tr
 const EVENTS = Object.freeze({
   "Page Viewed": {
     browser: true, required: ["route"],
-    fields: {route: oneOf(...Object.values(PAGES)), referrer_type: oneOf("direct", "search", "social", "freeshoutout", "floqr", "ad", "other"), has_ad_click: yesNo}
+    fields: {route: oneOf(...Object.values(PAGES)), referrer_type: oneOf("direct", "search", "social", "freeshoutouts", "floqr", "ad", "other"), has_ad_click: yesNo}
   },
   "Event Searched": {
     browser: true, required: ["query_type", "result_count_bucket"],

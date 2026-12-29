@@ -1,5 +1,5 @@
 "use strict";
-// s3.6.054 (ADR 0054): country of residence is required, confirmed by the patron, and picks the consent rule.
+// s3.6.057 (ADR 0054): country of residence is required, confirmed by the patron, and picks the consent rule.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
