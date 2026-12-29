@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.053",
+    "text": "s3.6.053: Personalized ads need a yes unless the person confirmed they live in the US; opting out also stops age, gender and group targeting; patrons get the Inbox notice when a club manager approves their ShoutOut.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.053: Personalized ads need a yes unless the person confirmed they live in the US; opting out also stops age, gender and group targeting; patrons get the Inbox notice when a club manager approves their ShoutOut."
+  },
+  {
     "id": "s3.6.052",
     "text": "s3.6.052: Display board records are smaller, and each board finds its venue with one direct lookup.",
     "audiences": [

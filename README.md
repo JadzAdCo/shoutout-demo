@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.052 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.053 (stable)
 
+- s3.6.053: Personalized ads need a yes unless the person confirmed they live in the US; opting out also stops age, gender and group targeting; patrons get the Inbox notice when a club manager approves their ShoutOut.
 - s3.6.052: Display board records are smaller, and each board finds its venue with one direct lookup.
 - s3.6.051: BOT DEE never assumes, he asks: how many guests, what to do when a table is too small, and which ShoutOut template. ShoutOuts started in the chat can be sent again.
 - s3.6.050: The ad invoice page sends a signed-out visitor to the main FLOQR sign-in page and back to the invoice, instead of a Google-only button.

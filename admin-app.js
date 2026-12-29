@@ -3093,8 +3093,8 @@
         recipientUid: item.submittedByUid || "",
         recipientEmail: item.submittedBy || item.submittedByEmail || "",
         createdByUid: firebase.auth().currentUser?.uid || "",
-        /* Completed receipts use paidShoutoutReceipt so Inbox CTA opens Feature & Orders / My ShoutOuts. */
-        type: isCompleted ? "paidShoutoutReceipt" : "shoutoutStatus",
+        /* Paid receipts are server-only (rules refuse paidShoutoutReceipt from club staff). The link opens My ShoutOuts. */
+        type: "shoutoutStatus",
         title: isCompleted ? (descriptive || title || "ShoutOut Approved") : (title || `ShoutOut ${status}`),
         body: lines.join("\n"),
         referenceNumber: item.referenceNumber || receipt.referenceNumber || "",
