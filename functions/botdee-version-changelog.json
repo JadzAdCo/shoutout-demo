@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.036",
+    "text": "s3.6.036: BOT DEE voice and typed-chat queue functions are redeployed: the deploys for s3.6.031 and s3.6.032 were replaced in the queue by later merges.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.036: BOT DEE voice and typed-chat queue functions are redeployed: the deploys for s3.6.031 and s3.6.032 were replaced in the queue by later merges."
+  },
+  {
     "id": "s3.6.035",
     "text": "s3.6.035: BOT DEE keeps a copyable diagnostics log of the avatar and voice (open botdee.html?diag=1) so a mid-conversation avatar reset or a slow voice can be traced.",
     "audiences": [
