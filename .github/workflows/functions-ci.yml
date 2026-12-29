@@ -455,6 +455,7 @@ jobs:
               recapBotDeeQueued \
               getBotDeeCurrentFacts \
               setBotDeeCurrentFacts \
+              runBotDeeGroundingCheck \
               getBotDeePronunciation \
               getBotDeePronunciationAdmin \
               setBotDeePronunciationAdmin \
@@ -622,6 +623,7 @@ jobs:
               recapBotDeeQueued \
               getBotDeeCurrentFacts \
               setBotDeeCurrentFacts \
+              runBotDeeGroundingCheck \
               getBotDeeThread \
               renameBotDeeChat \
               clearBotDeeChat \

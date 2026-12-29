@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.040",
+    "text": "s3.6.040: Master Admin → Features → BOT DEE → Test grounding: owner-only check of BOT DEE against a fixed question set; no pause between runs and no 14-day expiring count (owner decision).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.040: Master Admin → Features → BOT DEE → Test grounding: owner-only check of BOT DEE against a fixed question set; no pause between runs and no 14-day expiring count (owner decision)."
+  },
+  {
     "id": "s3.6.039",
     "text": "s3.6.039: A service member assigned a shift sees it on Search at once as a SMARTnotification with Approve and Decline, and a venue's unticked In-app, Email or Push choice now stops that message.",
     "audiences": [
