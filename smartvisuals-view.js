@@ -396,6 +396,63 @@
     </article>`;
   }
 
+  /* ---- Search SMARTnotification for a paid pass (s3.6.041) -------------------------------------------------
+     BOT DEE's "Pass ready" strip shows for 30 seconds; after that the pass appears here until the night is over.
+     It reads the card BOT DEE already keeps on this device (same key as botdee-smartview.js); nothing new is stored. */
+  const PASS_CARD_KEY = "floqr.botdee.vipCard.v1";
+  const PASS_STRIP_MS = 30 * 1000;
+  const PASS_HREF = "./patron-portal.html?tab=feature-orders&sub=passes";
+
+  function passRows(uid) {
+    let row = null;
+    try { row = JSON.parse(root.localStorage?.getItem(PASS_CARD_KEY) || "null"); } catch (_) { row = null; }
+    const now = Date.now();
+    if (!row || typeof row !== "object" || !uid || row.uid !== uid) return [];
+    const view = row.view && typeof row.view === "object" ? row.view : {};
+    if (String(view.mode || "") !== "pass") return [];
+    if (!(Number(row.expiresAtMs) > now)) return [];
+    if (!(Number(row.passSeenAtMs) > 0) || now < Number(row.passSeenAtMs) + PASS_STRIP_MS) return [];
+    return [{
+      venueName: String(view.venueName || view.clubName || view.locationName || "").slice(0, 80),
+      table: String(view.sectionLabel || "").slice(0, 60),
+      night: /^\d{4}-\d{2}-\d{2}$/.test(String(view.night || "")) ? String(view.night) : ""
+    }];
+  }
+
+  function passLine(payload) {
+    return [payload.venueName, payload.table, payload.night].filter(Boolean).join(", ");
+  }
+
+  function renderPassNotification(payload) {
+    return `<article class="sv-notify" data-sv="pass-notification">
+      <div class="sv-notify-head">
+        <div class="sv-kicker">
+          <span class="sv-people-mark" aria-hidden="true">
+            <img class="sv-icon" src="./smartvisuals/stencils/calendar.svg" alt=""/>
+          </span>
+          <div>
+            <div class="sv-kicker-title">${esc(t("sv.passTitle", "Pass ready"))}</div>
+            <span class="sv-kicker-sub">${esc(passLine(payload))}</span>
+          </div>
+        </div>
+        <button type="button" class="sv-close" data-sv-dismiss aria-label="${esc(t("sv.dismiss", "Close"))}">\u00d7</button>
+      </div>
+      <div class="sv-actions">
+        <button type="button" class="sv-btn sv-btn-primary" data-sv-join>${esc(t("sv.passOpen", "Open pass"))} \u2192</button>
+        <button type="button" class="sv-btn sv-btn-ghost" data-sv-later>${esc(t("sv.notNow", "Not Now"))}</button>
+      </div>
+    </article>`;
+  }
+
+  function mountPassPayload(host, payload) {
+    host.innerHTML = renderPassNotification(payload);
+    bindCard(host, payload, {
+      onDismiss() { rememberDismiss(); host.hidden = true; host.innerHTML = ""; },
+      onJoin() { location.href = PASS_HREF; }
+    });
+    host.hidden = false;
+  }
+
   /* ---- Search SMARTnotification for an assigned shift (s3.6.039) --------------------------------------------
      A service member who is assigned a shift sees it on Search at once, with Approve and Decline. The shift,
      its status and who may answer all stay on the server (listScheduleShifts mineOnly, respondToScheduleShift);
@@ -687,11 +744,13 @@
         : t("sv.translateMini", "Translate with {name}", {name: p.hostName || t("sv.host", "Host")});
     }
     if (item.type === "schedule") return t("sv.scheduleMini", "Shift: {venue}", {venue: p.venueName || p.roleLabel || ""});
+    if (item.type === "pass") return t("sv.passMini", "Pass ready: {venue}", {venue: p.venueName || ""});
     return t("sv.roomTitle", "BOT DEE Room Invitation");
   }
 
   function miniSub(item) {
     const p = item.payload;
+    if (item.type === "pass") return passLine(p);
     if (item.type === "schedule") return `${scheduleDay(p.startsAtMs)}, ${scheduleTime(p.startsAtMs)}\u2013${scheduleTime(p.endsAtMs)}`;
     return item.type === "translate" ? translateWhen(p) : String(p.scheduledLabel || "");
   }
@@ -758,6 +817,7 @@
         if (!item) return;
         if (item.type === "translate") translateJoin(item.payload);
         else if (item.type === "schedule") location.href = scheduleHref(item.payload);
+        else if (item.type === "pass") location.href = PASS_HREF;
         else openRoomOverlay(item.payload);
       }
     };
@@ -790,12 +850,17 @@
         if (dismissKey()) return;
         const items = [
           ...botRows.filter(row => row && row.demo !== true && Number(row.smartNotification) === 1).map(payload => ({type: "room", payload})),
+          ...passRows(user.uid).map(payload => ({type: "pass", payload})),
           ...shiftRows.map(payload => ({type: "schedule", payload})),
           ...trRows.filter(row => row && row.kind === "translate" && Number(row.smartNotification) === 1).map(payload => ({type: "translate", payload}))
         ];
         if (!items.length) return;
         if (items.length > 1 && mountMiniStack(host, items)) return;
         const first = items[0];
+        if (first.type === "pass") {
+          mountPassPayload(host, first.payload);
+          return;
+        }
         if (first.type === "schedule") {
           mountSchedulePayload(host, first.payload);
           return;
@@ -864,6 +929,7 @@
     renderNotification,
     renderTranslateNotification,
     renderScheduleNotification,
+    renderPassNotification,
     renderRoom,
     mountNotification,
     mountRoom,
