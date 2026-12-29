@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.041 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.042 (stable)
 
+- s3.6.042: BOT DEE understands booking dates in all 11 languages and never assumes one: he asks which night, or: Do you mean January 7, 2027? VIP tables and VIP Door Passes work the same way.
 - s3.6.041: The paid Pass ready strip in BOT DEE now goes after 30 seconds and the pass appears on Search as a SMARTnotification with Open pass.
 - s3.6.040: Master Admin → Features → BOT DEE → Test grounding: owner-only check of BOT DEE against a fixed question set; no pause between runs and no 14-day expiring count (owner decision).
 - s3.6.039: A service member assigned a shift sees it on Search at once as a SMARTnotification with Approve and Decline, and a venue's unticked In-app, Email or Push choice now stops that message.

@@ -153,7 +153,8 @@ test("session intercepts headless VIP and fuzzy createVipHold", () => {
   const tools = read("functions/bot-dee-tools.js");
   assert.match(tools, /resolveSectionQuery/);
   assert.match(tools, /getVipAvailability/);
-  assert.match(tools, /parseNight/);
+  assert.match(tools, /nightForTool\(args\?\.night\)/);
+  assert.doesNotMatch(tools, /tonightIso\(\)/, "a tool never fills in tonight");
   assert.match(tools, /That table could not be held/);
   assert.match(tools, /async function releaseVipHold/);
   assert.match(tools, /async function getVipFloorStatus/);

@@ -538,11 +538,20 @@ async function startShoutOutCheckout(args, sessionRequest) {
   };
 }
 
+/* ADR 0047: a tool never fills in tonight. Without a settled night it tells the model what to ask the patron. */
+function nightForTool(raw) {
+  const headlessVip = require("./headless-vip-core");
+  const dates = require("./botdee-dates");
+  const {night, dateAsk} = headlessVip.readNight(raw);
+  return {night, error: night ? "" : `No night yet. Ask the patron: "${dateAsk ? dates.askText(dateAsk) : dates.WHICH_TEXT}"`};
+}
+
 async function getVipFloorStatus(args, sessionRequest) {
   await featureAccess.assertFeatureAccess(sessionRequest.auth, "vipReservations", sessionRequest);
   const clubLocationId = await requireClubLocationId(args?.clubLocationId || args?.locationName);
   const headlessVip = require("./headless-vip-core");
-  const night = headlessVip.parseNight(args?.night) || headlessVip.tonightIso();
+  const {night, error} = nightForTool(args?.night);
+  if (!night) return {ok: false, tool: "getVipFloorStatus", clubLocationId, error};
   const vipFns = require("./vip-functions").__vipHelpers;
   const result = await vipFns.runGetVipAvailability(asRequest(sessionRequest, {clubLocationId, night}));
   return {ok: true, tool: "getVipFloorStatus", ...result};
@@ -560,7 +569,7 @@ async function getVipAvailability(args, sessionRequest) {
     ok: true,
     tool: "getVipAvailability",
     clubLocationId,
-    night: String(args?.night || headlessVip.tonightIso()),
+    night: nightForTool(args?.night).night,
     sectionQuery,
     matchReason: listed.reason || (listed.ok ? "exact" : "list"),
     sections: listed.matches || [],
@@ -590,10 +599,12 @@ async function createVipHold(args, sessionRequest) {
       sectionQuery: wanted
     };
   }
+  const {night, error: nightError} = nightForTool(args?.night);
+  if (!night) return {ok: false, tool: "createVipHold", clubLocationId, sectionId: match.matches[0].id, error: nightError};
   try {
     const result = await vip.runCreateVipHold(asRequest(sessionRequest, {
       clubLocationId,
-      night: headlessVip.parseNight(args?.night) || args?.night || headlessVip.tonightIso(),
+      night,
       sectionId: match.matches[0].id,
       partySize: args?.partySize || headlessVip.DEFAULT_PARTY
     }));
