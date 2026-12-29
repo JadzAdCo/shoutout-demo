@@ -59,14 +59,18 @@
     if (!number) { setStatus(T("adinvoice.notFound", "Invoice not found.")); return; }
     if (companyToken) { fetchInvoice({invoiceNumber: number, companyToken}); return; }
     setStatus(T("adinvoice.signIn", "Restoring your session…"));
-    // This page is public (private links open it), so the usual move to the sign-in page does not happen here.
+    // This page is public (private links open it), so the shell's automatic move to sign-in is off here.
+    // With no private link, a signed-out visitor goes to the main FLOQR sign-in page (every provider and the
+    // code option) and comes back to this invoice afterwards (issue 11, s3.6.047).
+    const signInHref = () => window.FLOQRSessionShell?.loginHref?.() || "./?profileRequired=sign-in";
+    const link = byId("adInvoiceSignInBtn");
+    if (link) link.setAttribute("href", signInHref());
     firebase.auth().onAuthStateChanged(user => {
       byId("adInvoiceSignIn").classList.toggle("hidden", !!user);
-      if (user) fetchInvoice({invoiceNumber: number});
-      else setStatus(T("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."));
+      if (user) { fetchInvoice({invoiceNumber: number}); return; }
+      setStatus(T("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."));
+      window.location.replace(signInHref());
     });
-    byId("adInvoiceSignInBtn").addEventListener("click", () => firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
-      .catch(() => setStatus(T("adinvoice.signInNeeded", "Sign in to FLOQR to view this invoice."))));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
