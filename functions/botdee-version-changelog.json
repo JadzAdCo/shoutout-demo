@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.082",
-    "text": "s3.6.082: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
+    "id": "s3.6.084",
+    "text": "s3.6.084: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.082: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change."
+    "whatsNewText": "s3.6.084: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change."
+  },
+  {
+    "id": "s3.6.081",
+    "text": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags."
   },
   {
     "id": "s3.6.079",

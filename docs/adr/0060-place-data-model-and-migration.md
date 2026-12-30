@@ -1,6 +1,6 @@
 # ADR 0060: Place SMARTview data: one typed record in Firestore, one card builder, a safe migration
 
-Status: Proposed (owner approval needed before any build). Date: 30 Dec 2026.
+Status: Accepted by the owner, 30 Dec 2026 (decisions below). Phase 0 and Phase 1 may be built. Date: 30 Dec 2026.
 
 ## Context
 
@@ -68,11 +68,11 @@ A card needs one document read for the record, one for the look (up to three tod
 - Studio gets longer forms (one row per entry).
 - Phases 2 and 3 need the owner to review the flagged lines.
 
-## Owner decisions needed
+## Owner decisions (30 Dec 2026)
 
-1. Approve the draft/live split (Decision 3) and the revision check (Decision 4).
-2. Approve the closed lists for Commute `kind` and venue `type`, and whether to add others (for example metro, ferry).
-3. Approve the 90-day backup retention.
-4. Say whether the canvas becomes read-only once Phase 2 is applied.
+1. **Draft and live split, and the revision check on save: approved.** The owner added that a later move to Azure means code goes to the test branch first, then staging, then production, and that this is not a problem for this design. The draft and live collections are data, so they move with the project; the revision check and the reader fallback keep old and new code compatible while code moves through test, staging and production.
+2. **Closed lists: approved** as listed (commute: airport, transit, taxi, late_night, other; venue: club, lounge, bar, restaurant, other). More kinds can be added later.
+3. **Backup retention: 90 days, approved.**
+4. **The canvas becomes read-only once the data is converted: approved.** Firebase is the only place anyone edits place content.
 
 Diagram: [Lucidchart](https://lucid.app/lucidchart/65399568-995c-49f3-95e1-40bb72b8a744/view)
