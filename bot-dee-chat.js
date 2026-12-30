@@ -1328,13 +1328,14 @@
     return chatGeo || undefined;
   }
 
-  function offerText(place) {
+  function offerText(place, entity) {
+    if (entity) return t("botdee.offer.entity", "Want to see the SMARTview card for {name}?").replace("{name}", String(place || ""));
     return t("botdee.offer.place", "Want to see a Place SMARTview for {place}?").replace("{place}", String(place || ""));
   }
 
   /* Offer-first: two compact answers under the offer bubble. Typing or saying yes / no works the same way. */
   function appendOfferChips(offer) {
-    appendYesNoChips("", offerText(offer.place));
+    appendYesNoChips("", offerText(offer.place, offer.entity));
   }
 
   /** A booking date in the patron's own language, always with the year: "January 7, 2027". */
@@ -1877,7 +1878,7 @@
       const reply = versionCardOnly
         ? ""
         : offer
-          ? offerText(offer.place)
+          ? offerText(offer.place, offer.entity)
         : dateKey
           ? bookingDateText(dateKey, data.replyVars?.date || "", plainReply)
             .replace(/\{(table|max|party|names)\}/g, (_, name) => String(data.replyVars?.[name] || ""))

@@ -76,7 +76,7 @@ test("BOT DEE function: answers handled before routing, final gate before the re
   const src = read("functions/bot-dee-functions.js");
   assert.match(src, /let userPrompt = bot\.sanitizeUserPrompt\(rawMessage\)/);
   assert.match(src, /const pendingOffer = offerFirst\.pendingOffer\(history\)/);
-  assert.match(src, /if \(offerAccepted\) userPrompt = offerFirst\.acceptedPrompt\(pendingOffer\.place\)/);
+  assert.match(src, /if \(offerAccepted\) userPrompt = offerFirst\.acceptedPrompt\(pendingOffer\.place, pendingOffer\.entity\)/);
   assert.match(src, /if \(offerDeclined\) \{\s*outcome = \{[\s\S]*?model: "offer-declined"/);
   assert.ok(src.indexOf("offerFirst.applyOfferFirst(outcome") < src.indexOf("outcome.sessionWorkflow = sessionWorkflow;\n    // s3.3.098") || src.indexOf("offerFirst.applyOfferFirst(outcome") < src.indexOf("outcome.sessionWorkflow = sessionWorkflow;"));
   assert.match(src, /offer: outcome\.offer \|\| undefined/);
