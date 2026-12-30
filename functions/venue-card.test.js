@@ -73,7 +73,8 @@ test("venue card: tabs with no data are left out, so it never opens on an empty 
   assert.doesNotMatch(html, /data-place-tab="djs"/);
   assert.match(html, /data-place-tab="commute" aria-selected="true"/);
   const bare = loadSmartView().renderCard(venue({staff: [], djs: [], commute: {}, venueHours: {}}));
-  assert.doesNotMatch(bare, /data-place-tabs/);
+  for (const id of ["staff", "commute", "djs", "photos"]) assert.doesNotMatch(bare, new RegExp(`data-place-tab="${id}"`));
+  assert.match(bare, /data-place-tab="vip" aria-selected="true"/, "only the action tabs are left, the first one is selected");
   assert.doesNotMatch(bare, /Nothing here yet/);
   assert.doesNotMatch(bare, /botdee-sv-venue-hours/);
 });
@@ -117,10 +118,49 @@ test("server: the venue SMARTview uses the club's own Featured staff and DJs, ph
   assert.equal(hidden.floqrPublicData.staff.length, 0, "the club's own section switch is honoured");
 });
 
+test("venue card: VIP ReserV, VIP Pass and Guest List tabs each have a chat action and an open-screen action", () => {
+  const html = loadSmartView().renderCard(venue({reserveHref: "./vip.html?location=decades", guestHref: "./guest-list.html?location=decades"}));
+  for (const id of ["vip", "pass", "guest"]) assert.match(html, new RegExp(`data-place-tab="${id}" aria-selected="false"`));
+  assert.match(html, /data-place-tab="staff" aria-selected="true"/, "Featured staff stays the default");
+  assert.match(html, /data-venue-prompt="Reserve a table at Decades"/);
+  assert.match(html, /data-venue-prompt="Show my VIP pass for Decades"/);
+  assert.match(html, /data-venue-prompt="Add me to the guest list at Decades"/);
+  assert.match(html, /href="\.\/vip\.html\?location=decades"/);
+  assert.match(html, /href="\.\/guest-list\.html\?location=decades"/);
+  assert.match(html, /href="\.\/patron-portal\.html\?tab=passes"/);
+  const noId = loadSmartView().renderCard(venue());
+  assert.doesNotMatch(noId, /vip\.html/, "no link to a club screen without a link from the server");
+  assert.match(noId, /data-venue-prompt="Reserve a table at Decades"/);
+});
+
+test("venue card: Photos tab is a carousel of the club's public gallery, https only, left out when empty", () => {
+  const html = loadSmartView().renderCard(venue({photos: [{url: "https://cdn.example/a.jpg", title: "Dance floor"}, {url: "http://cdn.example/b.jpg"}, {url: "javascript:alert(1)"}, {url: "https://cdn.example/c.jpg"}]}));
+  assert.match(html, /data-place-tab="photos"/);
+  assert.match(html, /data-venue-car/);
+  assert.equal((html.match(/botdee-sv-venue-slide/g) || []).length, 2);
+  assert.match(html, /alt="Dance floor"/);
+  assert.doesNotMatch(html, /b\.jpg|javascript:/);
+  assert.doesNotMatch(loadSmartView().renderCard(venue()), /data-place-tab="photos"/);
+});
+
+test("server: Photos come only from the club's public gallery, images only, and its section switch is honoured", () => {
+  const tools = require("./bot-dee-tools");
+  const club = {publicGallery: [{url: "https://cdn.example/a.jpg", title: "Floor"}, {url: "https://cdn.example/v.mp4", mediaType: "video"}, {url: "http://cdn.example/no.jpg"}]};
+  const on = tools.clubSmartView(tools.publicClubCard("aurelia", club, 1));
+  assert.deepEqual(on.floqrPublicData.photos, [{url: "https://cdn.example/a.jpg", title: "Floor"}]);
+  assert.equal(on.floqrPublicData.clubId, "aurelia");
+  assert.equal(on.floqrPublicData.reserveHref, "./vip.html?location=aurelia");
+  assert.equal(on.floqrPublicData.guestHref, "./guest-list.html?location=aurelia");
+  const off = tools.clubSmartView(tools.publicClubCard("aurelia", Object.assign({}, club, {publicProfileSections: {gallery: false}}), 1));
+  assert.deepEqual(off.floqrPublicData.photos, []);
+});
+
 test("venue card strings exist in all 11 languages", () => {
   const i18n = read("floqr-i18n.js");
   for (const key of ["botdee.venue.tabStaff", "botdee.venue.tabDjs", "botdee.venue.hours", "botdee.venue.fullWeek",
-    "botdee.venue.staffMore", "botdee.venue.staffBack", "botdee.venue.metro", "botdee.venue.walkMin", "botdee.venue.ridesNote"]) {
+    "botdee.venue.staffMore", "botdee.venue.staffBack", "botdee.venue.metro", "botdee.venue.walkMin", "botdee.venue.ridesNote",
+    "botdee.venue.tabVip", "botdee.venue.tabPass", "botdee.venue.tabGuest", "botdee.venue.tabPhotos", "botdee.venue.reserveChat", "botdee.venue.passChat",
+    "botdee.venue.guestChat", "botdee.venue.openVip", "botdee.venue.openVault", "botdee.venue.openGuest", "botdee.venue.actionHint", "botdee.venue.photoOf"]) {
     assert.equal((i18n.match(new RegExp(`"${key.replace(/\./g, "\\.")}":`, "g")) || []).length, 11, key);
   }
 });
