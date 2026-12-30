@@ -77,6 +77,19 @@ test("two passkeys on floqr.app: each unlocks, codes turn off, and unlocks opene
   await assert.rejects(app.call("verifySos2faCode", {code: "123456"}), /codes are off/);
 });
 
+test("adding a phone or security key skips this computer's own passkey; both leave minutes to finish", async () => {
+  const {app, codeSession} = await setUp();
+  const start = async where => (await app.call("startSos2faPasskeyAdd", {sos2faSessionId: await codeSession(), where})).options;
+  const [other, here] = [await start("other"), await start("this")];
+  assert.equal(other.authenticatorSelection.authenticatorAttachment, "cross-platform");
+  assert.deepEqual(other.hints, ["hybrid", "security-key"]);
+  assert.equal(here.authenticatorSelection.authenticatorAttachment, undefined);
+  for (const options of [other, here]) {
+    assert.equal(options.authenticatorSelection.userVerification, "required");
+    assert.ok(options.timeout >= 3 * 60 * 1000 && options.timeout < core.CHALLENGE_TTL_MS);
+  }
+});
+
 test("a code can add only the first passkey", async () => {
   const {add, codeSession} = await setUp();
   await add(securityKey(), await codeSession());

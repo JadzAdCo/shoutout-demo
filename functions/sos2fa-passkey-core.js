@@ -8,6 +8,7 @@ const LIVE_PROJECT = "shoutoutdemo-5b402";
 const MAX_PASSKEYS = 10;
 const MIN_TO_TURN_CODES_OFF = 2;
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const PROMPT_MS = 4 * 60 * 1000; // time to fetch a phone and scan the code; ends before the challenge does
 const ACCOUNTS = "sos2faPasskeyAccounts";
 const CHALLENGES = "sos2faPasskeyChallenges";
 
@@ -126,7 +127,7 @@ async function exportPasskeys(db, uid) {
 }
 
 module.exports = {
-  LIVE_PROJECT, MAX_PASSKEYS, MIN_TO_TURN_CODES_OFF, CHALLENGE_TTL_MS, ACCOUNTS, CHALLENGES,
+  LIVE_PROJECT, MAX_PASSKEYS, MIN_TO_TURN_CODES_OFF, CHALLENGE_TTL_MS, PROMPT_MS, ACCOUNTS, CHALLENGES,
   siteDomains, permanentDomain, siteFor, codesOffAfter, isStrong, mayAdd, mayRemove, publicView, codesAreOff,
   newRecoveryKey, hashRecoveryKey, recoveryKeyMatches,
   erasePasskeys, exportPasskeys
