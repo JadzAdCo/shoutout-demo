@@ -1606,6 +1606,20 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
+## Ad server (s3.6.085, ADR 0063)
+Off: it serves a placement only when `adControls/global.serverPlacements` lists it, and nothing sets that yet.
+
+| What | Wiring |
+|---|---|
+| Requests | `adServer` in `functions/ad-server-functions.js`: `POST /v1/ad/serve {slot, venueId}`, `POST /v1/ad/impression {token}`, `GET /v1/ad/click?t=` |
+| Rules | `functions/ad-server-core.js`: choosing (compared with `ad-campaigns.js` in the test), signing, click address |
+| Campaigns | `spotAdCampaigns` stays the record people edit; `copyAdCampaign` and hourly `copyAdCampaigns` keep the private `adCampaigns` in step |
+| Totals | `adHourly/{campaign}_{slot}_{hour}_{0-3}`; add the four rows for one hour |
+| Counted once | `adEventDedupe`, `adEventThrottle`, same limits as `recordAdEvent` |
+| Key | Secret `AD_SIGNING_KEYS`, `id:64 hex digits`, comma-separated. The first signs, all are accepted. Made by the first deploy |
+
+A change to how ads are chosen goes in both files until the page stops choosing. Deploy tag `[firebase-deploy-adserver]`. Tests: `functions/ad-server.test.js`.
+
 ## Ad and tracking switches (s3.6.084, ADR 0062)
 | What | Wiring |
 |---|---|
