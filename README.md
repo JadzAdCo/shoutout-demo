@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.007 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.008 (stable)
 
+- s3.7.008: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.
 - s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.
 - s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import.
 - s3.7.005: BOT DEE name lookup works: the club scan was never exported to the chat server, so every name search failed before it ran (Issue 15).

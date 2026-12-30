@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.008",
+    "text": "s3.7.008: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.008: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code."
+  },
+  {
     "id": "s3.7.007",
     "text": "s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.",
     "audiences": [

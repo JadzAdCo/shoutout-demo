@@ -14,6 +14,7 @@ const auth = admin.auth();
 const {isServerAdminAuth} = require("./admin-trust");
 const translatePrivacy = require("./translate-privacy");
 const botDeePrivacy = require("./botdee-privacy");
+const sos2faPasskeys = require("./sos2fa-passkey-core");
 const botDeeChatPrivacy = require("./botdee-chat-privacy");
 const privacyRetention = require("./privacy-retention");
 const sinemaListingPrivacy = require("./sinema-listing-privacy");
@@ -128,6 +129,13 @@ async function eraseFeatureData(uid) {
     console.warn("erasePaymentIps", err?.message || err);
     out.paymentIps = {error: text(err?.message, 200)};
   }
+  // s3.7.008: Master Admin passkeys (ADR docs/adr/0065-sos2fa-passkeys.md).
+  try {
+    out.passkeys = await sos2faPasskeys.erasePasskeys(db, uid);
+  } catch (err) {
+    console.warn("erasePasskeys", err?.message || err);
+    out.passkeys = {error: text(err?.message, 200)};
+  }
   // s3.4.033 owner decision: receipts are tokenized and kept for the configured retention period;
   // every other Inbox row is deleted. ADR docs/adr/0002-receipt-retention-tokenization.md.
   try {
@@ -144,7 +152,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.paymentIps?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.paymentIps?.error || erased.passkeys?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -211,6 +219,11 @@ exports.exportPatronData = onCall({
     bundles.translate = await translatePrivacy.exportTranslate(db, uid);
   } catch (err) {
     bundles.translate = {_queryError: text(err?.message, 200)};
+  }
+  try {
+    bundles.passkeys = await sos2faPasskeys.exportPasskeys(db, uid);
+  } catch (err) {
+    bundles.passkeys = {_queryError: text(err?.message, 200)};
   }
   // s3.5.071: door passes the patron holds or sent (ADR docs/adr/0031-guest-pass-sending.md).
   try {

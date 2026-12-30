@@ -316,7 +316,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -332,6 +332,7 @@ gcloud firestore fields ttls list
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
+| `sos2faPasskeyChallenges` | One-time SOS2FA passkey challenges only (s3.7.008); every document carries `expireAt` (5 minutes) |
 | `adEventDedupe`, `adEventThrottle` | FloqMedia Ads view/click counting only (s3.5.001); hashed keys, every document carries `expireAt` (1 hour / 10 minutes) |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `botDeeFounderTold` | BOT DEE founder-story marker only (a uid key and two timestamps); every document carries `expireAt` (24 hours) |
@@ -512,3 +513,15 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Purpose:** let a patron start a VIP reservation, show a pass or join a guest list from the venue card, and see the club's public photos.
 - **Data:** none new. The card links to existing screens and sends a sentence to BOT DEE. Photos are the club's own public gallery pictures, filtered by the club's "gallery" section switch.
 - **Retention and rights:** unchanged; the pictures stay with the club's public page.
+
+### A35. Master Admin passkeys (s3.7.008, ADR 0065)
+
+- **Purpose:** unlock SOS2FA with a passkey, so a stolen phone number or mailbox isn't enough.
+- **People:** Master Admins only.
+- **Data:** public key, use counter, how the key connects, the name the person gave it, the site, when it was added and last used. No fingerprint, face or PIN: those never leave the device.
+- **Security log:** adding, using, failing and removing a passkey go to `entityManagementAuditLogs` (90 days).
+- **Retention:** until the person removes the passkey or the account is deleted. One-time challenges: 5 minutes (`expireAt`, TTL group `sos2faPasskeyChallenges`).
+- **Rights:** in the data export (without the key) and removed on account deletion.
+- **Access:** server code only; rules deny every browser.
+- **Residency:** US (us-central1).
+- **ADR:** `docs/adr/0065-sos2fa-passkeys.md`.

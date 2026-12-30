@@ -22,6 +22,7 @@ const {
 } = require("./sos2fa-core");
 const {SERVER_ADMIN_EMAILS, isServerAdminAuth} = require("./admin-trust");
 const {evaluateOtpAttempt} = require("./otp-attempts");
+const {codesAreOff} = require("./sos2fa-passkey-core");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -129,6 +130,26 @@ async function assertSos2faSession(request) {
   return {email, sessionId};
 }
 
+/** One unlock, good for an hour. `via` says how it was opened: code, passkey or recovery-code. */
+async function openSos2faSession({uid, email, via}) {
+  const sessionId = crypto.randomBytes(24).toString("hex");
+  await db.collection("sos2faSessions").doc(sessionId).set({
+    uid,
+    email,
+    scope: "entityManagement",
+    via,
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    expiresAtMs: Date.now() + SESSION_TTL_MS
+  });
+  return {sessionId, expiresInSeconds: Math.floor(SESSION_TTL_MS / 1000)};
+}
+
+async function assertCodesAllowed(uid) {
+  if (await codesAreOff(db, uid)) {
+    throw new HttpsError("failed-precondition", "Text and email codes are off for this account. Unlock with your passkey.");
+  }
+}
+
 async function sendgridMailSos2fa({to, code}) {
   const key = (() => {
     try {
@@ -166,6 +187,7 @@ function smsSucceeded(sms) {
 exports.requestSos2faCode = onCall({region: "us-central1", secrets: SOS2FA_SECRETS, timeoutSeconds: 30, memory: "256MiB"}, async request => {
   const email = await assertSuperAdmin(request);
   const uid = request.auth.uid;
+  await assertCodesAllowed(uid);
   const userSnap = await db.collection("users").doc(uid).get();
   const profile = userSnap.exists ? userSnap.data() || {} : {};
   const phone = resolveProfilePhone(profile);
@@ -280,6 +302,7 @@ exports.verifySos2faCode = onCall({region: "us-central1", secrets: [SOS2FA_PEPPE
   if (!/^\d{6}$/.test(code)) {
     throw new HttpsError("invalid-argument", "Enter the six-digit SOS2FA code.");
   }
+  await assertCodesAllowed(uid);
 
   const ref = db.collection("sos2faChallenges").doc(uid);
   const sessionId = crypto.randomBytes(24).toString("hex");
@@ -317,6 +340,7 @@ exports.verifySos2faCode = onCall({region: "us-central1", secrets: [SOS2FA_PEPPE
       uid,
       email,
       scope: "entityManagement",
+      via: "code",
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAtMs
     });
@@ -594,3 +618,4 @@ exports.removeVenueEmployee = onCall({region: "us-central1", timeoutSeconds: 30,
 exports.assertSos2faSession = assertSos2faSession;
 exports.writeEntityManagementAudit = writeEntityManagementAudit;
 exports.assertSuperAdmin = assertSuperAdmin;
+exports.openSos2faSession = openSos2faSession;

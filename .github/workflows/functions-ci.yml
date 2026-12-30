@@ -349,8 +349,17 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sos2fa\]'; then
             SUBSET=1
-            add_fns verifySos2faRecoveryCode
-            echo "SOS2FA recovery deploy tagged"
+            add_fns \
+              requestSos2faCode \
+              verifySos2faCode \
+              getSos2faPasskeys \
+              startSos2faPasskeyAdd \
+              finishSos2faPasskeyAdd \
+              startSos2faPasskeyUnlock \
+              finishSos2faPasskeyUnlock \
+              removeSos2faPasskey \
+              verifySos2faRecoveryCode
+            echo "SOS2FA deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-spatial\]'; then
             SUBSET=1
