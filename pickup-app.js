@@ -727,8 +727,7 @@
     }) || null;
     pickupAddressCtl = window.FLOQRProfileLocale?.bindPickupFields?.({
       ids: {
-        streetNumber: "pickupStreetNumber",
-        streetName: "pickupStreetName",
+        street: "pickupStreet",
         city: "pickupCity",
         region: "pickupRegion",
         regionText: "pickupRegionText",

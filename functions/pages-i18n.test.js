@@ -27,12 +27,12 @@ const ALLOWED = new Set([
 // Elements whose text or placeholder the page script writes at runtime, or that hold sample input.
 const RUNTIME_IDS = {
   "index.html": ["dropdownUserName", "dropdownUserEmail", "emailOtpAddress", "emailOtpStatus", "profileUsername",
-    "profileTaxiStreetName", "profileTaxiCity", "profileGenres", "profileInstagram", "profileX", "botDeeHelpText",
+    "profileTaxiStreet", "profileTaxiCity", "profileGenres", "profileInstagram", "profileX", "botDeeHelpText",
     "intentSearchInput", "splashClubLogoFallback", "splashFloqrLogoFallback", "selectedClubTitle", "jerseyState",
     "soccerManualName", "soccerJerseyNumber", "templateCharacterCapHint", "footballBackgroundUrl", "footballTextCapHint",
     "previewDurationHint", "footballTeamMessage", "confirmationRedirectStatus", "botDeeAgent"],
   "pickup.html": ["pickupStatus", "pickupVehicleName", "pickupEta", "pickupVehicleTag", "pickupVehicleDistance",
-    "pickupVehicleLocation", "pickupTripEta", "pickupRange", "pickupStreetName", "pickupAdBadge", "pickupAdTitle",
+    "pickupVehicleLocation", "pickupTripEta", "pickupRange", "pickupStreet", "pickupAdBadge", "pickupAdTitle",
     "pickupAdBody", "pickupPaymentPlan", "pickupMatchingStatus", "pickupRideTitle", "pickupRideStage"],
   "privacy.html": [],
   "mingl-chat.html": ["minglStandaloneTitle", "minglStandaloneRoomStatus"],

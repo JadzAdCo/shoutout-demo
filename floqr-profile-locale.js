@@ -40,7 +40,9 @@
   const ZIP_RE = /^\d{5}(?:-\d{4})?$/;
   const CA_POSTAL_RE = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d$/i;
   const OTHER_POSTAL_RE = /^[A-Z0-9][A-Z0-9 \-]{1,11}$/i;
-  const STREET_NO_RE = /^[0-9]{1,8}[A-Za-z]?(-[0-9]{1,6}[A-Za-z]?)?$/;
+  const LEADING_HOUSE_NO_RE = /^([0-9]{1,8}[A-Za-z]?(?:-[0-9]{1,6}[A-Za-z]?)?)\s+(.+)$/;
+  const ORDINAL_RE = /^\d+(?:st|nd|rd|th)\.?$/i;
+  const QUADRANT_RE = /^(?:N|S|E|W|NE|NW|SE|SW|N\.?[EW]\.|S\.?[EW]\.)$/i;
 
   function t(key, fallback) {
     try {
@@ -317,12 +319,24 @@
     return {ok: true, normalized: compact, kind: "postal"};
   }
 
-  function validateStreetNumber(raw) {
-    const value = text(raw);
-    if (!value || !STREET_NO_RE.test(value)) {
-      return {ok: false, error: t("portal.pickup.addressIncomplete", "Enter street number, street name, city, and ZIP or postal code.")};
-    }
-    return {ok: true, normalized: value};
+  function streetLine(parts = {}) {
+    return [text(parts.streetNumber), text(parts.streetName)].filter(Boolean).join(" ").replace(/\s+/g, " ");
+  }
+
+  // One box on screen, two saved fields. Joining them always gives back the line as typed,
+  // so a number written last ("Hauptstraße 5") stays in the name.
+  function parseStreetLine(raw) {
+    const line = text(raw).replace(/\s+/g, " ");
+    const match = line.match(LEADING_HOUSE_NO_RE);
+    return match ? {streetNumber: match[1], streetName: match[2]} : {streetNumber: "", streetName: line};
+  }
+
+  // Needs a name and a house number, first or last. "3rd Street" alone has no house number.
+  function streetLineComplete(line) {
+    const words = text(line).split(/[\s,]+/).filter(Boolean);
+    return words.length > 1
+      && words.some(word => /\p{L}/u.test(word))
+      && words.some(word => /\p{Nd}/u.test(word) && !ORDINAL_RE.test(word));
   }
 
   function regionRequired(locale = {}) {
@@ -334,13 +348,13 @@
 
   function validatePickupParts(parts = {}, locale = {}) {
     const zipMode = usesZip(locale);
-    const streetNumber = validateStreetNumber(parts.streetNumber);
-    const streetName = text(parts.streetName);
+    const line = streetLine(parts);
+    const {streetNumber, streetName} = parseStreetLine(line);
     const city = text(parts.city);
     const region = text(parts.regionCode || parts.region);
     const postal = validatePostal(parts.postalCode, zipMode);
     const needRegion = regionRequired(locale);
-    const missing = !streetNumber.ok || !streetName || !city || !postal.ok || (needRegion && !region);
+    const missing = !streetLineComplete(line) || !city || !postal.ok || (needRegion && !region);
     if (missing) {
       return {
         ok: false,
@@ -351,7 +365,7 @@
       };
     }
     const composed = composePickupAddress({
-      streetNumber: streetNumber.normalized,
+      streetNumber,
       streetName,
       city,
       region,
@@ -362,7 +376,7 @@
       ok: true,
       usesZip: zipMode,
       parts: {
-        streetNumber: streetNumber.normalized,
+        streetNumber,
         streetName,
         city,
         region,
@@ -375,7 +389,7 @@
   }
 
   function composePickupAddress(parts = {}) {
-    const line = [text(parts.streetNumber), text(parts.streetName)].filter(Boolean).join(" ");
+    const line = streetLine(parts);
     const region = text(parts.regionCode || parts.region);
     const postal = text(parts.postalCode);
     const city = text(parts.city);
@@ -389,10 +403,12 @@
     const value = text(raw);
     if (!value) return {streetNumber: "", streetName: "", city: "", region: "", postalCode: ""};
     const chunks = value.split(",").map(part => part.trim()).filter(Boolean);
-    const first = chunks.shift() || "";
-    const numberMatch = first.match(/^(\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?)\s+(.*)$/);
-    const streetNumber = numberMatch ? numberMatch[1] : "";
-    const streetName = numberMatch ? numberMatch[2] : first;
+    let first = chunks.shift() || "";
+    // "750 3rd St., NW, Washington" and "Calle Mayor, 36, Madrid": the second piece is still the street.
+    if (chunks.length > 1 && (QUADRANT_RE.test(chunks[0]) || (!/\d/.test(first) && /^\d{1,4}[A-Za-z]?$/.test(chunks[0])))) {
+      first = `${first}, ${chunks.shift()}`;
+    }
+    const {streetNumber, streetName} = parseStreetLine(first);
     let postalCode = "";
     let city = chunks.join(", ");
     let region = "";
@@ -607,8 +623,7 @@
 
   function bindPickupFields(opts = {}) {
     const ids = opts.ids || {};
-    const numberEl = byId(ids.streetNumber);
-    const nameEl = byId(ids.streetName);
+    const streetEl = byId(ids.street);
     const cityEl = byId(ids.city);
     const regionEl = ids.region ? byId(ids.region) : null;
     const regionTextEl = ids.regionText ? byId(ids.regionText) : null;
@@ -616,7 +631,7 @@
     const composedEl = ids.composed ? byId(ids.composed) : null;
     const labelEl = ids.postalLabel ? byId(ids.postalLabel) : (postalEl?.previousElementSibling || null);
     const hintEl = ids.hint ? byId(ids.hint) : null;
-    if (!numberEl || !nameEl || !cityEl || !postalEl) {
+    if (!streetEl || !cityEl || !postalEl) {
       return {validate: () => ({ok: false, error: "missing fields"}), read: () => ({}), fill() {}};
     }
 
@@ -642,8 +657,7 @@
     function read() {
       const region = readRegion();
       return {
-        streetNumber: numberEl.value,
-        streetName: nameEl.value,
+        ...parseStreetLine(streetEl.value),
         city: cityEl.value,
         region: region.region,
         regionCode: region.regionCode,
@@ -663,8 +677,7 @@
       if (!next.streetNumber && !next.streetName && parts.address) {
         Object.assign(next, splitPickupAddress(parts.address));
       }
-      numberEl.value = next.streetNumber;
-      nameEl.value = next.streetName;
+      streetEl.value = streetLine(next);
       cityEl.value = next.city;
       postalEl.value = next.postalCode;
       const iso = countryCodeOf(locale().country || locale().profileCountry);
@@ -681,7 +694,7 @@
     function validate(required) {
       paintPostal();
       const snapshot = read();
-      const blank = !text(numberEl.value) && !text(nameEl.value) && !text(postalEl.value) && !text(cityEl.value)
+      const blank = !text(streetEl.value) && !text(postalEl.value) && !text(cityEl.value)
         && !text(snapshot.region) && !text(snapshot.regionCode);
       const result = validatePickupParts(snapshot, locale());
       if (!required && blank) {
@@ -694,7 +707,7 @@
       return result;
     }
 
-    [numberEl, nameEl, cityEl, postalEl, regionEl, regionTextEl].filter(Boolean).forEach(el => {
+    [streetEl, cityEl, postalEl, regionEl, regionTextEl].filter(Boolean).forEach(el => {
       el.addEventListener("input", () => validate(false));
       el.addEventListener("change", () => validate(false));
       el.addEventListener("blur", () => validate(false));
