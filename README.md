@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.061 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.063 (stable)
 
+- s3.6.063: A patron with no profile picture sees one in-app reminder per browser session.
 - s3.6.061: The venue card now shows the club logo, name and catch line, an Hours row, and tabs for Featured staff, Commute and DJs.
 - s3.6.060: First emails to clubs, promoters, organizers and DJs open in the Master Admin's own mailbox, ready to send, with a privacy policy link.
 - s3.6.059: Orders and receipts no longer hold the buyer's IP address: it stays 12 months in a locked log for card disputes. Replies to ShoutOut alerts name the ShoutOut by a short number.

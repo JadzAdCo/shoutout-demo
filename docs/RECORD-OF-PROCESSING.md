@@ -465,3 +465,10 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention and rights:** unchanged from the Featured staff flow (removal by the club, withdrawal of consent, account deletion).
 - **Residency:** US today (us-central1).
 - **ADR:** `docs/adr/0057-venue-smartview-card.md`.
+
+### A34. Patron profile picture reminder (s3.6.063, ADR 0058)
+
+- **Purpose:** remind a signed-in patron without a profile picture to add one, for the mini People SMARTcard.
+- **Data:** none stored. A per-session "shown" flag in the patron's own browser (`sessionStorage`).
+- **Retention:** ends with the browser tab. No server record.
+- **ADR:** `docs/adr/0058-patron-picture-reminder.md`.
