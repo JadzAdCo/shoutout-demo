@@ -1866,7 +1866,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const localNow = currentFacts.readLocalNow(request.data?.localNow);
     const clientHistory = bot.sanitizeHistory(request.data?.history);
     const facts = await __botDeeHelpers.roleFactsFor(request.auth);
-    const {role} = core.resolveViewerRole(facts);
+    // Help tier: a service member finds patron help and service-member help, approved by a club or not.
+    const role = core.resolveHelpRole(facts);
     const uid = request.auth.uid;
     const receivedAtMs = Date.now();
     const settings = await threads.loadSettings();

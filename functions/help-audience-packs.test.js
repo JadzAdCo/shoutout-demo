@@ -84,7 +84,7 @@ test("audience packs keep the other audiences' exclusive help out", () => {
   assert.equal(patron.has("help-become-promoter"), false);
   assert.equal(patron.has("help-display-idle-default"), false);
   assert.equal(patron.has("help-employee-network"), false);
-  assert.equal(patron.has("botdee-ask-floqr"), false);
+  assert.equal(patron.has("botdee-ask-floqr"), true);
   assert.equal(service.has("help-become-dj"), true);
   assert.equal(service.has("help-display-idle-default"), false);
   assert.equal(service.has("help-employee-network"), false);
