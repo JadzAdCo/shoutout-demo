@@ -1606,7 +1606,7 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
-## Ad server (s3.6.097, ADR 0063)
+## Ad server (s3.6.100, ADR 0063)
 Off: it serves a placement only when `adControls/global.serverPlacements` lists it, and nothing sets that yet.
 
 | What | Wiring |

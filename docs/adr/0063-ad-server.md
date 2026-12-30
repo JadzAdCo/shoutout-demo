@@ -1,6 +1,6 @@
 # ADR 0063: Ads chosen, signed and counted on the server
 
-Status: proposed (s3.6.097). The owner approved the work on Dec 30 2026. It serves nothing until a placement is given to it.
+Status: proposed (s3.6.100). The owner approved the work on Dec 30 2026. It serves nothing until a placement is given to it.
 
 ## Context
 Today each page downloads the running campaigns and picks one, and says which ad was seen. Anyone can call the counter for an ad that was never shown, so the totals can't be billed per view. Venue screens, video and partners need one place that decides.

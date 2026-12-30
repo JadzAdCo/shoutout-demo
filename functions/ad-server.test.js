@@ -1,5 +1,5 @@
 "use strict";
-// s3.6.097 (ADR 0063): the server picks the ad, signs the decision, and counts each view and click once.
+// s3.6.100 (ADR 0063): the server picks the ad, signs the decision, and counts each view and click once.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
