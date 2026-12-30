@@ -18,8 +18,26 @@
     return recordFn;
   }
 
+  /* Side-by-side counting (ADR 0063): the ad server signs the ad the page showed and counts it too. Off unless Master Admin turned it on. */
+  const AD_SERVER = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/adServer/v1/ad/";
+  const decisions = new WeakMap();
+
+  async function post(route, body) {
+    const token = await root.firebase.auth?.().currentUser?.getIdToken();
+    const answer = await root.fetch(AD_SERVER + route, {method: "POST", keepalive: true, headers: {"Content-Type": "application/json", ...(token ? {Authorization: `Bearer ${token}`} : {})}, body: JSON.stringify(body)});
+    return answer.status === 200 ? answer.json() : null;
+  }
+
+  async function compare(ad, campaignId, event, slot) {
+    if (ad.packaged === true || !root.FLOQRAdCampaigns?.isComparing?.()) return;
+    if (!decisions.has(ad)) decisions.set(ad, post("serve", {slot, shown: campaignId}));
+    const decision = await decisions.get(ad);
+    if (decision) await post("impression", {token: decision.token, event});
+  }
+
   function record(ad, event, slot = "default") {
     const campaignId = String(ad?.campaignId || ad?.id || "").trim();
+    if (campaignId) compare(ad, campaignId, event, slot).catch(() => {});
     const fn = callable();
     if (!campaignId || !fn) return Promise.resolve(null);
     return fn({campaignId, event, slot: String(slot || "default"), packaged: ad?.packaged === true})

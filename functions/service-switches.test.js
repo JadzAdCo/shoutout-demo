@@ -17,11 +17,11 @@ test("with nothing saved, ads run and tracking does not", () => {
   assert.equal(on.ads, true);
   assert.equal(on["ads:rydr"], true);
   assert.equal(on.tracking, false);
-  assert.equal(core.rows(nothing).length, 2 + Object.keys(core.PLACEMENTS).length + Object.keys(EVENTS).length);
+  assert.equal(core.rows(nothing).length, 3 + Object.keys(core.PLACEMENTS).length + Object.keys(EVENTS).length);
 });
 
 test("each switch turns off and back on, and leaves the others alone", () => {
-  let state = {ads: {stopped: false, stoppedPlacements: ["rydr"]}, tracking: {on: true, blockedEvents: ["Rydr Requested"]}};
+  let state = {ads: {stopped: false, stoppedPlacements: ["rydr"], compareCounts: false}, tracking: {on: true, blockedEvents: ["Rydr Requested"]}};
   const flip = (id, on) => {
     const made = core.change(state, {id, on, reason: REASON}, {keySaved: true});
     assert.equal(made.error, undefined, made.error);
