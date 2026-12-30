@@ -165,7 +165,7 @@ Unit-first height and structured taxi pickup. Profile country wins; if empty, IP
 |---|---|
 | Module | `floqr-profile-locale.js` (`window.FLOQRProfileLocale`) — `bindHeightFields`, `bindPickupFields`, `validateHeight`, `usesZip` |
 | Height | Choose **ft** or **m** first, then type. ft = `6'0"` (3'0–8'11); m = `1.78` (1.20–2.51). Mixing blocked. **United States defaults to ft.** Every other country (including Canada) and a non-US IP default to **m**. Typing the country field applies that default. Switching a valid value converts. Dual-read `heightUnit` `ftin`→`ft` |
-| Pickup | Street #, street name, city, state/province (featured countries), ZIP (US resident) or postal (Canada / other / non-US IP). Composed `taxiPickupAddress` for RydR/commerce. Private on `users/{uid}` — not a Mingl public datapoint |
+| Pickup | Street # & Name (one box, saved as `taxiStreetNumber` + `taxiStreetName`), city, state/province (featured countries), ZIP (US resident) or postal (Canada / other / non-US IP). Composed `taxiPickupAddress` for RydR/commerce. Private on `users/{uid}` — not a Mingl public datapoint |
 | Surfaces | Search welcome (`index.html`), My Profile (`patron-portal.html`), RydR (`pickup.html`) |
 | Data | `users.taxiStreetNumber` / `taxiStreetName` / `taxiCity` / `taxiRegion` / `taxiRegionCode` / `taxiPostalCode` / `taxiPostalKind` / `taxiPickupAddress` — ownMaster PII, self-write |
 | Help | `help-profile-height`, `help-profile-country`, `help-profile-mobile`, `help-taxi-pickup-address` (patron) |
@@ -710,7 +710,7 @@ Xibo’s *Trigger on page load error* is usually a **trigger code**; put the URL
 | UI | `master-admin.html` SOS2FA gate + channel radios (Both / SMS / Email) |
 | Styles | `admin.css` `.sos2fa-channel-option` (radio sizing); `styles.css` must not force radios to `width:100%` |
 | Backend | `functions/sos2fa-functions.js` (+ Twilio / mail paths as deployed) |
-| Passkeys (s3.7.008, ADR 0065) | `sos2fa-passkey.js` (gate button; list under Entity Management → Your SOS2FA passkeys) → `functions/sos2fa-passkey-functions.js`. Data: `sos2faPasskeyAccounts/{uid}`, `sos2faPasskeyChallenges` (TTL 5 min), both Functions-only. Two passkeys on floqr.app set `codesOff`, which also makes `requestSos2faCode`, `verifySos2faCode` and `verifySos2faRecoveryCode` refuse, and issue a one-time recovery key (`useSos2faRecoveryKey`, `replaceSos2faRecoveryKey`; only its hash is stored). Deploy `[firebase-deploy-sos2fa]`. |
+| Passkeys (s3.7.010, ADR 0065) | `sos2fa-passkey.js` (gate button; list under Entity Management → Your SOS2FA passkeys) → `functions/sos2fa-passkey-functions.js`. Data: `sos2faPasskeyAccounts/{uid}`, `sos2faPasskeyChallenges` (TTL 5 min), both Functions-only. Two passkeys on floqr.app set `codesOff`, which also makes `requestSos2faCode`, `verifySos2faCode` and `verifySos2faRecoveryCode` refuse, and issue a one-time recovery key (`useSos2faRecoveryKey`, `replaceSos2faRecoveryKey`; only its hash is stored). Deploy `[firebase-deploy-sos2fa]`. |
 | Recovery | Break-glass `SOS2FA_RECOVERY_CODE` (Secret Manager). Window `RECOVERY_UNTIL_ISO` = **2027-01-16T05:00:00Z** (extended 30 days on 16 Dec 2026, owner request). Listed Super Admin + verified email only. Deploy `verifySos2faRecoveryCode` with `[firebase-deploy-sos2fa]`. |
 | Help | SOS2FA popouts + BOT DEE repository entries |
 

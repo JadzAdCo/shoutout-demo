@@ -22,7 +22,7 @@ const PACKS = loadPacks();
 // Brand names and sample input that stay as written.
 const ALLOWED_UNTAGGED = new Set([
   "BartR", "Mingl", "ShoutOut",
-  "@your_handle", "K Street NW", "Hip Hop, Afro House, EDM", "https://www.mixcloud.com/you/your-show/",
+  "@your_handle", "1411 K Street NW", "Hip Hop, Afro House, EDM", "https://www.mixcloud.com/you/your-show/",
   "watz -> what's weakend -> weekend"
 ]);
 // Elements whose text patron-portal-app.js writes (translated there with tt()); a data-i18n

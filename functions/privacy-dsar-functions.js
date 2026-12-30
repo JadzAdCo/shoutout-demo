@@ -129,7 +129,7 @@ async function eraseFeatureData(uid) {
     console.warn("erasePaymentIps", err?.message || err);
     out.paymentIps = {error: text(err?.message, 200)};
   }
-  // s3.7.008: Master Admin passkeys (ADR docs/adr/0065-sos2fa-passkeys.md).
+  // s3.7.010: Master Admin passkeys (ADR docs/adr/0065-sos2fa-passkeys.md).
   try {
     out.passkeys = await sos2faPasskeys.erasePasskeys(db, uid);
   } catch (err) {
