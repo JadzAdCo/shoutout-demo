@@ -1,6 +1,7 @@
 # CURRENT PACKAGE: FLOQR ShoutOut s3.7.006 (stable)
 
 - s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import.
+- s3.7.005: BOT DEE name lookup works: the club scan was never exported to the chat server, so every name search failed before it ran (Issue 15).
 - s3.7.004: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days.
 - s3.7.003: BOT DEE name lookup reports counts only (owner diagnostics with ?diag=1) so a missed match can be traced.
 - s3.7.002: Place SMARTview records can hold typed lists (things, security, commute kinds, venues with type and address), and a place save is refused if someone saved it first.

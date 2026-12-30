@@ -3130,6 +3130,7 @@ module.exports = {
   loadPlaceVisualOverride,
   clubToResult,
   isClubPublic,
+  scanPublicClubRows,
   isSelfProfileQuery,
   isExclusiveSelfQuery,
   rankPeopleIdentityHits,
