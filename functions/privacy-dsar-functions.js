@@ -22,6 +22,7 @@ const adInvoices = require("./ad-invoices");
 const passesPrivacy = require("./passes-privacy");
 const pageUpdatePrivacy = require("./page-update-privacy");
 const messageOptOut = require("./message-optout");
+const eventTracking = require("./event-tracking");
 const shoutoutEvidencePrivacy = require("./shoutout-evidence-privacy");
 const paymentIpPrivacy = require("./payment-ip-privacy");
 
@@ -98,6 +99,13 @@ async function eraseFeatureData(uid) {
     console.warn("erasePageUpdates", err?.message || err);
     out.pageUpdates = {error: text(err?.message, 200)};
   }
+  // s3.6.067: the random id used for event tracking, and ad clicks (ADR docs/adr/0054-event-tracking.md).
+  try {
+    out.eventTracking = await eventTracking.eraseTracking(db, uid);
+  } catch (err) {
+    console.warn("eraseTracking", err?.message || err);
+    out.eventTracking = {error: text(err?.message, 200)};
+  }
   // s3.6.055: ShoutOut evidence log (ADR docs/adr/0055-shoutout-evidence-log.md): who, words and IP go within 90 days.
   try {
     out.shoutoutEvidence = await shoutoutEvidencePrivacy.eraseEvidence(db, admin.firestore.Timestamp, uid);
@@ -128,7 +136,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.paymentIps?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.paymentIps?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -257,6 +265,13 @@ exports.exportPatronData = onCall({
     bundles.messageStops = {_queryError: text(err?.message, 200)};
   }
 
+  // s3.6.067: event tracking (ADR docs/adr/0054-event-tracking.md).
+  try {
+    bundles.eventTracking = await eventTracking.exportTracking(db, uid);
+  } catch (err) {
+    bundles.eventTracking = {_queryError: text(err?.message, 200)};
+  }
+
   await db.collection("privacyConsents").add({
     uid,
     email: text(request.auth.token?.email, 200),
@@ -323,6 +338,8 @@ exports.requestPatronDelete = onCall({
     ageYears: admin.firestore.FieldValue.delete(),
     ageBandSetAtMs: admin.firestore.FieldValue.delete(),
     ageReview: admin.firestore.FieldValue.delete(),
+    residenceCountry: admin.firestore.FieldValue.delete(),
+    residenceConfirmedAtMs: admin.firestore.FieldValue.delete(),
     emailVerified: admin.firestore.FieldValue.delete(),
     emailVerifiedAtMs: admin.firestore.FieldValue.delete(),
     phoneVerified: admin.firestore.FieldValue.delete(),
@@ -424,6 +441,8 @@ exports.fulfillPatronDelete = onCall({
     ageYears: admin.firestore.FieldValue.delete(),
     ageBandSetAtMs: admin.firestore.FieldValue.delete(),
     ageReview: admin.firestore.FieldValue.delete(),
+    residenceCountry: admin.firestore.FieldValue.delete(),
+    residenceConfirmedAtMs: admin.firestore.FieldValue.delete(),
     emailVerified: admin.firestore.FieldValue.delete(),
     emailVerifiedAtMs: admin.firestore.FieldValue.delete(),
     phoneVerified: admin.firestore.FieldValue.delete(),
