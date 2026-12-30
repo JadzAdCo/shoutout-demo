@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.080",
+    "text": "s3.6.080: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.080: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back."
+  },
+  {
     "id": "s3.6.078",
     "text": "s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.",
     "audiences": [
