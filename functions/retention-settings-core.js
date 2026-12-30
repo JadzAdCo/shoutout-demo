@@ -34,7 +34,7 @@ const TTL_GROUPS = Object.freeze([
   {group: "botDeeNameConsents", what: "Friends' first names BOT DEE may remember (with their consent)", period: "24 hours if not agreed; 12 months after agreeing"},
   {group: "botDeeConsentProof", what: "Proof of each friend's consent (statement, and voice clip for spoken consent)", period: "Same as the consent: 12 months after agreeing"},
   {group: "botDeeSkillUsage", what: "BOT DEE skill answer counts per month (no patron data)", period: "25 months"},
-  // s3.7.008 (ADR docs/adr/0065-sos2fa-passkeys.md).
+  // s3.7.010 (ADR docs/adr/0065-sos2fa-passkeys.md).
   {group: "sos2faPasskeyChallenges", what: "SOS2FA passkey: one-time challenges (Master Admin only)", period: "5 minutes"},
   {group: "adEventDedupe", what: "FloqMedia Ads: hashed keys that stop a view or click being counted twice", period: "1 hour"},
   {group: "adHourly", what: "Ad server: views and clicks per campaign, slot and hour (no patron data)", period: "35 days; day totals stay"},

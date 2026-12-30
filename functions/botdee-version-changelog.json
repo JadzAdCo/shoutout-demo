@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.010",
+    "text": "s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code."
+  },
+  {
     "id": "s3.7.009",
     "text": "s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.",
     "audiences": [

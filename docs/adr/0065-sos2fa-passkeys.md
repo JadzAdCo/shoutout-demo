@@ -1,6 +1,6 @@
 # ADR 0065: Passkeys for SOS2FA
 
-Status: proposed (s3.7.008). The owner asked for it on Dec 30 2026: "lets build one... and use that for SOS2FA".
+Status: proposed (s3.7.010). The owner asked for it on Dec 30 2026: "lets build one... and use that for SOS2FA".
 
 ## Context
 SOS2FA is the second step before Entity Management and the other protected Master Admin pages. It sent a six-digit code by text or email. Someone who takes over a phone number or a mailbox receives those codes.
