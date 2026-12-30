@@ -76,3 +76,9 @@ test("the lookup diagnostic holds counts and flags only", () => {
   assert.ok(/needleWords/.test(block) && /clubMatches/.test(block) && /decision/.test(block));
   assert.ok(!/entityDiag\.(needle|prompt|text)\s*=/.test(block), "no field holds the typed words");
 });
+
+test("the tools module exports what the name lookup calls (a missing export hid the lookup in production)", () => {
+  const tools = require("./bot-dee-tools");
+  assert.equal(typeof tools.scanPublicClubRows, "function");
+  assert.equal(typeof tools.isClubPublic, "function");
+});
