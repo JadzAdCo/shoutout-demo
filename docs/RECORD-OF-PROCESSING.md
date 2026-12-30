@@ -518,10 +518,10 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 
 - **Purpose:** unlock SOS2FA with a passkey, so a stolen phone number or mailbox isn't enough.
 - **People:** Master Admins only.
-- **Data:** public key, use counter, how the key connects, the name the person gave it, the site, when it was added and last used. No fingerprint, face or PIN: those never leave the device.
-- **Security log:** adding, using, failing and removing a passkey go to `entityManagementAuditLogs` (90 days).
+- **Data:** public key, use counter, how the key connects, the name the person gave it, the site, when it was added and last used. A hash of the recovery key, and when it was made and last used; the key itself is shown once and not kept. No fingerprint, face or PIN: those never leave the device.
+- **Security log:** adding, using, failing and removing a passkey, and using, failing and replacing the recovery key, go to `entityManagementAuditLogs` (90 days).
 - **Retention:** until the person removes the passkey or the account is deleted. One-time challenges: 5 minutes (`expireAt`, TTL group `sos2faPasskeyChallenges`).
-- **Rights:** in the data export (without the key) and removed on account deletion.
+- **Rights:** in the data export (without the public key or the hash) and removed on account deletion.
 - **Access:** server code only; rules deny every browser.
 - **Residency:** US (us-central1).
 - **ADR:** `docs/adr/0065-sos2fa-passkeys.md`.

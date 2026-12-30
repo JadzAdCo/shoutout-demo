@@ -10,11 +10,17 @@ const {
   generateAuthenticationOptions, verifyAuthenticationResponse
 } = require("@simplewebauthn/server");
 const core = require("./sos2fa-passkey-core");
-const {assertSuperAdmin, assertSos2faSession, writeEntityManagementAudit, openSos2faSession} = require("./sos2fa-functions");
+const {defineSecret} = require("firebase-functions/params");
+const {sendSystemMail} = require("./mail-log");
+const {
+  assertSuperAdmin, assertSos2faSession, writeEntityManagementAudit, openSos2faSession, countRecoveryAttempt, clearRecoveryAttempts
+} = require("./sos2fa-functions");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
+const SENDGRID_API_KEY = defineSecret("SENDGRID_API_KEY");
 const OPTIONS = {region: "us-central1", timeoutSeconds: 30, memory: "256MiB"};
+const MAIL_OPTIONS = {...OPTIONS, secrets: [SENDGRID_API_KEY]};
 
 const text = (value, max) => String(value == null ? "" : value).trim().slice(0, max);
 const accountRef = uid => db.collection(core.ACCOUNTS).doc(uid);
@@ -64,6 +70,21 @@ async function takeChallenge(uid, kind, rpID) {
 async function failed(uid, email, action, error) {
   await writeEntityManagementAudit({uid, email, action, detail: {reason: text(error?.message || error, 200)}});
   throw new HttpsError("permission-denied", "The passkey could not be confirmed. Try again.");
+}
+
+/** Tells the account's own address. The change stands even if the mail can't be sent. */
+async function alertByEmail(email, line) {
+  const body = `${line} If this wasn't you, secure your FloqR sign-in and check your SOS2FA passkeys in Master Admin now.`;
+  try {
+    await sendSystemMail({
+      apiKey: SENDGRID_API_KEY.value(), kind: "sos2fa", source: "sos2faRecoveryKey", trigger: "callable",
+      to: email, subject: "Your FLOQR recovery key", textBody: body, htmlBody: `<p>${body}</p>`
+    });
+    return true;
+  } catch (error) {
+    console.warn("sos2fa recovery key alert not sent", text(error?.message, 200));
+    return false;
+  }
 }
 
 exports.getSos2faPasskeys = onCall(OPTIONS, async request => {
@@ -119,29 +140,32 @@ exports.finishSos2faPasskeyAdd = onCall(OPTIONS, async request => {
     createdAtMs: now,
     lastUsedAtMs: 0
   };
-  const account = await db.runTransaction(async tx => {
+  const freshKey = core.newRecoveryKey();
+  const {account, recoveryKey} = await db.runTransaction(async tx => {
     const before = (await tx.get(accountRef(uid))).data() || {};
     check(core.mayAdd(before, via));
     if ((before.passkeys || []).some(item => item.id === row.id)) throw new HttpsError("already-exists", "That passkey is already on this account.");
-    const next = {uid, passkeys: [...(before.passkeys || []), row], codesOff: before.codesOff === true, updatedAtMs: now};
+    const next = {...before, uid, passkeys: [...(before.passkeys || []), row], codesOff: before.codesOff === true, updatedAtMs: now};
     next.codesOff = core.codesOffAfter(next);
+    const issue = next.codesOff && !before.recoveryKey;
+    if (issue) next.recoveryKey = {hash: core.hashRecoveryKey(freshKey), createdAtMs: now};
     tx.set(accountRef(uid), next);
-    return next;
+    return {account: next, recoveryKey: issue ? freshKey : ""};
   });
   // The person has just proved this passkey, so the next one can be added without another unlock.
   const session = await openSos2faSession({uid, email, via: "passkey"});
   if (account.codesOff) await closeCodeSessions(uid);
   await writeEntityManagementAudit({
     uid, email, action: "sos2fa_passkey_added", sessionId: session.sessionId,
-    detail: {name: row.name, site: row.rpID, total: account.passkeys.length, codesOff: account.codesOff}
+    detail: {name: row.name, site: row.rpID, total: account.passkeys.length, codesOff: account.codesOff, recoveryKeyIssued: !!recoveryKey}
   });
-  return {ok: true, ...session, ...core.publicView(account, site.rpID)};
+  return {ok: true, ...session, ...core.publicView(account, site.rpID), recoveryKey};
 });
 
-/** When codes are turned off, end unlocks that a code opened. */
+/** When codes are turned off, end unlocks opened by a code or by the shared recovery code. */
 async function closeCodeSessions(uid) {
   const snap = await db.collection("sos2faSessions").where("uid", "==", uid).get();
-  const open = snap.docs.filter(doc => !["passkey", "recovery-code"].includes(doc.data().via) && doc.data().expiresAtMs > Date.now());
+  const open = snap.docs.filter(doc => !core.isStrong(doc.data().via, true) && doc.data().expiresAtMs > Date.now());
   const batch = db.batch();
   open.slice(0, 400).forEach(doc => batch.update(doc.ref, {expiresAtMs: 0}));
   await batch.commit();
@@ -207,4 +231,47 @@ exports.removeSos2faPasskey = onCall(OPTIONS, async request => {
   });
   await writeEntityManagementAudit({uid, email, action: "sos2fa_passkey_removed", detail: {name, left: account.passkeys.length}, sessionId});
   return {ok: true, ...core.publicView(account, core.siteFor(request.rawRequest?.headers?.origin)?.rpID)};
+});
+
+/** Both passkeys lost: the saved key opens one unlock, stops working, and a new key takes its place. */
+exports.useSos2faRecoveryKey = onCall(MAIL_OPTIONS, async request => {
+  const email = await assertSuperAdmin(request);
+  const uid = request.auth.uid;
+  await countRecoveryAttempt(uid);
+  const recoveryKey = core.newRecoveryKey();
+  const now = Date.now();
+  const used = await db.runTransaction(async tx => {
+    const account = (await tx.get(accountRef(uid))).data() || {};
+    if (!core.recoveryKeyMatches(account, text(request.data?.recoveryKey, 200))) return false;
+    tx.update(accountRef(uid), {recoveryKey: {hash: core.hashRecoveryKey(recoveryKey), createdAtMs: now}, recoveryKeyUsedAtMs: now});
+    return true;
+  });
+  if (!used) {
+    await writeEntityManagementAudit({uid, email, action: "sos2fa_recovery_key_failed"});
+    throw new HttpsError("permission-denied", "That recovery key doesn't match.");
+  }
+  await clearRecoveryAttempts(uid);
+  const session = await openSos2faSession({uid, email, via: "recovery-key"});
+  const alerted = await alertByEmail(email, "Your FloqR Master Admin recovery key was just used, and a new one replaced it.");
+  await writeEntityManagementAudit({uid, email, action: "sos2fa_verified", detail: {via: "recovery-key", alerted}, sessionId: session.sessionId});
+  return {ok: true, ...session, recoveryKey};
+});
+
+/** Paper lost or seen by someone else: make a new key, which cancels the old one. */
+exports.replaceSos2faRecoveryKey = onCall(MAIL_OPTIONS, async request => {
+  const {email, sessionId} = await assertSos2faSession(request);
+  const uid = request.auth.uid;
+  const via = await sessionVia(sessionId);
+  const recoveryKey = core.newRecoveryKey();
+  const account = await db.runTransaction(async tx => {
+    const before = (await tx.get(accountRef(uid))).data() || {};
+    if (before.codesOff !== true) throw new HttpsError("failed-precondition", "You get a recovery key when you add your second passkey.");
+    if (!core.isStrong(via, true)) check({ok: false, reason: "needs_passkey"});
+    const next = {...before, recoveryKey: {hash: core.hashRecoveryKey(recoveryKey), createdAtMs: Date.now()}};
+    tx.set(accountRef(uid), next);
+    return next;
+  });
+  const alerted = await alertByEmail(email, "A new FloqR Master Admin recovery key was made, and the old one stopped working.");
+  await writeEntityManagementAudit({uid, email, action: "sos2fa_recovery_key_replaced", detail: {alerted}, sessionId});
+  return {ok: true, ...core.publicView(account, core.siteFor(request.rawRequest?.headers?.origin)?.rpID), recoveryKey};
 });
