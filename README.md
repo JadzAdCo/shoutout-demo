@@ -1,5 +1,7 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.068 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.070 (stable)
 
+- s3.6.070: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.
+- s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published.
 - s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.
 - s3.6.067: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.
 - s3.6.064: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address.

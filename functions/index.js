@@ -72,6 +72,8 @@ module.exports = {
   setBotDeeFounderBio: require("./bot-dee-functions").setBotDeeFounderBio,
   getBotDeeCurrentFacts: require("./bot-dee-functions").getBotDeeCurrentFacts,
   setBotDeeCurrentFacts: require("./bot-dee-functions").setBotDeeCurrentFacts,
+  recapBotDeeQueued: require("./bot-dee-functions").recapBotDeeQueued,
+  runBotDeeGroundingCheck: require("./bot-dee-functions").runBotDeeGroundingCheck,
   getBotDeePronunciation: require("./bot-dee-functions").getBotDeePronunciation,
   getBotDeePronunciationAdmin: require("./bot-dee-functions").getBotDeePronunciationAdmin,
   setBotDeePronunciationAdmin: require("./bot-dee-functions").setBotDeePronunciationAdmin,

@@ -180,17 +180,19 @@ jobs:
           # Never overwrite: the real Segment key is set by hand (docs/wiki/Event-Tracking-Setup.md).
           # Only an explicit "not found" creates it; any other error (network, token, permission)
           # fails the job, so a real key is never replaced by the placeholder.
+          # s3.6.069: firebase-tools prints its errors to stdout, so both streams are read. The command shows versions, never the key.
+          # Only the 404 answer counts: a network failure says ENOTFOUND, which must not create a placeholder over a real key.
           set -euo pipefail
           set +x
           set +e
-          firebase functions:secrets:get SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive >/dev/null 2>/tmp/segment-secret.err
+          firebase functions:secrets:get SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive >/tmp/segment-secret.err 2>&1
           GET_STATUS=$?
           set -e
           if [ "$GET_STATUS" -eq 0 ]; then
             echo "SEGMENT_WRITE_KEY already exists"
             exit 0
           fi
-          if ! grep -qiE 'not ?found|NOT_FOUND|does not exist' /tmp/segment-secret.err; then
+          if ! grep -q 'HTTP Error: 404' /tmp/segment-secret.err; then
             echo "Could not check SEGMENT_WRITE_KEY (not a not-found error); leaving it alone."
             sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/segment-secret.err | head -5
             exit 1
