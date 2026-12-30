@@ -170,13 +170,15 @@ async function beginCrawlContext() {
     const importGates = gatesCore.normalizeImportGates(data.importGates);
     const publishingRules = gatesCore.normalizePublishingRules(data.publishingRules);
     const pastEventPolicy = gatesCore.normalizePastEventPolicy(data.pastEventPolicy);
-    const [liveSnap, eventSnap, queueSnap] = await Promise.all([
+    const [liveSnap, eventSnap, queueSnap, markedSnap] = await Promise.all([
       db.collection("clubLocations").limit(800).get(),
       db.collection("events").limit(400).get(),
-      db.collection("aiDiscoveryQueue").limit(800).get()
+      db.collection("aiDiscoveryQueue").limit(800).get(),
+      // Every record marked duplicate, however large the queue gets: these must never come back.
+      db.collection("aiDiscoveryQueue").where("duplicateMarked", "==", true).limit(5000).get()
     ]);
-    const live = liveSnap.docs.map(doc => ({id: doc.id, collection: "clubLocations", ...doc.data()}))
-      .filter(row => String(row.status || "active") !== "deleted" && !row.aliasOf && !row.mergedInto);
+    const live = gatesCore.withMergedClubs(liveSnap.docs.map(doc => ({id: doc.id, collection: "clubLocations", ...doc.data()})))
+      .filter(row => String(row.status || "active") !== "deleted");
     const events = eventSnap.docs.map(doc => {
       const dataRow = doc.data() || {};
       return {
@@ -190,7 +192,8 @@ async function beginCrawlContext() {
         ...dataRow
       };
     }).filter(row => String(row.status || "active") !== "deleted");
-    const queue = queueSnap.docs.map(doc => ({id: doc.id, collection: "aiDiscoveryQueue", ...doc.data()}))
+    const queueDocs = new Map([...queueSnap.docs, ...markedSnap.docs].map(doc => [doc.id, doc]));
+    const queue = [...queueDocs.values()].map(doc => ({id: doc.id, collection: "aiDiscoveryQueue", ...doc.data()}))
       .filter(row => !["deleted", "rejected"].includes(String(row.status || "")));
     crawlContext = {
       importGates,
@@ -894,8 +897,7 @@ function uniqueListLocal(values = []) {
 }
 
 async function findMatchingLiveListing(record = {}) {
-  const website = String(record.officialWebsite || record.website || "").trim().toLowerCase().replace(/\/$/, "");
-  const pool = (crawlContext.duplicateUniverse || []).filter(row => row.collection === "clubLocations");
+  const pool =(crawlContext.duplicateUniverse || []).filter(row => row.collection === "clubLocations");
   const scan = async () => {
     if (pool.length) return pool;
     try {
@@ -907,20 +909,25 @@ async function findMatchingLiveListing(record = {}) {
     }
   };
   const rows = await scan();
+  // The best match wins, and only a sure one: this club's phone, address and email are copied onto the
+  // crawled record. A shared building, phone or website alone is not enough (Zebbies Garden / The Mayflower DC).
+  let best = null;
+  let bestScore = 0;
   for (const row of rows) {
     if (String(row.status || "active") === "deleted" || row.aliasOf || row.mergedInto) continue;
-    const liveWeb = String(row.officialWebsite || row.website || "").trim().toLowerCase().replace(/\/$/, "");
-    if (website && liveWeb && (website === liveWeb || website.includes(liveWeb) || liveWeb.includes(website))) {
-      return row;
-    }
     const same = gatesCore.sameEstablishment(record, {
       ...row,
       proposedLocationName: row.locationName || row.brandName,
       proposedAddress: row.fullAddress || row.address || row.streetAddress
     });
-    if (same.match) return row;
+    if (same.match && same.score > bestScore) {
+      best = row;
+      bestScore = same.score;
+    }
   }
-  return null;
+  if (bestScore < gatesCore.SURE_DUPLICATE_SCORE) return null;
+  // Matched through a merged copy: use the details of the club it was merged into.
+  return best.mergedCopy ? rows.find(row => row.id === best.id && !row.mergedCopy) || null : best;
 }
 
 async function applyOnboardedUpdatePolicy(record = {}) {
@@ -1538,6 +1545,17 @@ async function writeDiscoveryQueueItem(record) {
     // Never recreate createdAt; keep first-seen identity.
     delete merged.createdAt;
     await ref.set(merged, {merge: true});
+    // A person already said no to this record: a better crawl score must not publish it.
+    if (["rejected", "deleted", "duplicate"].includes(String(merged.status || ""))) return docId;
+  }
+  if (incoming.status === "duplicate") {
+    await writeCrawlLog({
+      action: "duplicate_kept_out",
+      level: "info",
+      message: `Kept out ${incoming.proposedTitle || docId}: it matches a record marked duplicate`,
+      details: {queueDocId: docId, duplicateOf: incoming.duplicateOf || null}
+    });
+    return docId;
   }
   try {
     await maybeAutoPublishRecord(incoming, docId);

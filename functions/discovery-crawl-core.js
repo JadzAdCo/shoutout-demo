@@ -14,6 +14,7 @@
 
 const crypto = require("crypto");
 const normalizeGate = require("./discovery-normalize");
+const {isConfirmedDuplicate} = require("./discovery-gates-core");
 
 const CRAWL_USER_AGENT = "FLOQR public discovery bot/1.0 (+https://floqr.app)";
 const PLACES_JOB_CONCURRENCY = 3;
@@ -370,8 +371,10 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
 
 function mergeQueuePolicy(existing = {}, incoming = {}) {
   const status = String(existing.status || "");
-  const protectedStatuses = new Set(["approved", "rejected", "deleted"]);
-  const preserveHuman = protectedStatuses.has(status) || existing.crawlScope === "updates-only" || incoming.crawlScope === "updates-only";
+  const protectedStatuses = new Set(["approved", "rejected", "deleted", "duplicate"]);
+  // Marked duplicate by a person: a later crawl never puts it back in review.
+  const markedDuplicate = isConfirmedDuplicate(existing);
+  const preserveHuman = protectedStatuses.has(status) || markedDuplicate || existing.crawlScope === "updates-only" || incoming.crawlScope === "updates-only";
   const dynamicKeys = [
     "artistsOrDjs", "promoters", "ticketUrl", "proposedDate", "proposedTime",
     "eventStartIso", "eventEndIso", "missingDatapoints", "aiSummary", "aiConfidenceScore",
@@ -396,7 +399,7 @@ function mergeQueuePolicy(existing = {}, incoming = {}) {
         ...existing.socialMediaHandles
       };
     }
-    out.status = existing.status;
+    out.status = markedDuplicate ? "duplicate" : existing.status;
     out.approvedCollection = existing.approvedCollection || incoming.approvedCollection || "";
     out.approvedRecordId = existing.approvedRecordId || incoming.approvedRecordId || "";
     out.crawlScope = existing.crawlScope || incoming.crawlScope || "updates-only";
@@ -404,6 +407,11 @@ function mergeQueuePolicy(existing = {}, incoming = {}) {
   dynamicKeys.forEach(key => {
     if (incoming[key] !== undefined) out[key] = incoming[key];
   });
+  if (markedDuplicate) {
+    out.duplicateFlag = true;
+    out.duplicateMarked = true;
+    out.duplicateOf = existing.duplicateOf || incoming.duplicateOf || null;
+  }
   out.updatedAt = incoming.updatedAt;
   out.lastCrawledAtIso = new Date().toISOString();
   return out;
