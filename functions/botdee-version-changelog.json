@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.082",
+    "text": "s3.6.082: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.082: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change."
+  },
+  {
     "id": "s3.6.079",
     "text": "s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
     "audiences": [

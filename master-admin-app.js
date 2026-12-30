@@ -183,6 +183,7 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "adSwitches",
     "mailSenderPanel",
     "freeShoutoutPanel",
     "doohSimFeed",
@@ -191,7 +192,7 @@
     "smartviewStudioV2",
     "smartEvents"
   ];
-  const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "doohSimFeed", "sinemaListingQueue"];
+  const AD_MGMT_PANEL_IDS = ["adApprovalQueue", "adLiveCampaigns", "adStatsPanel", "adIntakePanel", "adSettingsPanel", "adSwitches", "doohSimFeed", "sinemaListingQueue"];
   const FEATURES_MGMT_PANEL_IDS = ["featuresReleaseControl", "featuresBetaTesting", "featuresPatronAccess", "featuresVipPayments", "featuresBotDee", "featuresAuditTrail"];
   const PANEL_LABELS = {
     featuresServices: "Features",
@@ -219,6 +220,7 @@
     adStatsPanel: "Ads · Stats",
     adIntakePanel: "Ads · SMS / WhatsApp intake",
     adSettingsPanel: "Ads · Settings & billing",
+    adSwitches: "Ads · Switches",
     doohSimFeed: "Ads · DOOH test feed",
     sinemaListingQueue: "Ads · Si-nema listings",
     adCampaignManagement: "Ads · Packaged demos",

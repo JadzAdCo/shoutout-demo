@@ -39,6 +39,7 @@
   const ROWS = [
     ["adAuditLogs", "master", 0, "Ad Management audit trail"],
     ["adCampaignPrivate", "ownMaster", 1, "Private side of each ad: poster uid, contact name, email and phone, accepted terms, Stripe ids, approving admin; Functions-only write, Master Admin read; the poster gets theirs in the data export; expireAt TTL (2 years after the last payment)"],
+    ["adControls", "public", 0, "Ad switches: everything stopped, or one placement; no patron data; Functions write"],
     ["adEventDedupe", "secret", 0, "Ad event de-duplication keys (hashed campaign|viewer|event|window); expireAt 1 h, TTL; Functions-only"],
     ["adEventThrottle", "secret", 0, "Ad event rate limits per hashed viewer; expireAt 10 min, TTL; Functions-only"],
     ["adIntakeOptOuts", "master", 1, "STOP replies saved before s3.6.038 (hashed phone); still honoured, START removes them"],
@@ -797,6 +798,7 @@
     botDeeSession: {purpose: "Mingl-friends BOT DEE rooms, invites, shared thread, itinerary, FloqR Stripe tab, shared headless votes, and host election", collections: ["botDeeRooms", "botDeeRoomMembers", "botDeeRoomInvites", "botDeeRoomTabs", "botDeeRoomAudit", "botDeeRoomInviteThrottle", "botDeeRoomTurnThrottle", "minglConnections", "userBlocks", "users", "inboxNotifications"]},
     messageOptOut: {purpose: "Check consent and opt-outs before a text, WhatsApp, marketing email or marketing Inbox message, and record a stop", collections: ["messageOptOuts", "adIntakeOptOuts", "users", "privacyConsents", "outreachSettings", "inboxNotifications"]},
     eventTracking: {purpose: "Check consent and age, then send counts of pages, searches, chats, ShoutOuts, bookings and rides to Twilio Segment without names, contact details or typed words", collections: ["trackingSettings", "trackingIds", "adClicks", "users", "shoutouts", "pickupRequests", "translateRooms", "minglConnections"]},
+    serviceSwitches: {purpose: "Turn ads and event tracking on or off for Master Admins, and log each change", collections: ["adControls", "trackingSettings", "featureServiceAuditLogs", "featureServiceAuditHead"]},
     shoutoutStories: {purpose: "Show approved ShoutOuts as Mingl Gist stories without the submitter's contact details", collections: ["shoutouts"]},
     smsRedirect: {purpose: "Send a patron who types a verified email to mobile sign-in: show the last two digits, check the full number, count wrong tries (3, then 24 h lock) and throttle per device", collections: ["emailIndex", "users", "smsRedirectAttempts", "smsRedirectThrottle"]},
     patronContactVerify: {purpose: "Record which email and mobile a patron verified with Firebase Auth, keep one account per verified email (hashed index), and remind the patron while one is missing", collections: ["users", "emailIndex", "phoneIndex", "inboxNotifications"]},

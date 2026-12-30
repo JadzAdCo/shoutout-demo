@@ -306,6 +306,6 @@ async function eraseTracking(db, uid) {
 }
 
 module.exports = {
-  EVENTS, PAGES, AD_CLICK_PARAMS, clean, patronConsent, visitorConsent, createTracker,
+  EVENTS, NO_KEY, PAGES, AD_CLICK_PARAMS, clean, patronConsent, visitorConsent, createTracker,
   fromShoutout, fromReservation, fromRide, fromTranslateRoom, minglCounts, exportTracking, eraseTracking
 };

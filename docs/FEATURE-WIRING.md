@@ -1606,6 +1606,17 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
+## Ad and tracking switches (s3.6.082, ADR 0062)
+| What | Wiring |
+|---|---|
+| Page | Master Admin → Ads → Switches: `mountSwitches` in `master-ad-management.js` → `getServiceSwitches`, `setServiceSwitch` (second step required) |
+| Rules | `functions/service-switches-core.js`; saving and logging together in `service-switches-functions.js` |
+| Ads | `adControls/global` (`stopped`, `stoppedPlacements`), listened to by `ad-campaigns.js`: `isStopped(slot)` |
+| Tracking | `trackingSettings/global` (`on`, `blockedEvents`), read by `event-tracking.js` at most a minute late |
+| Log | `featureServiceAuditLogs`, event `switch.change`, linked by hash; checked each time the page opens |
+
+A new ad slot goes in `PLACEMENT_OF` in `ad-campaigns.js`; otherwise it counts as Search. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/service-switches.test.js`, `rules-tests/firestore-event-tracking.test.js`.
+
 ## Free ShoutOuts at bars (s3.6.079, ADR 0059)
 | What | Wiring |
 |---|---|
