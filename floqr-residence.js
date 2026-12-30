@@ -38,7 +38,7 @@
   /** What My Privacy shows: the patron's own answer, or the US rule if there is none yet. */
   function privacyDefaults(profile) {
     const row = profile || {};
-    const us = confirmed(row) === "US" && row.trackingAskFirst !== true;
+    const us = confirmed(row) === "US";
     const analytics = typeof row.analyticsConsent === "boolean" ? row.analyticsConsent : us;
     const sharing = typeof row.dataSharingConsent === "boolean" ? row.dataSharingConsent : us && analytics && row.doNotSellOrShare !== true;
     return {analytics, sharing};

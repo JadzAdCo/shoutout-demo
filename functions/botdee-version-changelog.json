@@ -1,11 +1,11 @@
 [
   {
-    "id": "s3.6.088",
-    "text": "s3.6.088: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.",
+    "id": "s3.6.089",
+    "text": "s3.6.089: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.088: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing."
+    "whatsNewText": "s3.6.089: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back."
   },
   {
     "id": "s3.6.087",
