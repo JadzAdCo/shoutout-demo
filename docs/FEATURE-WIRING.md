@@ -165,7 +165,7 @@ Unit-first height and structured taxi pickup. Profile country wins; if empty, IP
 |---|---|
 | Module | `floqr-profile-locale.js` (`window.FLOQRProfileLocale`) — `bindHeightFields`, `bindPickupFields`, `validateHeight`, `usesZip` |
 | Height | Choose **ft** or **m** first, then type. ft = `6'0"` (3'0–8'11); m = `1.78` (1.20–2.51). Mixing blocked. **United States defaults to ft.** Every other country (including Canada) and a non-US IP default to **m**. Typing the country field applies that default. Switching a valid value converts. Dual-read `heightUnit` `ftin`→`ft` |
-| Pickup | Street #, street name, city, state/province (featured countries), ZIP (US resident) or postal (Canada / other / non-US IP). Composed `taxiPickupAddress` for RydR/commerce. Private on `users/{uid}` — not a Mingl public datapoint |
+| Pickup | Street # & Name (one box, saved as `taxiStreetNumber` + `taxiStreetName`), city, state/province (featured countries), ZIP (US resident) or postal (Canada / other / non-US IP). Composed `taxiPickupAddress` for RydR/commerce. Private on `users/{uid}` — not a Mingl public datapoint |
 | Surfaces | Search welcome (`index.html`), My Profile (`patron-portal.html`), RydR (`pickup.html`) |
 | Data | `users.taxiStreetNumber` / `taxiStreetName` / `taxiCity` / `taxiRegion` / `taxiRegionCode` / `taxiPostalCode` / `taxiPostalKind` / `taxiPickupAddress` — ownMaster PII, self-write |
 | Help | `help-profile-height`, `help-profile-country`, `help-profile-mobile`, `help-taxi-pickup-address` (patron) |

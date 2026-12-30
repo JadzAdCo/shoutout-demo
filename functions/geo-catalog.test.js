@@ -75,7 +75,7 @@ test("Search, Profile, and RydR load the static catalog instead of a database", 
   assert.match(portal, /id="editTaxiRegion"/);
   assert.match(portal, /id="editPhoneDial"/);
   assert.doesNotMatch(portal, /id="editCity"/);
-  assert.ok(portal.indexOf('id="editCountry"') < portal.indexOf("editTaxiStreetNumber"));
+  assert.ok(portal.indexOf('id="editCountry"') < portal.indexOf("editTaxiStreet"));
   assert.match(index, /<select id="profileCountry"/);
   assert.doesNotMatch(index, /id="profileCity"/);
   assert.match(pickup, /id="pickupRegion"/);

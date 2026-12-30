@@ -102,6 +102,43 @@ test("splitPickupAddress recovers structured fields from a saved one-liner", () 
   assert.equal(parts.postalCode, "20005");
 });
 
+test("one street box: what was typed is what is saved and shown again", () => {
+  const ids = ["street", "city", "postal"];
+  const els = Object.fromEntries(ids.map(id => [id, {value: "", addEventListener() {}, setAttribute() {}}]));
+  const file = require.resolve(path.join(root, "floqr-profile-locale.js"));
+  delete require.cache[file];
+  global.window = {document: {getElementById: id => els[id] || null}};
+  try {
+    const ctl = require(file).bindPickupFields({ids: {street: "street", city: "city", postal: "postal"}, locale: () => ({country: "United States"})});
+    // Saved before the boxes were merged.
+    ctl.fill({streetNumber: "750", streetName: "3rd St., NW", city: "Washington", postalCode: "20001"});
+    assert.equal(els.street.value, "750 3rd St., NW");
+    const parts = ctl.read();
+    assert.equal(parts.streetNumber, "750");
+    assert.equal(parts.streetName, "3rd St., NW");
+    for (const line of ["1411 K Street NW", "12B-14 Main St", "123 1/2 Oak Ave", "Hauptstraße 5a", "Calle Mayor, 36", "10 bis Rue de Rivoli"]) {
+      els.street.value = line;
+      const result = ctl.validate(true);
+      assert.equal(Locale.composePickupAddress({streetNumber: ctl.read().streetNumber, streetName: ctl.read().streetName}), line);
+      assert.ok(result.composed.startsWith(line), line);
+    }
+    for (const line of ["", "1411", "K Street NW", "3rd St., NW"]) {
+      els.street.value = line;
+      assert.equal(ctl.validate(true).ok, false, line);
+    }
+  } finally {
+    delete global.window;
+    delete require.cache[file];
+  }
+});
+
+test("a saved one-line address with a comma in the street reloads whole", () => {
+  const dc = Locale.splitPickupAddress("750 3rd St., NW, Washington, DC 20001");
+  assert.deepEqual([dc.streetNumber, dc.streetName, dc.city, dc.region, dc.postalCode], ["750", "3rd St., NW", "Washington", "DC", "20001"]);
+  const es = Locale.splitPickupAddress("Calle Mayor, 36, Madrid, 28013");
+  assert.deepEqual([es.streetName, es.city, es.postalCode], ["Calle Mayor, 36", "Madrid", "28013"]);
+});
+
 test("IP geo payload keeps country code and never stores the IP", () => {
   const parsed = Geo.parseIpPayload({
     ip: "203.0.113.9",
@@ -159,10 +196,10 @@ test("Search, Profile, and RydR load the locale helper and structured pickup fie
   assert.match(index, /floqr-geo-catalog\.js/);
   assert.match(portal, /floqr-geo-catalog\.js/);
   assert.match(pickup, /floqr-geo-catalog\.js/);
-  assert.match(index, /id="profileTaxiStreetNumber"/);
-  assert.match(portal, /id="editTaxiStreetNumber"/);
+  assert.match(index, /id="profileTaxiStreet"/);
+  assert.match(portal, /id="editTaxiStreet"/);
   assert.match(portal, /id="editTaxiRegion"/);
-  assert.match(pickup, /id="pickupStreetNumber"/);
+  assert.match(pickup, /id="pickupStreet"/);
   assert.match(pickup, /id="pickupRegion"/);
   assert.match(patron, /FLOQRProfileLocale/);
   assert.match(portalApp, /FLOQRProfileLocale/);

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.009",
+    "text": "s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name."
+  },
+  {
     "id": "s3.7.007",
     "text": "s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.",
     "audiences": [
