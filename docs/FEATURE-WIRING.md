@@ -1577,7 +1577,7 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Checks and live fields | `functions/page-update-record.js` (answers ↔ public record), `functions/page-update-core.js` (links, codes, proof, approval) |
 | Gemini | `functions/page-update-english.js` (translate, correct, numbers must survive) |
 | Server | `functions/page-update-service.js`; callables `pageUpdate`, `pageUpdateAdmin`, daily `scheduledPageUpdateCleanup` in `functions/page-update-functions.js`. Deploy tag `[firebase-deploy-crawl]` |
-| Master Admin | AI Portal → Review & import → **Page updates** and **First messages** (`master-page-updates.js`). First emails: action `sendEmail` → SendGrid, once per contact (s3.5.099) |
+| Master Admin | AI Portal → Review & import → **Page updates** and **First messages** (`master-page-updates.js`). First emails: action `message` writes the text and saves the stop-link hash; Master Admin sends it from their own mailbox and presses "I sent it" (s3.6.060) |
 | Public pages | `entityPage` (`functions/entity-page-core.js`): all provider types, `clubLocations` or `entityProfiles`; link on `club-profile.html` |
 | DJ schedule | `clubLocations.djSchedule` → provider page, `club-profile.html`, website feed (`club-public-feed-core.js`) |
 | Privacy | `functions/page-update-privacy.js`; TTL groups `pageUpdateLinks`, `pageUpdates`, `providerContacts`, `pageUpdateThrottle` |
@@ -1587,11 +1587,23 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 | Channel | How a person stops | Where it is checked |
 |---|---|---|
 | SMS, WhatsApp | Reply STOP → `messagingInboundWebhook` / `adIntakeWebhook` → `recordStop`; START undoes it | `sendTwilioMessagesApi` (`functions/twilio-log.js`), for every feature except sign-in codes; campaigns also use `mayMarket` |
-| Email | Link to `stop-messages.html`, or the mail app's own Unsubscribe → `messageStop`; SendGrid unsubscribe and spam events | `sendMarketingEmail` (`functions/marketing-messages.js`); the first email to a provider |
+| Email | Link to `stop-messages.html`, or the mail app's own Unsubscribe → `messageStop`; SendGrid unsubscribe and spam events | `sendMarketingEmail` (`functions/marketing-messages.js`); `message` before writing a first email to a provider |
 | FloqR Inbox | "Stop these messages" on rows with `messageCategory: "marketing"` | `sendMarketingInbox` |
 | All | `patron-portal.html` → My Privacy → Event and offer messages (`users.marketing*`) | `mayMarket` (`functions/message-optout.js`) |
 
 New marketing email or Inbox code must use `functions/marketing-messages.js`. Tests: `functions/message-optout.test.js`.
+
+## Checkout IP log and replies to ShoutOut alerts (s3.6.059, ADR 0056)
+| What | Wiring |
+|---|---|
+| Checkout | `createFloqrCheckoutSession` → `payment-ip-functions.tryRecordCheckout` → `paymentIpLog/{orderId}` (never on the order or receipt) |
+| Card dispute opens or closes | `stripeFloqrWebhook` → `recordDisputeEvent` → `tryFollowDispute` pauses or resumes deletion |
+| Look up one address | Master Admin → Services & Commerce → order → **Show checkout IP** → `getPaymentIp` (reason required, recorded) |
+| Older orders, receipts, Inbox receipts | `cleanPaymentIpsDaily` |
+| Alert to the venue | `onShoutoutCreatedNotifyClub` adds a three-digit number from `text-approvals.numberFor` |
+| Reply | `messagingInboundWebhook` → `text-approvals.handleReply`: code, number, then `decide` |
+
+Tests: `functions/payment-ip.test.js`, `functions/text-approvals.test.js`, `rules-tests/firestore-shoutout-evidence.test.js`.
 
 ## ShoutOut evidence log (s3.6.055, ADR 0055)
 | Event | Where it is recorded |
@@ -1600,7 +1612,7 @@ New marketing email or Inbox code must use `functions/marketing-messages.js`. Te
 | A person's own step on a page | `stampShoutoutActorContext` ({shoutoutId, action}), called by `patron-app.js`, `patron-portal-app.js`, `admin-app.js`: sign-in, IP address, browser |
 | Paid ShoutOut | `createFloqrCheckoutSession` records `checkout_started` under `stripe_{orderId}` |
 | Sent through BOT DEE | `functions/bot-dee-tools.js` |
-| Approved or rejected by text message | `applyInboundDecision` (`functions/messaging-functions.js`): phone number and message id |
+| Approved or rejected by text message | `handleReply` (`functions/text-approvals.js`): phone number and message id |
 | Master Admin → ShoutOut → Completed Log → **Evidence** / **Legal hold** | `getShoutoutEvidence`, `setShoutoutLegalHold` (both recorded too) |
 | Daily check of the chain | `checkShoutoutEvidence` → `shoutoutComplianceMeta/evidence` |
 

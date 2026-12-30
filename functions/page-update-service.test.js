@@ -28,7 +28,7 @@ function fakeDb() {
   const ref = path => ({
     path, id: path.split("/")[1], get: async () => snap(path), set: async data => write.set(path, data), update: async data => write.update(path, data), delete: async () => docs.delete(path)
   });
-  const tests = {"==": (a, b) => a === b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b};
+  const tests = {"==": (a, b) => a === b, ">=": (a, b) => a >= b, "<=": (a, b) => a <= b, "array-contains": (a, b) => Array.isArray(a) && a.includes(b)};
   const query = (name, filters = []) => ({
     doc: id => ref(`${name}/${id}`),
     where: (field, op, value) => query(name, [...filters, row => tests[op](row[field], value)]),
@@ -256,56 +256,68 @@ test("a venue that is not on FloqR yet must be matched by hand", async () => {
   assert.equal(world.db.docs.get("clubLocations/phare").pageDetails.dressCode, "Chic");
 });
 
-test("first messages: the preview sends nothing, and nobody is written to after a no", async () => {
+test("first messages: FloqR sends nothing itself, and nobody is written to after a no", async () => {
   const world = await setup();
   const target = (await world.admin.targets({type: "venue"})).rows[0];
   assert.equal(target.channels.email.ok, true);
   await refused(world.admin.message({...target, channel: "email"}), "Fill in who the messages come from first.");
   await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street"});
   const written = await world.admin.message({...target, channel: "email"});
-  assert.match(written.body, /https:\/\/site\.test\/page-update\.html#t=…/);
+  assert.match(written.body, /https:\/\/site\.test\/privacy\.html/);
   assert.equal(world.mails.length, 0);
-  assert.equal(world.db.rows("pageUpdateLinks").length, 0);
+  assert.equal(world.admin.sendEmail, undefined, "a first email never goes through SendGrid");
   await world.admin.mark({...target, status: "declined"});
   await refused(world.admin.message({...target, channel: "email"}), "optedOut");
-  await refused(world.admin.sendEmail(target, "admin", "admin@site.test"), "optedOut");
   await refused(world.admin.mark({...target, status: "contacted"}), "optedOut");
   const [kept] = world.db.rows("providerContacts");
   assert.deepEqual(Object.keys(kept).sort(), ["expireAt", "name", "status", "targetId", "type", "updatedAt"]);
 });
 
-test("a first email goes out once, with replies to Master Admin and a stop link that works", async () => {
+const stopToken = message => /#stop=([\w-]+)/.exec(message.body)[1];
+
+test("a first email is written until it is marked as sent, then never again", async () => {
   const world = await setup();
-  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street", replyTo: ""});
+  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street"});
   const [target] = (await world.admin.targets({type: "venue"})).rows;
-  await refused(world.admin.sendEmail(target), "Fill in where replies go first.");
-  const again = () => refused(world.admin.sendEmail(target, "admin", "admin@site.test"), "alreadyEmailed");
-  world.whileSending = again;
-  await world.admin.sendEmail(target, "admin", "admin@site.test");
+  const first = await world.admin.message({...target, channel: "email"});
+  assert.equal((await world.admin.targets({type: "venue"})).rows[0].status, "", "written is not the same as contacted");
+  await world.admin.message({...target, channel: "email"});
+  const token = /#t=([\w-]+)/.exec(first.body)[1];
+  assert.deepEqual((await world.form.get({token})).proof, {official: true}, "written for the address on the live page");
+  await world.admin.mark({...target, status: "contacted", channel: "email"});
+  const again = () => refused(world.admin.message({...target, channel: "email"}), "alreadyEmailed");
   await again();
-  assert.equal(world.mails.length, 1);
-  const [mail] = world.mails;
-  assert.deepEqual([mail.to, mail.replyTo, mail.fromName, mail.kind], ["info@lephare.fr", "admin@site.test", "Sam, FloqR", "providerFirstMessage"]);
-  const token = /#t=([\w-]+)/.exec(mail.text)[1];
-  assert.deepEqual((await world.form.get({token})).proof, {official: true}, "sent to the address on the live page");
   await world.admin.mark({...target, status: "agreed", channel: "call"});
   await again();
-  await world.form.stop({token: /#stop=([\w-]+)/.exec(mail.text)[1]});
+  await world.form.stop({token: stopToken(first)});
   const [kept] = world.db.rows("providerContacts");
   assert.equal(kept.status, "declined");
   assert.equal(kept.email, undefined);
 });
 
-test("an email SendGrid refuses leaves the contact as it was, ready to try again", async () => {
+test("the stop link works even when nobody marked the email as sent, also after writing it twice", async () => {
+  for (const chosen of [0, 1]) {
+    const world = await setup();
+    await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street"});
+    const [target] = (await world.admin.targets({type: "venue"})).rows;
+    const written = [await world.admin.message({...target, channel: "email"}), await world.admin.message({...target, channel: "email"})];
+    await world.form.stop({token: stopToken(written[chosen])});
+    assert.equal(world.db.rows("providerContacts")[0].status, "declined");
+  }
+});
+
+test("a contact who agreed on the phone stays agreed after the first email", async () => {
   const world = await setup();
-  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street", replyTo: "replies@site.test"});
+  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street"});
   const [target] = (await world.admin.targets({type: "venue"})).rows;
-  world.failMail = true;
-  await refused(world.admin.sendEmail(target), "SendGrid did not accept the email. Nothing was sent.");
-  assert.equal(world.db.rows("providerContacts").length, 0);
-  world.failMail = false;
-  await world.admin.sendEmail(target);
-  assert.equal(world.mails[0].replyTo, "replies@site.test");
+  await world.admin.mark({...target, status: "agreed", channel: "call"});
+  const written = await world.admin.message({...target, channel: "email"});
+  assert.equal((await world.admin.mark({...target, status: "contacted", channel: "email"})).status, "agreed");
+  const [kept] = world.db.rows("providerContacts");
+  assert.deepEqual([kept.status, kept.agreedVia], ["agreed", "call"]);
+  await refused(world.admin.message({...target, channel: "email"}), "alreadyEmailed");
+  await world.form.stop({token: stopToken(written)});
+  assert.equal(world.db.rows("providerContacts")[0].status, "declined");
 });
 
 test("the consent to be contacted starts with the approval and ends with the link in the email", async () => {

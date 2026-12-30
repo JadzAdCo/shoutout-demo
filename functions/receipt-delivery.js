@@ -114,7 +114,7 @@ function shoutoutReceiptTitle(shoutout = {}) {
   return text(bits.join(" "), 160);
 }
 
-function buildTempShoutoutReceipt({shoutout = {}, orderId = "", invoiceNumber = "", amountCents = 0, cardLast4 = "", cardBrand = "", clientIp = "", clientGeo = ""} = {}) {
+function buildTempShoutoutReceipt({shoutout = {}, orderId = "", invoiceNumber = "", amountCents = 0, cardLast4 = "", cardBrand = ""} = {}) {
   const screenFormatId = text(shoutout.screenFormatId, 40);
   const screenFormatLabel = text(shoutout.screenFormatLabel, 80) || screenFormatLabelFromId(screenFormatId);
   const title = shoutoutReceiptTitle({...shoutout, screenFormatLabel});
@@ -142,13 +142,11 @@ function buildTempShoutoutReceipt({shoutout = {}, orderId = "", invoiceNumber = 
     amountCents: Math.max(0, Math.round(Number(amountCents) || 0)),
     cardLast4: text(cardLast4, 4),
     cardBrand: text(cardBrand, 40),
-    clientIp: text(clientIp, 80),
-    clientGeo: text(clientGeo, 120),
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   };
 }
 
-function promoteShoutoutReceipt(tempReceipt = {}, payment = {}) {
+function promoteShoutoutReceipt({clientIp: _ip, clientGeo: _geo, ...tempReceipt} = {}, payment = {}) {
   const paidAtIso = formatPaidAt(payment.paidAtIso || payment.paidAt || new Date());
   const shoutoutBits = {
     templateName: tempReceipt.templateName,
@@ -175,8 +173,6 @@ function promoteShoutoutReceipt(tempReceipt = {}, payment = {}) {
     shoutoutId: text(payment.shoutoutId, 160),
     cardLast4: text(payment.cardLast4 || tempReceipt.cardLast4, 4),
     cardBrand: text(payment.cardBrand || tempReceipt.cardBrand, 40),
-    clientIp: text(payment.clientIp || tempReceipt.clientIp, 80),
-    clientGeo: text(payment.clientGeo || tempReceipt.clientGeo, 120),
     promotedAt: admin.firestore.FieldValue.serverTimestamp()
   };
 }
@@ -213,8 +209,6 @@ function buildVipReservationReceipt({order = {}, reservationId = "", payment = {
     currency: text(order.currency || "usd", 8) || "usd",
     cardLast4: text(payment.cardLast4 || order.cardLast4, 4),
     cardBrand: text(payment.cardBrand || order.cardBrand, 40),
-    clientIp: text(order.clientIp || payment.clientIp, 80),
-    clientGeo: text(order.clientGeo || payment.clientGeo, 120),
     stripeCheckoutSessionId: text(payment.stripeCheckoutSessionId || order.stripeCheckoutSessionId, 200),
     stripePaymentIntentId: text(payment.stripePaymentIntentId || order.stripePaymentIntentId, 200),
     paidAt: payment.paidAt || admin.firestore.FieldValue.serverTimestamp(),
@@ -240,8 +234,6 @@ function receiptBodyLines(receipt = {}) {
     `Invoice: ${receipt.invoiceNumber || "—"}`,
     `Total: ${money(receipt.amountCents)}`,
     receipt.cardLast4 ? `Card: ${receipt.cardBrand || "Card"} •••• ${receipt.cardLast4}` : "",
-    receipt.clientIp ? `Checkout IP: ${receipt.clientIp}` : "",
-    receipt.clientGeo ? `Approx. location: ${receipt.clientGeo}` : "",
     receipt.stripePaymentIntentId ? `Stripe payment: ${receipt.stripePaymentIntentId}` : ""
   ].filter(Boolean);
 }

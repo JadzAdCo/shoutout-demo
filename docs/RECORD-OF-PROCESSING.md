@@ -268,13 +268,25 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export lists the person's own events, IP addresses included; other people are shown as "venue staff or FLOQR".
 - **ADR:** `docs/adr/0055-shoutout-evidence-log.md`.
 
+### A32. Checkout IP addresses (s3.6.059, ADR 0056)
+- **Purpose:** answer card disputes and payment fraud.
+- **Legal basis:** legitimate interest in preventing fraud and defending claims (Art. 6(1)(f)). _Counsel to confirm._
+- **People:** anyone who starts a FLOQR checkout.
+- **Data:** `paymentIpLog`: order id, account id, order type, IP address, browser, time. The order itself holds only the two-letter billing country, for sales tax.
+- **Access:** Functions-only. Master Admin opens one order at a time with a reason, and each opening is recorded.
+- **Retention:** 12 months after the checkout, or 120 days after a booked event if that is later. Paused while a card dispute is open. 120 days after the account is deleted. `expireAt` + automatic deletion. Addresses on older orders and receipts are moved or removed by the daily job `cleanPaymentIpsDaily`.
+- **Processors:** Google Firebase / Google Cloud. Stripe collects its own fraud data as a payment processor.
+- **Residency:** US today (us-central1); EU residency is not yet in place.
+- **Rights:** listed in the My Privacy export (`paymentIps`).
+- **ADR:** `docs/adr/0056-payment-ip-and-text-approvals.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -302,6 +314,8 @@ gcloud firestore fields ttls list
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
 | `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
+| `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
+| `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
 
@@ -411,10 +425,10 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Purpose:** let clubs, organizers, promoters, DJs and photographers correct and complete their public page, and let FloqR write to them once about it.
 - **Legal basis:** legitimate interest for the first message and for checking an update (Art. 6(1)(f)); consent for later messages about working together (Art. 6(1)(a)). _Counsel to confirm, per country._ The app offers written first messages only for the United States and France; every other country needs a phone call first.
 - **People:** staff and owners of commercial providers, and self-employed DJs, promoters and photographers. Never patrons.
-- **Data:** `pageUpdateLinks/{hash}`: business name and city, draft answers, pictures, the hash of an email code. `pageUpdates/{id}`: the changes, events and DJ dates sent, proof, and the sender's name, role, email and optional phone. `providerContacts/{key}`: business name, email, phone, Instagram, the web page it came from, status, consent text and time. `entityProfiles/{id}`: the approved public page. `outreachSettings/default`: FloqR's sender name, postal address and reply address. `pageUpdateThrottle/{hour}`: a number. No IP address is stored.
-- **Recipients:** Google (Firebase; Gemini for the public texts only, never the private contact), SendGrid (the email code, the answer to an update, and the first email to a provider, sent one at a time by Master Admin; the mail log keeps the address, the subject and the first 200 characters). Instagram messages and calls are made by a person.
+- **Data:** `pageUpdateLinks/{hash}`: business name and city, draft answers, pictures, the hash of an email code. `pageUpdates/{id}`: the changes, events and DJ dates sent, proof, and the sender's name, role, email and optional phone. `providerContacts/{key}`: business name, email, phone, Instagram, the web page it came from, status, consent text and time. `entityProfiles/{id}`: the approved public page. `outreachSettings/default`: FloqR's sender name and postal address. `pageUpdateThrottle/{hour}`: a number. No IP address is stored.
+- **Recipients:** Google (Firebase; Gemini for the public texts only, never the private contact), SendGrid (the email code and the answer to an update). The first email goes out from Master Admin's own mailbox, so that mail provider receives it and keeps the sent copy. Instagram messages and calls are made by a person.
 - **Transfers:** to the US today (Firestore and Functions us-central1, Gemini). The Gemini step moves to Vertex AI EU, and EU contacts to EU Firestore, before public launch.
-- **Retention:** links 30 days; updates 180 days while waiting, 90 days after a rejection, 2 years after an approval; contacts 1 year after a message, 2 years after agreeing; after a "no" only the type and business name for 3 years. Firestore TTL on `expireAt`. Pictures that were not published are deleted with the decision, or after 31 days by `scheduledPageUpdateCleanup`. A public page stays until its owner asks to remove it.
+- **Retention:** links 30 days; updates 180 days while waiting, 90 days after a rejection, 2 years after an approval; contacts 1 year after a message is written or sent, 2 years after agreeing; after a "no" only the type and business name for 3 years. Firestore TTL on `expireAt`. Pictures that were not published are deleted with the decision, or after 31 days by `scheduledPageUpdateCleanup`. A public page stays until its owner asks to remove it.
 - **Rights:** every first email and every email after an agreement carries a stop link that deletes the contact details at once; Master Admin has "They said no" and "Remove this page". A provider who also has a FloqR account gets the data in My Privacy export and erasure (`functions/page-update-privacy.js`, matched by confirmed email). Others use the privacy contact.
 - **Security:** Functions-only stores (`firestore.rules`, tested); 256-bit link tokens stored as hashes and carried after `#`; codes go only to an address at the domain already on the public page, 5 tries, 15 minutes; every change needs Master Admin approval.
 - **ADR:** `docs/adr/0039-provider-page-updates.md`.
@@ -442,9 +456,12 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Rights:** both collections are in the My Privacy export. On account deletion the invoice stays, as Art. 17(3)(b) allows, without name, email, phone or account id; ad contacts are deleted, or reduced to the Stripe reference while a monthly payment still has to be stopped. A company that uses its stop link gets the same.
 - **ADR:** `docs/adr/0043-ad-invoices.md`.
 
-### A28. Patron profile picture reminder (s3.6.058, ADR 0056)
-
-- **Purpose:** remind a signed-in patron without a profile picture to add one, for the mini People SMARTcard.
-- **Data:** none stored. A per-session "shown" flag in the patron's own browser (`sessionStorage`).
-- **Retention:** ends with the browser tab. No server record.
-
+### A33. Featured staff and DJs on the venue SMARTview (s3.6.061, ADR 0057)
+- **Purpose:** show a club's featured staff (photo, name, role) and DJs on the club's venue SMARTview, as it already does on the club's public page.
+- **Legal basis:** consent of the staff member (marketing media consent `mmc-2026-10`, withdrawable in My Profile), Art. 6(1)(a); the club attests the photos. _Counsel review of the wording is already open on that flow._
+- **People:** club staff and DJs the club chose to feature.
+- **Data:** nothing new is stored. The venue SMARTview reads `featuredStaff` and `featuredDjs` from the club's profile through the same rules as the public page: the club's section switches, and photos only while the club's photo consent matches.
+- **Recipients:** anyone who opens the venue SMARTview.
+- **Retention and rights:** unchanged from the Featured staff flow (removal by the club, withdrawal of consent, account deletion).
+- **Residency:** US today (us-central1).
+- **ADR:** `docs/adr/0057-venue-smartview-card.md`.
