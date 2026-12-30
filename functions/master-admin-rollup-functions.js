@@ -8,6 +8,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {getFirestore, FieldValue, AggregateField} = require("firebase-admin/firestore");
 const {isServerAdminAuth} = require("./admin-trust");
+const {closeCutOffRuns} = require("./crawl-run-watch");
 
 let _db;
 function db() {
@@ -245,6 +246,9 @@ exports.scheduledMasterAdminRollup = onSchedule({
   timeoutSeconds: 240,
   memory: "512MiB"
 }, async () => {
+  await closeCutOffRuns(db(), {serverTimestamp: FieldValue.serverTimestamp()}).catch(err => {
+    console.warn("crawl run watch failed", err?.message || err);
+  });
   const result = await buildMasterAdminRollup({source: "schedule"});
   console.log("scheduledMasterAdminRollup", {
     updatedAtMs: result.updatedAtMs,

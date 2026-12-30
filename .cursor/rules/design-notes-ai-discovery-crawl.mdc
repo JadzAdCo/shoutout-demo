@@ -37,6 +37,8 @@ Master Admin → **AI Crawling** (one page, inner tabs: Overview · Review queue
 
 Backend: `scheduledAiDiscoveryCrawl` every **15 minutes UTC**; runs when local time is within 15 minutes of a saved slot; claims `aiCrawlRuns/{scheduleId}_{slot}`. Saved in `aiCrawlerSchedules/default`.
 
+**Cut-off runs:** when Google Cloud ends a crawl at its time or memory limit, the crawl cannot write its own outcome. `functions/crawl-run-watch.js`, called by the 5-minute `scheduledMasterAdminRollup`, marks a run still `running` after 65 minutes as `failed` with `error: "cut-off"`.
+
 **UI load pitfall:** Master Admin must read `aiCrawlRuns` with `orderBy(startedAt, desc)` and `aiDiscoveryQueue` with `orderBy(createdAt, desc)`. An unordered `.limit(N)` returns document-id order, so run ids like `default_2026-07-*` fill the page and the newest successful slot (still writing in Sept+) never appears — operators report a false “last crawl July 28.”
 
 Manual **Run Discovery Crawl** / **Instant Crawl Now** call `runFloqrDiscoveryCrawl` / `runInstantDiscoveryCrawl`. Instant uses the saved `aiCrawlerSchedules/default` (or form criteria), caps jobs (~8), and returns contact-lift stats (Phone+Email+Instagram before/after website enrich). On failure: **fail loudly** — do **not** seed placeholder search-plan review cards.
