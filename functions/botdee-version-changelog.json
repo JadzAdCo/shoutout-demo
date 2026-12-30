@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.062",
+    "text": "s3.6.062: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.062: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address."
+  },
+  {
     "id": "s3.6.060",
     "text": "s3.6.060: First emails to clubs, promoters, organizers and DJs open in the Master Admin's own mailbox, ready to send, with a privacy policy link.",
     "audiences": [

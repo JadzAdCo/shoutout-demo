@@ -275,6 +275,14 @@ test("first messages: FloqR sends nothing itself, and nobody is written to after
 
 const stopToken = message => /#stop=([\w-]+)/.exec(message.body)[1];
 
+test("first emails are sent from the FloqMedia address until another one is saved", async () => {
+  const world = await setup();
+  assert.equal((await world.admin.settings()).sendFrom, "info@floqmedia.com");
+  await refused(world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street", sendFrom: "not an address"}), "Check the email address.");
+  await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street", sendFrom: "Hello@site.test"});
+  assert.equal((await world.admin.settings()).sendFrom, "hello@site.test");
+});
+
 test("a first email is written until it is marked as sent, then never again", async () => {
   const world = await setup();
   await world.admin.saveSettings({sender: "Sam", postalAddress: "1 Test Street"});

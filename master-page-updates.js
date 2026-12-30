@@ -1,7 +1,7 @@
 /* Master Admin → AI Portal → Review & import → "Page updates" and "First messages".
    Page updates: what clubs, organizers, promoters, DJs and photographers sent through page-update.html. Nothing reaches a
    public page until it is ticked and approved here.
-   First messages: FloqR writes the message. The Master Admin sends it from their own mailbox or Instagram, or calls.
+   First messages: FloqR writes the message. The Master Admin sends it from Outlook or Instagram, or calls.
    FloqR sends nothing to a new contact.
    Callable: pageUpdateAdmin (functions/page-update-functions.js). */
 (function (root) {
@@ -198,7 +198,7 @@
     const sent = {email: "I sent it", instagram: "I sent it", call: "I called"}[channel];
     return h("div", {class: "page-update-message"}, channel === "email" && h("p", {}, h("strong", {}, "Subject: "), message.subject), h("pre", {}, message.body), h("div", {class: "queue-actions"},
       channel !== "call" && h("button", {type: "button", onclick: event => act(event, "firstMessagesStatus", () => copy(message.body))}, "Copy text"),
-      channel === "email" && h("a", {class: "buttonlike", href: message.gmailUrl, target: "_blank", rel: "noopener noreferrer"}, "Open in Gmail"),
+      channel === "email" && h("a", {class: "buttonlike", href: message.outlookUrl, target: "_blank", rel: "noopener noreferrer"}, "Open in Outlook"),
       h("a", {class: "buttonlike", href: message.openUrl, target: channel === "instagram" ? "_blank" : null, rel: "noopener noreferrer"}, {email: "Open in my mail app", instagram: "Open Instagram", call: "Call"}[channel]),
       h("button", {type: "button", class: "primary", onclick: event => act(event, "firstMessagesStatus", () => mark("contacted", channel))}, sent)));
   }
@@ -219,7 +219,7 @@
       const wanted = target();
       const message = await call("message", {...wanted, channel});
       box.append(messageBox(row, channel, message, mark));
-      status("firstMessagesStatus", channel === "email" ? `Open it in your mailbox and send it to ${wanted.email}. Then press "I sent it". FloqR has not sent anything.` : "Check the text, then send it yourself. FloqR has not sent anything.");
+      status("firstMessagesStatus", channel === "email" ? `Open it in Outlook. Check that From shows ${byId("firstMessagesSendFrom").value}, then send it to ${wanted.email} and press "I sent it" here. FloqR has not sent anything.` : "Check the text, then send it yourself. FloqR has not sent anything.");
     })}, label);
     const blocked = row.channels.email.ok ? "" : row.channels.email.reason;
     card.append(h("summary", {}, h("strong", {}, row.name), h("span", {class: "sub small"}, ` ${[row.city, row.country, row.seenAt && `plays or works at ${row.seenAt}`, STATUS[row.status], row.status && row.statusAtMs && new Date(row.statusAtMs).toLocaleDateString()].filter(Boolean).join(" · ")}`)));
@@ -261,6 +261,7 @@
       const saved = await call("settings");
       byId("firstMessagesSender").value = saved.sender;
       byId("firstMessagesPostal").value = saved.postalAddress;
+      byId("firstMessagesSendFrom").value = saved.sendFrom;
     } catch (error) {
       status("firstMessagesSettingsStatus", errorText(error), true);
     }
@@ -283,7 +284,7 @@
       byId("firstMessagesList").querySelector("details").open = true;
     });
     byId("firstMessagesSave").addEventListener("click", event => act(event, "firstMessagesSettingsStatus", async () => {
-      await call("saveSettings", {sender: byId("firstMessagesSender").value, postalAddress: byId("firstMessagesPostal").value});
+      await call("saveSettings", {sender: byId("firstMessagesSender").value, postalAddress: byId("firstMessagesPostal").value, sendFrom: byId("firstMessagesSendFrom").value});
       status("firstMessagesSettingsStatus", "Saved.");
       await loadPeople();
     }));
