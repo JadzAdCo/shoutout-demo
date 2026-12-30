@@ -108,10 +108,12 @@ exports.startSos2faPasskeyAdd = onCall(OPTIONS, async request => {
     rpID: site.rpID,
     userID: new TextEncoder().encode(uid),
     userName: email || uid,
+    userDisplayName: email || uid, // some phones refuse an empty one
+    supportedAlgorithmIDs: [-7, -257], // ES256 and RS256, which phones, Windows and security keys all know
     attestationType: "none",
     excludeCredentials: (account.passkeys || []).filter(row => row.rpID === site.rpID).map(row => ({id: row.id, transports: row.transports})),
     authenticatorSelection: {
-      residentKey: "preferred", userVerification: "required", ...(elsewhere ? {authenticatorAttachment: "cross-platform"} : {})
+      residentKey: "required", userVerification: "required", ...(elsewhere ? {authenticatorAttachment: "cross-platform"} : {})
     }
   });
   if (elsewhere) options.hints = ["hybrid", "security-key"];
@@ -142,6 +144,7 @@ exports.finishSos2faPasskeyAdd = onCall(OPTIONS, async request => {
     counter: info.credential.counter,
     transports: (info.credential.transports || []).slice(0, 8),
     rpID: site.rpID,
+    synced: info.credentialDeviceType === "multiDevice",
     name: text(request.data?.name, 40) || "Passkey",
     createdAtMs: now,
     lastUsedAtMs: 0
@@ -212,7 +215,8 @@ exports.finishSos2faPasskeyUnlock = onCall(OPTIONS, async request => {
       });
       if (!result.verified) throw new Error("not verified");
       const passkeys = account.passkeys.map(item => (item.id === row.id
-        ? {...item, counter: result.authenticationInfo.newCounter, lastUsedAtMs: Date.now()} : item));
+        ? {...item, counter: result.authenticationInfo.newCounter, lastUsedAtMs: Date.now(),
+          synced: result.authenticationInfo.credentialDeviceType === "multiDevice"} : item));
       tx.update(accountRef(uid), {passkeys});
       return row;
     });

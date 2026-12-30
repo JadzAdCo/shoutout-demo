@@ -101,7 +101,7 @@ function publicView(account, rpID = "", domain = permanentDomain()) {
     recoveryKeyUsedAtMs: account?.recoveryKeyUsedAtMs || 0,
     usableHere: passkeysOf(account).filter(row => row.rpID === rpID).length,
     passkeys: passkeysOf(account).map(row => ({
-      id: row.id, name: row.name, site: row.rpID, createdAtMs: row.createdAtMs, lastUsedAtMs: row.lastUsedAtMs || 0
+      id: row.id, name: row.name, site: row.rpID, synced: row.synced ?? null, createdAtMs: row.createdAtMs, lastUsedAtMs: row.lastUsedAtMs || 0
     }))
   };
 }
