@@ -73,8 +73,14 @@ exports.saveSmartViewPlace = onCall(CALL_OPTS, async request => {
       throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
     }
     const sanitized = core.sanitizePlaceDoc(request.data || {}, request.data?.canonicalId);
-    if (!sanitized.ok) throw new HttpsError("invalid-argument", "Invalid place SMARTview fields.");
+    if (!sanitized.ok) throw new HttpsError("invalid-argument", `Invalid place SMARTview fields: ${sanitized.error || "check the values"}.`);
     const ref = db.collection(COL).doc(sanitized.row.canonicalId);
+    /* Version check (ADR 0060): a save that names the revision it read is refused if the record moved since. */
+    const expectedRaw = request.data?.expectedRevision;
+    const expectedRevision = expectedRaw == null || expectedRaw === "" ? null : Number(expectedRaw);
+    if (expectedRevision != null && !Number.isInteger(expectedRevision)) {
+      throw new HttpsError("invalid-argument", "expectedRevision must be a whole number.");
+    }
     const beforeSnap = await ref.get();
     const before = beforeSnap.exists ? beforeSnap.data() : null;
     const nowMs = Date.now();
@@ -92,7 +98,16 @@ exports.saveSmartViewPlace = onCall(CALL_OPTS, async request => {
     if (before && before.published === 1 && request.data?.published !== 1) {
       after.published = 1;
     }
-    await ref.set(after, {merge: true});
+    await db.runTransaction(async tx => {
+      const current = await tx.get(ref);
+      const currentRevision = current.exists ? Number(current.data().revision || 0) : 0;
+      if (expectedRevision != null && currentRevision !== expectedRevision) {
+        throw new HttpsError("failed-precondition",
+          `This place was saved by someone else (revision ${currentRevision}, you had ${expectedRevision}). Reload it and make your change again.`);
+      }
+      after.revision = currentRevision + 1;
+      tx.set(ref, after, {merge: true});
+    });
     await audit.writeChainedAudit(audit.auditRecord(request, {
       eventType: "smartview.place_saved",
       outcome: "success",

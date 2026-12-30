@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.088",
+    "text": "s3.6.088: Place SMARTview records can hold typed lists (things, security, commute kinds, venues with type and address), and a place save is refused if someone saved it first.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.088: Place SMARTview records can hold typed lists (things, security, commute kinds, venues with type and address), and a place save is refused if someone saved it first."
+  },
+  {
     "id": "s3.6.087",
     "text": "s3.6.087: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.",
     "audiences": [
