@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.088",
+    "text": "s3.6.088: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.088: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing."
+  },
+  {
     "id": "s3.6.087",
     "text": "s3.6.087: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.",
     "audiences": [
