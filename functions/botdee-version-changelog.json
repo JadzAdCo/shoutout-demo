@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.069",
+    "text": "s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published."
+  },
+  {
     "id": "s3.6.068",
     "text": "s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.",
     "audiences": [
