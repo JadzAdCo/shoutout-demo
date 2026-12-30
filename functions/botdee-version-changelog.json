@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.068",
+    "text": "s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds."
+  },
+  {
     "id": "s3.6.067",
     "text": "s3.6.067: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.",
     "audiences": [
