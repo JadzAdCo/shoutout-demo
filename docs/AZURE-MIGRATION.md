@@ -61,7 +61,7 @@ Each step needs the owner's yes, because each one changes the live Firebase proj
 
 ## Part 2: releases, code and monitoring
 
-11. **Azure DevOps.** FloqR's project, boards and release pipeline. It signs in to Google with a short-lived sign-in in place of the stored `FIREBASE_TOKEN`. The owner approves each live release.
+11. **Azure DevOps.** FloqR's project, boards and release pipeline. One commit goes to **test**, then **staging**, then **production** (owner, 30 Dec 2026), each a separate Firebase project made or connected by Terraform. Test and staging pages use their own project's data, never the live data (`scripts/stage-hosting-site.js --project`). It signs in to Google with a short-lived sign-in in place of the stored `FIREBASE_TOKEN`. The owner approves the step to staging and the step to production.
 12. **Rebuild the GitHub jobs still needed:** tests, security-rule tests, the Firebase release with its `[firebase-deploy...]` tags, and maintenance. After two clean releases, turn the GitHub ones off, so only one system can publish.
 13. **Move the code to Azure Repos with its history.** Update what reads GitHub: `scripts/next-version.js`, `CLAUDE.md`, `docs/agents/COORDINATION.md`. Decide first how Claude works on the code, because its cloud sessions reach GitHub only.
 14. **Terraform for the Google resources,** starting with a test project. The first run on the live project must show no changes, and any plan that deletes or replaces a database stops.

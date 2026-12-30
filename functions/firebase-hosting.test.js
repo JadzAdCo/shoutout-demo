@@ -25,6 +25,30 @@ test("the Hosting stage has the public pages and none of the private files", () 
   }
 });
 
+test("a test or staging copy never reaches the live Firebase project", () => {
+  const {stageHostingSite, useProject, LIVE_PROJECT} = require("../scripts/stage-hosting-site.js");
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), "floqr-hosting-"));
+  const web = {apiKey: "k", appId: "a", authDomain: "floqr-test.firebaseapp.com", projectId: "floqr-test"};
+  try {
+    stageHostingSite(ROOT, dest);
+    useProject(dest, web);
+    const left = fs.readdirSync(dest, {recursive: true, withFileTypes: true})
+      .filter(one => one.isFile() && !/\.(png|jpe?g|gif|webp|mp4|woff2)$/i.test(one.name))
+      .map(one => path.join(one.parentPath, one.name))
+      .filter(file => fs.readFileSync(file, "utf8").includes(LIVE_PROJECT));
+    assert.deepEqual(left, []);
+    const window = {};
+    new Function("window", fs.readFileSync(path.join(dest, "firebase-config.js"), "utf8"))(window);
+    assert.deepEqual(window.firebaseConfig, web);
+    assert.equal(window.FLOQR_APP_CHECK.enabled, false);
+    assert.match(fs.readFileSync(path.join(dest, "club-embed.js"), "utf8"), /us-central1-floqr-test\.cloudfunctions\.net/);
+    assert.throws(() => useProject(dest, {...web, projectId: LIVE_PROJECT}), /not for the live project/);
+    assert.throws(() => useProject(dest, {}), /lack apiKey/);
+  } finally {
+    fs.rmSync(dest, {recursive: true, force: true});
+  }
+});
+
 test("Hosting sends the same security headers as the earlier Azure setup", () => {
   const azure = JSON.parse(read("staticwebapp.config.json")).globalHeaders;
   for (const site of config) {
@@ -74,7 +98,7 @@ test("showing the state changes nothing; create and domain do only their own ste
 });
 
 test("the admin addresses are wrappers: same files, same headers, own start page, sign-in page untouched", () => {
-  const {stageAdminSite, START_PAGES} = require("../scripts/stage-hosting-site.js");
+  const {stageSite, START_PAGES, LIVE_PROJECT} = require("../scripts/stage-hosting-site.js");
   const admin = config.slice(1);
   assert.deepEqual(admin.map(one => one.site), Object.keys(START_PAGES));
   for (const one of admin) assert.deepEqual({...one, site: "", public: ""}, {...config[0], site: "", public: ""}, one.site);
@@ -83,7 +107,7 @@ test("the admin addresses are wrappers: same files, same headers, own start page
   for (const [site, page] of Object.entries(START_PAGES)) {
     const dest = fs.mkdtempSync(path.join(os.tmpdir(), "floqr-admin-"));
     try {
-      stageAdminSite(ROOT, dest, site);
+      stageSite(ROOT, dest, {site});
       assert.ok(fs.existsSync(path.join(dest, page)), page);
       assert.ok(!fs.existsSync(path.join(dest, "functions")));
       const html = fs.readFileSync(path.join(dest, "index.html"), "utf8");
@@ -101,6 +125,12 @@ test("the admin addresses are wrappers: same files, same headers, own start page
       for (const file of ["admin.html", "master-admin.html", "profile-access-guard.js"]) {
         assert.equal(fs.readFileSync(path.join(dest, file), "utf8"), read(file), file);
       }
+      const web = {apiKey: "k", appId: "a", authDomain: "floqr-test.firebaseapp.com", projectId: "floqr-test"};
+      assert.throws(() => stageSite(ROOT, dest, {site, web}), /Set FLOQR_PUBLIC_BASE/);
+      stageSite(ROOT, dest, {site, web, publicBase: "https://floqr-test-web.web.app"});
+      const settings = fs.readFileSync(path.join(dest, "firebase-config.js"), "utf8");
+      assert.ok(!settings.includes(LIVE_PROJECT) && settings.endsWith('window.FLOQR_PUBLIC_BASE = "https://floqr-test-web.web.app/";\n'), "test copies link to the test site");
+      assert.ok(fs.readFileSync(path.join(dest, "index.html"), "utf8").includes(script));
     } finally {
       fs.rmSync(dest, {recursive: true, force: true});
     }
