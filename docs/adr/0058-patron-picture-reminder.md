@@ -1,4 +1,4 @@
-# ADR 0056: Patron profile picture reminder (T17)
+# ADR 0058: Patron profile picture reminder (T17)
 
 Status: accepted by the owner, 29 Dec 2026 ("once at sign-in, in the app").
 

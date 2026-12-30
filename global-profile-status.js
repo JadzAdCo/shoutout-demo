@@ -137,7 +137,7 @@
     } catch(e) {}
     return out;
   }
-  /* s3.6.058 (T17): one reminder per browser session for a signed-in patron with no profile picture.
+  /* s3.6.063 (T17): one reminder per browser session for a signed-in patron with no profile picture.
      Nothing is stored on the server; the "already shown" mark lives in sessionStorage and vanishes with the tab. */
   function hasProfilePicture(user, profile) {
     const p = profile || {};
