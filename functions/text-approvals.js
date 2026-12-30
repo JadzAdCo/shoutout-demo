@@ -98,58 +98,75 @@ async function pickShoutout(phone, clubIds, number) {
   return {reply: `FloqR: ${waiting.length} ShoutOuts are waiting, so nothing changed yet. Reply again and add the number. ${lines.join(" ")}`};
 }
 
+/** What the board shows for a ShoutOut. A full replace, so an earlier ShoutOut's extras can't linger. */
+function liveContent(shoutoutId, item, {source, seconds, now}) {
+  const clubLocationId = text(item.clubLocationId, 160);
+  return {
+    location: clubLocationId,
+    clubLocationId,
+    locationName: item.locationName || clubLocationId,
+    brandName: item.brandName || item.locationName || clubLocationId,
+    template: item.template || "blackwhite",
+    templateName: item.templateName || "",
+    mainText: text(item.mainText || "SHOUTOUT!", 200),
+    subText: text(item.subText || "", 120),
+    jerseyPatronName: text(item.jerseyPatronName || item.jerseyName || "", 16),
+    jerseyName: text(item.jerseyPatronName || item.jerseyName || "", 16),
+    jerseyTeamLabel: text(item.jerseyTeamLabel || "", 40),
+    sport: text(item.sport || "", 20),
+    backgroundUrl: text(item.backgroundUrl || "", 500),
+    mediaUrl: item.mediaUrl || "",
+    mediaType: item.mediaType || "",
+    screenFormatId: item.screenFormatId || "led-96x48",
+    status: "approved",
+    idleCta: false,
+    source,
+    displayDurationSeconds: seconds,
+    // World-readable record: who sent and approved it stays on the private shoutouts record.
+    referenceNumber: item.referenceNumber || "",
+    shoutoutId,
+    approvedAt: now,
+    updatedAt: now
+  };
+}
+
 /** Approves or rejects this one ShoutOut, only if it is still waiting. The board and the ShoutOut change together.
+ *  A free one (ADR 0059) waits for its turn on the screen instead: ./free-shoutout-service.js plays it.
+ *  `actor` is the signed-in person deciding; without one it came by text.
  *  Returns the ShoutOut as it was, or null when it was no longer waiting. */
-function decide(ref, action) {
+function decide(ref, action, actor = null) {
   const now = FieldValue.serverTimestamp();
   return db.runTransaction(async tx => {
     const doc = await tx.get(ref);
     if (!doc.exists || !isPending(doc.data())) return null;
     const item = doc.data() || {};
     const clubLocationId = text(item.clubLocationId, 160);
+    const free = item.freeShoutout === true;
     const audit = {
       shoutoutId: doc.id,
       clubLocationId,
       referenceNumber: text(item.referenceNumber, 120),
-      actorUid: "messaging-inbound",
-      actorEmail: "sms-whatsapp",
+      actorUid: actor?.uid || "messaging-inbound",
+      actorEmail: actor ? text(actor.email, 200) : "sms-whatsapp",
       createdAt: now
     };
     if (action === "reject") {
-      tx.set(ref, {status: "rejected", rejectedVia: "messaging", rejectedAt: now}, {merge: true});
+      tx.set(ref, {status: "rejected", rejectedAt: now, ...(actor ? {rejectedByUid: actor.uid} : {rejectedVia: "messaging"})}, {merge: true});
       tx.create(db.collection("shoutoutAudit").doc(), {...audit, action: "rejected"});
       return item;
     }
-    // Full replace so prior board copy (e.g. classic Halloween) cannot linger on the next ShoutOut.
-    tx.set(db.collection("liveContent").doc(clubLocationId), {
-      location: clubLocationId,
-      clubLocationId,
-      locationName: item.locationName || clubLocationId,
-      brandName: item.brandName || item.locationName || clubLocationId,
-      template: item.template || "blackwhite",
-      templateName: item.templateName || "",
-      mainText: text(item.mainText || "SHOUTOUT!", 200),
-      subText: text(item.subText || "", 120),
-      jerseyPatronName: text(item.jerseyPatronName || item.jerseyName || "", 16),
-      jerseyName: text(item.jerseyPatronName || item.jerseyName || "", 16),
-      jerseyTeamLabel: text(item.jerseyTeamLabel || "", 40),
-      sport: text(item.sport || "", 20),
-      backgroundUrl: text(item.backgroundUrl || "", 500),
-      mediaUrl: item.mediaUrl || "",
-      mediaType: item.mediaType || "",
-      screenFormatId: item.screenFormatId || "led-96x48",
-      status: "approved",
-      idleCta: false,
-      source: "messagingApproval",
-      displayDurationSeconds: 600,
-      // World-readable record: who sent and approved it stays on the private shoutouts record.
-      referenceNumber: item.referenceNumber || "",
-      shoutoutId: doc.id,
-      approvedAt: now,
-      updatedAt: now
-    });
+    if (!free) {
+      const source = actor ? "clubAdminApproval" : "messagingApproval";
+      tx.set(db.collection("liveContent").doc(clubLocationId), liveContent(doc.id, item, {source, seconds: 600, now}));
+    }
     // Keep shoutout for patron Completed history (do not delete).
-    tx.set(ref, {status: "approved", approvedAt: now, approvedBy: "messaging-inbound", liveContentLocationId: clubLocationId, updatedAt: now}, {merge: true});
+    tx.set(ref, {
+      status: "approved",
+      approvedAt: now,
+      ...(actor ? {approvedByUid: actor.uid} : {approvedBy: "messaging-inbound"}),
+      ...(free ? {freePlay: "waiting"} : {liveContentLocationId: clubLocationId}),
+      updatedAt: now
+    }, {merge: true});
     tx.create(db.collection("shoutoutAudit").doc(), {...audit, action: "approved"});
     return item;
   });
@@ -186,8 +203,8 @@ async function handleReply({phone, clubs, action, code, number}, {codeIsRight, t
   }
   const done = action === "reject" ? "rejected" : "approved";
   await recordDecision(pick.ref, item, done);
-  await tell(club, `FloqR: ShoutOut ${number ? `${number} ` : ""}${done}: "${snippet(item)}".`, "inbound-ack", pick.ref.id);
+  await tell(club, `FloqR: ShoutOut ${number ? `${number} ` : ""}${done}: "${snippet(item)}".${done === "approved" && item.freeShoutout === true ? " It plays when the screen is free." : ""}`, "inbound-ack", pick.ref.id);
   return done;
 }
 
-module.exports = {COLLECTION, MAX_WRONG_CODES, PAUSE_MS, numberFor, shoutoutFor, startTry, rightCode, pickShoutout, decide, handleReply};
+module.exports = {COLLECTION, MAX_WRONG_CODES, PAUSE_MS, numberFor, shoutoutFor, startTry, rightCode, pickShoutout, liveContent, decide, handleReply};
