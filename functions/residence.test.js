@@ -47,6 +47,7 @@ test("a confirmation is saved once, with its time", () => {
 
 test("My Privacy shows the rule that applies, and an untouched box is not saved as an answer", () => {
   same(R.privacyDefaults(lives("US")), {analytics: true, sharing: true});
+  same(R.privacyDefaults({...lives("US"), trackingAskFirst: true}), {analytics: false, sharing: false});
   same(R.privacyDefaults(lives("FR")), {analytics: false, sharing: false});
   same(R.privacyDefaults({...lives("US"), analyticsConsent: false}), {analytics: false, sharing: false});
   same(R.privacyDefaults({...lives("US"), doNotSellOrShare: true}), {analytics: true, sharing: false});

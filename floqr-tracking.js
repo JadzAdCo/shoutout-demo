@@ -1,6 +1,7 @@
 /* Page views, searches and the ad that brought someone here (ADR docs/adr/0054-event-tracking.md).
  * Nothing runs until trackingSettings/global has on: true. Nothing is kept on the device or sent before a yes,
- * except for a signed-in patron who confirmed they live in the US: the server counts them until they say no.
+ * except for a signed-in patron who confirmed they live in the US: the server counts them until they say no,
+ * unless their connection is in Europe. Then they are asked first too.
  * The server (trackEvent, saveAdClick) checks every answer again and removes anything that is not on its list. */
 (function (root) {
   "use strict";
@@ -12,6 +13,9 @@
   const PAUSE_MS = 10 * 60 * 1000;
   const PAGES = {index: "home", "patron-portal": "patron-portal", translate: "translate", vip: "vip", pickup: "pickup", rydr: "rydr"};
   const ASK_ON = ["home", "patron-portal"];
+  // EU, EEA, UK and Switzerland, and the rest of Europe: asking first is right there too.
+  const EUROPE = new Set(("AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH "
+    + "AX GP GF MQ RE YT MF GG JE IM GI FO SJ AD AL BA BY MC MD ME MK RS RU SM TR UA VA XK").split(" "));
   const AD_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid", "msclkid", "ttclid"];
 
   const read = (store, key) => { try { return JSON.parse(root[store].getItem(key)) || null; } catch (_) { return null; } };
@@ -54,6 +58,8 @@
   let on = false;
   let user = null;
   let searchTimer = null;
+  let europe; // true, false, or undefined until the server needs to know
+  let looking = null;
 
   /** The answer given on this device by someone who was not signed in. */
   function answer() {
@@ -65,6 +71,27 @@
   }
 
   const call = (name, data) => root.firebase.app().functions("us-central1").httpsCallable(name)(data).then(result => result.data || {}).catch(() => ({reason: "failed"}));
+
+  /** Is this connection in Europe? The country of the internet address, or the device's time zone if that can't be read. */
+  function inEurope() {
+    looking = looking || Promise.resolve(root.FLOQRGeoSearch?.ipLocation?.({})).catch(() => null).then(place => {
+      if (place?.countryCode) return EUROPE.has(place.countryCode);
+      let zone = "";
+      try { zone = root.Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) { /* unknown */ }
+      return !zone || /^(Europe\/|Atlantic\/(Azores|Canary|Faroe|Madeira|Reykjavik)|Asia\/(Nicosia|Famagusta)|Africa\/Ceuta|Arctic\/)/.test(zone);
+    });
+    return looking;
+  }
+
+  /** The server says "connection" when the answer depends on where the patron is connecting from. Looked up only then. */
+  async function callAsPatron(name, data) {
+    const send = () => call(name, {...data, ...(europe === undefined ? {} : {europe})});
+    const result = await send();
+    if (result.reason !== "connection") return result;
+    europe = await inEurope();
+    return send();
+  }
+
   const pauseKey = () => `floqrTrackingPause:${user ? user.uid : "visitor"}`;
 
   async function track(event, properties) {
@@ -75,7 +102,9 @@
       return;
     }
     if (Number(read("sessionStorage", pauseKey()) || 0) > Date.now()) return;
-    const result = await call("trackEvent", {event, properties, gpc: gpc(), ...(user ? {} : {visitor: {id: said.id, analytics: true, ads: said.ads === true, gpc: gpc()}})});
+    const result = user
+      ? await callAsPatron("trackEvent", {event, properties, gpc: gpc()})
+      : await call("trackEvent", {event, properties, gpc: gpc(), visitor: {id: said.id, analytics: true, ads: said.ads === true, gpc: gpc()}});
     if (result.sent || !["no", "age", "blocked", "country", "unanswered"].includes(result.reason)) return;
     // Ask the server again in ten minutes, so a change in My Privacy is picked up.
     write("sessionStorage", pauseKey(), Date.now() + PAUSE_MS);
@@ -98,7 +127,7 @@
     const kept = said?.click && Date.now() - said.click.at < CLICK_MS ? said.click : null;
     const click = landed || kept;
     if (!click) return;
-    const result = await call("saveAdClick", {param: click.param, value: click.value, gpc: gpc()});
+    const result = await callAsPatron("saveAdClick", {param: click.param, value: click.value, gpc: gpc()});
     if (said?.click && result.reason !== "failed") write("localStorage", KEY, {...said, click: undefined});
   }
 
@@ -174,6 +203,17 @@
     return Promise.all([pageViewed(), adClick()]);
   }
 
+  /** privacy.html: someone without an account can take back a yes on this device. */
+  function bindStop(button, done) {
+    if (!button || !done || answer()?.analytics !== true) return;
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      write("localStorage", KEY, {analytics: false, ads: false, at: Date.now()});
+      button.hidden = true;
+      done.hidden = false;
+    });
+  }
+
   async function start() {
     if (!root.firebase?.apps?.length || !root.firebase.firestore || !root.firebase.auth) return;
     const cached = read("sessionStorage", "floqrTrackingOn");
@@ -199,7 +239,7 @@
     });
   }
 
-  root.FLOQRTracking = {searched, recheck, pageName, referrerType, adClickFrom, countBucket};
+  root.FLOQRTracking = {searched, recheck, bindStop, pageName, referrerType, adClickFrom, countBucket};
   if (root.document?.readyState === "loading") root.document.addEventListener("DOMContentLoaded", start);
   else if (root.document) start();
 })(window);
