@@ -293,13 +293,27 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** listed in the My Privacy export (`paymentIps`).
 - **ADR:** `docs/adr/0056-payment-ip-and-text-approvals.md`.
 
+### A33. Free ShoutOuts at bars (s3.6.079, ADR 0059)
+- **Purpose:** let people at a bar put a short message on its screen, one free per person, bar and wait; keep unsafe messages off the screen.
+- **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); legitimate interest in preventing abuse for the limit and the evidence log (Art. 6(1)(f)). _Counsel to confirm._
+- **People:** guests of a bar (18 or over is not checked separately), FloqR users, venue staff who approve.
+- **Data:** the words, the name shown, the bar and the time (`shoutouts`, marked `freeShoutout`; a guest is only a random id there). `freeShoutoutGuests`: confirmed phone number or email. `freeShoutoutGuestCodes`: hashed code and tries. `freeShoutoutTurns`: one-way code of person and bar. `freeShoutoutSends`: hashed key of the sender's status page. The evidence log (A31) holds who sent it and from which IP address.
+- **Automatic check:** at bars in the United States Gemini gets the words and the name, never contact details. Master Admin chooses per bar whether a person or Gemini decides; what Gemini is unsure of goes to a person. Elsewhere nothing goes to Gemini and a person decides.
+- **Access:** Functions-only. Venue staff see the words and the name, not who sent it.
+- **Recipients:** freeshoutouts.app passes requests on and stores none of this. The words and the name are public on the bar's screen.
+- **Processors:** Google Firebase / Google Cloud and Gemini API; Twilio and SendGrid for one-time codes; Microsoft Azure for the website.
+- **Retention:** ShoutOut 12 months; its evidence, IP address included, 12 months; guest contact and codes 2 hours; turn 10 minutes after the wait; status key 30 days. `expireAt` + automatic deletion.
+- **Residency:** US today (us-central1). EU residency is not yet in place, so bars in the EU stay off until it is.
+- **Rights:** My Privacy export (`freeShoutouts`, `shoutoutEvidence`). Account deletion deletes the ShoutOuts; the evidence goes within 90 days. A guest has no account and writes to the privacy contact with the ShoutOut's reference.
+- **ADR:** `docs/adr/0059-free-shoutouts.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -329,6 +343,8 @@ gcloud firestore fields ttls list
 | `trackingIds`, `adClicks` | Event tracking only (s3.6.067); every document carries `expireAt` (13 months / 90 days) |
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
+| `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
+| `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |

@@ -157,7 +157,9 @@ function buildComplianceRecord(shoutoutId, data = {}) {
   const mediaRetentionUntilMs = isTerminal && hasMedia
     ? addDays(completedMs || eventAtMs, MEDIA_RETENTION_DAYS)
     : 0;
-  const retentionUntilMs = addYears(eventAtMs || Date.now(), AUDIT_RETENTION_YEARS);
+  // Free ShoutOuts at bars are kept for 12 months (owner decision, ADR 0059).
+  const freeShoutout = data.freeShoutout === true;
+  const retentionUntilMs = addYears(eventAtMs || Date.now(), freeShoutout ? 1 : AUDIT_RETENTION_YEARS);
   const actorEmail = text(data.actorEmail || data.submittedByEmail || data.submittedBy || data.ownerEmail || "", 200).toLowerCase();
   const actorPhone = text(data.actorPhone || data.submittedByPhone || data.phone || data.phoneNumber || "", 40);
   const actorIdentifier = text(data.actorIdentifier || actorEmail || actorPhone || "", 200).toLowerCase();
@@ -210,6 +212,7 @@ function buildComplianceRecord(shoutoutId, data = {}) {
     retentionUntil: admin.firestore.Timestamp.fromMillis(retentionUntilMs),
     retentionUntilMs,
     legalHold: !!data.legalHold,
+    ...(freeShoutout ? {freeShoutout} : {}),
     contentHash: contentHash(mainText, subText, shoutoutId),
     anonymized: !!data.anonymized,
     source: text(data.source || "shoutouts", 40),

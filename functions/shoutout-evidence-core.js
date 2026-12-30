@@ -1,7 +1,7 @@
 /* ShoutOut evidence log: pure logic. I/O: ./shoutout-evidence-functions.js. ADR: docs/adr/0055-shoutout-evidence-log.md.
  * Each event is up to three records with the same id:
  *   shoutoutEvidence         what happened, linked to the entry before it by hash. No name, contact, message text or IP.
- *   shoutoutEvidenceDetails  who, and what was said (7 years)
+ *   shoutoutEvidenceDetails  who, and what was said (7 years; 12 months for a free ShoutOut, ADR 0059)
  *   shoutoutEvidenceSources  IP address and browser (12 months)
  * The first record holds a salted hash of the other two, so they can be deleted on time without breaking the chain. */
 "use strict";
@@ -16,6 +16,7 @@ const HEAD = "shoutoutEvidenceHead";
 
 const EVIDENCE_YEARS = 7;
 const IP_MONTHS = 12;
+const FREE_MONTHS = 12;
 const AFTER_ACCOUNT_DELETION_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -151,7 +152,7 @@ function buildEntry(input = {}, prev = null, {nowMs = Date.now(), randomBytes = 
   return {
     eventId,
     entry: {...body, hash: chainHash(body.prevHash, body)},
-    details: {shoutoutId, nonce: detailsNonce, recordedAtMs: nowMs, retainUntilMs: evidenceUntil(nowMs), ...details},
+    details: {shoutoutId, nonce: detailsNonce, recordedAtMs: nowMs, retainUntilMs: input.free === true ? addMonths(nowMs, FREE_MONTHS) : evidenceUntil(nowMs), ...details},
     source: source ? {shoutoutId, nonce: sourceNonce, recordedAtMs: nowMs, retainUntilMs: ipUntil(nowMs), personUid: details.actorUid, ...source} : null
   };
 }
