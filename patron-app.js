@@ -6983,8 +6983,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     }) || null;
     profilePickupCtl = window.FLOQRProfileLocale?.bindPickupFields?.({
       ids: {
-        streetNumber: "profileTaxiStreetNumber",
-        streetName: "profileTaxiStreetName",
+        street: "profileTaxiStreet",
         city: "profileTaxiCity",
         region: "profileTaxiRegion",
         regionText: "profileTaxiRegionText",

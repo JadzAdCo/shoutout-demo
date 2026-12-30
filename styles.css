@@ -945,10 +945,11 @@ html.floqr-desktop-browser .mingl-chat-popout .mingl-compose-menu-panel{width:mi
 .phone-input-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;width:100%}
 .phone-input-row input{min-height:44px;height:44px;width:100%;box-sizing:border-box}
 .phone-dial{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line,rgba(255,255,255,.12));font-weight:700;white-space:nowrap;letter-spacing:.02em}
-.pickup-address-grid{display:grid;grid-template-columns:minmax(88px,120px) minmax(0,1fr);gap:10px}
+.pickup-address-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pickup-address-grid label{display:flex;flex-direction:column;gap:6px;margin:0;align-self:start}
 .pickup-address-grid input{min-height:44px;height:auto;width:100%;box-sizing:border-box}
 .pickup-address-grid select{min-height:48px;height:48px;width:100%;box-sizing:border-box}
+.pickup-address-grid .pickup-street{grid-column:1/-1}
 .pickup-address-grid .pickup-postal{grid-column:1/-1;max-width:220px}
 .field-hint{margin:8px 0 0;font-size:13px;color:var(--muted,#9aa3c7)}
 .field-hint.is-error{color:#ff8d9a}

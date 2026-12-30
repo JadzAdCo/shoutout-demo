@@ -5968,8 +5968,7 @@
     });
     editPickupCtl = window.FLOQRProfileLocale?.bindPickupFields?.({
       ids: {
-        streetNumber: "editTaxiStreetNumber",
-        streetName: "editTaxiStreetName",
+        street: "editTaxiStreet",
         city: "editTaxiCity",
         region: "editTaxiRegion",
         regionText: "editTaxiRegionText",
