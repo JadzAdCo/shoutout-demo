@@ -10,7 +10,7 @@ const venue = {
   phone: "+1 202 555 0100", sourceUrl: "https://www.omnia.example/contact"
 };
 const ADDRESS = "FloqR, 1 Example Street, Example City";
-const ask = over => ({contact: venue, sender: "Sam", formUrl: "https://example.com/f?u=1", stopUrl: "https://example.com/f?stop=1", postalAddress: ADDRESS, ...over});
+const ask = over => ({contact: venue, sender: "Sam", formUrl: "https://example.com/f?u=1", stopUrl: "https://example.com/f?stop=1", privacyUrl: "https://example.com/privacy", postalAddress: ADDRESS, ...over});
 
 test("only checked countries are written to first; the rest get a call", () => {
   const ways = (country, postalAddress = ADDRESS) => core.channelsFor({contact: {...venue, country}, postalAddress});
@@ -32,10 +32,25 @@ test("someone who said no is never offered again, on any channel", () => {
 
 test("an email carries the link, its source, the ad notice, a way to say no and the postal address", () => {
   const mail = core.firstMessage(ask({channel: "email"}));
-  for (const part of ["https://example.com/f?u=1", "https://example.com/f?stop=1", "omnia.example", "business message", "reply \"no\"", ADDRESS, "Sam"]) {
+  for (const part of ["https://example.com/f?u=1", "https://example.com/f?stop=1", "https://example.com/privacy", "omnia.example", "business message", "reply \"no\"", ADDRESS, "Sam"]) {
     assert.ok(mail.body.includes(part), part);
   }
   assert.throws(() => core.firstMessage(ask({channel: "email", stopUrl: ""})), /stop link/);
+  assert.throws(() => core.firstMessage(ask({channel: "email", privacyUrl: ""})), /privacy policy/);
+});
+
+test("the email opens filled in, in Gmail or the mail app, with every link intact", () => {
+  const mail = core.firstMessage(ask({channel: "email", formUrl: "https://example.com/f#t=a&b"}));
+  const gmail = new URL(mail.gmailUrl);
+  assert.equal(gmail.origin, "https://mail.google.com");
+  const app = new URL(mail.openUrl);
+  assert.equal(decodeURIComponent(app.pathname), venue.email);
+  for (const [params, subject] of [[gmail.searchParams, "su"], [app.searchParams, "subject"]]) {
+    assert.equal(params.get(subject), mail.subject);
+    assert.equal(params.get("body").replace(/\r\n/g, "\n"), mail.body);
+  }
+  assert.equal(gmail.searchParams.get("to"), venue.email);
+  assert.deepEqual([...app.searchParams.keys()], ["subject", "body"]);
 });
 
 test("an email without a known source is not offered", () => {
@@ -45,6 +60,7 @@ test("an email without a known source is not offered", () => {
 test("a record can't add headers or recipients to the email", () => {
   const mail = core.firstMessage(ask({channel: "email", contact: {...venue, name: "Omnia\r\nBcc: x@example.com&cc=y@example.com"}}));
   assert.ok(!/[\r\n]/.test(mail.subject));
+  assert.deepEqual([...new URL(mail.openUrl).searchParams.keys()], ["subject", "body"]);
   assert.equal(core.channelsFor({contact: {...venue, email: "a@b.example?bcc=c@d.example"}, postalAddress: ADDRESS}).email.ok, false);
 });
 
