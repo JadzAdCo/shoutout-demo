@@ -13,9 +13,14 @@
 
 const FULL_PLACE_KINDS = new Set(["travel", "place", "botDeePlace"]);
 const OFFER_RE = /^Want to see a Place SMARTview for (.{1,80})\?$/;
+const ENTITY_OFFER_RE = /^Want to see the SMARTview card for (.{1,80})\?$/;
 
 function offerReply(place) {
   return `Want to see a Place SMARTview for ${cleanPlace(place)}?`;
+}
+
+function entityOfferReply(name) {
+  return `Want to see the SMARTview card for ${cleanPlace(name)}?`;
 }
 
 const DECLINED_REPLY = "No problem. Just ask whenever you want it.";
@@ -30,8 +35,11 @@ function pendingOffer(history) {
   for (let i = turns.length - 1; i >= 0; i -= 1) {
     const turn = turns[i];
     if (!turn || (turn.role !== "model" && turn.role !== "assistant")) continue;
-    const match = OFFER_RE.exec(String(turn.text || "").trim());
-    return match ? {place: match[1].trim()} : null;
+    const said = String(turn.text || "").trim();
+    const match = OFFER_RE.exec(said);
+    if (match) return {place: match[1].trim()};
+    const entity = ENTITY_OFFER_RE.exec(said);
+    return entity ? {place: entity[1].trim(), entity: true} : null;
   }
   return null;
 }
@@ -87,8 +95,9 @@ function isExplicitAsk(prompt) {
 }
 
 /** What BOT DEE says and runs after a yes: the existing "tell me about" path, which builds the full Place card. */
-function acceptedPrompt(place) {
-  return `Tell me about ${cleanPlace(place)}`;
+function acceptedPrompt(place, entity) {
+  // A named club, person or event is shown with a direct ask, so the card appears at once.
+  return entity ? `Show me ${cleanPlace(place)}` : `Tell me about ${cleanPlace(place)}`;
 }
 
 function placeNameOf(view) {
@@ -117,6 +126,6 @@ function applyOfferFirst(outcome, {userPrompt, accepted} = {}) {
 }
 
 module.exports = {
-  FULL_PLACE_KINDS, DECLINED_REPLY, offerReply, pendingOffer, classifyAnswer, isExplicitAsk, acceptedPrompt,
+  FULL_PLACE_KINDS, DECLINED_REPLY, offerReply, entityOfferReply, pendingOffer, classifyAnswer, isExplicitAsk, acceptedPrompt,
   applyOfferFirst, placeNameOf
 };

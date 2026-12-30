@@ -1,11 +1,27 @@
 [
   {
-    "id": "s3.6.091",
-    "text": "s3.6.091: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
+    "id": "s3.6.097",
+    "text": "s3.6.097: FLOQR's server can choose ads and count each view and click once. Switched off for now.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.091: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change."
+    "whatsNewText": "s3.6.097: FLOQR's server can choose ads and count each view and click once. Switched off for now."
+  },
+  {
+    "id": "s3.6.096",
+    "text": "s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change."
+  },
+  {
+    "id": "s3.6.090",
+    "text": "s3.6.090: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.090: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing."
   },
   {
     "id": "s3.6.089",

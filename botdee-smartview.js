@@ -3989,9 +3989,6 @@
     const bgStyle = visual.backgroundUrl
       ? ` style="--sv-place-bg:url('${esc(visual.backgroundUrl)}')"`
       : "";
-    const stencil = visual.stencilUrl
-      ? `<img class="botdee-sv-place-stencil" src="${esc(visual.stencilUrl)}" alt="${esc(t("sv.stencilAlt", "SMARTstencil for this Place SMARTview. Illustration, not a photograph."))}" width="28" height="28" data-sv-st="${esc(visual.stencilId || "")}"/>`
-      : "";
     const actionHtml = actions.map(action => {
       const href = String(action.href || "").trim();
       if (!href || /javascript:/i.test(href)) return "";
@@ -4007,12 +4004,10 @@
     }).join("");
     return `<article class="botdee-sv-card botdee-sv-place" data-kind="${esc(payload.kind)}" data-sv-bg="${esc(visual.backgroundId || "")}" data-sv-st="${esc(visual.stencilId || "")}"${hiddenPlaceTagsAttr(visual.tags)}${bgStyle}>
       <header class="botdee-sv-place-head">
-        <img class="botdee-sv-place-chrome" data-floqr-chrome-icon="botDee" src="${esc(chromeIconSrc())}" alt="${esc(t("botdee.sv.chromeAlt", "BOT DEE"))}" width="28" height="28"/>
         <div class="botdee-sv-place-copy">
           <p class="botdee-sv-kind">${esc(kindLabel(payload.kind))}</p>
           <h3>${esc(payload.title)}</h3>
         </div>
-        ${stencil}
         ${mock ? `<p class="botdee-sv-mock">${esc(t("botdee.smartviewMockBadge", "Mock / not live licensed data"))}</p>` : ""}
       </header>
       <button type="button" class="botdee-sv-pop-open" data-session-open="place">${esc(t("botdee.pop.openPlace", "Open this place"))}</button>
