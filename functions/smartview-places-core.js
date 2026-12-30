@@ -28,6 +28,59 @@ function stringList(raw, maxItems, maxLen) {
   return out;
 }
 
+const SCHEMA_V = 2;
+/* Closed lists (ADR 0060). Commute kinds are new; venue types are the ones the rotation already uses. */
+const COMMUTE_KINDS = Object.freeze(["airport", "transit", "taxi", "late_night", "other"]);
+const eventsCoreTypes = () => Object.keys(require("./place-events-core").VENUE_TYPES);
+
+function entryId(raw) {
+  const given = text(raw, 24).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return given || require("crypto").randomBytes(4).toString("hex");
+}
+
+/* A typed list: every entry has an id, text and (when the list has kinds) one value from a closed list.
+   Unknown values are refused, never turned into "other". */
+function typedList(raw, spec) {
+  if (raw == null) return {ok: true, list: null};
+  if (!Array.isArray(raw)) return {ok: false, error: `${spec.field}_not_a_list`};
+  if (raw.length > spec.max) return {ok: false, error: `${spec.field}_too_many`};
+  const list = [];
+  const seen = new Set();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") return {ok: false, error: `${spec.field}_entry_invalid`};
+    const entry = {id: entryId(item.id)};
+    if (seen.has(entry.id)) entry.id = entryId("");
+    seen.add(entry.id);
+    entry[spec.textKey] = text(item[spec.textKey], spec.textMax);
+    if (!entry[spec.textKey]) return {ok: false, error: `${spec.field}_text_missing`};
+    if (spec.kindKey) {
+      const kind = text(item[spec.kindKey], 24).toLowerCase();
+      if (!spec.kinds.includes(kind)) return {ok: false, error: `${spec.field}_${spec.kindKey}_unknown`};
+      entry[spec.kindKey] = kind;
+    }
+    if (spec.extra) entry[spec.extra] = text(item[spec.extra], spec.extraMax);
+    list.push(entry);
+  }
+  return {ok: true, list};
+}
+
+function sanitizeTypedFields(data) {
+  const out = {};
+  const specs = [
+    {field: "things", max: 8, textKey: "text", textMax: 240},
+    {field: "security", max: 12, textKey: "text", textMax: 240},
+    {field: "commute", max: 6, textKey: "text", textMax: 240, kindKey: "kind", kinds: COMMUTE_KINDS},
+    {field: "venues", max: 24, textKey: "name", textMax: 80, kindKey: "type", kinds: eventsCoreTypes(), extra: "address", extraMax: 160}
+  ];
+  let any = false;
+  for (const spec of specs) {
+    const res = typedList(data[spec.field], spec);
+    if (!res.ok) return {ok: false, error: res.error};
+    if (res.list) { out[spec.field] = res.list; any = true; }
+  }
+  return {ok: true, fields: out, any};
+}
+
 function resolveCanonicalPlaceId(needle, catalog) {
   const match = city.matchPlacesWithCatalog(needle, catalog || []);
   const tokens = match.tokens || [];
@@ -98,9 +151,12 @@ function sanitizePlaceDoc(data, canonicalId) {
   const id = text(canonicalId || data.canonicalId || data.placeId, 64);
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)) return {ok: false, error: "canonical_id_invalid"};
   const displayName = text(data.displayName, 120) || id.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+  const typed = sanitizeTypedFields(data);
+  if (!typed.ok) return {ok: false, error: typed.error};
   return {
     ok: true,
     row: {
+      ...(typed.any ? {schemaV: SCHEMA_V, ...typed.fields} : {}),
       canonicalId: id,
       SMARTtype: SMART_TYPE,
       SMARTviewCategory: CATEGORY,
@@ -126,11 +182,17 @@ function sanitizePlaceDoc(data, canonicalId) {
 
 function placeTabsFromDoc(doc, nowMs) {
   const row = doc && typeof doc === "object" ? doc : {};
-  const things = (row.IsThingstodo === 1 && Array.isArray(row.thingsToDo) ? row.thingsToDo : [])
+  const typedV2 = row.schemaV === SCHEMA_V;
+  const things = (typedV2 && Array.isArray(row.things)
+    ? row.things.map(item => item && item.text)
+    : (row.IsThingstodo === 1 && Array.isArray(row.thingsToDo) ? row.thingsToDo : []))
     .map(title => ({title: text(title, 200)}))
     .filter(item => item.title);
   const security = [];
-  const secText = text(row.securityDetails, 2000);
+  const secText = typedV2 && Array.isArray(row.security) ? "" : text(row.securityDetails, 2000);
+  if (typedV2 && Array.isArray(row.security)) {
+    row.security.forEach(item => { const title = text(item && item.text, 240); if (title) security.push({title}); });
+  }
   if (secText) {
     secText.split(/\n+/).forEach(line => {
       const title = text(line, 240);
@@ -138,13 +200,22 @@ function placeTabsFromDoc(doc, nowMs) {
     });
   }
   const commute = [];
-  text(row.commuteDetails, 2000).split(/\n+/).forEach(line => {
-    const title = text(line, 240);
-    if (title && commute.length < 6) commute.push({title});
-  });
+  if (typedV2 && Array.isArray(row.commute)) {
+    row.commute.forEach(item => {
+      const title = text(item && item.text, 240);
+      if (title && commute.length < 6) commute.push({title, kind: text(item.kind, 24)});
+    });
+  } else {
+    text(row.commuteDetails, 2000).split(/\n+/).forEach(line => {
+      const title = text(line, 240);
+      if (title && commute.length < 6) commute.push({title});
+    });
+  }
   const eventsCore = require("./place-events-core");
   const events = (Array.isArray(row.topEvents) ? row.topEvents : []).slice(0, eventsCore.MAX_TOP_EVENTS).filter(item => item && item.title);
-  let venueRows = eventsCore.parseVenueList(row.venueList);
+  let venueRows = typedV2 && Array.isArray(row.venues)
+    ? row.venues.map(item => ({name: text(item && item.name, 80), type: text(item && item.type, 24)})).filter(item => item.name)
+    : eventsCore.parseVenueList(row.venueList);
   if (!venueRows.length) venueRows = eventsCore.venuesFromClubsAndLounges(row.clubs, row.lounges);
   const picked = eventsCore.venueRows(venueRows, text(row.canonicalId, 64), Number(nowMs) || Date.now());
   return {things, security, commute, events, venues: picked.rows, venuesMore: picked.more};
@@ -167,6 +238,13 @@ function publicPatronSlice(row) {
     venueList: text(row.venueList, 3000),
     clubs: Array.isArray(row.clubs) ? row.clubs.slice(0, 4) : [],
     lounges: Array.isArray(row.lounges) ? row.lounges.slice(0, 4) : [],
+    ...(row.schemaV === SCHEMA_V ? {
+      schemaV: SCHEMA_V,
+      things: Array.isArray(row.things) ? row.things.slice(0, 8) : [],
+      security: Array.isArray(row.security) ? row.security.slice(0, 12) : [],
+      commute: Array.isArray(row.commute) ? row.commute.slice(0, 6) : [],
+      venues: Array.isArray(row.venues) ? row.venues.slice(0, 24) : []
+    } : {}),
     published: 1
   };
 }
@@ -197,6 +275,8 @@ function isExplicitVenueOrDiningExplore(classified, raw) {
 
 module.exports = {
   COLLECTION,
+  SCHEMA_V,
+  COMMUTE_KINDS,
   SMART_TYPE,
   CATEGORY,
   text,
@@ -211,4 +291,4 @@ module.exports = {
   publicPatronSlice,
   isCityOnlyPlaceExplore,
   isExplicitVenueOrDiningExplore
-};
+};

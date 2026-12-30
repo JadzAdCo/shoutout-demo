@@ -310,6 +310,16 @@ jobs:
             done
           }
           SUBSET=0
+          # [firebase-deploy-places] deploys the Place SMARTview record callables (ADR 0060).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-places\]'; then
+            SUBSET=1
+            add_fns \
+              listSmartViewPlaces \
+              getSmartViewPlace \
+              saveSmartViewPlace \
+              publishSmartViewPlace
+            echo "Place SMARTview deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sos2fa\]'; then
             SUBSET=1
             add_fns verifySos2faRecoveryCode
