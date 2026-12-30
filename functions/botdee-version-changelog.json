@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.081",
+    "text": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags."
+  },
+  {
     "id": "s3.6.079",
     "text": "s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
     "audiences": [
