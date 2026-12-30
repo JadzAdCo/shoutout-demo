@@ -1301,6 +1301,11 @@ function clubSmartView(card) {
       venueHours: {tonight: String(card.hours || ""), week: String(card.hoursWeek || "")},
       djs: Array.isArray(card.djs) ? card.djs.slice(0, 12).map(row => ({name: row.name, when: row.role})) : [],
       staff: Array.isArray(card.featuredStaff) ? card.featuredStaff : [],
+      photos: Array.isArray(card.photos) ? card.photos : [],
+      clubId: String(card.id || "").slice(0, 120),
+      // Links to the club's own VIP ReserV and Guest List screens; the card never builds them itself.
+      reserveHref: card.id ? `./vip.html?location=${encodeURIComponent(String(card.id).slice(0, 120))}` : "",
+      guestHref: card.id ? `./guest-list.html?location=${encodeURIComponent(String(card.id).slice(0, 120))}` : "",
       commute: {
         address: String(card.address || ""),
         metro: String(card.nearestMetro || ""),
@@ -2712,6 +2717,8 @@ function publicClubCard(id, data = {}, score) {
     /* The club's own Featured staff and DJs, through the same rules as its public page: section switches, and staff photos only once the club's photo consent matches (club-public-feed-core). */
     djs: publicFeed.djsView(data).slice(0, 12).map(row => ({name: row.name, role: row.role})),
     featuredStaff: publicFeed.staffView(data).slice(0, 48).map(row => ({name: row.name, title: row.role, photoUrl: row.photoUrl})),
+    /* Public gallery pictures only: the club's "gallery" section switch decides, same as its public page. Images only. */
+    photos: publicFeed.galleryView([], data).filter(row => row.type === "image").slice(0, 12).map(row => ({url: row.url, title: row.title})),
     nearestMetro: text(data.nearestMetro || "", 80),
     metroWalkMinutes: Math.max(0, Math.min(180, Number(data.metroWalkMinutes) || 0)),
     rideRates: (Array.isArray(data.rideRates) ? data.rideRates : []).slice(0, 6).map(row => {

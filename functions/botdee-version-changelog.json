@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.064",
+    "text": "s3.6.064: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.064: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures."
+  },
+  {
     "id": "s3.6.063",
     "text": "s3.6.063: A patron with no profile picture sees one in-app reminder per browser session.",
     "audiences": [

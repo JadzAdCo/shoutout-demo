@@ -275,6 +275,30 @@
           btn.textContent = last ? btn.getAttribute("data-label-back") : btn.getAttribute("data-label-more");
         });
       });
+      host.querySelectorAll("[data-venue-prompt]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const prompt = String(btn.getAttribute("data-venue-prompt") || "").trim();
+          if (!prompt) return;
+          if (typeof global.FLOQRBotDeeChat?.sendMessage === "function") {
+            global.FLOQRBotDeeChat.sendMessage(prompt);
+            return;
+          }
+          const input = global.document?.getElementById("botDeeChatInput");
+          const form = global.document?.getElementById("botDeeChatForm");
+          if (input) {
+            input.value = prompt;
+            form?.dispatchEvent(new Event("submit", {bubbles: true, cancelable: true}));
+          }
+        });
+      });
+      host.querySelectorAll("[data-venue-car]").forEach(car => {
+        const dots = Array.from(car.parentElement.querySelectorAll(".botdee-sv-venue-dots i"));
+        car.addEventListener("scroll", () => {
+          const width = car.firstElementChild ? car.firstElementChild.getBoundingClientRect().width + 8 : 0;
+          const at = width ? Math.min(dots.length - 1, Math.max(0, Math.round(car.scrollLeft / width))) : 0;
+          dots.forEach((dot, i) => dot.classList.toggle("is-on", i === at));
+        }, {passive: true});
+      });
       host.querySelectorAll("[data-place-tab]").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.getAttribute("data-place-tab");
@@ -3876,20 +3900,48 @@
       + `</section>`;
   }
 
-  function venueTabsHtml(pd) {
-    const tabs = [
+  function venuePhotosHtml(photos, clubName) {
+    const list = (Array.isArray(photos) ? photos : []).map(row => ({url: httpsUrl(row && row.url), title: String(row && row.title || "").slice(0, 120)})).filter(row => row.url).slice(0, 12);
+    if (!list.length) return "";
+    const of = t("botdee.venue.photoOf", "Photo {n} of {total}");
+    const slides = list.map((row, i) =>
+      `<li class="botdee-sv-venue-slide"><img src="${esc(row.url)}" alt="${esc(row.title || of.replace("{n}", String(i + 1)).replace("{total}", String(list.length)))}" loading="lazy" decoding="async"/></li>`
+    ).join("");
+    const dots = list.map((row, i) => `<i${i === 0 ? ' class="is-on"' : ""}></i>`).join("");
+    return `<ul class="botdee-sv-venue-car" data-venue-car="1" aria-label="${esc(clubName)}">${slides}</ul><div class="botdee-sv-venue-dots" aria-hidden="true">${dots}</div>`;
+  }
+
+  /* One action tab: a headless button (BOT DEE does it in the chat) and an interactive one (opens the screen). */
+  function venueActionHtml(chatLabel, prompt, openLabel, href) {
+    const fixed = href ? resolveSameOriginHref(href) : "";
+    return `<p class="botdee-sv-venue-hint">${esc(t("botdee.venue.actionHint", "BOT DEE can do this in the chat, or you can open the full screen."))}</p>`
+      + `<div class="botdee-sv-venue-acts"><button type="button" class="buttonlike botdee-sv-action-main" data-venue-prompt="${esc(prompt)}">${esc(chatLabel)}</button>`
+      + (fixed ? `<a class="buttonlike" href="${esc(fixed)}">${esc(openLabel)}</a>` : "")
+      + `</div>`;
+  }
+
+  function venueTabsHtml(pd, title) {
+    const name = String(title || "").slice(0, 120);
+    const info = [
       {id: "staff", label: t("botdee.venue.tabStaff", "Featured staff"), html: venueStaffHtml(pd.staff)},
       {id: "commute", label: t("botdee.place.tabCommute", "Commute"), html: venueCommuteHtml(pd.commute)},
-      {id: "djs", label: t("botdee.venue.tabDjs", "DJs"), html: venueDjsHtml(pd.djs)}
+      {id: "djs", label: t("botdee.venue.tabDjs", "DJs"), html: venueDjsHtml(pd.djs)},
+      {id: "photos", label: t("botdee.venue.tabPhotos", "Photos"), html: venuePhotosHtml(pd.photos, name)}
     ].filter(tab => tab.html);
+    const acts = name ? [
+      {id: "vip", act: true, label: t("botdee.venue.tabVip", "VIP ReserV"), html: venueActionHtml(t("botdee.venue.reserveChat", "Reserve in chat"), `Reserve a table at ${name}`, t("botdee.venue.openVip", "Open VIP ReserV"), String(pd.reserveHref || ""))},
+      {id: "pass", act: true, label: t("botdee.venue.tabPass", "VIP Pass"), html: venueActionHtml(t("botdee.venue.passChat", "Show my pass in chat"), `Show my VIP pass for ${name}`, t("botdee.venue.openVault", "Open Passes Vault"), "./patron-portal.html?tab=passes")},
+      {id: "guest", act: true, label: t("botdee.venue.tabGuest", "Guest List"), html: venueActionHtml(t("botdee.venue.guestChat", "Add me in chat"), `Add me to the guest list at ${name}`, t("botdee.venue.openGuest", "Open Guest List"), String(pd.guestHref || ""))}
+    ] : [];
+    const tabs = [...info, ...acts];
     if (!tabs.length) return "";
     const buttons = tabs.map((tab, i) =>
-      `<button type="button" class="botdee-sv-place-tab" role="tab" data-place-tab="${tab.id}" aria-selected="${i === 0 ? "true" : "false"}">${esc(tab.label)}</button>`
+      `<button type="button" class="botdee-sv-place-tab${tab.act ? " is-act" : ""}" role="tab" data-place-tab="${tab.id}" aria-selected="${i === 0 ? "true" : "false"}">${esc(tab.label)}</button>`
     ).join("");
     const panels = tabs.map((tab, i) =>
       `<div class="botdee-sv-place-panel botdee-sv-venue-panel" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}>${tab.html}</div>`
     ).join("");
-    return `<div class="botdee-sv-place-tabs" data-place-tabs="1"><div class="botdee-sv-place-tablist" role="tablist">${buttons}</div>${panels}</div>`;
+    return `<div class="botdee-sv-place-tabs botdee-sv-venue-tabs" data-place-tabs="1"><div class="botdee-sv-place-tablist" role="tablist">${buttons}</div>${panels}</div>`;
   }
 
   function renderVenueCard(payload) {
@@ -3919,7 +3971,7 @@
         </div>
       </header>
       ${venueHoursHtml(pd.venueHours)}
-      ${venueTabsHtml(pd)}
+      ${venueTabsHtml(pd, payload.title)}
       ${actionHtml ? `<ul class="botdee-sv-actions">${actionHtml}</ul>` : ""}
     </article>`;
   }

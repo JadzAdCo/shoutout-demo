@@ -2442,3 +2442,19 @@ a.botdee-sv-chip:hover, a.botdee-sv-chip:focus-visible { background: color-mix(i
 .botdee-sv-venue-staff-more { display: block; margin: 0.6rem auto 0; background: none; border: 0; color: var(--accent, #00d4fe); font-weight: 700; min-height: 44px; cursor: pointer; }
 .botdee-sv-venue-rides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .botdee-sv-venue-rides li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.86rem; }
+
+/* s3.6.064 venue card: action tabs (top row), Photos carousel */
+.botdee-sv-venue-tabs .botdee-sv-place-tablist{flex-wrap:wrap}
+.botdee-sv-venue-tabs .botdee-sv-place-tab{flex:1 1 calc(25% - 6px);min-width:0;box-sizing:border-box;padding-left:2px;padding-right:2px}
+.botdee-sv-venue-tabs .botdee-sv-place-tab.is-act{order:-1;flex-basis:calc(33.33% - 6px)}
+.botdee-sv-venue-hint{margin:0 0 8px;font-size:12px;color:var(--botdee-sv-muted,#9fb6c2)}
+.botdee-sv-venue-acts{display:flex;flex-wrap:wrap;gap:8px}
+.botdee-sv-venue-car{list-style:none;margin:0;padding:0;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.botdee-sv-venue-car::-webkit-scrollbar{display:none}
+.botdee-sv-venue-slide{flex:0 0 88%;scroll-snap-align:start;height:190px;border-radius:12px;overflow:hidden;background:#12303a}
+.botdee-sv-venue-slide img{width:100%;height:100%;object-fit:cover;display:block}
+.botdee-sv-venue-dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.botdee-sv-venue-dots i{width:7px;height:7px;border-radius:50%;background:#1f6f84}
+.botdee-sv-venue-dots i.is-on{background:#00d4fe}
+@media (min-width:700px){.botdee-sv-venue-slide{flex-basis:46%;height:230px}}
+@media (min-width:700px){.botdee-sv-venue-tabs .botdee-sv-place-tab,.botdee-sv-venue-tabs .botdee-sv-place-tab.is-act{flex:1 1 0;order:0}}

@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.063 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.064 (stable)
 
+- s3.6.064: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.
 - s3.6.063: A patron with no profile picture sees one in-app reminder per browser session.
 - s3.6.061: The venue card now shows the club logo, name and catch line, an Hours row, and tabs for Featured staff, Commute and DJs.
 - s3.6.060: First emails to clubs, promoters, organizers and DJs open in the Master Admin's own mailbox, ready to send, with a privacy policy link.
