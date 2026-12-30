@@ -33,12 +33,15 @@ function assertNotFlooding(request) {
   if (count > 60) throw new HttpsError("resource-exhausted", "Too many events.");
 }
 
+/** true or false from the page; null if it did not say, so the patron rule can ask for it. */
+const fromPage = europe => (typeof europe === "boolean" ? europe : null);
+
 exports.trackEvent = onCall(OPTS, async request => {
   assertNotFlooding(request);
-  const {event, properties, visitor, gpc} = request.data || {};
+  const {event, properties, visitor, gpc, europe} = request.data || {};
   if (!Object.hasOwn(core.EVENTS, String(event)) || !core.EVENTS[event].browser) throw new HttpsError("invalid-argument", "Unknown event.");
   try {
-    return await getTracker().track({event, properties: properties && typeof properties === "object" ? properties : {}, uid: request.auth?.uid, visitor, gpc: gpc === true});
+    return await getTracker().track({event, properties: properties && typeof properties === "object" ? properties : {}, uid: request.auth?.uid, visitor, gpc: gpc === true, europe: fromPage(europe)});
   } catch (error) {
     console.warn("trackEvent", error?.message || error);
     return {sent: false, reason: "failed"};
@@ -48,8 +51,8 @@ exports.trackEvent = onCall(OPTS, async request => {
 exports.saveAdClick = onCall(OPTS, async request => {
   assertNotFlooding(request);
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
-  const {param, value, gpc} = request.data || {};
-  return getTracker().saveClick({uid: request.auth.uid, param: String(param), value: String(value), gpc: gpc === true});
+  const {param, value, gpc, europe} = request.data || {};
+  return getTracker().saveClick({uid: request.auth.uid, param: String(param), value: String(value), gpc: gpc === true, europe: fromPage(europe)});
 });
 
 /** Sends what a saved record became. A failed send is tried again for a day; the key keeps it from counting twice. */

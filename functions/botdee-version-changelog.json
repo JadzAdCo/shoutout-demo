@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.077",
-    "text": "s3.6.077: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
+    "id": "s3.6.079",
+    "text": "s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.077: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
+    "whatsNewText": "s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
+  },
+  {
+    "id": "s3.6.078",
+    "text": "s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page."
   },
   {
     "id": "s3.6.076",

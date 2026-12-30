@@ -114,7 +114,7 @@ async function eraseFeatureData(uid) {
     console.warn("eraseEvidence", err?.message || err);
     out.shoutoutEvidence = {error: text(err?.message, 200)};
   }
-  // s3.6.077: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
+  // s3.6.079: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
   try {
     out.freeShoutouts = await freeShoutoutPrivacy.eraseFreeShoutouts(db, uid);
   } catch (err) {
@@ -259,7 +259,7 @@ exports.exportPatronData = onCall({
   } catch (err) {
     bundles.shoutoutEvidence = {_queryError: text(err?.message, 200)};
   }
-  // s3.6.077: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
+  // s3.6.079: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
   try {
     bundles.freeShoutouts = await freeShoutoutPrivacy.exportFreeShoutouts(db, uid);
   } catch (err) {
@@ -354,6 +354,7 @@ exports.requestPatronDelete = onCall({
     ageReview: admin.firestore.FieldValue.delete(),
     residenceCountry: admin.firestore.FieldValue.delete(),
     residenceConfirmedAtMs: admin.firestore.FieldValue.delete(),
+    trackingAskFirst: admin.firestore.FieldValue.delete(),
     emailVerified: admin.firestore.FieldValue.delete(),
     emailVerifiedAtMs: admin.firestore.FieldValue.delete(),
     phoneVerified: admin.firestore.FieldValue.delete(),
@@ -457,6 +458,7 @@ exports.fulfillPatronDelete = onCall({
     ageReview: admin.firestore.FieldValue.delete(),
     residenceCountry: admin.firestore.FieldValue.delete(),
     residenceConfirmedAtMs: admin.firestore.FieldValue.delete(),
+    trackingAskFirst: admin.firestore.FieldValue.delete(),
     emailVerified: admin.firestore.FieldValue.delete(),
     emailVerifiedAtMs: admin.firestore.FieldValue.delete(),
     phoneVerified: admin.firestore.FieldValue.delete(),

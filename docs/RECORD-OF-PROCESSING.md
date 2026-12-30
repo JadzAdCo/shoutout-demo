@@ -260,6 +260,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Purpose:** count how FloqR's features are used, and see which ad led to a booking.
 - **Legal basis:** consent (Art. 6(1)(a)); consent for keeping an id on the device. Patrons who confirmed they live in the US: notice when they confirm the country, and an opt-out in My Privacy. 18 or over only. _Counsel to confirm per country, including US state laws._
 - **Country of residence:** `users/{uid}.residenceCountry` and `residenceConfirmedAtMs`, required and confirmed by the patron. Purpose: apply the right privacy rules. Kept with the account, exported with it, removed on deletion, not shown to other patrons.
+- **European connection (s3.6.078):** a patron who lives in the US and has not answered is asked first when connecting from Europe. The browser asks GeoJS for the country of the connection (GeoJS sees the IP address; FloqR neither receives nor stores it), or uses the device time zone. Kept: `users/{uid}.trackingAskFirst` (true), with the account, exported and erased with it.
 - **Data sent to Segment:** a random id, the event and its listed fields (`EVENTS` in `functions/event-tracking.js`): page name, kind of referring site, kind of search and range of results, languages and length of a Translate chat, ShoutOut template, venue, paid booking amount, simulated or real ride. Mingl: a city's hourly count of ten or more, with no person. No name, contact details, IP address, typed words or record ids.
 - **Data kept in FloqR:** `trackingIds/{uid}` (random id) and `adClicks/{id}` (uid, ad network, its click id, time). A visitor's answer, a random id and an ad click stay on their own device. A `privacyConsents` row per answer of a signed-in patron.
 - **Recipients:** Twilio Segment as processor. Data processing agreement: to be accepted by the owner before switch-on.
@@ -292,7 +293,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** listed in the My Privacy export (`paymentIps`).
 - **ADR:** `docs/adr/0056-payment-ip-and-text-approvals.md`.
 
-### A33. Free ShoutOuts at bars (s3.6.077, ADR 0059)
+### A33. Free ShoutOuts at bars (s3.6.079, ADR 0059)
 - **Purpose:** let people at a bar put a short message on its screen, one free per person, bar and wait; keep unsafe messages off the screen.
 - **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); legitimate interest in preventing abuse for the limit and the evidence log (Art. 6(1)(f)). _Counsel to confirm._
 - **People:** guests of a bar (18 or over is not checked separately), FloqR users, venue staff who approve.
@@ -343,7 +344,7 @@ gcloud firestore fields ttls list
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
-| `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.077); every document carries `expireAt` |
+| `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |

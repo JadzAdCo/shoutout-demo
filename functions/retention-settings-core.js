@@ -66,7 +66,7 @@ const TTL_GROUPS = Object.freeze([
   // s3.6.059 (ADR docs/adr/0056-payment-ip-and-text-approvals.md).
   {group: "paymentIpLog", what: "IP address and browser used at checkout, for card disputes", period: "12 months, or 120 days after a booked event if later; 120 days after the account is deleted; longer while a card dispute is open"},
   {group: "clubTextApprovals", what: "Short numbers in ShoutOut alerts to venues and count of wrong codes (no phone number)", period: "7 days; the count 30 days after the last text"},
-  // s3.6.077 (ADR docs/adr/0059-free-shoutouts.md). In shoutouts only free ones carry expireAt.
+  // s3.6.079 (ADR docs/adr/0059-free-shoutouts.md). In shoutouts only free ones carry expireAt.
   {group: "shoutouts", what: "Free ShoutOuts at bars: the words and name shown (paid ShoutOuts are not deleted by this)", period: "12 months"},
   {group: "freeShoutoutTurns", what: "Free ShoutOuts: one-way code that limits a person to one free an hour at a bar", period: "10 minutes after the wait ends"},
   {group: "freeShoutoutGuestCodes", what: "Free ShoutOuts: hashed one-time codes and count of tries", period: "2 hours"},
