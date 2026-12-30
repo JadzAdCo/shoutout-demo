@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.074 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.076 (stable)
 
+- s3.6.076: Feature screens share one header: Back on the left, the feature icon and name centred, one action on the right, no big logo and no Beta pill.
 - s3.6.074: BOT DEE says the time with its time zone, for example 1:34 AM EST, in chat and by voice.
 - s3.6.071: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.
 - s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published.
