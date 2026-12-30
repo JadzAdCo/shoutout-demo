@@ -184,6 +184,7 @@
     "adIntakePanel",
     "adSettingsPanel",
     "mailSenderPanel",
+    "freeShoutoutPanel",
     "doohSimFeed",
     "sinemaListingQueue",
     "smartvisualStudio",
@@ -211,6 +212,7 @@
     twilioComplianceLogs: "Features · Twilio / SendGrid · Compliance Logs",
     twilio_sendgridMailLogs: "Features · Twilio / SendGrid · SendGrid Mail Logs",
     mailSenderPanel: "Features · Twilio / SendGrid · Email Sender",
+    freeShoutoutPanel: "Features · ShoutOut · Free ShoutOut",
     dataClassification: "Security · Data classification",
     adApprovalQueue: "Ads · Approval queue",
     adLiveCampaigns: "Ads · Live & scheduled",
@@ -399,6 +401,7 @@
       if (panelId === "diagnosticsAiCrawl" && window.FLOQRAiCrawlDiagnostics) {
         window.FLOQRAiCrawlDiagnostics.mount();
       }
+      if (panelId === "freeShoutoutPanel") window.FLOQRFreeShoutouts?.mountMaster?.();
       if (panelId === "mailSenderPanel") window.FLOQRMailSender?.mount?.();
       if ((panelId === "mailLogging" || panelId === "twilio_sendgridMailLogs") && window.FLOQRMailLogging) {
         window.FLOQRMailLogging.mount();

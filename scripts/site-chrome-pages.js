@@ -8,7 +8,7 @@
 
 // Patron, venue, staff and admin pages.
 exports.FULL = [
-  "ad-invoice.html", "ad-service.html", "ad-submit.html", "admin.html", "beta-invite.html", "botdee.html", "botdee-name-consent.html", "botdee-portrait.html", "club-profile.html",
+  "ad-invoice.html", "ad-service.html", "ad-submit.html", "admin.html", "approve-shoutouts.html", "free-shoutout.html", "beta-invite.html", "botdee.html", "botdee-name-consent.html", "botdee-portrait.html", "club-profile.html",
   "commerce.html", "features-smartview.html", "floqcast-preview.html", "floqcast-search.html",
   "floqr-oidc-authorize.html", "guest-list.html", "index.html", "master-admin.html", "mingl-chat.html",
   "legal.html", "mingl-gist.html", "pass.html", "patron-portal.html", "payment-return.html", "pickup.html", "privacy.html",
@@ -22,6 +22,7 @@ exports.POPOUT = ["botdee-photo-popout.html", "botdee-vip-popout.html", "suprsta
 
 // Pages with a reason to skip the chrome. Every other root page must match one of these.
 exports.EXEMPT = [
+  {re: /^free-shoutout-corner\.html$/, why: "code laid over the ads on a bar's TV"},
   {re: /^page-update\.html$/, why: "form for businesses without a FloqR account, in the design the owner approved; no patron menus or themes"},
   {re: /^(club-embed|schedule-embed)\.html$/, why: "embedded on a club's own website in the club's branding"},
   {re: /^(bartr|suprstr-search|demo-signin|displays)\.html$/, why: "redirect-only page"},

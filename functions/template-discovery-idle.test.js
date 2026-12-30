@@ -117,7 +117,8 @@ test("approving after a 10-minute reset shows the new ShoutOut, not the idle boa
   assert.match(approve, /\{merge:false\}/);
   assert.doesNotMatch(approve, /expiredAt: firebase\.firestore\.FieldValue\.delete\(\)/);
   const messaging = read("functions/text-approvals.js");
-  assert.match(messaging, /status: "approved",\r?\n\s+idleCta: false,\r?\n\s+source: "messagingApproval",/);
-  assert.match(messaging, /updatedAt: now\r?\n\s+\}\);/); // a full replace, not a merge
+  assert.match(messaging, /status: "approved",\r?\n\s+idleCta: false,\r?\n\s+source,/);
+  assert.match(messaging, /"messagingApproval"/);
+  assert.match(messaging, /tx\.set\(db\.collection\("liveContent"\)\.doc\(clubLocationId\), liveContent\([^\n]*\)\);/); // a full replace, not a merge
   assert.doesNotMatch(messaging, /expiredAt: admin\.firestore\.FieldValue\.delete\(\)/);
 });
