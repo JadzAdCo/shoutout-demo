@@ -91,9 +91,12 @@
     },
     /** Absolute form of shoutoutLink for iframes on club websites and copied links. */
     shoutoutUrl(target = {}) {
-      const href = this.shoutoutLink(target);
-      try { return new URL(href, global.location.href).toString(); }
-      catch (e) { return href; }
+      return this.publicUrl(this.shoutoutLink(target));
+    },
+    /** Absolute link for patrons and boards. The admin addresses set FLOQR_PUBLIC_BASE, so links copied there open the public site. */
+    publicUrl(href = "") {
+      try { return new URL(href, global.FLOQR_PUBLIC_BASE || global.location.href).toString(); }
+      catch (e) { return String(href || ""); }
     },
     adminHome(extra = {}) {
       const extraLocation = extra.location;

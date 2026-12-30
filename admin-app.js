@@ -248,7 +248,7 @@
   }
 
   function publicProfileUrl() {
-    return new URL(`./club-profile.html?location=${encodeURIComponent(locationId)}`, window.location.href).toString();
+    return new URL(`./club-profile.html?location=${encodeURIComponent(locationId)}`, window.FLOQR_PUBLIC_BASE || window.location.href).toString();
   }
 
   function staticAddressDefaults(source = loc) {

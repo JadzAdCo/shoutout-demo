@@ -29,13 +29,19 @@
   }
 
   function absoluteUrl(href = "") {
+    if (window.FLOQRNav?.publicUrl) return window.FLOQRNav.publicUrl(href);
     try { return new URL(href, window.location.href).toString(); }
     catch (_) { return String(href || ""); }
   }
 
+  /** Admin pages stay on the address the admin is on. */
+  function adminUrl(locationId) {
+    return new URL(masterAdminUrl(locationId), window.location.href).toString();
+  }
+
   /** Xibo fallback page per board; display-error.html never carries ?v=. */
   function xiboDiagUrl(locationId, board) {
-    const url = new URL("./display-error.html", window.location.href);
+    const url = new URL(absoluteUrl("./display-error.html"));
     url.searchParams.set("location", String(locationId || "").trim().toLowerCase());
     url.searchParams.set("board", String(board));
     url.searchParams.set("reason", "xibo_page_load_error");
@@ -117,7 +123,7 @@
         label: "All venue links",
         hint: `Club Admin, Display 1/2 (accurate ?k= when set), Public profile, ShoutOut, and Xibo Diag fallbacks.${accurate?.warning ? ` ${accurate.warning}` : ""}`,
         links: [
-          {name: "Club Admin", url: absoluteUrl(masterAdminUrl(id))},
+          {name: "Club Admin", url: adminUrl(id)},
           {name: "Display 1 (ShoutOut)", url: d1},
           {name: "Display 2 (floqCast)", url: d2},
           {name: "Public profile", url: absoluteUrl(profileUrl)},
@@ -126,7 +132,7 @@
           {name: "Xibo Diag · Display 2 fallback", url: x2}
         ]
       },
-      admin: {label: "Open Club Admin", hint: "Club Admin console for this venue (opens as Master Admin).", links: [{name: "Club Admin", url: absoluteUrl(masterAdminUrl(id))}]},
+      admin: {label: "Open Club Admin", hint: "Club Admin console for this venue (opens as Master Admin).", links: [{name: "Club Admin", url: adminUrl(id)}]},
       display1: {label: "Display 1", hint: displayHint, links: [{name: "Display 1", url: d1}]},
       display2: {label: "Display 2", hint: displayHint, links: [{name: "Display 2", url: d2}]},
       profile: {label: "Public profile", hint: "Patron-facing Club Public Profile.", links: [{name: "Public profile", url: absoluteUrl(profileUrl)}]},
@@ -644,7 +650,7 @@
       .slice(0, 40);
     wrap.innerHTML = rows.length ? rows.map(row => {
       const base = baseDisplayUrls(row.id);
-      const admin = absoluteUrl(masterAdminUrl(row.id));
+      const admin = adminUrl(row.id);
       const where = [row.city, row.region || row.state || row.province, row.country].filter(Boolean).join(", ");
       const g = gates();
       const enabled = g?.entityIsAppEnabled(row);
@@ -690,7 +696,7 @@
       const accurate = await loadAccurateDisplayUrls(id);
       const host = document.querySelector(`[data-venue-links-body="${id.replace(/"/g, "")}"]`);
       if (!host) return;
-      const admin = absoluteUrl(masterAdminUrl(id));
+      const admin = adminUrl(id);
       host.innerHTML = `
         <p><strong>Club Admin:</strong> <a class="message-inline-link" href="${esc(admin)}" target="_blank" rel="noopener">${esc(admin)}</a></p>
         <p><strong>Display 1${accurate.primaryHasToken ? " · token" : ""}:</strong> <a class="message-inline-link" href="${esc(accurate.primaryUrl)}" target="_blank" rel="noopener">${esc(accurate.primaryUrl)}</a></p>
