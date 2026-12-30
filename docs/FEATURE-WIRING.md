@@ -1606,7 +1606,7 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
-## Ad and tracking switches (s3.6.091, ADR 0062)
+## Ad and tracking switches (s3.6.096, ADR 0062)
 | What | Wiring |
 |---|---|
 | Page | Master Admin → Ads → Switches: `mountSwitches` in `master-ad-management.js` → `getServiceSwitches`, `setServiceSwitch` (second step required) |

@@ -269,7 +269,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export includes the random id and ad clicks. Account deletion erases both, after which FloqR can't tell which events were the person's. An erasure request that also names Segment is done by hand in Segment with the id from the export.
 - **ADR:** `docs/adr/0054-event-tracking.md`.
 
-- **Switches (s3.6.091, ADR 0062):** `trackingSettings/global` and `adControls/global` hold no personal data. Each change is logged in `featureServiceAuditLogs` with the Master Admin's account id, email, reason, time, shortened and hashed IP address and browser. Purpose: security and accountability (legitimate interest). Kept 7 years like the rest of that log; Master Admin only.
+- **Switches (s3.6.096, ADR 0062):** `trackingSettings/global` and `adControls/global` hold no personal data. Each change is logged in `featureServiceAuditLogs` with the Master Admin's account id, email, reason, time, shortened and hashed IP address and browser. Purpose: security and accountability (legitimate interest). Kept 7 years like the rest of that log; Master Admin only.
 
 ### A31. ShoutOut evidence log (s3.6.055, ADR 0055)
 - **Purpose:** show who sent, changed, approved or removed a ShoutOut (a public post), what it said and when, if it is disputed, abusive or part of a legal case.

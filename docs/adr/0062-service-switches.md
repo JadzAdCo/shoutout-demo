@@ -1,6 +1,6 @@
 # ADR 0062: Off switches for ads and event tracking
 
-Status: proposed (s3.6.091). The owner approved the work on Dec 30 2026.
+Status: proposed (s3.6.096). The owner approved the work on Dec 30 2026.
 
 ## Context
 Event tracking could only be turned on or off in the Firebase console, with no record of who did it. Ads had no single stop: Ads → Settings hides FloqR's own ads, and each paid ad had to be paused on its own. The ad server, venue screens and partners that come next need a stop that works without a release.

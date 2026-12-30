@@ -209,14 +209,10 @@
     const bg = urls.backgroundUrl
       ? ` style="--sv-place-bg:url('${esc(urls.backgroundUrl)}')"`
       : "";
-    const stencil = urls.stencilUrl
-      ? `<img class="sv-place-stencil" src="${esc(urls.stencilUrl)}" alt="" width="22" height="22"/>`
-      : "";
     return `<article class="sv-place-card" data-kind="${esc(card.kind || "venue")}" data-sv-bg="${esc(visual.backgroundId || "")}" data-sv-st="${esc(visual.stencilId || "")}"${tagAttr}${bg}>
       <p class="sv-place-kind">Place SMARTview</p>
       <h3>${esc(card.title || "")}</h3>
       ${card.summary ? `<p class="sv-place-blurb">${esc(card.summary)}</p>` : ""}
-      ${stencil}
     </article>`;
   }
 
