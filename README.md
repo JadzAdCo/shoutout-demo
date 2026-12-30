@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.081 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.083 (stable)
 
+- s3.6.083: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.
 - s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.
 - s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.
 - s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.

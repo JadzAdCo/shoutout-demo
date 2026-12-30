@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.083",
+    "text": "s3.6.083: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.083: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing."
+  },
+  {
     "id": "s3.6.081",
     "text": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.",
     "audiences": [
