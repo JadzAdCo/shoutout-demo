@@ -264,6 +264,17 @@
     (root.querySelectorAll("[data-place-tabs]") || []).forEach(host => {
       if (host.dataset.placeTabsBound === "1") return;
       host.dataset.placeTabsBound = "1";
+      host.querySelectorAll("[data-staff-more]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const pages = Array.from(host.querySelectorAll("[data-staff-page]"));
+          const current = pages.findIndex(page => !page.hidden);
+          const next = btn.getAttribute("data-staff-back") === "1" || current + 1 >= pages.length ? 0 : current + 1;
+          pages.forEach((page, i) => { page.hidden = i !== next; });
+          const last = next + 1 >= pages.length;
+          btn.setAttribute("data-staff-back", last ? "1" : "0");
+          btn.textContent = last ? btn.getAttribute("data-label-back") : btn.getAttribute("data-label-more");
+        });
+      });
       host.querySelectorAll("[data-place-tab]").forEach(btn => {
         btn.addEventListener("click", () => {
           const id = btn.getAttribute("data-place-tab");
@@ -1010,7 +1021,7 @@
         heroUrl: pd.venueHeroUrl || (Array.isArray(payload.images) && payload.images[0] && (payload.images[0].url || payload.images[0])) || "",
         logoUrl: pd.venueLogoUrl || "",
         address: String(pd.address || [pd.city, pd.country].filter(Boolean).join(", ")).slice(0, 180),
-        locationLine: joinCityRegion(pd.city, pd.region || pd.state).slice(0, 120),
+        locationLine: [joinCityRegion(pd.city, pd.region || pd.state), Array.isArray(pd.genres) && pd.genres[0] ? String(pd.genres[0]) : ""].filter(Boolean).join(" · ").slice(0, 120),
         placeView: payload
       };
     }
@@ -3793,6 +3804,126 @@
     });
   }
 
+  /* Venue SMARTview (s3.6.061): club showcase. Header (logo, name, catch line), an Hours row, then tabs
+     Featured staff / Commute / DJs. A tab with no data is left out, so no card opens on an empty tab. */
+  function venueStaffPerPage() {
+    const width = Number(global.innerWidth) || 0;
+    return width >= 700 ? 8 : 4;
+  }
+
+  function venueStaffHtml(staff) {
+    const people = (Array.isArray(staff) ? staff : []).filter(row => row && String(row.name || "").trim()).slice(0, 48);
+    if (!people.length) return "";
+    const per = venueStaffPerPage();
+    const pages = [];
+    for (let i = 0; i < people.length; i += per) pages.push(people.slice(i, i + per));
+    const one = row => {
+      const photo = httpsUrl(row.photoUrl);
+      const name = String(row.name || "").trim().slice(0, 60);
+      const title = String(row.title || "").trim().slice(0, 40);
+      const pic = photo
+        ? `<img class="botdee-sv-venue-staff-photo" src="${esc(photo)}" alt="" width="56" height="56" loading="lazy"/>`
+        : `<span class="botdee-sv-venue-staff-photo is-placeholder" aria-hidden="true">${esc(name.slice(0, 1).toUpperCase())}</span>`;
+      return `<li class="botdee-sv-venue-staff">${pic}<span class="botdee-sv-venue-staff-name">${esc(name)}</span>${title ? `<span class="botdee-sv-venue-staff-title">${esc(title)}</span>` : ""}</li>`;
+    };
+    const lists = pages.map((page, i) =>
+      `<ul class="botdee-sv-venue-staff-grid" data-staff-page="${i}" style="--botdee-staff-cols:${per}"${i ? " hidden" : ""}>${page.map(one).join("")}</ul>`
+    ).join("");
+    const more = pages.length > 1
+      ? `<button type="button" class="botdee-sv-venue-staff-more" data-staff-more="1" data-label-more="${esc(t("botdee.venue.staffMore", "Show more staff"))}" data-label-back="${esc(t("botdee.venue.staffBack", "Back to first staff"))}">${esc(t("botdee.venue.staffMore", "Show more staff"))}</button>`
+      : "";
+    return `<div class="botdee-sv-venue-staff-host" data-staff-pages="${pages.length}">${lists}${more}</div>`;
+  }
+
+  function venueCommuteHtml(commute) {
+    const c = commute && typeof commute === "object" ? commute : {};
+    const bits = [];
+    const metro = String(c.metro || "").trim().slice(0, 80);
+    if (metro) {
+      const walk = Number(c.walkMinutes) > 0
+        ? ` · ${t("botdee.venue.walkMin", "{n} min on foot").replace("{n}", String(Math.min(180, Math.round(Number(c.walkMinutes)))))}`
+        : "";
+      bits.push(`<p class="botdee-sv-venue-line"><b>${esc(t("botdee.venue.metro", "Closest Metro"))}:</b> ${esc(metro)}${esc(walk)}</p>`);
+    }
+    const addr = String(c.address || "").trim().slice(0, 180);
+    if (addr) bits.push(`<p class="botdee-sv-venue-line">${esc(addr)}</p>`);
+    const rides = (Array.isArray(c.rides) ? c.rides : []).filter(row => row && row.area && row.range).slice(0, 6);
+    if (rides.length) {
+      bits.push(`<ul class="botdee-sv-venue-rides">${rides.map(row =>
+        `<li><span>${esc(String(row.area).slice(0, 60))}</span><span>${esc(String(row.range).slice(0, 30))}</span></li>`).join("")}</ul>`);
+      bits.push(`<p class="botdee-sv-venue-note">${esc(t("botdee.venue.ridesNote", "Approximate prices, not a quote."))}</p>`);
+    }
+    return bits.join("");
+  }
+
+  function venueDjsHtml(djs) {
+    const rows = (Array.isArray(djs) ? djs : []).map(row => (typeof row === "string" ? {name: row} : row))
+      .filter(row => row && String(row.name || "").trim()).slice(0, 12);
+    if (!rows.length) return "";
+    return `<ul class="botdee-sv-venue-rides">${rows.map(row =>
+      `<li><span>${esc(String(row.name).slice(0, 60))}</span><span>${esc(String(row.when || row.genre || "").slice(0, 40))}</span></li>`).join("")}</ul>`;
+  }
+
+  function venueHoursHtml(hours) {
+    const h = hours && typeof hours === "object" ? hours : {};
+    const tonight = String(h.tonight || "").trim().slice(0, 120);
+    const week = String(h.week || "").trim().slice(0, 400);
+    if (!tonight && !week) return "";
+    const status = String(h.status || "").trim().slice(0, 30);
+    return `<section class="botdee-sv-venue-hours"><div class="botdee-sv-venue-hours-top"><b>${esc(t("botdee.venue.hours", "Hours"))}</b>${status ? `<span class="botdee-sv-venue-hours-status">${esc(status)}</span>` : ""}</div>`
+      + (tonight ? `<p class="botdee-sv-venue-line">${esc(tonight)}</p>` : "")
+      + (week && week !== tonight ? `<details class="botdee-sv-venue-week"><summary>${esc(t("botdee.venue.fullWeek", "Full week"))}</summary><p class="botdee-sv-venue-line">${esc(week)}</p></details>` : "")
+      + `</section>`;
+  }
+
+  function venueTabsHtml(pd) {
+    const tabs = [
+      {id: "staff", label: t("botdee.venue.tabStaff", "Featured staff"), html: venueStaffHtml(pd.staff)},
+      {id: "commute", label: t("botdee.place.tabCommute", "Commute"), html: venueCommuteHtml(pd.commute)},
+      {id: "djs", label: t("botdee.venue.tabDjs", "DJs"), html: venueDjsHtml(pd.djs)}
+    ].filter(tab => tab.html);
+    if (!tabs.length) return "";
+    const buttons = tabs.map((tab, i) =>
+      `<button type="button" class="botdee-sv-place-tab" role="tab" data-place-tab="${tab.id}" aria-selected="${i === 0 ? "true" : "false"}">${esc(tab.label)}</button>`
+    ).join("");
+    const panels = tabs.map((tab, i) =>
+      `<div class="botdee-sv-place-panel botdee-sv-venue-panel" role="tabpanel" data-place-panel="${tab.id}"${i ? " hidden" : ""}>${tab.html}</div>`
+    ).join("");
+    return `<div class="botdee-sv-place-tabs" data-place-tabs="1"><div class="botdee-sv-place-tablist" role="tablist">${buttons}</div>${panels}</div>`;
+  }
+
+  function renderVenueCard(payload) {
+    const pd = payload.floqrPublicData || {};
+    const actions = Array.isArray(payload.actions) ? payload.actions : [];
+    const visual = placeVisual(payload);
+    const bgStyle = visual.backgroundUrl ? ` style="--sv-place-bg:url('${esc(visual.backgroundUrl)}')"` : "";
+    const logo = httpsUrl(pd.venueLogoUrl);
+    const genres = (Array.isArray(pd.genres) ? pd.genres : []).slice(0, 3).join(" · ");
+    const where = [joinCityRegion(pd.city, pd.region || pd.state), genres].filter(Boolean).join(" · ");
+    const actionHtml = actions.map(action => {
+      const href = String(action.href || "").trim();
+      if (!href || /javascript:/i.test(href)) return "";
+      const fixed = resolveSameOriginHref(href);
+      if (!fixed) return "";
+      const label = action.id === "open-public-page" ? t("botdee.smartviewVenueOpen", "Open FLOQR Public Page") : esc(action.label || "Open");
+      const main = action.id === "open-public-page" ? " botdee-sv-action-main" : "";
+      return `<li><a class="buttonlike${main}" href="${esc(fixed)}">${label}</a></li>`;
+    }).join("");
+    return `<article class="botdee-sv-card botdee-sv-place botdee-sv-venue-card" data-kind="venue" data-sv-bg="${esc(visual.backgroundId || "")}" data-sv-st="${esc(visual.stencilId || "")}"${bgStyle}>
+      <header class="botdee-sv-venue-head">
+        ${logo ? `<img class="botdee-sv-venue-logo" src="${esc(logo)}" alt="" width="64" height="64"/>` : `<span class="botdee-sv-venue-logo is-placeholder" aria-hidden="true">${MINI_BUILDING_ICON}</span>`}
+        <div class="botdee-sv-venue-headcopy">
+          <h3>${esc(payload.title)}</h3>
+          ${payload.summary ? `<p class="botdee-sv-venue-catch">${esc(payload.summary)}</p>` : ""}
+          ${where ? `<p class="botdee-sv-venue-where">${esc(where)}</p>` : ""}
+        </div>
+      </header>
+      ${venueHoursHtml(pd.venueHours)}
+      ${venueTabsHtml(pd)}
+      ${actionHtml ? `<ul class="botdee-sv-actions">${actionHtml}</ul>` : ""}
+    </article>`;
+  }
+
   function renderPlaceCard(payload) {
     const mock = payload.sources && payload.sources.some(s => s.provider === "mock" || s.reuseRights === "unknown");
     const iframeOk = payload.floqrPublicData && payload.floqrPublicData.menuIframeAllowed === true;
@@ -3856,6 +3987,7 @@
     if (isVipPayload(payload)) return renderVipCard(payload);
     if (isCompactCard(payload)) return renderCompactPeopleCard(payload);
     if (peopleOf(payload)) return renderPeopleCard(payload);
+    if (payload.kind === "venue") return renderVenueCard(payload);
     return renderPlaceCard(payload);
   }
 
@@ -5302,6 +5434,7 @@
     renderRoomCard,
     renderReservationMiniCard,
     renderVenueMiniCard,
+    renderVenueCard,
     renderEventMiniCard,
     miniFromFull,
     applyChatMiniRule,

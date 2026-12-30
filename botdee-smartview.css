@@ -2421,3 +2421,24 @@ a.botdee-sv-chip:hover, a.botdee-sv-chip:focus-visible { background: color-mix(i
   max-height: 88px;
   overflow: hidden;
 }
+
+/* Venue SMARTview (s3.6.061): club showcase header, Hours row, staff grid. */
+.botdee-sv-venue-head { display: flex; align-items: center; gap: 0.7rem; }
+.botdee-sv-venue-logo { width: 64px; height: 64px; flex: none; border-radius: 14px; object-fit: contain; background: color-mix(in srgb, var(--accent, #00d4fe) 14%, transparent); display: inline-flex; align-items: center; justify-content: center; }
+.botdee-sv-venue-headcopy { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.botdee-sv-venue-headcopy h3 { margin: 0; }
+.botdee-sv-venue-catch, .botdee-sv-venue-where, .botdee-sv-venue-line, .botdee-sv-venue-note { margin: 0; font-size: 0.86rem; line-height: 1.4; }
+.botdee-sv-venue-where, .botdee-sv-venue-note { opacity: 0.75; font-size: 0.8rem; }
+.botdee-sv-venue-hours { border: 1px solid color-mix(in srgb, var(--accent, #00d4fe) 45%, transparent); border-radius: 14px; padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.botdee-sv-venue-hours-top { display: flex; justify-content: space-between; gap: 0.5rem; }
+.botdee-sv-venue-hours-status { font-weight: 700; color: var(--accent, #00d4fe); }
+.botdee-sv-venue-week summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; font-weight: 700; color: var(--accent, #00d4fe); }
+.botdee-sv-venue-staff-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--botdee-staff-cols, 4), minmax(0, 1fr)); gap: 0.5rem; }
+.botdee-sv-venue-staff-grid[hidden] { display: none; }
+.botdee-sv-venue-staff { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 0; text-align: center; }
+.botdee-sv-venue-staff-photo { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--accent, #00d4fe) 18%, transparent); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.botdee-sv-venue-staff-name { font-size: 0.8rem; overflow-wrap: anywhere; }
+.botdee-sv-venue-staff-title { font-size: 0.72rem; font-weight: 700; color: var(--accent, #00d4fe); overflow-wrap: anywhere; }
+.botdee-sv-venue-staff-more { display: block; margin: 0.6rem auto 0; background: none; border: 0; color: var(--accent, #00d4fe); font-weight: 700; min-height: 44px; cursor: pointer; }
+.botdee-sv-venue-rides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.botdee-sv-venue-rides li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.86rem; }
