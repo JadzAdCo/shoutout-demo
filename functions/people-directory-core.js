@@ -7,7 +7,7 @@ const MAX_ROWS = 500;
 const MAX_UIDS = 100;
 const SCAN_LIMIT = 1500;
 
-const PRIVATE_KEY = /(email|phone|stripe|token|secret|password|passcode|address|birth|dob|ssn|consent|residence|notification|sos2fa|recovery|payment|billing|card|iban|bank|fcm|session|device|privacy|dsar|^lat$|^lng$|latitude|longitude|coords|^geo|^ip$|ipaddress|clientip|lastip)/i;
+const PRIVATE_KEY = /(email|phone|stripe|token|secret|password|passcode|address|birth|dob|ssn|consent|residence|trackingask|notification|sos2fa|recovery|payment|billing|card|iban|bank|fcm|session|device|privacy|dsar|^lat$|^lng$|latitude|longitude|coords|^geo|^ip$|ipaddress|clientip|lastip)/i;
 const BACKEND_KEYS = new Set(["masterAdmin", "superAdmin", "IsBetaTester", "betaTester", "adminNotes", "roles", "customClaims", "languageSettings"]);
 
 function truthy(value) {

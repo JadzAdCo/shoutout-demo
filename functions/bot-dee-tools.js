@@ -1950,6 +1950,21 @@ function placeAttachQuery(classified, fallbackPrompt) {
   return fallbackPrompt;
 }
 
+function scopeWorkflowToCity(workflow, token) {
+  if (!workflow || typeof workflow !== "object" || !token) return workflow;
+  const id = String(token).trim().toLowerCase().replace(/\s+/g, "-");
+  const places = Array.isArray(workflow.places) ? workflow.places : [];
+  if (!places.some(place => place !== id)) return workflow;
+  return Object.assign({}, workflow, {
+    places: [id],
+    topics: [],
+    intents: [],
+    venueKinds: [],
+    backgroundHint: "",
+    stencilHint: ""
+  });
+}
+
 function destinationSmartView(classified, workflow) {
   const token = (classified && classified.placeTokens || []).find(Boolean)
     || (workflow && workflow.places && workflow.places[0]);
@@ -1973,10 +1988,13 @@ function destinationSmartView(classified, workflow) {
       payload.floqrPublicData.smartTags = visual.tags;
     }
   } catch (_) { /* catalog optional on this path */ }
+  // A card for one city must not inherit the background and tags of other cities
+  // mentioned earlier in the chat (Milan, then Washington DC).
+  const cardWorkflow = scopeWorkflowToCity(workflow, token);
   try {
-    require("./botdee-session-intent").stampPlacePayload(payload, workflow);
+    require("./botdee-session-intent").stampPlacePayload(payload, cardWorkflow);
   } catch (_) { /* workflow stamp optional */ }
-  applyTaggedCatalogBackground(payload, workflow);
+  applyTaggedCatalogBackground(payload, cardWorkflow);
   return payload;
 }
 
@@ -3032,7 +3050,7 @@ async function buildMiniPlaceLinkForQuery(query, workflow) {
 }
 
 module.exports = {
-  scanPublicClubRows,
+  scopeWorkflowToCity,
   cityBackgroundIdFromPlaceTags,
   geminiRoutingHints,
   PLACE_GUARD_INSTRUCTION,

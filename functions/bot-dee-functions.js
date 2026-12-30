@@ -2431,7 +2431,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       const addressName = String(
         personalization && (personalization.preferredAddressName || personalization.profileFirstName) || ""
       ).trim();
-      const ask = intentCore.askIntentMeta(sessionWorkflow, {name: addressName, lang: uiLanguage});
+      const shownCity = (views.find(v => v && v.kind === "travel") || {}).title || "";
+      const ask = intentCore.askIntentMeta(sessionWorkflow, {name: addressName, lang: uiLanguage, place: shownCity});
       outcome = {
         reply: ask.reply,
         replyKey: ask.replyKey,

@@ -70,6 +70,15 @@
       ]
     },
     {
+      "id": "clock-time-zone",
+      "area": "clock",
+      "ask": "What time is it?",
+      "mustInclude": [
+        "9:30",
+        "EST|Eastern|New York"
+      ]
+    },
+    {
       "id": "clock-weekend",
       "area": "clock",
       "ask": "Is it the weekend?",
