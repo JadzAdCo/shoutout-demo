@@ -2,6 +2,7 @@
  * I/O: ./service-switches-functions.js. Browser side for ads: ad-campaigns.js.
  *   ads                 every ad, everywhere          adControls/global.stopped
  *   ads:<placement>     ads in one place              adControls/global.stoppedPlacements
+ *   adserver:compare    the ad server counts beside today's counter   adControls/global.compareCounts
  *   tracking            every event to Segment        trackingSettings/global.on
  *   tracking:<event>    one event                     trackingSettings/global.blockedEvents */
 "use strict";
@@ -24,7 +25,7 @@ const listed = (value, known) => (Array.isArray(value) ? [...new Set(value)].fil
 /** The two stored records, read as switches. A missing record is what FloqR does today: ads on, tracking off. */
 function normalize({ads, tracking} = {}) {
   return {
-    ads: {stopped: ads?.stopped === true, stoppedPlacements: listed(ads?.stoppedPlacements, Object.keys(PLACEMENTS))},
+    ads: {stopped: ads?.stopped === true, stoppedPlacements: listed(ads?.stoppedPlacements, Object.keys(PLACEMENTS)), compareCounts: ads?.compareCounts === true},
     tracking: {on: tracking?.on === true, blockedEvents: listed(tracking?.blockedEvents, Object.keys(EVENTS))}
   };
 }
@@ -34,6 +35,7 @@ function rows(state) {
   return [
     {id: "ads", label: "All ads", on: !state.ads.stopped},
     ...Object.entries(PLACEMENTS).map(([key, label]) => ({id: `ads:${key}`, label: `Ads in ${label}`, on: !state.ads.stoppedPlacements.includes(key)})),
+    {id: "adserver:compare", label: "Side-by-side ad counting", on: state.ads.compareCounts},
     {id: "tracking", label: "Event tracking (Twilio Segment)", on: state.tracking.on},
     ...Object.keys(EVENTS).map(name => ({id: `tracking:${name}`, label: `Event: ${name}`, on: !state.tracking.blockedEvents.includes(name)}))
   ];
@@ -50,6 +52,7 @@ function change(state, {id, on, reason} = {}, {keySaved = false} = {}) {
   if (row.on === on) return {error: `${row.label} is already ${on ? "on" : "off"}.`};
   if (id === "tracking" && on && !keySaved) return {error: "Save the Segment key first. Steps: docs/wiki/Event-Tracking-Setup.md."};
   const [group, item] = [id.split(":")[0], id.slice(id.indexOf(":") + 1)];
+  if (group === "adserver") return {collection: "adControls", patch: {compareCounts: on}};
   if (group === "ads") {
     return {collection: "adControls", patch: id === "ads" ? {stopped: !on} : {stoppedPlacements: toggled(state.ads.stoppedPlacements, item, !on)}};
   }
