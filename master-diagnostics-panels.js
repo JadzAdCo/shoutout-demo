@@ -6,7 +6,7 @@
   "use strict";
 
   /* The folder this page is served from, so the link follows the site to its next address. */
-  const PUBLIC_BASE = new URL(".", global.location?.href || "https://jadzadco.github.io/shoutout-demo/").href.replace(/\/$/, "");
+  const PUBLIC_BASE = new URL(".", global.FLOQR_PUBLIC_BASE || global.location?.href || "https://jadzadco.github.io/shoutout-demo/").href.replace(/\/$/, "");
   const SEEN_KEY = "floqrDiagnosticsDisplayErrorsSeenMs";
   let loadErrorsUnsub = null;
   let lastLoadErrorRows = [];

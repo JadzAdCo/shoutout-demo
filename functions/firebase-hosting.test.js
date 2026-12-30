@@ -97,13 +97,28 @@ test("the admin addresses are wrappers: same files, same headers, own start page
       assert.equal(open("/"), `./${page}`);
       assert.equal(open("/index.html"), `./${page}`);
       assert.equal(open("/", `?profileRequired=sign-in&returnTo=${page}`), "", "sign-in must not loop back");
-      for (const file of ["admin.html", "master-admin.html", "profile-access-guard.js", "firebase-config.js"]) {
+      assert.equal(fs.readFileSync(path.join(dest, "firebase-config.js"), "utf8"), `${read("firebase-config.js")}\nwindow.FLOQR_PUBLIC_BASE = "https://floqr.app/";\n`);
+      for (const file of ["admin.html", "master-admin.html", "profile-access-guard.js"]) {
         assert.equal(fs.readFileSync(path.join(dest, file), "utf8"), read(file), file);
       }
     } finally {
       fs.rmSync(dest, {recursive: true, force: true});
     }
   }
+});
+
+test("links for patrons open the public site from an admin address, and the current site everywhere else", () => {
+  const nav = extra => {
+    const win = {location: new URL("https://admin.floqr.app/master-admin.html"), URL, URLSearchParams, addEventListener() {}, document: {addEventListener() {}, querySelectorAll: () => [], querySelector: () => null}, ...extra};
+    win.window = win;
+    require("node:vm").runInNewContext(read("floqr-nav.js"), win);
+    return win.FLOQRNav;
+  };
+  const admin = nav({FLOQR_PUBLIC_BASE: "https://floqr.app/"});
+  assert.equal(admin.shoutoutUrl({locationId: "x"}), "https://floqr.app/?start=shoutout&location=x");
+  assert.equal(admin.publicUrl("./club-profile.html?location=x"), "https://floqr.app/club-profile.html?location=x");
+  assert.equal(nav({}).publicUrl("./display.html"), "https://admin.floqr.app/display.html");
+  assert.doesNotMatch(read("entity-management.js"), /absoluteUrl\(masterAdminUrl/, "admin links stay on the admin address");
 });
 
 test("the customer start page only links to pages that exist, in words that are already translated", () => {

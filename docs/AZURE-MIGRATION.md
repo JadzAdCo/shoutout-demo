@@ -57,7 +57,7 @@ Each step needs the owner's yes, because each one changes the live Firebase proj
 - The addresses don't isolate the admin pages. Server functions and database rules keep checking role and venue.
 - Browsers keep sign-in per address, so a person signs in once at each one.
 - In the workflow, pick the site with `site`. Then follow steps 1 to 6 for it: the same three lists in step 3, and its addresses in `knownOrigins` in step 4.
-- **Before patrons get links from there:** some links that admins copy (public profile, ShoutOut link, display boards) are built from the address the admin is on. They work, but they would show the admin address. Point them at `floqr.app` first (`entity-management.js`, `admin-app.js`).
+- Links that admins copy for patrons and boards (public profile, ShoutOut link, displays, invitations, legal pages) point at the public site, through `FLOQR_PUBLIC_BASE` in the published `firebase-config.js`. It is `https://floqr.app` unless the stage script is run with another `FLOQR_PUBLIC_BASE`, so set it to the test or staging site there. **`floqr.app` must be live before the admin addresses are**, or those links open nothing.
 
 ## Part 2: releases, code and monitoring
 

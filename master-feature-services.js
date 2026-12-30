@@ -514,7 +514,7 @@
     setStatus("betaInviteStatus", "Sending invitation…");
     try {
       const result = await call("createBetaInvite", {targetUid, featureKeys, note});
-      const url = new URL(result.invitePath, location.href).href;
+      const url = new URL(result.invitePath, window.FLOQR_PUBLIC_BASE || location.href).href;
       const copied = await copyText(url);
       const granted = featureKeys.map(featureLabel).join(", ");
       setStatus("betaInviteStatus", `Invitation for ${granted} sent to ${result.targetEmailMasked || "the patron"}'s Inbox. ${copied ? "Link copied to clipboard." : `Link: ${url}`} Expires ${formatWhen(result.expiresAtMs)} UTC.`);
