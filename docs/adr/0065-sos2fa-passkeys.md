@@ -10,6 +10,7 @@ SOS2FA is the second step before Entity Management and the other protected Maste
 - The passkey is used **on its own**. If a code still worked beside it, an attacker would use the code.
 - Codes stay until the account has **two passkeys on floqr.app**. Then they turn off for that account, in the server, for good. Unlocks that a code opened end at that moment.
 - The first passkey needs any SOS2FA unlock. Each later one, and each removal, needs an unlock by passkey or recovery key. Once codes are off, the last two can't be removed.
+- Two buttons add a passkey: **Add this device**, and **Add a phone or security key**. The second skips the computer's own passkey, because Windows otherwise opens Windows Hello and hides the phone choice (found on the test site, Dec 30 2026).
 - Server check: `@simplewebauthn/server`. Each challenge works once and for five minutes.
 
 ## Two addresses

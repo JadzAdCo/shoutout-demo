@@ -100,15 +100,21 @@ exports.startSos2faPasskeyAdd = onCall(OPTIONS, async request => {
   const site = siteOf(request);
   const account = (await accountRef(uid).get()).data() || {};
   check(core.mayAdd(account, await sessionVia(sessionId)));
+  // "other" skips this computer's own fingerprint, face or PIN, so Windows goes straight to a phone or a security key.
+  const elsewhere = request.data?.where === "other";
   const options = await generateRegistrationOptions({
+    timeout: core.PROMPT_MS,
     rpName: "FloqR Master Admin",
     rpID: site.rpID,
     userID: new TextEncoder().encode(uid),
     userName: email || uid,
     attestationType: "none",
     excludeCredentials: (account.passkeys || []).filter(row => row.rpID === site.rpID).map(row => ({id: row.id, transports: row.transports})),
-    authenticatorSelection: {residentKey: "preferred", userVerification: "required"}
+    authenticatorSelection: {
+      residentKey: "preferred", userVerification: "required", ...(elsewhere ? {authenticatorAttachment: "cross-platform"} : {})
+    }
   });
+  if (elsewhere) options.hints = ["hybrid", "security-key"];
   await saveChallenge(uid, "add", options.challenge, site.rpID);
   return {options};
 });
@@ -179,6 +185,7 @@ exports.startSos2faPasskeyUnlock = onCall(OPTIONS, async request => {
   const usable = (account.passkeys || []).filter(row => row.rpID === site.rpID);
   if (!usable.length) throw new HttpsError("failed-precondition", "No passkey is set up for this address yet.");
   const options = await generateAuthenticationOptions({
+    timeout: core.PROMPT_MS,
     rpID: site.rpID,
     userVerification: "required",
     allowCredentials: usable.map(row => ({id: row.id, transports: row.transports}))

@@ -19,7 +19,7 @@
 
   function message(error) {
     if (error?.name === "NotAllowedError") return "Cancelled, or the time ran out. Try again when you're ready.";
-    if (error?.name === "InvalidStateError") return "This device already holds one of your passkeys. Use another device or a security key.";
+    if (error?.name === "InvalidStateError") return "This device already holds one of your passkeys. Choose Add a phone or security key instead.";
     return error?.message || String(error);
   }
 
@@ -126,7 +126,7 @@
     refresh();
   }
 
-  async function add() {
+  async function add(where) {
     const field = byId("sos2faPasskeyName");
     const name = String(field?.value || "").trim();
     if (!name) {
@@ -135,8 +135,10 @@
       return;
     }
     const session = () => ({sos2faSessionId: root.FLOQRSOS2FA.getSessionId(SCOPE)});
-    say("sos2faPasskeyStatus", "Waiting for your device or security key…");
-    const {options} = await call("startSos2faPasskeyAdd", session());
+    say("sos2faPasskeyStatus", where === "other"
+      ? "Follow your browser's window. For a phone, turn on Bluetooth on both devices, then scan the code with the phone's camera."
+      : "Waiting for this device…");
+    const {options} = await call("startSos2faPasskeyAdd", {...session(), where});
     const data = await call("finishSos2faPasskeyAdd", {...session(), name, response: await create(options)});
     root.FLOQRSOS2FA.unlock(SCOPE, data);
     if (field) field.value = "";
@@ -217,7 +219,8 @@
 
   function start() {
     bind("sos2faPasskeyBtn", "sos2faStatus", unlockWithPasskey);
-    bind("sos2faPasskeyAddBtn", "sos2faPasskeyStatus", add);
+    bind("sos2faPasskeyAddBtn", "sos2faPasskeyStatus", () => add("this"));
+    bind("sos2faPasskeyAddOtherBtn", "sos2faPasskeyStatus", () => add("other"));
     bind("sos2faKeyReplaceBtn", "sos2faPasskeyStatus", replaceKey);
     document.addEventListener("floqr:sos2fa-gate", refresh);
     document.addEventListener("floqr:sos2fa-unlocked", refresh);
