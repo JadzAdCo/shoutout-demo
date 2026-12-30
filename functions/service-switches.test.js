@@ -141,6 +141,8 @@ test("the page shows no ad in a stopped place, and picks up a change without a r
   update({stoppedPlacements: ["search"]});
   for (const slot of ["default", "clubs", "events", "lounges", "beach-clubs"]) assert.equal(ads.pickCampaign(slot), null, slot);
   assert.ok(ads.pickCampaign("rydr"));
+  update({stoppedPlacements: ["translate"]});
+  assert.equal(ads.pickCampaign("translate-lobby"), null);
   update({stopped: true});
   for (const slot of ["default", "shoutout", "mingl", "mingl-gist", "rydr", "translate"]) {
     assert.equal(ads.pickCampaign(slot), null, slot);

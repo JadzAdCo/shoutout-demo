@@ -413,7 +413,7 @@
 
   /* Master Admin → Ads → Switches (ADR 0062). Listened to, so a stop reaches open pages within seconds.
    * If the record can't be read, the last answer stands: paid ads come from the same database, so they can't load either. */
-  const PLACEMENT_OF = Object.freeze({shoutout: "shoutout", mingl: "mingl", "mingl-gist": "mingl", rydr: "rydr", translate: "translate"});
+  const PLACEMENT_OF = Object.freeze({shoutout: "shoutout", mingl: "mingl", "mingl-gist": "mingl", rydr: "rydr", translate: "translate", "translate-lobby": "translate"});
   let adControls = {};
   let controlsReady = null;
 
