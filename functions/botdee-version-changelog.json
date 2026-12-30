@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.060",
+    "text": "s3.6.060: First emails to clubs, promoters, organizers and DJs open in the Master Admin's own mailbox, ready to send, with a privacy policy link.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.060: First emails to clubs, promoters, organizers and DJs open in the Master Admin's own mailbox, ready to send, with a privacy policy link."
+  },
+  {
     "id": "s3.6.056",
     "text": "s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut.",
     "audiences": [
