@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, "..");
 const OMITTED_FILES = Object.freeze([
   "functions/help-verbiage-master-source.json"
 ]);
-const SKIP_DIRS = new Set([".git", "_site", "_hosting_site", "node_modules"]);
+const SKIP_DIRS = new Set([".git", "_site", "_hosting_site", "_hosting_admin", "_hosting_customer_admin", "node_modules"]);
 
 function toPosix(rel) {
   return rel.split(path.sep).join("/");

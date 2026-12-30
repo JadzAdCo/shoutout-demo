@@ -11,7 +11,7 @@ configstore/
 .publish-*/
 so-main-publish/
 _site/
-_hosting_site/
+_hosting_*/
 
 # Local scrape / scratch dumps (underscore-prefixed probe outputs)
 functions/scripts/_*.json

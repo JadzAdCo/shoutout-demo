@@ -35,7 +35,7 @@ Each step needs the owner's yes, because each one changes the live Firebase proj
    - First save a copy of every DNS record at GoDaddy. **Keep the mail records as they are** (MX, SPF, DKIM, DMARC, autodiscover): Microsoft handles email.
    - Add `floqr.app` to the three lists in step 3.
    - Add the records. Allow up to a day for the certificate.
-7. **Switch the links.** In one release: make `https://floqr.app` the public address in `functions/public-origin.js`, remove `X-Robots-Tag: noindex` from `firebase.hosting.json`, and have the workflow publish on every push to `main`. From then on emails, passes and payment returns use the new address.
+7. **Switch the links.** In one release: make `https://floqr.app` the public address in `functions/public-origin.js`, remove `X-Robots-Tag: noindex` from `floqr-web` in `firebase.hosting.json` (the admin addresses keep it), and have the workflow publish on every push to `main`. From then on emails, passes and payment returns use the new address.
 8. **Wait a week,** with GitHub Pages still running. Demo data (`functions/demo-seed-functions.js`, `floqr-temp-qa-showcase.js`, `vip-plans/aurelia.json` and the onboarding scripts) saves full GitHub Pages addresses for images. Move those records before the next step.
 9. **Switch GitHub Pages off:** repository → Settings → Pages → Unpublish, and remove `publish-github-pages.yml` and `clear-pages-lock.yml`. Keep the old address in `knownOrigins` for a few weeks, so payments and links already under way still return.
 10. **Make the repository private.** Remove personal contact details from the code and history first.
@@ -43,6 +43,21 @@ Each step needs the owner's yes, because each one changes the live Firebase proj
 **To undo steps 1 to 7:** put the old DNS records back and revert the step 7 release. GitHub Pages is still running.
 
 **Cost:** 10 GB stored and 10 GB sent a month are free, then $0.026 and $0.15 a GB ([Firebase](https://firebase.google.com/docs/hosting/usage-quotas-pricing)). Five releases are at most about 1.8 GB.
+
+## Admin addresses
+
+**Decided by the owner, 30 Dec 2026:** `admin.floqr.app` and `customer-admin.floqr.app` are wrappers of FloqR's existing admin pages. Sign-in does not change. Test comes first, then staging, then production.
+
+| Address | Site | Opens |
+|---|---|---|
+| `admin.floqr.app` | `floqr-admin` | `master-admin.html` |
+| `customer-admin.floqr.app` | `floqr-customer-admin` | A short start page with links to the Venue Command Center, Services & Service Members, and Promoter Admin |
+
+- Both publish the same files as `floqr.app`. Only the bare address opens a different page. It is a script and not a redirect rule, because signed-out admins are sent to `./?profileRequired=...`, FloqR's own sign-in page, and a redirect rule would loop.
+- The addresses don't isolate the admin pages. Server functions and database rules keep checking role and venue.
+- Browsers keep sign-in per address, so a person signs in once at each one.
+- In the workflow, pick the site with `site`. Then follow steps 1 to 6 for it: the same three lists in step 3, and its addresses in `knownOrigins` in step 4.
+- **Before patrons get links from there:** some links that admins copy (public profile, ShoutOut link, display boards) are built from the address the admin is on. They work, but they would show the admin address. Point them at `floqr.app` first (`entity-management.js`, `admin-app.js`).
 
 ## Part 2: releases, code and monitoring
 

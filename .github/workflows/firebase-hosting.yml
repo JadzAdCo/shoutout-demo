@@ -1,10 +1,12 @@
 name: Firebase Hosting (floqr.app)
+# "site" picks one address, and only that one is touched: floqr-web is floqr.app, floqr-admin is admin.floqr.app,
+# floqr-customer-admin is customer-admin.floqr.app.
 # Started by hand only. GitHub Pages stays the live site until DNS moves (the move runbook in docs/).
 #   state           show the site, its releases and any DNS records still missing. Changes nothing
 #   create          create the Hosting site when it is missing
 #   preview         publish this branch to a temporary address that ends after 7 days
 #   publish         publish main to the site's own web.app address (and to floqr.app once DNS points there)
-#   connect-domain  add floqr.app and www.floqr.app and print the DNS records to add. The live site moves only when DNS changes
+#   connect-domain  add the site's addresses (floqr.app and www.floqr.app for floqr-web) and print the DNS records to add. The live site moves only when DNS changes
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +15,11 @@ on:
         type: choice
         default: state
         options: [state, create, preview, publish, connect-domain]
+      site:
+        description: Which address
+        type: choice
+        default: floqr-web
+        options: [floqr-web, floqr-admin, floqr-customer-admin]
 
 permissions:
   contents: read
@@ -30,6 +37,7 @@ jobs:
       FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
       FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
       ACTION: ${{ inputs.action }}
+      SITE: ${{ inputs.site }}
       BRANCH: ${{ github.ref_name }}
     steps:
       - name: Only main may change the live site
@@ -45,23 +53,23 @@ jobs:
         if: inputs.action != 'preview' && inputs.action != 'publish'
         run: |
           case "$ACTION" in
-            create) node scripts/hosting-site.js --create ;;
-            connect-domain) node scripts/hosting-site.js --domain ;;
-            *) node scripts/hosting-site.js ;;
+            create) node scripts/hosting-site.js "--site=$SITE" --create ;;
+            connect-domain) node scripts/hosting-site.js "--site=$SITE" --domain ;;
+            *) node scripts/hosting-site.js "--site=$SITE" ;;
           esac
       - name: Stage the public files
         if: inputs.action == 'preview' || inputs.action == 'publish'
         run: |
           node scripts/sync-botdee-shared.js --check
-          node scripts/stage-hosting-site.js
+          node scripts/stage-hosting-site.js "--site=$SITE"
       - name: Publish a preview
         if: inputs.action == 'preview'
         run: |
           channel=$(printf '%s' "$BRANCH" | tr -c 'a-zA-Z0-9' '-' | cut -c1-40)
-          firebase hosting:channel:deploy "$channel" --expires 7d --config firebase.hosting.json --project shoutoutdemo-5b402 --non-interactive
+          firebase hosting:channel:deploy "$channel" --only "$SITE" --expires 7d --config firebase.hosting.json --project shoutoutdemo-5b402 --non-interactive
       - name: Publish
         if: inputs.action == 'publish'
         run: |
           set -euo pipefail
-          firebase deploy --only hosting --config firebase.hosting.json --project shoutoutdemo-5b402 --non-interactive
-          node scripts/check-hosting-site.js
+          firebase deploy --only "hosting:$SITE" --config firebase.hosting.json --project shoutoutdemo-5b402 --non-interactive
+          node scripts/check-hosting-site.js "--site=$SITE"

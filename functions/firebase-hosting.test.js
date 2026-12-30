@@ -73,11 +73,64 @@ test("showing the state changes nothing; create and domain do only their own ste
   assert.deepEqual((await go(state, {create: true, domain: true})).writes, [], "a second run changes nothing");
 });
 
+test("the admin addresses are wrappers: same files, same headers, own start page, sign-in page untouched", () => {
+  const {stageAdminSite, START_PAGES} = require("../scripts/stage-hosting-site.js");
+  const admin = config.slice(1);
+  assert.deepEqual(admin.map(one => one.site), Object.keys(START_PAGES));
+  for (const one of admin) assert.deepEqual({...one, site: "", public: ""}, {...config[0], site: "", public: ""}, one.site);
+  assert.equal(new Set(config.map(one => one.public)).size, config.length);
+  const original = read("index.html");
+  for (const [site, page] of Object.entries(START_PAGES)) {
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), "floqr-admin-"));
+    try {
+      stageAdminSite(ROOT, dest, site);
+      assert.ok(fs.existsSync(path.join(dest, page)), page);
+      assert.ok(!fs.existsSync(path.join(dest, "functions")));
+      const html = fs.readFileSync(path.join(dest, "index.html"), "utf8");
+      const script = html.match(/<head>\n  <script>(.*?)<\/script>/)[1];
+      assert.equal(html.replace(`\n  <script>${script}</script>`, ""), original, "nothing else in the page changes");
+      const open = (pathname, search = "", hash = "") => {
+        let to = "";
+        new Function("location", script)({pathname, search, hash, replace: url => { to = url; }});
+        return to;
+      };
+      assert.equal(open("/"), `./${page}`);
+      assert.equal(open("/index.html"), `./${page}`);
+      assert.equal(open("/", `?profileRequired=sign-in&returnTo=${page}`), "", "sign-in must not loop back");
+      for (const file of ["admin.html", "master-admin.html", "profile-access-guard.js", "firebase-config.js"]) {
+        assert.equal(fs.readFileSync(path.join(dest, file), "utf8"), read(file), file);
+      }
+    } finally {
+      fs.rmSync(dest, {recursive: true, force: true});
+    }
+  }
+});
+
+test("the customer start page only links to pages that exist, in words that are already translated", () => {
+  const page = read("hosting/customer-admin.html");
+  for (const [, href] of page.matchAll(/href="\.\/([^"?]+)/g)) assert.ok(fs.existsSync(path.join(ROOT, href)), href);
+  const i18n = read("floqr-i18n.js");
+  for (const [, key] of page.matchAll(/data-i18n="([^"]+)"/g)) assert.ok(i18n.split(`"${key}":`).length - 1 >= 11, key);
+});
+
+test("each site connects only its own addresses", async () => {
+  const {run} = require("../scripts/hosting-site.js");
+  const added = [];
+  await run({domain: true, site: "floqr-admin", log: () => {}, call: async (method, suffix) => {
+    if (method === "POST") added.push(suffix);
+    return suffix.includes("customDomains") && !added.length ? null : {};
+  }});
+  assert.deepEqual(added, ["/floqr-admin/customDomains?customDomainId=admin.floqr.app"]);
+  await assert.rejects(run({site: "other", call: async () => null}), /Unknown Hosting site/);
+});
+
 test("the workflow starts by hand, defaults to showing the state, and publishes only from main", () => {
   const workflow = read(".github/workflows/firebase-hosting.yml");
   assert.match(workflow, /\non:\n\s+workflow_dispatch:/);
   assert.doesNotMatch(workflow, /\n\s+(push|pull_request|schedule):/);
   assert.match(workflow, /default: state/);
+  assert.deepEqual(workflow.match(/options: \[(floqr-web.*)\]/)[1].split(", "), config.map(one => one.site));
+  assert.match(workflow, /deploy --only "hosting:\$SITE"/, "a release touches one address only");
   assert.match(workflow, /github\.ref != 'refs\/heads\/main'/);
   assert.doesNotMatch(workflow, /run:.*\$\{\{ *(inputs|github)\./, "inputs reach the shell through env only");
 });
