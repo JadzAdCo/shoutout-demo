@@ -68,3 +68,11 @@ test("a club whose public name comes from the venue catalog is found by that nam
   const byId = lookup.matchClubs([{id: "decades-washington-dc", data: {}}], "decades", () => true);
   assert.equal(byId.length, 1);
 });
+
+test("the lookup diagnostic holds counts and flags only", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "bot-dee-functions.js"), "utf8");
+  const block = src.slice(src.indexOf("entityDiag = {"), src.indexOf("// s3.3.098: ambiguous city-or-person"));
+  assert.ok(!/userPrompt\s*[,}]/.test(block.split("entityDiag.needleWords")[1].split("\n").slice(0, 1).join("")), "no typed text is stored");
+  assert.ok(/needleWords/.test(block) && /clubMatches/.test(block) && /decision/.test(block));
+  assert.ok(!/entityDiag\.(needle|prompt|text)\s*=/.test(block), "no field holds the typed words");
+});

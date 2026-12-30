@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.002 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.003 (stable)
 
+- s3.7.003: BOT DEE name lookup reports counts only (owner diagnostics with ?diag=1) so a missed match can be traced.
 - s3.7.002: Place SMARTview records can hold typed lists (things, security, commute kinds, venues with type and address), and a place save is refused if someone saved it first.
 - s3.7.001: Master Admin can compare the page's ad counts with the server's, by day. Switched off for now.
 - s3.6.100: FLOQR's server can choose ads and count each view and click once. Switched off for now.
