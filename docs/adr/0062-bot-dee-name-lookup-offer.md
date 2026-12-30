@@ -1,4 +1,4 @@
-# ADR 0059: BOT DEE searches what FLOQR knows for a typed name, then offers the card
+# ADR 0062: BOT DEE searches what FLOQR knows for a typed name, then offers the card
 
 Status: accepted (owner decision, Dec 30 2026, Issue 15). Release s3.6.075.
 
