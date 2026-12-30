@@ -3,8 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.6.082";
-const NEXT_NUM = "3.6.082";
+const NEXT = "s3.6.084";
+const NEXT_NUM = "3.6.084";
 const NOTE = "Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
