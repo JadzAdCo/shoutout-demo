@@ -98,7 +98,7 @@ function channelsFor({contact = {}, postalAddress = "", optedOut = false, agreed
   };
 }
 
-/** {subject, body, openUrl} to check and send. An email needs `stopUrl` and `privacyUrl`, and also has a `gmailUrl`.
+/** {subject, body, openUrl} to check and send. An email needs `stopUrl` and `privacyUrl`, and also has an `outlookUrl`.
  * Throws when the channel is not allowed for this contact. */
 function firstMessage({channel, contact = {}, sender = "", formUrl = "", stopUrl = "", privacyUrl = "", postalAddress = "", optedOut = false, agreed = false} = {}) {
   const allowed = channelsFor({contact, postalAddress, optedOut, agreed})[channel];
@@ -129,7 +129,7 @@ function firstMessage({channel, contact = {}, sender = "", formUrl = "", stopUrl
   const [to, su, text] = [contact.email, subject, body.replace(/\n/g, "\r\n")].map(encodeURIComponent);
   return {
     subject, body, openUrl: `mailto:${to}?subject=${su}&body=${text}`,
-    gmailUrl: `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${text}`
+    outlookUrl: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${su}&body=${text}`
   };
 }
 

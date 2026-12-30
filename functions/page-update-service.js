@@ -26,6 +26,7 @@ const DAY = 86400000;
 const LIMITS = {startsPerHour: 40, codes: 5, photos: 10, flyers: record.MAX_EVENTS, photoBytes: 4 * 1024 * 1024, draftBytes: 120000};
 const ENGLISH_CALLS = {sent: 40, open: 15};
 const MAX_STOP_LINKS = 20;
+const SEND_FROM = "info@floqmedia.com";
 const KEEP_CONTACT = {contacted: 365, agreed: 730, declined: 1095};
 const CONSENT = "FloqR may contact me about working together. I can stop this at any time.";
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -612,11 +613,12 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
   async function settings() {
     const snap = await db.collection("outreachSettings").doc("default").get();
     const row = snap.exists ? snap.data() : {};
-    return {sender: row.sender || "", postalAddress: row.postalAddress || ""};
+    return {sender: row.sender || "", postalAddress: row.postalAddress || "", sendFrom: row.sendFrom || SEND_FROM};
   }
 
-  async function saveSettings({sender, postalAddress}) {
-    const row = {sender: short(sender, 80), postalAddress: short(postalAddress, 200)};
+  async function saveSettings({sender, postalAddress, sendFrom}) {
+    const row = {sender: short(sender, 80), postalAddress: short(postalAddress, 200), sendFrom: short(sendFrom, 200).toLowerCase() || SEND_FROM};
+    if (!record.isEmail(row.sendFrom)) fail("invalid-argument", "Check the email address.");
     await db.collection("outreachSettings").doc("default").set({...row, updatedAt: new Date(now())});
     return row;
   }
