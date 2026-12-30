@@ -192,6 +192,19 @@
     "locales": {},
     "beenModsincelasttextenhun": 1
   },
+  "whatsnew-s3.6.074": {
+    "id": "whatsnew-s3.6.074",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.074",
+      "body": "s3.6.074: BOT DEE says the time with its time zone, for example 1:34 AM EST, in chat and by voice."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
   "whatsnew-s3.6.069": {
     "id": "whatsnew-s3.6.069",
     "audiences": [
@@ -1475,19 +1488,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.083",
       "body": "s3.3.083: Let's plan for Bali opens Bali Place SMARTview with the published SMARTbackground"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.082": {
-    "id": "whatsnew-s3.3.082",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.082",
-      "body": "s3.3.082: Miami Place SMARTview uses the published SMARTbackground, not leftover Bali art"
     },
     "locales": {},
     "beenModsincelasttextenhun": 1
