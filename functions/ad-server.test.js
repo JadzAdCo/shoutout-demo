@@ -243,7 +243,7 @@ test("the private copy follows the ad, keeps its budget, and goes when the ad go
   assert.equal(s.stores.adCampaigns.c1.status, "paused");
 });
 
-/* ---------- side by side, totals and budget (s3.6.093) ---------- */
+/* ---------- side by side, totals and budget (s3.6.098) ---------- */
 
 test("side by side, the server signs only an ad it would allow there, and counts its view and click once", async () => {
   const stores = running({adControls: {global: {compareCounts: true}}});
