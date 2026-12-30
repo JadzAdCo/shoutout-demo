@@ -114,6 +114,7 @@ _The rest of the platform's activities (ShoutOut, Mingl, scheduling, payments, B
 - **Retention:** dedupe keys 1 hour, throttle rows 10 minutes (Firestore TTL on `expireAt`, groups `adEventDedupe` and `adEventThrottle` in Master Admin → Legal & Retention). Totals have no personal data and are kept with the campaign.
 - **Rights:** nothing to export or erase per patron beyond hashed keys that are gone within a day; the opt-out stops tag-based matching.
 - **Security:** Functions-only collections (`firestore.rules`); creatives and links must be https; advertiser links open with `rel="noopener noreferrer sponsored"`.
+- **Ad server (s3.6.100, ADR 0063, off):** chooses the ad on the server from the same profile tags, with the same opt-outs, and never uses the profile of someone under 18 or of unknown age. The page sends the ad space and venue; the server reads the signed-in person's own profile and saves nothing about the choice. Counting writes the same two short-lived collections, with a keyed hash of the viewer (kept 1 hour at most), and totals per campaign, slot and hour in `adHourly` with no patron identifier. The advertiser's page receives a random-looking click id that holds no patron detail and isn't saved.
 - **ADR:** `docs/adr/0018-ad-sources.md`.
 
 ### A9b. BOT DEE chat: export and deletion (s3.6.007)
