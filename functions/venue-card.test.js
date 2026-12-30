@@ -94,12 +94,27 @@ test("venue mini card keeps its size and shows city and first genre", () => {
   assert.match(js, /pd\.genres\[0\]/);
 });
 
-test("server: club card carries hours, DJs, staff, Metro and ride rates onto the venue SMARTview", () => {
-  const src = read("functions/bot-dee-tools.js");
-  for (const key of ["featuredStaff", "nearestMetro", "rideRates", "hoursWeek", "venueHours", "commute:"]) {
-    assert.ok(src.includes(key), key);
-  }
-  assert.match(src, /photoUrl: \/\^https:/);
+test("server: the venue SMARTview uses the club's own Featured staff and DJs, photos only with the club's photo consent", () => {
+  const tools = require("./bot-dee-tools");
+  const staffRows = [{name: "Sam", role: "Barman", uid: "u1", photoUrl: "https://cdn.example/sam.jpg"}, {name: "Lee", role: "Waitress"}];
+  const club = {
+    featuredStaff: staffRows,
+    featuredDjs: [{name: "DJ One", role: "Fri 10 PM"}],
+    hours: "Tonight 10 PM to 3 AM", nearestMetro: "Dupont Circle", metroWalkMinutes: 6,
+    rideRates: [{area: "Airport", range: "$30-45"}]
+  };
+  const without = tools.clubSmartView(tools.publicClubCard("decades", club, 1));
+  assert.equal(without.floqrPublicData.staff.length, 2);
+  assert.equal(without.floqrPublicData.staff[0].title, "Barman");
+  assert.equal(without.floqrPublicData.staff[0].photoUrl, "", "no photo without the club's photo consent");
+  assert.deepEqual(without.floqrPublicData.djs, [{name: "DJ One", when: "Fri 10 PM"}]);
+  assert.equal(without.floqrPublicData.commute.metro, "Dupont Circle");
+  assert.equal(without.floqrPublicData.commute.rides[0].range, "$30-45");
+  const consented = Object.assign({}, club, {featuredStaffPhotoConsent: {photoSignature: "uid:u1|https://cdn.example/sam.jpg"}});
+  const withConsent = tools.clubSmartView(tools.publicClubCard("decades", consented, 1));
+  assert.equal(withConsent.floqrPublicData.staff[0].photoUrl, "https://cdn.example/sam.jpg");
+  const hidden = tools.clubSmartView(tools.publicClubCard("decades", Object.assign({}, consented, {publicProfileSections: {featuredStaff: false}}), 1));
+  assert.equal(hidden.floqrPublicData.staff.length, 0, "the club's own section switch is honoured");
 });
 
 test("venue card strings exist in all 11 languages", () => {

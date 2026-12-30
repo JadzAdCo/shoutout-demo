@@ -10,13 +10,15 @@ A venue SMARTview used the Place card layout: BOT DEE badge, "Open this place" b
 - Featured staff opens first. It shows up to 8 people on desktop and 4 on a phone, each with photo and job title (for example Barman, Waitress, Bottle-girl). "Show more staff" swaps in the next group.
 - A tab with no data is left out, so the card never opens on "Nothing here yet".
 - The venue mini card keeps its one size (88 px) and now shows city and first genre.
-- Data is read from the club record: `hours`, `hoursWeek`, `djs`, `featuredStaff` (name, title, photo), `nearestMetro`, `metroWalkMinutes`, `rideRates`. Nothing new is stored by this change and no new collection exists.
+- Staff and DJs come from the club's own Featured staff and Featured DJs (`clubLocations`: `featuredStaff`, `featuredDjs`), read through `club-public-feed-core` (`staffView`, `djsView`), the same rules as the club's public page. Hours come from `hours` and `hoursWeek`. Metro and ride prices come from `nearestMetro`, `metroWalkMinutes` and `rideRates`, which no screen fills in yet. Nothing new is stored by this change and no new collection exists.
 
 ## Data governance (GDPR)
-- Staff name, job title and photo are personal data about staff, shown publicly. Photos must be the staff member's own accepted venue profile picture; only `https` photos are used.
-- This change adds no way to enter staff. The entry flow (staff accepts being shown, the club admin picks up to 48, removal on request) is a separate task and needs the owner's decisions on consent wording and retention before launch. Until then no staff are shown unless the club record already holds them.
-- Ride prices are approximate and labelled "not a quote".
-- Record of processing: A29. Deleting a staff member's account must remove them from `featuredStaff` (added to the entry-flow task).
+- Staff are already handled by the existing flow: staff give marketing media consent (version `mmc-2026-10`, `docs/../.cursor/rules/design-notes-staff-marketing-consent.mdc`) when they opt in as service members, they can withdraw it in My Profile, and the club attests the photos in Club Admin (`featuredStaffPhotoConsent`).
+- The venue card shows a staff photo only when that club photo consent matches the photos (`staffPhotosConsented`), and honours the club's own section switch (`publicProfileSections.featuredStaff`). Without consent the person shows with an initial instead of a photo.
+- Only `https` photos are used. Ride prices are approximate and labelled "not a quote".
+- This change stores nothing new. Counsel review of the consent wording is already an open item on that flow.
+- Still missing: a screen where a club enters Metro and ride prices. That is a separate task; nothing personal is involved.
+- Record of processing: A29.
 
 ## Diagram
 Lucidchart diagram: to be added with the staff entry flow (nothing in this change moves data).

@@ -7,6 +7,7 @@ const {HttpsError} = require("firebase-functions/v2/https");
 const featureAccess = require("./feature-services-functions").__featureServiceHelpers;
 const featureGates = require("./feature-gate-functions").__featureGateHelpers;
 const vip = require("./vip-functions").__vipHelpers;
+const publicFeed = require("./club-public-feed-core");
 const floqCast = require("./floqcast-functions").__floqCastHelpers;
 const retiredVenues = require("./retired-venues");
 const checkout = require("./commerce-functions").__checkoutHelpers;
@@ -1298,7 +1299,7 @@ function clubSmartView(card) {
       address: String(card.address || "").slice(0, 180),
       genres: listish(card.genres).slice(0, 4),
       venueHours: {tonight: String(card.hours || ""), week: String(card.hoursWeek || "")},
-      djs: Array.isArray(card.djs) ? card.djs.slice(0, 12).map(name => ({name})) : [],
+      djs: Array.isArray(card.djs) ? card.djs.slice(0, 12).map(row => ({name: row.name, when: row.role})) : [],
       staff: Array.isArray(card.featuredStaff) ? card.featuredStaff : [],
       commute: {
         address: String(card.address || ""),
@@ -2708,16 +2709,9 @@ function publicClubCard(id, data = {}, score) {
     dressCode: text(data.dressCode || "", 60),
     hours: text(data.hours || "", 120),
     hoursWeek: text(data.hoursWeek || "", 400),
-    djs: listish(data.djs || data.artists).slice(0, 12).map(item => text(typeof item === "object" && item ? (item.name || "") : item, 60)).filter(Boolean),
-    featuredStaff: (Array.isArray(data.featuredStaff) ? data.featuredStaff : []).slice(0, 48).map(row => {
-      const name = text(row && row.name || "", 60);
-      if (!name) return null;
-      return {
-        name,
-        title: text(row.title || row.jobTitle || "", 40),
-        photoUrl: /^https:\/\//i.test(String(row.photoUrl || "")) ? text(row.photoUrl, 500) : ""
-      };
-    }).filter(Boolean),
+    /* The club's own Featured staff and DJs, through the same rules as its public page: section switches, and staff photos only once the club's photo consent matches (club-public-feed-core). */
+    djs: publicFeed.djsView(data).slice(0, 12).map(row => ({name: row.name, role: row.role})),
+    featuredStaff: publicFeed.staffView(data).slice(0, 48).map(row => ({name: row.name, title: row.role, photoUrl: row.photoUrl})),
     nearestMetro: text(data.nearestMetro || "", 80),
     metroWalkMinutes: Math.max(0, Math.min(180, Number(data.metroWalkMinutes) || 0)),
     rideRates: (Array.isArray(data.rideRates) ? data.rideRates : []).slice(0, 6).map(row => {
