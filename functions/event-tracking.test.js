@@ -81,7 +81,7 @@ test("a patron who confirmed they live in the US is counted until they opt out",
   assert.equal(ads({}, {gpc: true}), false);
 });
 
-test("a US patron on a European connection is asked first, and stays uncounted until they answer", async () => {
+test("a US patron on a European connection is asked first, and the trip leaves no mark on the account", async () => {
   const row = {...ADULT, analyticsConsent: undefined, ...lives("US")};
   const click = {uid: "ana", param: "gclid", value: "Cj0KCQiA_test-123"};
   const t = setup({users: {ana: row}});
@@ -91,13 +91,24 @@ test("a US patron on a European connection is asked first, and stays uncounted u
   assert.equal((await t.track({...page, uid: "ana", europe: false})).sent, true);
   assert.equal((await t.track({...page, uid: "ana", europe: true})).reason, "unanswered");
   assert.equal((await t.saveClick({...click, europe: true})).saved, false);
-  assert.deepEqual(t.stores.users.get("ana"), {...row, trackingAskFirst: true}, "no place, time or address is kept");
+  assert.deepEqual([...t.stores.users.values()], [row], "the trip leaves nothing on the account");
+  assert.deepEqual([...t.stores.trackingIds].find(([id]) => id === "pause_ana")[1], {expireAt: new Date(NOW + 86400000), expireAtMs: NOW + 86400000}, "no place or address is kept");
   assert.equal((await t.track(core.fromReservation(booking()))).reason, "unanswered", "saved records wait too");
-  t.stores.users.set("ana", {...row, trackingAskFirst: true, analyticsConsent: true});
-  assert.equal((await t.track({...page, uid: "ana", europe: true})).sent, true, "their own answer decides");
+  assert.equal((await core.exportTracking(t.db, "ana")).pausedUntilMs, NOW + 86400000);
+  assert.equal((await t.track({...page, uid: "ana", europe: false})).sent, true, "back home, the US rule applies again");
+  assert.equal(t.stores.trackingIds.has("pause_ana"), false);
+  assert.equal((await t.track(core.fromReservation(booking()))).sent, true);
+  t.stores.trackingIds.set("pause_ana", {expireAtMs: NOW - 1});
+  assert.equal((await t.track(core.fromReservation(booking()))).sent, true, "a day later the pause is over");
+  await core.eraseTracking(t.db, "ana");
+  assert.equal(t.stores.trackingIds.size, 0);
+  for (const [analyticsConsent, sent] of [[true, true], [false, false]]) {
+    t.stores.users.set("ana", {...row, analyticsConsent});
+    for (const europe of [true, false]) assert.equal((await t.track({...page, uid: "ana", europe})).sent, sent, "their own answer holds everywhere");
+  }
   const fr = setup({users: {ana: {...row, ...lives("FR")}}});
   assert.equal((await fr.track({...page, uid: "ana", europe: true})).reason, "unanswered");
-  assert.ok(!("trackingAskFirst" in fr.stores.users.get("ana")));
+  assert.equal(fr.stores.trackingIds.size, 0);
 });
 
 test("off until switched on and given a key; one event can be blocked", async () => {
