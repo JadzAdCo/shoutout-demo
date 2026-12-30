@@ -2401,6 +2401,16 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Ad server (ADR 0063): campaigns as the server reads them, and hourly totals. Functions write; pages ask the server for an ad.
+ match /adCampaigns/{id} {
+ allow read: if isMasterAdmin();
+ allow write: if false;
+ }
+ match /adHourly/{id} {
+ allow read: if isMasterAdmin();
+ allow write: if false;
+ }
+
  // Ad switches (ADR 0062). Readable so every page knows when ads are stopped; changed only by setServiceSwitch.
  match /adControls/global {
  allow get: if true;
