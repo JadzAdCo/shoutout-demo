@@ -65,6 +65,11 @@ const EVENTS = Object.freeze({
 /** The parameter each ad network adds to a link. */
 const AD_CLICK_PARAMS = Object.freeze({gclid: "google", gbraid: "google", wbraid: "google", fbclid: "meta", msclkid: "microsoft", ttclid: "tiktok"});
 
+/* Kept a day, apart from the account: a US patron was asked in Europe and has not answered, so the bookings and ShoutOuts
+ * the server reads by itself wait too. Gone at the next page opened outside Europe. */
+const PAUSE_KEEP_MS = 24 * 60 * 60 * 1000;
+const pauseId = uid => `pause_${uid}`;
+
 const hash = value => crypto.createHash("sha256").update(value).digest("hex");
 const bucket = (value, steps, last) => (steps.find(([max]) => value <= max) || [0, last])[1];
 
@@ -83,8 +88,8 @@ function clean(event, input = {}) {
 
 /** May this patron's activity be measured, and may FloqR remember the ad that brought them? */
 /* europe: is the page's connection in Europe? null means the page didn't say; undefined means no page is involved.
- * Someone in Europe is asked first, whatever country they live in (owner, Dec 30 2026). trackingAskFirst remembers that
- * they connected from there, for the records the server reads by itself; it is not a place or a time. */
+ * Someone in Europe is asked first, whatever country they live in. A trip never marks the account, and the US rule
+ * is back once they are (owner, Dec 30 2026). See consentOf for the records the server reads by itself. */
 function patronConsent(profile, {gpc = false, nowMs = Date.now(), europe} = {}) {
   const row = profile || {};
   const no = reason => ({analytics: false, ads: false, reason});
@@ -92,8 +97,7 @@ function patronConsent(profile, {gpc = false, nowMs = Date.now(), europe} = {}) 
   const home = row.residenceConfirmedAtMs > 0 ? row.residenceCountry : "";
   if (row.deletedAt || home === "CN" || age.countryOf(row) === "CN") return no("blocked");
   if (!age.check(row, 18, nowMs).allowed) return no("age");
-  const askFirst = europe === true || row.trackingAskFirst === true;
-  const us = home === "US" && !askFirst;
+  const us = home === "US" && europe !== true;
   if (us && europe === null && typeof row.analyticsConsent !== "boolean") return no("connection");
   const adsYes = typeof row.dataSharingConsent === "boolean" ? row.dataSharingConsent : us && row.analyticsConsent !== false;
   const ads = adsYes && row.doNotSellOrShare !== true && !gpc;
@@ -159,8 +163,14 @@ function createTracker({db, writeKey, fetchImpl = fetch, now = Date.now, log = c
   async function consentOf(uid, {gpc, europe}) {
     const row = await profileOf(uid);
     const consent = patronConsent(row, {gpc, europe, nowMs: now()});
-    if (europe === true && consent.reason === "unanswered" && row?.residenceCountry === "US" && row.trackingAskFirst !== true) {
-      await db.collection("users").doc(uid).set({trackingAskFirst: true}, {merge: true});
+    // Only the US default depends on the connection; an answer of the patron's own holds everywhere.
+    if (row?.residenceCountry !== "US" || typeof row.analyticsConsent === "boolean") return consent;
+    const pause = db.collection("trackingIds").doc(pauseId(uid));
+    if (europe === true && consent.reason === "unanswered") await pause.set({expireAt: new Date(now() + PAUSE_KEEP_MS), expireAtMs: now() + PAUSE_KEEP_MS});
+    else if (europe === false) await pause.delete();
+    else if (europe === undefined && consent.analytics) {
+      const snap = await pause.get();
+      if (snap.exists && snap.data().expireAtMs > now()) return patronConsent(row, {gpc, europe: true, nowMs: now()});
     }
     return consent;
   }
@@ -291,12 +301,14 @@ async function clicksOf(db, uid) {
 
 async function exportTracking(db, uid) {
   const idSnap = await db.collection("trackingIds").doc(uid).get();
-  return {segmentId: idSnap.exists ? idSnap.data().segmentId : "", adClicks: (await clicksOf(db, uid)).map(doc => ({id: doc.id, ...doc.data()}))};
+  const pause = await db.collection("trackingIds").doc(pauseId(uid)).get();
+  return {segmentId: idSnap.exists ? idSnap.data().segmentId : "", pausedUntilMs: pause.exists ? pause.data().expireAtMs : null, adClicks: (await clicksOf(db, uid)).map(doc => ({id: doc.id, ...doc.data()}))};
 }
 
 /** Without trackingIds nobody can tell which Segment events were this person's. */
 async function eraseTracking(db, uid) {
   await db.collection("trackingIds").doc(uid).delete();
+  await db.collection("trackingIds").doc(pauseId(uid)).delete();
   let adClicks = 0;
   for (let docs = await clicksOf(db, uid); docs.length; docs = await clicksOf(db, uid)) {
     await Promise.all(docs.map(doc => doc.ref.delete()));

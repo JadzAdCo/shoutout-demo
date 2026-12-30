@@ -1,5 +1,5 @@
 "use strict";
-// s3.6.085 (ADR 0063): the server picks the ad, signs the decision, and counts each view and click once.
+// s3.6.092 (ADR 0063): the server picks the ad, signs the decision, and counts each view and click once.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -243,7 +243,7 @@ test("the private copy follows the ad, keeps its budget, and goes when the ad go
   assert.equal(s.stores.adCampaigns.c1.status, "paused");
 });
 
-/* ---------- side by side, totals and budget (s3.6.086) ---------- */
+/* ---------- side by side, totals and budget (s3.6.093) ---------- */
 
 test("side by side, the server signs only an ad it would allow there, and counts its view and click once", async () => {
   const stores = running({adControls: {global: {compareCounts: true}}});

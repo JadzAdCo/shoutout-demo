@@ -1,11 +1,11 @@
-/* s3.6.084: apply ./i18n-data/s3-6-084-switches.js to floqr-i18n.js.
+/* s3.6.089: apply ./i18n-data/s3-6-089-europe-trip.js to floqr-i18n.js.
    Each key occurs once per language, in ORDER; "replace" rewrites the value, "add" inserts after "translate.end".
    Idempotent. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const ORDER = ["en", "fr", "de", "es", "nl", "ru", "it", "pt", "el", "pl", "ar"];
-const DATA = require("./i18n-data/s3-6-084-switches");
+const DATA = require("./i18n-data/s3-6-089-europe-trip");
 const file = path.join(__dirname, "..", "floqr-i18n.js");
 let lines = fs.readFileSync(file, "utf8").split("\n");
 const vars = s => (String(s).match(/\{[a-z]+\}/gi) || []).sort().join(",");
