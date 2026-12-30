@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.006",
+    "text": "s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import."
+  },
+  {
     "id": "s3.7.004",
     "text": "s3.7.004: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days.",
     "audiences": [

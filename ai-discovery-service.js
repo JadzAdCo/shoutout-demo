@@ -74,6 +74,15 @@
     return bits.join(" ");
   }
 
+  /** Status as the pages use it: a record marked duplicate counts as "duplicate" even if it was marked before that status existed. */
+  function queueStatus(item = {}) {
+    return window.FLOQRDiscoveryGates?.isConfirmedDuplicate?.(item) ? "duplicate" : String(item.status || "pendingReview");
+  }
+
+  function isOpenStatus(item = {}) {
+    return ["pendingReview", "needsResearch"].includes(queueStatus(item));
+  }
+
   function countryKey(item = {}) {
     return String(item.country || "").trim() || "Unspecified";
   }
@@ -490,10 +499,7 @@
   function renderOnboardReport(rows = []) {
     const wrap = byId("aiDiscoveryOnboardReport");
     if (!wrap) return;
-    const pending = rows.filter(item => {
-      const st = String(item.status || "pendingReview");
-      return st === "pendingReview" || st === "needsResearch";
-    });
+    const pending = rows.filter(isOpenStatus);
     if (!pending.length) {
       wrap.innerHTML = "<p class='sub'>No pending discovery records in this filter.</p>";
       return;
@@ -562,7 +568,8 @@
     const readiness = byId("aiDiscoveryReadinessFilter")?.value || "all";
     queueRows = allQueueRows.filter(item => {
       if (countryFilter !== "all" && countryKey(item) !== countryFilter) return false;
-      if (readiness === "all") return true;
+      // Possible duplicates wait on the Duplicates page, not among the records to fill in.
+      if (readiness === "all") return !(item.duplicateFlag && isOpenStatus(item));
       const merged = {...parsedDataFallback(item), ...item};
       if (readiness === "duplicates") return !!merged.duplicateFlag;
       const missing = missingDatapoints(merged);
@@ -574,11 +581,17 @@
     renderOnboardReport(allQueueRows);
     const shown = queueRows.slice(0, queuePageSize);
     const more = queueRows.length - shown.length;
-    wrap.innerHTML = queueRows.length
+    const held = readiness === "all"
+      ? allQueueRows.filter(item => item.duplicateFlag && isOpenStatus(item) && (countryFilter === "all" || countryKey(item) === countryFilter)).length
+      : 0;
+    const heldNote = held
+      ? `<p class="sub small">${esc(held)} possible duplicate(s) are not listed here. <button type="button" data-ai-crawl-open="duplicates">Check duplicates</button></p>`
+      : "";
+    wrap.innerHTML = heldNote + (queueRows.length
       ? shown.map(queueCard).join("") + (more > 0
         ? `<p class="queue-actions"><button type="button" data-queue-more>Show ${esc(Math.min(QUEUE_PAGE, more))} more (${esc(more)} not shown)</button></p>`
         : "")
-      : "<p class='sub'>No discovery records matched.</p>";
+      : "<p class='sub'>No discovery records matched.</p>");
     wrap.querySelector("[data-queue-more]")?.addEventListener("click", () => {
       queuePageSize += QUEUE_PAGE;
       renderQueueCards();
@@ -592,7 +605,7 @@
         if (action === "save") return saveQueueItem(card, item);
         if (action === "needs-research") return markNeedsResearch(card, item);
         if (action === "reject") return setQueueStatus(item, "rejected");
-        if (action === "duplicate") return setQueueStatus(item, "pendingReview", {duplicateMarked:true, duplicateFlag:true, crawlResultStatus:"possible-duplicate", aiRatingReasons:[...(item.aiRatingReasons || []), "Marked duplicate by Super Admin"]});
+        if (action === "duplicate") return markDuplicate(item);
         if (action === "gemini-fill") return geminiFillFromSource(item);
         if (action === "delete" && confirm("Remove this discovery card from active review?")) return setQueueStatus(item, "deleted");
       });
@@ -951,6 +964,228 @@
     await loadDiscoveryQueue();
   }
 
+  /* ---------- AI Portal → Review & import → Duplicates ----------
+   * Possible duplicates side by side with the record they match. "Keep out" gives the row the status
+   * "duplicate"; the crawl (discovery-gates-core.js) and CSV import then never bring it back. */
+  const DUPLICATE_REASON_LABELS = {
+    "same-places-id": "same Google Places id", "same-name": "same name", "similar-name": "similar name",
+    "same-address": "same address", "same-phone": "same phone", "same-email": "same email",
+    "same-website": "same website", "same-instagram": "same Instagram", "same-event-title": "same event name",
+    "same-day": "same day", "marked-duplicate": "marked duplicate before"
+  };
+  const DUPLICATE_PAGE = 25;
+  let duplicateShowLimit = DUPLICATE_PAGE;
+  let duplicateMarkedLimit = DUPLICATE_PAGE;
+  let duplicateRows = [];
+  let duplicateMarkedRows = [];
+  let duplicateLookup = new Map();
+  let duplicatesBound = false;
+
+  function duplicateReasonText(item = {}) {
+    return (item.duplicateReasons || []).map(reason => DUPLICATE_REASON_LABELS[reason] || reason).join(", ") || "same establishment";
+  }
+
+  function duplicatePatch(item = {}) {
+    const match = item.duplicateMatch;
+    return {
+      status: "duplicate",
+      duplicateMarked: true,
+      duplicateFlag: true,
+      duplicateOf: match?.matchId && match.matchId !== item.id
+        ? {id: match.matchId, collection: match.collection || "", name: match.matchName || ""}
+        : (item.duplicateOf || null),
+      crawlResultStatus: "marked-duplicate",
+      aiRatingReasons: [...new Set([...(item.aiRatingReasons || []), "Marked duplicate by Super Admin"])],
+      reviewedByUid: auth.currentUser?.uid || "",
+      reviewedAt: nowField(),
+      updatedAt: nowField()
+    };
+  }
+
+  function notDuplicatePatch(item = {}) {
+    const ids = [...new Set([...(item.notDuplicateOf || []), ...(item.duplicateCandidateIds || []), item.duplicateOf?.id].filter(Boolean).map(String))];
+    return {
+      status: "pendingReview",
+      duplicateMarked: false,
+      duplicateFlag: false,
+      duplicateOf: null,
+      duplicateMatch: null,
+      duplicateCandidateIds: [],
+      duplicateReasons: [],
+      notDuplicateOf: ids,
+      crawlScope: "full-new-listing",
+      onboardedListingId: "",
+      aiRatingReasons: (item.aiRatingReasons || []).filter(reason => !/^(Possible duplicate|Marked duplicate)/.test(reason)),
+      reviewedByUid: auth.currentUser?.uid || "",
+      reviewedAt: nowField(),
+      updatedAt: nowField()
+    };
+  }
+
+  async function afterDuplicateChange(message) {
+    setStatus(message);
+    invalidateCrawlData();
+    importRows = [];
+    await loadDiscoveryQueue();
+    await loadDuplicates();
+  }
+
+  async function markDuplicate(item) {
+    await db.collection("aiDiscoveryQueue").doc(item.id).set(duplicatePatch(item), {merge: true});
+    const name = item.proposedTitle || item.proposedLocationName || item.id;
+    writeDiscoveryLog("duplicate_marked", `Marked ${name} as a duplicate`, {id: item.id, match: item.duplicateMatch || null});
+    await afterDuplicateChange(`${name} is kept out as a duplicate. Later crawls will not bring it back.`);
+  }
+
+  async function markNotDuplicate(item) {
+    await db.collection("aiDiscoveryQueue").doc(item.id).set(notDuplicatePatch(item), {merge: true});
+    const name = item.proposedTitle || item.proposedLocationName || item.id;
+    writeDiscoveryLog("duplicate_cleared", `${name} is not a duplicate`, {id: item.id, clearedOf: item.duplicateCandidateIds || []});
+    await afterDuplicateChange(`${name} is back in the Review queue and will not be matched to the same record again.`);
+  }
+
+  /** Pure: the sure matches to keep out together. Of copies that only match each other, one always stays. Exposed for tests. */
+  function sureToKeepOut(rows = []) {
+    const out = new Set();
+    return rows.filter(item => {
+      const match = item.duplicateMatch;
+      if (!match?.sure || (match.kind !== "live" && out.has(String(match.matchId)))) return false;
+      out.add(String(item.id));
+      return true;
+    });
+  }
+
+  async function keepOutAllSure() {
+    const sure = sureToKeepOut(duplicateRows);
+    if (!sure.length) {
+      setStatus("There are no sure matches to keep out.");
+      return;
+    }
+    if (!confirm(`Keep out ${sure.length} record(s) that match by name or Google Places id? You can put any of them back from Kept out.`)) return;
+    for (let i = 0; i < sure.length; i += 400) {
+      const batch = db.batch();
+      sure.slice(i, i + 400).forEach(item => batch.set(db.collection("aiDiscoveryQueue").doc(item.id), duplicatePatch(item), {merge: true}));
+      await batch.commit();
+    }
+    writeDiscoveryLog("duplicate_marked", `Marked ${sure.length} sure matches as duplicates`, {count: sure.length});
+    await afterDuplicateChange(`${sure.length} duplicate(s) kept out. Later crawls will not bring them back.`);
+  }
+
+  function duplicateCompareRows(item = {}, other = {}) {
+    const social = row => row.socialMediaHandles?.instagram || row.instagramHandle || "";
+    const event = window.FLOQRDiscoveryGates?.isEventRecord?.(item);
+    return [
+      ["Name", item.proposedTitle || item.proposedLocationName, other.eventName || other.locationName || other.brandName || other.proposedTitle, ["same-name", "similar-name", "same-event-title"]],
+      ...(event ? [
+        ["Venue", item.proposedLocationName, other.locationName || other.proposedLocationName, ["same-name", "similar-name"]],
+        ["Date", item.eventDate || item.proposedDate, other.eventDate || other.proposedDate, ["same-day"]]
+      ] : []),
+      ["Address", item.proposedAddress || item.fullAddress || item.streetAddress, other.fullAddress || other.address || other.streetAddress || other.proposedAddress, ["same-address"]],
+      ["City", item.city, other.city, []],
+      ["Phone", item.telephone || item.phone, other.telephone || other.phone, ["same-phone"]],
+      ["Email", item.email, other.email, ["same-email"]],
+      ["Website", item.officialWebsite || item.website, other.officialWebsite || other.website, ["same-website"]],
+      ["Instagram", social(item), social(other), ["same-instagram"]]
+    ];
+  }
+
+  function duplicateCard(item, index) {
+    const match = item.duplicateMatch || {};
+    const other = duplicateLookup.get(`${match.collection}/${match.matchId}`) || {};
+    const reasons = item.duplicateReasons || [];
+    const where = match.kind === "live" ? "Already in FloqR" : "Also in the queue";
+    return `<div class="queue-item is-duplicate ai-dup-card" data-duplicate-index="${index}">
+      <div class="club-option-head">
+        <div><strong>${esc(item.proposedTitle || item.proposedLocationName || "Untitled discovery")}</strong>
+          <p>${esc(recordKind(item))} - ${esc([item.city, item.country].filter(Boolean).join(", "))}</p></div>
+        <span class="status-pill dup">${match.sure ? "Sure match" : "Possible match"} · ${esc(match.score ?? 0)}%</span>
+      </div>
+      <p class="sub small"><strong>Matches ${esc(match.matchName || match.matchId || "another listing")}</strong> on ${esc(duplicateReasonText(item))}.${match.sure ? "" : " The names are different, so these may be two venues that share a building or a phone."}</p>
+      <div class="discovery-queue-table-wrap"><table class="discovery-queue-table is-compact ai-dup-compare">
+        <thead><tr><th></th><th>Crawled record</th><th>${esc(where)}</th></tr></thead>
+        <tbody>${duplicateCompareRows(item, other).map(([label, a, b, keys]) => {
+          const same = keys.some(key => reasons.includes(key));
+          return `<tr><td>${esc(label)}${same ? " <strong>(match)</strong>" : ""}</td><td>${esc(a || "—")}</td><td>${esc(b || "—")}</td></tr>`;
+        }).join("")}</tbody>
+      </table></div>
+      <div class="queue-actions">
+        <button type="button" class="primary" data-duplicate-action="keep-out">Duplicate, keep out</button>
+        <button type="button" data-duplicate-action="clear">Not a duplicate</button>
+      </div>
+    </div>`;
+  }
+
+  function renderDuplicates() {
+    const possible = byId("aiDuplicatesPossible");
+    const marked = byId("aiDuplicatesMarked");
+    const more = (left, kind) => left > 0 ? `<p class="queue-actions"><button type="button" data-duplicate-more="${kind}">Show more (${esc(left)} not shown)</button></p>` : "";
+    if (possible) {
+      const sureN = duplicateRows.filter(item => item.duplicateMatch?.sure).length;
+      possible.innerHTML = duplicateRows.length
+        ? `<p class="sub small"><strong>${esc(sureN)}</strong> sure · <strong>${esc(duplicateRows.length - sureN)}</strong> possible</p>`
+          + duplicateRows.slice(0, duplicateShowLimit).map(duplicateCard).join("") + more(duplicateRows.length - duplicateShowLimit, "possible")
+        : "<p class='sub'>No possible duplicates are waiting.</p>";
+    }
+    if (marked) {
+      marked.innerHTML = duplicateMarkedRows.length
+        ? duplicateMarkedRows.slice(0, duplicateMarkedLimit).map((item, index) => `<div class="queue-item employee-row" data-duplicate-marked-index="${index}">
+            <div><strong>${esc(item.proposedTitle || item.proposedLocationName || item.id)}</strong>
+              <p>${esc([item.city, item.country].filter(Boolean).join(", "))}${item.duplicateOf?.name || item.duplicateMatch?.matchName ? ` · duplicate of ${esc(item.duplicateOf?.name || item.duplicateMatch?.matchName)}` : ""}</p></div>
+            <div class="queue-actions"><button type="button" data-duplicate-action="restore">Not a duplicate, put back</button></div>
+          </div>`).join("") + more(duplicateMarkedRows.length - duplicateMarkedLimit, "marked")
+        : "<p class='sub'>Nothing has been marked duplicate yet.</p>";
+    }
+  }
+
+  function bindDuplicates() {
+    const page = document.querySelector('.ai-crawl-page[data-ai-crawl-page="duplicates"]');
+    if (duplicatesBound || !page) return;
+    duplicatesBound = true;
+    byId("aiDuplicatesRefreshBtn")?.addEventListener("click", () => loadDuplicates({force: true}));
+    byId("aiDuplicatesKeepOutAllBtn")?.addEventListener("click", event => withBusyButton(event.currentTarget, keepOutAllSure, "Keeping out…"));
+    page.addEventListener("click", event => {
+      const moreBtn = event.target?.closest?.("[data-duplicate-more]");
+      if (moreBtn) {
+        if (moreBtn.dataset.duplicateMore === "marked") duplicateMarkedLimit += DUPLICATE_PAGE;
+        else duplicateShowLimit += DUPLICATE_PAGE;
+        renderDuplicates();
+        return;
+      }
+      const button = event.target?.closest?.("[data-duplicate-action]");
+      if (!button) return;
+      const card = button.closest("[data-duplicate-index]");
+      const row = button.closest("[data-duplicate-marked-index]");
+      const item = card ? duplicateRows[Number(card.dataset.duplicateIndex)] : duplicateMarkedRows[Number(row?.dataset.duplicateMarkedIndex)];
+      if (!item) return;
+      const work = button.dataset.duplicateAction === "keep-out" ? markDuplicate : markNotDuplicate;
+      withBusyButton(button, () => work(item).catch(error => setStatus(error?.message || "Could not save. Try again.")), "Saving…");
+    });
+  }
+
+  /** Pure: open rows that match another record, best matches first, and the rows already marked. Exposed for tests. */
+  function buildDuplicateLists(rows = [], universe = []) {
+    const stamped = rows.filter(row => isOpenStatus(row) || queueStatus(row) === "duplicate")
+      .map(row => applyClientDiscoveryStamp({...parsedDataFallback(row), ...row}, universe));
+    return {
+      possible: stamped.filter(row => isOpenStatus(row) && row.duplicateFlag && row.lifecycleStatus !== "past")
+        .sort((a, b) => (b.duplicateMatch?.score || 0) - (a.duplicateMatch?.score || 0)),
+      marked: stamped.filter(row => queueStatus(row) === "duplicate")
+    };
+  }
+
+  async function loadDuplicates(options = {}) {
+    bindDuplicates();
+    if (!db || !byId("aiDuplicatesPossible")) return;
+    const data = await crawlData(options);
+    await yieldToBrowser();
+    const universe = crawlUniverse(data.rows, data.clubs, data.events);
+    duplicateLookup = new Map();
+    // A merged club shares its primary's id here: show the primary's own details.
+    universe.filter(row => !row.mergedCopy).forEach(row => duplicateLookup.set(`${row.collection}/${row.id}`, row));
+    ({possible: duplicateRows, marked: duplicateMarkedRows} = buildDuplicateLists(data.rows, universe));
+    renderDuplicates();
+  }
+
   /* ---------- AI Mgmt Portal → Review & import → Import to FloqR ----------
    * Crawled clubs, venues and events, normalized and checked, picked one by one or by group,
    * then written to the FloqR inventory through publishDiscoveryRecord (same rules as Publish).
@@ -1045,7 +1280,7 @@
   function buildImportRows(queue = [], clubs = [], events = [], nowMs = Date.now(), sharedUniverse = null) {
     const life = window.FLOQREventLifecycle;
     const universe = sharedUniverse || [
-      ...clubs.map(row => ({...row, collection: "clubLocations"})),
+      ...liveClubRows(clubs).map(row => ({...row, collection: "clubLocations"})),
       ...events.map(row => ({...row, collection: "events", entityKind: row.entityKind || "event"})),
       ...queue.map(row => ({...row, collection: "aiDiscoveryQueue"}))
     ];
@@ -1064,9 +1299,11 @@
       if (places) clubsByPlaces.set(places, club);
     });
     const verdicts = queue
-      .filter(row => IMPORT_OPEN_STATUSES.has(String(row.status || "pendingReview")))
-      .map(raw => {
-        const row = applyClientDiscoveryStamp({...parsedDataFallback(raw), ...raw}, universe);
+      .filter(row => IMPORT_OPEN_STATUSES.has(queueStatus(row)))
+      .map(raw => applyClientDiscoveryStamp({...parsedDataFallback(raw), ...raw}, universe))
+      // The same record as one marked duplicate before: never offered again.
+      .filter(row => queueStatus(row) !== "duplicate")
+      .map(row => {
         const kind = importKind(row);
         const places = String(row.parentPlacesId || row.placesId || "").replace(/^places\//i, "");
         const v = {
@@ -1091,12 +1328,16 @@
           const day = importDayOf(v.dates, row);
           const publishId = slug(`${row.proposedTitle || "event"}-${row.city || ""}-${day || row.country || ""}`);
           const live = day ? (liveByDay.get(day) || []).find(ev =>
-            ev.id === publishId || (sameEventPlace(row, ev) && sameEventTitle(row.proposedTitle, ev.eventName || ev.title))) : null;
+            !(row.notDuplicateOf || []).includes(ev.id) && (ev.id === publishId || sameEventPlace(row, ev) && sameEventTitle(row.proposedTitle, ev.eventName || ev.title))) : null;
           if (live) {
             v.status = "duplicate";
             v.reason = `Already in FloqR: ${live.eventName || live.title || live.id}`;
             v.duplicateOf = live.id;
           }
+        } else if (row.duplicateMatch?.kind === "live" && !row.duplicateMatch.sure) {
+          v.status = "duplicate";
+          v.reason = `Possible duplicate of ${row.duplicateMatch.matchName || row.duplicateMatch.matchId} (${duplicateReasonText(row)}). Check it on the Duplicates page.`;
+          v.duplicateOf = row.duplicateMatch.matchId;
         } else if (row.duplicateMatch?.kind === "live" || row.crawlScope === "updates-only") {
           v.status = "live";
           v.reason = `Already live in FloqR (${row.duplicateMatch?.matchName || row.onboardedListingId || "same club"}). Import only fills its empty fields.`;
@@ -1126,7 +1367,7 @@
       }
     }
     open.filter(v => v.kind !== "event" && v.status === "ready" && v.row.duplicateFlag && v.row.duplicateMatch?.kind === "queue").forEach(v => {
-      const rivals = (v.row.duplicateCandidateIds || []).map(id => byId.get(id)).filter(r => r && r !== v && r.status === "ready");
+      const rivals = (v.row.duplicateMatch.sureIds || []).map(id => byId.get(id)).filter(r => r && r !== v && r.status === "ready");
       const keep = rivals.reduce((best, r) => betterImportRow(best, r), v);
       if (keep !== v) {
         v.status = "duplicate";
@@ -1388,7 +1629,7 @@
   const CRAWL_GROUPS = {
     home: {label: "Home", pages: ["overview"]},
     find: {label: "Find", pages: ["run", "import"]},
-    review: {label: "Review & import", pages: ["review", "inventory", "handoff", "updates", "messages"]},
+    review: {label: "Review & import", pages: ["review", "duplicates", "inventory", "handoff", "updates", "messages"]},
     rules: {label: "Rules", pages: ["rules", "freshness"]},
     insights: {label: "Insights", pages: ["insights", "contacts"]}
   };
@@ -1397,6 +1638,7 @@
     run: "Run & schedule",
     import: "Add data",
     review: "Review queue",
+    duplicates: "Duplicates",
     inventory: "Import to FloqR",
     handoff: "Club Admin handoff",
     updates: "Page updates",
@@ -1413,6 +1655,7 @@
     approved: "Approved",
     rejected: "Rejected",
     deleted: "Deleted",
+    duplicate: "Marked duplicate",
     all: "All"
   };
 
@@ -1457,6 +1700,7 @@
       sessionStorage.setItem(`floqr.aiCrawlPage.${group}`, next);
     } catch (_e) { /* ignore */ }
     if (next === "inventory") loadImportInventory();
+    if (next === "duplicates") loadDuplicates();
     if (next === "updates" || next === "messages") window.FLOQRMasterPageUpdates?.mount(next);
     return next;
   }
@@ -1561,10 +1805,7 @@
   function renderQueuePreview(rows = []) {
     const el = byId("aiCrawlQueuePreview");
     if (!el) return;
-    const work = rows.filter(item => {
-      const st = String(item.status || "pendingReview");
-      return st === "pendingReview" || st === "needsResearch";
-    }).slice(0, 6);
+    const work = rows.filter(isOpenStatus).slice(0, 6);
     if (!rows.length) {
       el.innerHTML = "<p class='sub'>No clubs or events in the discovery queue yet. Open <strong>Run &amp; schedule</strong> and press Instant Crawl Now, or import a CSV on Import.</p>";
       return;
@@ -1593,22 +1834,39 @@
     if (!options.force && crawlDataCache && Date.now() - crawlDataCache.atMs < CRAWL_DATA_TTL_MS) return crawlDataCache;
     if (crawlDataLoading) return crawlDataLoading;
     crawlDataLoading = (async () => {
-      const [rows, clubs, events] = await Promise.all([
+      const [recent, clubs, events, marked] = await Promise.all([
         getCollectionSafe("aiDiscoveryQueue", 500, "createdAt"),
         getCollectionSafe("clubLocations", 800),
-        getCollectionSafe("events", 1000)
+        getCollectionSafe("events", 1000),
+        markedDuplicateRows()
       ]);
+      const rows = [...new Map([...recent, ...marked].map(row => [row.id, row])).values()];
       crawlDataCache = {rows, clubs, events, universe: null, atMs: Date.now()};
       return crawlDataCache;
     })().finally(() => { crawlDataLoading = null; });
     return crawlDataLoading;
   }
 
+  /** Every row marked duplicate, however old: these must be known to keep copies out. */
+  async function markedDuplicateRows() {
+    try {
+      const snap = await db.collection("aiDiscoveryQueue").where("duplicateMarked", "==", true).limit(2000).get();
+      return snap.docs.map(d => ({id: d.id, ...d.data()}));
+    } catch (error) {
+      console.warn("Could not read marked duplicates:", error.message);
+      return [];
+    }
+  }
+
+  function liveClubRows(clubs = []) {
+    return window.FLOQRDiscoveryGates?.withMergedClubs?.(clubs) || clubs;
+  }
+
   /** One shared array per data load, so the duplicate key index is built once and reused. */
   function crawlUniverse(rows, clubs, events) {
     if (crawlDataCache && crawlDataCache.rows === rows && crawlDataCache.universe) return crawlDataCache.universe;
     const universe = [
-      ...clubs.map(row => ({...row, collection: "clubLocations"})),
+      ...liveClubRows(clubs).map(row => ({...row, collection: "clubLocations"})),
       ...events.map(row => ({...row, collection: "events", entityKind: row.entityKind || "event"})),
       ...rows.map(row => ({...row, collection: "aiDiscoveryQueue"}))
     ];
@@ -1640,7 +1898,7 @@
     }
     const universe = crawlUniverse(rows, clubs, events);
     const picked = rows.filter(item => {
-      const rowStatus = String(item.status || "pendingReview");
+      const rowStatus = queueStatus(item);
       if (status === "pendingReview") {
         if (rowStatus !== "pendingReview" && rowStatus !== "needsResearch") return false;
       } else if (status !== "all" && rowStatus !== status) {
@@ -1655,7 +1913,9 @@
       picked.slice(i, i + STAMP_BATCH).forEach(item => stamped.push(applyClientDiscoveryStamp(item, universe)));
       if (i + STAMP_BATCH < picked.length) await yieldToBrowser();
     }
-    allQueueRows = stamped;
+    // Rows that match one marked duplicate before drop out of review here too.
+    const wantsOpen = status === "pendingReview" || status === "needsResearch";
+    allQueueRows = wantsOpen ? stamped.filter(isOpenStatus) : stamped;
     queuePageSize = QUEUE_PAGE;
     if (wrap) wrap.dataset.loaded = "1";
     renderQueuePreview(rows);
@@ -1883,10 +2143,7 @@
   }
 
   function unpublishedQueueRows() {
-    return (allQueueRows.length ? allQueueRows : queueRows).filter(item => {
-      const status = String(item.status || "pendingReview");
-      return status === "pendingReview" || status === "needsResearch";
-    });
+    return (allQueueRows.length ? allQueueRows : queueRows).filter(isOpenStatus);
   }
 
   function exportUnpublishedCsv() {
@@ -1917,23 +2174,24 @@
       setStatus("CSV headers must match the sample template.");
       return;
     }
-    const [clubs, events, queue] = await Promise.all([
-      getCollectionSafe("clubLocations", 800),
-      getCollectionSafe("events", 400),
-      getCollectionSafe("aiDiscoveryQueue", 500, "createdAt")
-    ]);
+    const {clubs, events, rows: queue} = await crawlData({force: true});
     const universe = [
-      ...clubs.map(row => ({...row, collection: "clubLocations"})),
+      ...liveClubRows(clubs).map(row => ({...row, collection: "clubLocations"})),
       ...events.map(row => ({...row, collection: "events", entityKind: row.entityKind || "event"})),
       ...queue.map(row => ({...row, collection: "aiDiscoveryQueue"}))
     ];
     let written = 0;
     let skippedPast = 0;
+    let skippedDuplicates = 0;
     const blocked = [];
     for (const record of parsed.records) {
       let next = applyClientDiscoveryStamp(record, universe);
       if (pastEventPolicy.ignoreOnCrawl !== 0 && String(next.lifecycleStatus || "") === "past") {
         skippedPast += 1;
+        continue;
+      }
+      if (queueStatus(next) === "duplicate") {
+        skippedDuplicates += 1;
         continue;
       }
       const decision = api.publishBlockers ? api.publishBlockers(next, gateBundle()) : {ok: !missingDatapoints(next).length};
@@ -1952,11 +2210,12 @@
       written += 1;
       if (!decision.ok) blocked.push(`${next.proposedTitle || id}: ${(decision.blockers || []).join(", ")}`);
     }
-    writeDiscoveryLog("csv_import", `Imported ${written} CSV row(s)`, {written, skippedPast, blocked: blocked.length});
+    writeDiscoveryLog("csv_import", `Imported ${written} CSV row(s)`, {written, skippedPast, skippedDuplicates, blocked: blocked.length});
     if (report) {
       report.innerHTML = simpleRows([
         ["Imported to queue", String(written)],
         ["Skipped past events", String(skippedPast)],
+        ["Skipped, marked duplicate before", String(skippedDuplicates)],
         ["Need review / blocked from live publish", String(blocked.length)]
       ]) + (blocked.length ? `<p class="sub small">${esc(blocked.slice(0, 8).join(" · "))}</p>` : "");
     }
@@ -2069,7 +2328,7 @@
         <li><strong>Review</strong> — Fill missing fields. Save keeps a draft. Publish only when the rule passes and it is not a duplicate.</li>
         <li><strong>Live</strong> — Published listings appear on Search. Auto-publish emails Master Admin. Logs are under Diagnostics → AI Crawling.</li>
       </ol>
-      <p class="sub small">Same phone, address, or club name is one establishment (Monaco = Monte Carlo). Nightclubs need Name, Genre, DJ(s), Address, City, Country, and a Phone or Email.</p>`;
+      <p class="sub small">The same or nearly the same club name is one club (Monaco = Monte Carlo). A shared address, phone, email, website or Instagram under another name is checked on the Duplicates page. Nightclubs need Name, Genre, DJ(s), Address, City, Country, and a Phone or Email.</p>`;
       window.FLOQRMasterAdminRollup?.paintForPanel?.("aiCrawling");
       if (!masterPanelBound) {
         masterPanelBound = true;
@@ -2136,6 +2395,9 @@
     showAiCrawlPage,
     loadListingDeleteTool,
     loadImportInventory,
+    loadDuplicates,
+    buildDuplicateLists,
+    sureToKeepOut,
     buildImportRows
   };
   if (document.readyState === "loading") {

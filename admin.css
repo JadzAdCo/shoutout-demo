@@ -1592,3 +1592,12 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 /* Staff approval page: the preview keeps the shape of the board (ADR 0059). */
 .approve-preview{display:block;width:100%;aspect-ratio:2/1;border:0;border-radius:12px;background:#000;pointer-events:none}
 #approveList .queue-actions button{flex:1;min-height:52px}
+
+/* AI Portal → Duplicates: both records stay side by side on a phone. */
+.ai-dup-card .discovery-queue-table-wrap { max-height: none; }
+.ai-dup-card .status-pill { align-self: flex-start; flex: none; }
+table.discovery-queue-table.ai-dup-compare { min-width: 0; width: 100%; table-layout: fixed; }
+table.discovery-queue-table.ai-dup-compare th,
+table.discovery-queue-table.ai-dup-compare td { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+table.discovery-queue-table.ai-dup-compare th:first-child,
+table.discovery-queue-table.ai-dup-compare td:first-child { width: 26%; }
