@@ -129,6 +129,20 @@ function readLocalNow(raw, nowMs = Date.now()) {
   return {zone, weekday: parts.weekday, date, time, label: `${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year}, ${time}`};
 }
 
+/** s3.6.074 (owner, 30 Dec 2026): the time as BOT DEE says it, always with its zone: "1:34 AM EST". Zones with no usual
+ *  short letters get the city from the zone name: "1:34 PM Bangkok time". */
+function sayTime(zone, nowMs) {
+  const at = new Date(finiteMs(nowMs));
+  const clock = new Intl.DateTimeFormat("en-US", {timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true}).format(at).replace(/\s+/gu, " ");
+  let letters = "";
+  for (const locale of ["en-US", "en-GB"]) {
+    const part = new Intl.DateTimeFormat(locale, {timeZone: zone, timeZoneName: "short"}).formatToParts(at).find(p => p.type === "timeZoneName");
+    if (/^[A-Z]{2,5}$/.test(part?.value || "")) { letters = part.value; break; }
+  }
+  const city = zone.includes("/") && !zone.startsWith("Etc/") ? `${zone.split("/").pop().replace(/_/g, " ")} time` : "";
+  return {clock, letters, city, text: `${clock} ${letters || city || "UTC"}`};
+}
+
 /** "Sunday, December 20, 2026, 15:04 UTC" style line from the server clock, plus the patron's own clock when known. */
 function clockLine(nowMs = Date.now(), localRaw = null) {
   const at = finiteMs(nowMs);
@@ -141,8 +155,11 @@ function clockLine(nowMs = Date.now(), localRaw = null) {
   ];
   if (local) {
     parts.push(`The patron's own clock right now, worked out from their time zone: ${local.label} (${local.zone}). For today, tonight, tomorrow, this weekend and whether something is past or upcoming, use the patron's date, not UTC.`);
+    const say = sayTime(local.zone, at);
+    parts.push(`Whenever you tell the patron what time it is, always say the time zone with it: "${say.text}"${say.letters && say.city ? ` ("${say.city}" is also fine)` : ""}. In another language, use that language's usual way of writing the time and still name the zone. For the time somewhere else, name that place's zone.`);
   } else {
     parts.push("Use it for today, tonight, tomorrow, this weekend and for whether an event is past or upcoming. The patron's local date can be a day earlier or later than UTC.");
+    parts.push("You do not know the patron's time zone here: if you say what time it is, say that it is UTC.");
   }
   parts.push("Your training data ends before this date, so anything that may have changed since (office holders, records, results) must come from the current facts below or from a tool, not from memory.");
   return parts.join(" ");
@@ -198,6 +215,7 @@ module.exports = {
   normalizeFacts,
   validateEdit,
   readLocalNow,
+  sayTime,
   clockLine,
   factsInstruction,
   parseFactTags,

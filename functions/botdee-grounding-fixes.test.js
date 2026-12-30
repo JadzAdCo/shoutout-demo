@@ -59,6 +59,25 @@ test("the zone shown in the prompt is the one Intl reports, not the browser's te
   assert.ok(ok && /^Asia\/(Calcutta|Kolkata)$/.test(ok.zone));
 });
 
+test("BOT DEE says the time with its time zone (owner, 30 Dec 2026)", () => {
+  const winter = Date.parse("2026-12-30T06:34:00Z");
+  const summer = Date.parse("2026-07-01T05:34:00Z");
+  assert.equal(facts.sayTime("America/New_York", winter).text, "1:34 AM EST");
+  assert.equal(facts.sayTime("America/New_York", winter).city, "New York time");
+  assert.equal(facts.sayTime("America/New_York", summer).text, "1:34 AM EDT");
+  assert.equal(facts.sayTime("Europe/Paris", winter).text, "7:34 AM CET");
+  assert.equal(facts.sayTime("Europe/London", summer).text, "6:34 AM BST");
+  assert.equal(facts.sayTime("Asia/Bangkok", winter).text, "1:34 PM Bangkok time", "no usual letters: the city");
+  assert.equal(facts.sayTime("America/Argentina/Buenos_Aires", winter).text, "3:34 AM Buenos Aires time");
+  assert.equal(facts.sayTime("UTC", winter).text, "6:34 AM UTC");
+  const line = facts.clockLine(winter, NY);
+  assert.match(line, /always say the time zone with it: "1:34 AM EST" \("New York time" is also fine\)/);
+  assert.match(facts.clockLine(winter), /say that it is UTC/);
+  assert.doesNotMatch(facts.clockLine(winter), /always say the time zone with it/);
+  const voice = require("./botdee-voice-core").voiceSystemInstruction({lang: "en", mode: "private"});
+  assert.match(voice, /What time or date it is, is a real request too: call ask_botdee/);
+});
+
 test("a clock value of 0 is a real time, and a non-number falls back to the real clock", () => {
   assert.match(facts.clockLine(0, NY), /Thursday, January 1, 1970, 00:00 UTC/);
   assert.equal(facts.readLocalNow(NY, 0).label, "Wednesday, December 31, 1969, 19:00");

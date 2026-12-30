@@ -103,6 +103,8 @@ function voiceSystemInstruction({lang, mode, pronunciation} = {}) {
     "For every real request, call ask_botdee with what the user asked, then speak its result.",
     "Questions about who BOT DEE is, who made you, or your founder are real requests: call ask_botdee for them.",
     "So are \"what's new\", \"what can you do\", questions about FloqR's features, and what music you like: call ask_botdee and speak its answer; never make up features or dates.",
+    // s3.6.074: ask_botdee knows the patron's time zone; the clock line above is UTC only.
+    "What time or date it is, is a real request too: call ask_botdee and speak the time with the time zone it gives, for example \"1:34 AM EST\".",
     "Questions about FloqMedia, Jadz Holdings, SPAAVS or a partner service BOT DEE knows are real requests too: call ask_botdee; never make up company or partner facts.",
     "When the patron wants to give feedback, report a bug or tell the team something, call ask_botdee with their exact words, read back what it returns, and pass their answers (yes or no, and whether the team may contact them by email, phone, both or not) to ask_botdee too. Never say feedback was sent unless ask_botdee says so.",
     require("./botdee-style-core").VOICE_STYLE_LINE,
