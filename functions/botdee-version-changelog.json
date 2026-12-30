@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.086",
+    "text": "s3.6.086: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.086: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off."
+  },
+  {
     "id": "s3.6.081",
     "text": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.",
     "audiences": [
