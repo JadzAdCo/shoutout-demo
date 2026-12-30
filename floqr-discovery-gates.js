@@ -409,11 +409,11 @@ function missingDatapoints(record = {}, gates = null) {
 
 function publishBlockers(record = {}, bundle = null) {
   const missing = missingDatapoints(record, bundle);
-  const duplicateBlocks = !!(record.duplicateFlag && record.crawlScope !== "updates-only");
+  const duplicateBlocks = isConfirmedDuplicate(record) || !!(record.duplicateFlag && record.crawlScope !== "updates-only");
   const past = isEventRecord(record) && /^(past|retired|removed)$/i.test(String(record.lifecycleStatus || ""));
   const blockers = [...missing];
   if (duplicateBlocks) {
-    const who = record.duplicateMatch?.matchName || record.duplicateMatch?.matchId || "another listing";
+    const who = record.duplicateOf?.name || record.duplicateMatch?.matchName || record.duplicateMatch?.matchId || "another listing";
     blockers.push(`Possible duplicate of ${who}`);
   }
   if (past) blockers.push("Past event");
@@ -527,9 +527,10 @@ function addressKey(row = {}) {
 }
 
 function nameKey(row = {}) {
-  let text = normalizedKey(
+  // Apostrophes go first: "Zebbie's Garden" and "Zebbies Garden" are one name, not "zebbie s".
+  let text = normalizedKey(String(
     row.proposedLocationName || row.locationName || row.brandName || row.proposedTitle || row.name || ""
-  );
+  ).replace(/['\u2018\u2019`\u00b4]/g, ""));
   [row.city, row.country, row.stateRegion].filter(Boolean).forEach(part => {
     const key = normalizedKey(part);
     if (key.length > 2) text = text.replace(new RegExp(`\\b${key}\\b`, "g"), " ");
@@ -543,8 +544,103 @@ function nameKey(row = {}) {
   text = text
     .replace(/\b(beach club|night club|nightclub|day club|dayclub|club|lounge club|lounge|rooftop bar|rooftop lounge|bar|restaurant|venue|events?)\b/g, " ")
     .replace(/\s+/g, " ")
-    .trim();
+    .trim()
+    .replace(/^the (?=\S)/, "");
   return text;
+}
+
+function emailKey(row = {}) {
+  const email = String(row.email || "").trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+}
+
+/** Sites that list many venues: sharing one says nothing about being the same place. */
+const SHARED_SITE_RE = /(?:^|\.)(?:google\.[a-z.]+|goo\.gl|facebook\.com|instagram\.com|tiktok\.com|x\.com|twitter\.com|linktr\.ee|eventbrite\.[a-z.]+|ticketmaster\.[a-z.]+|opentable\.[a-z.]+|thefork\.[a-z.]+|tripadvisor\.[a-z.]+|yelp\.[a-z.]+|privateaser\.com|ra\.co|dice\.fm|posh\.vip|shotgun\.live)$/i;
+
+function websiteKey(row = {}) {
+  const match = String(row.officialWebsite || row.website || "").trim().toLowerCase()
+    .match(/^(?:https?:\/\/)?(?:www\.)?([a-z0-9.-]+\.[a-z]{2,})(\/[^?#]*)?/);
+  if (!match || SHARED_SITE_RE.test(match[1])) return "";
+  return `${match[1]}${(match[2] || "").replace(/\/+$/, "")}`;
+}
+
+function instagramKey(row = {}) {
+  const raw = String(row.socialMediaHandles?.instagram || row.instagramHandle || "").trim().toLowerCase();
+  const handle = raw.replace(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\//, "").replace(/^@/, "").replace(/[/?#].*$/, "");
+  return /^[a-z0-9._]{3,30}$/.test(handle) ? handle : "";
+}
+
+function editDistance(a = "", b = "", max = 2) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let previous = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    previous = row;
+  }
+  return previous[b.length];
+}
+
+/** One or two letters apart. Names with different numbers ("Studio 54" / "Studio 55") are different. */
+function namesNearlyEqual(a = "", b = "") {
+  const x = a.replace(/ /g, "");
+  const y = b.replace(/ /g, "");
+  if (Math.min(x.length, y.length) < 6 || x[0] !== y[0]) return false;
+  if (x.replace(/\D/g, "") !== y.replace(/\D/g, "")) return false;
+  const max = Math.min(x.length, y.length) >= 10 ? 2 : 1;
+  return editDistance(x, y, max) <= max;
+}
+
+function nameContains(a = "", b = "") {
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 5 && ` ${long} `.includes(` ${short} `);
+}
+
+function eventTitleKey(row = {}) {
+  return normalizedKey(String(row.proposedTitle || row.eventName || row.title || "").replace(/['\u2018\u2019`\u00b4]/g, ""))
+    .replace(/\bthe\b/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function sameEventName(a = {}, b = {}) {
+  const x = eventTitleKey(a);
+  const y = eventTitleKey(b);
+  if (!x || !y) return false;
+  return x === y || nameContains(x, y) || namesNearlyEqual(x, y);
+}
+
+/**
+ * How sure a match is, 0 to 100. Contact details and address without a matching name stop at 60:
+ * two venues can share a building, a phone and an owner (Zebbies Garden and The Mayflower DC).
+ */
+const DUPLICATE_POINTS = {
+  "same-name": 70, "similar-name": 50, "same-address": 25, "same-phone": 25,
+  "same-email": 20, "same-website": 20, "same-instagram": 20
+};
+const SURE_DUPLICATE_SCORE = 70;
+
+function duplicateScoreOf(reasons = []) {
+  if (reasons.includes("same-places-id") || reasons.includes("marked-duplicate")) return 100;
+  if (reasons.includes("same-event-title")) return reasons.includes("same-day") ? 90 : 60;
+  const points = reasons.reduce((sum, reason) => sum + (DUPLICATE_POINTS[reason] || 0), 0);
+  return Math.min(reasons.some(reason => /-name$/.test(reason)) ? 99 : 60, points);
+}
+
+/** A club merged into another answers for the club it was merged into, so the merged copy never returns. */
+function withMergedClubs(clubs = []) {
+  return clubs.map(row => {
+    const primary = String(row.aliasOf || row.mergedInto || "");
+    return primary && primary !== row.id ? {...row, id: primary, aliasOf: "", mergedInto: "", mergedCopy: true} : row;
+  });
+}
+
+/** A person (or an earlier crawl) settled that this queue row is a duplicate. */
+function isConfirmedDuplicate(row = {}) {
+  const status = String(row?.status || "pendingReview");
+  if (status === "duplicate") return true;
+  // Rows marked before s3.7 kept the status "pendingReview" and only got the flag.
+  return row?.duplicateMarked === true && (status === "pendingReview" || status === "needsResearch");
 }
 
 function sameEstablishment(a = {}, b = {}) {
@@ -568,10 +664,17 @@ function sameEstablishment(a = {}, b = {}) {
   const countryB = countryCanonical(b.country);
   const cityOk = (!cityA || !cityB || cityA === cityB);
   const countryOk = (!countryA || !countryB || countryA === countryB);
-  if (nameA && nameB && nameA === nameB && cityOk && countryOk) reasons.push("same-name");
+  if (emailKey(a) && emailKey(a) === emailKey(b)) reasons.push("same-email");
+  if (websiteKey(a) && websiteKey(a) === websiteKey(b)) reasons.push("same-website");
+  if (instagramKey(a) && instagramKey(a) === instagramKey(b)) reasons.push("same-instagram");
+  if (nameA && nameB && cityOk && countryOk) {
+    if (nameA === nameB) reasons.push("same-name");
+    else if ((cityA && cityB && namesNearlyEqual(nameA, nameB)) || (reasons.length && nameContains(nameA, nameB))) reasons.push("similar-name");
+  }
   return {
     match: reasons.length > 0,
     reasons,
+    score: duplicateScoreOf(reasons),
     cityAliasApplied: cityA && cityB && cityA === cityB && normalizedKey(a.city) !== normalizedKey(b.city) ? cityA : ""
   };
 }
@@ -606,21 +709,30 @@ function duplicateKeysOf(row = {}) {
     places: row.placesId ? String(row.placesId) : "",
     phone: phoneKey(row),
     address: addressKey(row),
-    name: nameKey(row)
+    name: nameKey(row),
+    email: emailKey(row),
+    website: websiteKey(row),
+    instagram: instagramKey(row)
   };
 }
 
 function duplicateIndexFor(candidates = []) {
   let index = DUPLICATE_INDEX_CACHE ? DUPLICATE_INDEX_CACHE.get(candidates) : null;
   if (!index || index.size > candidates.length) {
-    index = {size: 0, places: new Map(), phone: new Map(), address: new Map(), name: new Map()};
+    index = {size: 0, near: new Map()};
+    DUPLICATE_KEY_KINDS.forEach(kind => { index[kind] = new Map(); });
     if (DUPLICATE_INDEX_CACHE) DUPLICATE_INDEX_CACHE.set(candidates, index);
   }
   for (let i = index.size; i < candidates.length; i += 1) {
     const row = candidates[i];
     if (!row) continue;
     const keys = duplicateKeysOf(row);
-    ["places", "phone", "address", "name"].forEach(kind => {
+    const bucket = nearNameBucket(row, keys.name);
+    if (bucket) {
+      if (!index.near.has(bucket)) index.near.set(bucket, []);
+      index.near.get(bucket).push([i, keys.name]);
+    }
+    DUPLICATE_KEY_KINDS.forEach(kind => {
       if (!keys[kind]) return;
       if (!index[kind].has(keys[kind])) index[kind].set(keys[kind], []);
       index[kind].get(keys[kind]).push(i);
@@ -630,14 +742,25 @@ function duplicateIndexFor(candidates = []) {
   return index;
 }
 
+const DUPLICATE_KEY_KINDS = ["places", "phone", "address", "name", "email", "website", "instagram"];
+
+/** Names in one city that start with the same letter: the only ones compared letter by letter. */
+function nearNameBucket(row = {}, name = "") {
+  const city = cityCanonical(row.city);
+  return city && name.replace(/ /g, "").length >= 6 ? `${city}|${name[0]}` : "";
+}
+
 /** Only the candidates that share a Places id, phone, address or name key with the record, in list order. */
 function duplicateCandidates(record = {}, candidates = []) {
   if (!Array.isArray(candidates) || !candidates.length) return [];
   const index = duplicateIndexFor(candidates);
   const keys = duplicateKeysOf(record);
   const hits = new Set();
-  ["places", "phone", "address", "name"].forEach(kind => {
+  DUPLICATE_KEY_KINDS.forEach(kind => {
     if (keys[kind]) (index[kind].get(keys[kind]) || []).forEach(i => hits.add(i));
+  });
+  (index.near.get(nearNameBucket(record, keys.name)) || []).forEach(([i, name]) => {
+    if (!hits.has(i) && namesNearlyEqual(keys.name, name)) hits.add(i);
   });
   return [...hits].sort((a, b) => a - b).map(i => candidates[i]);
 }
@@ -645,49 +768,72 @@ function duplicateCandidates(record = {}, candidates = []) {
 function findDuplicates(record = {}, candidates = []) {
   const matches = [];
   const recordIsEvent = isEventRecord(record);
-  duplicateCandidates(record, candidates || []).forEach(other => {
-    if (!other) return;
+  const recordConfirmed = isConfirmedDuplicate(record);
+  const found = duplicateCandidates(record, candidates || []).filter(Boolean);
+  const collectionOf = row => String(row.collection || row._collection || "");
+  const isLive = row => collectionOf(row) === "clubLocations" || collectionOf(row) === "events";
+  const samePlacesId = row => !!(record.placesId && row.placesId && String(record.placesId) === String(row.placesId));
+  const isOwnRow = row => !!((record.id && row.id && record.id === row.id)
+    || (record.queueDocId && row.queueDocId && record.queueDocId === row.queueDocId)
+    || (samePlacesId(row) && !isLive(row) && !recordIsEvent));
+  // "Not a duplicate" answers, from the record or from its saved row when a crawl finds it again.
+  const cleared = new Set([record, ...found.filter(isOwnRow)].flatMap(row => row.notDuplicateOf || []).map(String));
+  const ownIds = [record, ...found.filter(isOwnRow)].flatMap(row => [row.id, row.queueDocId]).filter(Boolean).map(String);
+  found.forEach(other => {
+    const id = other.id || other.queueDocId || other.placesId || "";
+    const confirmed = !isLive(other) && isConfirmedDuplicate(other);
+    if (recordConfirmed && confirmed) return;
     if (recordIsEvent !== isEventRecord(other)) return;
     if (recordIsEvent && differentEventDays(record, other)) return;
-    const otherCollection = String(other.collection || other._collection || "");
-    const sameQueueRow = (record.id && other.id && record.id === other.id)
-      || (record.queueDocId && other.queueDocId && record.queueDocId === other.queueDocId)
-      || (record.placesId && other.placesId && String(record.placesId) === String(other.placesId)
-        && otherCollection !== "clubLocations" && otherCollection !== "events");
-    if (sameQueueRow) return;
-    if (record.placesId && other.placesId && String(record.placesId) === String(other.placesId)
-      && (otherCollection === "clubLocations" || otherCollection === "events")) {
-      matches.push({
-        id: other.id || other.queueDocId || other.placesId,
-        collection: otherCollection,
-        name: other.locationName || other.proposedTitle || other.proposedLocationName || other.id,
-        reasons: ["same-places-id"],
-        cityAliasApplied: ""
-      });
+    if (cleared.has(String(id))) return;
+    if (ownIds.some(own => (other.notDuplicateOf || []).map(String).includes(own))) return;
+    // A copy marked as a duplicate of this very record: this record is the original and stays.
+    if (confirmed && ownIds.includes(String(other.duplicateOf?.id || ""))) return;
+    const base = {
+      id,
+      collection: collectionOf(other),
+      name: other.locationName || other.brandName || other.proposedTitle || other.proposedLocationName || other.eventName || other.id,
+      cityAliasApplied: ""
+    };
+    if (isOwnRow(other)) {
+      // Found again by a crawl after someone marked it: it stays marked.
+      if (confirmed) matches.push({...base, reasons: ["marked-duplicate"], score: 100, confirmed: true, duplicateOf: other.duplicateOf || null});
       return;
     }
-    const result = sameEstablishment(record, other);
+    const result = samePlacesId(other)
+      ? {match: true, reasons: ["same-places-id"], cityAliasApplied: ""}
+      : sameEstablishment(record, other);
     if (!result.match) return;
+    let reasons = result.reasons;
+    if (recordIsEvent) {
+      // Two different parties at one venue on one night are two events.
+      if (eventTitleKey(record) && eventTitleKey(other) && !sameEventName(record, other)) return;
+      if (sameEventName(record, other)) reasons = [...reasons, "same-event-title"];
+      if (eventDayOf(record) && eventDayOf(record) === eventDayOf(other)) reasons = [...reasons, "same-day"];
+      if (!reasons.includes("same-event-title")) reasons = reasons.filter(reason => reason !== "same-places-id");
+      base.name = other.eventName || other.proposedTitle || other.title || base.name;
+    }
     matches.push({
-      id: other.id || other.queueDocId || other.placesId || "",
-      collection: other.collection || other._collection || "",
-      name: other.locationName || other.brandName || other.proposedTitle || other.proposedLocationName || other.id,
-      reasons: result.reasons,
-      cityAliasApplied: result.cityAliasApplied || ""
+      ...base,
+      reasons,
+      score: recordIsEvent ? Math.min(duplicateScoreOf(reasons.filter(reason => reason !== "same-places-id")), 90) : duplicateScoreOf(reasons),
+      cityAliasApplied: result.cityAliasApplied || "",
+      ...(confirmed ? {confirmed: true, duplicateOf: other.duplicateOf || null} : {})
     });
   });
   return matches;
 }
 
 function applyDuplicateStamp(record = {}, matches = []) {
-  const unique = [];
-  const seen = new Set();
+  // One entry per listing, keeping its strongest match (a merged club answers for its primary too).
+  const strongest = new Map();
   matches.forEach(match => {
     const id = String(match.id || "");
-    if (!id || seen.has(id)) return;
-    seen.add(id);
-    unique.push(match);
+    if (!id) return;
+    const next = {...match, score: match.score ?? duplicateScoreOf(match.reasons || [])};
+    if (!strongest.has(id) || strongest.get(id).score < next.score) strongest.set(id, next);
   });
+  const unique = [...strongest.values()];
   if (!unique.length) {
     return {
       ...record,
@@ -697,9 +843,13 @@ function applyDuplicateStamp(record = {}, matches = []) {
       duplicateMatch: null
     };
   }
-  const live = unique.find(row => /clubLocations|events/i.test(row.collection || ""));
-  const reasons = [...new Set(unique.flatMap(row => row.reasons || []))];
-  const alias = unique.map(row => row.cityAliasApplied).find(Boolean) || "";
+  // Best match first: the club with the same name, not the first one that shares the building.
+  const byScore = (a, b) => b.score - a.score;
+  const isLive = row => /clubLocations|events/i.test(row.collection || "");
+  const live = unique.filter(isLive).sort(byScore)[0];
+  const best = live || unique.slice().sort(byScore)[0];
+  const sure = best.score >= SURE_DUPLICATE_SCORE;
+  const reasons = [...new Set(best.reasons || [])];
   const stamp = {
     ...record,
     duplicateFlag: true,
@@ -707,18 +857,33 @@ function applyDuplicateStamp(record = {}, matches = []) {
     duplicateReasons: reasons,
     duplicateMatch: {
       kind: live ? "live" : "queue",
-      matchId: (live || unique[0]).id,
-      matchName: (live || unique[0]).name || "",
-      collection: (live || unique[0]).collection || "",
+      matchId: best.id,
+      matchName: best.name || "",
+      collection: best.collection || "",
       reasons,
-      cityAliasApplied: alias
+      score: best.score,
+      sure,
+      sureIds: unique.filter(row => row.score >= SURE_DUPLICATE_SCORE).map(row => row.id),
+      cityAliasApplied: best.cityAliasApplied || ""
     }
   };
-  if (live && stamp.entityKind !== "event") {
+  if (live && sure && stamp.entityKind !== "event") {
     stamp.crawlScope = "updates-only";
     stamp.discoveryMode = "onboarded-update-scan";
     stamp.onboardedListingId = live.id;
     stamp.onboardedCollection = live.collection || "clubLocations";
+  } else if (live && stamp.entityKind !== "event" && String(record.onboardedListingId || "") === String(live.id)) {
+    // Tied earlier to a club that only shares its building or phone: untie, a person decides.
+    stamp.crawlScope = "full-new-listing";
+    stamp.onboardedListingId = "";
+    stamp.onboardedCollection = "";
+  }
+  const settled = unique.filter(row => row.confirmed && row.score >= SURE_DUPLICATE_SCORE).sort(byScore)[0];
+  const status = String(record.status || "pendingReview");
+  if (settled && (status === "pendingReview" || status === "needsResearch")) {
+    stamp.status = "duplicate";
+    stamp.duplicateMarked = true;
+    stamp.duplicateOf = settled.duplicateOf || (live && sure ? {id: live.id, collection: live.collection || "", name: live.name || ""} : null);
   }
   return stamp;
 }
@@ -931,6 +1096,10 @@ return {
   addressKey,
   nameKey,
   sameEstablishment,
+  duplicateScoreOf,
+  isConfirmedDuplicate,
+  withMergedClubs,
+  SURE_DUPLICATE_SCORE,
   eventDayOf,
   differentEventDays,
   duplicateCandidates,

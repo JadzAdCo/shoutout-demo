@@ -42,3 +42,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0060](0060-place-data-model-and-migration.md) | Place SMARTview data: one typed record in Firestore, draft and live split, one card builder, phased migration | Accepted (30 Dec 2026) | [Lucidchart](https://lucid.app/lucidchart/65399568-995c-49f3-95e1-40bb72b8a744/view) |
 | [0062](0062-service-switches.md) | Off switches for ads and event tracking in Master Admin, each change logged in the tamper-evident log | Proposed (s3.6.096) | — |
 | [0063](0063-ad-server.md) | Ads chosen, signed and counted on the server, off until each placement is moved | Proposed (s3.6.100) | — |
+| [0064](0064-duplicate-workflow.md) | Duplicate clubs, venues and events: scored matches, a Duplicates page, and marked records that never come back | Proposed (s3.7.006) | — |

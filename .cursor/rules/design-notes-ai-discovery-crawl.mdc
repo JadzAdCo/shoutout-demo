@@ -87,7 +87,7 @@ Crawler **ignores** already-past dated events. Live `events` are marked `past`, 
 
 ## Establishment duplicates
 
-Same **phone** OR same **physical address** OR same **club name** (city aliases applied) = the same establishment. Monaco / Monte Carlo / Monaco-Ville share city alias `monaco-monte-carlo`. Live `clubLocations` matches become `updates-only`. Other queue matches get `duplicateFlag` + `duplicateMatch` and cannot mass-onboard as a new club.
+Full rules: `docs/adr/0064-duplicate-workflow.md`. The same or nearly the same **club name** in one city (city aliases applied; Monaco / Monte Carlo / Monaco-Ville share `monaco-monte-carlo`) or the same Places id is a **sure** match (score 70 or more). A shared address, phone, email, website or Instagram under another name is only a **possible** match (60 at most): a person decides on Review & import → Duplicates. Only a sure live `clubLocations` match becomes `updates-only`. Status `duplicate` (`duplicateMarked: true`) is final for the crawler, Import and CSV import until someone presses Not a duplicate, which is remembered in `notDuplicateOf`.
 
 ## Club vs event
 
@@ -145,7 +145,7 @@ Places + website enrich usually fills Name / Address / City / Country / Genre (f
 ## FIX PROMPT
 
 ```
-AI crawl: Master Admin Import datapoints (Promoter/Email off unless ticked); same phone/address/name = one establishment (Monaco ≡ Monte Carlo); classify club vs event vs beach club. Design notes: design-notes-ai-discovery-crawl.mdc
+AI crawl: Master Admin Import datapoints (Promoter/Email off unless ticked); same name = one establishment (Monaco ≡ Monte Carlo), shared phone/address/email/website = possible duplicate for a person to check; classify club vs event vs beach club. Design notes: design-notes-ai-discovery-crawl.mdc
 ```
 
 Key files: `master-admin.html`, `ai-discovery-service.js`, `ai-diagnostics-service.js`, `floqr-discovery-gates.js`, `floqr-venue-datapoints.js`, `functions/discovery-gates-core.js`, `functions/venue-datapoint-extract.js`, `functions/ai-discovery-functions.js`, `firestore.rules`.
