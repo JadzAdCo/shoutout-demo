@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.083",
-    "text": "s3.6.083: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.",
+    "id": "s3.6.089",
+    "text": "s3.6.089: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.083: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back."
+    "whatsNewText": "s3.6.089: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back."
+  },
+  {
+    "id": "s3.6.087",
+    "text": "s3.6.087: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.087: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off."
   },
   {
     "id": "s3.6.081",
