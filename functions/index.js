@@ -268,6 +268,8 @@ module.exports = {
   startSos2faPasskeyUnlock: sos2faPasskeyFns.startSos2faPasskeyUnlock,
   finishSos2faPasskeyUnlock: sos2faPasskeyFns.finishSos2faPasskeyUnlock,
   removeSos2faPasskey: sos2faPasskeyFns.removeSos2faPasskey,
+  useSos2faRecoveryKey: sos2faPasskeyFns.useSos2faRecoveryKey,
+  replaceSos2faRecoveryKey: sos2faPasskeyFns.replaceSos2faRecoveryKey,
   logEntityManagementActivity: sos2faFns.logEntityManagementActivity,
   assignVenueEmployee: sos2faFns.assignVenueEmployee,
   removeVenueEmployee: sos2faFns.removeVenueEmployee,

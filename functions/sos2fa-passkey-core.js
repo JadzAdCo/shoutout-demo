@@ -2,6 +2,8 @@
    Decision record: docs/adr/0065-sos2fa-passkeys.md */
 "use strict";
 
+const crypto = require("crypto");
+
 const LIVE_PROJECT = "shoutoutdemo-5b402";
 const MAX_PASSKEYS = 10;
 const MIN_TO_TURN_CODES_OFF = 2;
@@ -47,28 +49,55 @@ function codesOffAfter(account, domain = permanentDomain()) {
   return account?.codesOff === true || permanentCount(account, domain) >= MIN_TO_TURN_CODES_OFF;
 }
 
+/** Unlocks that stay good once codes are off. The shared recovery code counts only until then. */
+function isStrong(via = "", codesOff = false) {
+  return via === "passkey" || via === "recovery-key" || (via === "recovery-code" && !codesOff);
+}
+
+/* Recovery key: 160 random bits, shown once and kept as a hash. Letters that look like digits are left out. */
+const KEY_LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const KEY_LENGTH = 32;
+
+function newRecoveryKey() {
+  return [...crypto.randomBytes(KEY_LENGTH)].map(byte => KEY_LETTERS[byte & 31]).join("").match(/.{4}/g).join("-");
+}
+
+/** Forgives lower case, spaces, dashes, and O, I or L typed for 0 or 1. Returns "" when it can't be a key. */
+function hashRecoveryKey(typed = "") {
+  const key = String(typed).toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  if (key.length !== KEY_LENGTH || [...key].some(letter => !KEY_LETTERS.includes(letter))) return "";
+  return crypto.createHash("sha256").update(key).digest("hex");
+}
+
+function recoveryKeyMatches(account, typed) {
+  const [saved, given] = [String(account?.recoveryKey?.hash || ""), hashRecoveryKey(typed)];
+  return saved.length === 64 && given.length === 64 && crypto.timingSafeEqual(Buffer.from(saved), Buffer.from(given));
+}
+
 /** A first passkey may follow any SOS2FA unlock. After that, a texted or emailed code must not be able to add one. */
 function mayAdd(account, sessionVia = "") {
   if (passkeysOf(account).length >= MAX_PASSKEYS) return {ok: false, reason: "full"};
   if (!passkeysOf(account).length && account?.codesOff !== true) return {ok: true};
-  return ["passkey", "recovery-code"].includes(sessionVia) ? {ok: true} : {ok: false, reason: "needs_passkey"};
+  return isStrong(sessionVia, account?.codesOff === true) ? {ok: true} : {ok: false, reason: "needs_passkey"};
 }
 
 function mayRemove(account, id, sessionVia = "", domain = permanentDomain()) {
   const row = passkeysOf(account).find(item => item.id === id);
   if (!row) return {ok: false, reason: "missing"};
-  if (!["passkey", "recovery-code"].includes(sessionVia)) return {ok: false, reason: "needs_passkey"};
+  if (!isStrong(sessionVia, account.codesOff === true)) return {ok: false, reason: "needs_passkey"};
   if (account.codesOff === true && row.rpID === domain && permanentCount(account, domain) <= MIN_TO_TURN_CODES_OFF) {
     return {ok: false, reason: "keep_two"};
   }
   return {ok: true};
 }
 
-/** What the browser may see. The public key and counter stay on the server. */
+/** What the browser may see. The public key, counter and recovery key hash stay on the server. */
 function publicView(account, rpID = "", domain = permanentDomain()) {
   return {
     codesOff: account?.codesOff === true,
     permanentDomain: domain,
+    recoveryKeyCreatedAtMs: account?.recoveryKey?.createdAtMs || 0,
+    recoveryKeyUsedAtMs: account?.recoveryKeyUsedAtMs || 0,
     usableHere: passkeysOf(account).filter(row => row.rpID === rpID).length,
     passkeys: passkeysOf(account).map(row => ({
       id: row.id, name: row.name, site: row.rpID, createdAtMs: row.createdAtMs, lastUsedAtMs: row.lastUsedAtMs || 0
@@ -98,6 +127,7 @@ async function exportPasskeys(db, uid) {
 
 module.exports = {
   LIVE_PROJECT, MAX_PASSKEYS, MIN_TO_TURN_CODES_OFF, CHALLENGE_TTL_MS, ACCOUNTS, CHALLENGES,
-  siteDomains, permanentDomain, siteFor, codesOffAfter, mayAdd, mayRemove, publicView, codesAreOff,
+  siteDomains, permanentDomain, siteFor, codesOffAfter, isStrong, mayAdd, mayRemove, publicView, codesAreOff,
+  newRecoveryKey, hashRecoveryKey, recoveryKeyMatches,
   erasePasskeys, exportPasskeys
 };

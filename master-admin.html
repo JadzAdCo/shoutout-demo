@@ -195,7 +195,7 @@
             data-floqr-help-id="help-sos2fa-entity-mgmt"
             data-floqr-help-title="Privilege Admin Access"
             data-floqr-help-search="sos2fa|social os 2fa|privilege admin access|entity management unlock|request sos2fa code|two factor"
-            data-floqr-help-body="Entity Management is protected by Social OS - 2FA (SOS2FA). Unlock with a passkey: your fingerprint, face, PIN or a security key. Add passkeys in Entity Management after you unlock. Until an account has two passkeys on the permanent FloqR address, Request SOS2FA Code also works: it sends a six-digit code by Email and/or SMS, following your FloqR notification settings. After that, codes are off for good. Activity is logged for 90 days."
+            data-floqr-help-body="Entity Management is protected by Social OS - 2FA (SOS2FA). Unlock with a passkey: your fingerprint, face, PIN or a security key. Add passkeys in Entity Management after you unlock. Until an account has two passkeys on the permanent FloqR address, Request SOS2FA Code also works: it sends a six-digit code by Email and/or SMS, following your FloqR notification settings. After that, codes are off for good and you get a recovery key to print, for when you lose your passkeys. Activity is logged for 90 days."
           >Privilege Admin Access</h2>
           <div class="sos2fa-gate-head">
             <div class="sos2fa-mark" aria-hidden="true">SOS2FA</div>
@@ -226,9 +226,9 @@
             <button id="sos2faLockBtn" type="button">Lock panel</button>
           </div>
           <details class="sos2fa-recovery">
-            <summary>No code arriving? Use recovery code</summary>
+            <summary id="sos2faRecoveryTitle">No code arriving? Use recovery code</summary>
             <div class="sos2fa-code-row">
-              <label for="sos2faRecoveryCode">Recovery code:</label>
+              <label id="sos2faRecoveryLabel" for="sos2faRecoveryCode">Recovery code:</label>
               <input id="sos2faRecoveryCode" type="password" autocomplete="off" spellcheck="false" maxlength="200"/>
             </div>
             <div class="queue-actions">
@@ -840,6 +840,10 @@
             <label for="sos2faPasskeyName">Name:</label>
             <input id="sos2faPasskeyName" maxlength="40" autocomplete="off" placeholder="Office laptop"/>
             <button id="sos2faPasskeyAddBtn" class="primary" type="button">Add a passkey</button>
+          </div>
+          <div id="sos2faKeyRow" class="sos2fa-passkey-row hidden">
+            <span id="sos2faKeyInfo"></span>
+            <button id="sos2faKeyReplaceBtn" type="button">Make a new recovery key</button>
           </div>
           <p id="sos2faPasskeyStatus" class="status" aria-live="polite"></p>
         </div>

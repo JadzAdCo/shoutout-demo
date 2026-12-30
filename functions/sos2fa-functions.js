@@ -130,7 +130,7 @@ async function assertSos2faSession(request) {
   return {email, sessionId};
 }
 
-/** One unlock, good for an hour. `via` says how it was opened: code, passkey or recovery-code. */
+/** One unlock, good for an hour. `via` says how it was opened: code, passkey, recovery-key or recovery-code. */
 async function openSos2faSession({uid, email, via}) {
   const sessionId = crypto.randomBytes(24).toString("hex");
   await db.collection("sos2faSessions").doc(sessionId).set({
@@ -142,6 +142,21 @@ async function openSos2faSession({uid, email, via}) {
     expiresAtMs: Date.now() + SESSION_TTL_MS
   });
   return {sessionId, expiresInSeconds: Math.floor(SESSION_TTL_MS / 1000)};
+}
+
+/** Five tries an hour, shared by the recovery code and the personal recovery key. */
+async function countRecoveryAttempt(uid) {
+  const ref = db.collection("sos2faRecoveryAttempts").doc(uid);
+  await db.runTransaction(async transaction => {
+    const snap = await transaction.get(ref);
+    const next = nextRecoveryAttempt(snap.exists ? snap.data() || {} : {});
+    if (!next) throw new HttpsError("resource-exhausted", "Too many recovery attempts. Try again in an hour.");
+    transaction.set(ref, {...next, uid, updatedAtMs: Date.now()});
+  });
+}
+
+async function clearRecoveryAttempts(uid) {
+  await db.collection("sos2faRecoveryAttempts").doc(uid).set({count: 0, windowStartMs: 0, uid, updatedAtMs: Date.now()});
 }
 
 async function assertCodesAllowed(uid) {
@@ -376,19 +391,16 @@ exports.verifySos2faRecoveryCode = onCall({region: "us-central1", secrets: [SOS2
     await writeEntityManagementAudit({uid, email, action: "sos2fa_recovery_denied", detail: {reason: "not_listed_super_admin"}});
     throw new HttpsError("permission-denied", "The recovery code is limited to the listed Super Admin accounts.");
   }
+  if (await codesAreOff(db, uid)) {
+    throw new HttpsError("failed-precondition", "The shared recovery code is off for this account. Use your own recovery key.");
+  }
   if (!recoveryWindowOpen(RECOVERY_UNTIL_ISO)) {
     throw new HttpsError("failed-precondition", "The SOS2FA recovery code has expired. Use Request SOS2FA Code.");
   }
   const entered = text(request.data?.recoveryCode, 200);
   if (!entered) throw new HttpsError("invalid-argument", "Enter the recovery code.");
 
-  const throttleRef = db.collection("sos2faRecoveryAttempts").doc(uid);
-  await db.runTransaction(async transaction => {
-    const snap = await transaction.get(throttleRef);
-    const next = nextRecoveryAttempt(snap.exists ? snap.data() || {} : {});
-    if (!next) throw new HttpsError("resource-exhausted", "Too many recovery attempts. Try again in an hour.");
-    transaction.set(throttleRef, {...next, uid, updatedAtMs: Date.now()});
-  });
+  await countRecoveryAttempt(uid);
 
   let secret = "";
   try {
@@ -408,7 +420,7 @@ exports.verifySos2faRecoveryCode = onCall({region: "us-central1", secrets: [SOS2
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
     expiresAtMs: Date.now() + SESSION_TTL_MS
   });
-  await throttleRef.set({count: 0, windowStartMs: 0, uid, updatedAtMs: Date.now()});
+  await clearRecoveryAttempts(uid);
   await writeEntityManagementAudit({uid, email, action: "sos2fa_recovery_verified", detail: {sessionId, until: RECOVERY_UNTIL_ISO}, sessionId});
   return {ok: true, sessionId, expiresInSeconds: Math.floor(SESSION_TTL_MS / 1000)};
 });
@@ -619,3 +631,5 @@ exports.assertSos2faSession = assertSos2faSession;
 exports.writeEntityManagementAudit = writeEntityManagementAudit;
 exports.assertSuperAdmin = assertSuperAdmin;
 exports.openSos2faSession = openSos2faSession;
+exports.countRecoveryAttempt = countRecoveryAttempt;
+exports.clearRecoveryAttempts = clearRecoveryAttempts;

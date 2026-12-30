@@ -358,6 +358,8 @@ jobs:
               startSos2faPasskeyUnlock \
               finishSos2faPasskeyUnlock \
               removeSos2faPasskey \
+              useSos2faRecoveryKey \
+              replaceSos2faRecoveryKey \
               verifySos2faRecoveryCode
             echo "SOS2FA deploy tagged"
           fi

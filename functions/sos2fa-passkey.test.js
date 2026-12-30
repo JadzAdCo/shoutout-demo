@@ -126,6 +126,53 @@ test("only a Master Admin, with an open unlock, can add one", async () => {
   await assert.rejects(app.call("startSos2faPasskeyAdd"), /SOS2FA session/);
 });
 
+test("recovery key: issued with the second passkey, works once, is replaced, and lets new passkeys in", async () => {
+  const {app, add, unlock, codeSession} = await setUp();
+  const first = await add(securityKey(), await codeSession());
+  assert.equal(first.recoveryKey, "");
+  await assert.rejects(app.call("replaceSos2faRecoveryKey", {sos2faSessionId: first.sessionId}), /second passkey/);
+  const shared = await app.openSession("recovery-code");
+  const {recoveryKey: key} = await add(securityKey(), first.sessionId);
+  assert.match(key, /^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/);
+  const stored = () => JSON.stringify([...app.db.rows]);
+  assert.ok(!stored().includes(key) && !stored().includes(key.replaceAll("-", "")), "only a hash is kept");
+  await assert.rejects(app.call("logEntityManagementActivity", {sos2faSessionId: shared, action: "x"}), /expired/);
+
+  await assert.rejects(app.call("useSos2faRecoveryKey", {recoveryKey: key}, {auth: {uid: "p", token: {email: "p@example.com", email_verified: true}}}), /Super Admin/);
+  const used = await app.call("useSos2faRecoveryKey", {recoveryKey: ` ${key.toLowerCase().replaceAll("-", " ")} `});
+  await assert.rejects(app.call("useSos2faRecoveryKey", {recoveryKey: key}), /doesn't match/);
+  assert.notEqual(used.recoveryKey, key);
+  const spare = securityKey();
+  const added = await add(spare, used.sessionId);
+  assert.equal(added.recoveryKey, "", "the replacement stays valid");
+  assert.ok(added.recoveryKeyUsedAtMs > 0);
+
+  const {sessionId} = await unlock(spare);
+  const replaced = await app.call("replaceSos2faRecoveryKey", {sos2faSessionId: sessionId});
+  await assert.rejects(app.call("useSos2faRecoveryKey", {recoveryKey: used.recoveryKey}), /doesn't match/);
+  assert.equal((await app.call("useSos2faRecoveryKey", {recoveryKey: replaced.recoveryKey})).ok, true);
+  assert.ok(!stored().includes(replaced.recoveryKey));
+  assert.ok(!JSON.stringify(await core.exportPasskeys(app.db, PERSON.uid)).includes("hash"));
+});
+
+test("recovery key: five tries an hour, never without one, and a code unlock can't replace it", async () => {
+  const {app, add, codeSession} = await setUp();
+  for (const recoveryKey of ["", "0".repeat(32)]) await assert.rejects(app.call("useSos2faRecoveryKey", {recoveryKey}), /doesn't match/);
+  const first = await add(securityKey(), await codeSession());
+  const {recoveryKey} = await add(securityKey(), first.sessionId);
+  await assert.rejects(app.call("replaceSos2faRecoveryKey", {sos2faSessionId: await codeSession()}), /passkey you already have/);
+  for (let i = 0; i < 3; i += 1) await assert.rejects(app.call("useSos2faRecoveryKey", {recoveryKey: "x"}), /doesn't match/);
+  await assert.rejects(app.call("useSos2faRecoveryKey", {recoveryKey}), /Too many/);
+});
+
+test("the shared recovery code is refused once codes are off", async () => {
+  const {app, add, codeSession} = await setUp();
+  const listed = {uid: PERSON.uid, token: {email: require("./admin-trust").SERVER_ADMIN_EMAILS[0], email_verified: true}};
+  const first = await add(securityKey(), await codeSession());
+  await add(securityKey(), first.sessionId);
+  await assert.rejects(app.call("verifySos2faRecoveryCode", {recoveryCode: "x"}, {auth: listed}), /shared recovery code is off/);
+});
+
 test("export leaves out the key; account deletion removes everything", async () => {
   const {app, add, codeSession} = await setUp();
   await add(securityKey(), await codeSession());

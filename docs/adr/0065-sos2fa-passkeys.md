@@ -9,7 +9,7 @@ SOS2FA is the second step before Entity Management and the other protected Maste
 - A Master Admin unlocks SOS2FA with a passkey: a fingerprint, face or PIN on a device, or a security key. The server requires that check every time (user verification).
 - The passkey is used **on its own**. If a code still worked beside it, an attacker would use the code.
 - Codes stay until the account has **two passkeys on floqr.app**. Then they turn off for that account, in the server, for good. Unlocks that a code opened end at that moment.
-- The first passkey needs any SOS2FA unlock. Each later one, and each removal, needs an unlock by passkey. Once codes are off, the last two can't be removed.
+- The first passkey needs any SOS2FA unlock. Each later one, and each removal, needs an unlock by passkey or recovery key. Once codes are off, the last two can't be removed.
 - Server check: `@simplewebauthn/server`. Each challenge works once and for five minutes.
 
 ## Two addresses
@@ -19,13 +19,23 @@ A passkey belongs to one domain. Master Admin runs on jadzadco.github.io today a
 
 ## Lost passkeys
 - One lost: unlock with the other, remove the lost one, add a new one.
-- Both lost: the existing recovery code works until Jan 16 2027. After that, someone with Google Cloud access deletes `sos2faPasskeyAccounts/{uid}`. That turns codes back on for that account, so it must be logged and followed by adding two passkeys.
+- Both lost: sign in to Master Admin and enter the **recovery key**.
+
+## Recovery key
+The owner agreed on Dec 30 2026 ("I like your recommendation. Lets go"). It follows NIST SP 800-63B-4, section 4.2.1.
+- Issued when codes turn off, with the second passkey. 160 random bits, shown once to print or write down. FloqR stores only its hash.
+- It works once, only after a normal Master Admin sign-in, with five tries an hour. Using it shows a new key straight away, so an interrupted recovery can't lock the owner out.
+- An unlock by passkey or recovery key can make a new key, which cancels the old one.
+- Using or replacing it is logged and emailed to the account. The email is best effort: it isn't sent while SendGrid is unpaid, so the page also shows when a key was last used.
+- The shared recovery code stops working for an account once its codes are off, and unlocks it opened end. For other accounts it still ends on Jan 16 2027.
+- Key and passkeys all lost: someone with Google Cloud access deletes `sos2faPasskeyAccounts/{uid}`. That turns codes back on, so it must be logged and followed by adding two passkeys.
 
 ## What this doesn't cover
 SOS2FA is a second step for protected pages. Signing in to Master Admin itself is unchanged, and so is what the database rules allow a signed-in Master Admin to read.
 
 ## Rejected
 - Passkey plus a code: more work, and no safer than a passkey that checks the person.
+- Recovery key in a phone wallet: it would sit on the phone that was lost, and passes can be shared as full copies.
 - Authenticator app codes: a fake page can still ask for them.
 
 ## Data

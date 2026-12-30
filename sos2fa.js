@@ -277,6 +277,7 @@
   async function verifyRecoveryCode() {
     const authUser = firebase.auth().currentUser;
     if (!authUser) throw new Error("Sign in as a Master Admin before SOS2FA.");
+    if (root.FLOQRSos2faPasskey?.usesRecoveryKey()) return root.FLOQRSos2faPasskey.unlockWithRecoveryKey();
     if (!canUseRecoveryCode(authUser)) {
       throw new Error("The recovery code is limited to the listed Super Admin accounts with a verified email. Use Request SOS2FA Code.");
     }
