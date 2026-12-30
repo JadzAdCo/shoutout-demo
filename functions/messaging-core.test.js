@@ -40,7 +40,12 @@ test("daily auth codes are alphabet-safe and hash stably", () => {
 });
 
 test("parses APPROVE/REJECT ops replies", () => {
-  assert.deepEqual(parseOpsReply("APPROVE K7M2PQ"), {action: "approve", code: "K7M2PQ", raw: "APPROVE K7M2PQ"});
+  assert.deepEqual(parseOpsReply("APPROVE K7M2PQ"), {action: "approve", code: "K7M2PQ", number: 0, raw: "APPROVE K7M2PQ"});
+  for (const body of ["APPROVE K7M2PQ 127", "approve 127 k7m2pq", "Approve: K7M2PQ #127"]) {
+    const {action, code, number} = parseOpsReply(body);
+    assert.deepEqual({action, code, number}, {action: "approve", code: "K7M2PQ", number: 127}, body);
+  }
+  assert.equal(parseOpsReply("APPROVE 127").code, "");
   assert.equal(parseOpsReply("reject xyz9").action, "reject");
   assert.equal(parseOpsReply("hello").action, null);
 });
@@ -144,4 +149,4 @@ test("sanitizes Twilio secrets and explains invalid Account SID", () => {
   assert.equal(health.looksLikeApiKey, true);
   assert.equal(health.accountSidPrefix, "SK");
   assert.equal(health.fromNumberSet, true);
-});
+});

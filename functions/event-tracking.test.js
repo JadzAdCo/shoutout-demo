@@ -1,5 +1,5 @@
 "use strict";
-// s3.6.057 (ADR 0054): an event leaves only with a yes, for people 18 or over, with listed fields.
+// s3.6.067 (ADR 0054): an event leaves only with a yes, for people 18 or over, with listed fields.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

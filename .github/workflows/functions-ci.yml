@@ -379,6 +379,16 @@ jobs:
               exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
             echo "ShoutOut evidence log deploy tagged"
           fi
+          # [firebase-deploy-payment-ip] deploys the checkout IP log, every function that writes orders or receipts, and text approvals (ADR 0056).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-payment-ip\]'; then
+            SUBSET=1
+            add_fns \
+              getPaymentIp cleanPaymentIpsDaily \
+              createFloqrCheckoutSession createHeadlessShoutOutCheckout confirmFloqrCheckoutSession stripeFloqrWebhook sendTestPaidShoutoutReceipt \
+              messagingInboundWebhook onShoutoutCreatedNotifyClub sendClubTestMessage getClubDailyAuthCode rotateClubDailyAuthCodes \
+              exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
+            echo "Payment IP log and text approvals deploy tagged"
+          fi
           # [firebase-deploy-demoseed] deploys only seedTempDemoPack (temp demo accounts, own made-up phones).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-demoseed\]'; then
             SUBSET=1

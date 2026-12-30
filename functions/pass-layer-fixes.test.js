@@ -17,3 +17,14 @@ test("the BOT DEE pass layer has a Send to friends link into the Passes Vault, i
   // The portal opens the Passes Vault for this tab value.
   assert.match(read("patron-portal-app.js"), /\["passes", "pass", "door-pass", "doorpass"\]\.includes\(tab\)/);
 });
+
+test("T17: one in-app picture reminder per session, no server storage, translated in 11 languages", () => {
+  const fs = require("fs"), path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "..", "global-profile-status.js"), "utf8");
+  assert.match(src, /function maybePhotoReminder/);
+  assert.match(src, /sessionStorage\.setItem\(key, "1"\)/);
+  assert.doesNotMatch(src.slice(src.indexOf("function maybePhotoReminder"), src.indexOf("async function render")), /firestore|\.set\(|\.update\(/);
+  const i18n = fs.readFileSync(path.join(__dirname, "..", "floqr-i18n.js"), "utf8");
+  assert.equal((i18n.match(/"profile\.photoReminder":/g) || []).length, 11);
+  assert.equal((i18n.match(/"profile\.photoReminder\.cta":/g) || []).length, 11);
+});

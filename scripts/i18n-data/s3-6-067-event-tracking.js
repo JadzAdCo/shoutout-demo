@@ -1,4 +1,4 @@
-/* s3.6.057: the question about counting page views and ad clicks, and privacy.html lines. Languages in ORDER: en fr de es nl ru it pt el pl ar. */
+/* s3.6.067: the question about counting page views and ad clicks, and privacy.html lines. Languages in ORDER: en fr de es nl ru it pt el pl ar. */
 "use strict";
 module.exports = {
   add: {

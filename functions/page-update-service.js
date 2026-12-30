@@ -25,6 +25,8 @@ const {artistNames, promoterNames} = require("./discovery-gates-core");
 const DAY = 86400000;
 const LIMITS = {startsPerHour: 40, codes: 5, photos: 10, flyers: record.MAX_EVENTS, photoBytes: 4 * 1024 * 1024, draftBytes: 120000};
 const ENGLISH_CALLS = {sent: 40, open: 15};
+const MAX_STOP_LINKS = 20;
+const SEND_FROM = "info@floqmedia.com";
 const KEEP_CONTACT = {contacted: 365, agreed: 730, declined: 1095};
 const CONSENT = "FloqR may contact me about working together. I can stop this at any time.";
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -60,8 +62,10 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
   const pageUrl = slug => (slug ? `${pageOrigin()}/${slug}` : "");
   const formUrl = token => `${siteOrigin()}/page-update.html#t=${token}`;
   const stopUrl = token => `${siteOrigin()}/page-update.html#stop=${token}`;
-  /** Kept when a contact is saved again: one first email only, and the stop link in it keeps working. */
-  const emailTrace = old => (old?.emailedAt ? {emailedAt: old.emailedAt, emailStopHash: old.emailStopHash} : {});
+  /** Kept when a contact is saved again: one first email only, and every stop link written for it keeps working. */
+  const emailTrace = old => ({
+    ...(old?.emailedAt ? {emailedAt: old.emailedAt} : {}), ...(old?.emailStopHashes ? {emailStopHashes: old.emailStopHashes} : {})
+  });
   const newStopToken = () => crypto.randomBytes(32).toString("base64url");
 
   /** The public record, or null. A deleted venue counts as missing. */
@@ -348,8 +352,8 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
 
   async function stop({token}) {
     if (!TOKEN.test(String(token || ""))) fail("not-found", EXPIRED);
-    for (const field of ["stopHash", "emailStopHash"]) {
-      const found = await contacts.where(field, "==", core.sha(token)).limit(1).get();
+    for (const [field, op] of [["stopHash", "=="], ["emailStopHashes", "array-contains"]]) {
+      const found = await contacts.where(field, op, core.sha(token)).limit(1).get();
       if (found.docs.length) await decline(found.docs[0].id, found.docs[0].data());
     }
     return {stopped: true};
@@ -606,16 +610,15 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     return row.targetId ? (await contacts.doc(contactKey(row)).get()).data() : byName;
   }
 
-  /** Replies go to the signed-in Master Admin until another address is saved. */
-  async function settings(_input, _by, adminEmail = "") {
+  async function settings() {
     const snap = await db.collection("outreachSettings").doc("default").get();
     const row = snap.exists ? snap.data() : {};
-    return {sender: row.sender || "", postalAddress: row.postalAddress || "", replyTo: row.replyTo || adminEmail};
+    return {sender: row.sender || "", postalAddress: row.postalAddress || "", sendFrom: row.sendFrom || SEND_FROM};
   }
 
-  async function saveSettings({sender, postalAddress, replyTo}) {
-    const row = {sender: short(sender, 80), postalAddress: short(postalAddress, 200), replyTo: short(replyTo, 200).toLowerCase()};
-    if (row.replyTo && !record.isEmail(row.replyTo)) fail("invalid-argument", "Check the email address.");
+  async function saveSettings({sender, postalAddress, sendFrom}) {
+    const row = {sender: short(sender, 80), postalAddress: short(postalAddress, 200), sendFrom: short(sendFrom, 200).toLowerCase() || SEND_FROM};
+    if (!record.isEmail(row.sendFrom)) fail("invalid-argument", "Check the email address.");
     await db.collection("outreachSettings").doc("default").set({...row, updatedAt: new Date(now())});
     return row;
   }
@@ -704,46 +707,31 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     });
   }
 
-  /** The text to check. An email shows "…" for its two private links, which are made when it is sent. */
+  /** Saves the hash of the stop link before the email is shown, so the link works even if nobody presses "I sent it".
+   * An email written twice has two links, and both work. */
+  async function newStopUrl(row) {
+    const token = newStopToken();
+    const ref = contacts.doc(contactKey(row));
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const saved = snap.exists ? snap.data() : {};
+      if (saved.status === "declined") fail("failed-precondition", "optedOut");
+      tx.set(ref, {
+        ...saved, ...row, status: saved.status || "", emailStopHashes: [...(saved.emailStopHashes || []), core.sha(token)].slice(-MAX_STOP_LINKS),
+        updatedAt: saved.status ? saved.updatedAt : new Date(now()), expireAt: new Date(Math.max(millis(saved.expireAt), now() + KEEP_CONTACT.contacted * DAY))
+      });
+    });
+    return stopUrl(token);
+  }
+
+  /** The text to check, with its private links, for Master Admin to send from their own mailbox or Instagram. Sends nothing. */
   async function message({channel, ...input}) {
     const row = cleanTarget(input);
     const options = await messageOptions(row, channel);
-    const url = channel === "call" ? `${siteOrigin()}/page-update.html` : formUrl(channel === "email" ? "…" : (await privateLink(row, channel)).token);
-    return {...firstContact.firstMessage({...options, formUrl: url, stopUrl: stopUrl("…")}), key: contactKey(row)};
-  }
-
-  /** Sends one first email, once per contact. The contact is marked before sending, so two clicks can't send two emails. */
-  async function sendEmail(input, by, adminEmail) {
-    const row = cleanTarget(input);
-    const key = contactKey(row);
-    const options = await messageOptions(row, "email");
-    const {replyTo} = await settings(null, by, adminEmail);
-    if (!replyTo) fail("failed-precondition", "Fill in where replies go first.");
-    if (await isStopped(db, {email: row.email}, "email")) fail("failed-precondition", "optedOut");
-    const stopToken = newStopToken();
-    const ref = contacts.doc(key);
-    const old = await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      const saved = snap.exists ? snap.data() : null;
-      if (saved?.status === "declined") fail("failed-precondition", "optedOut");
-      if (saved?.emailedAt) fail("failed-precondition", "alreadyEmailed");
-      const status = saved?.status === "agreed" ? "agreed" : "contacted";
-      tx.set(ref, {
-        ...(saved || {}), ...row, status, channel: "email", emailStopHash: core.sha(stopToken), emailedAt: new Date(now()),
-        updatedAt: new Date(now()), expireAt: new Date(now() + KEEP_CONTACT[status] * DAY)
-      });
-      return saved;
-    });
-    try {
-      const link = await privateLink(row, "email");
-      const {subject, body} = firstContact.firstMessage({...options, formUrl: formUrl(link.token), stopUrl: stopUrl(stopToken)});
-      await mail({to: row.email, kind: "providerFirstMessage", subject, text: body, fromName: `${options.sender}, FloqR`, replyTo});
-    } catch (error) {
-      console.error("first message email", error?.message || error);
-      await (old ? ref.set(old) : ref.delete());
-      fail("aborted", "SendGrid did not accept the email. Nothing was sent.");
-    }
-    return {key, status: "contacted"};
+    if (channel === "email" && await isStopped(db, {email: row.email}, "email")) fail("failed-precondition", "optedOut");
+    const url = channel === "call" ? `${siteOrigin()}/page-update.html` : formUrl((await privateLink(row, channel)).token);
+    const stop = channel === "email" ? await newStopUrl(row) : "";
+    return {...firstContact.firstMessage({...options, formUrl: url, stopUrl: stop, privacyUrl: `${siteOrigin()}/privacy.html`}), key: contactKey(row)};
   }
 
   /** What happened: "contacted", "agreed" (they said yes on the phone) or "declined". */
@@ -754,9 +742,12 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
     else if (["contacted", "agreed"].includes(status)) {
       const old = await savedContact(row);
       if (old?.status === "declined") fail("failed-precondition", "optedOut");
-      if (old?.status === "agreed" && status === "contacted") return {key, status: "agreed"};
+      if (old?.status === "agreed" && status === "contacted") {
+        if (channel === "email") await contacts.doc(key).set({...old, ...row, emailedAt: new Date(now()), updatedAt: new Date(now())});
+        return {key, status: "agreed"};
+      }
       await contacts.doc(key).set({
-        ...emailTrace(old), ...row, status, channel: ["email", "instagram", "call"].includes(channel) ? channel : "", ...(status === "agreed" ? {agreedVia: "call"} : {}),
+        ...emailTrace(old), ...(channel === "email" ? {emailedAt: new Date(now())} : {}), ...row, status, channel: ["email", "instagram", "call"].includes(channel) ? channel : "", ...(status === "agreed" ? {agreedVia: "call"} : {}),
         updatedAt: new Date(now()), expireAt: new Date(now() + KEEP_CONTACT[status] * DAY)
       });
     } else fail("invalid-argument", "Unknown status.");
@@ -778,7 +769,7 @@ function createService({db, ask, mail, files, siteOrigin, pageOrigin, now = Date
 
   return {
     form: {welcome, start, get, save, check, checkEnglish, uploadPhoto, removePhoto, sendCode, verifyCode, submit, stop},
-    admin: {list, findPages, decide, confirmInstagram, confirmDjs, removePage, settings, saveSettings, targets, message, sendEmail, mark},
+    admin: {list, findPages, decide, confirmInstagram, confirmDjs, removePage, settings, saveSettings, targets, message, mark},
     cleanup
   };
 }

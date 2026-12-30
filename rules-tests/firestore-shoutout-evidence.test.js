@@ -11,7 +11,7 @@ test("nobody reads or writes the evidence log from a page", async t => {
   const env = await helpers.createEnv();
   t.after(() => env.cleanup());
   const who = helpers.contexts(env);
-  for (const name of ["shoutoutEvidence", "shoutoutEvidenceDetails", "shoutoutEvidenceSources", "shoutoutEvidenceHead"]) {
+  for (const name of ["shoutoutEvidence", "shoutoutEvidenceDetails", "shoutoutEvidenceSources", "shoutoutEvidenceHead", "paymentIpLog", "clubTextApprovals"]) {
     for (const person of ["alice", "owner"]) {
       await assertFails(getDoc(doc(who[person].firestore(), name, "e1")));
       await assertFails(setDoc(doc(who[person].firestore(), name, "e1"), { action: "approved" }));

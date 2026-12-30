@@ -53,7 +53,7 @@ This log supports those controls. It is not a certification, and counsel has not
 - Blocking a ShoutOut when the log fails: the ShoutOut matters more. The Firestore trigger retries for a day instead.
 
 ## Not covered
-Payment orders keep the checkout address with the payment record. That is a separate decision for the owner.
+Checkout addresses on payment orders: see ADR 0056.
 
 ## Data
 Purpose, legal basis, retention and rights: `docs/RECORD-OF-PROCESSING.md` A31. Automatic deletion: `expireAt` on all three collections.

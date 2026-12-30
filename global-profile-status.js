@@ -137,6 +137,30 @@
     } catch(e) {}
     return out;
   }
+  /* s3.6.063 (T17): one reminder per browser session for a signed-in patron with no profile picture.
+     Nothing is stored on the server; the "already shown" mark lives in sessionStorage and vanishes with the tab. */
+  function hasProfilePicture(user, profile) {
+    const p = profile || {};
+    return !!(p.photoURL || p.profilePhotoUrl || p.publicPhotoUrl || p.avatarUrl || p.peopleV2?.photo?.url || user?.photoURL);
+  }
+  function maybePhotoReminder(user, profile) {
+    if (!user || isAdminHub() || hasProfilePicture(user, profile)) return;
+    if (pageFile() === "patron-portal.html") return;
+    const key = "floqr.photoReminder.v1:" + user.uid;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch (_) { return; }
+    const bar = document.createElement("div");
+    bar.id = "floqrPhotoReminder";
+    bar.setAttribute("role", "status");
+    bar.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483000;display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.45rem .7rem;border-radius:12px;background:#0a1218;color:#fff;border:1px solid #00d4fe;font-size:.85rem";
+    bar.innerHTML = `<span>${esc(t("profile.photoReminder", "Add a profile picture so people can see who you are."))}</span>
+      <span><a class="buttonlike" href="${esc(hrefPortal("profile"))}">${esc(t("profile.photoReminder.cta", "Add picture"))}</a>
+      <button type="button" aria-label="${esc(t("botdee.web.close", "Close"))}">×</button></span>`;
+    bar.querySelector("button").addEventListener("click", () => bar.remove());
+    document.body.appendChild(bar);
+  }
   async function render(user){
     const shell = ensureShell();
     const button = shell.querySelector("#floqrGlobalProfileBtn");
@@ -168,6 +192,7 @@
       } catch (_) {}
       return;
     }
+    maybePhotoReminder(user, profile);
     const c = await counts(db, user.uid);
     if (token !== renderToken) return;
     const blank = patronLinkAttrs();

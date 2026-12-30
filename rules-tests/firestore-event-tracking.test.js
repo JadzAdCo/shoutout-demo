@@ -1,6 +1,6 @@
 "use strict";
 
-// Event tracking (s3.6.057, ADR docs/adr/0054-event-tracking.md): only the switch is readable; browsers write nothing.
+// Event tracking (s3.6.067, ADR docs/adr/0054-event-tracking.md): only the switch is readable; browsers write nothing.
 
 const { test, before, after, beforeEach } = require("node:test");
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");

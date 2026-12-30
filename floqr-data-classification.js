@@ -243,6 +243,8 @@
     ["shoutoutEvidenceDetails", "master", 1, "ShoutOut evidence log: who acted (uid, email, phone, sign-in method) and what the ShoutOut said; Functions-only; expireAt TTL 7 years, 90 days after account deletion"],
     ["shoutoutEvidenceSources", "master", 1, "ShoutOut evidence log: IP address and browser seen by the server; Functions-only; expireAt TTL 12 months, 90 days after account deletion"],
     ["shoutoutEvidenceHead", "master", 0, "ShoutOut evidence log: hash and number of the newest entry; Functions-only; no personal data"],
+    ["paymentIpLog", "master", 1, "IP address and browser seen at checkout, one per order, for card disputes; Functions-only; expireAt TTL 12 months or 120 days after a booked event, 120 days after account deletion, paused while a dispute is open"],
+    ["clubTextApprovals", "master", 0, "Short numbers in ShoutOut alerts to venues (venue id, ShoutOut id) and tries per phone (one-way code of the number); Functions-only; expireAt TTL 7 or 30 days"],
     ["shoutoutComplianceLogs", "master", 1, "ShoutOut compliance logs (an IP address from before the evidence log is cleared at 12 months)"],
     ["shoutoutComplianceMeta", "master", 0, "ShoutOut compliance settings"],
     ["shoutoutRecommendations", "internal", 0, "ShoutOut suggestions"],

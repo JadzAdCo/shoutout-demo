@@ -1,6 +1,5 @@
-/* First message to a venue, organizer, promoter, DJ or photographer. Emails go out through SendGrid, one at a time, when
- * Master Admin presses Send (owner decision, Dec 25 2026). Instagram messages and calls are made by a person.
- * Nothing here sends anything. No Firebase. */
+/* First message to a venue, organizer, promoter, DJ or photographer. A person sends it from their own mailbox or Instagram,
+ * or calls (owner decision, Dec 29 2026: SendGrid's policy needs consent first). Nothing here sends anything. No Firebase. */
 "use strict";
 
 const TYPES = ["venue", "organizer", "promoter", "dj", "photoVideo"];
@@ -37,6 +36,7 @@ const COPY = {
     ad: "This is a business message from FloqR.",
     stop: "If you'd rather not hear from us, reply \"no\" and we won't write again.",
     stopLink: "You can also stop messages here:",
+    privacy: "How we handle your data:",
     subject: "Your page on FloqR: {name}"
   },
   fr: {
@@ -56,6 +56,7 @@ const COPY = {
     ad: "Ceci est un message professionnel de FloqR.",
     stop: "Si vous ne souhaitez plus de messages, répondez « non » et nous ne vous écrirons plus.",
     stopLink: "Vous pouvez aussi arrêter les messages ici :",
+    privacy: "Comment nous traitons vos données :",
     subject: "Votre page sur FloqR : {name}"
   }
 };
@@ -97,9 +98,9 @@ function channelsFor({contact = {}, postalAddress = "", optedOut = false, agreed
   };
 }
 
-/** {subject, body, openUrl} to check and send. An email needs `stopUrl` and has no openUrl, because FloqR sends it.
+/** {subject, body, openUrl} to check and send. An email needs `stopUrl` and `privacyUrl`, and also has an `outlookUrl`.
  * Throws when the channel is not allowed for this contact. */
-function firstMessage({channel, contact = {}, sender = "", formUrl = "", stopUrl = "", postalAddress = "", optedOut = false, agreed = false} = {}) {
+function firstMessage({channel, contact = {}, sender = "", formUrl = "", stopUrl = "", privacyUrl = "", postalAddress = "", optedOut = false, agreed = false} = {}) {
   const allowed = channelsFor({contact, postalAddress, optedOut, agreed})[channel];
   if (!allowed?.ok) throw new Error(`Not offered: ${allowed?.reason || "unknown channel"}`);
   if (!TYPES.includes(contact.type)) throw new Error("Unknown provider type.");
@@ -121,9 +122,15 @@ function firstMessage({channel, contact = {}, sender = "", formUrl = "", stopUrl
     return {subject: "", body: [...main, `${copy.ad} ${copy.stop}`].join("\n\n"), openUrl: `https://ig.me/m/${handle}`};
   }
   if (!/^https:\/\/\S+$/.test(stopUrl)) throw new Error("A stop link is needed.");
+  if (!/^https:\/\/\S+$/.test(privacyUrl)) throw new Error("A privacy policy link is needed.");
   const footer = [values.source && say(copy.source), copy.ad, copy.stop].filter(Boolean).join(" ");
-  const body = [...main, line(sender), `${footer}\n${copy.stopLink}\n${stopUrl}`, line(postalAddress)].filter(Boolean).join("\n\n");
-  return {subject: say(copy.subject), body, openUrl: ""};
+  const body = [...main, line(sender), `${footer}\n${copy.stopLink}\n${stopUrl}\n${copy.privacy}\n${privacyUrl}`, line(postalAddress)].filter(Boolean).join("\n\n");
+  const subject = say(copy.subject);
+  const [to, su, text] = [contact.email, subject, body.replace(/\n/g, "\r\n")].map(encodeURIComponent);
+  return {
+    subject, body, openUrl: `mailto:${to}?subject=${su}&body=${text}`,
+    outlookUrl: `https://outlook.office.com/mail/deeplink/compose?to=${to}&subject=${su}&body=${text}`
+  };
 }
 
 module.exports = {TYPES, COPY, countryCode, channelsFor, firstMessage};
