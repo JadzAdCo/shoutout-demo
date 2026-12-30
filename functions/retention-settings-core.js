@@ -56,6 +56,9 @@ const TTL_GROUPS = Object.freeze([
   {group: "adCampaignPrivate", what: "Private contact, terms acceptance and Stripe references of each ad", period: "2 years after the last payment"},
   // s3.6.038 (ADR docs/adr/0048-message-opt-outs.md).
   {group: "messageOptOuts", what: "Who said stop to texts, WhatsApp or marketing email (hashed number or address)", period: "5 years after the stop"},
+  // s3.6.067 (ADR docs/adr/0054-event-tracking.md).
+  {group: "trackingIds", what: "The random id used for event tracking instead of the account id", period: "13 months, then a new one"},
+  {group: "adClicks", what: "Which ad brought a patron to FloqR, if they agreed", period: "90 days"},
   // s3.6.055 (ADR docs/adr/0055-shoutout-evidence-log.md).
   {group: "shoutoutEvidence", what: "ShoutOut evidence log: linked entries, no name, contact, text or IP address", period: "7 years"},
   {group: "shoutoutEvidenceDetails", what: "ShoutOut evidence log: who posted, changed or approved, and what the ShoutOut said", period: "7 years; 90 days after the account is deleted; longer on a legal hold"},

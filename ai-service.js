@@ -300,8 +300,10 @@
 
   async function floqrSearch(query, context = {}) {
     const normalized = normalizeQuery(query);
-    if (AI_FLAGS.enabled()) return aiSemanticSearch(normalized, context);
-    return localContextualSearch(normalized, context);
+    const found = await (AI_FLAGS.enabled() ? aiSemanticSearch(normalized, context) : localContextualSearch(normalized, context));
+    // Counts that a search ran, never the words (floqr-tracking.js).
+    if (normalized) window.FLOQRTracking?.searched(context.source, Array.isArray(found) ? found.length : 0);
+    return found;
   }
 
   function fitSuggestedDisplayText(value = "", inputs = {}, type = "main") {

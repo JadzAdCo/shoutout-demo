@@ -1800,6 +1800,42 @@ async function attachPublishedBackgroundUrl(payload, workflow) {
   return payload;
 }
 
+/**
+ * Saved Place SMARTview content for a city card built without it (s3.6.066).
+ * The "show me the Washington DC place card" path builds the card from the packaged catalog only,
+ * so the Studio's Things to do, Security, Commute, Venues and rotating backgrounds never reached it.
+ * Looks the city up the same way the main place path does and applies the saved record and look.
+ * Never throws: a failed read leaves the card as it was.
+ */
+async function applyPublishedPlaceData(view) {
+  if (!view || view.kind !== "travel") return view;
+  const pd = view.floqrPublicData || {};
+  if (pd.smartViewCanonicalId) return view;
+  try {
+    const cityMod = require("./botdee-city-tokens");
+    const places = require("./smartview-places-core");
+    await primeCityCatalog();
+    const needle = cityMod.normalizePlaceNeedle(String(view.title || pd.city || "")) || "";
+    const tokens = extractPlaceTokens(needle);
+    if (!tokens.length) return view;
+    const placeDoc = await loadPublishedSmartViewPlace(tokens);
+    let override = emptyPlaceVisualOverride();
+    try {
+      override = await loadPlaceVisualOverride("travel", catalogPlaceIdFromTokens(tokens));
+    } catch (_) { /* packaged look stays */ }
+    let next = applySmartViewPlaceDoc(view, placeDoc);
+    next = applyPlaceVisualOverride(next, override);
+    if (placeDoc || !(next.floqrPublicData && next.floqrPublicData.placeTabs)) {
+      stampPlaceTabs(next, placeDoc
+        ? places.placeTabsFromDoc(placeDoc)
+        : {things: [], security: [], commute: [], events: [], venues: [], venuesMore: 0});
+    }
+    return next;
+  } catch (_) {
+    return view;
+  }
+}
+
 async function stampPublishedPlaceViews(views, workflow) {
   const list = Array.isArray(views) ? views : [];
   const intent = (() => {
@@ -1812,7 +1848,7 @@ async function stampPublishedPlaceViews(views, workflow) {
       out.push(view);
       continue;
     }
-    let next = view;
+    let next = await applyPublishedPlaceData(view);
     if (intent && workflow) next = intent.stampPlacePayload(next, workflow);
     applyTaggedCatalogBackground(next, workflow);
     out.push(await attachPublishedBackgroundUrl(next, workflow));
@@ -3049,6 +3085,7 @@ module.exports = {
   eventLookKey,
   attachPublishedBackgroundUrl,
   stampPublishedPlaceViews,
+  applyPublishedPlaceData,
   catalogPlaceIdFromTokens,
   catalogBackgroundIdForTags,
   applyTaggedCatalogBackground,

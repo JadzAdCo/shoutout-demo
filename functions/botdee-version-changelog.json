@@ -1,11 +1,27 @@
 [
   {
-    "id": "s3.6.065",
-    "text": "s3.6.065: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.",
+    "id": "s3.6.069",
+    "text": "s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.065: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures."
+    "whatsNewText": "s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published."
+  },
+  {
+    "id": "s3.6.068",
+    "text": "s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds."
+  },
+  {
+    "id": "s3.6.067",
+    "text": "s3.6.067: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.067: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent."
   },
   {
     "id": "s3.6.064",

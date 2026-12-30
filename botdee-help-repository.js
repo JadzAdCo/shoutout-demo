@@ -192,6 +192,45 @@
     "locales": {},
     "beenModsincelasttextenhun": 1
   },
+  "whatsnew-s3.6.069": {
+    "id": "whatsnew-s3.6.069",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.069",
+      "body": "s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.068": {
+    "id": "whatsnew-s3.6.068",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.068",
+      "body": "s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.056": {
+    "id": "whatsnew-s3.6.056",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.056",
+      "body": "s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
   "whatsnew-s3.6.051": {
     "id": "whatsnew-s3.6.051",
     "audiences": [
@@ -1449,45 +1488,6 @@
     "lasttextenhun": {
       "title": "What's New s3.3.082",
       "body": "s3.3.082: Miami Place SMARTview uses the published SMARTbackground, not leftover Bali art"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.081": {
-    "id": "whatsnew-s3.3.081",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.081",
-      "body": "s3.3.081: After Invite sent, type in this BOT DEE room; Search Join Now stays botdee.html?room="
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.080": {
-    "id": "whatsnew-s3.3.080",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.080",
-      "body": "s3.3.080: BOT DEE VIP reserV map at Aurelia plus Miami Place SMARTview on mixed VIP input"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.079": {
-    "id": "whatsnew-s3.3.079",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.079",
-      "body": "s3.3.079: Search Join Now attaches the existing BOT DEE Room SMARTview group chat (Don + Lorna names + shared turns)"
     },
     "locales": {},
     "beenModsincelasttextenhun": 1

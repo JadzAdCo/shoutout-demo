@@ -35,6 +35,7 @@ old check only as a fallback if the file fails to load.
 ### D2. Create your profile has a required section and an optional section
 - **Required to create your account:** First name, Last name, Mingl name (with a fixed "@" in front), Email
   (filled from the sign-in account and locked when it has one) and Cell phone (with country for the dial code).
+- Since s3.6.067 also **Country of residence**, suggested and then confirmed with a tick (ADR 0054). `isComplete` ignores it, so existing members are asked once on the page they are on and never sent back here.
 - One **Save** button, under a note that the required section is enough for the account and that the optional
   details help friends and BOT DEE get to know the patron (fill them before saving or later in Profile & Settings).
 - **Optional:** display name, taxi pickup address, age range, gender, height, music, nightlife, food, drinks,
