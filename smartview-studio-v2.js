@@ -431,12 +431,18 @@
     if (reason == null) { status(t("svs.cancelled", "Cancelled — nothing was saved.")); return; }
     try {
       status(t("svs.saving", "Saving…"));
-      await call("saveSmartViewPlace", {...payload, reason});
+      /* Version check (ADR 0060): name the revision this form was loaded from; the server refuses a stale save. */
+      const expectedRevision = Number(state.row && state.row.revision || 0);
+      await call("saveSmartViewPlace", {...payload, reason, expectedRevision});
       readLook();
       if (state.look.backgroundId || state.look.stencilId) {
         await call("setSmartVisualOverride", {roomKey: `placeSmartView:${id}`, ...state.look, reason});
       }
       if (publish) await call("publishSmartViewPlace", {canonicalId: id, reason});
+      try {
+        const fresh = await plainCall("getSmartViewPlace", {canonicalId: id});
+        if (fresh?.data?.row) state.row = fresh.data.row;
+      } catch (_) { /* the next save reloads the place */ }
       status(publish ? t("svs.published", "Saved and published.") : t("svs.saved", "Draft saved."));
       await loadPlaces();
       renderList();

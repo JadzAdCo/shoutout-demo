@@ -2,6 +2,7 @@
  * The server decides who may see and do this; listWaitingShoutouts returns no sender details. */
 (function () {
   "use strict";
+  if (!firebase.apps.length) firebase.initializeApp(window.firebaseConfig);
   const {waiting, decide, reviewText, t} = window.FLOQRFreeShoutouts;
   const EVERY_MS = 20000;
   const locationId = String(new URLSearchParams(location.search).get("location") || "").trim();

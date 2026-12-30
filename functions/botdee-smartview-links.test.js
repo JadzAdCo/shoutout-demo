@@ -101,7 +101,7 @@ test("place cards are compact templates without chrome photo wells", () => {
   assert.equal(restaurant.floqrPublicData.smartBackgroundId, "bg-dining");
   const js = read("botdee-smartview.js");
   assert.match(js, /function renderPlaceCard\(/);
-  assert.match(js, /botdee-sv-place-chrome/);
+  assert.doesNotMatch(js, /class="botdee-sv-place-chrome"/); // owner, Dec 30 2026: no BOT DEE badge on SMART cards
   assert.match(js, /function placeTabsHtml\(/);
   assert.match(js, /function bindPlaceTabs\(/);
   assert.match(js, /data-sv-place-tag-list/);

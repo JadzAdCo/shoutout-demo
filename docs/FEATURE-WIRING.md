@@ -1606,6 +1606,33 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
+## Ad server (s3.6.100, ADR 0063)
+Off: it serves a placement only when `adControls/global.serverPlacements` lists it, and nothing sets that yet.
+
+| What | Wiring |
+|---|---|
+| Requests | `adServer` in `functions/ad-server-functions.js`: `POST /v1/ad/serve {slot, venueId}`, `POST /v1/ad/impression {token}`, `GET /v1/ad/click?t=` |
+| Rules | `functions/ad-server-core.js`: choosing (compared with `ad-campaigns.js` in the test), signing, click address |
+| Campaigns | `spotAdCampaigns` stays the record people edit; `copyAdCampaign` and hourly `copyAdCampaigns` keep the private `adCampaigns` in step |
+| Totals | `adHourly/{campaign}_{slot}_{hour}_{0-3}` (35 days); `totalAdHours` adds them up in `adDaily/{campaign}_{day}` each hour |
+| Budget | `setAdBudget` (`flat`, `cpm`, `cpc`, in millionths of a dollar) → `totalAdHours` sets `spentMicros` and `budgetPaused` on `adCampaigns`. No page yet; it holds only for ads the server serves |
+| Side by side | Master Admin → Ads → Switches → Side-by-side ad counting (`compareCounts`) → `floqr-ad-tracking.js` sends each paid ad to the server too → `getAdCountComparison` |
+| Counted once | `adEventDedupe`, `adEventThrottle`, same limits as `recordAdEvent` |
+| Key | Secret `AD_SIGNING_KEYS`, `id:64 hex digits`, comma-separated. The first signs, all are accepted. Made by the first deploy |
+
+A change to how ads are chosen goes in both files until the page stops choosing. Deploy tag `[firebase-deploy-adserver]`. Tests: `functions/ad-server.test.js`.
+
+## Ad and tracking switches (s3.6.096, ADR 0062)
+| What | Wiring |
+|---|---|
+| Page | Master Admin → Ads → Switches: `mountSwitches` in `master-ad-management.js` → `getServiceSwitches`, `setServiceSwitch` (second step required) |
+| Rules | `functions/service-switches-core.js`; saving and logging together in `service-switches-functions.js` |
+| Ads | `adControls/global` (`stopped`, `stoppedPlacements`), listened to by `ad-campaigns.js`: `isStopped(slot)` |
+| Tracking | `trackingSettings/global` (`on`, `blockedEvents`), read by `event-tracking.js` at most a minute late |
+| Log | `featureServiceAuditLogs`, event `switch.change`, linked by hash; checked each time the page opens |
+
+A new ad slot goes in `PLACEMENT_OF` in `ad-campaigns.js`; otherwise it counts as Search. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/service-switches.test.js`, `rules-tests/firestore-event-tracking.test.js`.
+
 ## Free ShoutOuts at bars (s3.6.079, ADR 0059)
 | What | Wiring |
 |---|---|

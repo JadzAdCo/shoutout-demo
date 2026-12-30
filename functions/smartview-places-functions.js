@@ -6,6 +6,9 @@ const {FieldValue} = admin.firestore;
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
 const {isServerAdminAuth} = require("./admin-trust");
+const {defineSecret} = require("firebase-functions/params");
+const backup = require("./place-backup-core");
+const PLACE_BACKUP_SAS_URL = defineSecret("PLACE_BACKUP_SAS_URL");
 
 const REASON_MIN = 8;
 const core = require("./smartview-places-core");
@@ -73,8 +76,14 @@ exports.saveSmartViewPlace = onCall(CALL_OPTS, async request => {
       throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
     }
     const sanitized = core.sanitizePlaceDoc(request.data || {}, request.data?.canonicalId);
-    if (!sanitized.ok) throw new HttpsError("invalid-argument", "Invalid place SMARTview fields.");
+    if (!sanitized.ok) throw new HttpsError("invalid-argument", `Invalid place SMARTview fields: ${sanitized.error || "check the values"}.`);
     const ref = db.collection(COL).doc(sanitized.row.canonicalId);
+    /* Version check (ADR 0060): a save that names the revision it read is refused if the record moved since. */
+    const expectedRaw = request.data?.expectedRevision;
+    const expectedRevision = expectedRaw == null || expectedRaw === "" ? null : Number(expectedRaw);
+    if (expectedRevision != null && !Number.isInteger(expectedRevision)) {
+      throw new HttpsError("invalid-argument", "expectedRevision must be a whole number.");
+    }
     const beforeSnap = await ref.get();
     const before = beforeSnap.exists ? beforeSnap.data() : null;
     const nowMs = Date.now();
@@ -92,7 +101,16 @@ exports.saveSmartViewPlace = onCall(CALL_OPTS, async request => {
     if (before && before.published === 1 && request.data?.published !== 1) {
       after.published = 1;
     }
-    await ref.set(after, {merge: true});
+    await db.runTransaction(async tx => {
+      const current = await tx.get(ref);
+      const currentRevision = current.exists ? Number(current.data().revision || 0) : 0;
+      if (expectedRevision != null && currentRevision !== expectedRevision) {
+        throw new HttpsError("failed-precondition",
+          `This place was saved by someone else (revision ${currentRevision}, you had ${expectedRevision}). Reload it and make your change again.`);
+      }
+      after.revision = currentRevision + 1;
+      tx.set(ref, after, {merge: true});
+    });
     await audit.writeChainedAudit(audit.auditRecord(request, {
       eventType: "smartview.place_saved",
       outcome: "success",
@@ -152,6 +170,47 @@ exports.publishSmartViewPlace = onCall(CALL_OPTS, async request => {
   }
 });
 
+/* ADR 0060 Phase 0: dated JSON backup of every place record, its look and the city catalog, written to a private Azure Blob container. */
+exports.backupSmartViewPlaces = onCall({...CALL_OPTS, timeoutSeconds: 120, memory: "512MiB", secrets: [PLACE_BACKUP_SAS_URL]}, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
+    const target = PLACE_BACKUP_SAS_URL.value();
+    if (!backup.isConfigured(target)) {
+      throw new HttpsError("failed-precondition", "The Azure backup location is not connected yet.");
+    }
+    const dump = async (name, limit, filter) => {
+      const snap = await db.collection(name).limit(limit).get();
+      return snap.docs.filter(doc => !filter || filter(doc.id)).map(doc => ({id: doc.id, data: doc.data() || {}}));
+    };
+    const places = await dump(COL, 500);
+    const looks = await dump("smartVisualOverrides", 500, id => id.startsWith("placeSmartView"));
+    const catalog = await dump("botDeeCityTokens", 500);
+    const nowMs = Date.now();
+    const out = backup.serialise(backup.buildSnapshot({places, looks, catalog, nowMs, by: email || ""}));
+    const name = backup.backupName(nowMs);
+    try {
+      await backup.upload(target, name, out.body);
+    } catch (error) {
+      throw new HttpsError("unavailable", `The backup could not be written (${String(error.message || "").replace(/[^a-z0-9_]/gi, "")}).`);
+    }
+    await audit.writeChainedAudit(audit.auditRecord(request, {
+      eventType: "smartview.place_backup",
+      outcome: "success",
+      targetType: COL,
+      targetId: name,
+      after: {places: places.length, looks: looks.length, catalog: catalog.length, bytes: out.bytes, sha256: out.sha256},
+      reason
+    }));
+    return {ok: true, name, counts: {places: places.length, looks: looks.length, catalog: catalog.length}, bytes: out.bytes, sha256: out.sha256, keepDays: backup.KEEP_DAYS};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
 exports.__smartViewPlacesHelpers = {
   loadCatalog,
   loadPublishedPlaceDoc: async canonicalId => {
@@ -162,4 +221,4 @@ exports.__smartViewPlacesHelpers = {
     const slice = core.publicPatronSlice({canonicalId: snap.id, ...(snap.data() || {})});
     return slice;
   }
-};
+};
