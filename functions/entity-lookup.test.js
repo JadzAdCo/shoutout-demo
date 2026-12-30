@@ -59,3 +59,12 @@ test("Show me <club name> reaches the venue card path", () => {
   const tools = require("./bot-dee-tools");
   assert.equal(tools.classifyPlaceSearchIntent("Show me Decades Nightclub").intent, "venue");
 });
+
+test("a club whose public name comes from the venue catalog is found by that name and by its id", () => {
+  const rows = [{id: "decades-washington-dc", label: "Decades Nightclub", data: {city: "Washington"}}];
+  const found = lookup.matchClubs(rows, "decades", () => true);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].name, "Decades Nightclub");
+  const byId = lookup.matchClubs([{id: "decades-washington-dc", data: {}}], "decades", () => true);
+  assert.equal(byId.length, 1);
+});

@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.090 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.094 (stable)
 
+- s3.6.094: BOT DEE finds a club by the name patrons use (Decades) even when the club record holds only its id, and offers its SMARTview card.
 - s3.6.090: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.
 - s3.6.089: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.
 - s3.6.087: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.
