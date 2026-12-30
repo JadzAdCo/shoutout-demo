@@ -24,7 +24,7 @@ A venue SMARTview used the Place card layout: BOT DEE badge, "Open this place" b
 Lucidchart diagram: to be added with the staff entry flow (nothing in this change moves data).
 
 
-## Addendum, s3.6.064: action tabs and Photos
+## Addendum, s3.6.065: action tabs and Photos
 
 - Three tabs for actions, placed on a top row on phones: VIP ReserV, VIP Pass and Guest List. Each has a headless button (it sends a sentence to BOT DEE, which does it in the chat) and an interactive one (it opens the existing screen). No new data is read or stored; the card only links to `vip.html`, `guest-list.html` and the Passes Vault.
 - A Photos tab shows a swipeable carousel of the club's public gallery. The server reads `publicGallery` through `club-public-feed-core.galleryView`, so the club's own "gallery" section switch decides, only images, https only, at most 12. These pictures are already public on the club's page; nothing new is collected, copied or kept, and the card holds no copy.

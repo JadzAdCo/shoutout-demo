@@ -2443,7 +2443,7 @@ a.botdee-sv-chip:hover, a.botdee-sv-chip:focus-visible { background: color-mix(i
 .botdee-sv-venue-rides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
 .botdee-sv-venue-rides li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.86rem; }
 
-/* s3.6.064 venue card: action tabs (top row), Photos carousel */
+/* s3.6.065 venue card: action tabs (top row), Photos carousel */
 .botdee-sv-venue-tabs .botdee-sv-place-tablist{flex-wrap:wrap}
 .botdee-sv-venue-tabs .botdee-sv-place-tab{flex:1 1 calc(25% - 6px);min-width:0;box-sizing:border-box;padding-left:2px;padding-right:2px}
 .botdee-sv-venue-tabs .botdee-sv-place-tab.is-act{order:-1;flex-basis:calc(33.33% - 6px)}

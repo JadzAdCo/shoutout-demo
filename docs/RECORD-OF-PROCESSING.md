@@ -473,7 +473,7 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Retention:** ends with the browser tab. No server record.
 - **ADR:** `docs/adr/0058-patron-picture-reminder.md`.
 
-### A33 addendum. Venue card action tabs and Photos (s3.6.064, ADR 0057)
+### A33 addendum. Venue card action tabs and Photos (s3.6.065, ADR 0057)
 
 - **Purpose:** let a patron start a VIP reservation, show a pass or join a guest list from the venue card, and see the club's public photos.
 - **Data:** none new. The card links to existing screens and sends a sentence to BOT DEE. Photos are the club's own public gallery pictures, filtered by the club's "gallery" section switch.
