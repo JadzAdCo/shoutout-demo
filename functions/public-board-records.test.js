@@ -32,7 +32,7 @@ test("no writer copies contact details into the public liveContent record", () =
   const bodies = [
     ...writes(page, 'collection("liveContent").doc(locationId).set({'),
     ...writes(page, "const payload={").concat(writes(page, "const payload = {")).filter(body => body.includes('"clubDefaultReset"')),
-    ...writes(read("functions/messaging-functions.js"), 'collection("liveContent").doc(clubLocationId).set({')
+    ...writes(read("functions/text-approvals.js"), 'collection("liveContent").doc(clubLocationId), {')
   ];
   assert.equal(bodies.length, 3, "approve, reset to club default, approve by text");
   bodies.forEach(body => assert.doesNotMatch(body, CONTACT));

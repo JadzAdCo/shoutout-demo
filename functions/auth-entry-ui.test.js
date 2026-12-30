@@ -282,7 +282,7 @@ test("club approve keeps shoutout docs for Completed history", () => {
   assert.match(adminApp, /status:\s*["']approved["']/);
   assert.match(adminApp, /Keep the shoutout document so My ShoutOuts/);
   assert.doesNotMatch(adminApp, /await db\.collection\(["']shoutouts["']\)\.doc\(id\)\.delete\(\)/);
-  const messaging = readReleaseFile("functions/messaging-functions.js");
+  const messaging = readReleaseFile("functions/text-approvals.js");
   assert.match(messaging, /Keep shoutout for patron Completed history/);
   assert.doesNotMatch(messaging, /await doc\.ref\.delete\(\)/);
 });

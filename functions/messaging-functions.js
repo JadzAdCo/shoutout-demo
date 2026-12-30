@@ -23,6 +23,8 @@ const {
   twilioCredentialHealth,
   explainTwilioDeliveryError
 } = require("./messaging-core");
+const textApprovals = require("./text-approvals");
+const {validateTwilioSignature} = require("./ad-core");
 const {sendSystemMail} = require("./mail-log");
 const {sendTwilioMessagesApi, writeTwilioLog, redactSecrets} = require("./twilio-log");
 
@@ -313,8 +315,8 @@ async function writeClubInboxAlerts({uids, body, clubLocationId, clubName, purpo
   const recipients = [...new Set((uids || []).filter(Boolean))];
   if (!recipients.length) return {ok: false, channel: "inapp", error: "no-admin-recipients"};
   const note = {
-    type: purpose === "test" ? "clubTestAlert" : "pendingShoutout",
-    title: purpose === "test" ? "FloqR test alert" : "Pending ShoutOut",
+    type: purpose === "test" ? "clubTestAlert" : purpose === "text-approvals-paused" ? "clubAlert" : "pendingShoutout",
+    title: purpose === "test" ? "FloqR test alert" : purpose === "text-approvals-paused" ? "Approvals by text are paused" : "Pending ShoutOut",
     body,
     clubLocationId,
     locationName: clubName,
@@ -349,16 +351,14 @@ function parseFormBody(raw = "") {
   return out;
 }
 
-async function findClubByAlertPhone(phone) {
+/** Every venue that uses this alert phone. */
+async function findClubsByAlertPhone(phone) {
   const e164 = normalizeE164(phone);
-  if (!e164) return null;
+  if (!e164) return [];
   const snap = await db.collection("clubNotificationSettings").limit(400).get();
-  for (const doc of snap.docs) {
-    const data = doc.data() || {};
-    const candidate = normalizeE164(data.alertPhone || data.smsPhone || data.phone || "");
-    if (candidate && candidate === e164) return {id: doc.id, settings: data};
-  }
-  return null;
+  return snap.docs
+    .map(doc => ({id: doc.id, settings: doc.data() || {}}))
+    .filter(({settings}) => normalizeE164(settings.alertPhone || settings.smsPhone || settings.phone || "") === e164);
 }
 
 /** Which phone sent the decision. The number is what the message service reported, with the club's code of the day. */
@@ -376,93 +376,6 @@ function recordTextDecision(doc, item, action, sender) {
     messageId: sender.messageSid,
     actor: {type: "phone", phone: sender.from, confirmed: false, authType: "club-code", signInMethod: "code of the day"}
   });
-}
-
-async function applyInboundDecision(clubLocationId, action, shoutoutHint = "", sender = {}) {
-  const snap = await db.collection("shoutouts").where("clubLocationId", "==", clubLocationId).where("status", "==", "pending").limit(20).get();
-  if (snap.empty) return {ok: false, reason: "no-pending"};
-  let doc = snap.docs[0];
-  const hint = text(shoutoutHint, 120).toUpperCase();
-  if (hint) {
-    const matched = snap.docs.find(row => {
-      const data = row.data() || {};
-      return text(data.referenceNumber, 120).toUpperCase() === hint || row.id.toUpperCase() === hint;
-    });
-    if (matched) doc = matched;
-  } else {
-    doc = snap.docs.slice().sort((a, b) => {
-      const am = a.data()?.submittedAt?.toMillis?.() || 0;
-      const bm = b.data()?.submittedAt?.toMillis?.() || 0;
-      return bm - am;
-    })[0];
-  }
-  const item = doc.data() || {};
-  if (action === "reject") {
-    await doc.ref.set({
-      status: "rejected",
-      rejectedVia: "messaging",
-      rejectedAt: admin.firestore.FieldValue.serverTimestamp()
-    }, {merge: true});
-    await db.collection("shoutoutAudit").add({
-      shoutoutId: doc.id,
-      action: "rejected",
-      clubLocationId,
-      referenceNumber: text(item.referenceNumber, 120),
-      actorUid: "messaging-inbound",
-      actorEmail: "sms-whatsapp",
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    await recordTextDecision(doc, item, "rejected", sender);
-    return {ok: true, action: "reject", shoutoutId: doc.id};
-  }
-
-  // Full replace so prior board copy (e.g. classic Halloween) cannot linger on the next ShoutOut.
-  await db.collection("liveContent").doc(clubLocationId).set({
-    location: clubLocationId,
-    clubLocationId,
-    locationName: item.locationName || clubLocationId,
-    brandName: item.brandName || item.locationName || clubLocationId,
-    template: item.template || "blackwhite",
-    templateName: item.templateName || "",
-    mainText: text(item.mainText || "SHOUTOUT!", 200),
-    subText: text(item.subText || "", 120),
-    jerseyPatronName: text(item.jerseyPatronName || item.jerseyName || "", 16),
-    jerseyName: text(item.jerseyPatronName || item.jerseyName || "", 16),
-    jerseyTeamLabel: text(item.jerseyTeamLabel || "", 40),
-    sport: text(item.sport || "", 20),
-    backgroundUrl: text(item.backgroundUrl || "", 500),
-    mediaUrl: item.mediaUrl || "",
-    mediaType: item.mediaType || "",
-    screenFormatId: item.screenFormatId || "led-96x48",
-    status: "approved",
-    idleCta: false,
-    source: "messagingApproval",
-    displayDurationSeconds: 600,
-    // World-readable record: who sent and approved it stays on the private shoutouts record.
-    referenceNumber: item.referenceNumber || "",
-    shoutoutId: doc.id,
-    approvedAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  }, {merge: false});
-  // Keep shoutout for patron Completed history (do not delete).
-  await doc.ref.set({
-    status: "approved",
-    approvedAt: admin.firestore.FieldValue.serverTimestamp(),
-    approvedBy: "messaging-inbound",
-    liveContentLocationId: clubLocationId,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  }, {merge: true});
-  await db.collection("shoutoutAudit").add({
-    shoutoutId: doc.id,
-    action: "approved",
-    clubLocationId,
-    referenceNumber: text(item.referenceNumber, 120),
-    actorUid: "messaging-inbound",
-    actorEmail: "sms-whatsapp",
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
-  });
-  await recordTextDecision(doc, item, "approved", sender);
-  return {ok: true, action: "approve", shoutoutId: doc.id};
 }
 
 exports.getClubDailyAuthCode = onCall({
@@ -509,7 +422,7 @@ exports.sendClubTestMessage = onCall({
   const clubSnap = await db.collection("clubLocations").doc(clubLocationId).get();
   const club = clubSnap.exists ? clubSnap.data() || {} : {};
   const clubName = text(club.locationName || club.brandName || clubLocationId, 80);
-  const body = `FloqR test alert for ${clubName}. Today's club code is ${auth.code}. Reply APPROVE {code} or REJECT {code} on real pending ShoutOuts.`;
+  const body = `FloqR test alert for ${clubName}. To answer a real ShoutOut alert, reply APPROVE or REJECT, then today's club code and the number in the alert. See the code in Club Admin > Notifications.`;
   const actorUid = text(request.auth.uid, 160);
   const actorEmail = text(request.auth.token?.email, 200).toLowerCase();
   const results = [];
@@ -630,7 +543,13 @@ exports.onShoutoutCreatedNotifyClub = onDocumentCreated({
   await ensureDailyAuthCode(clubLocationId);
   const clubSnap = await db.collection("clubLocations").doc(clubLocationId).get();
   const clubName = text(shoutout.locationName || clubSnap.data()?.locationName || clubSnap.data()?.brandName || clubLocationId, 80);
+  const phone = normalizeE164(settings.alertPhone || settings.smsPhone || settings.phone || "");
+  const number = await textApprovals.numberFor(phone, clubLocationId, snap.id).catch(error => {
+    console.error("text approval number failed", error?.message || error); // the alert still goes out
+    return 0;
+  });
   const body = buildPendingShoutoutMessage({
+    number,
     clubName,
     mainText: shoutout.mainText || "",
     referenceNumber: shoutout.referenceNumber || "",
@@ -768,43 +687,50 @@ exports.messagingInboundWebhook = onRequest({
     }
   }
 
-  await db.collection("clubMessageInbound").add({
+  const urls = require("./ad-functions").__adHelpers.candidateWebhookUrls(req, "messagingInboundWebhook");
+  if (!validateTwilioSignature(twilioCredentials().authToken, req.headers["x-twilio-signature"], urls, form)) {
+    console.warn("messagingInboundWebhook: signature check failed");
+    res.status(403).send("Forbidden");
+    return;
+  }
+
+  // One row per message, so a message delivered twice is acted on once.
+  const messageSid = text(form.MessageSid || form.SmsSid, 80).replace(/[^A-Za-z0-9]/g, "");
+  const inbound = db.collection("clubMessageInbound");
+  let repeat = false;
+  await (messageSid ? inbound.doc(messageSid) : inbound.doc()).create({
     from,
-    body: text(redactSecrets(body), 1600),
+    // Written from its parts, so the code can't slip through in another word order.
+    body: parsed.action && parsed.code ? `${parsed.action} (code) ${parsed.number || ""}`.trim() : text(redactSecrets(body), 1600),
     action: parsed.action || "",
     codeProvided: !!parsed.code,
     provider: "twilio",
-    messageSid: text(form.MessageSid || form.SmsSid, 80),
+    messageSid,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
-  }).catch(error => console.error("clubMessageInbound write failed", error?.message || error));
+  }).catch(error => {
+    repeat = Number(error?.code) === 6;
+    if (!repeat) console.error("clubMessageInbound write failed", error?.message || error);
+  });
 
-  if (!from) {
-    res.status(200).type("text/xml").send("<Response></Response>");
-    return;
-  }
-  const club = await findClubByAlertPhone(from);
-  if (!club) {
-    res.status(200).type("text/xml").send("<Response></Response>");
-    return;
-  }
-  if (!parsed.action || !parsed.code) {
-    res.status(200).type("text/xml").send("<Response></Response>");
-    return;
-  }
-  const valid = await verifyDailyAuthCode(club.id, parsed.code);
-  if (!valid) {
-    await deliverToClubTargets(club.id, club.settings, "FloqR: club code incorrect or expired. Check today's code in Club Admin REP.", {purpose: "inbound-invalid-code"});
-    res.status(200).type("text/xml").send("<Response></Response>");
-    return;
-  }
-  const result = await applyInboundDecision(club.id, parsed.action, "", {from, messageSid: text(form.MessageSid || form.SmsSid, 80)});
-  if (result.ok) {
-    await deliverToClubTargets(
-      club.id,
-      club.settings,
-      `FloqR: ShoutOut ${result.action === "approve" ? "approved" : "rejected"} (${result.shoutoutId}).`,
-      {purpose: "inbound-ack", shoutoutId: result.shoutoutId}
-    );
+  if (!repeat && from && parsed.action && parsed.code) {
+    const clubs = await findClubsByAlertPhone(from);
+    if (clubs.length) {
+      await textApprovals.handleReply({phone: from, clubs, action: parsed.action, code: parsed.code, number: parsed.number}, {
+        codeIsRight: verifyDailyAuthCode,
+        tell: (club, message, purpose, shoutoutId = "") => deliverToClubTargets(club.id, club.settings, message, {purpose, shoutoutId}),
+        warnAdmins: async (club, message) => {
+          const data = (await db.collection("clubLocations").doc(club.id).get()).data() || {};
+          await writeClubInboxAlerts({
+            uids: await resolveClubAdminUids(club.id, data),
+            body: message,
+            clubLocationId: club.id,
+            clubName: text(data.locationName || data.brandName || club.id, 80),
+            purpose: "text-approvals-paused"
+          });
+        },
+        recordDecision: (ref, item, action) => recordTextDecision(ref, item, action, {from, messageSid})
+      });
+    }
   }
   res.status(200).type("text/xml").send("<Response></Response>");
 });
