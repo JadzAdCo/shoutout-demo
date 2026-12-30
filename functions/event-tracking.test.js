@@ -308,5 +308,6 @@ test("the deploy creates the Segment placeholder only when the key is missing", 
   };
   assert.deepEqual(run("Version State", 0), [0, null]);
   assert.deepEqual(run("Error: Request had HTTP Error: 404, Secret [projects/1/secrets/SEGMENT_WRITE_KEY] not found.", 1), [0, "not-configured"]);
+  assert.deepEqual(run("Error: Failed to make request: getaddrinfo ENOTFOUND secretmanager.googleapis.com", 1), [1, null]);
   assert.deepEqual(run("Error: Request had HTTP Error: 401, invalid authentication credentials", 1), [1, null]);
 });

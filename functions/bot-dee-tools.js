@@ -1301,6 +1301,11 @@ function clubSmartView(card) {
       venueHours: {tonight: String(card.hours || ""), week: String(card.hoursWeek || "")},
       djs: Array.isArray(card.djs) ? card.djs.slice(0, 12).map(row => ({name: row.name, when: row.role})) : [],
       staff: Array.isArray(card.featuredStaff) ? card.featuredStaff : [],
+      photos: Array.isArray(card.photos) ? card.photos : [],
+      clubId: String(card.id || "").slice(0, 120),
+      // Links to the club's own VIP ReserV and Guest List screens; the card never builds them itself.
+      reserveHref: card.id ? `./vip.html?location=${encodeURIComponent(String(card.id).slice(0, 120))}` : "",
+      guestHref: card.id ? `./guest-list.html?location=${encodeURIComponent(String(card.id).slice(0, 120))}` : "",
       commute: {
         address: String(card.address || ""),
         metro: String(card.nearestMetro || ""),
@@ -1795,6 +1800,42 @@ async function attachPublishedBackgroundUrl(payload, workflow) {
   return payload;
 }
 
+/**
+ * Saved Place SMARTview content for a city card built without it (s3.6.066).
+ * The "show me the Washington DC place card" path builds the card from the packaged catalog only,
+ * so the Studio's Things to do, Security, Commute, Venues and rotating backgrounds never reached it.
+ * Looks the city up the same way the main place path does and applies the saved record and look.
+ * Never throws: a failed read leaves the card as it was.
+ */
+async function applyPublishedPlaceData(view) {
+  if (!view || view.kind !== "travel") return view;
+  const pd = view.floqrPublicData || {};
+  if (pd.smartViewCanonicalId) return view;
+  try {
+    const cityMod = require("./botdee-city-tokens");
+    const places = require("./smartview-places-core");
+    await primeCityCatalog();
+    const needle = cityMod.normalizePlaceNeedle(String(view.title || pd.city || "")) || "";
+    const tokens = extractPlaceTokens(needle);
+    if (!tokens.length) return view;
+    const placeDoc = await loadPublishedSmartViewPlace(tokens);
+    let override = emptyPlaceVisualOverride();
+    try {
+      override = await loadPlaceVisualOverride("travel", catalogPlaceIdFromTokens(tokens));
+    } catch (_) { /* packaged look stays */ }
+    let next = applySmartViewPlaceDoc(view, placeDoc);
+    next = applyPlaceVisualOverride(next, override);
+    if (placeDoc || !(next.floqrPublicData && next.floqrPublicData.placeTabs)) {
+      stampPlaceTabs(next, placeDoc
+        ? places.placeTabsFromDoc(placeDoc)
+        : {things: [], security: [], commute: [], events: [], venues: [], venuesMore: 0});
+    }
+    return next;
+  } catch (_) {
+    return view;
+  }
+}
+
 async function stampPublishedPlaceViews(views, workflow) {
   const list = Array.isArray(views) ? views : [];
   const intent = (() => {
@@ -1807,7 +1848,7 @@ async function stampPublishedPlaceViews(views, workflow) {
       out.push(view);
       continue;
     }
-    let next = view;
+    let next = await applyPublishedPlaceData(view);
     if (intent && workflow) next = intent.stampPlacePayload(next, workflow);
     applyTaggedCatalogBackground(next, workflow);
     out.push(await attachPublishedBackgroundUrl(next, workflow));
@@ -2712,6 +2753,8 @@ function publicClubCard(id, data = {}, score) {
     /* The club's own Featured staff and DJs, through the same rules as its public page: section switches, and staff photos only once the club's photo consent matches (club-public-feed-core). */
     djs: publicFeed.djsView(data).slice(0, 12).map(row => ({name: row.name, role: row.role})),
     featuredStaff: publicFeed.staffView(data).slice(0, 48).map(row => ({name: row.name, title: row.role, photoUrl: row.photoUrl})),
+    /* Public gallery pictures only: the club's "gallery" section switch decides, same as its public page. Images only. */
+    photos: publicFeed.galleryView([], data).filter(row => row.type === "image").slice(0, 12).map(row => ({url: row.url, title: row.title})),
     nearestMetro: text(data.nearestMetro || "", 80),
     metroWalkMinutes: Math.max(0, Math.min(180, Number(data.metroWalkMinutes) || 0)),
     rideRates: (Array.isArray(data.rideRates) ? data.rideRates : []).slice(0, 6).map(row => {
@@ -3042,6 +3085,7 @@ module.exports = {
   eventLookKey,
   attachPublishedBackgroundUrl,
   stampPublishedPlaceViews,
+  applyPublishedPlaceData,
   catalogPlaceIdFromTokens,
   catalogBackgroundIdForTags,
   applyTaggedCatalogBackground,
