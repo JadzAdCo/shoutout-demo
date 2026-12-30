@@ -84,6 +84,7 @@ function sessionInput(request, {shoutoutId, action, data = {}, eventKey = ""}) {
     shoutoutId,
     kind: "session",
     action,
+    free: data.freeShoutout === true,
     referenceNumber: data.referenceNumber,
     clubLocationId: data.clubLocationId,
     ownerUid: data.submittedByUid || data.ownerUid,
@@ -144,6 +145,7 @@ async function handleShoutoutWrite(event) {
   if (change) {
     const data = after || before;
     const writer = core.writerOf(event);
+    const free = data.freeShoutout === true; // set only by our server; the database rules stop anyone else
     const mediaChanged = !before || ["mediaStoragePath", "mediaUrl"].some(key => change.changed.includes(key));
     try {
       await record({
@@ -154,9 +156,10 @@ async function handleShoutoutWrite(event) {
         ...change,
         referenceNumber: data.referenceNumber,
         clubLocationId: data.clubLocationId,
+        free,
         ownerUid: data.submittedByUid,
         namedActorUid: core.namedActor(change.action, data),
-        content: data,
+        content: free && change.action === "deleted" ? null : data, // a free one is deleted when its 12 months end
         media: after && mediaChanged ? await mediaFingerprint(data) : null,
         actor: {...writer, ...(await accountOf(writer.uid))}
       });

@@ -2598,3 +2598,18 @@ body.floqcast-live-active .heist-brand-slide{
   width:10.325%;
   height:8.048%;
 }
+
+/* Free ShoutOuts at bars (ADR 0059): the changing code in the corner. */
+.free-shoutout-corner{position:fixed;right:2vmin;bottom:2vmin;z-index:60;display:flex;flex-direction:column;align-items:center;gap:.8vmin;padding:1.6vmin;border-radius:1.4vmin;background:#fff;color:#000;font:700 2.4vmin/1.1 system-ui,sans-serif}
+.free-shoutout-corner[hidden]{display:none}
+.free-shoutout-corner-page{overflow:hidden}
+.free-shoutout-corner-page .free-shoutout-corner{inset:0;justify-content:center;font-size:7vmin}
+.free-shoutout-corner-page .free-shoutout-corner :is(img,canvas){width:66vmin;height:66vmin}
+.free-shoutout-corner-page .free-shoutout-corner strong{font-size:12vmin}
+.free-shoutout-corner img,.free-shoutout-corner canvas{width:20vmin;height:20vmin}
+.free-shoutout-corner strong{font-size:4vmin;letter-spacing:.12em}
+.free-shoutout-corner.is-small{right:0;bottom:0;padding:1px 2px;border-radius:0}
+.free-shoutout-corner.is-small strong{font-size:9px;letter-spacing:.04em}
+
+/* The plain background layer hid the gold, ice and fire colors behind it, so those templates played as plain black. */
+.display-canvas:is(.gold,.ice,.fire):not(.has-background-layer) .display-background{background-color:transparent}

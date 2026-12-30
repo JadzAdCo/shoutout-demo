@@ -1588,3 +1588,7 @@ html.floqr-embed-mode .topbar .card[data-floqr-auth-chrome] .eyebrow{opacity:.75
 .page-update-photos img{display:block;width:120px;height:120px;object-fit:contain;border-radius:8px}
 .page-update-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}
 .page-update-message pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;padding:12px;border:1px solid rgba(128,140,160,.4);border-radius:8px}
+
+/* Staff approval page: the preview keeps the shape of the board (ADR 0059). */
+.approve-preview{display:block;width:100%;aspect-ratio:2/1;border:0;border-radius:12px;background:#000;pointer-events:none}
+#approveList .queue-actions button{flex:1;min-height:52px}

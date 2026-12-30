@@ -1196,6 +1196,7 @@
       }
 
       if (panelId === "panelReconciliation") loadClubPaymentLedger();
+      if (panelId === "panelTemplateBackgrounds") window.FLOQRFreeShoutouts?.mountVenue?.(locationId);
       if (panelId === "panelPasses") {
         try { window.FLOQRAdminPasses?.render?.(); } catch (_) { /* ignore */ }
       }
@@ -3048,24 +3049,33 @@
 
         sortedDocs.forEach(doc => {
           const item = doc.data();
+          const free = item.freeShoutout === true; // decided on the server, so it waits for its turn on the screen (ADR 0059)
+          const FS = window.FLOQRFreeShoutouts;
           const div = document.createElement("div");
           div.className = "queue-item";
           div.innerHTML = `
-            <strong>${esc(item.mainText || "")}</strong>
+            ${free ? `<small>${esc(FS.t("free", "Free"))}</small> ` : ""}<strong>${esc(item.mainText || "")}</strong>
             <p>${esc(item.subText || "")}</p>
             <small>
               Location: ${esc(item.locationName || item.clubName || locationId)}
               • Template: ${esc(item.templateName || item.template || "neon")}
               • Ref: ${esc(item.referenceNumber || "")}
-              • Submitted by: ${esc(item.submittedBy || "unknown")}
-            </small>
+              • ${free ? esc(FS.t("guest", "Sent from the bar")) : `Submitted by: ${esc(item.submittedBy || "unknown")}`}
+            </small>${free ? `<p class="sub small">${esc(FS.reviewText(item.freeReview))}</p>` : ""}
             <div class="queue-actions">
               <button class="approve" type="button">Approve & Push Live</button>
               <button class="reject" type="button">Reject</button>
               <a class="buttonlike" target="_blank" rel="noopener" href="${esc(displayUrl(item))}">Preview</a>
             </div>`;
-          div.querySelector(".approve").addEventListener("click", () => approve(doc.id, item));
-          div.querySelector(".reject").addEventListener("click", () => reject(doc.id));
+          const decideFree = async action => {
+            div.querySelectorAll("button").forEach(button => { button.disabled = true; });
+            try { await FS.decide(doc.id, action); loadReports(); } catch (_) {
+              div.querySelectorAll("button").forEach(button => { button.disabled = false; });
+              setText("adminStatus", FS.t("failed", "That didn't work. Try again."));
+            }
+          };
+          div.querySelector(".approve").addEventListener("click", () => (free ? decideFree("approve") : approve(doc.id, item)));
+          div.querySelector(".reject").addEventListener("click", () => (free ? decideFree("reject") : reject(doc.id)));
           queueList.appendChild(div);
         });
       }, e => { queueList.innerHTML = `<p class="status">${esc(e.message)}</p>`; });

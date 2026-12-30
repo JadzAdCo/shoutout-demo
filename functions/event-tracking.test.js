@@ -21,7 +21,7 @@ function setup({settings = {on: true}, users = {}, key = "wk", status = 200} = {
       const rows = stores[name];
       const ref = id => ({
         id, get: async () => ({id, ref: ref(id), exists: rows.has(id), data: () => rows.get(id)}),
-        set: async row => { rows.set(id, row); }, delete: async () => { rows.delete(id); }
+        set: async (row, options) => { rows.set(id, options?.merge ? {...rows.get(id), ...row} : row); }, delete: async () => { rows.delete(id); }
       });
       return {doc: ref, where: (field, op, value) => ({limit: () => ({get: async () => ({docs: await Promise.all([...rows].filter(([, row]) => row[field] === value).map(([id]) => ref(id).get()))})})})};
     },
@@ -79,6 +79,25 @@ test("a patron who confirmed they live in the US is counted until they opt out",
   assert.equal(ads({}), true);
   for (const extra of [{dataSharingConsent: false}, {doNotSellOrShare: true}, {analyticsConsent: false}, lives("FR")]) assert.equal(ads(extra), false);
   assert.equal(ads({}, {gpc: true}), false);
+});
+
+test("a US patron on a European connection is asked first, and stays uncounted until they answer", async () => {
+  const row = {...ADULT, analyticsConsent: undefined, ...lives("US")};
+  const click = {uid: "ana", param: "gclid", value: "Cj0KCQiA_test-123"};
+  const t = setup({users: {ana: row}});
+  assert.equal((await t.track({...page, uid: "ana", europe: null})).reason, "connection", "the page has to say");
+  assert.equal((await t.saveClick({...click, europe: null})).reason, "connection");
+  assert.equal(t.sent.length + t.stores.users.size, 1);
+  assert.equal((await t.track({...page, uid: "ana", europe: false})).sent, true);
+  assert.equal((await t.track({...page, uid: "ana", europe: true})).reason, "unanswered");
+  assert.equal((await t.saveClick({...click, europe: true})).saved, false);
+  assert.deepEqual(t.stores.users.get("ana"), {...row, trackingAskFirst: true}, "no place, time or address is kept");
+  assert.equal((await t.track(core.fromReservation(booking()))).reason, "unanswered", "saved records wait too");
+  t.stores.users.set("ana", {...row, trackingAskFirst: true, analyticsConsent: true});
+  assert.equal((await t.track({...page, uid: "ana", europe: true})).sent, true, "their own answer decides");
+  const fr = setup({users: {ana: {...row, ...lives("FR")}}});
+  assert.equal((await fr.track({...page, uid: "ana", europe: true})).reason, "unanswered");
+  assert.ok(!("trackingAskFirst" in fr.stores.users.get("ana")));
 });
 
 test("off until switched on and given a key; one event can be blocked", async () => {
@@ -174,10 +193,11 @@ test("Mingl is a city count of ten or more, with nobody in it", async () => {
 
 /* ---------- the page ---------- */
 
-function browser({pathname = "/index.html", search = "", on = true, reply = {sent: true}, gpc = false, user = null, device = {}} = {}) {
+function browser({pathname = "/index.html", search = "", on = true, reply = {sent: true}, gpc = false, user = null, device = {}, place, zone = "America/New_York"} = {}) {
   const store = initial => { const rows = new Map(Object.entries(initial)); return {rows, getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, value), removeItem: key => rows.delete(key)}; };
   const calls = [];
   const writes = [];
+  const lookups = {n: 0};
   const byId = {};
   const element = tag => {
     const el = {tag, style: {}, children: [], attrs: {}, on: {}, setAttribute: (key, value) => { el.attrs[key] = value; }, appendChild: child => { el.children.push(child); if (child.id) byId[child.id] = child; return child; }, addEventListener: (name, fn) => { el.on[name] = fn; }, remove: () => { delete byId[el.id]; }};
@@ -187,13 +207,14 @@ function browser({pathname = "/index.html", search = "", on = true, reply = {sen
   const firestore = Object.assign(() => ({collection: () => ({doc: () => doc, add: async row => writes.push(row)})}), {FieldValue: {serverTimestamp: () => "now"}});
   const window = {
     location: {pathname, search, hostname: "floqr.app"}, navigator: {globalPrivacyControl: gpc}, localStorage: store(device), sessionStorage: store({}),
+    FLOQRGeoSearch: {ipLocation: async () => { lookups.n += 1; return place; }}, Intl: {DateTimeFormat: () => ({resolvedOptions: () => ({timeZone: zone})})},
     crypto: {randomUUID: () => VISITOR}, document: {readyState: "complete", referrer: "", body: element("body"), createElement: element, getElementById: id => byId[id] || null},
-    firebase: {apps: [{}], firestore, auth: () => ({onAuthStateChanged: fn => fn(user)}), app: () => ({functions: () => ({httpsCallable: name => async data => { calls.push({name, ...JSON.parse(JSON.stringify(data))}); return {data: reply}; }})})}
+    firebase: {apps: [{}], firestore, auth: () => ({onAuthStateChanged: fn => fn(user)}), app: () => ({functions: () => ({httpsCallable: name => async data => { calls.push({name, ...JSON.parse(JSON.stringify(data))}); return {data: typeof reply === "function" ? reply(data) : reply}; }})})}
   };
   vm.runInNewContext(read("floqr-tracking.js"), {window, URL, URLSearchParams, console, setTimeout, clearTimeout});
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const find = (el, test) => [el, ...el.children.flatMap(child => find(child, test))].filter(test);
-  return {window, reply: next => { reply = next; }, calls, writes, settle, box: () => byId.floqrTrackingAsk, press: async (n, tick) => {
+  return {window, reply: next => { reply = next; }, calls, writes, lookups, settle, box: () => byId.floqrTrackingAsk, press: async (n, tick) => {
     const box = byId.floqrTrackingAsk;
     if (tick) find(box, el => el.type === "checkbox")[0].checked = true;
     find(box, el => el.tag === "button")[n].on.click();
@@ -263,6 +284,45 @@ test("page: a new country is checked at once", async () => {
   assert.equal(b.calls.length, before + 1, "nothing is counted twice");
 });
 
+test("page: the connection is looked up only when the server needs it, and Europe means the banner", async () => {
+  const server = data => (data.europe === undefined ? {sent: false, reason: "connection"} : data.europe ? {sent: false, reason: "unanswered"} : {sent: true});
+  const visit = async options => {
+    const b = browser({user: {uid: "ana"}, reply: server, ...options});
+    for (let i = 0; i < 5; i += 1) await b.settle();
+    return b;
+  };
+  for (const [options, asked] of [
+    [{place: {countryCode: "DE"}}, true], [{place: {countryCode: "GB"}}, true], [{place: {countryCode: "CH"}}, true],
+    [{place: {countryCode: "US"}, zone: "Europe/Paris"}, false], [{place: {countryCode: "AE"}}, false],
+    [{place: null, zone: "Europe/Paris"}, true], [{place: null}, false], [{place: null, zone: ""}, true]
+  ]) {
+    const b = await visit(options);
+    assert.equal(!!b.box(), asked, JSON.stringify(options));
+    assert.deepEqual(b.calls.map(call => call.europe), [undefined, asked]);
+    assert.equal(b.lookups.n, 1);
+  }
+  assert.equal((await visit({reply: {sent: true}})).lookups.n, 0);
+  const visitor = await visit({user: null, place: {countryCode: "DE"}});
+  assert.ok(visitor.box(), "a visitor is asked wherever they are");
+  assert.equal(visitor.lookups.n, 0);
+});
+
+test("page: a visitor can take back a yes on the privacy page", () => {
+  const press = saved => {
+    const b = browser({on: false, pathname: "/privacy.html", device: saved ? {"floqrTracking:v1": JSON.stringify({...saved, at: Date.now()})} : {}});
+    const button = {hidden: true, addEventListener: (name, fn) => { button.click = fn; }};
+    const done = {hidden: true};
+    b.window.FLOQRTracking.bindStop(button, done);
+    return {b, button, done};
+  };
+  for (const saved of [null, {analytics: false}]) assert.equal(press(saved).button.hidden, true);
+  const {b, button, done} = press({analytics: true, ads: true, id: VISITOR, click: {param: "gclid", value: "x"}});
+  assert.equal(button.hidden, false);
+  button.click();
+  assert.deepEqual(Object.keys(JSON.parse(b.window.localStorage.rows.get("floqrTracking:v1"))).sort(), ["ads", "analytics", "at"]);
+  assert.deepEqual([button.hidden, done.hidden], [true, false]);
+});
+
 test("page: helpers", () => {
   const {FLOQRTracking: f} = browser().window;
   assert.equal(f.pageName("/"), "home");
@@ -290,4 +350,24 @@ test("wiring: pages, search, export, both delete paths, retention, deploy lists"
   const workflow = read(".github/workflows/functions-ci.yml").replace(/for f in onShoutoutEvidenceWrite[^;]*;/, "");
   for (const name of Object.keys(require("./event-tracking-functions"))) assert.equal(workflow.match(new RegExp(`\\b${name}\\b`, "g"))?.length, 2, name);
   assert.match(workflow, /printf 'not-configured' \| firebase functions:secrets:set SEGMENT_WRITE_KEY/);
+});
+
+test("the deploy creates the Segment placeholder only when the key is missing", () => {
+  const os = require("os");
+  const {spawnSync} = require("child_process");
+  const workflow = read(".github/workflows/functions-ci.yml");
+  const script = workflow.split("- name: Ensure SEGMENT_WRITE_KEY exists")[1].split("run: |\n")[1].split("\n\n")[0].replace(/^ {10}/gm, "");
+  const run = (message, status) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "segment-key-"));
+    // Like firebase-tools 13, the stand-in prints its errors on stdout.
+    fs.writeFileSync(path.join(dir, "firebase"), `#!/bin/bash\nif [ "$1" = "functions:secrets:set" ]; then cat > "${dir}/set"; exit 0; fi\necho "${message}"\nexit ${status}\n`, {mode: 0o755});
+    const out = spawnSync("bash", ["-c", script.replaceAll("/tmp/segment-secret.err", `${dir}/err`)], {env: {...process.env, PATH: `${dir}:${process.env.PATH}`}, encoding: "utf8"});
+    const saved = fs.existsSync(path.join(dir, "set")) ? fs.readFileSync(path.join(dir, "set"), "utf8") : null;
+    fs.rmSync(dir, {recursive: true, force: true});
+    return [out.status, saved];
+  };
+  assert.deepEqual(run("Version State", 0), [0, null]);
+  assert.deepEqual(run("Error: Request had HTTP Error: 404, Secret [projects/1/secrets/SEGMENT_WRITE_KEY] not found.", 1), [0, "not-configured"]);
+  assert.deepEqual(run("Error: Failed to make request: getaddrinfo ENOTFOUND secretmanager.googleapis.com", 1), [1, null]);
+  assert.deepEqual(run("Error: Request had HTTP Error: 401, invalid authentication credentials", 1), [1, null]);
 });

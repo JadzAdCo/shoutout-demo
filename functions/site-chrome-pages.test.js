@@ -58,7 +58,8 @@ test("the apply script has nothing left to add", () => {
   try {
     assert.deepEqual(run(), {});
   } finally {
-    for (const [p, src] of Object.entries(before)) fs.writeFileSync(path.join(ROOT, p), src);
+    // Only a changed page is put back: test files run side by side, and one read a page while it was being rewritten.
+    for (const [p, src] of Object.entries(before)) if (read(p) !== src) fs.writeFileSync(path.join(ROOT, p), src);
   }
 });
 
