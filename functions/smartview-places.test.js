@@ -127,3 +127,51 @@ test("Studio editors and the card merge are wired for commute", () => {
   assert.ok(read("smartvisuals-place-content.js").includes("svPlaceCommute"));
   assert.ok(read("functions/bot-dee-tools.js").includes("tabs.commute.length"));
 });
+
+test("typed place fields (ADR 0060): closed lists, ids, schemaV and the reader", () => {
+  const ok = places.sanitizePlaceDoc({
+    canonicalId: "washington-dc",
+    things: [{text: "National Mall"}],
+    security: [{text: "Stay on busy streets after dark."}],
+    commute: [{kind: "airport", text: "Reagan National, 15 minutes by Metro."}, {kind: "late_night", text: "Rideshare after 1 AM."}],
+    venues: [{name: "Decades", type: "club", address: "1219 Connecticut Ave NW"}]
+  }, "washington-dc");
+  assert.equal(ok.ok, true);
+  assert.equal(ok.row.schemaV, places.SCHEMA_V);
+  assert.match(ok.row.commute[0].id, /^[a-z0-9]+$/);
+  assert.equal(ok.row.venues[0].address, "1219 Connecticut Ave NW");
+  const tabs = places.placeTabsFromDoc({...ok.row, canonicalId: "washington-dc"});
+  assert.equal(tabs.things[0].title, "National Mall");
+  assert.equal(tabs.commute[0].kind, "airport");
+  assert.equal(tabs.venues[0].title, "Decades");
+  assert.equal(places.publicPatronSlice({...ok.row, canonicalId: "washington-dc", published: 1}).commute.length, 2);
+  assert.equal(places.publicPatronSlice({...ok.row, canonicalId: "washington-dc", published: 0}), null);
+});
+
+test("typed place fields: unknown kinds and types are refused, not turned into other", () => {
+  const badKind = places.sanitizePlaceDoc({commute: [{kind: "ferry", text: "x"}]}, "paris");
+  assert.deepEqual([badKind.ok, badKind.error], [false, "commute_kind_unknown"]);
+  const badType = places.sanitizePlaceDoc({venues: [{name: "A", type: "spaceport"}]}, "paris");
+  assert.deepEqual([badType.ok, badType.error], [false, "venues_type_unknown"]);
+  assert.equal(places.sanitizePlaceDoc({things: [{text: ""}]}, "paris").error, "things_text_missing");
+  assert.equal(places.sanitizePlaceDoc({things: "a\nb"}, "paris").error, "things_not_a_list");
+});
+
+test("legacy text records still read the same, and a text-only save adds no schemaV", () => {
+  const legacy = places.sanitizePlaceDoc({thingsToDo: ["Louvre"], commuteDetails: "CDG by train", venueList: "Rex | club"}, "paris");
+  assert.equal(legacy.ok, true);
+  assert.equal(legacy.row.schemaV, undefined);
+  const tabs = places.placeTabsFromDoc({...legacy.row, IsThingstodo: 1});
+  assert.equal(tabs.things[0].title, "Louvre");
+  assert.equal(tabs.commute[0].title, "CDG by train");
+  assert.equal(tabs.venues[0].title, "Rex");
+});
+
+test("saveSmartViewPlace checks the revision in a transaction, and Studio sends the one it loaded", () => {
+  const fn = fs.readFileSync(path.join(__dirname, "smartview-places-functions.js"), "utf8");
+  assert.match(fn, /expectedRevision/);
+  assert.match(fn, /db\.runTransaction/);
+  assert.match(fn, /failed-precondition/);
+  const studio = fs.readFileSync(path.join(__dirname, "..", "smartview-studio-v2.js"), "utf8");
+  assert.match(studio, /expectedRevision/);
+});

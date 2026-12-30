@@ -76,3 +76,7 @@ A card needs one document read for the record, one for the look (up to three tod
 4. **The canvas becomes read-only once the data is converted: approved.** Firebase is the only place anyone edits place content.
 
 Diagram: [Lucidchart](https://lucid.app/lucidchart/65399568-995c-49f3-95e1-40bb72b8a744/view)
+
+## Progress
+
+- **Phase 1 (s3.7.002, draft PR):** `smartViewPlaces` records may carry `schemaV: 2` with typed lists `things`, `security`, `commute` (kind: airport, transit, taxi, late_night, other) and `venues` (type from the existing venue types, plus address). Every entry has an id. Unknown kinds and types are refused, not turned into "other". The card reader uses the typed lists when `schemaV` is 2 and falls back to the old text fields otherwise, so nothing changes until a place is converted. `saveSmartViewPlace` now takes `expectedRevision` and refuses a stale save in a transaction (failed-precondition); Studio sends the revision it loaded. No new collection, no new personal data, no new retention period.
