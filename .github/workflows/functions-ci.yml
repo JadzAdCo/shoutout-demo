@@ -180,10 +180,11 @@ jobs:
           # Never overwrite: the real Segment key is set by hand (docs/wiki/Event-Tracking-Setup.md).
           # Only an explicit "not found" creates it; any other error (network, token, permission)
           # fails the job, so a real key is never replaced by the placeholder.
+          # The Firebase CLI prints its errors on stdout, so both streams are kept for the check below.
           set -euo pipefail
           set +x
           set +e
-          firebase functions:secrets:get SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive >/dev/null 2>/tmp/segment-secret.err
+          firebase functions:secrets:get SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive >/tmp/segment-secret.err 2>&1
           GET_STATUS=$?
           set -e
           if [ "$GET_STATUS" -eq 0 ]; then

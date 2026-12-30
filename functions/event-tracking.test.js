@@ -291,3 +291,22 @@ test("wiring: pages, search, export, both delete paths, retention, deploy lists"
   for (const name of Object.keys(require("./event-tracking-functions"))) assert.equal(workflow.match(new RegExp(`\\b${name}\\b`, "g"))?.length, 2, name);
   assert.match(workflow, /printf 'not-configured' \| firebase functions:secrets:set SEGMENT_WRITE_KEY/);
 });
+
+test("the deploy creates the Segment placeholder only when the key is missing", () => {
+  const os = require("os");
+  const {spawnSync} = require("child_process");
+  const workflow = read(".github/workflows/functions-ci.yml");
+  const script = workflow.split("- name: Ensure SEGMENT_WRITE_KEY exists")[1].split("run: |\n")[1].split("\n\n")[0].replace(/^ {10}/gm, "");
+  const run = (message, status) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "segment-key-"));
+    // Like firebase-tools 13, the stand-in prints its errors on stdout.
+    fs.writeFileSync(path.join(dir, "firebase"), `#!/bin/bash\nif [ "$1" = "functions:secrets:set" ]; then cat > "${dir}/set"; exit 0; fi\necho "${message}"\nexit ${status}\n`, {mode: 0o755});
+    const out = spawnSync("bash", ["-c", script.replaceAll("/tmp/segment-secret.err", `${dir}/err`)], {env: {...process.env, PATH: `${dir}:${process.env.PATH}`}, encoding: "utf8"});
+    const saved = fs.existsSync(path.join(dir, "set")) ? fs.readFileSync(path.join(dir, "set"), "utf8") : null;
+    fs.rmSync(dir, {recursive: true, force: true});
+    return [out.status, saved];
+  };
+  assert.deepEqual(run("Version State", 0), [0, null]);
+  assert.deepEqual(run("Error: Request had HTTP Error: 404, Secret [projects/1/secrets/SEGMENT_WRITE_KEY] not found.", 1), [0, "not-configured"]);
+  assert.deepEqual(run("Error: Request had HTTP Error: 401, invalid authentication credentials", 1), [1, null]);
+});
