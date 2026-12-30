@@ -1,6 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.086 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.087 (stable)
 
-- s3.6.086: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.
+- s3.6.087: The free ShoutOut page and the staff approval page open properly. Free ShoutOuts are still switched off.
 - s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.
 - s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.
 - s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.
