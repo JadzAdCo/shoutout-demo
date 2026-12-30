@@ -2606,3 +2606,6 @@ body.floqcast-live-active .heist-brand-slide{
 .free-shoutout-corner strong{font-size:4vmin;letter-spacing:.12em}
 .free-shoutout-corner.is-small{right:0;bottom:0;padding:1px 2px;border-radius:0}
 .free-shoutout-corner.is-small strong{font-size:9px;letter-spacing:.04em}
+
+/* The plain background layer hid the gold, ice and fire colors behind it, so those templates played as plain black. */
+.display-canvas:is(.gold,.ice,.fire):not(.has-background-layer) .display-background{background-color:transparent}
