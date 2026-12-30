@@ -61,3 +61,12 @@ test("the 5-minute rollup closes cut-off runs, and a failure there never stops t
   assert.match(scheduled, /closeCutOffRuns\(db\(\), \{serverTimestamp: FieldValue\.serverTimestamp\(\)\}\)\.catch\(/);
   assert.ok(scheduled.indexOf("closeCutOffRuns") < scheduled.indexOf("buildMasterAdminRollup("), "so the summary shows the new status");
 });
+
+test("hand-started crawls get 15 minutes, and all three crawls get 1 GiB", () => {
+  const crawls = require("./ai-discovery-functions");
+  for (const [name, seconds] of [["runFloqrDiscoveryCrawl", 900], ["runInstantDiscoveryCrawl", 900], ["scheduledAiDiscoveryCrawl", 540]]) {
+    assert.equal(crawls[name].__endpoint.timeoutSeconds, seconds, name);
+    assert.equal(crawls[name].__endpoint.availableMemoryMb, 1024, name);
+    assert.ok(seconds * 1000 < CUT_OFF_AFTER_MS, name);
+  }
+});

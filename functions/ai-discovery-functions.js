@@ -1890,7 +1890,10 @@ async function uploadEnhancedGeminiImage({bucket, outputPath, buffer, contentTyp
 }
 
 const SCHEDULED_CRAWL_TIMEOUT_SECONDS = 540;
-exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY], timeoutSeconds: SCHEDULED_CRAWL_TIMEOUT_SECONDS, memory: "512MiB"}, async () => {
+// s3.7.007: a hand-started crawl was cut off at 240 s (23 Dec 2026) and a scheduled one at 512 MiB (28 Dec 2026).
+const MANUAL_CRAWL_TIMEOUT_SECONDS = 900;
+const CRAWL_MEMORY = "1GiB";
+exports.scheduledAiDiscoveryCrawl = onSchedule({schedule:"every 15 minutes", timeZone:"UTC", region:"us-central1", secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY], timeoutSeconds: SCHEDULED_CRAWL_TIMEOUT_SECONDS, memory: CRAWL_MEMORY}, async () => {
   startGeminiBudget(SCHEDULED_CRAWL_TIMEOUT_SECONDS);
   const schedules = await db.collection("aiCrawlerSchedules").where("enabled", "==", true).get();
   for (const schedule of schedules.docs) await runScheduledCrawl(schedule);
@@ -1964,10 +1967,10 @@ exports.previewDiscoveryAutoApprove = onCall({region: "us-central1"}, async requ
 exports.runFloqrDiscoveryCrawl = onCall({
   region:"us-central1",
   secrets:[GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY],
-  timeoutSeconds:240,
-  memory:"512MiB"
+  timeoutSeconds:MANUAL_CRAWL_TIMEOUT_SECONDS,
+  memory:CRAWL_MEMORY
 }, async request => {
-  startGeminiBudget(240);
+  startGeminiBudget(MANUAL_CRAWL_TIMEOUT_SECONDS);
   await assertMasterAdmin(request);
   await beginCrawlContext();
   crawlContext.correlationId = String(request.data?.runId || `manual_${Date.now()}`);
@@ -2030,10 +2033,10 @@ exports.runFloqrDiscoveryCrawl = onCall({
 exports.runInstantDiscoveryCrawl = onCall({
   region: "us-central1",
   secrets: [GOOGLE_PLACES_API_KEY, SENDGRID_API_KEY, GEMINI_API_KEY],
-  timeoutSeconds: 300,
-  memory: "512MiB"
+  timeoutSeconds: MANUAL_CRAWL_TIMEOUT_SECONDS,
+  memory: CRAWL_MEMORY
 }, async request => {
-  startGeminiBudget(300);
+  startGeminiBudget(MANUAL_CRAWL_TIMEOUT_SECONDS);
   await assertMasterAdmin(request);
   const jobLimit = Math.max(1, Math.min(12, Number(request.data?.jobLimit || 8)));
   const scheduleSnap = await db.collection("aiCrawlerSchedules").doc("default").get();
