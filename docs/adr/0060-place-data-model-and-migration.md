@@ -71,7 +71,7 @@ A card needs one document read for the record, one for the look (up to three tod
 ## Owner decisions needed
 
 1. Approve the draft/live split (Decision 3) and the revision check (Decision 4).
-2. Approve the closed lists for Commute `kind` and venue `type`, and whether to add others (for example metro, ferry).
+2. ~~Approve the closed lists for Commute `kind` and venue `type`~~ **Approved by the owner, 30 Dec 2026** as listed (commute: airport, transit, taxi, late_night, other; venue: club, lounge, bar, restaurant, other). More kinds can be added later.
 3. Approve the 90-day backup retention.
 4. Say whether the canvas becomes read-only once Phase 2 is applied.
 
