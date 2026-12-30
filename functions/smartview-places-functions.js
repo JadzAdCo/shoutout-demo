@@ -6,6 +6,9 @@ const {FieldValue} = admin.firestore;
 const {__featureServiceHelpers: audit} = require("./feature-services-functions");
 const {assertSos2faSession} = require("./sos2fa-functions");
 const {isServerAdminAuth} = require("./admin-trust");
+const {defineSecret} = require("firebase-functions/params");
+const backup = require("./place-backup-core");
+const PLACE_BACKUP_SAS_URL = defineSecret("PLACE_BACKUP_SAS_URL");
 
 const REASON_MIN = 8;
 const core = require("./smartview-places-core");
@@ -147,6 +150,47 @@ exports.publishSmartViewPlace = onCall(CALL_OPTS, async request => {
       reason: after.lastChangeReason
     }));
     return {ok: true, row: after};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
+/* ADR 0060 Phase 0: dated JSON backup of every place record, its look and the city catalog, written to a private Azure Blob container. */
+exports.backupSmartViewPlaces = onCall({...CALL_OPTS, timeoutSeconds: 120, memory: "512MiB", secrets: [PLACE_BACKUP_SAS_URL]}, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
+    const target = PLACE_BACKUP_SAS_URL.value();
+    if (!backup.isConfigured(target)) {
+      throw new HttpsError("failed-precondition", "The Azure backup location is not connected yet.");
+    }
+    const dump = async (name, limit, filter) => {
+      const snap = await db.collection(name).limit(limit).get();
+      return snap.docs.filter(doc => !filter || filter(doc.id)).map(doc => ({id: doc.id, data: doc.data() || {}}));
+    };
+    const places = await dump(COL, 500);
+    const looks = await dump("smartVisualOverrides", 500, id => id.startsWith("placeSmartView"));
+    const catalog = await dump("botDeeCityTokens", 500);
+    const nowMs = Date.now();
+    const out = backup.serialise(backup.buildSnapshot({places, looks, catalog, nowMs, by: email || ""}));
+    const name = backup.backupName(nowMs);
+    try {
+      await backup.upload(target, name, out.body);
+    } catch (error) {
+      throw new HttpsError("unavailable", `The backup could not be written (${String(error.message || "").replace(/[^a-z0-9_]/gi, "")}).`);
+    }
+    await audit.writeChainedAudit(audit.auditRecord(request, {
+      eventType: "smartview.place_backup",
+      outcome: "success",
+      targetType: COL,
+      targetId: name,
+      after: {places: places.length, looks: looks.length, catalog: catalog.length, bytes: out.bytes, sha256: out.sha256},
+      reason
+    }));
+    return {ok: true, name, counts: {places: places.length, looks: looks.length, catalog: catalog.length}, bytes: out.bytes, sha256: out.sha256, keepDays: backup.KEEP_DAYS};
   } catch (error) {
     throw asHttps(error);
   }

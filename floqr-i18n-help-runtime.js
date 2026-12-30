@@ -2,7 +2,7 @@
 (function (global) {
   "use strict";
 
-  const VERSION = "s3.6.096";
+  const VERSION = "s3.6.099";
   const packs = {};
 
   function mergePacks(extra) {

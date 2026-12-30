@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.099",
+    "text": "s3.6.099: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.099: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days."
+  },
+  {
     "id": "s3.6.096",
     "text": "s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
     "audiences": [
