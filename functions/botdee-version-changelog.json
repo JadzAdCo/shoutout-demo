@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.076",
-    "text": "s3.6.076: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.",
+    "id": "s3.6.078",
+    "text": "s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.076: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page."
+    "whatsNewText": "s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page."
+  },
+  {
+    "id": "s3.6.076",
+    "text": "s3.6.076: Feature screens share one header: Back on the left, the feature icon and name centred, one action on the right, no big logo and no Beta pill.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.076: Feature screens share one header: Back on the left, the feature icon and name centred, one action on the right, no big logo and no Beta pill."
   },
   {
     "id": "s3.6.074",
