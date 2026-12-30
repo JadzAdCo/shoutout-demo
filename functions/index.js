@@ -15,6 +15,7 @@ module.exports = {
   ...require("./marketing-campaign-functions"),
   ...require("./message-optout-functions"),
   ...require("./event-tracking-functions"),
+  ...require("./service-switches-functions"),
   ...require("./scheduling-functions"),
   ...require("./venue-ingest-functions"),
   ...require("./entity-page-functions"),

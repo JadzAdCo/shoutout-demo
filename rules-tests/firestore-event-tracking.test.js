@@ -16,16 +16,19 @@ before(async () => {
 after(async () => { await env?.cleanup(); });
 beforeEach(async () => {
   await env.clearFirestore();
-  await seed(env, { "trackingSettings/global": { on: false }, "trackingIds/alice": { segmentId: "fq_1" }, "adClicks/c1": { uid: "alice" } });
+  await seed(env, { "trackingSettings/global": { on: false }, "adControls/global": { stopped: true }, "trackingIds/alice": { segmentId: "fq_1" }, "adClicks/c1": { uid: "alice" } });
 });
 
-test("trackingSettings: anyone may read the switch, no browser may change it", async () => {
-  for (const visitor of [who.anon, who.alice, who.owner]) {
-    const ref = doc(visitor.firestore(), "trackingSettings/global");
-    await assertSucceeds(getDoc(ref));
-    await assertFails(setDoc(ref, { on: true }));
+test("trackingSettings and adControls: anyone may read the switches, no browser may change them", async () => {
+  for (const name of ["trackingSettings", "adControls"]) {
+    for (const visitor of [who.anon, who.alice, who.owner]) {
+      const ref = doc(visitor.firestore(), `${name}/global`);
+      await assertSucceeds(getDoc(ref));
+      await assertFails(setDoc(ref, { on: true }));
+      await assertFails(deleteDoc(ref));
+    }
+    await assertFails(getDoc(doc(who.anon.firestore(), `${name}/other`)));
   }
-  await assertFails(getDoc(doc(who.anon.firestore(), "trackingSettings/other")));
 });
 
 test("trackingIds and adClicks: closed, even to the person they are about", async () => {
