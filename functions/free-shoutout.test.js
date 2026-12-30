@@ -370,3 +370,12 @@ test("pages: free ones are decided on the server, and the screen's code starts o
   assert.match(read("master-admin.html"), /class="admin-l3tab" data-panel="freeShoutoutPanel"/);
   assert.doesNotMatch(read("display2.html"), /display-free-shoutout/, "FloqCAST boards don't take ShoutOuts");
 });
+
+test("the free ShoutOut pages start Firebase before they use it", () => {
+  for (const file of ["free-shoutout-app.js", "approve-shoutouts-app.js", "free-shoutout-corner.js"]) {
+    const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", file), "utf8");
+    const start = src.indexOf("firebase.initializeApp(window.firebaseConfig)");
+    assert.ok(start > 0, `${file} never starts Firebase`);
+    assert.ok(!/firebase\.(auth|app|functions|firestore)\(/.test(src.slice(0, start)), `${file} uses Firebase before it starts it`);
+  }
+});
