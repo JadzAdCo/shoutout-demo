@@ -46,15 +46,17 @@ function matchClubs(rows, needle, isPublic) {
   const out = [];
   for (const row of Array.isArray(rows) ? rows : []) {
     const data = (row && row.data) || {};
-    if (typeof isPublic === "function" && !isPublic(data)) continue;
+    if (typeof isPublic === "function" && !isPublic(data, row && row.id)) continue;
     let best = 0;
     let shown = "";
-    for (const name of clubNames(data)) {
+    // The public name often comes from the venue catalog, not the club record: match on it and on the record id too.
+    const names = [...clubNames(data), String((row && row.label) || "").trim(), String((row && row.id) || "").replace(/-/g, " ").trim()].filter(Boolean);
+    for (const name of names) {
       const folded = fold(name);
       const have = new Set(folded.split(" "));
       if (!words.every(word => have.has(word) || folded.includes(word))) continue;
       const score = folded === words.join(" ") ? 3 : (folded.startsWith(words.join(" ")) ? 2 : 1);
-      if (score > best) { best = score; shown = name; }
+      if (score > best) { best = score; shown = (row && row.label) || name; }
     }
     if (best) out.push({kind: "venue", id: row.id, name: shown, score: best});
   }

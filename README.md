@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.096 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.099 (stable)
 
+- s3.6.099: BOT DEE finds a club by the name patrons use (Decades) even when the club record holds only its id, and offers its SMARTview card.
 - s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.
 - s3.6.090: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.
 - s3.6.089: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.
