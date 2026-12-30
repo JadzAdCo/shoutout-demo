@@ -1617,8 +1617,9 @@ Consent, age, the field list and Segment: `functions/event-tracking.js`. A new e
 | Approving | `listWaitingShoutouts`, `decideShoutout`, or a text reply; all through `text-approvals.decide` |
 | Playing | on approval and every minute: `playFreeShoutouts` → `liveContent`, one minute each, never over another ShoutOut |
 | Settings | `getFreeShoutoutAdmin`, `saveFreeShoutoutAdmin` (Master Admin with the second step; a venue manager for their own bar) |
+| Pages | Master Admin → Features → ShoutOut → Free ShoutOut, Club Admin → ShoutOut → Template Mgmt (settings) and Queue Mgmt: `floqr-free-shoutouts.js`. Staff phones: `approve-shoutouts.html`, duty `approveShoutOuts` in Role Activity & Permission. Bar's screen: `display-free-shoutout.js` |
 
-Off until `freeShoutoutSettings/main.on` and a checked bar in `freeShoutoutVenues`. The pages come in a later release. Deploy tag `[firebase-deploy-free-shoutout]`. Tests: `functions/free-shoutout.test.js`, `rules-tests/firestore-free-shoutout.test.js`.
+Off until `freeShoutoutSettings/main.on` and a checked bar in `freeShoutoutVenues`. Deploy tag `[firebase-deploy-free-shoutout]`. Tests: `functions/free-shoutout.test.js`, `rules-tests/firestore-free-shoutout.test.js`.
 
 ## Checkout IP log and replies to ShoutOut alerts (s3.6.059, ADR 0056)
 | What | Wiring |

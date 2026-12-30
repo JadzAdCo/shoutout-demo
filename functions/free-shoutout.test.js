@@ -325,3 +325,14 @@ test("release wiring: deploy subset, privacy page in 11 languages, data requests
   assert.match(dsar, /exportFreeShoutouts\(db, uid\)/);
   assert.match(dsar, /erased\.freeShoutouts\?\.error/);
 });
+
+test("pages: free ones are decided on the server, and the screen's code starts only after Display Security", () => {
+  const read = rel => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+  const queue = read("admin-app.js");
+  assert.match(queue, /free \? decideFree\("approve"\) : approve\(doc\.id, item\)/);
+  assert.match(queue, /free \? decideFree\("reject"\) : reject\(doc\.id\)/);
+  assert.match(read("display-app.js"), /if \(!accessOk\) return;\s+window\.FLOQRFreeShoutoutCode\?\.start\(/);
+  assert.match(read("admin-rep-extension.js"), new RegExp(`\\["${core.APPROVE_DUTY}",`));
+  assert.match(read("master-admin.html"), /class="admin-l3tab" data-panel="freeShoutoutPanel"/);
+  assert.doesNotMatch(read("display2.html"), /display-free-shoutout/, "FloqCAST boards don't take ShoutOuts");
+});

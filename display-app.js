@@ -3091,6 +3091,7 @@
 
     const accessOk = await enforceDisplayAccess();
     if (!accessOk) return;
+    window.FLOQRFreeShoutoutCode?.start(locationId, String(qs("k", qs("token", "")) || "").trim());
 
     db.collection("liveContent").doc(liveContentDocId(locationId)).onSnapshot(doc => {
       let payload = doc.exists ? (doc.data() || {}) : defaultClubDisplayPayload();

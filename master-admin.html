@@ -135,6 +135,7 @@
             <div class="admin-l3tabs hidden" data-l3-row="shoutouts" role="group" aria-label="ShoutOut pages">
               <button class="admin-l3tab" data-panel="shoutoutCompletedLog" type="button" data-i18n="master.shoutoutCompletedLog">Completed Log</button>
               <button class="admin-l3tab" data-panel="shoutoutRetention" type="button" data-i18n="master.shoutoutRetention">Retention</button>
+              <button class="admin-l3tab" data-panel="freeShoutoutPanel" type="button" data-i18n="master.freeShoutouts">Free ShoutOut</button>
             </div>
             <div class="admin-l3tabs hidden" data-l3-row="twilio" role="group" aria-label="Twilio / SendGrid pages">
               <button class="admin-l3tab" data-panel="twilioSmsLogs" type="button" data-i18n="master.twilioSmsLogs">SMS Logs</button>
@@ -3105,6 +3106,20 @@
         </div>
       </section>
 
+      <section id="freeShoutoutPanel" class="admin-panel-section">
+        <div class="card">
+          <h2
+            data-i18n="master.freeShoutouts"
+            data-floqr-help-id="help-master-free-shoutout"
+            data-floqr-help-title="Free ShoutOut"
+            data-floqr-help-search="free shoutout|freeshoutouts.app|bar shoutouts|gemini approves|who approves|sponsor tag"
+            data-floqr-help-body="Master Admin → Features → ShoutOut → Free ShoutOut. Free ShoutOuts at bars, from freeshoutouts.app and floqr.app. Switch them on or off everywhere, set how long a person waits between free ones, choose who approves at each bar, and check that a bar is real before anything plays there."
+          >Free ShoutOut</h2>
+          <div id="freeShoutoutHost"></div>
+          <p id="freeShoutoutStatus" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
       <section id="mailSenderPanel" class="admin-panel-section">
         <div class="card">
           <h2
@@ -3289,6 +3304,7 @@
 <script src="./master-shoutout-logging.js?v=s3.6.070"></script>
 <script src="./master-aicrawl-logging.js?v=s3.6.070"></script>
 <script src="./master-mail-logging.js?v=s3.6.070"></script>
+<script src="./floqr-free-shoutouts.js?v=s3.6.070"></script>
 <script src="./master-mail-sender.js?v=s3.6.070"></script>
 <script src="./master-twilio-logging.js?v=s3.6.070"></script>
 <script src="./notification-center.js?v=s3.6.070"></script>

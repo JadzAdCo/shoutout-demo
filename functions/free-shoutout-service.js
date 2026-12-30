@@ -89,7 +89,7 @@ async function screenCodes(clubId, key, nowMs = Date.now()) {
   const keys = (await db.collection("displayBoardSecrets").doc(found.id).get()).data() || {};
   if (![keys.primaryToken, keys.secondaryToken].some(known => known && core.same(known, key))) throw new Refused("wrong_key");
   if (found.closed) return {open: false, codes: []};
-  return {open: true, codes: core.doorsAhead(found.secret, found.id, nowMs)};
+  return {open: true, nowMs, codes: core.doorsAhead(found.secret, found.id, nowMs)};
 }
 
 // ---------- guest codes ----------
