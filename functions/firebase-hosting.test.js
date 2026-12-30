@@ -25,6 +25,30 @@ test("the Hosting stage has the public pages and none of the private files", () 
   }
 });
 
+test("a test or staging copy never reaches the live Firebase project", () => {
+  const {stageHostingSite, useProject, LIVE_PROJECT} = require("../scripts/stage-hosting-site.js");
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), "floqr-hosting-"));
+  const web = {apiKey: "k", appId: "a", authDomain: "floqr-test.firebaseapp.com", projectId: "floqr-test"};
+  try {
+    stageHostingSite(ROOT, dest);
+    useProject(dest, web);
+    const left = fs.readdirSync(dest, {recursive: true, withFileTypes: true})
+      .filter(one => one.isFile() && !/\.(png|jpe?g|gif|webp|mp4|woff2)$/i.test(one.name))
+      .map(one => path.join(one.parentPath, one.name))
+      .filter(file => fs.readFileSync(file, "utf8").includes(LIVE_PROJECT));
+    assert.deepEqual(left, []);
+    const window = {};
+    new Function("window", fs.readFileSync(path.join(dest, "firebase-config.js"), "utf8"))(window);
+    assert.deepEqual(window.firebaseConfig, web);
+    assert.equal(window.FLOQR_APP_CHECK.enabled, false);
+    assert.match(fs.readFileSync(path.join(dest, "club-embed.js"), "utf8"), /us-central1-floqr-test\.cloudfunctions\.net/);
+    assert.throws(() => useProject(dest, {...web, projectId: LIVE_PROJECT}), /not for the live project/);
+    assert.throws(() => useProject(dest, {}), /lack apiKey/);
+  } finally {
+    fs.rmSync(dest, {recursive: true, force: true});
+  }
+});
+
 test("Hosting sends the same security headers as the earlier Azure setup", () => {
   const azure = JSON.parse(read("staticwebapp.config.json")).globalHeaders;
   for (const site of config) {
