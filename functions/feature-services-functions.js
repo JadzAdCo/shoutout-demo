@@ -785,30 +785,37 @@ exports.logFeatureCodePromotion = onCall(CALL_OPTS, async request => {
   return {ok: true, eventId, workflowUrl: PROMOTION_WORKFLOW_URL};
 });
 
-exports.verifyFeatureServiceAuditChain = onCall(CALL_OPTS, async request => {
-  await assertAdmin(request, "audit.verify");
-  const limit = Math.min(Math.max(Number(request.data?.limit) || 500, 1), 2000);
-  const [snap, head] = await Promise.all([
-    db.collection(C.audit).orderBy("seq", "desc").limit(limit).get(),
-    headRef().get()
-  ]);
+/** Reads the newest chained entries, oldest first, and says whether every link holds. */
+async function checkChain(limit) {
+  const [snap, head] = await db.runTransaction(tx => Promise.all([
+    tx.get(db.collection(C.audit).orderBy("seq", "desc").limit(limit)),
+    tx.get(headRef())
+  ]), {readOnly: true});
   const rows = snap.docs.map(doc => doc.data()).reverse();
   const verdict = core.verifyChain(rows);
   const headData = head.exists ? head.data() || {} : {};
   const newest = rows[rows.length - 1];
   const headMatches = !newest ? !head.exists : headData.hash === newest.hash && Number(headData.seq) === Number(newest.seq);
-  const ok = verdict.ok && headMatches;
+  return {
+    rows, ok: verdict.ok && headMatches, checked: verdict.checked, brokenAt: verdict.brokenAt,
+    issue: verdict.issue || (headMatches ? "" : "head-mismatch"), headSeq: Number(headData.seq || 0)
+  };
+}
+
+exports.verifyFeatureServiceAuditChain = onCall(CALL_OPTS, async request => {
+  await assertAdmin(request, "audit.verify");
+  const {ok, checked, brokenAt, issue, headSeq} = await checkChain(Math.min(Math.max(Number(request.data?.limit) || 500, 1), 2000));
   await writeUnchainedAudit(auditRecord(request, {
     eventType: "audit.chain_verified",
     outcome: ok ? "success" : "failure",
     target: {type: "auditLog", id: C.audit},
-    detail: {checked: verdict.checked, brokenAt: verdict.brokenAt, issue: verdict.issue || (headMatches ? "" : "head-mismatch")}
+    detail: {checked, brokenAt, issue}
   }));
-  return {ok, checked: verdict.checked, brokenAt: verdict.brokenAt, issue: verdict.issue || (headMatches ? "" : "head-mismatch"), headSeq: Number(headData.seq || 0)};
+  return {ok, checked, brokenAt, issue, headSeq};
 });
 
 exports.__featureServiceHelpers = {
   assertFeatureAccess, viewerFor, loadFeature, UNAVAILABLE_MESSAGE,
-  assertAdmin, auditRecord, appendChainedAudit, writeChainedAudit, writeUnchainedAudit, headRef,
+  assertAdmin, auditRecord, appendChainedAudit, writeChainedAudit, writeUnchainedAudit, headRef, checkChain,
   isAgentClient, auditActorFromRequest
 };

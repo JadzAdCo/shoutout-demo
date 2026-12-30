@@ -19,8 +19,8 @@ read -rs KEY && printf '%s' "$KEY" | gcloud secrets versions add SEGMENT_WRITE_K
 Paste the key at the empty prompt and press Enter. It is never shown. Then redeploy with `[firebase-deploy-tracking]`, because functions read a new key only after a deploy.
 
 ## 3. Switch it on
-Firebase console → Firestore → collection `trackingSettings`, document `global`: set the field `on` (boolean) to `true`.
-To stop one event, add its name to an array field `blockedEvents`. To stop everything, set `on` to `false`; it takes up to a minute.
+Master Admin → Ads → **Switches** → Event tracking → **Turn on**, and give a reason. The button works only once a key is saved and deployed.
+The same page stops one event or all of them; it takes up to a minute. Each change is logged.
 
 ## 4. Check
 1. Open Search in a private window. The question appears. Choose **No thanks**: nothing shows in Segment → **Debugger**.

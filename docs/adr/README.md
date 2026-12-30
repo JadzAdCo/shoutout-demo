@@ -40,3 +40,5 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0056](0056-payment-ip-and-text-approvals.md) | Checkout IP addresses in their own 12-month log; replies to ShoutOut alerts name the ShoutOut | Accepted (s3.6.059) | — |
 | [0059](0059-free-shoutouts.md) | Free ShoutOuts at bars, run by FloqR: changing screen code, one free an hour, Gemini or a person approves, one API for freeshoutouts.app | Accepted (s3.6.079) | — |
 | [0060](0060-place-data-model-and-migration.md) | Place SMARTview data: one typed record in Firestore, draft and live split, one card builder, phased migration | Accepted (30 Dec 2026) | [Lucidchart](https://lucid.app/lucidchart/65399568-995c-49f3-95e1-40bb72b8a744/view) |
+| [0062](0062-service-switches.md) | Off switches for ads and event tracking in Master Admin, each change logged in the tamper-evident log | Proposed (s3.6.096) | — |
+| [0063](0063-ad-server.md) | Ads chosen, signed and counted on the server, off until each placement is moved | Proposed (s3.6.100) | — |

@@ -1101,12 +1101,76 @@
   }
 
 
+  /* ---------- Switches (ADR 0062) ---------- */
+
+  async function renderComparison(target) {
+    try {
+      const {days} = await call("getAdCountComparison");
+      target.innerHTML = !days.length ? '<p class="sub small">No paid ad views in the last 14 days.</p>' : `<table class="ad-mgmt-table">
+        <thead><tr><th>Day (UTC)</th><th>Views, current counter</th><th>Views, server</th><th>Clicks, current counter</th><th>Clicks, server</th></tr></thead><tbody>
+        ${days.map(row => `<tr><td>${esc(row.day.replace(/(\d{4})(\d\d)(\d\d)/, "$1-$2-$3"))}</td><td>${row.page.impressions}</td><td>${row.server.impressions}</td><td>${row.page.clicks}</td><td>${row.server.clicks}</td></tr>`).join("")}
+        </tbody></table><p class="sub small">Server totals are added up at five past each hour.</p>`;
+    } catch (error) {
+      target.innerHTML = `<p class="sub small">Could not load the comparison: ${esc(errorText(error))}</p>`;
+    }
+  }
+
+  async function renderSwitches(host) {
+    const list = host.querySelector("[data-ad-list]");
+    try {
+      const {switches, keySaved, changes, log} = await call("getServiceSwitches");
+      const nameOf = id => switches.find(row => row.id === id)?.label || id;
+      const table = rows => `<table class="ad-mgmt-table"><thead><tr><th>Switch</th><th>Now</th><th></th></tr></thead><tbody>
+        ${rows.map(row => `<tr><td>${esc(row.label)}</td><td><strong>${row.on ? "On" : "Off"}</strong></td><td><button type="button" class="secondary" data-switch="${esc(row.id)}" data-turn="${row.on ? "off" : "on"}">Turn ${row.on ? "off" : "on"}</button></td></tr>`).join("")}
+        </tbody></table>`;
+      list.innerHTML = `<h4>Ads</h4>
+        <p class="sub small">Off stops paid ads and FLOQR's own ads. Open pages stop picking new ads within seconds; an ad already on screen stays until it closes. RydR and Translate then show FLOQR's own placeholder while people wait. Advertisers are not paused or refunded.</p>
+        ${table(switches.filter(row => /^ads(:|$)/.test(row.id)))}
+        <h4>Ad server</h4>
+        <p class="sub small">On, FLOQR's server counts each paid ad beside the current counter, so the two can be compared before the server takes over. Patrons see no difference.</p>
+        ${table(switches.filter(row => row.id.startsWith("adserver")))}
+        <div data-compare></div>
+        <h4>Event tracking</h4>
+        <p class="sub small">${keySaved ? "The Segment key is saved." : "No Segment key is saved, so nothing can be sent and tracking can't be turned on yet."} Changes take up to a minute.</p>
+        ${table(switches.filter(row => row.id.startsWith("tracking")))}
+        <h4>Latest changes</h4>
+        <p class="sub small" data-tone="${log.ok ? "ok" : "error"}">${log.ok ? `Log check passed: nothing was altered (${log.checked} checked).` : `Log check failed (${esc(log.issue)}). An entry was changed or removed. See Features → Audit Trail.`}</p>
+        <div style="overflow-x:auto"><table class="ad-mgmt-table"><thead><tr><th>When (UTC)</th><th>Switch</th><th>Turned</th><th>By</th><th>Reason</th></tr></thead><tbody>
+        ${changes.map(row => `<tr><td>${esc(formatWhen(row.atMs))}</td><td>${esc(nameOf(row.id))}</td><td>${row.on ? "On" : "Off"}</td><td>${esc(row.by)}</td><td>${esc(row.reason)}</td></tr>`).join("") || '<tr><td colspan="5">No changes yet.</td></tr>'}
+        </tbody></table></div>`;
+      renderComparison(list.querySelector("[data-compare]"));
+      list.querySelectorAll("[data-switch]").forEach(button => button.addEventListener("click", async () => {
+        const {switch: id, turn} = button.dataset;
+        const reason = askReason(`Why turn ${turn} "${nameOf(id)}"?`);
+        if (!reason) return;
+        const done = busy(button, "Saving…");
+        try {
+          await call("setServiceSwitch", {id, on: turn === "on", reason});
+          await renderSwitches(host);
+          setStatus(host, `${nameOf(id)} is ${turn}.`, "ok");
+        } catch (error) {
+          done();
+          setStatus(host, errorText(error), "error");
+        }
+      }));
+    } catch (error) {
+      list.innerHTML = `<p class="sub small">Could not load the switches: ${esc(errorText(error))}</p>`;
+    }
+  }
+
+  function mountSwitches(host) {
+    shell(host, '<button type="button" class="secondary" data-refresh>Refresh</button>');
+    host.querySelector("[data-refresh]").addEventListener("click", () => renderSwitches(host));
+    return renderSwitches(host);
+  }
+
   const MOUNTERS = {
     adApprovalQueue: ["adApprovalQueueHost", mountQueue],
     adLiveCampaigns: ["adLiveCampaignsHost", mountLive],
     adStatsPanel: ["adStatsHost", mountStats],
     adIntakePanel: ["adIntakeHost", mountIntake],
     adSettingsPanel: ["adSettingsHost", mountSettings],
+    adSwitches: ["adSwitchesHost", mountSwitches],
     doohSimFeed: ["doohSimFeedHost", mountDoohFeed],
     sinemaListingQueue: ["sinemaListingQueueHost", mountSinemaListings]
   };

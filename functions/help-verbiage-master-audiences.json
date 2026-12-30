@@ -114,6 +114,12 @@
     ]
   },
   {
+    "id": "help-master-ad-switches",
+    "audiences": [
+      "masterAdmin"
+    ]
+  },
+  {
     "id": "help-master-aicrawl-diagnostics",
     "audiences": [
       "masterAdmin"
