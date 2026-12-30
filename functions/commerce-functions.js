@@ -32,6 +32,7 @@ const {
   shoutoutReceiptTitle,
   formatPaidAt
 } = require("./receipt-delivery");
+const paymentIps = require("./payment-ip-functions");
 const DEFAULT_ORIGIN = require("./public-origin").publicOrigin();
 const {isServerAdminAuth} = require("./admin-trust");
 const MASTER_ADMIN_EMAILS = String(process.env.FLOQR_MASTER_ADMIN_EMAILS || "bans.don@gmail.com,don.b@jadzholdings.com")
@@ -152,7 +153,6 @@ function callableErrorFields(error) {
   };
 }
 
-const {trustedClientIp:extractClientIp} = require("./trusted-client-ip");
 
 function stripeClient() {
   const key = STRIPE_SECRET_KEY.value();
@@ -1482,8 +1482,6 @@ async function runCreateFloqrCheckoutSession(request) {
       orderType:type,
       ownerUid:request.auth.uid,
       ownerEmail:text(request.auth.token?.email, 200),
-      clientIp:extractClientIp(request),
-      ipSource:"checkout-callable",
       status:"checkout-created",
       paymentStatus:"unpaid",
       currency: String(summary.currency || "usd").toLowerCase() || "usd",
@@ -1516,6 +1514,8 @@ async function runCreateFloqrCheckoutSession(request) {
       order.receiptStatus = "temp";
     }
     await createOrderWithInventoryReservation(orderRef, order);
+    // The buyer's IP address goes only in the locked payment log, never on the order or receipt (ADR 0056).
+    await paymentIps.tryRecordCheckout(request, orderRef.id, order);
     if (type === "shoutout" && payload?.shoutout) {
       await require("./shoutout-evidence-functions").recordSession(request, {
         shoutoutId:`stripe_${orderRef.id}`, action:"checkout_started", data:{...order.payload.shoutout, status:"checkout"}
@@ -2258,6 +2258,8 @@ async function finalizePaidOrder(orderId, session) {
     stripeCheckoutSessionId:session?.id || order.stripeCheckoutSessionId || "",
     stripePaymentIntentId:session?.payment_intent || "",
     customerEmail:session?.customer_details?.email || order.ownerEmail || "",
+    // Two-letter billing country from Stripe, for sales tax. No address.
+    customerCountry:text(session?.customer_details?.address?.country || order.customerCountry, 2).toUpperCase(),
     shippingDetails:shipping || null,
     shippingStatus:order.orderType === "commerce" && order.requiresShipping ? "paid-awaiting-fulfillment" : order.shippingStatus,
     ...testFields,
@@ -2265,8 +2267,8 @@ async function finalizePaidOrder(orderId, session) {
   }, {merge:true});
 
   if (order.orderType === "shoutout" && order.payload?.shoutout) {
-    // An order started before s3.6.055 may still carry an IP address; it stays on the payment order only.
-    const {clientIp:orderIp, ipSource:_ipSource, submitterIp:_submitterIp, ...shoutout} = order.payload.shoutout;
+    // An order started before s3.6.055 may still carry an IP address; the daily clean-up moves it to the payment log.
+    const {clientIp:_clientIp, ipSource:_ipSource, submitterIp:_submitterIp, ...shoutout} = order.payload.shoutout;
     const shoutoutRef = db.collection("shoutouts").doc(`stripe_${orderId}`);
     const clubShareCents = Number(order.clubShareCents ?? order.venueShareCents ?? 0);
     const floqrShareCents = Number(order.floqrShareCents || 0);
@@ -2277,8 +2279,7 @@ async function finalizePaidOrder(orderId, session) {
       invoiceNumber:order.invoiceNumber || "",
       amountCents:order.amountCents,
       cardLast4: cardFields.cardLast4 || order.cardLast4 || "",
-      cardBrand: cardFields.cardBrand || order.cardBrand || "",
-      clientIp: text(order.clientIp || orderIp, 80)
+      cardBrand: cardFields.cardBrand || order.cardBrand || ""
     }), {
       paidAt,
       paidAtIso,
@@ -2291,7 +2292,6 @@ async function finalizePaidOrder(orderId, session) {
       itemName: text(order.itemName, 160),
       cardLast4: cardFields.cardLast4 || order.cardLast4 || "",
       cardBrand: cardFields.cardBrand || order.cardBrand || "",
-      clientIp: text(order.clientIp || orderIp, 80),
       statusLabel: "Pending Location Approval"
     });
     await shoutoutRef.set({
@@ -2313,7 +2313,7 @@ async function finalizePaidOrder(orderId, session) {
       submittedAt:paidAt,
       paidAt,
       paidAtIso,
-      receipt:{...finalReceipt, clientIp:""},
+      receipt:finalReceipt,
       ...testFields
     }, {merge:true});
     await ref.set({
@@ -2955,6 +2955,7 @@ async function recordDisputeEvent(dispute = {}, eventType = "") {
     disputeUpdatedAt:now,
     updatedAt:now
   }, {merge:true});
+  await paymentIps.tryFollowDispute(ref.id, dispute, eventType);
 }
 
 async function syncSchedulingSubscriptionFromStripe(subscription = {}) {

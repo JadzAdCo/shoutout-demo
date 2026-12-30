@@ -1717,4 +1717,4 @@ exports.expireAdCampaigns = onSchedule({region: "us-central1", schedule: "every 
   console.info("expireAdCampaigns", {expired, dedupeCleared: oldDedupe.size});
 });
 
-exports.__adHelpers = {recordInvoice: invoices.recordOrder, applyInvoiceRefund: invoices.applyRefund, onInvoicePaid: invoices.onInvoicePaid, fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};
+exports.__adHelpers = {recordInvoice: invoices.recordOrder, applyInvoiceRefund: invoices.applyRefund, onInvoicePaid: invoices.onInvoicePaid, fulfillAdOrder, syncAdSubscription, fulfillClubAdSubscription: clubAdSubs.fulfill, syncClubAdSubscription: clubAdSubs.sync, handleAdIntakeMessage, candidateWebhookUrls, markAdOrderPaid, postingContext, verifyUploadedMedia, safeReturnBase, masterAdminUids};

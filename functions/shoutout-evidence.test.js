@@ -155,7 +155,7 @@ test("no page or function puts an IP address on a ShoutOut or its history any mo
   assert.doesNotMatch(read("index.html"), /floqr-client-ip/);
   assert.doesNotMatch(read("functions/bot-dee-tools.js"), /clientIp/);
   const paid = read("functions/commerce-functions.js");
-  assert.match(paid, /receipt:\{\.\.\.finalReceipt, clientIp:""\}/);
+  assert.doesNotMatch(paid, /clientIp:(?!_clientIp)/);
   assert.match(read("functions/shoutout-compliance-functions.js"), /const data = withoutIp\(after\.data\(\)/);
 });
 
