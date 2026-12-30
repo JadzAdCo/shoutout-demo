@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.071 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.074 (stable)
 
+- s3.6.074: BOT DEE says the time with its time zone, for example 1:34 AM EST, in chat and by voice.
 - s3.6.071: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.
 - s3.6.069: The BOT DEE grounding check in Master Admin now runs, and BOT DEE restates what you typed while he was answering. Both server functions had been written but were never published.
 - s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.
