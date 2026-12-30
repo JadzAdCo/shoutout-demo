@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.075",
+    "text": "s3.6.075: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.075: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing."
+  },
+  {
     "id": "s3.6.071",
     "text": "s3.6.071: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.",
     "audiences": [

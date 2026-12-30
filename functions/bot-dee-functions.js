@@ -1947,7 +1947,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     const offerAnswer = pendingOffer ? offerFirst.classifyAnswer(userPrompt) : "";
     const offerAccepted = offerAnswer === "yes";
     const offerDeclined = offerAnswer === "no";
-    if (offerAccepted) userPrompt = offerFirst.acceptedPrompt(pendingOffer.place);
+    if (offerAccepted) userPrompt = offerFirst.acceptedPrompt(pendingOffer.place, pendingOffer.entity);
     const active = bot.conversationIsActive(
       history,
       stored.lastMessageAtMs,
@@ -2446,6 +2446,60 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
         sessionWorkflow,
         geminiOnView: false
       };
+    }
+    // s3.6.074 (Issue 15): a typed name is searched in what FLOQR knows (public venues, eligible people) before
+    // Gemini answers; one match asks "Want to see the SMARTview card for X?", several ask which one.
+    if (!outcome && !offerAccepted && !shoutExecute && !vipExecute && !roomAttached.handled && !chatLike) {
+      try {
+        const entityMod = require("./botdee-entity-lookup");
+        const needle = entityMod.extractNameNeedle(userPrompt);
+        const cityWord = needle && placeTools.classifyPlaceSearchIntent(userPrompt).placeTokens.length > 0;
+        if (needle && !cityWord && peopleIntent.intent !== "place_ambiguous") {
+          const found = [];
+          const clubRows = await placeTools.scanPublicClubRows();
+          entityMod.matchClubs(clubRows, needle, placeTools.isClubPublic).forEach(row => found.push(row));
+          if (uid) {
+            const peopleViews = await peopleCards.probeEligiblePeopleViews({needle, viewerUid: uid, uiLanguage, request, limit: 4});
+            (peopleViews || []).forEach(view => {
+              const name = String((view && (view.title || view.displayName)) || "").trim();
+              const id = String((view && (view.subjectUid || view.uid || view.id)) || name);
+              if (name) found.push({kind: "person", id, name, score: 1});
+            });
+          }
+          const decision = entityMod.decide(found);
+          if (decision.kind === "offer") {
+            const name = decision.match.name;
+            outcome = {
+              reply: offerFirst.entityOfferReply(name),
+              replyKey: "botdee.offer.entity",
+              replyVars: {name},
+              results: [],
+              provider: "local-entity-offer",
+              model: "entity-offer",
+              toolRounds: 0,
+              uiLanguage,
+              smartViews: [],
+              sessionWorkflow,
+              geminiOnView: false,
+              offer: {kind: "place", place: name, entity: true}
+            };
+          } else if (decision.kind === "choose") {
+            outcome = {
+              reply: entityMod.chooseReply(needle, decision.matches),
+              results: [],
+              provider: "local-entity-offer",
+              model: "entity-choose",
+              toolRounds: 0,
+              uiLanguage,
+              smartViews: [],
+              sessionWorkflow,
+              geminiOnView: false
+            };
+          }
+        }
+      } catch (error) {
+        console.warn("BOT DEE entity lookup failed", error?.message || error);
+      }
     }
     // s3.3.098: ambiguous city-or-person runs FIRST and blocks the full-card venue attach.
     if (!skipPlaceSearch && !shoutExecute && !vipExecute && !roomAttached.handled
