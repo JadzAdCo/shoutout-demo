@@ -45,7 +45,7 @@ function generateDailyAuthCode(length = 6) {
   const size = Math.max(4, Math.min(10, Number(length) || 6));
   let out = "";
   for (let i = 0; i < size; i += 1) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    out += alphabet[require("node:crypto").randomInt(alphabet.length)];
   }
   return out;
 }
@@ -57,25 +57,20 @@ function hashDailyAuthCode(code, pepper = "") {
     .digest("hex");
 }
 
+/** "APPROVE K7M2PQ 127" (either order): the action, the club's code of the day and the short number from the alert. */
 function parseOpsReply(body = "") {
   const text = String(body || "").replace(/\s+/g, " ").trim();
   const upper = text.toUpperCase();
-  const match = upper.match(/\b(APPROVE|REJECT|YES|NO)\b(?:\s*[:=\-]?\s*)([A-Z0-9]{4,10})?\b/);
+  const match = upper.match(/\b(APPROVE|REJECT|YES|NO)\b\s*[:=\-]?\s*(.*)$/);
   if (!match) {
     const codeOnly = upper.match(/\b([A-Z0-9]{4,10})\b/);
-    return {
-      action: null,
-      code: codeOnly ? codeOnly[1] : "",
-      raw: text
-    };
+    return {action: null, code: codeOnly ? codeOnly[1] : "", number: 0, raw: text};
   }
-  const token = match[1];
-  const action = (token === "APPROVE" || token === "YES") ? "approve"
-    : (token === "REJECT" || token === "NO") ? "reject"
-      : null;
+  const words = match[2].split(/[^A-Z0-9]+/).filter(Boolean).slice(0, 2);
   return {
-    action,
-    code: String(match[2] || "").toUpperCase(),
+    action: match[1] === "APPROVE" || match[1] === "YES" ? "approve" : "reject",
+    code: words.find(word => /^[A-Z0-9]{4,10}$/.test(word)) || "",
+    number: Number(words.find(word => /^\d{3}$/.test(word)) || 0),
     raw: text
   };
 }
@@ -85,7 +80,8 @@ function buildPendingShoutoutMessage({
   mainText = "",
   referenceNumber = "",
   shoutoutId = "",
-  previewUrl = ""
+  previewUrl = "",
+  number = 0
 } = {}) {
   const snippet = String(mainText || "").replace(/\s+/g, " ").trim().slice(0, 80);
   const ref = referenceNumber || shoutoutId || "pending";
@@ -93,7 +89,9 @@ function buildPendingShoutoutMessage({
     `FloqR: ShoutOut pending at ${clubName}.`,
     snippet ? `"${snippet}"` : null,
     `Ref ${ref}.`,
-    "Reply APPROVE {today's club code} or REJECT {code}.",
+    number
+      ? `Reply APPROVE {today's club code} ${number} or REJECT {code} ${number}.`
+      : "Reply APPROVE {today's club code} or REJECT {code}.",
     previewUrl ? `Preview: ${previewUrl}` : null
   ].filter(Boolean);
   return lines.join(" ");

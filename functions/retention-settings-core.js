@@ -59,7 +59,10 @@ const TTL_GROUPS = Object.freeze([
   // s3.6.055 (ADR docs/adr/0055-shoutout-evidence-log.md).
   {group: "shoutoutEvidence", what: "ShoutOut evidence log: linked entries, no name, contact, text or IP address", period: "7 years"},
   {group: "shoutoutEvidenceDetails", what: "ShoutOut evidence log: who posted, changed or approved, and what the ShoutOut said", period: "7 years; 90 days after the account is deleted; longer on a legal hold"},
-  {group: "shoutoutEvidenceSources", what: "ShoutOut evidence log: IP address and browser", period: "12 months; 90 days after the account is deleted; longer on a legal hold"}
+  {group: "shoutoutEvidenceSources", what: "ShoutOut evidence log: IP address and browser", period: "12 months; 90 days after the account is deleted; longer on a legal hold"},
+  // s3.6.059 (ADR docs/adr/0056-payment-ip-and-text-approvals.md).
+  {group: "paymentIpLog", what: "IP address and browser used at checkout, for card disputes", period: "12 months, or 120 days after a booked event if later; 120 days after the account is deleted; longer while a card dispute is open"},
+  {group: "clubTextApprovals", what: "Short numbers in ShoutOut alerts to venues and count of wrong codes (no phone number)", period: "7 days; the count 30 days after the last text"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

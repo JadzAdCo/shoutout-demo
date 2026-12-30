@@ -208,6 +208,9 @@ module.exports = {
   getShoutoutEvidence: require("./shoutout-evidence-functions").getShoutoutEvidence,
   setShoutoutLegalHold: require("./shoutout-evidence-functions").setShoutoutLegalHold,
   checkShoutoutEvidence: require("./shoutout-evidence-functions").checkShoutoutEvidence,
+  // Checkout IP addresses in their own locked log (s3.6.059, ADR 0056).
+  getPaymentIp: require("./payment-ip-functions").getPaymentIp,
+  cleanPaymentIpsDaily: require("./payment-ip-functions").cleanPaymentIpsDaily,
   onShoutoutComplianceWrite: require("./shoutout-compliance-functions").onShoutoutComplianceWrite,
   purgeExpiredShoutoutMedia: require("./shoutout-compliance-functions").purgeExpiredShoutoutMedia,
   anonymizeExpiredComplianceLogs: require("./shoutout-compliance-functions").anonymizeExpiredComplianceLogs,

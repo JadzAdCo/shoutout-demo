@@ -1593,6 +1593,18 @@ Owner-requested Dec 12 2026. ADR `docs/adr/0003-legal-documents.md`.
 
 New marketing email or Inbox code must use `functions/marketing-messages.js`. Tests: `functions/message-optout.test.js`.
 
+## Checkout IP log and replies to ShoutOut alerts (s3.6.059, ADR 0056)
+| What | Wiring |
+|---|---|
+| Checkout | `createFloqrCheckoutSession` → `payment-ip-functions.tryRecordCheckout` → `paymentIpLog/{orderId}` (never on the order or receipt) |
+| Card dispute opens or closes | `stripeFloqrWebhook` → `recordDisputeEvent` → `tryFollowDispute` pauses or resumes deletion |
+| Look up one address | Master Admin → Services & Commerce → order → **Show checkout IP** → `getPaymentIp` (reason required, recorded) |
+| Older orders, receipts, Inbox receipts | `cleanPaymentIpsDaily` |
+| Alert to the venue | `onShoutoutCreatedNotifyClub` adds a three-digit number from `text-approvals.numberFor` |
+| Reply | `messagingInboundWebhook` → `text-approvals.handleReply`: code, number, then `decide` |
+
+Tests: `functions/payment-ip.test.js`, `functions/text-approvals.test.js`, `rules-tests/firestore-shoutout-evidence.test.js`.
+
 ## ShoutOut evidence log (s3.6.055, ADR 0055)
 | Event | Where it is recorded |
 |---|---|
@@ -1600,7 +1612,7 @@ New marketing email or Inbox code must use `functions/marketing-messages.js`. Te
 | A person's own step on a page | `stampShoutoutActorContext` ({shoutoutId, action}), called by `patron-app.js`, `patron-portal-app.js`, `admin-app.js`: sign-in, IP address, browser |
 | Paid ShoutOut | `createFloqrCheckoutSession` records `checkout_started` under `stripe_{orderId}` |
 | Sent through BOT DEE | `functions/bot-dee-tools.js` |
-| Approved or rejected by text message | `applyInboundDecision` (`functions/messaging-functions.js`): phone number and message id |
+| Approved or rejected by text message | `handleReply` (`functions/text-approvals.js`): phone number and message id |
 | Master Admin → ShoutOut → Completed Log → **Evidence** / **Legal hold** | `getShoutoutEvidence`, `setShoutoutLegalHold` (both recorded too) |
 | Daily check of the chain | `checkShoutoutEvidence` → `shoutoutComplianceMeta/evidence` |
 
