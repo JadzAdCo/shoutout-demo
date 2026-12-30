@@ -24,6 +24,13 @@ freeshoutouts.app is a small website for free ShoutOuts at bars. The owner decid
 - FloqR's own templates without a price. The sender's name is the second line.
 - Approved free ShoutOuts wait their turn and play for one minute each. They never replace a paid ShoutOut that is on the screen. One that can't play within 3 hours is dropped.
 
+### Ads between ShoutOuts
+- On bar TVs, Xibo plays the ads. They are saved on the stick, so they should keep playing if FloqR or the internet is down.
+- When a ShoutOut goes up at such a bar, free or paid, `showShoutoutOverAds` adds one Xibo event above the ads that opens the bar's board, and the ads return when it ends. A free one gets 30 seconds more, for the TV to switch. If Xibo refuses, a free one goes back in line.
+- Xibo gets times and its own numbers, never the words or the sender. Its key is the secret `XIBO_API_KEY`, as `clientId:clientSecret`.
+- `free-shoutout-corner.html` is the changing code alone, for a small widget over the ads.
+- LED boards and TVs without Xibo work as before.
+
 ### The API
 - `freeShoutoutApi` serves the website. Each app signs in with its own Microsoft Entra managed identity. There is no shared key. The allowed identities are in `appApiClients`. FloqR checks the token's signature, tenant, audience and identity, and limits calls per minute.
 - Google API Gateway sits in front. FloqR checks the token itself as well, so a mistake in the gateway doesn't open the API.
@@ -51,4 +58,4 @@ freeshoutouts.app is a small website for free ShoutOuts at bars. The owner decid
 IP addresses go only in the evidence log. Pages can't create a free ShoutOut, change its words or change its deletion date (Firestore rules).
 
 ## Not proven yet
-Real texts, WhatsApp and email codes, Gemini with the live key, a real Azure identity, the gateway, and the code on a small LED board.
+Real texts, WhatsApp and email codes, Gemini with the live key, a real Azure identity, the gateway, the code on a small LED board, and Xibo on a real Amazon Signage Stick: how fast the board comes up, that the ad returns, and whether Xibo counts an ad that was cut off as played.

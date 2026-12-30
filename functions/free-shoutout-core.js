@@ -1,6 +1,7 @@
 /* Free ShoutOuts at bars: pure rules. I/O: ./free-shoutout-functions.js. ADR: docs/adr/0059-free-shoutouts.md. */
 "use strict";
 
+const xibo = require("./free-shoutout-xibo");
 const crypto = require("node:crypto");
 
 const SETTINGS = "freeShoutoutSettings";
@@ -21,6 +22,7 @@ const GUEST_MS = 2 * HOUR;
 const SEND_DAYS = 30;
 const SHOUTOUT_MONTHS = 12;
 const PLAY_SECONDS = 60;
+const XIBO_LEAD_SECONDS = 30; // time for Xibo to reach the TV and for the board page to load
 const PLAY_WITHIN_MS = 3 * HOUR;
 const WAITS = Object.freeze([15, 30, 60, 120, 240]);
 const APPROVERS = Object.freeze(["person", "gemini", "venue"]);
@@ -52,11 +54,19 @@ function same(a, b) {
   return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
+/** One of Xibo's own numbers, or 0. */
+const wholeNumber = value => (/^\d{1,9}$/.test(String(value ?? "").trim()) ? Number(value) : 0);
+
+/** Does this bar's TV play ads through Xibo, so a ShoutOut has to be brought in front of them? */
+const onXibo = venue => Boolean(venue?.xiboDisplayGroupId && venue.xiboCampaignId);
+
 function cleanSettings(raw = {}) {
   return {
     on: raw.on === true,
     waitMinutes: oneOf(Number(raw.waitMinutes), WAITS, 60),
-    newVenueApprover: oneOf(raw.newVenueApprover, APPROVERS, "person")
+    newVenueApprover: oneOf(raw.newVenueApprover, APPROVERS, "person"),
+    xiboUrl: xibo.cleanUrl(raw.xiboUrl),
+    xiboTimeZone: xibo.cleanTimeZone(raw.xiboTimeZone)
   };
 }
 
@@ -73,7 +83,9 @@ function cleanVenue(raw = {}) {
     approver: oneOf(raw.approver, APPROVERS, "person"),
     venueApprover: oneOf(raw.venueApprover, VENUE_APPROVERS, "person"),
     templateIds: raw.templateIds === undefined ? Object.keys(FREE_TEMPLATES) : cleanTemplates(raw.templateIds),
-    sponsor: text(raw.sponsor, 40)
+    sponsor: text(raw.sponsor, 40),
+    xiboDisplayGroupId: wholeNumber(raw.xiboDisplayGroupId),
+    xiboCampaignId: wholeNumber(raw.xiboCampaignId)
   };
 }
 
@@ -166,8 +178,8 @@ function mayApprove(designation) {
 
 module.exports = {
   SETTINGS, VENUES, TURNS, GUEST_CODES, GUESTS, SENDS, API_CALLS,
-  MINUTE, HOUR, DAY, DOOR_MS, SCAN_MS, GUEST_MS, SEND_DAYS, SHOUTOUT_MONTHS, PLAY_SECONDS, PLAY_WITHIN_MS,
+  MINUTE, HOUR, DAY, DOOR_MS, SCAN_MS, GUEST_MS, SEND_DAYS, SHOUTOUT_MONTHS, PLAY_SECONDS, XIBO_LEAD_SECONDS, PLAY_WITHIN_MS,
   WAITS, APPROVERS, VENUE_APPROVERS, APPROVE_DUTY, FREE_TEMPLATES,
   text, ms, same, newSecret, tokenHash, addMonths, cleanSettings, cleanVenue, cleanTemplates, closedReason,
-  isUnitedStates, approverOf, firstDecision, doorCode, doorsAhead, isDoorCode, newScan, isScan, turnIds, screenBusy, mayApprove
+  isUnitedStates, approverOf, firstDecision, doorCode, doorsAhead, isDoorCode, newScan, isScan, turnIds, screenBusy, mayApprove, onXibo
 };

@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const admin = require("firebase-admin");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {defineSecret} = require("firebase-functions/params");
 const core = require("./free-shoutout-core");
 const service = require("./free-shoutout-service");
@@ -26,6 +27,8 @@ const APPS = "appApiClients";
 const SHARDS = 10;
 const secrets = Object.fromEntries(["GEMINI_API_KEY", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM_NUMBER", "TWILIO_WHATSAPP_FROM", "SENDGRID_API_KEY", "CLUB_AUTH_CODE_PEPPER"]
   .map(name => [name, defineSecret(name)]));
+
+const xiboKey = defineSecret("XIBO_API_KEY"); // "clientId:clientSecret" of an application in the Xibo CMS
 
 function secret(name) {
   try {
@@ -296,5 +299,7 @@ module.exports = {
   listWaitingShoutouts: onCall(call, queueHandler),
   decideShoutout: onCall(call, decideHandler),
   playFreeShoutouts: onSchedule({region: REGION, schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 60, memory: "256MiB"}, () => service.playAll()),
+  showShoutoutOverAds: onDocumentWritten({document: "liveContent/{clubId}", region: REGION, timeoutSeconds: 60, memory: "256MiB", secrets: [xiboKey]}, event =>
+    service.showOverAds(event.params.clubId, event.data?.before?.data(), event.data?.after?.data(), {secret: String(xiboKey.value() || "").trim()})),
   __test: {handleApi, underLimit, roleAt, barsHandler, scanHandler, sendHandler, statusHandler, screenHandler, adminHandler, saveHandler, queueHandler, decideHandler}
 };

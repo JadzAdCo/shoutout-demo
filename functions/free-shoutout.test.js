@@ -307,6 +307,31 @@ test("ShoutOut search lists only the bars taking free ones", async () => {
   assert.deepEqual(await service.openBars(), []);
 });
 
+test("ads: Xibo brings the board over them for each ShoutOut, and a free one Xibo refused goes back in line", async () => {
+  const xibo = require("./free-shoutout-xibo");
+  await setUp({venue: {xiboDisplayGroupId: "7", xiboCampaignId: 42}, settings: {xiboUrl: "https://bars.xibo.cloud/", xiboTimeZone: "America/New_York"}});
+  const {id} = await send();
+  const live = store.get("liveContent/joes");
+  assert.equal(live.displayDurationSeconds, 90);
+  const up = {...live, approvedAt: stamp(NOW)};
+  const asked = [];
+  const fetchFn = async (url, init) => { asked.push([url, Object.fromEntries(new URLSearchParams(init.body)), init.headers.Authorization]); return {ok: true, json: async () => (url.endsWith("access_token") ? {access_token: "t"} : {eventId: 5})}; };
+  const deps = {secret: "id:se:cret", nowMs: NOW, showBoard: ask => xibo.showBoard({...ask, fetchFn})};
+  assert.equal(await service.showOverAds("joes", undefined, up, deps), "shown");
+  assert.deepEqual([asked[0][0], asked[0][1].client_secret], ["https://bars.xibo.cloud/api/authorize/access_token", "se:cret"]);
+  assert.deepEqual([asked[1][1].campaignId, asked[1][1]["displayGroupIds[]"], asked[1][1].isPriority, asked[1][2]], ["42", "7", "10", "Bearer t"]);
+  assert.equal(asked[1][1].toDt, xibo.localTime(NOW + 90000, "America/New_York"));
+  assert.ok(!JSON.stringify(asked).includes("GOAT"), "the words stay in FloqR");
+  assert.equal(await service.showOverAds("joes", up, {...up, updatedAt: 1}, deps), "nothing_new");
+  assert.equal(await service.showOverAds("joes", up, {status: "default"}, deps), "nothing_new");
+  assert.equal(await service.showOverAds("joes", undefined, up, {secret: "not-configured", nowMs: NOW}), "back_in_line");
+  assert.equal(store.get(`shoutouts/${id}`).freePlay, "waiting");
+  assert.equal(core.screenBusy(store.get("liveContent/joes"), NOW), false);
+  assert.equal(await service.showOverAds("mug", undefined, up, deps), "no_xibo");
+  assert.equal(xibo.localTime(Date.UTC(2027, 0, 2, 5), "America/New_York"), "2027-01-02 00:00:00");
+  for (const bad of ["http://x.cloud", "https://localhost", "https://169.254.169.254", "https://a:b@x.cloud", "x"]) assert.equal(xibo.cleanUrl(bad), "", bad);
+});
+
 test("a person's data: their free ShoutOuts are in the export, and go with the account", async () => {
   await setUp();
   const me = {uid: "dana", email: "", phone: ""};
@@ -326,7 +351,7 @@ test("release wiring: deploy subset, privacy page in 11 languages, data requests
   const ci = read(".github/workflows/functions-ci.yml");
   const block = ci.slice(ci.indexOf("'\\[firebase-deploy-free-shoutout\\]'"), ci.indexOf("Free ShoutOuts deploy tagged"));
   const names = Object.keys(require("./free-shoutout-functions")).filter(name => name !== "__test");
-  assert.equal(names.length, 11);
+  assert.equal(names.length, 12);
   for (const name of [...names, "messagingInboundWebhook", "onShoutoutEvidenceWrite", "onShoutoutComplianceWrite"]) assert.match(block, new RegExp(`\\b${name}\\b`));
   assert.match(read("privacy.html"), /pg\.privacy\.freeShoutouts/);
   assert.equal(read("floqr-i18n.js").split('"pg.privacy.freeShoutouts":').length - 1, 11);

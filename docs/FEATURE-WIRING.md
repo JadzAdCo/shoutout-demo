@@ -1616,6 +1616,7 @@ Consent, age, the field list and Segment: `functions/event-tracking.js`. A new e
 | Gemini's check | `free-shoutout-review.js`, United States only |
 | Approving | `listWaitingShoutouts`, `decideShoutout`, or a text reply; all through `text-approvals.decide` |
 | Playing | on approval and every minute: `playFreeShoutouts` → `liveContent`, one minute each, never over another ShoutOut |
+| Ads on bar TVs | `showShoutoutOverAds` on `liveContent/{clubId}` → `free-shoutout-xibo.js` adds a Xibo event over the ads. Code over the ads: `free-shoutout-corner.html`. Secret `XIBO_API_KEY` (`clientId:clientSecret`) |
 | Settings | `getFreeShoutoutAdmin`, `saveFreeShoutoutAdmin` (Master Admin with the second step; a venue manager for their own bar) |
 | Pages | Master Admin → Features → ShoutOut → Free ShoutOut, Club Admin → ShoutOut → Template Mgmt (settings) and Queue Mgmt: `floqr-free-shoutouts.js`. Staff phones: `approve-shoutouts.html`, duty `approveShoutOuts` in Role Activity & Permission. Bar's screen: `display-free-shoutout.js` |
 

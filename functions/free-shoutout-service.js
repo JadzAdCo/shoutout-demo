@@ -4,6 +4,7 @@
 
 const crypto = require("node:crypto");
 const admin = require("firebase-admin");
+const xibo = require("./free-shoutout-xibo");
 const core = require("./free-shoutout-core");
 const words = require("./free-shoutout-words");
 const headless = require("./headless-shoutout-core");
@@ -355,6 +356,7 @@ const waitingToPlay = () => db.collection("shoutouts").where("freePlay", "==", "
 async function playNext(clubId, nowMs = Date.now()) {
   const [found, snap] = await Promise.all([bar(clubId), waitingToPlay().where("clubLocationId", "==", clubId).limit(100).get()]);
   const queue = snap.docs.sort((a, b) => core.ms(a.data().approvedAt) - core.ms(b.data().approvedAt));
+  const seconds = core.PLAY_SECONDS + (core.onXibo(found.venue) ? core.XIBO_LEAD_SECONDS : 0);
   for (const {ref} of queue) {
     const result = await db.runTransaction(async tx => {
       const liveRef = db.collection("liveContent").doc(clubId);
@@ -367,13 +369,44 @@ async function playNext(clubId, nowMs = Date.now()) {
         return "skip";
       }
       if (core.screenBusy(live.data(), nowMs)) return "busy";
-      tx.set(liveRef, textApprovals.liveContent(ref.id, item, {source: "freeShoutout", seconds: core.PLAY_SECONDS, now}));
+      tx.set(liveRef, textApprovals.liveContent(ref.id, item, {source: "freeShoutout", seconds, now}));
       tx.set(ref, {freePlay: "playing", playedAt: now, liveContentLocationId: clubId, updatedAt: now}, {merge: true});
       return "playing";
     });
     if (result !== "skip") return result;
   }
   return "empty";
+}
+
+/**
+ * A ShoutOut has gone up, free or paid: brings this bar's board in front of the ads on a TV that Xibo runs.
+ * If Xibo refuses, a free one goes back in line, because nobody saw it.
+ */
+async function showOverAds(clubId, before, after, {secret, nowMs = Date.now(), showBoard = xibo.showBoard}) {
+  const upAt = core.ms(after?.approvedAt);
+  if (!core.screenBusy(after, nowMs) || (before?.shoutoutId === after.shoutoutId && core.ms(before?.approvedAt) === upAt)) return "nothing_new";
+  const venue = core.cleanVenue((await db.collection(core.VENUES).doc(clubId).get()).data() || {});
+  if (!core.onXibo(venue)) return "no_xibo";
+  const {xiboUrl: url, xiboTimeZone: timeZone} = core.cleanSettings((await db.collection(core.SETTINGS).doc("main").get()).data() || {});
+  const toMs = upAt + (Number(after.displayDurationSeconds) || 600) * 1000;
+  for (let tries = 1; ; tries += 1) {
+    try {
+      await showBoard({url, timeZone, secret, displayGroupId: venue.xiboDisplayGroupId, campaignId: venue.xiboCampaignId, fromMs: nowMs, toMs});
+      return "shown";
+    } catch (error) {
+      console.error("Xibo didn't bring up the board", {clubId, tries, message: error?.message || String(error)});
+      if (tries === 2) break;
+    }
+  }
+  if (after.source !== "freeShoutout") return "failed";
+  const [liveRef, ref] = [db.collection("liveContent").doc(clubId), db.collection("shoutouts").doc(after.shoutoutId)];
+  return db.runTransaction(async tx => {
+    const [live, item] = [(await tx.get(liveRef)).data(), (await tx.get(ref)).data()];
+    if (live?.shoutoutId !== after.shoutoutId || item?.freePlay !== "playing") return "failed";
+    tx.set(liveRef, {status: "default", idleCta: true, updatedAt: FieldValue.serverTimestamp()}, {merge: true});
+    tx.set(ref, {freePlay: "waiting", updatedAt: FieldValue.serverTimestamp()}, {merge: true});
+    return "back_in_line";
+  });
 }
 
 /** Every minute: the next one at every bar with something waiting. */
@@ -397,7 +430,7 @@ async function saveSettings(raw) {
 async function saveBar(clubId, change, {master = false} = {}) {
   const found = await bar(clubId);
   const ref = db.collection(core.VENUES).doc(found.id);
-  const allowed = master ? ["on", "checked", "blocked", "approver", "venueApprover", "templateIds", "sponsor"] : ["on", "venueApprover", "templateIds"];
+  const allowed = master ? ["on", "checked", "blocked", "approver", "venueApprover", "templateIds", "sponsor", "xiboDisplayGroupId", "xiboCampaignId"] : ["on", "venueApprover", "templateIds"];
   return db.runTransaction(async tx => {
     const before = (await tx.get(ref)).data();
     if (!before && !master) throw new Refused("not_set_up");
@@ -424,5 +457,5 @@ async function allBars() {
 
 module.exports = {
   Refused, bar, publicBar, openBars, scan, screenCodes, contactOf, askCode, checkCode, guestOf, send, status, stateOf, decide, waitingFor,
-  playNext, playAll, saveSettings, saveBar, barSettings, allBars
+  playNext, playAll, showOverAds, saveSettings, saveBar, barSettings, allBars
 };

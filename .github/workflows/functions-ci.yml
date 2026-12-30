@@ -200,6 +200,31 @@ jobs:
           echo "Creating SEGMENT_WRITE_KEY placeholder"
           printf 'not-configured' | firebase functions:secrets:set SEGMENT_WRITE_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
 
+      - name: Ensure XIBO_API_KEY exists (placeholder only)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          # showShoutoutOverAds binds this secret, so a deploy fails if it is missing (ADR 0059).
+          # Same rules as the Segment key above: never overwrite, and only a 404 answer creates the placeholder.
+          set -euo pipefail
+          set +x
+          set +e
+          firebase functions:secrets:get XIBO_API_KEY --project shoutoutdemo-5b402 --non-interactive >/tmp/xibo-secret.err 2>&1
+          GET_STATUS=$?
+          set -e
+          if [ "$GET_STATUS" -eq 0 ]; then
+            echo "XIBO_API_KEY already exists"
+            exit 0
+          fi
+          if ! grep -q 'HTTP Error: 404' /tmp/xibo-secret.err; then
+            echo "Could not check XIBO_API_KEY (not a not-found error); leaving it alone."
+            sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/xibo-secret.err | head -5
+            exit 1
+          fi
+          echo "Creating XIBO_API_KEY placeholder"
+          printf 'not-configured' | firebase functions:secrets:set XIBO_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
+
       - name: Recreate OIDC HTTP functions without plaintext secret env
         # Only when this job will also deploy those two HTTP functions.
         # A BOT DEE / crawl / SOS2FA subset must not delete them (s3.3.031).
@@ -396,7 +421,7 @@ jobs:
             SUBSET=1
             add_fns \
               freeShoutoutApi getFreeShoutoutBars scanFreeShoutoutCode sendFreeShoutout getFreeShoutoutStatus getFreeShoutoutScreenCodes \
-              getFreeShoutoutAdmin saveFreeShoutoutAdmin listWaitingShoutouts decideShoutout playFreeShoutouts \
+              getFreeShoutoutAdmin saveFreeShoutoutAdmin listWaitingShoutouts decideShoutout playFreeShoutouts showShoutoutOverAds \
               messagingInboundWebhook onShoutoutEvidenceWrite getShoutoutEvidence setShoutoutLegalHold stampShoutoutActorContext \
               onShoutoutComplianceWrite backfillShoutoutComplianceLogs \
               exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl

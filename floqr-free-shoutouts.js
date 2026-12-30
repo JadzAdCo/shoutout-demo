@@ -44,6 +44,8 @@
       <div class="profile-grid">
         <label>Who approves <select data-set="approver">${options(APPROVERS, venue.approver)}</select></label>
         <label>Sponsor tag <input data-set="sponsor" maxlength="40" value="${esc(venue.sponsor)}"/></label>
+        <label>Xibo display group ID <input data-set="xiboDisplayGroupId" inputmode="numeric" maxlength="9" value="${venue.xiboDisplayGroupId || ""}"/></label>
+        <label>Xibo campaign ID of its ShoutOut layout <input data-set="xiboCampaignId" inputmode="numeric" maxlength="9" value="${venue.xiboCampaignId || ""}"/></label>
       </div>
       <div class="queue-actions">
         ${venue.checked ? "" : `<button type="button" class="primary" data-change='{"checked":true}'>It's the real bar, let it go live</button>`}
@@ -61,6 +63,12 @@
         <label>Who approves at new bars <select data-main-set="newVenueApprover">${options(APPROVERS, settings.newVenueApprover)}</select></label>
       </div>
       <p class="sub small">A person is staff with the Approve ShoutOuts duty, or the venue admin. With Gemini, anything it is unsure of still goes to a person.</p>
+      <h3>TVs with ads (Xibo)</h3>
+      <div class="profile-grid">
+        <label>Xibo address <input type="url" data-main-set="xiboUrl" placeholder="https://yourname.xibo.cloud" value="${esc(settings.xiboUrl)}"/></label>
+        <label>Time zone set in Xibo <input data-main-set="xiboTimeZone" value="${esc(settings.xiboTimeZone)}"/></label>
+      </div>
+      <p class="sub small">Xibo plays the ads. A ShoutOut, free or paid, comes up over them and then the ads return. In Xibo, make a full-screen layout with the bar's Display 1 link. For the code over the ads, add a small webpage with the same link, changing display.html to free-shoutout-corner.html.</p>
       <h3>Bars with free ShoutOuts</h3>
       <form id="freeShoutoutAdd" class="queue-actions"><label>Venue id from Entities <input name="club" required maxlength="120" autocomplete="off" spellcheck="false"/></label><button type="submit">Add this bar</button></form>
       ${bars.map(barCard).join("") || `<p class="sub">No bar has free ShoutOuts yet.</p>`}`;
