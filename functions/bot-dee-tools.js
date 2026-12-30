@@ -2037,6 +2037,12 @@ async function searchPublicClubs(classified, limit = 5) {
   return rankPublicClubs([...byId.values()], classified, limit);
 }
 
+/** Public club rows for a name lookup (same scan the venue search uses). */
+async function scanPublicClubRows() {
+  const snap = await db.collection("clubLocations").limit(PUBLIC_PROFILE_SCAN).get();
+  return snap.docs.map(doc => ({id: doc.id, data: doc.data() || {}}));
+}
+
 async function loadPublishedSmartViewPlace(placeTokens) {
   const places = require("./smartview-places-core");
   const catalog = await primeCityCatalog();
