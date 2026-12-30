@@ -39,17 +39,18 @@ test("an email carries the link, its source, the ad notice, a way to say no and 
   assert.throws(() => core.firstMessage(ask({channel: "email", privacyUrl: ""})), /privacy policy/);
 });
 
-test("the email opens filled in, in Gmail or the mail app, with every link intact", () => {
+test("the email opens filled in, in Outlook or the mail app, with every link intact", () => {
   const mail = core.firstMessage(ask({channel: "email", formUrl: "https://example.com/f#t=a&b"}));
-  const gmail = new URL(mail.gmailUrl);
-  assert.equal(gmail.origin, "https://mail.google.com");
+  const outlook = new URL(mail.outlookUrl);
+  assert.equal(outlook.origin, "https://outlook.office.com");
+  assert.doesNotMatch(mail.outlookUrl, /[+\s]/, "Outlook shows a plus sign as a plus sign");
   const app = new URL(mail.openUrl);
   assert.equal(decodeURIComponent(app.pathname), venue.email);
-  for (const [params, subject] of [[gmail.searchParams, "su"], [app.searchParams, "subject"]]) {
+  for (const [params, subject] of [[outlook.searchParams, "subject"], [app.searchParams, "subject"]]) {
     assert.equal(params.get(subject), mail.subject);
     assert.equal(params.get("body").replace(/\r\n/g, "\n"), mail.body);
   }
-  assert.equal(gmail.searchParams.get("to"), venue.email);
+  assert.equal(outlook.searchParams.get("to"), venue.email);
   assert.deepEqual([...app.searchParams.keys()], ["subject", "body"]);
 });
 

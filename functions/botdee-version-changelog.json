@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.064",
+    "text": "s3.6.064: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.064: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address."
+  },
+  {
     "id": "s3.6.063",
     "text": "s3.6.063: A patron with no profile picture sees one in-app reminder per browser session.",
     "audiences": [
