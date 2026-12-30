@@ -299,7 +299,8 @@ function askIntentReply(workflow, opts) {
   const lang = String(options.lang || options.uiLanguage || "en").trim() || "en";
   const name = text(options.name, 40);
   const placeId = (workflow && workflow.places && workflow.places[0]) || "";
-  const place = placeLabel(placeId, lang) || titlePlace(placeId);
+  // The place of the card shown right now wins over the first city ever mentioned in the chat.
+  const place = text(options.place, 80) || placeLabel(placeId, lang) || titlePlace(placeId);
   if (!place) {
     return name ? fillAsk("{name}, " + ASK_GENERIC, {name}) : ASK_GENERIC;
   }
@@ -313,7 +314,7 @@ function askIntentMeta(workflow, opts) {
   const lang = String(options.lang || options.uiLanguage || "en").trim() || "en";
   const name = text(options.name, 40);
   const placeId = (workflow && workflow.places && workflow.places[0]) || "";
-  const place = placeLabel(placeId, lang) || titlePlace(placeId);
+  const place = text(options.place, 80) || placeLabel(placeId, lang) || titlePlace(placeId);
   return {
     reply: askIntentReply(workflow, options),
     replyKey: name && place ? "botdee.place.askNamed" : (place ? "botdee.place.askUnnamed" : "botdee.place.askGeneric"),
