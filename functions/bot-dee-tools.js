@@ -1296,7 +1296,16 @@ function clubSmartView(card) {
       venueHeroUrl: String(card.photoURL || "").slice(0, 500),
       venueLogoUrl: String(card.logoUrl || "").slice(0, 500),
       address: String(card.address || "").slice(0, 180),
-      genres: listish(card.genres).slice(0, 4)
+      genres: listish(card.genres).slice(0, 4),
+      venueHours: {tonight: String(card.hours || ""), week: String(card.hoursWeek || "")},
+      djs: Array.isArray(card.djs) ? card.djs.slice(0, 12).map(name => ({name})) : [],
+      staff: Array.isArray(card.featuredStaff) ? card.featuredStaff : [],
+      commute: {
+        address: String(card.address || ""),
+        metro: String(card.nearestMetro || ""),
+        walkMinutes: Number(card.metroWalkMinutes) || 0,
+        rides: Array.isArray(card.rideRates) ? card.rideRates : []
+      }
     },
     canonicalFloqrPageId: card.id,
     actions: [{
@@ -2698,6 +2707,24 @@ function publicClubCard(id, data = {}, score) {
     agePolicy: text(data.agePolicy || "", 40),
     dressCode: text(data.dressCode || "", 60),
     hours: text(data.hours || "", 120),
+    hoursWeek: text(data.hoursWeek || "", 400),
+    djs: listish(data.djs || data.artists).slice(0, 12).map(item => text(typeof item === "object" && item ? (item.name || "") : item, 60)).filter(Boolean),
+    featuredStaff: (Array.isArray(data.featuredStaff) ? data.featuredStaff : []).slice(0, 48).map(row => {
+      const name = text(row && row.name || "", 60);
+      if (!name) return null;
+      return {
+        name,
+        title: text(row.title || row.jobTitle || "", 40),
+        photoUrl: /^https:\/\//i.test(String(row.photoUrl || "")) ? text(row.photoUrl, 500) : ""
+      };
+    }).filter(Boolean),
+    nearestMetro: text(data.nearestMetro || "", 80),
+    metroWalkMinutes: Math.max(0, Math.min(180, Number(data.metroWalkMinutes) || 0)),
+    rideRates: (Array.isArray(data.rideRates) ? data.rideRates : []).slice(0, 6).map(row => {
+      const area = text(row && row.area || "", 60);
+      const range = text(row && row.range || "", 30);
+      return area && range ? {area, range} : null;
+    }).filter(Boolean),
     activityDates: listish(data.activityDates).slice(0, 8).map(item => text(item, 80)).filter(Boolean),
     amenities: listish(data.amenities).slice(0, 8).map(item => text(item, 60)).filter(Boolean),
     events: (Array.isArray(data.events) ? data.events : []).slice(0, 8).map(ev => {

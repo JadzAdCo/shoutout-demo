@@ -455,3 +455,14 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** both collections are in the My Privacy export. On account deletion the invoice stays, as Art. 17(3)(b) allows, without name, email, phone or account id; ad contacts are deleted, or reduced to the Stripe reference while a monthly payment still has to be stopped. A company that uses its stop link gets the same.
 - **ADR:** `docs/adr/0043-ad-invoices.md`.
+
+### A29. Featured staff on the venue SMARTview (s3.6.061, ADR 0057)
+- **Purpose:** show a club's featured staff (photo, name, job title) on the club's public venue SMARTview.
+- **Legal basis:** consent of the staff member, Art. 6(1)(a). _Counsel to confirm wording and per-country rules._
+- **People:** club staff who agree to be shown.
+- **Data (label: public once shown):** `featuredStaff` on the club record: name, job title, https photo address. Nothing new is stored by this release; no entry flow exists yet.
+- **Recipients:** anyone who opens the venue SMARTview.
+- **Retention:** until the staff member or club admin removes them, or the staff account is deleted. _Retention period to be set by the owner with the entry flow._
+- **Residency:** US today (us-central1).
+- **Rights:** erasure and withdrawal by removing the entry; the entry flow must include DSAR export and erasure with tests before staff can be added.
+- **ADR:** `docs/adr/0057-venue-smartview-card.md`.
