@@ -18,10 +18,10 @@ test("isComplete: flag in any saved form, or a saved handle; merged accounts nev
   assert.equal(S.isComplete({profileCompleted: true, mergedInto: "abc"}), false);
 });
 
-test("missingRequired: first, last, Mingl name, email and cell phone", () => {
-  assert.deepEqual(S.missingRequired({firstName: "Don", lastName: "Banyong", handle: "@DonPapi", email: "don@example.com", phone: "2025550123"}), []);
-  assert.deepEqual(S.missingRequired({handle: "@"}), ["firstName", "lastName", "handle", "email", "phone"]);
-  assert.deepEqual(S.missingRequired({firstName: "D", lastName: "B", handle: "x", email: "nope", phone: "1"}), ["email"]);
+test("missingRequired: first, last, Mingl name, email, cell phone and confirmed country of residence", () => {
+  assert.deepEqual(S.missingRequired({firstName: "Don", lastName: "Banyong", handle: "@DonPapi", email: "don@example.com", phone: "2025550123", residence: "US"}), []);
+  assert.deepEqual(S.missingRequired({handle: "@"}), ["firstName", "lastName", "handle", "email", "phone", "residence"]);
+  assert.deepEqual(S.missingRequired({firstName: "D", lastName: "B", handle: "x", email: "nope", phone: "1", residence: "FR"}), ["email"]);
 });
 
 test("guard, Club Profile and Search all load and use the shared rule", () => {

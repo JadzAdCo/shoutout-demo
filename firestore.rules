@@ -2382,6 +2382,18 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
+ // Event tracking (ADR 0054). The switch is readable so a page knows whether to ask; the rest is Functions only.
+ match /trackingSettings/global {
+ allow get: if true;
+ allow write: if false;
+ }
+ match /trackingIds/{id} {
+ allow read, write: if false;
+ }
+ match /adClicks/{id} {
+ allow read, write: if false;
+ }
+
  // Only Mingl rooms exist for patrons; any other room type is Master Admin only.
  match /chatRooms/{roomId} {
  allow read: if isMasterAdmin() || isParticipant();
