@@ -1614,7 +1614,9 @@ Off: it serves a placement only when `adControls/global.serverPlacements` lists 
 | Requests | `adServer` in `functions/ad-server-functions.js`: `POST /v1/ad/serve {slot, venueId}`, `POST /v1/ad/impression {token}`, `GET /v1/ad/click?t=` |
 | Rules | `functions/ad-server-core.js`: choosing (compared with `ad-campaigns.js` in the test), signing, click address |
 | Campaigns | `spotAdCampaigns` stays the record people edit; `copyAdCampaign` and hourly `copyAdCampaigns` keep the private `adCampaigns` in step |
-| Totals | `adHourly/{campaign}_{slot}_{hour}_{0-3}`; add the four rows for one hour |
+| Totals | `adHourly/{campaign}_{slot}_{hour}_{0-3}` (35 days); `totalAdHours` adds them up in `adDaily/{campaign}_{day}` each hour |
+| Budget | `setAdBudget` (`flat`, `cpm`, `cpc`, in millionths of a dollar) → `totalAdHours` sets `spentMicros` and `budgetPaused` on `adCampaigns`. No page yet; it holds only for ads the server serves |
+| Side by side | Master Admin → Ads → Switches → Side-by-side ad counting (`compareCounts`) → `floqr-ad-tracking.js` sends each paid ad to the server too → `getAdCountComparison` |
 | Counted once | `adEventDedupe`, `adEventThrottle`, same limits as `recordAdEvent` |
 | Key | Secret `AD_SIGNING_KEYS`, `id:64 hex digits`, comma-separated. The first signs, all are accepted. Made by the first deploy |
 

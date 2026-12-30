@@ -117,6 +117,38 @@ function mayServe(controls, slot) {
     && list(controls.serverPlacements).includes(placement) && !list(controls.stoppedPlacements).includes(placement);
 }
 
+/** Side-by-side counting: the page chose the ad, and the server signs it only if its own rules allow that ad there. */
+const mayCompare = (controls, slot) => Object.hasOwn(SLOTS, slot) && !!controls && controls.compareCounts === true
+  && controls.stopped !== true && !list(controls.stoppedPlacements).includes(SLOTS[slot]);
+
+/* ---------- money ---------- */
+
+const PRICE_MODELS = Object.freeze(["flat", "cpm", "cpc"]);
+
+/** A campaign's price and budget as saved, or {error}. Amounts are in millionths of a dollar. "flat" is today's price per week, with no budget to use up. */
+function budgetOf({model, rateMicros, budgetMicros} = {}) {
+  if (!PRICE_MODELS.includes(model)) return {error: "Pick flat, cpm or cpc."};
+  if (model === "flat") return {pricing: {model, rateMicros: 0}, budgetMicros: 0};
+  if (![rateMicros, budgetMicros].every(value => Number.isSafeInteger(value) && value > 0)) return {error: "Give a price and a budget above zero."};
+  return {pricing: {model, rateMicros}, budgetMicros};
+}
+
+function spentMicros({pricing} = {}, {impressions = 0, clicks = 0} = {}) {
+  if (pricing?.model === "cpm") return Math.round((impressions * pricing.rateMicros) / 1000);
+  return pricing?.model === "cpc" ? clicks * pricing.rateMicros : 0;
+}
+
+/** Views and clicks added up by keyOf(row). */
+function addUp(rows, keyOf) {
+  const totals = new Map();
+  for (const row of rows) {
+    const key = keyOf(row);
+    const sum = totals.get(key) || {impressions: 0, clicks: 0};
+    totals.set(key, {impressions: sum.impressions + (Number(row.impressions) || 0), clicks: sum.clicks + (Number(row.clicks) || 0)});
+  }
+  return totals;
+}
+
 /* ---------- the signed decision ---------- */
 
 /** Keys as "id:secret,id:secret". The first signs; all are accepted, so a key can be replaced while its last decisions run out. */
@@ -159,4 +191,4 @@ function clickUrl(ad, id) {
   return url.href;
 }
 
-module.exports = {SLOTS, DECISION_MS, PROFILE_TAG_FIELDS, campaignRecord, ageOf, mayPersonalize, score, choose, mayServe, parseKeys, hmac, sign, verify, newDecision, clickId, clickUrl};
+module.exports = {SLOTS, DECISION_MS, PROFILE_TAG_FIELDS, campaignRecord, ageOf, mayPersonalize, score, choose, mayServe, mayCompare, budgetOf, spentMicros, addUp, parseKeys, hmac, sign, verify, newDecision, clickId, clickUrl};

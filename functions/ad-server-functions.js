@@ -2,17 +2,20 @@
  *   adServer          POST /v1/ad/serve, POST /v1/ad/impression, GET /v1/ad/click
  *   copyAdCampaign    keeps the private adCampaigns record in step with spotAdCampaigns
  *   copyAdCampaigns   the same for every running campaign, hourly: fills it the first time and repairs a missed copy
+ *   totalAdHours      hourly: days from hours, and a pause for each campaign that used up its budget
+ *   setAdBudget, getAdCountComparison   Master Admin
  * It serves nothing until adControls/global lists a placement under serverPlacements. */
 "use strict";
 
 const admin = require("firebase-admin");
-const {onRequest} = require("firebase-functions/v2/https");
+const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {defineSecret} = require("firebase-functions/params");
 const core = require("./ad-server-core");
 const {SERVABLE_STATUSES} = require("./ad-core");
 const {trustedClientIp} = require("./trusted-client-ip");
+const {assertAdmin, auditRecord, appendChainedAudit, headRef} = require("./feature-services-functions").__featureServiceHelpers;
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -20,6 +23,9 @@ const {FieldValue, Timestamp} = admin.firestore;
 const AD_SIGNING_KEYS = defineSecret("AD_SIGNING_KEYS");
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const HOURS_KEPT_MS = 35 * DAY_MS;
+const COMPARE_DAYS = 14;
 const CACHE_MS = 15 * 1000;
 /* The same limits as recordAdEvent, so the old and new totals can be compared. */
 const WINDOW_MS = {impression: 30 * 60 * 1000, click: 5 * 60 * 1000};
@@ -61,6 +67,67 @@ async function loadState(nowMs) {
   return cached.value;
 }
 
+/* ---------- totals and budget ---------- */
+
+/** "20261230" for a day, "2026123007" for an hour, in UTC. */
+const dayKey = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, "");
+const hourKey = ms => new Date(ms).toISOString().slice(0, 13).replace(/\D/g, "");
+
+/** Works from the saved hours each time, so running twice or missing an hour changes nothing. */
+exports.totalAdHours = onSchedule({region: "us-central1", memory: "256MiB", schedule: "5 * * * *", timeZone: "Etc/UTC"}, async () => {
+  const hours = await db.collection("adHourly").where("hour", ">=", `${dayKey(Date.now() - DAY_MS)}00`).get();
+  const days = core.addUp(hours.docs.map(doc => doc.data()), row => `${row.campaignId}_${row.hour.slice(0, 8)}`);
+  for (const [key, total] of days) {
+    const cut = key.lastIndexOf("_");
+    await db.collection("adDaily").doc(key).set({campaignId: key.slice(0, cut), day: key.slice(cut + 1), ...total});
+  }
+  const budgeted = await db.collection("adCampaigns").where("budgetMicros", ">", 0).get();
+  for (const doc of budgeted.docs) await checkBudget(doc.ref);
+});
+
+/** Pauses a campaign that used up its budget, and lets it run again when the budget was raised. */
+async function checkBudget(ref) {
+  const rows = await db.collection("adDaily").where("campaignId", "==", ref.id).get();
+  const total = core.addUp(rows.docs.map(doc => doc.data()), () => "all").get("all");
+  await db.runTransaction(async tx => {
+    const ad = (await tx.get(ref)).data();
+    if (!ad) return;
+    const spent = core.spentMicros(ad, total);
+    tx.set(ref, {spentMicros: spent, budgetPaused: ad.budgetMicros > 0 && spent >= ad.budgetMicros}, {merge: true});
+  });
+}
+
+exports.setAdBudget = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => {
+  const {sessionId} = await assertAdmin(request, "ad.budget");
+  const id = String(request.data?.campaignId || "");
+  const reason = String(request.data?.reason || "").trim();
+  const next = core.budgetOf(request.data);
+  if (next.error) throw new HttpsError("invalid-argument", next.error);
+  if (reason.length < 8) throw new HttpsError("invalid-argument", "Give a reason of at least 8 characters.");
+  if (!/^[^/]{1,160}$/.test(id)) throw new HttpsError("invalid-argument", "Unknown campaign.");
+  const ref = db.collection("adCampaigns").doc(id);
+  await db.runTransaction(async tx => {
+    const [head, ad] = await tx.getAll(headRef(), ref);
+    if (!ad.exists) throw new HttpsError("not-found", "Unknown campaign.");
+    const {pricing = null, budgetMicros = 0} = ad.data();
+    tx.set(ref, next, {merge: true});
+    appendChainedAudit(tx, head, auditRecord(request, {eventType: "ad.budget", target: {type: "adCampaign", id}, before: {pricing, budgetMicros}, after: next, reason, sessionId, nowMs: Date.now()}));
+  });
+  await checkBudget(ref);
+  return next;
+});
+
+/** Today's counter beside the server's, day by day. Packaged FLOQR ads are left out, because the server doesn't count them. */
+exports.getAdCountComparison = onCall({region: "us-central1", timeoutSeconds: 30, memory: "256MiB"}, async request => {
+  await assertAdmin(request, "ad.compare");
+  const since = dayKey(Date.now() - COMPARE_DAYS * DAY_MS);
+  const [pageRows, serverRows] = await Promise.all(["adStatsDaily", "adDaily"].map(async name => (await db.collection(name).where("day", ">=", since).get()).docs.map(doc => doc.data())));
+  const page = core.addUp(pageRows.filter(row => row.packaged !== true), row => row.day);
+  const ours = core.addUp(serverRows, row => row.day);
+  const none = {impressions: 0, clicks: 0};
+  return {days: [...new Set([...page.keys(), ...ours.keys()])].sort().reverse().map(day => ({day, page: page.get(day) || none, server: ours.get(day) || none}))};
+});
+
 /* ---------- requests ---------- */
 
 /** The signed-in person, or null. A bad sign-in token is a visitor. */
@@ -71,18 +138,20 @@ async function signedInUid(req) {
 }
 
 async function serve(req, res, keys) {
-  const {slot, venueId} = req.body || {};
+  const {slot, venueId, shown} = req.body || {};
   if (!Object.hasOwn(core.SLOTS, String(slot))) return res.status(400).json({error: "Unknown slot."});
   const nowMs = Date.now();
   const {controls, ads} = await loadState(nowMs);
-  if (!core.mayServe(controls, slot)) return res.status(204).end();
+  const compare = typeof shown === "string";
+  if (!(compare ? core.mayCompare : core.mayServe)(controls, slot)) return res.status(204).end();
   const uid = await signedInUid(req);
   const profile = uid ? (await db.collection("users").doc(uid).get()).data() || null : null;
   if (String(profile?.residenceCountry || "").toUpperCase() === "CN") return res.status(204).end();
   const context = {slot, venueId: String(venueId || "").slice(0, 160), profile, personal: core.mayPersonalize(profile, {gpc: req.headers["sec-gpc"] === "1", nowMs}), nowMs};
-  const ad = core.choose(ads, context);
+  const seen = compare ? ads.find(row => row.id === shown) : null;
+  const ad = compare ? (seen && core.score(seen, {...context, venueId: seen.venueId}) > 0 ? seen : null) : core.choose(ads, context);
   if (!ad) return res.status(204).end();
-  const decision = core.newDecision(ad, context);
+  const decision = {...core.newDecision(ad, context), ...(compare ? {compare} : {})};
   return res.json({
     token: core.sign(decision, keys), expiresAtMs: decision.expiresAtMs, label: "Sponsored", campaignId: ad.id,
     title: ad.title, body: ad.body, badge: ad.badge, advertiser: ad.advertiser, callToAction: ad.callToAction,
@@ -99,7 +168,7 @@ async function count(req, keys, decision, event, uid) {
   const seen = [`decision|${decision.id}|${event}`, `viewer|${decision.campaignId}|${viewer}|${event}|${Math.floor(nowMs / WINDOW_MS[event])}`]
     .map(value => db.collection("adEventDedupe").doc(keyOf(value)));
   const throttleRef = db.collection("adEventThrottle").doc(keyOf(`throttle|${viewer}`));
-  const hour = new Date(nowMs).toISOString().slice(0, 13).replace(/\D/g, "");
+  const hour = hourKey(nowMs);
   const shard = Math.floor(Math.random() * SHARDS);
   return db.runTransaction(async tx => {
     const [throttle, ...before] = await tx.getAll(throttleRef, ...seen);
@@ -110,7 +179,8 @@ async function count(req, keys, decision, event, uid) {
     tx.set(throttleRef, {windowStartMs: fresh ? nowMs : throttle.data().windowStartMs, count: sent + 1, expireAt: Timestamp.fromMillis(nowMs + THROTTLE_MS)});
     seen.forEach(ref => tx.set(ref, {campaignId: decision.campaignId, event, expireAt: Timestamp.fromMillis(nowMs + HOUR_MS)}));
     tx.set(db.collection("adHourly").doc(`${decision.campaignId}_${decision.slot}_${hour}_${shard}`),
-      {campaignId: decision.campaignId, slot: decision.slot, hour, [event === "click" ? "clicks" : "impressions"]: FieldValue.increment(1)}, {merge: true});
+      {campaignId: decision.campaignId, slot: decision.slot, hour, [event === "click" ? "clicks" : "impressions"]: FieldValue.increment(1),
+        expireAt: Timestamp.fromMillis(nowMs + HOURS_KEPT_MS)}, {merge: true});
     return true;
   });
 }
@@ -118,7 +188,9 @@ async function count(req, keys, decision, event, uid) {
 async function impression(req, res, keys) {
   const decision = core.verify(req.body?.token, keys);
   if (!decision || decision.expired) return res.status(400).json({error: "This ad was not chosen by FLOQR, or it expired."});
-  const counted = await count(req, keys, decision, "impression", await signedInUid(req));
+  // While both counters run, the page opens the advertiser's link itself and reports the click here.
+  const event = decision.compare && req.body.event === "click" ? "click" : "impression";
+  const counted = await count(req, keys, decision, event, await signedInUid(req));
   return res.json({counted});
 }
 

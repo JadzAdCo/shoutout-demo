@@ -412,7 +412,7 @@ jobs:
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-adserver\]'; then
             SUBSET=1
             # Ad server (ADR 0063).
-            add_fns adServer copyAdCampaign copyAdCampaigns
+            add_fns adServer copyAdCampaign copyAdCampaigns totalAdHours setAdBudget getAdCountComparison getServiceSwitches setServiceSwitch getRetentionSettings enableRetentionTtl
             echo "Ad server deploy tagged"
           fi
           # [firebase-deploy-ads] deploys the in-app ad event counter and the club ad callables (ADR 0040).

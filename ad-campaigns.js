@@ -430,6 +430,8 @@
     return adControls.stopped === true || (adControls.stoppedPlacements || []).includes(PLACEMENT_OF[slot] || "search");
   }
 
+  const isComparing = () => adControls.compareCounts === true;
+
   function isOn(value) {
     return value === 1 || value === true || value === "1";
   }
@@ -1083,6 +1085,7 @@
     loadPendingSpotAds,
     loadAdSettings,
     isStopped,
+    isComparing,
     settings,
     isScheduleLive,
     PROFILE_FIELD_OPTIONS,

@@ -130,13 +130,13 @@ function server({stores = {}, secret = KEYS, broken = false} = {}) {
     (stores[name] = stores[name] || {})[id] = next;
   };
   const query = (name, tests) => ({
-    where: (field, op, value) => query(name, [...tests, row => (op === "in" ? value.includes(row[field]) : row[field] === value)]),
+    where: (field, op, value) => query(name, [...tests, row => (op === "in" ? value.includes(row[field]) : op === ">" ? row[field] > value : op === ">=" ? row[field] >= value : row[field] === value)]),
     select: () => query(name, tests),
-    get: async () => ({docs: Object.entries(stores[name] || {}).filter(([, row]) => tests.every(ok => ok(row))).map(([id]) => snap(name, id))})
+    get: async () => ({docs: Object.entries(stores[name] || {}).filter(([, row]) => tests.every(ok => ok(row))).map(([id]) => ({...snap(name, id), ref: db.collection(name).doc(id)}))})
   });
   let queue = Promise.resolve();
   const db = {
-    collection: name => ({...query(name, []), doc: id => ({name, id, get: async () => { if (broken) throw new Error("down"); return snap(name, id); }})}),
+    collection: name => ({...query(name, []), doc: id => ({name, id, set: async row => save(name, id, row), get: async () => { if (broken) throw new Error("down"); return snap(name, id); }})}),
     // One at a time, as Firestore behaves for transactions on the same records.
     runTransaction: fn => (queue = queue.then(async () => {
       const writes = [];
@@ -149,7 +149,7 @@ function server({stores = {}, secret = KEYS, broken = false} = {}) {
   const firestore = Object.assign(() => db, {FieldValue: {increment: add => ({add})}, Timestamp: {fromMillis: ms => ({ms})}});
   const fakes = {
     "firebase-admin": {apps: [1], firestore, auth: () => ({verifyIdToken: async token => { if (!token.startsWith("ok-")) throw new Error("bad"); return {uid: token.slice(3)}; }})},
-    "firebase-functions/v2/https": {onRequest: (_, fn) => fn},
+    "firebase-functions/v2/https": {onRequest: (_, fn) => fn, onCall: (_, fn) => fn, HttpsError: Error},
     "firebase-functions/v2/firestore": {onDocumentWritten: (_, fn) => fn},
     "firebase-functions/v2/scheduler": {onSchedule: (_, fn) => fn},
     "firebase-functions/params": {defineSecret: () => ({value: () => secret})}
@@ -241,4 +241,72 @@ test("the private copy follows the ad, keeps its budget, and goes when the ad go
   s.stores.spotAdCampaigns.c1.status = "paused";
   await s.api.copyAdCampaign({params: {id: "c1"}});
   assert.equal(s.stores.adCampaigns.c1.status, "paused");
+});
+
+/* ---------- side by side, totals and budget (s3.6.086) ---------- */
+
+test("side by side, the server signs only an ad it would allow there, and counts its view and click once", async () => {
+  const stores = running({adControls: {global: {compareCounts: true}}});
+  stores.adCampaigns.c21 = core.campaignRecord(saved(ADS.age21));
+  stores.adCampaigns.bar = core.campaignRecord(saved(ADS.venue));
+  const s = server({stores});
+  assert.equal((await s.serve()).status, 204, "comparing does not make it serve");
+  for (const shown of ["c21", "nope", ""]) assert.equal((await s.serve({slot: "clubs", shown})).status, 204, shown);
+  assert.equal((await s.serve({slot: "clubs", shown: "bar"})).status, 200);
+  const {token} = (await s.serve({slot: "clubs", shown: "c1"})).body;
+  const send = event => s.call("POST", "/v1/ad/impression", {body: {token, event}});
+  for (const event of ["impression", "impression", "click", "click"]) await send(event);
+  assert.deepEqual([s.total("impressions"), s.total("clicks")], [1, 1]);
+  assert.equal(core.mayCompare({compareCounts: true, stopped: true}, "clubs"), false);
+  assert.equal(core.mayCompare({compareCounts: true, stoppedPlacements: ["search"]}, "clubs"), false);
+  // A click on an ad the server chose counts only through its own link.
+  const own = server({stores: running()});
+  const chosen = (await own.serve()).body.token;
+  await own.call("POST", "/v1/ad/impression", {body: {token: chosen, event: "click"}});
+  assert.equal(own.total("clicks"), 0);
+});
+
+test("hours add up to days, the same however often it runs, and a used-up budget pauses until it is raised", async () => {
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const row = (campaignId, impressions, clicks) => ({campaignId, slot: "clubs", hour: `${today}01`, impressions, clicks});
+  const s = server({stores: {
+    adHourly: {a: row("c_1", 600, 1), b: row("c_1", 400, 2), c: row("c2", 5, 0), old: {...row("c2", 9, 9), hour: "2020010101"}},
+    adDaily: {"c_1_20200101": {campaignId: "c_1", day: "20200101", impressions: 1000, clicks: 0}},
+    adCampaigns: {c_1: {status: "active", pricing: {model: "cpm", rateMicros: 5000000}, budgetMicros: 10000000}, c2: {status: "active", pricing: {model: "cpc", rateMicros: 1000000}, budgetMicros: 1000000}}
+  }});
+  await s.api.totalAdHours();
+  await s.api.totalAdHours();
+  assert.deepEqual(s.stores.adDaily[`c_1_${today}`], {campaignId: "c_1", day: today, impressions: 1000, clicks: 3});
+  assert.equal(s.stores.adCampaigns.c_1.spentMicros, 10000000);
+  assert.equal(s.stores.adCampaigns.c_1.budgetPaused, true);
+  assert.equal(s.stores.adCampaigns.c2.budgetPaused, false);
+  s.stores.adCampaigns.c_1.budgetMicros = 20000000;
+  await s.api.totalAdHours();
+  assert.equal(s.stores.adCampaigns.c_1.budgetPaused, false);
+});
+
+test("a budget needs a price above zero; a flat price has none", () => {
+  assert.deepEqual(core.budgetOf({model: "flat", rateMicros: 9, budgetMicros: 9}), {pricing: {model: "flat", rateMicros: 0}, budgetMicros: 0});
+  assert.deepEqual(core.budgetOf({model: "cpc", rateMicros: 2, budgetMicros: 3}), {pricing: {model: "cpc", rateMicros: 2}, budgetMicros: 3});
+  for (const bad of [undefined, {model: "cpa"}, {model: "cpm", rateMicros: 0, budgetMicros: 5}, {model: "cpm", rateMicros: 1.5, budgetMicros: 5}, {model: "cpm", rateMicros: 5}]) assert.ok(core.budgetOf(bad).error);
+});
+
+test("the page tells the server about a paid ad only while side-by-side counting is on", async () => {
+  const run = async ({on, packaged = false}) => {
+    const sent = [];
+    const window = {
+      firebase: {app: () => ({functions: () => ({httpsCallable: () => async () => ({data: {}})})}), auth: () => ({currentUser: null})},
+      FLOQRAdCampaigns: {isComparing: () => on},
+      fetch: async (url, {body}) => { sent.push([url.split("/").pop(), JSON.parse(body)]); return {status: 200, json: async () => ({token: "t1"})}; }
+    };
+    vm.runInNewContext(read("floqr-ad-tracking.js"), {window});
+    const ad = {campaignId: "c1", packaged};
+    window.FLOQRAdTracking.impression(ad, "clubs");
+    window.FLOQRAdTracking.click(ad, "clubs");
+    await new Promise(done => setTimeout(done, 10));
+    return JSON.parse(JSON.stringify(sent));
+  };
+  assert.deepEqual(await run({on: false}), []);
+  assert.deepEqual(await run({on: true, packaged: true}), []);
+  assert.deepEqual(await run({on: true}), [["serve", {slot: "clubs", shown: "c1"}], ["impression", {token: "t1", event: "impression"}], ["impression", {token: "t1", event: "click"}]]);
 });
