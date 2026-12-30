@@ -82,14 +82,19 @@ function clean(event, input = {}) {
 }
 
 /** May this patron's activity be measured, and may FloqR remember the ad that brought them? */
-function patronConsent(profile, {gpc = false, nowMs = Date.now()} = {}) {
+/* europe: is the page's connection in Europe? null means the page didn't say; undefined means no page is involved.
+ * Someone in Europe is asked first, whatever country they live in (owner, Dec 30 2026). trackingAskFirst remembers that
+ * they connected from there, for the records the server reads by itself; it is not a place or a time. */
+function patronConsent(profile, {gpc = false, nowMs = Date.now(), europe} = {}) {
   const row = profile || {};
   const no = reason => ({analytics: false, ads: false, reason});
   // Only the country the patron confirmed counts here. countryCode may be a guess.
   const home = row.residenceConfirmedAtMs > 0 ? row.residenceCountry : "";
   if (row.deletedAt || home === "CN" || age.countryOf(row) === "CN") return no("blocked");
   if (!age.check(row, 18, nowMs).allowed) return no("age");
-  const us = home === "US";
+  const askFirst = europe === true || row.trackingAskFirst === true;
+  const us = home === "US" && !askFirst;
+  if (us && europe === null && typeof row.analyticsConsent !== "boolean") return no("connection");
   const adsYes = typeof row.dataSharingConsent === "boolean" ? row.dataSharingConsent : us && row.analyticsConsent !== false;
   const ads = adsYes && row.doNotSellOrShare !== true && !gpc;
   if (typeof row.analyticsConsent !== "boolean") return {analytics: us, ads, reason: us ? "" : home ? "unanswered" : "country"};
@@ -151,11 +156,20 @@ function createTracker({db, writeKey, fetchImpl = fetch, now = Date.now, log = c
     return res.ok;
   }
 
+  async function consentOf(uid, {gpc, europe}) {
+    const row = await profileOf(uid);
+    const consent = patronConsent(row, {gpc, europe, nowMs: now()});
+    if (europe === true && consent.reason === "unanswered" && row?.residenceCountry === "US" && row.trackingAskFirst !== true) {
+      await db.collection("users").doc(uid).set({trackingAskFirst: true}, {merge: true});
+    }
+    return consent;
+  }
+
   /**
    * One event, for a patron ({uid}), a visitor ({visitor}) or nobody (noPerson events).
    * key makes a resend recognizable: the same key is counted once. withClick adds the ad click behind a sale.
    */
-  async function track({event, properties, uid, visitor, gpc, key, atMs = now(), withClick = false}) {
+  async function track({event, properties, uid, visitor, gpc, europe, key, atMs = now(), withClick = false}) {
     const spec = Object.hasOwn(EVENTS, event) ? EVENTS[event] : null;
     if (!spec) return {sent: false, reason: "unknown_event"};
     const flags = await settings();
@@ -163,7 +177,7 @@ function createTracker({db, writeKey, fetchImpl = fetch, now = Date.now, log = c
 
     let consent = {analytics: true, ads: false};
     if (!spec.noPerson) {
-      consent = uid ? patronConsent(await profileOf(uid), {gpc, nowMs: now()}) : visitorConsent(visitor);
+      consent = uid ? await consentOf(uid, {gpc, europe}) : visitorConsent(visitor);
       if (!consent.analytics) return {sent: false, reason: consent.reason};
     }
     const input = {...properties};
@@ -188,11 +202,11 @@ function createTracker({db, writeKey, fetchImpl = fetch, now = Date.now, log = c
   }
 
   /** Remembers which ad brought a patron here, if they agreed to that. */
-  async function saveClick({uid, param, value, gpc}) {
+  async function saveClick({uid, param, value, gpc, europe}) {
     if (!Object.hasOwn(AD_CLICK_PARAMS, param) || !/^[A-Za-z0-9_.-]{10,500}$/.test(value || "")) return {saved: false, reason: "refused"};
     if (!(await settings()).on) return {saved: false, reason: "off"};
-    const consent = patronConsent(await profileOf(uid), {gpc, nowMs: now()});
-    if (!consent.ads) return {saved: false, reason: "no"};
+    const consent = await consentOf(uid, {gpc, europe});
+    if (!consent.ads) return {saved: false, reason: consent.reason === "connection" ? "connection" : "no"};
     const ref = db.collection("adClicks").doc(`clk_${hash(`${uid}:${param}:${value}`).slice(0, 32)}`);
     if ((await ref.get()).exists) return {saved: true};
     await ref.set({uid, network: AD_CLICK_PARAMS[param], param, value, clickedAtMs: now(), expireAt: new Date(now() + CLICK_KEEP_MS)});

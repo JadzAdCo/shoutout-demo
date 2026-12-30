@@ -8,6 +8,8 @@ FloqR had no measure of how its features are used, and no record of which ad bro
 ## Decision
 - One way out: `functions/event-tracking.js`. It checks the switch, the person's answer, their age and a fixed list of fields before anything is sent. No Segment script runs in the browser.
 - **Country of residence picks the rule** (owner, Dec 29 2026). A patron who confirmed they live in the US is counted until they say no. Everyone else, and every visitor who isn't signed in, is asked first; no answer means no.
+- **A European connection asks first, whoever it is** (owner, Dec 30 2026, s3.6.076). European rules protect people who are in Europe, not only those who live there, so the US default doesn't apply on a European connection. The page looks up the country of the connection (GeoJS, already used for search; the device's time zone if that fails; asks if neither is known) only for a US patron who hasn't answered: everyone else is asked anyway. `users/{uid}.trackingAskFirst` then keeps the server from counting that patron's saved records until they answer. It holds no place, time or IP address.
+- Someone without an account can take back a yes on `privacy.html`, which shows a stop button on a device that said yes.
 - **Country of residence is required and confirmed by the patron:** `users/{uid}.residenceCountry` + `residenceConfirmedAtMs`, written only by a tick on Create your profile, a choice in Profile & Settings, or a one-time question to existing members on Search and Profile & Settings. FloqR suggests it from the saved country, the phone number or the connection; a suggestion alone never counts. `countryCode` stays the address and phone country, because sign-up fills it from a guess.
 - An untouched box is not an answer. Create your profile and My Privacy save `analyticsConsent` and `dataSharingConsent` only if the patron changed the box or had answered before, so a US default never becomes a "yes" after a move to France. A "no" saved earlier stays a no.
 - For US patrons the same rule covers remembering the ad that brought them, unless they said no to counting, sharing or sale, or their browser sends the opt-out signal.
@@ -22,7 +24,7 @@ FloqR had no measure of how its features are used, and no record of which ad bro
 - ShoutOut displayed, ad views, ad clicks and QR scans: they need the ad server and signed screens.
 - Si-nema plays: they need their own video consent.
 - The second Segment source for ad conversions: it belongs with the conversions work.
-- A Google-certified consent banner: needed before Europe.
+- A Google-certified consent banner with the IAB framework: Google asks for one before it serves personalized Google ads in the EEA, the UK and Switzerland ([Google's rule](https://support.google.com/admanager/answer/13554116)). FloqR shows patrons no Google ads, so it comes with those. Google's own banner is on its certified list and needs the owner's Ad Manager account.
 
 ## Rejected
 - Segment's browser library: it sets its own ids and collects page addresses before our checks.
