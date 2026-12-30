@@ -18,7 +18,7 @@ A venue SMARTview used the Place card layout: BOT DEE badge, "Open this place" b
 - Only `https` photos are used. Ride prices are approximate and labelled "not a quote".
 - This change stores nothing new. Counsel review of the consent wording is already an open item on that flow.
 - Still missing: a screen where a club enters Metro and ride prices. That is a separate task; nothing personal is involved.
-- Record of processing: A29.
+- Record of processing: A33.
 
 ## Diagram
 Lucidchart diagram: to be added with the staff entry flow (nothing in this change moves data).
