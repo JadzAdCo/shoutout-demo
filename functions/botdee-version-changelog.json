@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.070",
-    "text": "s3.6.070: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
+    "id": "s3.6.072",
+    "text": "s3.6.072: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.070: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
+    "whatsNewText": "s3.6.072: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
+  },
+  {
+    "id": "s3.6.071",
+    "text": "s3.6.071: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.071: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures."
   },
   {
     "id": "s3.6.069",

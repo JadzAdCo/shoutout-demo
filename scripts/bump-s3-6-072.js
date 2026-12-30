@@ -3,9 +3,9 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.6.061";
-const NEXT_NUM = "3.6.061";
-const NOTE = "The venue card now shows the club logo, name and catch line, an Hours row, and tabs for Featured staff, Commute and DJs.";
+const NEXT = "s3.6.072";
+const NEXT_NUM = "3.6.072";
+const NOTE = "Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

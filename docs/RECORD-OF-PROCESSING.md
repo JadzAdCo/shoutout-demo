@@ -292,7 +292,7 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** listed in the My Privacy export (`paymentIps`).
 - **ADR:** `docs/adr/0056-payment-ip-and-text-approvals.md`.
 
-### A33. Free ShoutOuts at bars (s3.6.070, ADR 0059)
+### A33. Free ShoutOuts at bars (s3.6.072, ADR 0059)
 - **Purpose:** let people at a bar put a short message on its screen, one free per person, bar and wait; keep unsafe messages off the screen.
 - **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); legitimate interest in preventing abuse for the limit and the evidence log (Art. 6(1)(f)). _Counsel to confirm._
 - **People:** guests of a bar (18 or over is not checked separately), FloqR users, venue staff who approve.
@@ -343,7 +343,7 @@ gcloud firestore fields ttls list
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
-| `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.070); every document carries `expireAt` |
+| `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.072); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
@@ -501,3 +501,9 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Data:** none stored. A per-session "shown" flag in the patron's own browser (`sessionStorage`).
 - **Retention:** ends with the browser tab. No server record.
 - **ADR:** `docs/adr/0058-patron-picture-reminder.md`.
+
+### A33 addendum. Venue card action tabs and Photos (s3.6.071, ADR 0057)
+
+- **Purpose:** let a patron start a VIP reservation, show a pass or join a guest list from the venue card, and see the club's public photos.
+- **Data:** none new. The card links to existing screens and sends a sentence to BOT DEE. Photos are the club's own public gallery pictures, filtered by the club's "gallery" section switch.
+- **Retention and rights:** unchanged; the pictures stay with the club's public page.
