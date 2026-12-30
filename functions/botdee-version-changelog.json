@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.066",
+    "text": "s3.6.066: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.066: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds."
+  },
+  {
     "id": "s3.6.064",
     "text": "s3.6.064: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address.",
     "audiences": [
