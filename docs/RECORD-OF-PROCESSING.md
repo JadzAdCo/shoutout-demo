@@ -343,6 +343,7 @@ gcloud firestore fields ttls list
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
 | `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
+| Azure Blob `place-backups` (not Firestore) | Dated JSON backups of Place SMARTview content (places, looks, city catalog; s3.7.004). No patron data. Private container, write-only key held as the Firebase secret `PLACE_BACKUP_SAS_URL`; Azure deletes each file after 90 days (lifecycle rule in `infra/terraform/place-backups`). Every backup writes an audit entry |
 | `trackingIds`, `adClicks` | Event tracking only (s3.6.067); every document carries `expireAt` (13 months / 90 days) |
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |

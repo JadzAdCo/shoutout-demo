@@ -225,6 +225,32 @@ jobs:
           echo "Creating AD_SIGNING_KEYS"
           printf 'k1:%s' "$(openssl rand -hex 32)" | firebase functions:secrets:set AD_SIGNING_KEYS --project shoutoutdemo-5b402 --non-interactive --data-file -
 
+      - name: Ensure PLACE_BACKUP_SAS_URL exists (placeholder only)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+        run: |
+          # backupSmartViewPlaces binds this secret, so a deploy fails if it is missing (ADR 0060 Phase 0).
+          # Same rules as the Segment key: never overwrite, and only a 404 answer creates the placeholder.
+          # The real value (a write-only container SAS URL) is set by hand once the backup container exists.
+          set -euo pipefail
+          set +x
+          set +e
+          firebase functions:secrets:get PLACE_BACKUP_SAS_URL --project shoutoutdemo-5b402 --non-interactive >/tmp/azbackup-secret.err 2>&1
+          GET_STATUS=$?
+          set -e
+          if [ "$GET_STATUS" -eq 0 ]; then
+            echo "PLACE_BACKUP_SAS_URL already exists"
+            exit 0
+          fi
+          if ! grep -q 'HTTP Error: 404' /tmp/azbackup-secret.err; then
+            echo "Could not check PLACE_BACKUP_SAS_URL (not a not-found error); leaving it alone."
+            sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/azbackup-secret.err | head -5
+            exit 1
+          fi
+          echo "Creating PLACE_BACKUP_SAS_URL placeholder"
+          printf 'not-configured' | firebase functions:secrets:set PLACE_BACKUP_SAS_URL --project shoutoutdemo-5b402 --non-interactive --data-file -
+
       - name: Ensure XIBO_API_KEY exists (placeholder only)
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
@@ -317,7 +343,8 @@ jobs:
               listSmartViewPlaces \
               getSmartViewPlace \
               saveSmartViewPlace \
-              publishSmartViewPlace
+              publishSmartViewPlace \
+              backupSmartViewPlaces
             echo "Place SMARTview deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sos2fa\]'; then
@@ -656,6 +683,7 @@ jobs:
               getSmartViewPlace \
               saveSmartViewPlace \
               publishSmartViewPlace \
+              backupSmartViewPlaces \
               listPlaceEvents \
               savePlaceEvent \
               deletePlaceEvent \
@@ -803,6 +831,7 @@ jobs:
               getSmartViewPlace \
               saveSmartViewPlace \
               publishSmartViewPlace \
+              backupSmartViewPlaces \
               listPlaceEvents \
               savePlaceEvent \
               deletePlaceEvent \

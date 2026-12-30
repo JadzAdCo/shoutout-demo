@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.004",
+    "text": "s3.7.004: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.004: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days."
+  },
+  {
     "id": "s3.7.003",
     "text": "s3.7.003: BOT DEE name lookup reports counts only (owner diagnostics with ?diag=1) so a missed match can be traced.",
     "audiences": [
