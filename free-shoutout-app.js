@@ -2,6 +2,7 @@
  * one-an-hour limit and the words; the limit is shared with freeshoutouts.app through the person's confirmed number or email. */
 (function () {
   "use strict";
+  if (!firebase.apps.length) firebase.initializeApp(window.firebaseConfig);
   const {t} = window.FLOQRFreeShoutouts;
   const byId = id => document.getElementById(id);
   const locationId = String(new URLSearchParams(location.search).get("location") || "").trim();
