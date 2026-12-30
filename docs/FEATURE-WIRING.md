@@ -1611,7 +1611,7 @@ Consent, age, the field list and Segment: `functions/event-tracking.js`. A new e
 |---|---|
 | Rules: codes, turns, who approves | `functions/free-shoutout-core.js`; storage and steps in `free-shoutout-service.js` |
 | freeshoutouts.app | `freeShoutoutApi`, signed in with its Azure identity (`api-client-auth.js`, `appApiClients/{id}`) |
-| floqr.app | `scanFreeShoutoutCode`, `sendFreeShoutout`, `getFreeShoutoutStatus` |
+| floqr.app | `free-shoutout.html`, opened from the **Free ShoutOut** button on `shoutout-search.html`: `getFreeShoutoutBars`, `scanFreeShoutoutCode`, `sendFreeShoutout`, `getFreeShoutoutStatus` |
 | Code on the bar's screen | `getFreeShoutoutScreenCodes`, with the display key from `displayBoardSecrets` |
 | Gemini's check | `free-shoutout-review.js`, United States only |
 | Approving | `listWaitingShoutouts`, `decideShoutout`, or a text reply; all through `text-approvals.decide` |

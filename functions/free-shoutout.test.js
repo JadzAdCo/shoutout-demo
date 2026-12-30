@@ -298,6 +298,15 @@ test("a FloqR user sends from floqr.app, and an unconfirmed email counts for not
   await assert.rejects(screenHandler({data: {clubLocationId: "joes", key: "no"}}), error => error.details.error === "wrong_key");
 });
 
+test("ShoutOut search lists only the bars taking free ones", async () => {
+  await setUp();
+  store.set("clubLocations/mug", {locationName: "Mug", country: "US"});
+  await service.saveBar("mug", {on: true}, {master: true}); // not checked yet
+  assert.deepEqual(await service.openBars(), ["joes"]);
+  await service.saveSettings({on: false});
+  assert.deepEqual(await service.openBars(), []);
+});
+
 test("a person's data: their free ShoutOuts are in the export, and go with the account", async () => {
   await setUp();
   const me = {uid: "dana", email: "", phone: ""};
@@ -317,7 +326,7 @@ test("release wiring: deploy subset, privacy page in 11 languages, data requests
   const ci = read(".github/workflows/functions-ci.yml");
   const block = ci.slice(ci.indexOf("'\\[firebase-deploy-free-shoutout\\]'"), ci.indexOf("Free ShoutOuts deploy tagged"));
   const names = Object.keys(require("./free-shoutout-functions")).filter(name => name !== "__test");
-  assert.equal(names.length, 10);
+  assert.equal(names.length, 11);
   for (const name of [...names, "messagingInboundWebhook", "onShoutoutEvidenceWrite", "onShoutoutComplianceWrite"]) assert.match(block, new RegExp(`\\b${name}\\b`));
   assert.match(read("privacy.html"), /pg\.privacy\.freeShoutouts/);
   assert.equal(read("floqr-i18n.js").split('"pg.privacy.freeShoutouts":').length - 1, 11);

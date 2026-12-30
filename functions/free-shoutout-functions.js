@@ -184,6 +184,11 @@ function requireUser(request) {
   return request.auth;
 }
 
+const barsHandler = answering(async request => {
+  requireUser(request);
+  return {bars: await service.openBars()};
+});
+
 const scanHandler = answering(async (request, data) => {
   requireUser(request);
   const [found, proof] = [await service.publicBar(data.clubLocationId), await service.scan(data.clubLocationId, data.code)];
@@ -281,6 +286,7 @@ const call = {region: REGION, timeoutSeconds: 30, memory: "256MiB"};
 
 module.exports = {
   freeShoutoutApi: onRequest({region: REGION, timeoutSeconds: 30, memory: "512MiB", cors: false, invoker: "public", secrets: Object.values(secrets)}, (req, res) => handleApi(req, res)),
+  getFreeShoutoutBars: onCall(call, barsHandler),
   scanFreeShoutoutCode: onCall(call, scanHandler),
   sendFreeShoutout: onCall({...call, secrets: [secrets.GEMINI_API_KEY]}, sendHandler),
   getFreeShoutoutStatus: onCall(call, statusHandler),
@@ -290,5 +296,5 @@ module.exports = {
   listWaitingShoutouts: onCall(call, queueHandler),
   decideShoutout: onCall(call, decideHandler),
   playFreeShoutouts: onSchedule({region: REGION, schedule: "every 1 minutes", timeZone: "UTC", timeoutSeconds: 60, memory: "256MiB"}, () => service.playAll()),
-  __test: {handleApi, underLimit, roleAt, scanHandler, sendHandler, statusHandler, screenHandler, adminHandler, saveHandler, queueHandler, decideHandler}
+  __test: {handleApi, underLimit, roleAt, barsHandler, scanHandler, sendHandler, statusHandler, screenHandler, adminHandler, saveHandler, queueHandler, decideHandler}
 };

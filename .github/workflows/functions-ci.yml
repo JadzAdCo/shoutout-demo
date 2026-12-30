@@ -395,7 +395,7 @@ jobs:
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-free-shoutout\]'; then
             SUBSET=1
             add_fns \
-              freeShoutoutApi scanFreeShoutoutCode sendFreeShoutout getFreeShoutoutStatus getFreeShoutoutScreenCodes \
+              freeShoutoutApi getFreeShoutoutBars scanFreeShoutoutCode sendFreeShoutout getFreeShoutoutStatus getFreeShoutoutScreenCodes \
               getFreeShoutoutAdmin saveFreeShoutoutAdmin listWaitingShoutouts decideShoutout playFreeShoutouts \
               messagingInboundWebhook onShoutoutEvidenceWrite getShoutoutEvidence setShoutoutLegalHold stampShoutoutActorContext \
               onShoutoutComplianceWrite backfillShoutoutComplianceLogs \

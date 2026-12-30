@@ -77,6 +77,14 @@ async function publicBar(clubId) {
   };
 }
 
+/** The ids of the bars taking free ShoutOuts now, for the "Free ShoutOut" button on ShoutOut search. */
+async function openBars() {
+  const rules = core.cleanSettings((await db.collection(core.SETTINGS).doc("main").get()).data() || {});
+  if (!rules.on) return [];
+  const rows = await db.collection(core.VENUES).where("on", "==", true).limit(500).get();
+  return rows.docs.filter(doc => doc.data().secret && !core.closedReason(rules, core.cleanVenue(doc.data()))).map(doc => doc.id);
+}
+
 async function scan(clubId, code, nowMs = Date.now()) {
   const found = await openBar(clubId);
   if (!core.isDoorCode(found.secret, found.id, code, nowMs)) throw new Refused("old_code");
@@ -415,6 +423,6 @@ async function allBars() {
 }
 
 module.exports = {
-  Refused, bar, publicBar, scan, screenCodes, contactOf, askCode, checkCode, guestOf, send, status, stateOf, decide, waitingFor,
+  Refused, bar, publicBar, openBars, scan, screenCodes, contactOf, askCode, checkCode, guestOf, send, status, stateOf, decide, waitingFor,
   playNext, playAll, saveSettings, saveBar, barSettings, allBars
 };
