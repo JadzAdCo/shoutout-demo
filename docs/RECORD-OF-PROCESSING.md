@@ -441,3 +441,10 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** both collections are in the My Privacy export. On account deletion the invoice stays, as Art. 17(3)(b) allows, without name, email, phone or account id; ad contacts are deleted, or reduced to the Stripe reference while a monthly payment still has to be stopped. A company that uses its stop link gets the same.
 - **ADR:** `docs/adr/0043-ad-invoices.md`.
+
+### A28. Patron profile picture reminder (s3.6.058, ADR 0056)
+
+- **Purpose:** remind a signed-in patron without a profile picture to add one, for the mini People SMARTcard.
+- **Data:** none stored. A per-session "shown" flag in the patron's own browser (`sessionStorage`).
+- **Retention:** ends with the browser tab. No server record.
+

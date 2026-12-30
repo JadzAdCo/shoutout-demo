@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.056 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.058 (stable)
 
+- s3.6.058: A patron with no profile picture sees one in-app reminder per browser session.
 - s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut.
 - s3.6.055: ShoutOuts have an evidence log: who sent, changed or approved each one, what it said and when; IP addresses are kept only there, for 12 months.
 - s3.6.053: Personalized ads need a yes unless the person confirmed they live in the US; opting out also stops age, gender and group targeting; patrons get the Inbox notice when a club manager approves their ShoutOut.

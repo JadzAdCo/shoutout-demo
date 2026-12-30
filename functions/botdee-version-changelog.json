@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.058",
+    "text": "s3.6.058: A patron with no profile picture sees one in-app reminder per browser session.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.058: A patron with no profile picture sees one in-app reminder per browser session."
+  },
+  {
     "id": "s3.6.056",
     "text": "s3.6.056: Mini venue cards in the Ask panel open the Place SMARTview instead of ShoutOut.",
     "audiences": [
