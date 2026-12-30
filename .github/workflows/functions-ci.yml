@@ -389,6 +389,17 @@ jobs:
               exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
             echo "Payment IP log and text approvals deploy tagged"
           fi
+          # [firebase-deploy-free-shoutout] deploys free ShoutOuts at bars and every function whose shared code changed for them (ADR 0059).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-free-shoutout\]'; then
+            SUBSET=1
+            add_fns \
+              freeShoutoutApi scanFreeShoutoutCode sendFreeShoutout getFreeShoutoutStatus getFreeShoutoutScreenCodes \
+              getFreeShoutoutAdmin saveFreeShoutoutAdmin listWaitingShoutouts decideShoutout playFreeShoutouts \
+              messagingInboundWebhook onShoutoutEvidenceWrite getShoutoutEvidence setShoutoutLegalHold stampShoutoutActorContext \
+              onShoutoutComplianceWrite backfillShoutoutComplianceLogs \
+              exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
+            echo "Free ShoutOuts deploy tagged"
+          fi
           # [firebase-deploy-demoseed] deploys only seedTempDemoPack (temp demo accounts, own made-up phones).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-demoseed\]'; then
             SUBSET=1

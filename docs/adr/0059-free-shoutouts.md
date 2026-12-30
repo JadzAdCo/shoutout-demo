@@ -1,6 +1,6 @@
 # ADR 0059: Free ShoutOuts at bars, run by FloqR
 
-Status: proposed (s3.6.067). Design approved by the owner, Donald Banyong, on Dec 30 2026. Everything is off until Master Admin turns it on.
+Status: proposed (s3.6.070). Design approved by the owner, Donald Banyong, on Dec 30 2026. Everything is off until Master Admin turns it on.
 
 ## Context
 freeshoutouts.app is a small website for free ShoutOuts at bars. The owner decided that FloqR runs the whole workflow, and the website only shows it. People on floqr.app can post to the same bars.
@@ -11,20 +11,21 @@ freeshoutouts.app is a small website for free ShoutOuts at bars. The owner decid
 - The person must be at the bar. The TV shows a code that changes every 2 minutes; the current and the previous one work. A scan lasts one hour, for that bar only.
 - One free ShoutOut per person and bar every 60 minutes. Master Admin can set 15, 30, 60, 120 or 240 minutes. After the free one, only paid ShoutOuts are offered until the hour is over.
 - A guest confirms a phone number or email with a one-time code. A FloqR user is already signed in. The limit is counted by number, email and account, so switching between the two gives no second free one.
-- A declined ShoutOut gives the turn back.
+- A declined ShoutOut gives the turn back, up to five sends per wait.
 
 ### Who approves
-- Gemini checks every free ShoutOut. It gets the words and the name, never the phone number or email.
+- At bars in the United States, Gemini checks every free ShoutOut. It gets the words and the name, never the phone number or email.
 - Master Admin picks per bar: a person, Gemini, or the venue chooses. With "a person", Gemini's answer is advice.
 - With "Gemini", it approves or declines what it is sure of. Anything else goes to a person, and so does everything when Gemini can't be reached.
-- Outside the United States a person always decides, until the AI calls run in the EU (ADR 0015).
+- Outside the United States nothing is sent to Gemini and a person always decides, until the AI calls run in the EU (ADR 0015).
 - A person is a venue admin, or staff with the new duty `approveShoutOuts`.
 
 ### What plays
+- FloqR's own templates without a price. The sender's name is the second line.
 - Approved free ShoutOuts wait their turn and play for one minute each. They never replace a paid ShoutOut that is on the screen. One that can't play within 3 hours is dropped.
 
 ### The API
-- `freeShoutoutApi` serves the website. Each app signs in with its own Microsoft Entra managed identity. There is no shared key. FloqR checks the token's signature, tenant, audience and identity, and limits calls per minute.
+- `freeShoutoutApi` serves the website. Each app signs in with its own Microsoft Entra managed identity. There is no shared key. The allowed identities are in `appApiClients`. FloqR checks the token's signature, tenant, audience and identity, and limits calls per minute.
 - Google API Gateway sits in front. FloqR checks the token itself as well, so a mistake in the gateway doesn't open the API.
 
 ## Rejected
@@ -45,8 +46,9 @@ freeshoutouts.app is a small website for free ShoutOuts at bars. The owner decid
 | `shoutouts` (free ones) | The ShoutOut, with no phone number or email for a guest | 12 months |
 | Evidence log (ADR 0055) | Who sent it and from which address | 12 months for free ones |
 | `freeShoutoutApiCalls` | Calls per app and minute | 1 hour |
+| `appApiClients` | Each app's Entra identity and call limit, no keys | While in use |
 
-IP addresses go only in the evidence log.
+IP addresses go only in the evidence log. Pages can't create a free ShoutOut, change its words or change its deletion date (Firestore rules).
 
 ## Not proven yet
 Real texts, WhatsApp and email codes, Gemini with the live key, a real Azure identity, the gateway, and the code on a small LED board.

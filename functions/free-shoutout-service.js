@@ -282,8 +282,16 @@ async function send({clubId, scan: proof, templateId, message, name, person, sou
     ip: source.ip,
     browser: source.browser
   });
-  if (status === "approved") await playNext(found.id, nowMs).catch(error => console.error("free ShoutOut play failed", error?.message || error));
-  return {id: ref.id, key, state: stateOf(doc), nextFreeAtMs: status === "rejected" ? nowMs : until};
+  let state = stateOf(doc);
+  if (status === "approved") {
+    try {
+      await playNext(found.id, nowMs);
+      state = stateOf((await ref.get()).data());
+    } catch (error) {
+      console.error("free ShoutOut play failed", error?.message || error); // the next minute tries again
+    }
+  }
+  return {id: ref.id, key, state, nextFreeAtMs: status === "rejected" ? nowMs : until};
 }
 
 function stateOf(doc) {

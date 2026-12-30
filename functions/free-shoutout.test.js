@@ -1,10 +1,13 @@
-/* Free ShoutOuts at bars (s3.6.067, ADR 0059), against an in-memory Firestore. */
+/* Free ShoutOuts at bars (s3.6.070, ADR 0059), against an in-memory Firestore. */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const {store, admin} = require("./test-support/memory-firestore");
 const core = require("./free-shoutout-core");
+const privacy = require("./free-shoutout-privacy");
 const words = require("./free-shoutout-words");
 const gemini = require("./free-shoutout-review");
 const apiAuth = require("./api-client-auth");
@@ -293,4 +296,32 @@ test("a FloqR user sends from floqr.app, and an unconfirmed email counts for not
   await sendHandler(as("u2", order, {email: "v@x.com", email_verified: true}));
   await assert.rejects(sendHandler(as("u3", order, {email: "v@x.com", email_verified: true})), error => error.details.error === "wait");
   await assert.rejects(screenHandler({data: {clubLocationId: "joes", key: "no"}}), error => error.details.error === "wrong_key");
+});
+
+test("a person's data: their free ShoutOuts are in the export, and go with the account", async () => {
+  await setUp();
+  const me = {uid: "dana", email: "", phone: ""};
+  const sent = await send({person: me});
+  await send({person: ana, message: "Someone else"});
+  const db = admin.firestore();
+  const {shoutouts} = await privacy.exportFreeShoutouts(db, "dana");
+  assert.deepEqual(shoutouts.map(row => [row.id, row.message, row.name]), [[sent.id, store.get(`shoutouts/${sent.id}`).mainText, "Dana"]]);
+  assert.deepEqual(await privacy.eraseFreeShoutouts(db, "dana"), {deleted: 1});
+  assert.equal(store.has(`shoutouts/${sent.id}`), false);
+  assert.equal(store.has(`freeShoutoutSends/${sent.id}`), false);
+  assert.equal([...store.keys()].filter(key => key.startsWith("shoutouts/")).length, 1, "nobody else's");
+});
+
+test("release wiring: deploy subset, privacy page in 11 languages, data requests", () => {
+  const read = rel => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+  const ci = read(".github/workflows/functions-ci.yml");
+  const block = ci.slice(ci.indexOf("'\\[firebase-deploy-free-shoutout\\]'"), ci.indexOf("Free ShoutOuts deploy tagged"));
+  const names = Object.keys(require("./free-shoutout-functions")).filter(name => name !== "__test");
+  assert.equal(names.length, 10);
+  for (const name of [...names, "messagingInboundWebhook", "onShoutoutEvidenceWrite", "onShoutoutComplianceWrite"]) assert.match(block, new RegExp(`\\b${name}\\b`));
+  assert.match(read("privacy.html"), /pg\.privacy\.freeShoutouts/);
+  assert.equal(read("floqr-i18n.js").split('"pg.privacy.freeShoutouts":').length - 1, 11);
+  const dsar = read("functions/privacy-dsar-functions.js");
+  assert.match(dsar, /exportFreeShoutouts\(db, uid\)/);
+  assert.match(dsar, /erased\.freeShoutouts\?\.error/);
 });
