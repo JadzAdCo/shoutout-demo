@@ -476,9 +476,9 @@ test("Place SMARTview uses published SMARTbackground, not a photo well", () => {
   assert.doesNotMatch(read("smartvisuals-studio.js"), /fillPlaceOverride/);
   assert.match(read("master-admin.html"), /id="svStudioPlaceAssign"/);
   assert.doesNotMatch(read("smartvisuals-studio.js"), /SPAAVS_SAMPLE/);
-  assert.match(js, /botdee-sv-place-stencil/);
+  assert.doesNotMatch(js, /class="botdee-sv-place-stencil"/); // owner, Dec 30 2026: no stencil images on SMART cards
   assert.match(js, /placeTagHtml/);
-  assert.match(read("botdee-smartview.css"), /botdee-sv-place-stencil/);
+  
   assert.match(read("functions/smartvisuals-functions.js"), /normalizeSmartViewTags/);
   assert.ok(catalog.taxonomy.placeCardDefaults.venue.backgroundId);
 });
