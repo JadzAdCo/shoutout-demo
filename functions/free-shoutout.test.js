@@ -1,4 +1,4 @@
-/* Free ShoutOuts at bars (s3.6.076, ADR 0059), against an in-memory Firestore. */
+/* Free ShoutOuts at bars (s3.6.077, ADR 0059), against an in-memory Firestore. */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");

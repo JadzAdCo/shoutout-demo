@@ -5,7 +5,7 @@ const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
 const NEXT = "s3.6.076";
 const NEXT_NUM = "3.6.076";
-const NOTE = "Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.";
+const NOTE = "Feature screens share one header: Back on the left, the feature icon and name centred, one action on the right, no big logo and no Beta pill.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

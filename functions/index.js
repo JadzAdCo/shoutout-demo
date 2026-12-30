@@ -211,7 +211,7 @@ module.exports = {
   getShoutoutEvidence: require("./shoutout-evidence-functions").getShoutoutEvidence,
   setShoutoutLegalHold: require("./shoutout-evidence-functions").setShoutoutLegalHold,
   checkShoutoutEvidence: require("./shoutout-evidence-functions").checkShoutoutEvidence,
-  // Free ShoutOuts at bars (s3.6.076, ADR 0059). Off until Master Admin turns them on.
+  // Free ShoutOuts at bars (s3.6.077, ADR 0059). Off until Master Admin turns them on.
   ...(({__test, ...calls}) => calls)(require("./free-shoutout-functions")),
   // Checkout IP addresses in their own locked log (s3.6.059, ADR 0056).
   getPaymentIp: require("./payment-ip-functions").getPaymentIp,
