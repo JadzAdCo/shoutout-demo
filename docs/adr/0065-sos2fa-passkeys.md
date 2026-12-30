@@ -11,7 +11,11 @@ SOS2FA is the second step before Entity Management and the other protected Maste
 - Codes stay until the account has **two passkeys on floqr.app**. Then they turn off for that account, in the server, for good. Unlocks that a code opened end at that moment.
 - The first passkey needs any SOS2FA unlock. Each later one, and each removal, needs an unlock by passkey or recovery key. Once codes are off, the last two can't be removed.
 - Two buttons add a passkey: **Add this device**, and **Add a phone or security key**. The second skips the computer's own passkey, because Windows otherwise opens Windows Hello and hides the phone choice (found on the test site, Dec 30 2026).
+- Phones are strict about the request, so it always carries a display name, asks for a passkey the phone can find by itself, and offers ES256 first.
 - Server check: `@simplewebauthn/server`. Each challenge works once and for five minutes.
+
+## Synced passkeys
+Windows and iPhones can save a passkey in the owner's Microsoft or Apple account, which copies it to their other devices. Whoever takes over that account may then get closer to the passkey. FloqR accepts these passkeys and shows which ones can sync. A physical security key doesn't sync. Whether Master Admin should require one is the owner's open decision.
 
 ## Two addresses
 A passkey belongs to one domain. Master Admin runs on jadzadco.github.io today and moves to floqr.app. Passkeys can be added on both, but only the ones on floqr.app count toward turning codes off. Otherwise the move would lock the owner out. A floqr.app passkey also works on admin.floqr.app.

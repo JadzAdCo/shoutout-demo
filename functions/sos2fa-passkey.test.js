@@ -10,7 +10,7 @@ const b64 = value => Buffer.from(value).toString("base64url");
 const sha = value => crypto.createHash("sha256").update(value).digest();
 
 /** A minimal ES256 security key. */
-function securityKey({verifiesPerson = true} = {}) {
+function securityKey({verifiesPerson = true, synced = false} = {}) {
   const {publicKey, privateKey} = crypto.generateKeyPairSync("ec", {namedCurve: "P-256"});
   const jwk = publicKey.export({format: "jwk"});
   const id = crypto.randomBytes(32);
@@ -19,7 +19,7 @@ function securityKey({verifiesPerson = true} = {}) {
   const authData = (rpID, attested) => {
     const count = Buffer.alloc(4);
     count.writeUInt32BE(++counter);
-    const flags = 0x01 | (verifiesPerson ? 0x04 : 0) | (attested ? 0x40 : 0);
+    const flags = 0x01 | (verifiesPerson ? 0x04 : 0) | (synced ? 0x18 : 0) | (attested ? 0x40 : 0);
     const extra = attested ? Buffer.concat([Buffer.alloc(16), Buffer.from([0, id.length]), id, cose]) : Buffer.alloc(0);
     return Buffer.concat([sha(rpID), Buffer.from([flags]), count, extra]);
   };
@@ -86,8 +86,23 @@ test("adding a phone or security key skips this computer's own passkey; both lea
   assert.equal(here.authenticatorSelection.authenticatorAttachment, undefined);
   for (const options of [other, here]) {
     assert.equal(options.authenticatorSelection.userVerification, "required");
+    assert.equal(options.authenticatorSelection.residentKey, "required");
+    assert.equal(options.user.displayName, PERSON.token.email);
+    assert.deepEqual(options.pubKeyCredParams.map(row => row.alg), [-7, -257]);
     assert.ok(options.timeout >= 3 * 60 * 1000 && options.timeout < core.CHALLENGE_TTL_MS);
   }
+});
+
+test("each passkey says whether it can sync; one added before that was recorded says so after its next use", async () => {
+  const {app, add, unlock, codeSession} = await setUp();
+  const [phone, usb] = [securityKey({synced: true}), securityKey()];
+  const first = await add(phone, await codeSession());
+  assert.deepEqual((await add(usb, first.sessionId)).passkeys.map(row => row.synced), [true, false]);
+  const account = app.db.rows.get(`${core.ACCOUNTS}/${PERSON.uid}`);
+  delete account.passkeys[0].synced;
+  assert.equal((await app.call("getSos2faPasskeys")).passkeys[0].synced, null);
+  await unlock(phone);
+  assert.equal((await app.call("getSos2faPasskeys")).passkeys[0].synced, true);
 });
 
 test("a code can add only the first passkey", async () => {

@@ -86,8 +86,9 @@
       const line = document.createElement("div");
       line.className = "sos2fa-passkey-row";
       const label = document.createElement("span");
+      const kind = {true: " · can sync through your account", false: " · stays on that device"};
       const day = ms => new Date(ms).toLocaleDateString();
-      label.textContent = `${row.name} · ${row.site} · added ${day(row.createdAtMs)}${row.lastUsedAtMs ? ` · last used ${day(row.lastUsedAtMs)}` : ""}`;
+      label.textContent = `${row.name} · ${row.site} · added ${day(row.createdAtMs)}${row.lastUsedAtMs ? ` · last used ${day(row.lastUsedAtMs)}` : ""}${kind[String(row.synced)] || ""}`;
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "Remove";
