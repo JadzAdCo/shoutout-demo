@@ -47,7 +47,7 @@ test("service orders cannot be created or deleted by browser clients", () => {
 
 test("browser-created ShoutOuts use the reviewed Black and White display limits", () => {
   const block = blockFor("/shoutouts/{id}");
-  assert.match(block, /allow create: if validPatronShoutoutCreate\(\) \|\| validFreePatronShoutoutCreate\(\);/);
+  assert.match(block, /allow create: if !request\.resource\.data\.keys\(\)\.hasAny\(freeShoutoutFields\(\)\)\s+&& \(validPatronShoutoutCreate\(\) \|\| validFreePatronShoutoutCreate\(\)\);/);
   assert.match(rules, /request\.resource\.data\.template == 'blackwhite'/);
   assert.match(rules, /request\.resource\.data\.maxCharactersPerLine == 15/);
   assert.match(rules, /request\.resource\.data\.screenFormatId == 'led-64x32'/);

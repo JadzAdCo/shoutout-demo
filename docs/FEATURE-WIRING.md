@@ -1606,6 +1606,22 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
+## Free ShoutOuts at bars (s3.6.079, ADR 0059)
+| What | Wiring |
+|---|---|
+| Rules: codes, turns, who approves | `functions/free-shoutout-core.js`; storage and steps in `free-shoutout-service.js` |
+| freeshoutouts.app | `freeShoutoutApi`, signed in with its Azure identity (`api-client-auth.js`, `appApiClients/{id}`) |
+| floqr.app | `free-shoutout.html`, opened from the **Free ShoutOut** button on `shoutout-search.html`: `getFreeShoutoutBars`, `scanFreeShoutoutCode`, `sendFreeShoutout`, `getFreeShoutoutStatus` |
+| Code on the bar's screen | `getFreeShoutoutScreenCodes`, with the display key from `displayBoardSecrets` |
+| Gemini's check | `free-shoutout-review.js`, United States only |
+| Approving | `listWaitingShoutouts`, `decideShoutout`, or a text reply; all through `text-approvals.decide` |
+| Playing | on approval and every minute: `playFreeShoutouts` → `liveContent`, one minute each, never over another ShoutOut |
+| Ads on bar TVs | `showShoutoutOverAds` on `liveContent/{clubId}` → `free-shoutout-xibo.js` adds a Xibo event over the ads. Code over the ads: `free-shoutout-corner.html`. Secret `XIBO_API_KEY` (`clientId:clientSecret`) |
+| Settings | `getFreeShoutoutAdmin`, `saveFreeShoutoutAdmin` (Master Admin with the second step; a venue manager for their own bar) |
+| Pages | Master Admin → Features → ShoutOut → Free ShoutOut, Club Admin → ShoutOut → Template Mgmt (settings) and Queue Mgmt: `floqr-free-shoutouts.js`. Staff phones: `approve-shoutouts.html`, duty `approveShoutOuts` in Role Activity & Permission. Bar's screen: `display-free-shoutout.js` |
+
+Off until `freeShoutoutSettings/main.on` and a checked bar in `freeShoutoutVenues`. Deploy tag `[firebase-deploy-free-shoutout]`. Tests: `functions/free-shoutout.test.js`, `rules-tests/firestore-free-shoutout.test.js`.
+
 ## Checkout IP log and replies to ShoutOut alerts (s3.6.059, ADR 0056)
 | What | Wiring |
 |---|---|

@@ -1,6 +1,8 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.080 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.083 (stable)
 
-- s3.6.080: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.
+- s3.6.083: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.
+- s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.
+- s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.
 - s3.6.078: On a European connection, FLOQR asks before it counts anything, also for members who live in the US. Visitors can stop counting on their device from the privacy page.
 - s3.6.076: Feature screens share one header: Back on the left, the feature icon and name centred, one action on the right, no big logo and no Beta pill.
 - s3.6.074: BOT DEE says the time with its time zone, for example 1:34 AM EST, in chat and by voice.

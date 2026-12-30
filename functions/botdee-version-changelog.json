@@ -1,11 +1,27 @@
 [
   {
-    "id": "s3.6.080",
-    "text": "s3.6.080: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.",
+    "id": "s3.6.083",
+    "text": "s3.6.083: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.080: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back."
+    "whatsNewText": "s3.6.083: A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back."
+  },
+  {
+    "id": "s3.6.081",
+    "text": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags."
+  },
+  {
+    "id": "s3.6.079",
+    "text": "s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.079: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
   },
   {
     "id": "s3.6.078",

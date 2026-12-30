@@ -7,6 +7,7 @@
 
   let venueRows = [];
   let locationContext = null;
+  let freeBars = new Set(); // bars taking free ShoutOuts now (ADR 0059)
 
   function byId(id) {
     return document.getElementById(id);
@@ -76,7 +77,8 @@
     grid.innerHTML = rows.map((r) => {
       const profileHref = `./club-profile.html?location=${encodeURIComponent(r.id)}`;
       const actions = `<a class="buttonlike" href="${esc(profileHref)}">${esc(t("listing.viewClub", "View Club"))}</a>`
-        + `<button type="button" class="primary" data-select-venue="${esc(r.id)}">${esc(t("listing.throwShoutoutHere", "Throw ShoutOut Here"))}</button>`;
+        + `<button type="button" class="primary" data-select-venue="${esc(r.id)}">${esc(t("listing.throwShoutoutHere", "Throw ShoutOut Here"))}</button>`
+        + (freeBars.has(r.id) ? `<a class="buttonlike" href="./free-shoutout.html?location=${encodeURIComponent(r.id)}">${esc(t("master.freeShoutouts", "Free ShoutOut"))}</a>` : "");
       return FL().renderVenueCardHtml(r, {
         feature: FEATURE(),
         productBadge: "ShoutOut",
@@ -159,6 +161,10 @@
     renderVenueGrid();
 
     refreshVenueGatesInBackground(map, eventsByLoc, g).catch(() => {});
+    firebase.app().functions("us-central1").httpsCallable("getFreeShoutoutBars")({}).then(({data}) => {
+      freeBars = new Set(data?.bars || []);
+      if (freeBars.size) renderVenueGrid();
+    }).catch(() => {}); // the paid ShoutOuts work without it
   }
 
   function bindUi() {
