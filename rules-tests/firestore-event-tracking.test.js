@@ -16,7 +16,15 @@ before(async () => {
 after(async () => { await env?.cleanup(); });
 beforeEach(async () => {
   await env.clearFirestore();
-  await seed(env, { "trackingSettings/global": { on: false }, "adControls/global": { stopped: true }, "trackingIds/alice": { segmentId: "fq_1" }, "adClicks/c1": { uid: "alice" } });
+  await seed(env, { "trackingSettings/global": { on: false }, "adControls/global": { stopped: true }, "adCampaigns/c1": { status: "active" }, "adHourly/h1": { impressions: 1 }, "trackingIds/alice": { segmentId: "fq_1" }, "adClicks/c1": { uid: "alice" } });
+});
+
+test("adCampaigns and adHourly: only Master Admin reads, no browser writes", async () => {
+  for (const path of ["adCampaigns/c1", "adHourly/h1"]) {
+    for (const visitor of [who.anon, who.alice]) await assertFails(getDoc(doc(visitor.firestore(), path)));
+    await assertSucceeds(getDoc(doc(who.owner.firestore(), path)));
+    for (const visitor of [who.anon, who.alice, who.owner]) await assertFails(setDoc(doc(visitor.firestore(), path), { status: "active" }));
+  }
 });
 
 test("trackingSettings and adControls: anyone may read the switches, no browser may change them", async () => {

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.100",
+    "text": "s3.6.100: FLOQR's server can choose ads and count each view and click once. Switched off for now.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.100: FLOQR's server can choose ads and count each view and click once. Switched off for now."
+  },
+  {
     "id": "s3.6.099",
     "text": "s3.6.099: BOT DEE finds a club by the name patrons use (Decades) even when the club record holds only its id, and offers its SMARTview card.",
     "audiences": [
