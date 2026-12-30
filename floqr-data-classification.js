@@ -362,7 +362,6 @@
     ["users", "countryCode", "ownMaster", 0, "ISO country from the static in-page catalog"],
     ["users", "residenceCountry", "ownMaster", 0, "Country the patron confirmed they live in (ISO code), required; picks the consent rule (ADR 0054). Not shown to other patrons; exported and erased with the account"],
     ["users", "residenceConfirmedAtMs", "ownMaster", 0, "When the patron confirmed that country"],
-    ["users", "trackingAskFirst", "ownMaster", 0, "true once a patron who lives in the US connected from Europe before answering about event tracking: they are asked first (ADR 0054). No place, time or IP address; exported and erased with the account"],
     ["users", "regionCode", "ownMaster", 0, "State / province / region code for taxi pickup"],
     ["users", "taxiPickupAddress", "ownMaster", 1, "Private RydR pickup line (composed street + city + ZIP/postal)"],
     ["users", "taxiStreetNumber", "ownMaster", 1, "Private RydR street number"],

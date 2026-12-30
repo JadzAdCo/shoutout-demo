@@ -3,9 +3,9 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.6.084";
-const NEXT_NUM = "3.6.084";
-const NOTE = "Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.";
+const NEXT = "s3.6.089";
+const NEXT_NUM = "3.6.089";
+const NOTE = "A trip to Europe leaves no mark on a member's account: FLOQR asks there before it counts anything, and the rule of their confirmed country applies again once they are back.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {
