@@ -2061,6 +2061,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     }
     stored.sessionWorkflow = sessionWorkflow;
     let outcome;
+    let entityDiag = null;
     if (offerDeclined) {
       outcome = {
         reply: offerFirst.DECLINED_REPLY,
@@ -2450,15 +2451,28 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
     }
     // s3.6.074 (Issue 15): a typed name is searched in what FLOQR knows (public venues, eligible people) before
     // Gemini answers; one match asks "Want to see the SMARTview card for X?", several ask which one.
+    // Counts and flags only (no typed text, no names of people): shown to the owner when the chat is opened with ?diag=1.
+    entityDiag = {
+      ran: false, outcomeSet: !!outcome, offerAccepted: !!offerAccepted, shoutExecute: !!shoutExecute,
+      vipExecute: !!vipExecute, roomHandled: !!roomAttached.handled, chatLike: !!chatLike
+    };
     if (!outcome && !offerAccepted && !shoutExecute && !vipExecute && !roomAttached.handled && !chatLike) {
       try {
         const entityMod = require("./botdee-entity-lookup");
         const needle = entityMod.extractNameNeedle(userPrompt);
         const cityWord = needle && placeTools.classifyPlaceSearchIntent(userPrompt).placeTokens.length > 0;
+        entityDiag.ran = true;
+        entityDiag.needleWords = needle ? needle.split(" ").length : 0;
+        entityDiag.cityWord = !!cityWord;
+        entityDiag.peopleIntent = String(peopleIntent.intent || "");
         if (needle && !cityWord && peopleIntent.intent !== "place_ambiguous") {
           const found = [];
           const clubRows = await placeTools.scanPublicClubRows();
-          entityMod.matchClubs(clubRows, needle, placeTools.isClubPublic).forEach(row => found.push(row));
+          const clubMatches = entityMod.matchClubs(clubRows, needle, placeTools.isClubPublic);
+          clubMatches.forEach(row => found.push(row));
+          entityDiag.clubRows = clubRows.length;
+          entityDiag.clubMatches = clubMatches.length;
+          entityDiag.clubMatchIds = clubMatches.slice(0, 3).map(row => String(row.id || "").slice(0, 60));
           if (uid) {
             const peopleViews = await peopleCards.probeEligiblePeopleViews({needle, viewerUid: uid, uiLanguage, request, limit: 4});
             (peopleViews || []).forEach(view => {
@@ -2468,6 +2482,8 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
             });
           }
           const decision = entityMod.decide(found);
+          entityDiag.found = found.length;
+          entityDiag.decision = decision.kind;
           if (decision.kind === "offer") {
             const name = decision.match.name;
             outcome = {
@@ -2499,6 +2515,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
           }
         }
       } catch (error) {
+        if (entityDiag) entityDiag.error = String(error?.code || error?.name || "error").slice(0, 40);
         console.warn("BOT DEE entity lookup failed", error?.message || error);
       }
     }
@@ -3439,6 +3456,7 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       replyVars: outcome.replyVars && typeof outcome.replyVars === "object" ? outcome.replyVars : null,
       replyAfterCards: outcome.replyAfterCards === true,
       offer: outcome.offer || undefined,
+      entityDiag: entityDiag || undefined,
       geminiOnView: outcome.geminiOnView === true,
       // s3.4.032: {type: "close", afterMs} on a voice goodbye — the browser ends the call after that much silence.
       voiceAction: outcome.voiceAction && outcome.voiceAction.type === "close" ? outcome.voiceAction : null,

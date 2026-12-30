@@ -673,7 +673,7 @@
         if (m && m[1]) return m[1].startsWith("s") ? m[1] : `s${m[1]}`;
       }
     } catch (_) {}
-    return "s3.7.002";
+    return "s3.7.003";
   }
 
   function isVersionSmartViewAlias(raw) {
@@ -1853,6 +1853,8 @@
       pendingJoinRoomId = "";
       applyHasUsed(rawData, 1);
       const data = await ensurePeopleSmartViews(text, rawData);
+      // Owner diagnostics (?diag=1 only): the last reply's counts-only lookup note, readable as window.__botDeeLastDiag.
+      if (/[?&]diag=1(&|$)/.test(String(window.location && window.location.search || ""))) window.__botDeeLastDiag = {provider: rawData.provider, entityDiag: rawData.entityDiag || null};
       const media = mergeMedia(data.media, harvestMediaFromText(data.reply));
       const peopleSearch = data.peopleSearch || null;
       const roomView = Array.isArray(data.smartViews)
