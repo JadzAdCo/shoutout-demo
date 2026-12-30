@@ -25,7 +25,7 @@ English-only help for a French (or any supported) speaker is a **product bug**. 
 | Audience | Datapoint | Must translate |
 |---|---|---|
 | Patron | `IsPatron=1` | Search + My Profile chrome, satellite titles, patron `?` / BOT DEE help |
-| Service member | `IsServiceMember=1` | Work Calendar / role help |
+| Service member | `IsServiceMember=1` | Everything a patron reads, plus Work Calendar / role help |
 | Venue admin | `IsVenueAdmin=1` (legacy `IsClubAdmin` / `isClubAdmin` alias into this) | Club Admin chrome + venueAdmin help |
 
 Master Admin–only help may stay English until requested; keyed master **tabs** still follow chrome parity.

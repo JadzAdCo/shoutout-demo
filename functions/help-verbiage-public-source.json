@@ -4,6 +4,8 @@
     "title": "Ask FloqR with BOT DEE",
     "body": "Ask FloqR with BOT DEE — tap the animated mark or wait for the prompt, then type what you want in plain words. Products: Mingl, RydR, BartR, ShoutOut, FloqCAST (superstar), clubs. Goals: say “I want to be able to…” (e.g. become a Club Admin) or “make me a superstar” for steps and links.",
     "audiences": [
+      "patron",
+      "serviceMember",
       "venueAdmin"
     ],
     "searchPhrases": [
@@ -2877,6 +2879,8 @@
     "title": "Role profiles overview",
     "body": "See how Club Admin, DJ, Promoter, and hospitality roles work.",
     "audiences": [
+      "patron",
+      "serviceMember",
       "venueAdmin"
     ],
     "searchPhrases": [
@@ -2900,6 +2904,7 @@
     "title": "Confirm assigned shifts",
     "body": "Inbox / Email / SMS links open Work Calendar. Look at each pending assignment, tick it (or Select all), then Approve selected. Opening the link does not confirm. Only the assigned service member can approve — Club Admin cannot confirm on their behalf.",
     "audiences": [
+      "serviceMember",
       "venueAdmin"
     ],
     "searchPhrases": [
@@ -3027,6 +3032,8 @@
     "title": "Services & Service Members",
     "body": "Everyone starts as a FLOQR patron. On My Profile & Settings, tap Elect to become a service member to unlock this tab. Choose your service role (Waitress, DJ, Promoter, and more), search and select one or more clubs, then submit at the bottom of this page. Profile template guide — patron social profiles stay on Public Media. Service roles use dedicated profile templates on My Profile: • Patron — music, travel, hobbies, nightlife style, looking to meet; 8 photos and 2 short videos. • Promoter — active cities, events, guest lists, VIP tables, venue relationships, promo media. • DJ — genres, residencies, booking availability, mix links, crowd style, performance media. • Waitress / Waitress / Bottle Girl — venue experience, service style, languages, nights, bottle service, professional media. • Bus Boys or Security — floor support, door, security stations, venue experience, professional media. • Venue Manager — venues managed, ops specialties, staff coordination, professional media. Club Admin approval — each club's Club Admin approves your association after you submit. Club Admins: open Club Admin → Employee/Workers → Pending Worker Requests (Approve or Reject), or on this tab open Review & elect.",
     "audiences": [
+      "patron",
+      "serviceMember",
       "venueAdmin"
     ],
     "searchPhrases": [
@@ -3698,6 +3705,7 @@
     "title": "Work Sheet - Weekly Staff Calendar",
     "body": "Elected service members open Work Calendar in Settings. Inbox / Email / SMS confirmation links land here. Review pending assignments, tick each shift (or Select all), then Approve selected — opening the message does not confirm. The week grid shows published colleague shifts. Drafts stay in Club Admin.",
     "audiences": [
+      "serviceMember",
       "venueAdmin"
     ],
     "searchPhrases": [

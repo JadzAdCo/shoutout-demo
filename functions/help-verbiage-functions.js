@@ -324,7 +324,7 @@ const getHelpVerbiage = onCall(CALL_OPTS, async request => {
   const actor = auditActorFromRequest(request, viewer.role);
   return readHelpForViewer({
     ids: request.data?.ids || request.data?.sourceIds || [],
-    viewer,
+    viewer: {...viewer, role: dc.resolveHelpRole(facts)},
     actor,
     db: database(),
     request

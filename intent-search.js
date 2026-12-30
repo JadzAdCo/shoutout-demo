@@ -1271,6 +1271,9 @@
     "help-venue-crawl-datapoints": ["masterAdmin"], "help-master-aicrawl-diagnostics": ["masterAdmin"], "help-mail-logging": ["masterAdmin"]
   });
 
+  const NO_FLAGS = Object.freeze({IsPatron: 0, IsServiceMember: 0, IsVenueAdmin: 0, IsMasterAdmin: 0});
+  let profileFlags = {...NO_FLAGS};
+
   /** Local tier from the help repository's viewer flags (UX only; the server callable is the control). */
   function localViewerRole(flags) {
     const on = value => /^(1|true|yes)$/i.test(String(value ?? ""));
@@ -1356,8 +1359,7 @@
   function allIntents() {
     const seen = new Set();
     const merged = [];
-    const repo = global.FLOQRHelpRepository;
-    const flags = repo?.getViewerAccessFlags?.() || {IsPatron: 0, IsServiceMember: 0, IsVenueAdmin: 0, IsMasterAdmin: 0};
+    const flags = viewerFlags();
     // Help repository first (includes every "?" popout verbiage), then curated product/help intents.
     // Translated copies keep the source entry id, so they inherit its classification.
     const fromRepo = collectPopoutIntents().map(intent => ({...intent, sourceId: `help:${intent.id}`}));
@@ -1423,7 +1425,7 @@
     const venue = venueSearchIntent(raw, q);
     if (venue) {
       const rest = matchIntentsByScore(q).filter(intent => intent.id !== "clubs" && intent.kind !== "help");
-      const flags = global.FLOQRHelpRepository?.getViewerAccessFlags?.() || {};
+      const flags = viewerFlags();
       const head = locallyAllowed(venue.audiences, venue.sourceId, flags) ? [venue] : [];
       return enforceServerVerdicts([...head, ...rest.slice(0, 2)]);
     }
@@ -1458,6 +1460,13 @@
       return 0;
     });
     return scored.map(row => row.intent);
+  }
+
+  /** Flags for this viewer. The help repository loads on the first ?, so the signed-in profile stands in until then. */
+  function viewerFlags() {
+    const flags = global.FLOQRHelpRepository?.getViewerAccessFlags?.();
+    if (flags && Object.values(flags).some(Boolean)) return flags;
+    return profileFlags;
   }
 
   async function syncHelpAudienceFromAuth() {
@@ -1590,6 +1599,10 @@
   }
 
   function syncPatronCard(user, profile = {}) {
+    const on = value => (/^(1|true|yes)$/i.test(String(value ?? "")) ? 1 : 0);
+    profileFlags = user
+      ? {IsPatron: 1, IsServiceMember: on(profile.IsServiceMember), IsVenueAdmin: 0, IsMasterAdmin: 0}
+      : {...NO_FLAGS};
     const nameEl = document.getElementById("intentPatronName");
     const emailEl = document.getElementById("intentPatronEmail");
     if (!nameEl || !emailEl) return;
