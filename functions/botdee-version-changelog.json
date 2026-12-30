@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.6.072",
-    "text": "s3.6.072: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
+    "id": "s3.6.076",
+    "text": "s3.6.076: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.072: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
+    "whatsNewText": "s3.6.076: Free ShoutOuts at bars, server side: one an hour with the code on the screen, checked before they play. Switched off for now."
+  },
+  {
+    "id": "s3.6.074",
+    "text": "s3.6.074: BOT DEE says the time with its time zone, for example 1:34 AM EST, in chat and by voice.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.074: BOT DEE says the time with its time zone, for example 1:34 AM EST, in chat and by voice."
   },
   {
     "id": "s3.6.071",

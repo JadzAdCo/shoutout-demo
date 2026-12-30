@@ -1606,7 +1606,7 @@ Country of residence (required, picks the consent rule): `floqr-residence.js` on
 
 Consent, age, the field list and Segment: `functions/event-tracking.js`. A new event goes in its `EVENTS` list first. Switch: `trackingSettings/global`. Setup: `docs/wiki/Event-Tracking-Setup.md`. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/event-tracking.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
-## Free ShoutOuts at bars (s3.6.072, ADR 0059)
+## Free ShoutOuts at bars (s3.6.076, ADR 0059)
 | What | Wiring |
 |---|---|
 | Rules: codes, turns, who approves | `functions/free-shoutout-core.js`; storage and steps in `free-shoutout-service.js` |

@@ -1,4 +1,4 @@
-/* s3.6.072: free ShoutOuts at bars: privacy.html line, venue admin, staff approval page. Languages in ORDER: en fr de es nl ru it pt el pl ar. */
+/* s3.6.076: free ShoutOuts at bars: privacy.html line, venue admin, staff approval page. Languages in ORDER: en fr de es nl ru it pt el pl ar. */
 "use strict";
 module.exports = {
   add: {

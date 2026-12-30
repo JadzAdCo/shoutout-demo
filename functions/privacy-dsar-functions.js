@@ -114,7 +114,7 @@ async function eraseFeatureData(uid) {
     console.warn("eraseEvidence", err?.message || err);
     out.shoutoutEvidence = {error: text(err?.message, 200)};
   }
-  // s3.6.072: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
+  // s3.6.076: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
   try {
     out.freeShoutouts = await freeShoutoutPrivacy.eraseFreeShoutouts(db, uid);
   } catch (err) {
@@ -259,7 +259,7 @@ exports.exportPatronData = onCall({
   } catch (err) {
     bundles.shoutoutEvidence = {_queryError: text(err?.message, 200)};
   }
-  // s3.6.072: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
+  // s3.6.076: free ShoutOuts at bars (ADR docs/adr/0059-free-shoutouts.md).
   try {
     bundles.freeShoutouts = await freeShoutoutPrivacy.exportFreeShoutouts(db, uid);
   } catch (err) {

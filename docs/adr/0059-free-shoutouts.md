@@ -1,6 +1,6 @@
 # ADR 0059: Free ShoutOuts at bars, run by FloqR
 
-Status: proposed (s3.6.072). Design approved by the owner, Donald Banyong, on Dec 30 2026. Everything is off until Master Admin turns it on.
+Status: accepted (s3.6.076). Design approved by the owner, Donald Banyong, on Dec 30 2026. Everything is off until Master Admin turns it on.
 
 ## Context
 freeshoutouts.app is a small website for free ShoutOuts at bars. The owner decided that FloqR runs the whole workflow, and the website only shows it. People on floqr.app can post to the same bars.
