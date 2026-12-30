@@ -3,9 +3,9 @@
 const fs = require("fs");
 const path = require("path");
 const {stripPageLinkVersions} = require("./strip-page-link-versions.js");
-const NEXT = "s3.6.097";
-const NEXT_NUM = "3.6.097";
-const NOTE = "FLOQR's server can choose ads and count each view and click once. Switched off for now.";
+const NEXT = "s3.7.001";
+const NEXT_NUM = "3.7.001";
+const NOTE = "Master Admin can compare the page's ad counts with the server's, by day. Switched off for now.";
 const EXEMPT = ["admin-scheduling.js", "functions/ai-discovery-functions.js"];
 const ASSET_REF = /((?:src|href)\s*=\s*["']\.?\/?[^"'?#\s]+\.(?:js|mjs|css|png|jpe?g|gif|svg|webp|avif|ico|json|webmanifest|woff2?)\?v=)[^"'&#\s]*/gi;
 function transformHtml(src) {

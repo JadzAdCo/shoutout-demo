@@ -2040,7 +2040,12 @@ async function searchPublicClubs(classified, limit = 5) {
 /** Public club rows for a name lookup (same scan the venue search uses). */
 async function scanPublicClubRows() {
   const snap = await db.collection("clubLocations").limit(PUBLIC_PROFILE_SCAN).get();
-  return snap.docs.map(doc => ({id: doc.id, data: doc.data() || {}}));
+  return snap.docs.map(doc => {
+    const data = doc.data() || {};
+    let label = "";
+    try { label = String(publicClubCard(doc.id, data).displayName || ""); } catch (_) { /* name fields still match */ }
+    return {id: doc.id, data, label};
+  });
 }
 
 async function loadPublishedSmartViewPlace(placeTokens) {

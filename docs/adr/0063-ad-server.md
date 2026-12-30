@@ -1,6 +1,6 @@
 # ADR 0063: Ads chosen, signed and counted on the server
 
-Status: proposed (s3.6.097). The owner approved the work on Dec 30 2026. It serves nothing until a placement is given to it.
+Status: proposed (s3.6.100). The owner approved the work on Dec 30 2026. It serves nothing until a placement is given to it.
 
 ## Context
 Today each page downloads the running campaigns and picks one, and says which ad was seen. Anyone can call the counter for an ad that was never shown, so the totals can't be billed per view. Venue screens, video and partners need one place that decides.
@@ -13,7 +13,7 @@ Today each page downloads the running campaigns and picks one, and says which ad
 - **Click** opens the address saved on the campaign, with only a FloqR click id added. A late click still opens; it isn't counted.
 - **Campaigns** stay in `spotAdCampaigns`, where payment and approval work. The server reads a private copy without the poster or payment.
 
-- **Side by side first (s3.6.098):** with one switch on, the page still chooses the ad, and the server signs and counts it too, if its own rules allow that ad there. Master Admin sees both totals by day. A placement moves to the server after two weeks of matching totals (plan item C5). Expected differences: people under 18 or with no known age for ads that use the profile, and visitors who block one of the two addresses.
+- **Side by side first (s3.7.001):** with one switch on, the page still chooses the ad, and the server signs and counts it too, if its own rules allow that ad there. Master Admin sees both totals by day. A placement moves to the server after two weeks of matching totals (plan item C5). Expected differences: people under 18 or with no known age for ads that use the profile, and visitors who block one of the two addresses.
 
 ## If something fails
 No key, no switch record or no database means no ad (204 or 503). The page then shows FloqR's own ad.
