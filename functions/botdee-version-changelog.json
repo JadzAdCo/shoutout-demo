@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.073",
+    "text": "s3.6.073: BOT DEE place asks name the city you asked about, not the first city of the chat, and carry only that city on the card.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.073: BOT DEE place asks name the city you asked about, not the first city of the chat, and carry only that city on the card."
+  },
+  {
     "id": "s3.6.071",
     "text": "s3.6.071: The venue card has VIP ReserV, VIP Pass and Guest List tabs with chat and open-screen actions, and a Photos tab with a swipeable carousel of the club's public pictures.",
     "audiences": [

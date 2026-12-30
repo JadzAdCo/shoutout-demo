@@ -106,3 +106,18 @@ test("executeBotSession persists sessionWorkflow and talk/place branches", () =>
   assert.match(src, /replyAfterCards: true/);
   assert.match(src, /isBotPlaceSelfQuote/);
 });
+
+test("a place ask names this turn's city, and a bare yes the latest city, never the oldest", () => {
+  const intent = require("./botdee-session-intent");
+  const milan = intent.classifySessionWorkflow("Milan");
+  const dc = intent.classifySessionWorkflow("Show me the Washington DC place card");
+  const yes = intent.classifySessionWorkflow("yes");
+  let session = intent.mergeWorkflow(intent.mergeWorkflow(null, milan), dc);
+  const forDc = intent.askWorkflowForTurn(session, dc);
+  assert.deepEqual(forDc.places, ["washington-dc"]);
+  assert.match(intent.askIntentReply(forDc, {name: "Don"}), /^Don, Washington/);
+  assert.doesNotMatch(intent.askIntentReply(forDc, {name: "Don"}), /Milan/);
+  session = intent.mergeWorkflow(session, yes);
+  assert.deepEqual(intent.askWorkflowForTurn(session, yes).places, ["washington-dc"]);
+  assert.deepEqual(intent.askWorkflowForTurn(null, yes).places, []);
+});

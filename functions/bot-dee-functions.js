@@ -2424,14 +2424,17 @@ exports.executeBotSession = onCall({...CALL_OPTS, secrets: [...CALL_OPTS.secrets
       };
     }
     if (askIntentNow) {
+      /* One place per ask (s3.6.072): the session workflow remembers every city of the chat, so using it whole
+         put an earlier city's name and tags on this card. This turn's city wins; a bare "yes" gets the latest one. */
+      const askWorkflow = intentCore.askWorkflowForTurn(sessionWorkflow, turnWorkflow);
       const views = await placeTools.stampPublishedPlaceViews(
-        placeTools.destinationPlaceViews(placeQuery, null, sessionWorkflow),
-        sessionWorkflow
+        placeTools.destinationPlaceViews(placeQuery, null, askWorkflow),
+        askWorkflow
       );
       const addressName = String(
         personalization && (personalization.preferredAddressName || personalization.profileFirstName) || ""
       ).trim();
-      const ask = intentCore.askIntentMeta(sessionWorkflow, {name: addressName, lang: uiLanguage});
+      const ask = intentCore.askIntentMeta(askWorkflow, {name: addressName, lang: uiLanguage});
       outcome = {
         reply: ask.reply,
         replyKey: ask.replyKey,

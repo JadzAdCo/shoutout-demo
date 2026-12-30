@@ -308,6 +308,15 @@ function askIntentReply(workflow, opts) {
     : fillAsk(ASK_UNNAMED, {place});
 }
 
+/** The workflow for one place ask: this turn's place, else the most recent place of the session (never the oldest). */
+function askWorkflowForTurn(sessionWorkflow, turnWorkflow) {
+  const session = sessionWorkflow && typeof sessionWorkflow === "object" ? sessionWorkflow : emptyWorkflow();
+  const turnPlaces = (turnWorkflow && turnWorkflow.places) || [];
+  const sessionPlaces = session.places || [];
+  const pick = turnPlaces.length ? turnPlaces[turnPlaces.length - 1] : sessionPlaces[sessionPlaces.length - 1];
+  return Object.assign({}, session, {places: pick ? [pick] : []});
+}
+
 function askIntentMeta(workflow, opts) {
   const options = opts && typeof opts === "object" ? opts : {};
   const lang = String(options.lang || options.uiLanguage || "en").trim() || "en";
@@ -323,6 +332,7 @@ function askIntentMeta(workflow, opts) {
 }
 
 module.exports = {
+  askWorkflowForTurn,
   PRODUCT_INTENTS,
   NEUTRAL_STENCIL_ID,
   ALIASES,
