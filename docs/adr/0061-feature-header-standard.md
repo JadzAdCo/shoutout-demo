@@ -1,4 +1,4 @@
-# ADR 0060: One header standard for feature screens
+# ADR 0061: One header standard for feature screens
 
 Status: accepted (owner decision, Dec 30 2026, issue 12). Release s3.6.076.
 
