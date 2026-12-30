@@ -1,5 +1,7 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.6.064 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.6.068 (stable)
 
+- s3.6.068: BOT DEE city cards opened from a place-card request now show the saved Things to do, Security, Commute and Venues, and the saved backgrounds.
+- s3.6.067: Every profile now has a required country of residence that the patron confirms. Event tracking through Twilio Segment, switched off: it follows that country's rule, and names, contact details and typed words are never sent.
 - s3.6.064: First emails to clubs, promoters, organizers and DJs open in Outlook, ready to send from the FloqMedia address.
 - s3.6.063: A patron with no profile picture sees one in-app reminder per browser session.
 - s3.6.061: The venue card now shows the club logo, name and catch line, an Hours row, and tabs for Featured staff, Commute and DJs.

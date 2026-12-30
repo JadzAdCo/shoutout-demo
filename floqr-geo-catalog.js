@@ -368,14 +368,19 @@
     "hong kong sar": "HK", "macau": "MO", "viet nam": "VN"
   };
 
+  // floqr-profile-locale.js asks this file too, so a name neither knows must not go round for ever.
+  let askingLocale = false;
+
   function country(isoOrName) {
     const raw = String(isoOrName || "").trim();
     if (!raw) return null;
     const upper = raw.toUpperCase();
     if (byIso[upper]) return byIso[upper];
-    const localeCode = global.FLOQRProfileLocale && typeof global.FLOQRProfileLocale.countryCodeOf === "function"
-      ? String(global.FLOQRProfileLocale.countryCodeOf(raw) || "").toUpperCase()
-      : "";
+    let localeCode = "";
+    if (!askingLocale && typeof global.FLOQRProfileLocale?.countryCodeOf === "function") {
+      askingLocale = true;
+      try { localeCode = String(global.FLOQRProfileLocale.countryCodeOf(raw) || "").toUpperCase(); } finally { askingLocale = false; }
+    }
     if (localeCode && byIso[localeCode]) return byIso[localeCode];
     const alias = ALIASES[raw.toLowerCase().replace(/\./g, "")];
     if (alias && byIso[alias]) return byIso[alias];

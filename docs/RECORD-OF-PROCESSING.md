@@ -256,6 +256,18 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** choices and stops are in the My Privacy export. Account deletion removes the choices and keeps the hashed stop, so a deleted account is not written to again.
 - **ADR:** `docs/adr/0048-message-opt-outs.md`.
 
+### A30. Event tracking (s3.6.067, ADR 0054)
+- **Purpose:** count how FloqR's features are used, and see which ad led to a booking.
+- **Legal basis:** consent (Art. 6(1)(a)); consent for keeping an id on the device. Patrons who confirmed they live in the US: notice when they confirm the country, and an opt-out in My Privacy. 18 or over only. _Counsel to confirm per country, including US state laws._
+- **Country of residence:** `users/{uid}.residenceCountry` and `residenceConfirmedAtMs`, required and confirmed by the patron. Purpose: apply the right privacy rules. Kept with the account, exported with it, removed on deletion, not shown to other patrons.
+- **Data sent to Segment:** a random id, the event and its listed fields (`EVENTS` in `functions/event-tracking.js`): page name, kind of referring site, kind of search and range of results, languages and length of a Translate chat, ShoutOut template, venue, paid booking amount, simulated or real ride. Mingl: a city's hourly count of ten or more, with no person. No name, contact details, IP address, typed words or record ids.
+- **Data kept in FloqR:** `trackingIds/{uid}` (random id) and `adClicks/{id}` (uid, ad network, its click id, time). A visitor's answer, a random id and an ad click stay on their own device. A `privacyConsents` row per answer of a signed-in patron.
+- **Recipients:** Twilio Segment as processor. Data processing agreement: to be accepted by the owner before switch-on.
+- **Retention:** `trackingIds` 13 months, then a new id; `adClicks` 90 days (`expireAt` + automatic deletion); on the device 180 days. In Segment: the workspace's retention setting, to be set by the owner before switch-on.
+- **Residency:** Segment stores in the US. EU storage is not in place and must be settled before launch in Europe.
+- **Rights:** My Privacy export includes the random id and ad clicks. Account deletion erases both, after which FloqR can't tell which events were the person's. An erasure request that also names Segment is done by hand in Segment with the id from the export.
+- **ADR:** `docs/adr/0054-event-tracking.md`.
+
 ### A31. ShoutOut evidence log (s3.6.055, ADR 0055)
 - **Purpose:** show who sent, changed, approved or removed a ShoutOut (a public post), what it said and when, if it is disputed, abusive or part of a legal case.
 - **Legal basis:** legitimate interest in security and in establishing or defending legal claims (Art. 6(1)(f), Art. 17(3)(e)). _Counsel to confirm._
@@ -286,7 +298,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -313,6 +325,7 @@ gcloud firestore fields ttls list
 | `sinemaAdListings`, `sinemaAdListingPrivate` | Si-nema ad network listings only (s3.4.049); every document carries `expireAt` |
 | `clubAdSubscriptions` | Advertising accounts (s3.6.011, s3.6.013): accepted terms and price, plan, status, Stripe references; name and email of an outside company; every document carries `expireAt` |
 | `messageOptOuts` | Hashed opt-outs only (s3.6.038); every document carries `expireAt` (5 years) |
+| `trackingIds`, `adClicks` | Event tracking only (s3.6.067); every document carries `expireAt` (13 months / 90 days) |
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |

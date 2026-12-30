@@ -4,6 +4,7 @@ Setup and operations guides. These pages live in the repo under `docs/wiki/` so 
 
 ## Privacy and data governance
 - [Data retention setup](Data-Retention-Setup.md): set the receipt retention period, switch on automatic deletion (TTL), check account deletion, re-identify a receipt for an audit.
+- [Event tracking setup](Event-Tracking-Setup.md): connect Twilio Segment, switch event tracking on or off, check it.
 
 ## Reference
 - Architecture decisions: [`docs/adr/`](../adr/README.md)
