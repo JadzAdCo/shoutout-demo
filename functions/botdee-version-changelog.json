@@ -1,11 +1,11 @@
 [
   {
-    "id": "s3.6.094",
-    "text": "s3.6.094: BOT DEE finds a club by the name patrons use (Decades) even when the club record holds only its id, and offers its SMARTview card.",
+    "id": "s3.6.096",
+    "text": "s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.6.094: BOT DEE finds a club by the name patrons use (Decades) even when the club record holds only its id, and offers its SMARTview card."
+    "whatsNewText": "s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change."
   },
   {
     "id": "s3.6.090",

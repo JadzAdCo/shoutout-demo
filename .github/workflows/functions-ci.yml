@@ -376,7 +376,7 @@ jobs:
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-tracking\]'; then
             SUBSET=1
             # Event tracking (ADR 0054). The two privacy callables carry its export and erasure.
-            add_fns trackEvent saveAdClick trackShoutoutCreated trackVipPaid trackRideRequested trackTranslateEnded trackMinglHourly getPeopleDirectory exportPatronData requestPatronDelete fulfillPatronDelete enableRetentionTtl getRetentionSettings
+            add_fns getServiceSwitches setServiceSwitch verifyFeatureServiceAuditChain trackEvent saveAdClick trackShoutoutCreated trackVipPaid trackRideRequested trackTranslateEnded trackMinglHourly getPeopleDirectory exportPatronData requestPatronDelete fulfillPatronDelete enableRetentionTtl getRetentionSettings
             echo "Event tracking deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-accounts\]'; then

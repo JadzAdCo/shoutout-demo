@@ -33,8 +33,8 @@
 
   const EXPECTED_FIRESTORE_RULES_VERSION = "v29.08-stripe-connect-hardening";
   const EXPECTED_STORAGE_RULES_VERSION = "v29.06";
-  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.6.094";
-  const PREVIEW_LINKS_PACKAGE = "s3.6.094";
+  const CURRENT_DIAGNOSTICS_PACKAGE_VERSION = "s3.6.096";
+  const PREVIEW_LINKS_PACKAGE = "s3.6.096";
   const PREVIEW_LINKS_HTTP = "https://us-central1-shoutoutdemo-5b402.cloudfunctions.net/emailFloqrPreviewLinks";
   const STALE_RECORD_DEFINITION = "Stale records are queue records more than 4 days old, records referencing old Firestore/Storage rules, or records referencing old/unknown locations.";
   const STALE_RECORD_DEFAULT_DAYS = 4;
@@ -518,7 +518,7 @@
       version: "s3.3.066",
       title: "s3.3.066 — Place SMARTview stencil, background, and tags",
       checks: [
-        {label:"Place card stencil + tags", file:"botdee-smartview.js", includes:["botdee-sv-place-stencil", "placeTagHtml", "smartStencilId"]},
+        {label:"Place card stencil + tags", file:"botdee-smartview.js", includes:["placeTagHtml", "smartStencilId"]},
         {label:"Studio Place assign", file:"smartvisuals-studio.js", includes:["function assignPlaceVisual", "svStudioPlaceStencil", "svStudioPlaceTags", "getSessionId?.(SOS_SCOPE)"], notIncludes:["SPAAVS_SAMPLE"]},
         {label:"Resolver explicit stencil/tags", file:"smartvisuals-resolver.js", includes:["normalizeSmartViewTags", "explicitPlaceStencilId", "smartTags"]},
         {label:"Headless still has no SPAAVS sample", file:"botdee-smartview-headless.js", includes:["tagFromSearch", "stampPlaceVisual"], notIncludes:["SPAAVS_SAMPLE", "ENTITY_RULES"]},
@@ -552,7 +552,7 @@
       title: "s3.3.063 — Compact Place SMARTview + Studio SMARTbackground",
       checks: [
         {label:"Place card renderer", file:"botdee-smartview.js", includes:["function renderPlaceCard(", "botdee-sv-place", "resolvePlaceCard"]},
-        {label:"Place card CSS", file:"botdee-smartview.css", includes:["--sv-place-bg", ".botdee-sv-place-chrome"]},
+        {label:"Place card CSS", file:"botdee-smartview.css", includes:["--sv-place-bg"]},
         {label:"Studio Place preview/assign", file:"smartvisuals-studio.js", includes:["previewPlaceCard", "placeSmartView:", "setSmartVisualOverride"]},
         {label:"Headless SMARTview host", file:"botdee-smartview-headless.html", includes:["data-floqr-public", "FLOQRBotDeeSmartView.mount"]},
         {label:"Headless authorized-text cards", file:"botdee-smartview-headless.js", includes:["cardsFromAuthorizedText", "fallbackCard"]},

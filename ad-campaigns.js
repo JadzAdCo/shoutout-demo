@@ -402,12 +402,32 @@
   async function loadAdSettings(db) {
     if (!db?.collection) return settings();
     try {
+      await loadAdControls(db);
       const snap = await db.collection("adSettings").doc("global").get();
       if (snap.exists) adSettings = {...DEFAULT_SETTINGS, ...(snap.data() || {})};
     } catch (error) {
       adSettings = {...DEFAULT_SETTINGS};
     }
     return settings();
+  }
+
+  /* Master Admin → Ads → Switches (ADR 0062). Listened to, so a stop reaches open pages within seconds.
+   * If the record can't be read, the last answer stands: paid ads come from the same database, so they can't load either. */
+  const PLACEMENT_OF = Object.freeze({shoutout: "shoutout", mingl: "mingl", "mingl-gist": "mingl", rydr: "rydr", translate: "translate", "translate-lobby": "translate"});
+  let adControls = {};
+  let controlsReady = null;
+
+  function loadAdControls(db) {
+    controlsReady = controlsReady || new Promise(done => {
+      const failed = () => { controlsReady = null; done(); };
+      db.collection("adControls").doc("global").onSnapshot(snap => { adControls = snap.data() || {}; done(); }, failed);
+    });
+    return controlsReady;
+  }
+
+  /** Every slot that is not named above belongs to Search. */
+  function isStopped(slot = "default") {
+    return adControls.stopped === true || (adControls.stoppedPlacements || []).includes(PLACEMENT_OF[slot] || "search");
   }
 
   function isOn(value) {
@@ -619,6 +639,7 @@
   }
 
   function scoreCampaign(campaign, profile = {}, slot = "default", context = {}) {
+    if (isStopped(slot)) return -999;
     const status = String(campaign.status || "active");
     if (status === "pending_approval" || status === "rejected") return -999;
     if (campaign.venueOnly && String(campaign.clubLocationId || "") !== String(context.locationId || "")) return -999;
@@ -668,6 +689,7 @@
   }
 
   function pickCampaign(slot = "default", profile = {}, context = {}) {
+    if (isStopped(slot)) return null;
     const allCampaigns = campaigns();
     const ranked = allCampaigns
       .map(campaign => ({campaign, score:scoreCampaign(campaign, profile, slot, context)}))
@@ -1060,6 +1082,7 @@
     loadFirestoreSpotAds,
     loadPendingSpotAds,
     loadAdSettings,
+    isStopped,
     settings,
     isScheduleLive,
     PROFILE_FIELD_OPTIONS,
