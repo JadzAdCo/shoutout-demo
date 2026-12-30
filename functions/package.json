@@ -1,6 +1,6 @@
 {
   "name": "floqr-ai-functions",
-  "version": "3.6.096",
+  "version": "3.6.097",
   "private": true,
   "main": "index.js",
   "engines": {

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.6.097",
+    "text": "s3.6.097: FLOQR's server can choose ads and count each view and click once. Switched off for now.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.6.097: FLOQR's server can choose ads and count each view and click once. Switched off for now."
+  },
+  {
     "id": "s3.6.096",
     "text": "s3.6.096: Master Admin → Ads → Switches stops every ad, the ads in one place, or event tracking, and keeps a log of each change.",
     "audiences": [
