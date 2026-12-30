@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.007",
+    "text": "s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever."
+  },
+  {
     "id": "s3.7.006",
     "text": "s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import.",
     "audiences": [
