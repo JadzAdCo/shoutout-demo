@@ -30,6 +30,7 @@
     "adStatsPanel",
     "adIntakePanel",
     "adSettingsPanel",
+    "adSwitches",
     "mailSenderPanel",
     "doohSimFeed",
     "sinemaListingQueue",

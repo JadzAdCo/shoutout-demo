@@ -1824,6 +1824,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
     const enabled = ads.settings?.().splashEnabled;
     if (enabled === 0 || enabled === false || enabled === "0") return null;
     const slot = SPLASH_AD_SLOTS.includes(type) ? type : "default";
+    if (ads.isStopped?.(slot)) return null;
     const picked = ads.pickCampaign(slot, cachedUserProfile || {}, { locationId: venueId });
     /* s3.5.001 ad sources (ADR 0018): FloqMedia Ads first, then Google, Meta (FLOQR app only), the DOOH test feed, house ads. */
     const gam = window.FLOQRGamTest;
