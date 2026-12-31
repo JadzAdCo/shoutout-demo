@@ -315,3 +315,51 @@ test("wiring", () => {
   assert.match(read("privacy.html"), /pg\.privacy\.betaSite/);
   assert.ok(!/console\.(log|warn|error)\([^)]*(code|verifier|customToken)/.test(read("functions/beta-site-functions.js")));
 });
+
+/** Runs the real Release Control list on a made-up page. */
+async function releaseControl(hostname, rows) {
+  const els = {};
+  const el = id => (els[id] ||= {id, innerHTML: "", textContent: "", classList: {toggle() {}, contains: () => false, add() {}, remove() {}}, setAttribute() {}, dataset: {}, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; }, querySelector: () => null, querySelectorAll: () => [], value: ""});
+  const picked = {};
+  const calls = [];
+  const document = {
+    readyState: "complete", body: {dataset: {}}, addEventListener() {}, getElementById: el, querySelectorAll: () => [],
+    querySelector(selector) {
+      const [, key] = /data-feature-stage="([^"]+)"/.exec(selector) || [];
+      if (key) return el("featureServicesRows").innerHTML.includes(`data-feature-stage="${key}"`) ? {value: picked[key] || new RegExp(`data-feature-stage="${key}"[^]*?value="(\\w+)" selected`).exec(els.featureServicesRows.innerHTML)[1]} : null;
+      return selector.includes("data-beta-icons") && el("betaIconsSwitch").innerHTML ? {checked: picked.betaSite ?? / checked/.test(els.betaIconsSwitch.innerHTML)} : null;
+    }
+  };
+  const box = {console, document, URL, URLSearchParams, setTimeout, clearTimeout, CustomEvent: class {}, CSS: {escape: v => v}, location: {hostname, origin: `https://${hostname}`, href: `https://${hostname}/`}, addEventListener() {},
+    FLOQRSOS2FA: {isUnlocked: () => true, getSessionId: () => "s"}, FLOQRReasonPrompt: {ask: async ({summary}) => { box.asked = summary; return "a good reason"; }},
+    firebase: {
+      firestore: () => ({collection: () => ({get: async () => { const docs = Object.entries(rows).map(([id, data]) => ({id, data: () => data})); return {docs, size: docs.length, forEach: fn => docs.forEach(fn)}; }})}),
+      app: () => ({functions: () => ({httpsCallable: name => async data => { calls.push([name, data]); return {data: {ok: true}}; }})})
+    }};
+  box.window = box;
+  vm.createContext(box);
+  vm.runInContext(read("floqr-feature-services.js"), box);
+  vm.runInContext(read("master-feature-services.js"), box);
+  await box.FLOQRMasterFeatureServices.mount("featuresReleaseControl");
+  await new Promise(resolve => setTimeout(resolve, 20));
+  return {els, picked, calls, box, save: async () => { els.featuresReleaseControl.listeners.click({target: {closest: s => (s === "button" ? {id: "featureServicesSaveAllBtn", dataset: {}} : null)}}); await new Promise(resolve => setTimeout(resolve, 30)); }};
+}
+
+test("Release Control: one stage per feature, and the beta switch sits above the list on live only", async () => {
+  const rows = {mingl: {IsFeatureEnabled: 1, IsTestFeature: 1}, dataAccess: {IsFeatureEnabled: 0, IsTestFeature: 1, IsTestOnly: 1}, betaSite: {IsFeatureEnabled: 0, IsTestFeature: 1}};
+  const live = await releaseControl("floqr.app", rows);
+  assert.match(live.els.betaIconsSwitch.innerHTML, /Beta icons open the beta version/);
+  assert.doesNotMatch(live.els.featureServicesRows.innerHTML, /data-feature-stage="betaSite"|type="checkbox"/);
+  Object.assign(live.picked, {mingl: "live", dataAccess: "testOnly", betaSite: true});
+  await live.save();
+  const sent = Object.fromEntries(live.calls.filter(([name]) => name === "setFeatureServiceFlags").map(([, d]) => [d.featureKey, [d.IsFeatureEnabled, d.IsTestFeature, d.IsTestOnly]]));
+  assert.deepEqual(sent, {mingl: [1, 0, 0], dataAccess: [1, 1, 1], betaSite: [1, 1, 0]});
+  assert.match(live.box.asked, /Beta → Production/);
+  assert.match(live.box.asked, /Off → Test/);
+
+  const onTest = await releaseControl("floqr-test-54ec91-web.web.app", rows);
+  assert.equal(onTest.els.betaIconsSwitch.innerHTML, "");
+  onTest.picked.mingl = "off";
+  await onTest.save();
+  assert.deepEqual(onTest.calls.filter(([name]) => name === "setFeatureServiceFlags").map(([, d]) => [d.featureKey, d.IsFeatureEnabled, d.IsTestFeature]), [["mingl", 0, 1]], "Off keeps the stage it had");
+});

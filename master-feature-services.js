@@ -109,12 +109,22 @@
     return snap.size;
   }
 
-  const FIELD_LABEL = {IsFeatureEnabled: "Enable Feature", IsTestFeature: "Enable Beta Feature", IsTestOnly: "Test Only"};
+  /** Each stage as the three saved switches. Off keeps the other two, so a feature comes back at the stage it had. */
+  const STAGE_FLAGS = {off: {IsFeatureEnabled: 0}, testOnly: {IsFeatureEnabled: 1, IsTestFeature: 1, IsTestOnly: 1}, test: {IsFeatureEnabled: 1, IsTestFeature: 1, IsTestOnly: 0}, live: {IsFeatureEnabled: 1, IsTestFeature: 0, IsTestOnly: 0}};
 
-  function flagToggle(key, field, value) {
-    const checked = value === 1 ? " checked" : "";
-    const label = `${featureLabel(key)}: ${FIELD_LABEL[field]}`;
-    return `<label class="toggle-inline feature-flag-toggle"><input type="checkbox" data-feature-key="${esc(key)}" data-feature-field="${field}" aria-label="${esc(label)}"${checked}/> <span>${value === 1 ? "1" : "0"}</span></label>`;
+  function stagePicker(base, row) {
+    const current = stateOf(row);
+    return `<select data-feature-stage="${esc(base.key)}" aria-label="${esc(`${base.label}: Stage`)}">${Object.keys(STAGE_FLAGS).map(state => `<option value="${state}"${state === current ? " selected" : ""}>${STAGE_NAME[state]}</option>`).join("")}</select>`;
+  }
+
+  /** The switch that sends Beta and Test icons to the test branch's version. It is not a feature, and on that version it does nothing. */
+  const BETA_SWITCH = "betaSite";
+  const onTestVersion = () => /^floqr-(test|stage)-/.test(root.location?.hostname || "");
+
+  function renderBetaSwitch() {
+    const host = byId("betaIconsSwitch");
+    if (!host) return;
+    host.innerHTML = onTestVersion() ? "" : `<div class="profile-grid"><label class="consent-checkbox"><input type="checkbox" data-beta-icons${Number(features[BETA_SWITCH]?.IsFeatureEnabled) === 1 ? " checked" : ""}/><span>Beta icons open the beta version</span></label></div><p class="sub small">Off: every icon opens its page here. On: icons marked Beta or Test open the version released from the test branch. This moves all of them at once.</p>`;
   }
 
   const STATE_TEXT = {
@@ -138,13 +148,6 @@
 
   const STAGE_NAME = {off: "Off", testOnly: "Test", test: "Beta", live: "Production"};
 
-  /** Test Only counts together with Enable Beta Feature, so the two ticks follow each other. */
-  function pairTestTicks(changed) {
-    const other = field => document.querySelector(`#featureServicesRows input[data-feature-key="${CSS.escape(changed.dataset.featureKey)}"][data-feature-field="${field}"]`);
-    if (changed.dataset.featureField === "IsTestOnly" && changed.checked) other("IsTestFeature").checked = true;
-    if (changed.dataset.featureField === "IsTestFeature" && !changed.checked) other("IsTestOnly").checked = false;
-  }
-
   function revisionText(row) {
     return `<span class="feature-revision" title="Number of saved changes to this feature">Revision ${esc(row.revision)}</span>`;
   }
@@ -153,7 +156,7 @@
     const state = stateOf(row);
     const isSiteChrome = base.key === "siteChrome";
     const link = state === "off"
-      ? `<small class="feature-open-note">Off — set Enable Feature to 1 to open it.</small>`
+      ? `<small class="feature-open-note">Choose a stage to open it.</small>`
       : isSiteChrome
         ? `<a class="feature-open-link" href="${esc(testLink(base))}" target="_blank" rel="noopener">Open Appearance</a><small class="feature-open-note">isSiteChrome: 0 Nightlife · 1 Traditional · 2 Black Tiffany · 3 White/Black · 4 Purple & White · 5 Black & Dark Green</small>`
         : `<a class="feature-open-link" href="${esc(testLink(base))}" target="_blank" rel="noopener">Open ${esc(base.label)}</a>`;
@@ -175,16 +178,15 @@
   function renderFeatures() {
     const tbody = byId("featureServicesRows");
     if (!tbody) return;
-    tbody.innerHTML = catalog().map(base => {
+    renderBetaSwitch();
+    tbody.innerHTML = catalog().filter(base => base.key !== BETA_SWITCH).map(base => {
       const row = features[base.key] || base;
       const last = row.revision
         ? `<div>${revisionText(row)} · ${esc(row.updatedByEmail || "system")} · ${esc(formatWhen(row.updatedAtMs))}<small class="feature-reason">${esc(row.lastChangeReason || "")}</small></div>`
         : "<div><small>Packaged default (not saved yet)</small></div>";
       return `<tr>
         <td data-label="Feature" class="feature-name-cell">${featureCell(base, row)}</td>
-        <td data-label="Enable Feature" class="feature-flag-cell">${flagToggle(base.key, "IsFeatureEnabled", row.IsFeatureEnabled)}</td>
-        <td data-label="Enable Beta Feature" class="feature-flag-cell">${flagToggle(base.key, "IsTestFeature", row.IsTestFeature)}</td>
-        <td data-label="Test Only" class="feature-flag-cell">${flagToggle(base.key, "IsTestOnly", row.IsTestOnly)}</td>
+        <td data-label="Stage" class="feature-flag-cell">${stagePicker(base, row)}</td>
         <td data-label="Last change" class="feature-last-cell">${last}</td>
       </tr>`;
     }).join("");
@@ -192,16 +194,17 @@
     syncSaveAllState();
   }
 
-  /** Rows whose ticked switches differ from the saved flags. */
+  /** Features whose chosen stage differs from the saved one, as the switches to save. */
   function pendingFeatureChanges() {
     return catalog().map(base => {
-      const inputs = document.querySelectorAll(`#featureServicesRows input[data-feature-key="${CSS.escape(base.key)}"]`);
-      if (!inputs.length) return null;
-      const payload = {featureKey: base.key};
-      inputs.forEach(input => { payload[input.dataset.featureField] = input.checked ? 1 : 0; });
       const row = features[base.key] || {};
-      const changed = Object.keys(FIELD_LABEL).some(field => Object.prototype.hasOwnProperty.call(payload, field) && Number(row[field]) !== payload[field]);
-      return changed ? payload : null;
+      const input = document.querySelector(base.key === BETA_SWITCH ? "#betaIconsSwitch [data-beta-icons]" : `#featureServicesRows [data-feature-stage="${CSS.escape(base.key)}"]`);
+      if (!input) return null;
+      const stage = base.key === BETA_SWITCH ? (input.checked ? "test" : "off") : input.value;
+      if (stage === stateOf(row)) return null;
+      const payload = {featureKey: base.key};
+      ["IsFeatureEnabled", "IsTestFeature", "IsTestOnly"].forEach(field => { payload[field] = STAGE_FLAGS[stage][field] ?? Number(row[field] || 0); });
+      return payload;
     }).filter(Boolean);
   }
 
@@ -249,7 +252,7 @@
     return map[key] || featureLabel(key);
   }
 
-  const OFF_COLUMN_HINT = "Off for everyone, so it can't be granted. Set it to Beta or Live in Release Control first.";
+  const OFF_COLUMN_HINT = "Off for everyone, so it can't be granted. Set it to Beta or Production in Release Control first.";
 
   /** FloqR profile name for a beta tester (users/{uid}); empty when the profile has none. */
   function profileName(profile) {
@@ -356,10 +359,8 @@
 
   function flagChangeSummary(key, payload) {
     const row = features[key] || {};
-    const changes = Object.keys(FIELD_LABEL)
-      .filter(field => Object.prototype.hasOwnProperty.call(payload, field) && Number(row[field]) !== payload[field])
-      .map(field => `${FIELD_LABEL[field]} ${Number(row[field]) === 1 ? 1 : 0} → ${payload[field]}`);
-    return `${featureLabel(key)}: ${changes.join(", ") || "no change"}`;
+    if (key === BETA_SWITCH) return `Beta icons open the beta version: ${payload.IsFeatureEnabled ? "off → on" : "on → off"}`;
+    return `${featureLabel(key)}: ${STAGE_NAME[stateOf(row)]} → ${STAGE_NAME[stateOf(payload)]}`;
   }
 
   /** One Save for every changed row: one reason, one callable per feature (each keeps its own audit record). */
@@ -377,7 +378,7 @@
     if (savingFeatures) return;
     const changes = pendingFeatureChanges();
     if (!changes.length) {
-      setStatus("featureServicesStatus", "Nothing changed — tick or untick a switch first.");
+      setStatus("featureServicesStatus", "Nothing changed. Choose another stage first.");
       return;
     }
     savingFeatures = true;
@@ -397,6 +398,7 @@
           failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
         }
       }
+      root.FLOQRAdminScreens?.forget?.();
       await refreshFeatures();
       const parts = [];
       if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
@@ -532,7 +534,7 @@
     const featureKeys = checkedKeys("#betaInviteFeatures input[data-invite-feature]")
       .filter(key => stateOf(features[key]) !== "off");
     if (!featureKeys.length) {
-      setStatus("betaInviteStatus", "Tick at least one Live or Beta feature (Off features cannot be granted).");
+      setStatus("betaInviteStatus", "Tick at least one Production or Beta feature (Off features cannot be granted).");
       syncInviteFeaturesVisibility();
       return;
     }
@@ -595,7 +597,7 @@
               <tbody>${body}</tbody>
             </table>
           </div>
-          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" data-floqr-save="skip" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
+          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" data-floqr-save="skip" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Production in Release Control first.</p>` : ""}`;
         }
       }
     }
@@ -882,10 +884,7 @@
     bound = true;
     PANEL_IDS.forEach(id => byId(id)?.addEventListener("click", onPanelClick));
     byId("featureServicesReloadBtn")?.addEventListener("click", () => refreshFeatures());
-    byId("featureServicesRows")?.addEventListener("change", event => {
-      if (event.target.dataset?.featureField) pairTestTicks(event.target);
-      syncSaveAllState();
-    });
+    ["featureServicesRows", "betaIconsSwitch"].forEach(id => byId(id)?.addEventListener("change", () => syncSaveAllState()));
     byId("betaTesterList")?.addEventListener("change", () => syncTesterSaveAllState());
     byId("betaPatronSearchBtn")?.addEventListener("click", () => searchPatrons());
     byId("betaPatronSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") searchPatrons(); });

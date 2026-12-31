@@ -326,13 +326,12 @@ test("Features & Services table: plain-language headers, Revision N, link inside
   const html = read("master-admin.html");
   const table = html.match(/<table class="admin-table feature-flags-table">[\s\S]*?<\/table>/);
   assert.ok(table, "feature flags table");
-  assert.match(table[0], /<th[^>]*title="[^"]*IsFeatureEnabled[^"]*"[^>]*>Enable Feature<\/th>/);
-  assert.match(table[0], /<th[^>]*title="[^"]*IsTestFeature[^"]*"[^>]*>Enable Beta Feature<\/th>/);
+  assert.match(table[0], /<th[^>]*title="Off: nobody\. Test: Master Admins\. Beta: [^"]*Production: [^"]*"[^>]*>Stage<\/th>/);
   assert.doesNotMatch(table[0], /Master Admin link/);
   const app = read("master-feature-services.js");
   assert.match(app, /title="Number of saved changes to this feature">Revision \$\{/);
   assert.doesNotMatch(app, />r\$\{/);
-  assert.match(app, /Off — set Enable Feature to 1 to open it\./);
+  assert.match(app, /Choose a stage to open it\./);
   assert.match(app, /function featureCell\(/);
   const css = read("admin.css");
   assert.match(css, /\.feature-flags-table \.feature-flag-toggle\{display:inline-flex/, "checkbox and 0/1 stay on one line");

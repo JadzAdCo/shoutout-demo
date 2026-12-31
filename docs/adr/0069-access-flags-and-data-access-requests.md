@@ -28,7 +28,7 @@ Why this way:
 `functions/notice-sender.js` picks the sender per channel: `stand-in` (today, nothing leaves FLOQR and Master Admin sees "not sent"), `twilio` (SendGrid for email, Twilio for texts) or `microsoft365` (Microsoft Graph). Changing it doesn't change the request. For Microsoft 365, limit the app to the one sending mailbox ([application RBAC](https://learn.microsoft.com/en-us/exchange/permissions-exo/application-rbac)).
 
 ## Decision: the Test stage
-FLOQR is one app. Each feature has a stage in Master Admin → Features → Release Control:
+FLOQR is one app. Each feature has a stage, picked from one list in Master Admin → Features → Release Control. The saved switches behind it (`IsFeatureEnabled`, `IsTestFeature`, `IsTestOnly`) are unchanged:
 
 | Stage | Who sees it | Opens |
 |---|---|---|
@@ -75,3 +75,5 @@ Tests: `functions/admin-screens.test.js`, `rules-tests/firestore-data-access-swi
 - Someone can still photograph a screen.
 - With SendGrid, FLOQR's mail log keeps the address the notice went to, as for all system mail.
 - A patron can't start this themselves yet.
+
+Checked on the test version with a made-up account (Dec 31 2026): the request, the answer and the older screens work with the switch on. Three fixes followed (s3.7.017): unpaid checkouts read through the server list, the demo roster no longer tries a refused read, and new application log entries hold the account ID only, with emails and phone numbers masked in the text.

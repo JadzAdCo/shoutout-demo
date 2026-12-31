@@ -107,6 +107,12 @@
   async function loadProfiles() {
     let rows = seedRoster();
     try {
+      if (await window.FLOQRAdminScreens?.on?.()) {
+        roster = rows.sort((a, b) => a.n - b.n || a.roleKey.localeCompare(b.roleKey));
+        loaded = true;
+        setStatus(`${rows.length} demo workers.`);
+        return;
+      }
       const snap = await db.collection("users").where("email", ">=", "temp_").where("email", "<", "temp`").limit(400).get();
       snap.forEach(doc => { rows = mergeProfile(rows, doc.id, doc.data() || {}); });
       setStatus(`${rows.length} demo workers · ${rows.filter(row => row.hasProfile).length} with a FLOQR profile.`);

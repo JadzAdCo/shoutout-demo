@@ -6,7 +6,7 @@
   const db = () => root.firebase.firestore();
   const call = async (name, data) => (await root.firebase.app().functions("us-central1").httpsCallable(name)(data)).data || {};
 
-  /** Read once per page. A release of the switch takes effect at the next page load; the database rules follow it at once. */
+  /** Read once per page, and again after a stage is saved on it. The database rules follow the switch at once. */
   function on() {
     if (!switchRead) {
       switchRead = db().collection("featureServices").doc("dataAccess").get()
@@ -27,9 +27,11 @@
     }
   }
 
+  /** After Master Admin saves a stage, the next screen asks again. */
+  const forget = () => { switchRead = null; };
   const summary = async () => ((await on()) ? (await call("adminScreenList", {list: "summary"})).summary : null);
   /** Full email, number, handle or account ID only. */
   const find = async query => ((await on()) ? (await call("adminFindPerson", {query})).rows || [] : []);
 
-  root.FLOQRAdminScreens = {on, rows, summary, find};
+  root.FLOQRAdminScreens = {on, forget, rows, summary, find};
 })(window);

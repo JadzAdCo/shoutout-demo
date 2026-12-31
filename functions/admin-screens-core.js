@@ -85,6 +85,7 @@ const LISTS = Object.freeze({
   clubMessageDeliveries: {collection: "clubMessageDeliveries", row: text, order: "createdAt", max: 200},
   payments: {collection: "paymentLedger", row: payment, order: "paidAt", max: 250},
   orders: {collection: "serviceOrders", row: order, max: 750},
+  unpaid: {collection: "serviceOrders", row: order, where: ["paymentStatus", "==", "unpaid"], max: 200},
   pickups: {collection: "pickupRequests", row: pickup, max: 750},
   testers: {collection: "betaTesters", row: tester, where: ["status", "==", "active"], max: 100},
   invites: {collection: "betaInvites", row: invite, where: ["status", "==", "pending"], max: 100}

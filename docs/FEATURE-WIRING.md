@@ -522,7 +522,7 @@ Cache-bust: `display.css` / `display-app.js` `?v=s3.2.94`. Manual test: `s3-2-94
 
 | Layer | Wiring |
 |---|---|
-| Feature | `featureServices/siteChrome` — Release Control Enable Feature / Enable Beta Feature (default off/test); empty `buttonIds` (no Search tile). Alias: `traditionalTheme` → `siteChrome` |
+| Feature | `featureServices/siteChrome` — Release Control Stage (default Off, then Beta); empty `buttonIds` (no Search tile). Alias: `traditionalTheme` → `siteChrome` |
 | Access | Master Admin → Features Mgmt → **Release Control** row **Site chrome**; invite/assign `betaTesters.features.siteChrome=1` |
 | Preference | Firestore `users/{uid}.isSiteChrome` — `0` Nightlife, `1` Traditional, `2` Black Tiffany, `3` White/Black, `4` Purple & White, `5` Black & Dark Green (+ legacy `uiChrome` string). Browser-only `floqr.isSiteChromeAt` (not PII, not Firestore) timestamps the last picker write so a stale profile cache cannot revert Search/login |
 | Default | `0` / Nightlife for new patrons; last-used chrome is painted from localStorage / profile even when beta access is off (login + Search). Picker UI fail-closed until `FLOQRFeatureServices.canAccess("siteChrome")` |
@@ -1103,7 +1103,7 @@ When adding a section, use this skeleton:
 | | |
 |---|---|
 | **NIC tab** | Parent **Features Mgmt** (`master.featuresServices`); sub-tabs: **Release Control** (`featuresReleaseControl`), **Beta & Testing** (`featuresBetaTesting`), **Audit Trail** (`featuresAuditTrail`) |
-| **Release Control** | Feature flag table + **Test → live** promotion; loads flags only |
+| **Release Control** | Feature list with one **Stage** each (Off, Test, Beta, Production) + **Test → live** promotion; loads flags only |
 | **Beta & Testing** | Search beside Find patron; select radio; Note + Invite; active/pending lists. Packaged Mingl default is Off; **live `featureServices/mingl` wins** (Master Admin using Mingl as beta means Enable Feature 1 + Enable Beta 1 — checkboxes are not disabled). **Find patron (s3.3.049):** `findBetaPatron` (SOS2FA Master Admin) uses Auth `getUserByEmail` then `users.email` / `floqrHandle` equality — no 120-doc scan. Returns uid/email/handle + active-tester flag; no IP stored; no new collection (`users` / `betaTesters` already classified). Client falls back to `users.where(email ==)` if the callable is not deployed yet. **Tester Save:** `setBetaTesterFeatures` rejects “Nothing changed” **before** the audit-head transaction; UI does not await Audit Trail after Save (that N+1 `users/{uid}` read was the “took forever” hang). |
 | **Save busy (s3.3.047)** | `floqr-save-busy.js` greys Save on click and sets **Command received…** when a callable/Firestore write starts. Loaded after `floqr-nav.js`. |
 | **Features SMARTview (s3.3.056 / Production s3.3.059)** | Eight products: **BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema, Si-tube** (exact display names; not Room SMARTview, not Version SMARTview, not FloqR cards). Git catalog `features-smartview/catalog.json` (+ Functions copy) is Pages truth. Core `features-smartview-core.js` is byte-identical with `functions/features-smartview-core.js`. Satellite `features-smartview.html` (`FLOQRSessionShell`). Patron badges: **Production** (`IsFeatureEnabled=1`, `IsTestFeature=0`; ShoutOut packaged default), **Testing**, **Beta**, **In development**. Coming Soon is In development only. Live `featureServices` flags preferred. BOT DEE retrieval via `isFeaturesSmartViewPrompt` + `buildSmartView` (citations to `features-smartview.html?feature=`; never treats a plan as shipped). Editorial SOS2FA callables `getFeaturesSmartViewCatalog` / `approveFeaturesSmartViewCopy` / `rollbackFeaturesSmartViewCopy`. Firestore `featuresSmartviewApprovals` / `Drafts` / `AuditLogs` Functions-write. Ingest `scripts/ingest-features-smartview.js` (local `gh`; cache gitignored). Every feature `statusVerified: false`; What's New empty; Si-tube `presentInRepo: false`. Help `help-features-smartview` / `-status` / `-botdee`. |
@@ -1245,7 +1245,7 @@ Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messagin
 ## FLOQR Beta (s3.7.014, ADR 0068)
 | Step | Wiring |
 |---|---|
-| Feature | `betaSite`, off by default. Applies to beta testers and Master Admins only, even if set live. No icon of its own |
+| Feature | `betaSite`, off by default. Not in the feature list: one line above it in Release Control, on the live site only. Applies to beta testers and Master Admins only, even if set live. No icon of its own |
 | Home page and menus | `FLOQRFeatureServices.betaHref`: icons and links with the Beta label → `beta.html?back=<page>` (beta site), which starts the sign-in, or goes straight to the page when signed in |
 | Code | `beta.html` (live) → `issueBetaSiteCode` → back to `beta.html` (beta site) |
 | Sign-in | `betaSiteSignIn` (beta) → `betaSiteExchange` (live, server to server) → `betaTesters` copy + custom token with `floqrBeta` |

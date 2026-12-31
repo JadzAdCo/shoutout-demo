@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.016 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.017 (stable)
 
+- s3.7.017: Release Control shows one Stage for each feature: Off, Test, Beta or Production. The switch that sends beta icons to the beta version is now one line above the list, on the live site only.
 - s3.7.016: While requests to see a patron's details are on, the older Master Admin pages show a FLOQR handle or an account ID instead of names, contact details and message text. Venue work and approvals stay as they are. It is off until Master Admin turns it on.
 - s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only.
 - s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on.

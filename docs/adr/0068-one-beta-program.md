@@ -25,7 +25,7 @@ The owner, Dec 31 2026: "There is only 1 beta program", and beta features should
 ## Going live
 1. Release the live half with `[firebase-deploy-beta-site]`, `betaSite` still off.
 2. Set `SIGN_IN_OPEN` in `floqr-beta-site.js` to true and release the beta site.
-3. Turn on `betaSite` in Master Admin → Features and try it with a Master Admin account, then tell the testers. From then on all beta icons open the beta site, so this also moves the beta features that run from live code today.
+3. Turn on `betaSite` in Master Admin → Features → Release Control ("Beta icons open the beta version", one line above the list, live site only) and try it with a Master Admin account, then tell the testers. From then on all beta icons open the beta site, so this also moves the beta features that run from live code today.
 
 ## Known limits
 - Until the 30 days pass, beta data of a deleted live account remains. The privacy page says so.

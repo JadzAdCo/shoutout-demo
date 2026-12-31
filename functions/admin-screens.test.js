@@ -73,6 +73,7 @@ test("the screens keep what their jobs need", async () => {
   assert.deepEqual((({amountCents, paidAt}) => ({amountCents, paidAt}))((await list("payments")).rows[0]), {amountCents: 500, paidAt: {seconds: 9}});
   assert.equal((await list("orders")).rows[0].ownerUid, ACCOUNT.uid, "the buyer still gets the shipping message");
   assert.equal((await list("pickups")).rows[0].booking.mode, "onDemand");
+  (await list("unpaid")).rows.forEach(row => assert.equal(row.paymentStatus, "unpaid"));
 });
 
 test("finding someone needs the full email, number, handle or ID, and is on record without it", async () => {
@@ -142,4 +143,19 @@ test("the pages load the helper before they use it, and the deploy tag covers th
   const ci = read(".github/workflows/functions-ci.yml");
   const block = ci.slice(ci.indexOf("grep -q '\\[firebase-deploy-data-access\\]'")).split("\n          fi")[0];
   for (const name of [...Object.keys(fns), "findBetaPatron", "lookupPatronAccounts", "previewPatronAccountMerge", "listAgeReviews", "offboardEntity"]) assert.match(block, new RegExp(`\\b${name}\\b`));
+});
+
+test("a new log entry holds the account ID and no contact details", async () => {
+  const saved = [];
+  const box = {console: {info() {}, warn() {}, error() {}}, navigator: {userAgent: "x"}, location: {href: "https://floqr.app/a.html?email=ana%40example.com&t=1"}, sessionStorage: {getItem: () => "s", setItem() {}}, addEventListener() {}, document: {addEventListener() {}}};
+  box.window = box;
+  box.firebase = {auth: () => ({currentUser: {uid: "u1", email: "ana@example.com"}}), firestore: Object.assign(() => ({collection: () => ({add: async row => { saved.push(row); return {id: "1"}; }})}), {FieldValue: {serverTimestamp: () => 0}}), apps: [1]};
+  require("node:vm").runInNewContext(require("node:fs").readFileSync(require("node:path").join(__dirname, "../floqr-logger.js"), "utf8"), box);
+  await box.FLOQRLog.write({level: "error", category: "test", message: "No account for ana@example.com or +1 555 555 0101 at 1798723793743", details: {to: "ana@example.com", club: "Club One", at: "2026-12-31 13:10"}});
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].uid, "u1");
+  assert.doesNotMatch(JSON.stringify(saved), /ana|example\.com|0101/);
+  assert.match(saved[0].message, /1798723793743/);
+  assert.equal(saved[0].details.club, "Club One");
+  assert.equal(saved[0].details.at, "2026-12-31 13:10");
 });
