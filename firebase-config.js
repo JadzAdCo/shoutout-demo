@@ -6,6 +6,13 @@
   This file uses Firebase Compat syntax.
   Do not use: export const firebaseConfig = ...
 */
+/* FloqR lives at https://floqr.app (owner, Dec 31 2026). The admin pages save there, so the old address sends them over.
+   Every other page keeps opening here. */
+(() => {
+  const page = location.hostname === "jadzadco.github.io" && location.pathname.match(/\/((?:admin|master-admin|promoter-admin|template-tags|onboard-dc-venues)\.html)$/);
+  if (page) location.replace(`https://floqr.app/${page[1]}${location.search}${location.hash}`);
+})();
+
 window.firebaseConfig = {
     apiKey: "AIzaSyB68VIfHGE-HicL0L8pocXq3pdK7LHBW_g",
     authDomain: "shoutoutdemo-5b402.firebaseapp.com",
