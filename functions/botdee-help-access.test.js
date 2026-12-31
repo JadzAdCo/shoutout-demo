@@ -116,6 +116,28 @@ test("Search page: the service-member flag from the profile applies before any h
   assert.equal(finds(), false);
 });
 
+test("Search page: help is found before any ? is opened, without the classification script", () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /floqr-data-classification\.js/);
+  const search = browser(["intent-search.js"], {
+    document: {getElementById() { return null; }, querySelectorAll() { return []; }}
+  }).FLOQRIntentSearch;
+  const finds = (query, id) => Array.from(search.matchIntents(query), intent => intent.id).includes(id);
+  search.syncPatronCard(null);
+  assert.equal(finds("my profile", "help-my-profile"), false, "signed out");
+  search.syncPatronCard({uid: "u1"}, {IsPatron: 1});
+  assert.equal(finds("my profile", "help-my-profile"), true);
+  assert.equal(finds("confirm shift", "help-schedule-confirm"), false);
+  search.syncPatronCard({uid: "u1"}, {IsPatron: 0, IsServiceMember: 1});
+  assert.equal(finds("my profile", "help-my-profile"), true);
+  assert.equal(finds("confirm shift", "help-schedule-confirm"), true);
+  assert.equal(finds("mail logging", "help-mail-logging"), false, "master help stays hidden");
+});
+
+test("Appearance says why Site chrome is locked instead of showing an empty box", () => {
+  const portal = fs.readFileSync(path.join(root, "patron-portal.html"), "utf8");
+  assert.match(portal, /data-floqr-theme-locked>[\s\S]{0,200}data-keep-visible="true" data-i18n="chrome\.lockedHint"/);
+});
+
 async function packsFor(audience, flags) {
   const loaded = [];
   const win = {location: {href: "https://help.local/"}, URL};
