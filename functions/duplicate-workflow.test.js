@@ -129,6 +129,29 @@ test("two copies that only match each other: one is kept out, the original stays
   assert.equal(stamp(c, [kept, original, c]).status, "duplicate", "a third copy is still kept out");
 });
 
+test("Keep out all: many copies of one club leave exactly one open, the most complete", () => {
+  const api = discovery();
+  const club = (id, extra = {}) => ({id, queueDocId: id, collection: "aiDiscoveryQueue", entityKind: "venue", proposedType: "nightclub", status: "pendingReview",
+    proposedTitle: "Cova", city: "Paris", country: "France", ...extra});
+  const rows = [club("a", {telephone: "+33100000001"}), club("b", {telephone: "+33100000001", email: "x@cova.example", eventTime: "22:00"}),
+    club("c", {proposedTitle: "Cova Club Paris", email: "x@cova.example"}), club("d"), club("e", {telephone: "+33100000001"})];
+  const out = api.sureToKeepOut(api.buildDuplicateLists(rows, rows).possible);
+  assert.deepEqual([...out].map(item => item.id).sort(), ["a", "c", "d", "e"]);
+  assert.ok([...out].every(item => item.keepOutAs.id === "b"));
+  const saved = rows.map(row => out.some(item => item.id === row.id) ? {...row, status: "duplicate", duplicateMarked: true, duplicateOf: {id: "b"}} : row);
+  const after = api.buildDuplicateLists(saved, saved);
+  assert.equal(after.possible.length, 0);
+  assert.equal(after.marked.length, 4, "b stays in review");
+});
+
+test("a copy of a copy never hides the original", () => {
+  const row = (id, extra = {}) => ({...crawled, id, queueDocId: id, placesId: id, collection: "aiDiscoveryQueue", ...extra});
+  const a = row("a", {status: "duplicate", duplicateMarked: true, duplicateOf: {id: "b"}});
+  const b = row("b", {status: "duplicate", duplicateMarked: true, duplicateOf: {id: "c"}});
+  assert.equal(stamp(row("c"), [a, b, row("c")]).status, "pendingReview");
+  assert.equal(stamp(row("d"), [a, b, row("c")]).status, "duplicate");
+});
+
 test("Not a duplicate counts for both records", () => {
   const other = {...crawled, id: "place_z2", queueDocId: "place_z2", placesId: "z2", collection: "aiDiscoveryQueue", notDuplicateOf: [crawled.id]};
   assert.equal(stamp(crawled, [other]).duplicateFlag, false);
