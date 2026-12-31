@@ -81,3 +81,11 @@ test("Release Control reads the real floqCast / botDee / siteChrome doc, never a
   });
   assert.equal(next.floqCast, 1);
 });
+
+test("a stuck connection never reads as \"No active beta testers\"", () => {
+  const app = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "master-feature-services.js"), "utf8");
+  assert.match(app, /FROM_SERVER = \{source: "server"\}/);
+  assert.match(app, /collection\("betaTesters"\)[^\n]*\.get\(FROM_SERVER\)/);
+  assert.match(app, /collection\("betaInvites"\)[^\n]*\.get\(FROM_SERVER\)/);
+  assert.match(app, /code === "unavailable"/);
+});

@@ -166,12 +166,13 @@ async function roleFactsFor(auth) {
   const uid = auth.uid;
   const email = String(auth.token?.email || "").trim().toLowerCase();
   const locations = systemCollection("clubLocations");
-  const [byUid, byMasterUid, byEmail, assignments, designations] = await Promise.allSettled([
+  const [byUid, byMasterUid, byEmail, assignments, designations, profile] = await Promise.allSettled([
     locations.where("adminUids", "array-contains", uid).limit(40).get(),
     locations.where("masterAdminUids", "array-contains", uid).limit(40).get(),
     email ? locations.where("adminEmails", "array-contains", email).limit(40).get() : Promise.resolve({docs: []}),
     systemCollection("clubAdminAssignments").where("patronUid", "==", uid).limit(40).get(),
-    systemCollection("clubEmployeeDesignations").where("workerUid", "==", uid).limit(60).get()
+    systemCollection("clubEmployeeDesignations").where("workerUid", "==", uid).limit(60).get(),
+    systemCollection("users").doc(uid).get()
   ]);
   const docs = result => (result.status === "fulfilled" ? result.value.docs : []);
   const clubAdminClubIds = [
@@ -180,9 +181,12 @@ async function roleFactsFor(auth) {
       .filter(row => String(row.status || "").toLowerCase() === "active")
       .map(row => String(row.clubId || row.clubLocationId || ""))
   ].filter(Boolean);
+  const electedServiceMember = profile.status === "fulfilled" && profile.value.exists
+    && /^(1|true|yes)$/i.test(String((profile.value.data() || {}).IsServiceMember ?? ""));
   return {
     signedIn: true,
     isMasterAdmin: false,
+    isServiceMember: electedServiceMember,
     clubAdminClubIds,
     designations: docs(designations).map(doc => {
       const row = doc.data() || {};
@@ -216,8 +220,9 @@ exports.getBotDeeAccess = onCall(BOTDEE_OPTS, async request => {
   const sourceIds = core.sanitizeSourceIds(request.data?.sourceIds);
   await audit.assertFeatureAccess(request.auth || null, "botDee", request);
   try {
-    const {role, clubIds} = core.resolveViewerRole(await roleFactsFor(request.auth));
-    const {allowed, denied} = core.filterContent(sourceIds, BOTDEE_CONTENT, {role});
+    const facts = await roleFactsFor(request.auth);
+    const {role, clubIds} = core.resolveViewerRole(facts);
+    const {allowed, denied} = core.filterContent(sourceIds, BOTDEE_CONTENT, {role: core.resolveHelpRole(facts)});
     const appCheck = request.app ? "verified" : "missing";
     console.info(JSON.stringify({event: "botdee.access", job: BOTDEE_JOB, purpose: core.SYSTEM_JOBS[BOTDEE_JOB].purpose, role, requested: sourceIds.length, denied: denied.length, appCheck}));
     const toLog = core.denialsToLog(denied);

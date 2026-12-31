@@ -4,6 +4,8 @@
   "use strict";
 
   const SCOPE = "entityManagement";
+  // Without this, a stuck connection reads as an empty list: "No active beta testers" while they are all still there.
+  const FROM_SERVER = {source: "server"};
   const PANEL_IDS = Object.freeze([
     "featuresReleaseControl",
     "featuresBetaTesting",
@@ -62,6 +64,7 @@
   }
 
   function errorText(error) {
+    if (error?.code === "unavailable") return "FLOQR couldn't reach its database from this tab. Nothing is lost. Reload the page to try again.";
     return String(error?.message || error || "Request failed.").replace(/^.*?:\s(?=[A-Z])/, "");
   }
 
@@ -92,7 +95,7 @@
   }
 
   async function loadFeatures() {
-    const snap = await db().collection("featureServices").get();
+    const snap = await db().collection("featureServices").get(FROM_SERVER);
     const next = {};
     const canon = key => root.FLOQRFeatureServices?.canonicalizeFeatureKey?.(key) || key;
     catalog().forEach(base => { next[base.key] = root.FLOQRFeatureServices.normalize(base.key, null); });
@@ -535,8 +538,8 @@
     if (testersEl && !(keepVisible && testersEl.querySelector("table"))) testersEl.innerHTML = "<p class=\"sub small\">Loading beta testers…</p>";
     if (invitesEl && !(keepVisible && invitesEl.querySelector(".queue-item, p"))) invitesEl.innerHTML = "<p class=\"sub small\">Loading pending invites…</p>";
     const [testersResult, invitesResult] = await Promise.allSettled([
-      withTimeout(db().collection("betaTesters").where("status", "==", "active").limit(100).get(), "Beta testers"),
-      withTimeout(db().collection("betaInvites").where("status", "==", "pending").limit(100).get(), "Pending invites")
+      withTimeout(db().collection("betaTesters").where("status", "==", "active").limit(100).get(FROM_SERVER), "Beta testers"),
+      withTimeout(db().collection("betaInvites").where("status", "==", "pending").limit(100).get(FROM_SERVER), "Pending invites")
     ]);
     if (testersEl) {
       if (testersResult.status === "rejected") {
