@@ -14,6 +14,8 @@
   /** Platform server identity (Admin SDK jobs, BOT DEE resolver). Always 1, never editable, never a client role. */
   const SYSTEM_FLAG = "isSystemAccessible";
   const LEVELS = ["public", "internal", "clubConfidential", "restricted", "secret"];
+  /** Owner's firm rule, Dec 31 2026 (ADR 0069): data at 1 is not opened by AI agents or by staff. A missing flag counts as 1. */
+  const ACCESS_FLAGS = ["noAccessByAI", "noAccessByStaff"];
   const ROLES = ["anonymous", "patron", "regular", "privileged", "clubAdmin", "master", "system"];
   const CLIENT_ROLES = ROLES.filter(role => role !== "system");
   const ROLE_RANK = {patron: 1, regular: 2, privileged: 3, clubAdmin: 4};
@@ -83,6 +85,7 @@
     ["audienceCampaigns", "clubAdmin", 0, "Club audience campaigns"],
     ["betaInvites", "master", 1, "Beta tester invitations"],
     ["betaTesters", "ownMaster", 0, "Beta testers and their features. On the beta site: a copy of the live list that runs out after 12 hours"],
+    ["dataAccessRequests", "ownMaster", 1, "Requests by Master Admin to see some of a patron's details: which details, the reason, the patron's answer and each opening, never the details themselves; Functions-only; expireAt TTL 1 year, 90 days after the account is deleted"],
     ["betaSiteCodes", "secret", 0, "Beta site sign-in: hash of a code that works once for a minute, with the account id; Functions-only; deleted when used, expireAt TTL 1 hour"],
     ["chatMessages", "own", 1, "Private Mingl messages: the two people in the chat only. Staff see a message only when one of them reports it (minglReports)"],
     ["chatRooms", "own", 1, "Private Mingl rooms: names, last message line, reading languages, who agreed to translation and to BOT DEE; the two people in the chat only"],
@@ -479,7 +482,7 @@
   const CATALOG = ROWS.map(presetRow);
   const FIELD_CATALOG = FIELD_ROWS.map(([collection, field, preset, pii, description]) => {
     const row = cumulative(presetRow([`${collection}.${field}`, preset, pii, description]));
-    return {...row, parent: collection, field, [SYSTEM_FLAG]: 1, classificationLevel: deriveLevel(row)};
+    return {...row, parent: collection, field, [SYSTEM_FLAG]: 1, classificationLevel: deriveLevel(row), ...accessFlags(row)};
   });
   const BY_COLLECTION = Object.fromEntries(CATALOG.map(row => [row.collection, row]));
   const COLLECTIONS = CATALOG.map(row => row.collection);
@@ -501,6 +504,39 @@
     if (row.isPatronAccessible) return "internal";
     if (row.isRegularEmployeeAccessible || row.isPrivilegedEmployeeAccessible) return "clubConfidential";
     return "restricted";
+  }
+
+  /**
+   * Both access flags for a row. Worked out from the label, never read from the saved register, so a saved edit can't loosen one.
+   * Staff includes Master Admin. Restricted data that isn't about a person (settings, totals, logs) stays open to staff.
+   */
+  function accessFlags(row) {
+    const level = row ? row.classificationLevel || deriveLevel(row) : "";
+    const personal = !!(row && (row.containsPII || row.ownRecordReadable));
+    if (level === "public") return {noAccessByAI: 0, noAccessByStaff: 0};
+    if (level === "internal") return {noAccessByAI: personal ? 1 : 0, noAccessByStaff: 0};
+    if (level === "clubConfidential") return {noAccessByAI: 1, noAccessByStaff: 0};
+    if (level === "restricted") return {noAccessByAI: 1, noAccessByStaff: personal ? 1 : 0};
+    return {noAccessByAI: 1, noAccessByStaff: 1};
+  }
+
+  /** May this kind of viewer open the row? who: "ai" | "staff". consent: the person said yes to this very detail. Secret never opens. */
+  function mayOpen(row, {who, consent = false} = {}) {
+    const flags = {noAccessByAI: 1, noAccessByStaff: 1, ...(row || {})};
+    if (who === "ai") return flags.noAccessByAI === 0;
+    if (who !== "staff") return false;
+    if (flags.noAccessByStaff === 0) return true;
+    return consent === true && !!row && row.classificationLevel !== "secret";
+  }
+
+  /** Register row for one field ("users.email"), or for the collection it is in. */
+  function fieldRow(collection, field) {
+    return FIELD_CATALOG.find(row => row.parent === collection && row.field === field) || normalize(collection, null);
+  }
+
+  /** Every packaged flag as {"users.email": "11"}: AI first, then staff. The release check compares it (scripts/check-access-flags.js). */
+  function accessFlagList() {
+    return Object.fromEntries([...CATALOG.map(row => normalize(row.collection, null)), ...FIELD_CATALOG].map(row => [row.collection, ACCESS_FLAGS.map(key => row[key]).join("")]));
   }
 
   function docIdFor(collection) {
@@ -526,6 +562,9 @@
     const out = cumulative(row);
     out[SYSTEM_FLAG] = 1;
     out.classificationLevel = deriveLevel(out);
+    const packaged = accessFlags(cumulative(base));
+    const edited = accessFlags(out);
+    ACCESS_FLAGS.forEach(key => { out[key] = Math.max(packaged[key], edited[key]); });
     out.revision = Math.max(0, Math.floor(Number(data.revision) || 0));
     out.updatedByEmail = String(data.updatedByEmail || "");
     out.updatedAtMs = Number(data.updatedAtMs || 0);
@@ -820,6 +859,7 @@
     messageOptOut: {purpose: "Check consent and opt-outs before a text, WhatsApp, marketing email or marketing Inbox message, and record a stop", collections: ["messageOptOuts", "adIntakeOptOuts", "users", "privacyConsents", "outreachSettings", "inboxNotifications"]},
     eventTracking: {purpose: "Check consent and age, then send counts of pages, searches, chats, ShoutOuts, bookings and rides to Twilio Segment without names, contact details or typed words", collections: ["trackingSettings", "trackingIds", "adClicks", "users", "shoutouts", "pickupRequests", "translateRooms", "minglConnections"]},
     adServer: {purpose: "Choose an ad on the server and count its views and clicks once", collections: ["adCampaigns", "adControls", "adHourly", "adDaily", "adStatsDaily", "featureServiceAuditLogs", "featureServiceAuditHead", "adEventDedupe", "adEventThrottle", "spotAdCampaigns", "users"]},
+    dataAccess: {purpose: "Open the details a patron agreed to show FLOQR, for 15 minutes at a time", collections: ["dataAccessRequests", "users", "featureServices", "messageOptOuts", "inboxNotifications", "featureServiceAuditLogs"]},
     serviceSwitches: {purpose: "Turn ads and event tracking on or off for Master Admins, and log each change", collections: ["adControls", "trackingSettings", "featureServiceAuditLogs", "featureServiceAuditHead"]},
     shoutoutStories: {purpose: "Show approved ShoutOuts as Mingl Gist stories without the submitter's contact details", collections: ["shoutouts"]},
     smsRedirect: {purpose: "Send a patron who types a verified email to mobile sign-in: show the last two digits, check the full number, count wrong tries (3, then 24 h lock) and throttle per device", collections: ["emailIndex", "users", "smsRedirectAttempts", "smsRedirectThrottle"]},
@@ -937,7 +977,7 @@
     return (Array.isArray(denied) ? denied : []).filter(row => LOGGED_DENIAL_LEVELS.includes(row?.level));
   }
 
-  const CSV_COLUMNS = ["collection", "classificationLevel", "scope", ...FLAGS, SYSTEM_FLAG, "retentionDays", "description", "revision", "updatedByEmail", "updatedAtMs", "lastChangeReason"];
+  const CSV_COLUMNS = ["collection", "classificationLevel", "scope", ...FLAGS, SYSTEM_FLAG, ...ACCESS_FLAGS, "retentionDays", "description", "revision", "updatedByEmail", "updatedAtMs", "lastChangeReason"];
 
   function csvCell(value) {
     const s = String(value == null ? "" : value);
@@ -950,8 +990,8 @@
   }
 
   return {
-    COLLECTION, TIERS, FLAGS, SYSTEM_FLAG, LEVELS, ROLES, CLIENT_ROLES, PRESETS, CATALOG, FIELD_CATALOG, COLLECTIONS, SYSTEM_JOBS, AUDIENCE_FLAG,
-    flag, normalize, cumulative, deriveLevel, validateChange, diff, docIdFor, collectionFromDocId,
+    COLLECTION, TIERS, FLAGS, SYSTEM_FLAG, ACCESS_FLAGS, LEVELS, ROLES, CLIENT_ROLES, PRESETS, CATALOG, FIELD_CATALOG, COLLECTIONS, SYSTEM_JOBS, AUDIENCE_FLAG,
+    flag, normalize, cumulative, deriveLevel, accessFlags, mayOpen, fieldRow, accessFlagList, validateChange, diff, docIdFor, collectionFromDocId,
     MAX_TX_WRITES, validateSaveAll, planSaveAll, REVIEW_RECOMMENDATIONS, reviewNotes, rowStatus, FIX_GROUPS, fixGroupFor, fixList,
     access, simulate, exprBreadth, parseRulesAccess, exposureReport, toCsv,
     systemJob, resolveViewerRole, resolveHelpRole, classifyAudiences, contentRow, filterContent,

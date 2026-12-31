@@ -224,6 +224,7 @@ function featureDoc(feature, request, actorEmail, reason, nowMs) {
     sortOrder: feature.sortOrder,
     IsFeatureEnabled: feature.IsFeatureEnabled,
     IsTestFeature: feature.IsTestFeature,
+    IsTestOnly: feature.IsTestOnly,
     ...core.featureLinkFields(feature),
     revision: feature.revision,
     lastChangeReason: reason,
@@ -244,7 +245,7 @@ exports.setFeatureServiceFlags = onCall(CALL_OPTS, async request => {
       const snap = await tx.get(ref);
       const head = await tx.get(headRef());
       const before = core.normalizeFeature(featureKey, snap.exists ? snap.data() : null);
-      const flags = {...before, ...next};
+      const flags = core.withStage({...before, ...next});
       const after = {...flags, ...core.featureLinkFields(flags), revision: before.revision + 1};
       const eventType = core.flagEventType(before, after);
       if (!eventType) throw new HttpsError("failed-precondition", "Nothing changed — the feature already has those values.");
@@ -252,6 +253,7 @@ exports.setFeatureServiceFlags = onCall(CALL_OPTS, async request => {
       const auditFields = row => ({
         IsFeatureEnabled: row.IsFeatureEnabled,
         IsTestFeature: row.IsTestFeature,
+        IsTestOnly: row.IsTestOnly,
         enableFeatureLink: row.enableFeatureLink,
         enableBetaFeatureLink: row.enableBetaFeatureLink,
         revision: row.revision

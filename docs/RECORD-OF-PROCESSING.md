@@ -350,6 +350,18 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Residency:** US (us-central1).
 - **Rights:** My Privacy on each site exports and deletes that site's data. Deleting the live account ends beta access within 12 hours; the beta data goes with the 30-day rule.
 - **Device storage:** `floqr-beta-consent:{account ID}` (localStorage, 90 days): the person pressed Open FLOQR Beta before. `floqr.betaSignIn` (sessionStorage): the secret of a sign-in in progress.
+
+### A39. Requests to see a patron's details (s3.7.015, ADR 0069)
+
+- **Purpose:** ask a patron before anyone at FLOQR sees their details, and keep proof of who was allowed what.
+- **Legal basis:** consent to the viewing (Art. 6(1)(a)), withdrawn with Stop; legitimate interest and accountability for the record (Art. 6(1)(f), 5(2)). _Counsel to confirm._
+- **People:** patrons who are asked; the Master Admin who asks.
+- **Data:** `dataAccessRequests`: account IDs, kinds of detail, reason, note, answer, times. Never the details. An Inbox row for the request and for each opening. The audit log holds the request ID, the kinds and the answer.
+- **Access:** server only. The person who asked opens what was ticked, for 15 minutes at a time and 24 hours at most. AI agents never.
+- **Recipients:** none today: no sender is connected. Later Twilio (SendGrid) or Microsoft 365 for a message without personal details.
+- **Retention:** one year by `expireAt` + automatic deletion; 90 days after account deletion, note removed at once. Inbox rows 30 days.
+- **Residency:** US (us-central1).
+- **Rights:** My Privacy export (`dataAccess`) and deletion.
 - **ADR:** `docs/adr/0068-one-beta-program.md`.
 
 ## TTL policies (owner switches these on)
@@ -358,7 +370,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle betaSiteCodes privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle betaSiteCodes dataAccessRequests privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -395,6 +407,7 @@ gcloud firestore fields ttls list
 | `ringlRequests`, `minglReports`, `minglThrottle` | Mingl messaging only (s3.7.012); every document carries `expireAt` |
 | `minglPrivatePackages`, `minglPrivateCommits`, `minglPrivateWelcomes`, `minglPrivateResends`, `minglPrivateThrottle` | Private Mingl chats only (s3.7.013); every document carries `expireAt` |
 | `betaSiteCodes` | FLOQR Beta sign-in only (s3.7.014); every document is a one-time code |
+| `dataAccessRequests` | Requests to see a patron's details only (s3.7.015); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |

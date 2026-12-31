@@ -2090,6 +2090,8 @@ service cloud.firestore {
  match /minglPrivateBackups/{id} { allow read, write: if false; }
  match /minglPrivateHistory/{id} { allow read, write: if false; }
  match /minglPrivateThrottle/{id} { allow read, write: if false; }
+ // Requests to see a patron's details (ADR 0069). Server only: the answer is checked there.
+ match /dataAccessRequests/{id} { allow read, write: if false; }
  match /appApiClients/{id} { allow read, write: if false; }
 
  // History rows are added by the ShoutOut's sender or the venue's staff.

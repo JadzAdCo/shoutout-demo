@@ -43,7 +43,8 @@
     // No Search tile — private Mingl chats (ADR 0067). Needs minglMessaging too. Off until an outside security check.
     {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No tile of its own — while on, every icon with the Beta label opens its page on the beta site (ADR 0068).
-    {key: "betaSite", label: "Beta site", patronGate: "", buttonIds: [], route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "betaSite", label: "Beta site", patronGate: "", buttonIds: [], route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1},
+    {key: "dataAccess", label: "Requests to see a patron's details", patronGate: "", buttonIds: [], route: "./patron-portal.html#portalPrivacy", sortOrder: 100, IsFeatureEnabled: 0, IsTestFeature: 1, IsTestOnly: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => !["shoutOut", "betaSite"].includes(key)));
@@ -85,6 +86,8 @@
       IsFeatureEnabled: has("IsFeatureEnabled") ? flag(data.IsFeatureEnabled) : base.IsFeatureEnabled,
       IsTestFeature: has("IsTestFeature") ? flag(data.IsTestFeature) : base.IsTestFeature
     };
+    // Only counts together with IsTestFeature, as on the server (withStage).
+    flags.IsTestOnly = flags.IsTestFeature === 1 && flag(has("IsTestOnly") ? data.IsTestOnly : !has("IsTestFeature") && base.IsTestOnly) === 1 ? 1 : 0;
     const derived = deriveLinkFields(flags);
     const stored = has("enableFeatureLink") && has("enableBetaFeatureLink");
     return {
@@ -130,6 +133,7 @@
   // Same rule as functions/feature-services-core.js (featureState / canAccessFeature / searchTileVisible).
   function stateOf(row) {
     if (!row || flag(row.IsFeatureEnabled) !== 1) return "off";
+    if (flag(row.IsTestFeature) === 1 && flag(row.IsTestOnly) === 1) return "testOnly";
     return flag(row.IsTestFeature) === 1 || row.key === "betaSite" ? "test" : "live";
   }
 
@@ -144,16 +148,12 @@
     const state = stateOf(rows[canon]);
     if (state === "off") return false;
     if (state === "live") return true;
-    return who.isMasterAdmin === true || hasBetaGrant(canon, who);
+    return who.isMasterAdmin === true || (state === "test" && hasBetaGrant(canon, who));
   }
 
-  /** Search tiles: live → all; test → Master Admin (QA) or granted beta tester. */
+  /** Search tiles: Production → all; Beta → Master Admin (QA) or granted beta tester; Test → Master Admin. */
   function searchVisible(key, who = viewer, rows = features) {
-    const canon = canonicalizeFeatureKey(key);
-    const state = stateOf(rows[canon]);
-    if (state === "off") return false;
-    if (state === "live") return true;
-    return who.isMasterAdmin === true || hasBetaGrant(canon, who);
+    return canAccess(key, who, rows);
   }
 
   function isBetaOnly(key, rows = features) {
@@ -173,7 +173,8 @@
     const fields = deriveLinkFields(row);
     const allowed = surface === "search" ? searchVisible(canon, who, rows) : canAccess(canon, who, rows);
     const show = fields.enableFeatureLink === 1 && allowed;
-    return {key: canon, show, beta: show && fields.enableBetaFeatureLink === 1, state: stateOf(row), ...fields};
+    const state = stateOf(row);
+    return {key: canon, show, beta: show && fields.enableBetaFeatureLink === 1 && state !== "testOnly", test: show && state === "testOnly", state, ...fields};
   }
 
   function betaGrantsFrom(row) {
@@ -279,15 +280,19 @@
     return !!(base && link && link.show && patronGateAllows(base));
   }
 
-  /* One home page, two sources (owner, Dec 31 2026): live features open this site, features with the Beta label open the
-     same page on the beta site, which runs the code released through the test pipeline. ADR 0068. */
+  /* One app, one home page (owner, Dec 31 2026): Master Admin gives each feature a stage. Production features open this
+     site; Beta and Test features open the same page in the version released through the test pipeline. ADR 0068, 0069.
+     Test has its own accounts and data, so its icons open the page there directly instead of handing the sign-in over. */
   const BETA_SITE = "https://floqr-test-54ec91-web.web.app";
+  const TEST_SITE = "https://floqr-test-54ec91-web.web.app";
 
   function betaHref(key, page = "") {
     const base = CATALOG.find(row => row.key === canonicalizeFeatureKey(key));
-    if (!base || base.key === "betaSite" || root.location?.origin === BETA_SITE) return "";
-    if (stateOf(features[base.key]) !== "test" || !canAccess("betaSite")) return "";
-    return `${BETA_SITE}/beta.html?back=${encodeURIComponent((page || base.route).replace(/^\.\//, ""))}`;
+    if (!base || base.key === "betaSite" || [BETA_SITE, TEST_SITE].includes(root.location?.origin) || !canAccess("betaSite")) return "";
+    const state = stateOf(features[base.key]);
+    const target = (page || base.route).replace(/^\.\//, "");
+    if (state === "testOnly") return `${TEST_SITE}/${target}`;
+    return state === "test" ? `${BETA_SITE}/beta.html?back=${encodeURIComponent(target)}` : "";
   }
 
   /** Points a tile or link at the beta site, or back at its own page when href is "". */
@@ -310,12 +315,15 @@
     if (el.tagName === "A") el.setAttribute("href", href || el.dataset.floqrOwnHref);
   }
 
+  function stageLabel(link) {
+    return link.test ? t("cat.testPill", "Test") : t("cat.betaPill", "Beta");
+  }
+
   function applySearchUi(doc = document) {
-    const betaLabel = t("cat.betaPill", "Beta");
     CATALOG.forEach(base => {
       const link = linkState(base.key, {surface: "search"});
       const allowed = featureLinkAllowed(base, link);
-      const beta = allowed && link.beta;
+      const beta = allowed && (link.beta || link.test);
       base.buttonIds.forEach(id => {
         const el = doc.getElementById(id);
         if (!el) return;
@@ -323,7 +331,7 @@
         el.classList.toggle("feature-beta", beta);
         el.setAttribute("aria-disabled", allowed ? "false" : "true");
         if (el.tagName === "BUTTON") el.disabled = !allowed;
-        if (beta) el.dataset.betaLabel = betaLabel;
+        if (beta) el.dataset.betaLabel = stageLabel(link);
         else delete el.dataset.betaLabel;
         pointToBeta(el, beta ? betaHref(base.key) : "");
       });
@@ -355,7 +363,7 @@
     ].join("");
   }
 
-  function setBetaPill(el, beta, doc) {
+  function setBetaPill(el, beta, doc, label) {
     const existing = el.querySelector(":scope > .feature-beta-pill");
     el.classList.toggle("feature-beta-link", beta);
     if (!beta) {
@@ -364,7 +372,7 @@
     }
     const pill = existing || doc.createElement("span");
     pill.className = "feature-beta-pill";
-    pill.textContent = t("cat.betaPill", "Beta");
+    pill.textContent = label;
     if (!existing) el.appendChild(pill);
   }
 
@@ -408,11 +416,12 @@
       const link = linkState(key, {surface: el.dataset.floqrFeatureSurface || "link"});
       const visible = featureLinkAllowed(base, link);
       setLinkVisible(el, visible, el.dataset.floqrFeaturePanel || "", key);
-      setBetaPill(el, visible && link.beta, doc);
+      const staged = visible && (link.beta || link.test);
+      setBetaPill(el, staged, doc, stageLabel(link));
       // Tabs that open a panel on this page stay here: they show the live account.
       const own = el.tagName === "A" ? el.dataset.floqrOwnHref || el.getAttribute("href") || "" : "";
-      if (own) pointToBeta(el, visible && link.beta && /^(\.\/)?[a-z0-9-]*(\.html)?(\?[^#]*)?$/i.test(own) ? betaHref(key, own) : "");
-      return {key, visible, beta: visible && link.beta};
+      if (own) pointToBeta(el, staged && /^(\.\/)?[a-z0-9-]*(\.html)?(\?[^#]*)?$/i.test(own) ? betaHref(key, own) : "");
+      return {key, visible, beta: visible && link.beta, test: visible && link.test};
     });
   }
 

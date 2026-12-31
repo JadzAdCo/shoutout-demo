@@ -47,3 +47,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0066](0066-mingl-messaging.md) | Mingl messaging, phase 1: Ringl Codes, translation and BOT DEE only once both people agree, reports, one emoji skin tone | Proposed (s3.7.012) | — |
 | [0067](0067-private-mingl-chats.md) | Private Mingl chats: messages locked on the patrons' phones with MLS, keys FLOQR never holds, a backup only the patron can open | Proposed (s3.7.013) | — |
 | [0068](0068-one-beta-program.md) | One beta program: live accounts and one beta list, and a beta site that runs the code from the test pipeline | Proposed |
+| [0069](0069-access-flags-and-data-access-requests.md) | Two access flags (AI, staff), a patron's yes before anyone sees their details, and a Test stage for features | Proposed |

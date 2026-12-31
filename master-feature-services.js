@@ -109,7 +109,7 @@
     return snap.size;
   }
 
-  const FIELD_LABEL = {IsFeatureEnabled: "Enable Feature", IsTestFeature: "Enable Beta Feature"};
+  const FIELD_LABEL = {IsFeatureEnabled: "Enable Feature", IsTestFeature: "Enable Beta Feature", IsTestOnly: "Test Only"};
 
   function flagToggle(key, field, value) {
     const checked = value === 1 ? " checked" : "";
@@ -118,20 +118,31 @@
   }
 
   const STATE_TEXT = {
-    off: "Off for everyone",
-    test: "Testing — granted beta testers see it on Search; Master Admins use the link here",
-    live: "Live — every patron sees it on Search"
+    off: "Off: nobody sees it",
+    testOnly: "Test: Master Admins only. Opens the test version, which has its own accounts and made-up data",
+    test: "Beta: granted beta testers see it on Search; Master Admins use the link here",
+    live: "Production: every patron sees it on Search"
   };
 
   const SITE_CHROME_STATE_TEXT = {
-    off: "Off for everyone — Nightlife stays the only site look",
-    test: "Testing — granted beta testers (and Master Admins) choose Nightlife / Traditional / Black Tiffany / White-Black / Purple & White / Black & Dark Green via isSiteChrome in My Profile",
-    live: "Live — every patron can choose Site chrome (isSiteChrome) in My Profile"
+    off: "Off: Nightlife stays the only site look",
+    testOnly: "Test: Master Admins only",
+    test: "Beta: granted beta testers (and Master Admins) choose Nightlife / Traditional / Black Tiffany / White-Black / Purple & White / Black & Dark Green via isSiteChrome in My Profile",
+    live: "Production: every patron can choose Site chrome (isSiteChrome) in My Profile"
   };
 
   function stateTextFor(base, state) {
     if (base?.key === "siteChrome") return SITE_CHROME_STATE_TEXT[state] || STATE_TEXT[state];
     return STATE_TEXT[state];
+  }
+
+  const STAGE_NAME = {off: "Off", testOnly: "Test", test: "Beta", live: "Production"};
+
+  /** Test Only counts together with Enable Beta Feature, so the two ticks follow each other. */
+  function pairTestTicks(changed) {
+    const other = field => document.querySelector(`#featureServicesRows input[data-feature-key="${CSS.escape(changed.dataset.featureKey)}"][data-feature-field="${field}"]`);
+    if (changed.dataset.featureField === "IsTestOnly" && changed.checked) other("IsTestFeature").checked = true;
+    if (changed.dataset.featureField === "IsTestFeature" && !changed.checked) other("IsTestOnly").checked = false;
   }
 
   function revisionText(row) {
@@ -173,6 +184,7 @@
         <td data-label="Feature" class="feature-name-cell">${featureCell(base, row)}</td>
         <td data-label="Enable Feature" class="feature-flag-cell">${flagToggle(base.key, "IsFeatureEnabled", row.IsFeatureEnabled)}</td>
         <td data-label="Enable Beta Feature" class="feature-flag-cell">${flagToggle(base.key, "IsTestFeature", row.IsTestFeature)}</td>
+        <td data-label="Test Only" class="feature-flag-cell">${flagToggle(base.key, "IsTestOnly", row.IsTestOnly)}</td>
         <td data-label="Last change" class="feature-last-cell">${last}</td>
       </tr>`;
     }).join("");
@@ -211,7 +223,7 @@
       const state = stateOf(features[key]);
       const checked = Number(granted[key]) === 1 && state !== "off" ? " checked" : "";
       const disabled = state === "off" ? " disabled" : "";
-      const hint = STATE_TEXT[state] ? ` <small>(${esc(state)})</small>` : "";
+      const hint = STATE_TEXT[state] ? ` <small>(${esc(STAGE_NAME[state])})</small>` : "";
       return `<label class="toggle-inline"><input type="checkbox" ${attrs} data-feature-key="${esc(key)}"${checked}${disabled}/> ${esc(featureLabel(key))}${hint}</label>`;
     }).join(" ");
   }
@@ -262,7 +274,7 @@
   function featureTableHeaders() {
     return betaKeys().map(key => {
       const state = stateOf(features[key]);
-      const hint = STATE_TEXT[state] ? ` (${state})` : "";
+      const hint = STATE_TEXT[state] ? ` (${STAGE_NAME[state]})` : "";
       const off = state === "off";
       const title = off ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}` : `${featureLabel(key)}${hint}`;
       const badge = off ? "<span class=\"beta-feat-off-badge\">Off</span>" : "";
@@ -277,7 +289,7 @@
       const disabled = state === "off" ? " disabled" : "";
       const title = state === "off"
         ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}`
-        : `${featureLabel(key)}${STATE_TEXT[state] ? ` (${state})` : ""}`;
+        : `${featureLabel(key)}${STATE_TEXT[state] ? ` (${STAGE_NAME[state]})` : ""}`;
       return `<td class="beta-feat-cell${state === "off" ? " is-off" : ""}"><label class="beta-feat-check" title="${esc(title)}"><input type="checkbox" data-tester-feature="${esc(uid)}" data-feature-key="${esc(key)}"${checked}${disabled}/><span class="visually-hidden">${esc(title)}</span></label></td>`;
     }).join("");
   }
@@ -852,7 +864,10 @@
     bound = true;
     PANEL_IDS.forEach(id => byId(id)?.addEventListener("click", onPanelClick));
     byId("featureServicesReloadBtn")?.addEventListener("click", () => refreshFeatures());
-    byId("featureServicesRows")?.addEventListener("change", () => syncSaveAllState());
+    byId("featureServicesRows")?.addEventListener("change", event => {
+      if (event.target.dataset?.featureField) pairTestTicks(event.target);
+      syncSaveAllState();
+    });
     byId("betaTesterList")?.addEventListener("change", () => syncTesterSaveAllState());
     byId("betaPatronSearchBtn")?.addEventListener("click", () => searchPatrons());
     byId("betaPatronSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") searchPatrons(); });

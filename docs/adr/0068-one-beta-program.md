@@ -16,6 +16,7 @@ The owner, Dec 31 2026: "There is only 1 beta program", and beta features should
 - **No shared key or cross-project permission.** The code, the secret behind its hash, the fixed return address and HTTPS do the job, as for Spatial Studio (`docs/FLOQR-OIDC-FLOQMEDIA.md`). So there is nothing to store, rotate or leak.
 - **Master Admin stays separate.** A person who comes through the live site is an ordinary patron on the beta site.
 - **One home page, two sources** (owner, Dec 31 2026). A live feature's icon opens its page on the live site. A test feature's icon carries the Beta label and opens the same page on the beta site, for example `botdee.html`. That page's scripts come from the beta site too. The live page only links there: it never loads a beta script into itself, because that script would get the person's live session. Master Admin → Features decides which features are live, test or off, and the beta list decides who sees the test ones. The `betaSite` switch turns this on.
+- **Stages** (s3.7.015, ADR 0069). Where this record says "test feature", the stage is now called Beta. A separate Test stage is for Master Admins only.
 - **Addresses.** The owner's plan is floqr.app for the main branch and beta.floqr.app for the test branch. Until both exist, the code uses the github.io address and the test site's web.app address.
 
 ## Data

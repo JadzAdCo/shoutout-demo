@@ -1254,6 +1254,19 @@ Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messagin
 
 Deploy tag for the live half: `[firebase-deploy-beta-site]`. Tests: `functions/beta-site.test.js`.
 
+## Data access requests, access flags and the Test stage (s3.7.015, ADR 0069)
+| What | Wiring |
+|---|---|
+| Feature | `dataAccess`, off by default, stage Test |
+| Ask, list, open, check | Master Admin → Security → Data access requests: `master-data-access.js` → `createDataAccessRequest`, `listDataAccessRequests`, `openDataAccess`, `checkDataAccess` |
+| Answer, stop | My Profile → My Privacy: `floqr-data-access.js` → `myDataAccessRequests`, `answerDataAccessRequest`, `stopDataAccess` |
+| Rules and words | `functions/data-access-core.js` (pure), `functions/data-access-text.js` (11 languages) |
+| Message | `functions/notice-sender.js`: `CHOSEN`, or `FLOQR_NOTICE_EMAIL` and `FLOQR_NOTICE_SMS` |
+| Flags | `accessFlags`, `mayOpen` in `functions/data-classification-core.js`; `functions/access-flags.json`; `scripts/check-access-flags.js` in CI. After changing the register run it with `--write` |
+| Test stage | `IsTestOnly` in `featureServices`; `featureState` returns `testOnly`; `FLOQRFeatureServices.betaHref` opens the test version |
+
+Deploy tag `[firebase-deploy-data-access]`. Tests: `functions/data-access.test.js`.
+
 ## Private Mingl chats (s3.7.013, ADR 0067)
 
 | What | Wiring |

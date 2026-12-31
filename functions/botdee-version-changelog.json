@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.015",
+    "text": "s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only."
+  },
+  {
     "id": "s3.7.014",
     "text": "s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on.",
     "audiences": [

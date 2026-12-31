@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.014 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.015 (stable)
 
+- s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only.
 - s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on.
 - s3.7.013: Mingl chats can be private: messages are locked on the two phones, FLOQR cannot read them, and only the patron can open the backup. It is off until Master Admin turns it on.
 - s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere.

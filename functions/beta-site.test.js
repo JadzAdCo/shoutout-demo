@@ -236,7 +236,7 @@ test("the tile: testers and Master Admins only, even if someone sets the feature
 });
 
 /* One home page: live icons stay on this site, icons with the Beta label go to the beta site. */
-async function homePage({betaSite = 1, tester = true, origin = "https://jadzadco.github.io"} = {}) {
+async function homePage({betaSite = 1, tester = true, origin = "https://jadzadco.github.io", testOnly = [], user = {uid: "ana"}} = {}) {
   const tile = (tag, href) => {
     const el = {tagName: tag, dataset: {}, attrs: {href}, classes: new Set(["hidden"]), handlers: []};
     return Object.assign(el, {
@@ -253,7 +253,7 @@ async function homePage({betaSite = 1, tester = true, origin = "https://jadzadco
   const rows = {shoutOut: [1, 0], botDee: [1, 1], mingl: [1, 1], sinema: [0, 1], betaSite: [betaSite, 1]};
   const went = [];
   const db = {collection: () => ({
-    get: async () => Object.entries(rows).map(([id, [IsFeatureEnabled, IsTestFeature]]) => ({id, data: () => ({IsFeatureEnabled, IsTestFeature})})),
+    get: async () => Object.entries(rows).map(([id, [IsFeatureEnabled, IsTestFeature]]) => ({id, data: () => ({IsFeatureEnabled, IsTestFeature, IsTestOnly: Number(testOnly.includes(id))})})),
     doc: () => ({get: async () => ({exists: tester, data: () => ({IsBetaTester: 1, status: "active", features: {botDee: 1, mingl: 1}})})})
   })};
   const doc = {readyState: "complete", body: {dataset: {}}, getElementById: id => tiles[id] || null};
@@ -261,7 +261,7 @@ async function homePage({betaSite = 1, tester = true, origin = "https://jadzadco
   sandbox.window = sandbox;
   vm.runInNewContext(read("floqr-feature-services.js"), sandbox);
   const client = sandbox.FLOQRFeatureServices;
-  await client.load({db, user: {uid: "ana"}});
+  await client.load({db, user});
   client.applySearchUi(doc);
   return {tiles, went, client};
 }
@@ -277,6 +277,17 @@ test("home page: a live icon stays on the live site, each beta icon has the labe
   tiles.minglBtnCard.handlers[0](event);
   assert.deepEqual([went, event.stopped], [[beta("?start=mingl")], 1], "the live Mingl screen doesn't open as well");
   assert.ok(tiles.sinemaBtnCard.classes.has("hidden"), "off in Master Admin: no icon");
+});
+
+test("home page: a feature in the Test stage shows only for Master Admins, says Test and opens the test version", async () => {
+  const testOnly = ["botDee"];
+  const {tiles: tester} = await homePage({testOnly});
+  assert.ok(tester.intentSearchBtnCard.classes.has("hidden"), "a beta tester doesn't see it");
+  const user = {uid: "boss", getIdTokenResult: async () => ({claims: {masterAdmin: true}})};
+  const {tiles} = await homePage({testOnly, user});
+  assert.equal(tiles.intentSearchBtnCard.dataset.betaLabel, "Test");
+  assert.equal(tiles.intentSearchBtnCard.attrs.href, `${new URL(core.BETA_PAGE).origin}/botdee.html`);
+  assert.equal(tiles.minglBtnCard.dataset.betaLabel, "Beta");
 });
 
 test("home page: nothing changes with the switch off, on the beta site itself, or for other patrons", async () => {

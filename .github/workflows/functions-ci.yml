@@ -62,6 +62,19 @@ jobs:
         working-directory: .
         run: node scripts/sync-botdee-shared.js --check
 
+      # Owner's firm rule (ADR 0069): data closed to AI agents and staff stays closed unless the owner approved the change.
+      - name: No access flag loosened
+        working-directory: .
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=$(git ls-remote origin refs/heads/main | cut -f1) ;; esac
+          git fetch --no-tags --depth=1 origin "$BASE"
+          if git cat-file -e FETCH_HEAD:functions/access-flags.json 2>/dev/null; then
+            git show FETCH_HEAD:functions/access-flags.json > "$RUNNER_TEMP/older-flags.json"
+          fi
+          node scripts/check-access-flags.js "$RUNNER_TEMP/older-flags.json"
+
       - name: Run tests
         run: npm test
 
@@ -600,6 +613,29 @@ jobs:
               translateBotDeeIdea \
               listTranslateNotifications
             echo "Translate beta callables only"
+          fi
+          # [firebase-deploy-data-access] deploys the requests to see a patron's details (ADR 0069), export, erasure and retention.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-data-access\]'; then
+            SUBSET=1
+            add_fns \
+              createDataAccessRequest \
+              listDataAccessRequests \
+              openDataAccess \
+              checkDataAccess \
+              myDataAccessRequests \
+              answerDataAccessRequest \
+              stopDataAccess \
+              setFeatureServiceFlags \
+              seedFeatureServices \
+              setDataClassification \
+              saveAllDataClassifications \
+              exportPatronData \
+              requestPatronDelete \
+              fulfillPatronDelete \
+              getRetentionSettings \
+              saveRetentionSettings \
+              enableRetentionTtl
+            echo "Data access requests deploy tagged"
           fi
           # [firebase-deploy-beta-site] deploys the live half of the one beta program (ADR 0068), export, erasure and retention.
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-beta-site\]'; then

@@ -25,6 +25,7 @@
     "featuresBotDee",
     "featuresAuditTrail",
     "dataClassification",
+    "dataAccessPanel",
     "adApprovalQueue",
     "adLiveCampaigns",
     "adStatsPanel",

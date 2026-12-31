@@ -30,6 +30,7 @@ const freeShoutoutPrivacy = require("./free-shoutout-privacy");
 const minglPrivacy = require("./mingl-privacy");
 const minglPrivate = require("./mingl-private-functions").__minglPrivateHelpers;
 const betaSite = require("./beta-site-functions").__betaSiteHelpers;
+const dataAccess = require("./data-access-functions").__dataAccessHelpers;
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 /** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
@@ -146,6 +147,13 @@ async function eraseFeatureData(uid) {
     console.warn("eraseBetaSite", err?.message || err);
     out.betaSite = {error: text(err?.message, 200)};
   }
+  // s3.7.015: requests to see this person's details (ADR docs/adr/0069-access-flags-and-data-access-requests.md): access ends now, record gone in 90 days.
+  try {
+    out.dataAccess = await dataAccess.eraseDataAccess(uid);
+  } catch (err) {
+    console.warn("eraseDataAccess", err?.message || err);
+    out.dataAccess = {error: text(err?.message, 200)};
+  }
   // s3.6.059: IP addresses used at checkout (ADR docs/adr/0056-payment-ip-and-text-approvals.md): gone within 120 days.
   try {
     out.paymentIps = await paymentIpPrivacy.erasePaymentIps(db, admin.firestore.Timestamp, uid);
@@ -176,7 +184,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.minglPrivate?.error || erased.betaSite?.error || erased.paymentIps?.error || erased.passkeys?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.minglPrivate?.error || erased.betaSite?.error || erased.dataAccess?.error || erased.paymentIps?.error || erased.passkeys?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -319,6 +327,12 @@ exports.exportPatronData = onCall({
     bundles.betaSite = await betaSite.exportBetaSite(uid);
   } catch (err) {
     bundles.betaSite = {_queryError: text(err?.message, 200)};
+  }
+  // s3.7.015: who asked to see these details, the answer and each opening (ADR docs/adr/0069-access-flags-and-data-access-requests.md).
+  try {
+    bundles.dataAccess = await dataAccess.exportDataAccess(uid);
+  } catch (err) {
+    bundles.dataAccess = {_queryError: text(err?.message, 200)};
   }
   // s3.6.059: the IP address and browser used at each checkout (ADR docs/adr/0056-payment-ip-and-text-approvals.md).
   try {
