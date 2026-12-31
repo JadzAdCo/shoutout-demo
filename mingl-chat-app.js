@@ -289,7 +289,7 @@
       const emojiClass = shouldAnimateEmoji(msg) ? emojiEffectClass(msg.emojiEffect) : "";
       return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${botDee ? "botdee" : ""} ${messageAnimationClass(msg.animationType)} ${emojiClass} ${msg.unsent ? "unsent" : ""} ${msg.doNotForward ? "no-forward" : ""}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'data-own-message="1"' : ""} ${theirs ? 'data-theirs="1"' : ""}>
         ${botDee ? `<strong><img src="./images/botdee-chat-avatar.png" alt="">${esc(T("mm.botSays", "BOT DEE says:"))}</strong>` : label ? `<strong>${esc(label)}</strong>` : ""}
-        <p>${esc(system ? window.FLOQRMinglMessaging.systemText(msg) : msg.body || "")}</p>
+        <p dir="auto">${esc(system ? window.FLOQRMinglMessaging.systemText(msg) : msg.body || "")}</p>
         ${mediaHtml(msg)}
         ${backgroundConsent ? backgroundConsentHtml(msg) : ""}
         <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? ` - ${esc(T("minglChat.edited", "edited"))}` : ""}${msg.doNotForward ? ` - ${esc(T("minglChat.doNotForwardTag", "do not forward"))}` : ""}${msg.deleteAfterRead ? ` - ${esc(T("minglChat.disappearing", "disappearing"))}` : ""}${esc(readReceiptHtml(msg, mine))}${mine && !system && !msg.unsent ? ` - ${esc(T("minglChat.tapForActions", "tap for actions"))}` : ""}${theirs ? ` - ${esc(T("mm.tapToReport", "tap to report"))}` : ""}</small>

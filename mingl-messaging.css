@@ -77,7 +77,7 @@ html[data-floqr-chrome=whiteBlack] .mm-dialog{background:#fff;color:#0a0a0a}
 @media(max-width:900px){
   .mingl-page .mingl-chat-popout{overflow:hidden}
   .mingl-page .mingl-chat-popout .mingl-messages{flex:1;min-height:0;max-height:none;align-content:start}
-  .mingl-page .mingl-chat-header{gap:8px;margin-bottom:4px;padding-inline-end:56px}
+  .mingl-page .mingl-chat-header{gap:8px;margin-bottom:4px;padding-right:56px}
   .mingl-page .mingl-chat-header h2{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mingl-page .mingl-compose-clean,.mingl-page .mingl-compose-clean.has-ask{display:flex;align-items:center;gap:8px;margin-top:4px;padding:8px}
   .mingl-page .mingl-compose-clean input{flex:1;width:auto;min-width:0;margin:0}
@@ -88,5 +88,5 @@ html[data-floqr-chrome=whiteBlack] .mm-dialog{background:#fff;color:#0a0a0a}
 /* Message menus sit over the full-height chat and scroll when the screen is short. */
 .mingl-message-action-popout,.mingl-inline-edit-popout,.mingl-forward-popout{z-index:10030}
 .mingl-message-action-menu{max-height:min(420px,calc(100dvh - 24px));overflow:auto}
-.mingl-page #minglStandaloneRoomStatus{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mingl-page #minglStandaloneRoomStatus{margin:0;line-height:1.25}
 .mm-reasons label{margin:0;padding:0}

@@ -39,7 +39,7 @@
     try {
       const {reports} = await call("listMinglReports", {status});
       if (status === "open") reports.sort((a, b) => URGENT.indexOf(a.reason) - URGENT.indexOf(b.reason) || a.createdAtMs - b.createdAtMs);
-      host.innerHTML = `<div class="queue-actions"><button type="button" data-show="open" aria-pressed="${status === "open"}">Open</button><button type="button" data-show="closed" aria-pressed="${status === "closed"}">Closed</button></div>
+      host.innerHTML = `<div class="queue-actions"><button type="button" data-show="open"${status === "open" ? ' class="primary"' : ""} aria-pressed="${status === "open"}">Open</button><button type="button" data-show="closed"${status === "closed" ? ' class="primary"' : ""} aria-pressed="${status === "closed"}">Closed</button></div>
         ${reports.map(card).join("") || `<p class="sub">${status === "open" ? "No open reports." : "No closed reports."}</p>`}`;
     } catch (error) {
       host.innerHTML = "";
