@@ -1,5 +1,6 @@
 /* Loads one audience's help the first time someone opens ?.
-   Patron pages never request the venue-admin or service-member pack. */
+   Patron pages never request the venue-admin pack. They add the service-member pack only
+   when the signed-in viewer is a service member: they are patrons first, with more help. */
 (function (global) {
   "use strict";
 
@@ -47,6 +48,18 @@
     try { global.FLOQRI18nHelp && global.FLOQRI18nHelp.applyHelpDom && global.FLOQRI18nHelp.applyHelpDom(global.document); } catch (error) {}
   }
 
+  /** Tells the freshly loaded repository who is reading, then adds service-member help for service members. */
+  async function addViewerHelp() {
+    if (audience !== "patron") return;
+    try {
+      const search = global.FLOQRIntentSearch;
+      if (!search || typeof search.syncHelpAudienceFromAuth !== "function") return;
+      await search.syncHelpAudienceFromAuth();
+      const repo = global.FLOQRHelpRepository;
+      if (repo && repo.getViewerAccessFlags().IsServiceMember) await inject(PACK.serviceMember);
+    } catch (error) {}
+  }
+
   function ensure() {
     if (loaded) return Promise.resolve(audience);
     if (loading) return loading;
@@ -61,6 +74,7 @@
       .then(() => {
         loaded = true;
         refreshOpenHelp();
+        addViewerHelp();
         return audience;
       });
     return loading;

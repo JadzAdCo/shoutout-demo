@@ -842,6 +842,16 @@
     return {role: "patron", clubIds: []};
   }
 
+  /**
+   * Tier for help articles only. A signed-in patron who elected to be a service member (users.IsServiceMember)
+   * reads service-member help before any club has approved them. Help text is not venue data: never use this tier
+   * for a club's records, those need resolveViewerRole.
+   */
+  function resolveHelpRole(facts = {}) {
+    const {role} = resolveViewerRole(facts);
+    return role === "patron" && facts.isServiceMember === true ? "regular" : role;
+  }
+
   // ---- BOT DEE content (help entries, intents). Translations inherit the source id's class. ----
 
   const AUDIENCE_FLAG = {
@@ -925,7 +935,7 @@
     flag, normalize, cumulative, deriveLevel, validateChange, diff, docIdFor, collectionFromDocId,
     MAX_TX_WRITES, validateSaveAll, planSaveAll, REVIEW_RECOMMENDATIONS, reviewNotes, rowStatus, FIX_GROUPS, fixGroupFor, fixList,
     access, simulate, exprBreadth, parseRulesAccess, exposureReport, toCsv,
-    systemJob, resolveViewerRole, classifyAudiences, contentRow, filterContent,
+    systemJob, resolveViewerRole, resolveHelpRole, classifyAudiences, contentRow, filterContent,
     MAX_CONTENT_IDS, sanitizeSourceIds, denialsToLog
   };
 });

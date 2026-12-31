@@ -1,0 +1,8 @@
+---
+description: Release to both Azure DevOps (test site) and github.io (live) until the owner starts the single-agent cutover task
+alwaysApply: true
+---
+
+# Release to both routes until the cutover (owner rule, Dec 30 2026)
+
+Follow "Release to both routes until the cutover" in `CLAUDE.md`. In short: test through Azure DevOps, then merge on GitHub for the live site, only on the owner's yes. Don't retire github.io, move `floqr.app` or turn on the Azure production stage. One agent does the cutover from a plan the owner approves.

@@ -17,6 +17,16 @@ Known fixes:
 - **Publish GitHub Pages: "Fetching artifact metadata failed"** is a GitHub-side hiccup. Do **not** "re-run failed jobs" (that leaves two `github-pages` artifacts and fails again). Dispatch a fresh run: `gh api -X POST repos/jadzadco/shoutout-demo/actions/workflows/428696470/dispatches -f ref=main`.
 - **Cursor Bugbot findings** arrive as PR review comments: `gh api repos/jadzadco/shoutout-demo/pulls/<n>/comments`. Fix, add a regression test, reply on the thread with the fixing commit.
 
+## Release to both routes until the cutover (owner rule, Dec 30 2026)
+
+Owner's words: "it is safest if we deploy to both Azure Devops and github.io until we start a cutoff task where we make a firm plan and use only one agent to accomplish the cutover".
+
+- **Azure DevOps** (project `floqr`, pipeline "FloqR release") puts a branch on the test site first. Staging comes next once its setup is finished. Its production stage stays off until the cutover.
+- **GitHub** (merge to `main`) stays the only route to the live site, https://jadzadco.github.io/shoutout-demo/, and to the live Firebase project. Two routes must never deploy to the live project at once.
+- Order for every release: test through Azure DevOps, check it, then merge on GitHub. A release is done when both have the same change. The report names both.
+- Don't retire github.io, move `floqr.app`, change live links or turn on the Azure production stage. That is one planned cutover task, done by one agent, after the owner approves the plan.
+- Merging and going live still need the owner's yes each time.
+
 ## Data storage: GDPR and governance first (owner rule, Dec 11 2026)
 
 Every storage decision must account for GDPR and other data-governance and compliance rules. Full checklist: `.cursor/rules/data-governance-retention.mdc`. In short:
