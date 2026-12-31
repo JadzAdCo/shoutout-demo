@@ -159,3 +159,12 @@ test("a new log entry holds the account ID and no contact details", async () => 
   assert.equal(saved[0].details.club, "Club One");
   assert.equal(saved[0].details.at, "2026-12-31 13:10");
 });
+
+test("a payment log entry holds no contact details either", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "commerce-functions.js"), "utf8");
+  const block = src.slice(src.indexOf("const maskContacts"), src.indexOf("appLogs write failed"));
+  assert.doesNotMatch(block, /entry\.email/);
+  const mask = require("node:vm").runInNewContext(`${block.slice(0, block.indexOf("async function"))}; maskContacts`);
+  assert.equal(mask("Card refused for ana@example.com, +1 555 555 0101, order o_1798723793743"), "Card refused for [email], [number], order o_1798723793743");
+  assert.equal(mask(undefined), "");
+});
