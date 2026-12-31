@@ -32,7 +32,7 @@ function live(call, nowMs) {
 
 /** The text block LiveKit's own page offers to copy: LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET, one on each line. */
 function readServer(block) {
-  const row = name => (new RegExp(`(?:^|\\s)(?:export\\s+)?${name}\\s*=\\s*["']?([^\\s"']+)`).exec(String(block || "")) || [])[1] || "";
+  const row = name => (new RegExp(`(?:^|[\\s"'])(?:export\\s+)?${name}\\s*=\\s*["']?([^\\s"']+)`).exec(String(block || "")) || [])[1] || "";
   const url = row("LIVEKIT_URL"), key = row("LIVEKIT_API_KEY"), secret = row("LIVEKIT_API_SECRET");
   if (!/^wss:\/\/[^/]+/.test(url) && !/^ws:\/\/127\.0\.0\.1(:\d+)?$/.test(url)) return null;
   return key && secret.length >= 32 ? {url: url.replace(/\/+$/, ""), key, secret} : null;

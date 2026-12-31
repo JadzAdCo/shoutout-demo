@@ -37,6 +37,7 @@ test("the call server's three lines, however they were pasted", () => {
   const want = {url: "wss://a.livekit.cloud", key: "APIabc", secret};
   assert.deepEqual(core.readServer(`LIVEKIT_URL=wss://a.livekit.cloud/\nLIVEKIT_API_KEY=APIabc\nLIVEKIT_API_SECRET=${secret}\n`), want);
   assert.deepEqual(core.readServer(`export LIVEKIT_URL="wss://a.livekit.cloud"\r\nexport LIVEKIT_API_KEY="APIabc"\r\nexport LIVEKIT_API_SECRET="${secret}"`), want);
+  assert.deepEqual(core.readServer(`"LIVEKIT_URL=wss://a.livekit.cloud\nLIVEKIT_API_KEY=APIabc\nLIVEKIT_API_SECRET=${secret}"`), want);
   for (const bad of ["", "stand-in", "not-configured", `LIVEKIT_URL=http://a.test\nLIVEKIT_API_KEY=k\nLIVEKIT_API_SECRET=${secret}`, "LIVEKIT_URL=wss://a.test\nLIVEKIT_API_KEY=k\nLIVEKIT_API_SECRET=short"]) assert.equal(core.readServer(bad), null);
 });
 
