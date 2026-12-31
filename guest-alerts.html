@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer"/>
   <title>BOT DEE guest alerts (test)</title>
   <link rel="stylesheet" href="./styles.css?v=s3.7.018"/>
-  <link rel="stylesheet" href="./guest-alerts.css?v=s3.7.018"/>
+  <link rel="stylesheet" href="./guest-alerts.css?v=s3.7.019"/>
   <script>
     /* Paint Site chrome before CSS so this page matches Appearance (s3.4.027 site chrome). */
     try{
@@ -73,6 +73,21 @@
     <p id="guestDo" class="muted"></p>
     <p id="guestNumber" class="muted" hidden></p>
     <button id="guestGo" class="primary" type="button" hidden></button>
+    <button id="guestCallMe" class="primary" type="button" hidden></button>
+  </section>
+  <section id="call" role="dialog" aria-modal="true" aria-labelledby="callName" hidden>
+    <img class="mark" data-floqr-chrome-icon="botDee" src="./images/chrome/botdee-nightlife.jpg?v=s3.7.018" alt=""/>
+    <h1 id="callName">BOT DEE</h1>
+    <p id="callState" class="muted"></p>
+    <p id="callWords" aria-live="assertive"></p>
+    <div id="callDo">
+      <button id="callMain" class="primary" type="button"></button>
+      <button id="callAgain" type="button"></button>
+    </div>
+    <div id="callKeys">
+      <button id="callNo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(135 12 12)" d="M6.6 10.8a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.57 3.570a1 1 0 0 1-.25 1z"/></svg><span></span></button>
+      <button id="callYes" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.600 10.800a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.57 3.570a1 1 0 0 1-.25 1z"/></svg><span></span></button>
+    </div>
   </section>
   <label><span id="guestLangLabel"></span> <select id="guestLang"></select></label>
 </main>
@@ -84,7 +99,7 @@
 <script src="./floqr-chrome-scheme.js?v=s3.7.018"></script>
 <script src="./floqr-qrcode-lib.js?v=s3.7.018"></script>
 <script src="./floqr-qr.js?v=s3.7.018"></script>
-<script src="./guest-alerts-words.js?v=s3.7.018"></script>
-<script src="./guest-alerts-app.js?v=s3.7.018"></script>
+<script src="./guest-alerts-words.js?v=s3.7.019"></script>
+<script src="./guest-alerts-app.js?v=s3.7.019"></script>
 </body>
 </html>

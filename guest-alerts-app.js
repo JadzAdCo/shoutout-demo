@@ -29,6 +29,25 @@
     speechSynthesis.speak(line);
   }
 
+  /** A ringing tone made in the browser. Returns how to stop it. */
+  function ringTone(audio) {
+    if (!audio) return () => {};
+    const gain = audio.createGain();
+    gain.gain.value = 0;
+    gain.connect(audio.destination);
+    const tones = [440, 480].map(hz => {
+      const tone = audio.createOscillator();
+      tone.frequency.value = hz;
+      tone.connect(gain);
+      tone.start();
+      return tone;
+    });
+    const beat = () => { const now = audio.currentTime; gain.gain.setValueAtTime(0.12, now); gain.gain.setValueAtTime(0, now + 1.2); navigator.vibrate?.([600, 200, 400]); };
+    beat();
+    const timer = setInterval(beat, 2600);
+    return () => { clearInterval(timer); tones.forEach(tone => tone.stop()); gain.disconnect(); navigator.vibrate?.(0); };
+  }
+
   function staff() {
     $("staff").hidden = false;
     const note = text => { $("staffNote").textContent = text; };
@@ -68,7 +87,7 @@
       $("staffList").replaceChildren(...board.alerts.map(one => {
         const li = document.createElement("li");
         li.className = `card ${one.state}`;
-        li.append(Object.assign(document.createElement("b"), {textContent: nameOf(one)}), Object.assign(document.createElement("span"), {className: "muted", textContent: stateOf(one)}));
+        li.append(Object.assign(document.createElement("b"), {textContent: nameOf(one)}), Object.assign(document.createElement("span"), {className: "muted", textContent: one.coming ? "guest is on the way" : stateOf(one)}));
         if (one.kind !== "open") li.append(button("Guest's code", async () => showCode(`${nameOf(one)}: the guest scans this`, `a=${one.id}.${one.key}`)));
         if (one.kind !== "open" && one.state === "waiting") li.append(button("Ready", () => ask("ready", {alertId: one.id}), true));
         else li.append(button("Done", () => ask("done", {alertId: one.id})));
@@ -162,6 +181,65 @@
     }
     $("guestLang").append(...Object.entries(NAMES).map(([code, name]) => new Option(name, code, false, code === lang)));
 
+    // The guest can ask BOT DEE to ring this page. The tap also lets the browser play sound later.
+    let audio = null, wantsCall = false, stopRing = () => {}, onCall = "";
+    const lineOf = () => `${say(lang, "hello")} ${say(lang, WORDS[view.kind][view.state][0], view.number)}. ${WORDS[view.kind][view.state][1] ? say(lang, WORDS[view.kind][view.state][1]) : ""}`.trim();
+    const speakLine = text => { $("callWords").textContent = text; window.speechSynthesis?.cancel(); speak(text, lang); };
+    function drawCall() {
+      const open = !!onCall;
+      $("call").hidden = !open;
+      document.body.classList.toggle("in-call", open);
+      if (!open) return;
+      const talking = onCall === "talking";
+      $("call").className = onCall;
+      $("callState").textContent = talking ? view.venue : `${say(lang, "calling")} · ${view.venue}`;
+      $("callWords").hidden = $("callDo").hidden = !talking;
+      $("callYes").hidden = talking;
+      $("callYes").lastElementChild.textContent = say(lang, "answer");
+      $("callNo").lastElementChild.textContent = say(lang, talking ? "hangUp" : "decline");
+      $("callMain").textContent = say(lang, view.state === "offered" ? "take" : "coming");
+      $("callAgain").textContent = say(lang, "again");
+    }
+    function endCall() {
+      stopRing();
+      stopRing = () => {};
+      onCall = "";
+      window.speechSynthesis?.cancel();
+      drawCall();
+    }
+    function ring() {
+      stopRing();
+      onCall = "ringing";
+      stopRing = ringTone(audio);
+      drawCall();
+      $("callYes").focus();
+    }
+    $("callYes").addEventListener("click", () => { stopRing(); onCall = "talking"; drawCall(); speakLine(lineOf()); $("callMain").focus(); });
+    $("callNo").addEventListener("click", endCall);
+    $("callAgain").addEventListener("click", () => speakLine(lineOf()));
+    $("callMain").addEventListener("click", async () => {
+      $("callMain").disabled = true;
+      try {
+        if (view.state === "offered") {
+          view = await call("guestAlertsGuest", {action: "takeTable", alertId, key: alertKey});
+          speakLine(say(lang, WORDS[view.kind][view.state][0]));
+        } else {
+          await call("guestAlertsGuest", {action: "coming", alertId, key: alertKey});
+          speakLine(say(lang, "comingSaid"));
+        }
+        setTimeout(() => { if (onCall === "talking") endCall(); draw(); }, 4500);
+      } catch (error) { endCall(); if (gone(error)) problem = "ended"; draw(); }
+      $("callMain").disabled = false;
+    });
+    $("guestCallMe").addEventListener("click", () => {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      audio = Context ? new Context() : null;
+      audio?.resume();
+      speak(" ", lang);
+      wantsCall = true;
+      draw();
+    });
+
     const WORDS = {
       order: {waiting: ["orderWaiting", "keepOpen"], ready: ["orderReady", "orderReadyDo"]},
       table: {waiting: ["tableWaiting", "keepOpen"], ready: ["tableReady", "tableReadyDo"]},
@@ -182,11 +260,19 @@
       put($("guestNumber"), `${say(lang, "yourNumber")}: ${view?.number || ""}`);
       $("guestGo").hidden = !go;
       put($("guestGo"), go ? say(lang, go) : "");
+      const waiting = !problem && (state === "waiting" || state === "missed");
+      $("guestCallMe").hidden = !waiting || wantsCall;
+      $("guestCallMe").textContent = say(lang, "callMe");
+      if (waiting && wantsCall) put($("guestDo"), say(lang, "callOn"));
+      if (onCall === "ringing" && !(state === "ready" || state === "offered")) endCall();
       const alerting = state === "ready" || state === "offered";
       $("guest").classList.toggle("alert", alerting);
       if (alerting && last !== state) {
-        navigator.vibrate?.([300, 150, 300]);
-        speak(say(lang, title, view.number), lang);
+        if (wantsCall) ring();
+        else {
+          navigator.vibrate?.([300, 150, 300]);
+          speak(say(lang, title, view.number), lang);
+        }
       }
       if (view) last = state;
     }

@@ -13,6 +13,7 @@ The idea is that BOT DEE tells a restaurant's guests "your order is ready", "you
 - The first guest to take an open table gets it. This is decided in a transaction. An offer ends after 5 minutes.
 - An alert holds a number and a state. No name, phone number, email, account or IP address. Everything ends after 24 hours.
 - A guest follows an alert with a random key in the part of the address after `#`, which browsers don't send to web servers.
+- A guest can tap "Call me when it's time". Then the page rings like a phone: Answer, and BOT DEE says who he is (an AI assistant) and speaks the message, with captions. "I'm on my way" shows on the staff page. No phone number is asked for, because the page itself rings, so it has to stay open.
 - BOT DEE speaks with the browser's own voice. The owner's licensed voice is not used in the test.
 - Pages ask for news every 3 seconds instead of reading the database, so the database rules stay closed.
 

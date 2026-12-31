@@ -125,6 +125,19 @@ test("an open table goes to the first guest who takes it", async () => {
   assert.equal((await take(ana)).state, "waiting", "the offer has ended");
 });
 
+test("a guest who answers the call can say they are on the way, once there is something to come for", async () => {
+  const b = await board();
+  const order = await staff("sampleOrder", {boardId: b.boardId});
+  const say = key => guest("coming", {alertId: order.id, key});
+  const seen = async () => (await staff("list", {boardId: b.boardId})).alerts[0].coming;
+  await say(order.key);
+  assert.equal(await seen(), false);
+  await staff("ready", {boardId: b.boardId, alertId: order.id});
+  await refused(say("wrong"), "not-found");
+  await say(order.key);
+  assert.equal(await seen(), true);
+});
+
 test("keys: each page opens only its own thing, and only for a day", async () => {
   const a = await board(), b = await board();
   const order = await staff("sampleOrder", {boardId: a.boardId});

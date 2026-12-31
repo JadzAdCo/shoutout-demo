@@ -109,7 +109,7 @@ const STAFF = {
     const offer = board.offer && Date.now() - board.offer.atMs <= core.OFFER_MS ? {taken: !!board.offer.takenBy} : null;
     return {
       name: board.name, tvKey: board.tvKey, joinKey: board.joinKey, offer,
-      alerts: alerts.map(({id, key, kind, number, state, source}) => ({id, key, kind, number, state, source}))
+      alerts: alerts.map(({id, key, kind, number, state, source, coming}) => ({id, key, kind, number, state, source, coming: !!coming}))
     };
   }
 };
@@ -178,6 +178,13 @@ const GUEST = {
     if (!core.sameKey(data.key, board.joinKey)) refuse("permission-denied", "Scan the code again.");
     const {id, key} = await add(board, {kind: "open", number: "", source: "guest", lang: data.lang});
     return {alertId: id, key};
+  },
+  /** The guest answered BOT DEE's call with "I'm on my way". */
+  async coming(data) {
+    const {ref, alert, board} = await ownAlert(data);
+    const {state} = core.guestView(alert, board, Date.now());
+    if (state === "ready" || state === "accepted") await ref.update({coming: true});
+    return {ok: true};
   },
   async takeTable(data) {
     const {id, ref, board} = await ownAlert(data);
