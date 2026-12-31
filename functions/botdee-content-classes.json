@@ -1,6 +1,8 @@
 {
   "help": {
     "botdee-ask-floqr": [
+      "patron",
+      "serviceMember",
       "venueAdmin"
     ],
     "help-ad-campaign-mgmt": [
@@ -489,9 +491,12 @@
       "patron"
     ],
     "help-role-profiles": [
+      "patron",
+      "serviceMember",
       "venueAdmin"
     ],
     "help-schedule-confirm": [
+      "serviceMember",
       "venueAdmin"
     ],
     "help-schedule-message-templates": [
@@ -508,6 +513,8 @@
       "venueAdmin"
     ],
     "help-service-members": [
+      "patron",
+      "serviceMember",
       "venueAdmin"
     ],
     "help-shiloh": [
@@ -607,6 +614,7 @@
       "venueAdmin"
     ],
     "help-staff-worksheet": [
+      "serviceMember",
       "venueAdmin"
     ],
     "help-taxi-pickup-address": [

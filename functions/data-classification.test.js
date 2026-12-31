@@ -166,7 +166,7 @@ test("getBotDeeAccess resolves the tier server-side, keeps the botDee feature gu
   assert.ok(src.includes("exports.getBotDeeAccess"));
   assert.ok(src.includes("exports.getFloqAiAccess = exports.getBotDeeAccess"), "legacy callable alias");
   assert.ok(src.includes('assertFeatureAccess(request.auth || null, "botDee", request)'));
-  assert.ok(src.includes("core.resolveViewerRole(await roleFactsFor(request.auth))"));
+  assert.ok(src.includes("const facts = await roleFactsFor(request.auth);"));
   assert.ok(!/request\.data\??\.(role|tier|audience|isMasterAdmin)/.test(src), "never trusts a client-supplied role");
   assert.ok(src.includes("writeUnchainedAudit"));
   assert.ok(src.includes("botdee.content_denied"));

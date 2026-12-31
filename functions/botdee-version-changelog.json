@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.011",
+    "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search."
+  },
+  {
     "id": "s3.7.009",
     "text": "s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.",
     "audiences": [

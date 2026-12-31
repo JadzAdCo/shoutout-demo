@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.009 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.011 (stable)
 
+- s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.
 - s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.
 - s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.
 - s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import.
