@@ -85,7 +85,9 @@ const TTL_GROUPS = Object.freeze([
   {group: "minglPrivateCommits", what: "Private Mingl chats: locked changes to who can read a chat", period: "120 days"},
   {group: "minglPrivateWelcomes", what: "Private Mingl chats: locked invitations for a phone to join a chat", period: "90 days"},
   {group: "minglPrivateResends", what: "Private Mingl chats: which message a new phone asked for again", period: "30 days, or when sent"},
-  {group: "minglPrivateThrottle", what: "Private Mingl chats: how often a patron added phones, joined chats or changed the backup", period: "up to 1 day"}
+  {group: "minglPrivateThrottle", what: "Private Mingl chats: how often a patron added phones, joined chats or changed the backup", period: "up to 1 day"},
+  // s3.7.014 (ADR docs/adr/0068-one-beta-program.md).
+  {group: "betaSiteCodes", what: "Beta site sign-in: hash of a one-time code and the account id", period: "1 hour, or when used"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

@@ -1242,6 +1242,18 @@ Visible order on Search (`index.html` `.search-icon-row`): **1 ShoutOut** · **2
 
 Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messaging.test.js`, `rules-tests/firestore-mingl-chat.test.js`.
 
+## FLOQR Beta (s3.7.014, ADR 0068)
+| Step | Wiring |
+|---|---|
+| Feature | `betaSite`, off by default. Switched on, only beta testers and Master Admins see it, even as a live feature |
+| Search tile | `betaSiteBtnCard` → `beta.html` (live) → `beta.html` (beta site), which starts the sign-in |
+| Code | `beta.html` (live) → `issueBetaSiteCode` → back to `beta.html` (beta site) |
+| Sign-in | `betaSiteSignIn` (beta) → `betaSiteExchange` (live, server to server) → `betaTesters` copy + custom token with `floqrBeta` |
+| Strip on beta pages | `floqr-nav.js` loads `floqr-beta-site.js`; asks the live list again after 12 hours |
+| Daily | `sweepBetaSite` (beta only) ends old sessions and erases after 30 days |
+
+Deploy tag for the live half: `[firebase-deploy-beta-site]`. Tests: `functions/beta-site.test.js`.
+
 ## Private Mingl chats (s3.7.013, ADR 0067)
 
 | What | Wiring |

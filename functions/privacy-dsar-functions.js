@@ -29,6 +29,7 @@ const paymentIpPrivacy = require("./payment-ip-privacy");
 const freeShoutoutPrivacy = require("./free-shoutout-privacy");
 const minglPrivacy = require("./mingl-privacy");
 const minglPrivate = require("./mingl-private-functions").__minglPrivateHelpers;
+const betaSite = require("./beta-site-functions").__betaSiteHelpers;
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 /** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
@@ -138,6 +139,13 @@ async function eraseFeatureData(uid) {
     console.warn("erasePrivate", err?.message || err);
     out.minglPrivate = {error: text(err?.message, 200)};
   }
+  // s3.7.014: unused sign-in codes for the beta site and its copied beta row (ADR docs/adr/0068-one-beta-program.md).
+  try {
+    out.betaSite = await betaSite.eraseBetaSite(uid);
+  } catch (err) {
+    console.warn("eraseBetaSite", err?.message || err);
+    out.betaSite = {error: text(err?.message, 200)};
+  }
   // s3.6.059: IP addresses used at checkout (ADR docs/adr/0056-payment-ip-and-text-approvals.md): gone within 120 days.
   try {
     out.paymentIps = await paymentIpPrivacy.erasePaymentIps(db, admin.firestore.Timestamp, uid);
@@ -168,7 +176,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.minglPrivate?.error || erased.paymentIps?.error || erased.passkeys?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.minglPrivate?.error || erased.betaSite?.error || erased.paymentIps?.error || erased.passkeys?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -305,6 +313,12 @@ exports.exportPatronData = onCall({
     bundles.minglPrivate = await minglPrivate.exportPrivate(uid);
   } catch (err) {
     bundles.minglPrivate = {_queryError: text(err?.message, 200)};
+  }
+  // s3.7.014: whether the patron is on the beta list (ADR docs/adr/0068-one-beta-program.md).
+  try {
+    bundles.betaSite = await betaSite.exportBetaSite(uid);
+  } catch (err) {
+    bundles.betaSite = {_queryError: text(err?.message, 200)};
   }
   // s3.6.059: the IP address and browser used at each checkout (ADR docs/adr/0056-payment-ip-and-text-approvals.md).
   try {
@@ -454,30 +468,9 @@ exports.requestPatronDelete = onCall({
   };
 });
 
-/** Master Admin can re-run fulfillment for stuck pending tickets. */
-exports.fulfillPatronDelete = onCall({
-  region: "us-central1",
-  timeoutSeconds: 120,
-  memory: "512MiB"
-}, async (request) => {
-  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
-  if (!isMasterAdmin(request.auth)) {
-    throw new HttpsError("permission-denied", "Master Admin required.");
-  }
-  const ticketId = text(request.data?.ticketId, 120);
-  const uid = text(request.data?.uid, 160);
-  if (!ticketId && !uid) throw new HttpsError("invalid-argument", "ticketId or uid required.");
-
-  let ticketRef = ticketId ? db.collection("privacyConsents").doc(ticketId) : null;
-  let targetUid = uid;
-  if (ticketRef) {
-    const snap = await ticketRef.get();
-    if (!snap.exists) throw new HttpsError("not-found", "Ticket not found.");
-    targetUid = text(snap.data()?.uid, 160) || targetUid;
-  }
-  if (!targetUid) throw new HttpsError("invalid-argument", "uid missing.");
-
-  await db.collection("users").doc(targetUid).set({
+/** The erasure itself, for one account. Used by fulfillPatronDelete and by the beta site's daily check. */
+async function eraseAccount(uid) {
+  await db.collection("users").doc(uid).set({
     displayName: "Deleted user",
     fullName: "Deleted user",
     email: "",
@@ -504,17 +497,44 @@ exports.fulfillPatronDelete = onCall({
     phoneVerifiedAtMs: admin.firestore.FieldValue.delete(),
     contactRemindedAtMs: admin.firestore.FieldValue.delete()
   }, {merge: true});
-  const erased = await eraseFeatureData(targetUid);
+  const erased = await eraseFeatureData(uid);
 
   try {
-    await auth.deleteUser(targetUid);
+    await auth.deleteUser(uid);
   } catch (err) {
     try {
-      await auth.updateUser(targetUid, {disabled: true, displayName: "Deleted user"});
+      await auth.updateUser(uid, {disabled: true, displayName: "Deleted user"});
     } catch (err2) {
       console.warn("fulfillPatronDelete auth", err2?.message || err2);
     }
   }
+  return {erased, complete: ticketStatus(erased).status === "completed"};
+}
+
+/** Master Admin can re-run fulfillment for stuck pending tickets. */
+exports.fulfillPatronDelete = onCall({
+  region: "us-central1",
+  timeoutSeconds: 120,
+  memory: "512MiB"
+}, async (request) => {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in required.");
+  if (!isMasterAdmin(request.auth)) {
+    throw new HttpsError("permission-denied", "Master Admin required.");
+  }
+  const ticketId = text(request.data?.ticketId, 120);
+  const uid = text(request.data?.uid, 160);
+  if (!ticketId && !uid) throw new HttpsError("invalid-argument", "ticketId or uid required.");
+
+  let ticketRef = ticketId ? db.collection("privacyConsents").doc(ticketId) : null;
+  let targetUid = uid;
+  if (ticketRef) {
+    const snap = await ticketRef.get();
+    if (!snap.exists) throw new HttpsError("not-found", "Ticket not found.");
+    targetUid = text(snap.data()?.uid, 160) || targetUid;
+  }
+  if (!targetUid) throw new HttpsError("invalid-argument", "uid missing.");
+
+  const {erased} = await eraseAccount(targetUid);
 
   if (ticketRef) {
     await ticketRef.set({
@@ -527,3 +547,5 @@ exports.fulfillPatronDelete = onCall({
 
   return {ok: true, uid: targetUid, ticketId: ticketId || null, erased};
 });
+
+exports.__dsarHelpers = {eraseAccount};

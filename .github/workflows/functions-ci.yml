@@ -601,6 +601,25 @@ jobs:
               listTranslateNotifications
             echo "Translate beta callables only"
           fi
+          # [firebase-deploy-beta-site] deploys the live half of the one beta program (ADR 0068), export, erasure and retention.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-beta-site\]'; then
+            SUBSET=1
+            add_fns \
+              issueBetaSiteCode \
+              betaSiteExchange \
+              setFeatureServiceFlags \
+              seedFeatureServices \
+              createBetaInvite \
+              setPatronFeatureGates \
+              logFeatureAccessAttempt \
+              exportPatronData \
+              requestPatronDelete \
+              fulfillPatronDelete \
+              getRetentionSettings \
+              saveRetentionSettings \
+              enableRetentionTtl
+            echo "FLOQR Beta deploy tagged"
+          fi
           # [firebase-deploy-mingl-messaging] deploys Ringl Codes, translated Mingl chats, BOT DEE in a chat, reports (ADR 0066) and private chats (ADR 0067).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-mingl-messaging\]'; then
             SUBSET=1

@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.013 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.014 (stable)
 
+- s3.7.014: FLOQR Beta: people on the one beta list can open the beta version from Search and sign in with their FLOQR account. It is off until Master Admin turns it on.
 - s3.7.013: Mingl chats can be private: messages are locked on the two phones, FLOQR cannot read them, and only the patron can open the backup. It is off until Master Admin turns it on.
 - s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere.
 - s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.

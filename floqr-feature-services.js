@@ -41,10 +41,12 @@
     // No Search tile — Mingl messaging (Ringl Codes, translated chats, BOT DEE in a chat) lives in mingl-chat.html.
     {key: "minglMessaging", label: "Mingl messaging", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — private Mingl chats (ADR 0067). Needs minglMessaging too. Off until an outside security check.
-    {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // Search tile `betaSiteBtnCard` — opens the beta site for everyone on the one beta list (ADR 0068). Never for other patrons.
+    {key: "betaSite", label: "FLOQR Beta", patronGate: "", buttonIds: ["betaSiteBtnCard"], route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
-  const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => key !== "shoutOut"));
+  const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => !["shoutOut", "betaSite"].includes(key)));
   const FEATURE_KEY_ALIASES = Object.freeze({supRstar: "floqCast", floqAi: "botDee", traditionalTheme: "siteChrome"});
 
   let features = defaults();
@@ -128,11 +130,12 @@
   // Same rule as functions/feature-services-core.js (featureState / canAccessFeature / searchTileVisible).
   function stateOf(row) {
     if (!row || flag(row.IsFeatureEnabled) !== 1) return "off";
-    return flag(row.IsTestFeature) === 1 ? "test" : "live";
+    return flag(row.IsTestFeature) === 1 || row.key === "betaSite" ? "test" : "live";
   }
 
   function hasBetaGrant(key, who = viewer) {
     if (who.isMasterAdmin === true || who.isBetaTester !== true) return false;
+    if (key === "betaSite") return true;
     return flag((who.betaFeatures || {})[key]) === 1;
   }
 
@@ -174,7 +177,7 @@
   }
 
   function betaGrantsFrom(row) {
-    if (!row || flag(row.IsBetaTester) !== 1 || row.status !== "active") return {};
+    if (!row || flag(row.IsBetaTester) !== 1 || row.status !== "active" || (row.expiresAtMs && Number(row.expiresAtMs) <= Date.now())) return {};
     const raw = row.features || {};
     const merged = {...raw};
     if (flag(raw.supRstar) === 1 && flag(merged.floqCast) !== 1) merged.floqCast = 1;

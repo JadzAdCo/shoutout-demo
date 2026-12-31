@@ -4,7 +4,7 @@
 
   /* CURRENT PACKAGE. Bump this whenever README CURRENT PACKAGE bumps.
      Asset cache-bust only (script/link tags). Page links never carry ?v= (owner decision Oct 10 2026). */
-  const APP_V = "s3.7.013";
+  const APP_V = "s3.7.014";
   function navT(key, fallback) {
     try {
       const fn = global.FLOQRI18n?.t;
@@ -329,6 +329,12 @@
       try { FLOQRNav.applyGlobalBack("floqrGlobalBack"); } catch (_) {}
     });
     const bootNav = () => {
+      // The beta site (ADR 0068): every page there carries a strip with the way back to FLOQR.
+      if (global.location?.origin === "https://floqr-test-54ec91-web.web.app" && !global.document.querySelector('script[src*="floqr-beta-site.js"]')) {
+        const script = global.document.createElement("script");
+        script.src = `./floqr-beta-site.js?v=${APP_V}`;
+        global.document.head.appendChild(script);
+      }
       try { FLOQRNav.applyGlobalBack("floqrGlobalBack"); } catch (_) {}
       try { FLOQRNav.bindHomeLogos(); } catch (_) {}
     };

@@ -341,6 +341,10 @@ exports.seedFeatureServices = onCall(CALL_OPTS, async request => {
 
 exports.createBetaInvite = onCall(CALL_OPTS, async request => {
   const {email, sessionId} = await assertAdmin(request, "beta.invite");
+  // One beta list (owner, Dec 31 2026, ADR 0068): the beta site copies it from the live site and never keeps its own.
+  if (require("./beta-site-functions").__betaSiteHelpers.isBetaSite()) {
+    throw new HttpsError("failed-precondition", "Invite beta testers on the live FLOQR site. This site uses the same list.");
+  }
   const targetUid = text(request.data?.targetUid, 128);
   const note = text(request.data?.note, 300);
   if (!targetUid) throw new HttpsError("invalid-argument", "Choose a patron to invite.");

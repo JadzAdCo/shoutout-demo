@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.014",
+    "text": "s3.7.014: FLOQR Beta: people on the one beta list can open the beta version from Search and sign in with their FLOQR account. It is off until Master Admin turns it on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.014: FLOQR Beta: people on the one beta list can open the beta version from Search and sign in with their FLOQR account. It is off until Master Admin turns it on."
+  },
+  {
     "id": "s3.7.013",
     "text": "s3.7.013: Mingl chats can be private: messages are locked on the two phones, FLOQR cannot read them, and only the patron can open the backup. It is off until Master Admin turns it on.",
     "audiences": [

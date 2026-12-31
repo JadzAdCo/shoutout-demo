@@ -338,13 +338,27 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export (`minglPrivate`) lists devices and backup methods. The words are locked, so the patron saves them from Chat settings on their own phone. Account deletion removes everything above.
 - **ADR:** `docs/adr/0067-private-mingl-chats.md`.
 
+### A38. FLOQR Beta sign-in (s3.7.014, ADR 0068)
+
+- **Purpose:** let people on the one beta list open the beta version with their FLOQR account.
+- **Legal basis:** performing the beta agreement the person accepted (Art. 6(1)(b)). _Counsel to confirm._
+- **People:** beta testers and Master Admins aged 18 or over. Residents of the EU, UK, EEA and Switzerland are refused until the EU project is ready.
+- **Data:** live site: hash of a one-time code and the account ID (`betaSiteCodes`). Beta site: account ID and name (Firebase Authentication), a copy of the beta row with the last sign-in time (`betaTesters`), and what the person enters there.
+- **Access:** `betaSiteCodes` is Functions-only. AI agents may not open testers' messages or records.
+- **Recipients:** none outside FLOQR. Google Cloud stores both sites.
+- **Retention:** code 1 hour or when used, by `expireAt` + automatic deletion. Beta data 30 days after the last sign-in, by the daily `sweepBetaSite`.
+- **Residency:** US (us-central1).
+- **Rights:** My Privacy on each site exports and deletes that site's data. Deleting the live account ends beta access within 12 hours; the beta data goes with the 30-day rule.
+- **Device storage:** `floqr-beta-consent:{account ID}` (localStorage, 90 days): the person pressed Open FLOQR Beta before. `floqr.betaSignIn` (sessionStorage): the secret of a sign-in in progress.
+- **ADR:** `docs/adr/0068-one-beta-program.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle betaSiteCodes privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -380,6 +394,7 @@ gcloud firestore fields ttls list
 | `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `ringlRequests`, `minglReports`, `minglThrottle` | Mingl messaging only (s3.7.012); every document carries `expireAt` |
 | `minglPrivatePackages`, `minglPrivateCommits`, `minglPrivateWelcomes`, `minglPrivateResends`, `minglPrivateThrottle` | Private Mingl chats only (s3.7.013); every document carries `expireAt` |
+| `betaSiteCodes` | FLOQR Beta sign-in only (s3.7.014); every document is a one-time code |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |

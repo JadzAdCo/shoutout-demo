@@ -38,7 +38,9 @@ const FEATURE_CATALOG = Object.freeze([
   // Mingl messaging beta (s3.7.012, ADR 0066): Ringl Codes, translated chats, BOT DEE in a chat. Needs mingl too. No Search tile.
   {key: "minglMessaging", label: "Mingl messaging", patronGate: "", route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Private Mingl chats (s3.7.013, ADR 0067): only the two people's phones can open the messages. Needs minglMessaging too. Off until an outside security check.
-  {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // FLOQR Beta (s3.7.014, ADR 0068): opens the beta site for everyone on the one beta list. Never for other patrons. Search tile.
+  {key: "betaSite", label: "FLOQR Beta", patronGate: "", route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));
@@ -229,17 +231,19 @@ function normalizeFeature(key, raw = null) {
   };
 }
 
-const BETA_ELIGIBLE_KEYS = Object.freeze(FEATURE_KEYS.filter(key => key !== "shoutOut"));
+const BETA_ELIGIBLE_KEYS = Object.freeze(FEATURE_KEYS.filter(key => !["shoutOut", "betaSite"].includes(key)));
 
 /** off = nobody (kill switch) · test = Master Admin (Features & Services) + granted beta testers · live = everyone. */
 function featureState(feature) {
   if (!feature || flag(feature.IsFeatureEnabled) !== 1) return "off";
-  return flag(feature.IsTestFeature) === 1 ? "test" : "live";
+  // The beta site is for the beta list only, so it never becomes "live".
+  return flag(feature.IsTestFeature) === 1 || feature.key === "betaSite" ? "test" : "live";
 }
 
 /** Beta testers are never Master Admins; access is per feature, not a blanket role. */
 function hasBetaGrant(viewer = {}, featureKey = "") {
   if (viewer.isMasterAdmin === true || viewer.isBetaTester !== true) return false;
+  if (featureKey === "betaSite") return true;
   const grants = viewer.betaFeatures && typeof viewer.betaFeatures === "object" ? viewer.betaFeatures : {};
   return flag(grants[featureKey]) === 1;
 }
@@ -264,8 +268,9 @@ function searchTileVisible(feature, viewer = {}) {
   return viewer.isMasterAdmin === true || hasBetaGrant(viewer, feature.key);
 }
 
-function isActiveBetaTester(row) {
-  return !!row && flag(row.IsBetaTester) === 1 && row.status === "active";
+/** On the beta site the row is a copy of the live list that runs out (expiresAtMs, ADR 0068). The live list has no end date. */
+function isActiveBetaTester(row, nowMs = Date.now()) {
+  return !!row && flag(row.IsBetaTester) === 1 && row.status === "active" && !(row.expiresAtMs && Number(row.expiresAtMs) <= nowMs);
 }
 
 function betaGrantsFrom(row) {
