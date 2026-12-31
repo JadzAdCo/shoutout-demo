@@ -233,3 +233,20 @@ test("cities take turns, and a refused key stops the run", async () => {
   assert.equal(result.counts.marketsDone, 0);
   assert.equal(result.problems.length, 1);
 });
+
+test("the crawler shares its real steps with the import, and none of them becomes a cloud function", async () => {
+  process.env.GCLOUD_PROJECT = process.env.GCLOUD_PROJECT || "test-project";
+  process.env.FIREBASE_CONFIG = process.env.FIREBASE_CONFIG || JSON.stringify({projectId: "test-project", storageBucket: "test-bucket"});
+  const index = require("./index");
+  assert.equal(index.crawlPipeline, undefined);
+  assert.ok(index.runTicketmasterImport && index.scheduledTicketmasterImport);
+  const {crawlPipeline} = require("./ai-discovery-functions");
+  ["begin", "setUniverse", "classify", "write", "log", "digest"].forEach(name => assert.equal(typeof crawlPipeline[name], "function", name));
+  crawlPipeline.setUniverse([]);
+  const event = core.eventRecord(show("AAA1", "Night Act Live"));
+  const classified = await crawlPipeline.classify(event);
+  assert.equal(classified.entityKind, "event");
+  assert.equal(classified.queueDocId, event.queueDocId);
+  assert.equal(classified.duplicateFlag, false);
+  assert.equal((await crawlPipeline.classify(core.venueRecord([event]))).entityKind, "venue");
+});

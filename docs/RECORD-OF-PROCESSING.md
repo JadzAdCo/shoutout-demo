@@ -512,3 +512,12 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Purpose:** let a patron start a VIP reservation, show a pass or join a guest list from the venue card, and see the club's public photos.
 - **Data:** none new. The card links to existing screens and sends a sentence to BOT DEE. Photos are the club's own public gallery pictures, filtered by the club's "gallery" section switch.
 - **Retention and rights:** unchanged; the pictures stay with the club's public page.
+
+### Ticketmaster import (s3.7.016, ADR 0067)
+
+- **Purpose:** list public music and comedy nights and the venues that host them.
+- **People:** performers and promoters named on a public listing. No patrons.
+- **Data:** event, venue, date, line-up, promoter, ticket link, picture link and box office phone from the Ticketmaster Discovery API, on `aiDiscoveryQueue` and, once published, `events` / `clubLocations`. A new venue's name and address are sent to Google Places to find its Google id, phone and website.
+- **Source and recipients:** Ticketmaster (source; it receives city coordinates and dates only), Google Places.
+- **Retention:** refreshed four times a day; past events leave by the existing past-event cleanup. Ticketmaster's terms allow storage only for reasonable periods, and ask for removal within 24 hours when a content owner asks (Delete in Master Admin).
+- **Residency:** US today (us-central1).
