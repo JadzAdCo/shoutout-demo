@@ -47,7 +47,7 @@
     translate: "Translate",
     minglMessaging: "Mingl messaging",
     minglPrivate: "Private Mingl chats",
-    betaSite: "FLOQR Beta (beta testers only)"
+    betaSite: "Beta site (beta testers only)"
   });
 
   const VENUE_GATE_LABELS = Object.freeze({

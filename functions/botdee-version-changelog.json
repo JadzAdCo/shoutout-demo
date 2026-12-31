@@ -1,11 +1,11 @@
 [
   {
     "id": "s3.7.014",
-    "text": "s3.7.014: FLOQR Beta: people on the one beta list can open the beta version from Search and sign in with their FLOQR account. It is off until Master Admin turns it on.",
+    "text": "s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.7.014: FLOQR Beta: people on the one beta list can open the beta version from Search and sign in with their FLOQR account. It is off until Master Admin turns it on."
+    "whatsNewText": "s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on."
   },
   {
     "id": "s3.7.013",

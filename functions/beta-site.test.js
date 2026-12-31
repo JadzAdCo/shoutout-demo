@@ -235,13 +235,70 @@ test("the tile: testers and Master Admins only, even if someone sets the feature
   assert.deepEqual(Object.keys(client.betaGrantsFrom({...core.copyRow({mingl: 1}, 0)})), [], "an old copy grants nothing");
 });
 
+/* One home page: live icons stay on this site, icons with the Beta label go to the beta site. */
+async function homePage({betaSite = 1, tester = true, origin = "https://jadzadco.github.io"} = {}) {
+  const tile = (tag, href) => {
+    const el = {tagName: tag, dataset: {}, attrs: {href}, classes: new Set(["hidden"]), handlers: []};
+    return Object.assign(el, {
+      classList: {toggle: (name, on) => (on ? el.classes.add(name) : el.classes.delete(name))},
+      setAttribute: (k, v) => { el.attrs[k] = v; },
+      getAttribute: k => el.attrs[k] ?? null,
+      addEventListener: (type, fn, capture) => { assert.equal(capture, true); el.handlers.push(fn); }
+    });
+  };
+  const tiles = {
+    shoutoutBtnCard: tile("A", "./shoutout-search.html?from=search"), intentSearchBtnCard: tile("A", "./botdee.html?from=search"),
+    minglBtnCard: tile("BUTTON"), sinemaBtnCard: tile("A", "./sinema.html?from=search")
+  };
+  const rows = {shoutOut: [1, 0], botDee: [1, 1], mingl: [1, 1], sinema: [0, 1], betaSite: [betaSite, 1]};
+  const went = [];
+  const db = {collection: () => ({
+    get: async () => Object.entries(rows).map(([id, [IsFeatureEnabled, IsTestFeature]]) => ({id, data: () => ({IsFeatureEnabled, IsTestFeature})})),
+    doc: () => ({get: async () => ({exists: tester, data: () => ({IsBetaTester: 1, status: "active", features: {botDee: 1, mingl: 1}})})})
+  })};
+  const doc = {readyState: "complete", body: {dataset: {}}, getElementById: id => tiles[id] || null};
+  const sandbox = {console, document: doc, location: {origin, assign: url => went.push(url)}};
+  sandbox.window = sandbox;
+  vm.runInNewContext(read("floqr-feature-services.js"), sandbox);
+  const client = sandbox.FLOQRFeatureServices;
+  await client.load({db, user: {uid: "ana"}});
+  client.applySearchUi(doc);
+  return {tiles, went, client};
+}
+const beta = page => `${core.BETA_PAGE}?back=${encodeURIComponent(page)}`;
+
+test("home page: a live icon stays on the live site, each beta icon has the label and opens the beta site", async () => {
+  const {tiles, went} = await homePage();
+  assert.equal(tiles.shoutoutBtnCard.attrs.href, "./shoutout-search.html?from=search");
+  assert.equal(tiles.shoutoutBtnCard.dataset.betaLabel, undefined);
+  assert.equal(tiles.intentSearchBtnCard.attrs.href, beta("botdee.html"));
+  assert.equal(tiles.intentSearchBtnCard.dataset.betaLabel, "Beta");
+  const event = {stopped: 0, preventDefault() {}, stopImmediatePropagation() { this.stopped += 1; }};
+  tiles.minglBtnCard.handlers[0](event);
+  assert.deepEqual([went, event.stopped], [[beta("?start=mingl")], 1], "the live Mingl screen doesn't open as well");
+  assert.ok(tiles.sinemaBtnCard.classes.has("hidden"), "off in Master Admin: no icon");
+});
+
+test("home page: nothing changes with the switch off, on the beta site itself, or for other patrons", async () => {
+  for (const options of [{betaSite: 0}, {origin: new URL(core.BETA_PAGE).origin}]) {
+    const {tiles} = await homePage(options);
+    assert.equal(tiles.intentSearchBtnCard.attrs.href, "./botdee.html?from=search");
+    assert.equal(tiles.intentSearchBtnCard.dataset.betaLabel, "Beta");
+    assert.equal(tiles.minglBtnCard.handlers.length, 0);
+  }
+  const {tiles, client} = await homePage({tester: false});
+  assert.ok(tiles.intentSearchBtnCard.classes.has("hidden"));
+  assert.ok(!tiles.shoutoutBtnCard.classes.has("hidden"));
+  assert.equal(client.betaHref("botDee"), "");
+});
+
 test("wiring", () => {
   const page = read("floqr-beta-site.js");
   assert.ok(page.includes(`const BETA = "${new URL(core.BETA_PAGE).origin}"`));
   assert.ok(read("floqr-nav.js").includes(new URL(core.BETA_PAGE).origin));
   assert.match(page, /ASK_AGAIN_MS = 12 \* 60 \* 60 \* 1000/);
   assert.equal(core.COPY_TTL_MS, 12 * 60 * 60 * 1000);
-  assert.match(read("index.html"), /id="betaSiteBtnCard" class="category-card hidden" href="\.\/beta\.html"/);
+  assert.ok(read("floqr-feature-services.js").includes(`const BETA_SITE = "${new URL(core.BETA_PAGE).origin}"`));
   assert.match(read(".github/workflows/functions-ci.yml"), /firebase-deploy-beta-site/);
   assert.match(read("functions/feature-services-functions.js"), /isBetaSite\(\)/);
   assert.match(read("privacy.html"), /pg\.privacy\.betaSite/);

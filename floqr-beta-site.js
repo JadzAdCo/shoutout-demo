@@ -32,7 +32,11 @@
   const random = () => encode(root.crypto.getRandomValues(new Uint8Array(32)));
   const hash = async value => encode(new Uint8Array(await root.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
   /** Only a page of this site, never another address. */
-  const safePage = value => (/^[a-z0-9-]+\.html(\?[^#]*)?$/i.test(value || "") && !/^beta\.html/i.test(value) ? `./${value}` : "./");
+  const safePage = (value = "") => (/^([a-z0-9-]+\.html)?(\?[^#]*)?$/i.test(value) && !/^beta\.html/i.test(value) ? `./${value}` : "./");
+  const claimsOf = async user => (await user.getIdTokenResult().catch(() => null))?.claims || {};
+  /** True once the 12 hours are over. Accounts that didn't come through the live site are left alone. */
+  const mustAsk = claims => !!claims.floqrBeta && Date.now() >= Number(claims.auth_time) * 1000 + ASK_AGAIN_MS;
+  const signedInUser = () => new Promise(resolve => { const stop = fire().auth().onAuthStateChanged(user => { setTimeout(() => stop()); resolve(user); }); });
 
   function fire() {
     if (!root.firebase?.apps?.length && root.firebaseConfig) root.firebase.initializeApp(root.firebaseConfig);
@@ -99,7 +103,11 @@
       byId("betaSiteContinue").addEventListener("click", () => begin("").catch(fail));
       try {
         if (q.has("code")) await finish(q.get("code"), q.get("state"));
-        else await begin(q.get("back") || "");
+        else {
+          const user = await signedInUser();
+          if (user && !mustAsk(await claimsOf(user))) return void root.location.replace(safePage(q.get("back") || ""));
+          await begin(q.get("back") || "");
+        }
       } catch (error) {
         fail(error);
       }
@@ -143,9 +151,7 @@
     auth?.onAuthStateChanged(async user => {
       signedIn = !!user;
       paint();
-      const claims = user ? (await user.getIdTokenResult().catch(() => null))?.claims : null;
-      // The beta list is asked again after 12 hours. Accounts that didn't come through the live site are left alone.
-      if (!claims?.floqrBeta || Date.now() < Number(claims.auth_time) * 1000 + ASK_AGAIN_MS) return;
+      if (!user || !mustAsk(await claimsOf(user))) return;
       const here = `${root.location.pathname.split("/").pop() || "index.html"}${root.location.search}`;
       root.location.replace(`./beta.html?${new URLSearchParams({back: here})}`);
     });

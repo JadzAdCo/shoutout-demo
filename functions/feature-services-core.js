@@ -39,8 +39,8 @@ const FEATURE_CATALOG = Object.freeze([
   {key: "minglMessaging", label: "Mingl messaging", patronGate: "", route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Private Mingl chats (s3.7.013, ADR 0067): only the two people's phones can open the messages. Needs minglMessaging too. Off until an outside security check.
   {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
-  // FLOQR Beta (s3.7.014, ADR 0068): opens the beta site for everyone on the one beta list. Never for other patrons. Search tile.
-  {key: "betaSite", label: "FLOQR Beta", patronGate: "", route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
+  // Beta site (s3.7.014, ADR 0068): while on, every icon with the Beta label opens its page on the beta site. Beta list only. No tile of its own.
+  {key: "betaSite", label: "Beta site", patronGate: "", route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));

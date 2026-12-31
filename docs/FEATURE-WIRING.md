@@ -1245,8 +1245,8 @@ Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messagin
 ## FLOQR Beta (s3.7.014, ADR 0068)
 | Step | Wiring |
 |---|---|
-| Feature | `betaSite`, off by default. Switched on, only beta testers and Master Admins see it, even as a live feature |
-| Search tile | `betaSiteBtnCard` → `beta.html` (live) → `beta.html` (beta site), which starts the sign-in |
+| Feature | `betaSite`, off by default. Applies to beta testers and Master Admins only, even if set live. No icon of its own |
+| Home page and menus | `FLOQRFeatureServices.betaHref`: icons and links with the Beta label → `beta.html?back=<page>` (beta site), which starts the sign-in, or goes straight to the page when signed in |
 | Code | `beta.html` (live) → `issueBetaSiteCode` → back to `beta.html` (beta site) |
 | Sign-in | `betaSiteSignIn` (beta) → `betaSiteExchange` (live, server to server) → `betaTesters` copy + custom token with `floqrBeta` |
 | Strip on beta pages | `floqr-nav.js` loads `floqr-beta-site.js`; asks the live list again after 12 hours |

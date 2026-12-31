@@ -42,8 +42,8 @@
     {key: "minglMessaging", label: "Mingl messaging", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — private Mingl chats (ADR 0067). Needs minglMessaging too. Off until an outside security check.
     {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
-    // Search tile `betaSiteBtnCard` — opens the beta site for everyone on the one beta list (ADR 0068). Never for other patrons.
-    {key: "betaSite", label: "FLOQR Beta", patronGate: "", buttonIds: ["betaSiteBtnCard"], route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
+    // No tile of its own — while on, every icon with the Beta label opens its page on the beta site (ADR 0068).
+    {key: "betaSite", label: "Beta site", patronGate: "", buttonIds: [], route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => !["shoutOut", "betaSite"].includes(key)));
@@ -279,6 +279,37 @@
     return !!(base && link && link.show && patronGateAllows(base));
   }
 
+  /* One home page, two sources (owner, Dec 31 2026): live features open this site, features with the Beta label open the
+     same page on the beta site, which runs the code released through the test pipeline. ADR 0068. */
+  const BETA_SITE = "https://floqr-test-54ec91-web.web.app";
+
+  function betaHref(key, page = "") {
+    const base = CATALOG.find(row => row.key === canonicalizeFeatureKey(key));
+    if (!base || base.key === "betaSite" || root.location?.origin === BETA_SITE) return "";
+    if (stateOf(features[base.key]) !== "test" || !canAccess("betaSite")) return "";
+    return `${BETA_SITE}/beta.html?back=${encodeURIComponent((page || base.route).replace(/^\.\//, ""))}`;
+  }
+
+  /** Points a tile or link at the beta site, or back at its own page when href is "". */
+  function pointToBeta(el, href) {
+    if (href && !el.dataset.floqrBetaBound) {
+      el.dataset.floqrBetaBound = "1";
+      if (el.tagName === "A") el.dataset.floqrOwnHref = el.getAttribute("href") || "";
+      // Runs before the page's own click handlers, which would open the live page.
+      el.addEventListener("click", event => {
+        if (!el.dataset.floqrBetaHref) return;
+        event.stopImmediatePropagation();
+        if (el.tagName === "A") return;
+        event.preventDefault();
+        root.location.assign(el.dataset.floqrBetaHref);
+      }, true);
+    }
+    if (!el.dataset.floqrBetaBound) return;
+    if (href) el.dataset.floqrBetaHref = href;
+    else delete el.dataset.floqrBetaHref;
+    if (el.tagName === "A") el.setAttribute("href", href || el.dataset.floqrOwnHref);
+  }
+
   function applySearchUi(doc = document) {
     const betaLabel = t("cat.betaPill", "Beta");
     CATALOG.forEach(base => {
@@ -294,6 +325,7 @@
         if (el.tagName === "BUTTON") el.disabled = !allowed;
         if (beta) el.dataset.betaLabel = betaLabel;
         else delete el.dataset.betaLabel;
+        pointToBeta(el, beta ? betaHref(base.key) : "");
       });
     });
   }
@@ -377,6 +409,9 @@
       const visible = featureLinkAllowed(base, link);
       setLinkVisible(el, visible, el.dataset.floqrFeaturePanel || "", key);
       setBetaPill(el, visible && link.beta, doc);
+      // Tabs that open a panel on this page stay here: they show the live account.
+      const own = el.tagName === "A" ? el.dataset.floqrOwnHref || el.getAttribute("href") || "" : "";
+      if (own) pointToBeta(el, visible && link.beta && /^(\.\/)?[a-z0-9-]*(\.html)?(\?[^#]*)?$/i.test(own) ? betaHref(key, own) : "");
       return {key, visible, beta: visible && link.beta};
     });
   }
@@ -544,6 +579,7 @@
     ensureLoaded,
     applySearchUi,
     applyFeatureLinks,
+    betaHref,
     guardPage,
     waitForUser,
     getFeatures,
