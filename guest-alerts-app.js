@@ -44,7 +44,7 @@
       FLOQRQr.render($("codeQr"), link(hash), {size: 200});
     };
     const button = (label, act, go) => {
-      const el = Object.assign(document.createElement("button"), {type: "button", textContent: label, className: go ? "go" : ""});
+      const el = Object.assign(document.createElement("button"), {type: "button", textContent: label, className: go ? "primary" : ""});
       el.addEventListener("click", () => press(el, act));
       return el;
     };
@@ -67,7 +67,7 @@
       drawn = now;
       $("staffList").replaceChildren(...board.alerts.map(one => {
         const li = document.createElement("li");
-        li.className = one.state;
+        li.className = `card ${one.state}`;
         li.append(Object.assign(document.createElement("b"), {textContent: nameOf(one)}), Object.assign(document.createElement("span"), {className: "muted", textContent: stateOf(one)}));
         if (one.kind !== "open") li.append(button("Guest's code", async () => showCode(`${nameOf(one)}: the guest scans this`, `a=${one.id}.${one.key}`)));
         if (one.kind !== "open" && one.state === "waiting") li.append(button("Ready", () => ask("ready", {alertId: one.id}), true));
@@ -170,6 +170,7 @@
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
       $("guestLangLabel").textContent = say(lang, "language");
+      $("guestSays").textContent = say(lang, "says");
       const state = view?.state || "";
       const [title, todo, go] = problem ? ["ended", ""] : !alertId ? ["join", "", "joinDo"] : !view ? ["", ""] : state === "done" ? ["done", ""] : WORDS[view.kind][state];
       const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };

@@ -23,7 +23,7 @@ exports.POPOUT = ["botdee-photo-popout.html", "botdee-vip-popout.html", "suprsta
 // Pages with a reason to skip the chrome. Every other root page must match one of these.
 exports.EXEMPT = [
   {re: /^free-shoutout-corner\.html$/, why: "code laid over the ads on a bar's TV"},
-  {re: /^guest-alerts\.html$/, why: "test of BOT DEE's alerts for restaurant guests: a TV and a guest's phone, with its own language choice"},
+  {re: /^guest-alerts\.html$/, why: "test of BOT DEE's alerts for restaurant guests: wears the site chrome, but guests have their own language choice and no menus or Back"},
   {re: /^page-update\.html$/, why: "form for businesses without a FloqR account, in the design the owner approved; no patron menus or themes"},
   {re: /^(club-embed|schedule-embed)\.html$/, why: "embedded on a club's own website in the club's branding"},
   {re: /^(bartr|suprstr-search|demo-signin|displays)\.html$/, why: "redirect-only page"},
