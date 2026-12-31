@@ -100,10 +100,17 @@
     if (started) return started;
     if (!["minglPrivate", "minglMessaging"].every(key => root.FLOQRFeatureServices?.canAccess?.(key))) return Promise.resolve();
     uid = app.uid();
+    return tryStart();
+  }
+  let triedAtMs = 0;
+  function tryStart() {
     state = "starting";
+    triedAtMs = Date.now();
     started = begin().catch(error => { state = "failed"; console.warn("Private chats", error?.code || error?.name || ""); });
     return started;
   }
+  /** Ready, or tried again: the first try fails without a connection, or before the 18+ question is answered. */
+  const settled = () => (state === "failed" && Date.now() - triedAtMs > 3000 ? tryStart() : started);
   const on = () => state !== "off";
 
   async function loadBackup() {
@@ -132,7 +139,7 @@
   async function locks(room) {
     if (isPrivate(room)) return true;
     if (!on()) return false;
-    await started;
+    await settled();
     return state === "ready" && !!await join(room.id);
   }
 
@@ -150,7 +157,7 @@
   async function roomOpened(id) {
     roomId = id;
     if (!on()) return;
-    await started;
+    await settled();
     if (state !== "ready") return;
     try {
       const at = await join(id);
@@ -178,7 +185,7 @@
   async function openRows(id, rows) {
     const locked = rows.filter(m => m.sealed && !m.unsent);
     if (!locked.length && !on()) return rows;
-    await started;
+    await settled();
     let results = {};
     let notes = [];
     if (state === "ready") {
@@ -211,7 +218,7 @@
 
   /** What to store for a private message instead of its words. `file` is a picture or video that is locked first. */
   async function lockMessage(id, messageId, {body = "", emojiEffect = "", file = null, media = null, botDee = false, rev = 0}, upload) {
-    await started;
+    await settled();
     if (state !== "ready") throw new Error(lineFor());
     let sent = media;
     if (file) {
