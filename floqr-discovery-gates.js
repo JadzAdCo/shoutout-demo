@@ -13,6 +13,7 @@ const DISCOVERY_CSV_COLUMNS = [
   {key: "recordKind", header: "recordKind", sampleClub: "club", sampleEvent: "event"},
   {key: "crawlType", header: "crawlType", sampleClub: "nightclub", sampleEvent: "comedyShow"},
   {key: "name", header: "name", sampleClub: "Jimmy'z Monte-Carlo", sampleEvent: "Friday Comedy Night"},
+  {key: "venueName", header: "venue", optional: true, sampleClub: "", sampleEvent: "Comedy House Paris"},
   {key: "genres", header: "genres", sampleClub: "Hip Hop, House", sampleEvent: "Comedy"},
   {key: "artistsOrDjs", header: "artistsOrDjs", sampleClub: "Resident DJs", sampleEvent: "Featured comics"},
   {key: "promoters", header: "promoters", sampleClub: "", sampleEvent: ""},
@@ -55,6 +56,8 @@ const NIGHTLIFE_EVENT_FIELDS = {
   name: 1, genres: 1, artistsOrDjs: 1, promoters: 0, address: 1, city: 1, country: 1,
   phone: 0, email: 0, instagram: 0, date: 1, time: 1
 };
+// A hall's acts belong to its shows, so the venue itself needs no DJ(s)/Artist(s).
+const LIVE_VENUE_FIELDS = {...NIGHTLIFE_VENUE_FIELDS, artistsOrDjs: 0};
 const DAYTIME_EVENT_FIELDS = {
   name: 1, genres: 1, artistsOrDjs: 0, promoters: 0, address: 1, city: 1, country: 1,
   phone: 0, email: 0, instagram: 0, date: 1, time: 1
@@ -69,6 +72,7 @@ const CRAWL_TYPE_CATALOG = [
   {key: "rooftopBar", label: "Rooftop Bar", family: "venue", fields: NIGHTLIFE_VENUE_FIELDS, contactMode: "phoneOrEmail"},
   {key: "dayClub", label: "Day Club", family: "venue", fields: NIGHTLIFE_VENUE_FIELDS, contactMode: "phoneOrEmail"},
   {key: "bar", label: "Bar", family: "venue", fields: NIGHTLIFE_VENUE_FIELDS, contactMode: "phoneOrEmail"},
+  {key: "liveVenue", label: "Live Venue", family: "venue", fields: LIVE_VENUE_FIELDS, contactMode: "phoneOrEmail"},
   {key: "comedyShow", label: "Comedy Show", family: "event", fields: NIGHTLIFE_EVENT_FIELDS, contactMode: "phoneOrEmail"},
   {key: "concert", label: "Concert", family: "event", fields: NIGHTLIFE_EVENT_FIELDS, contactMode: "phoneOrEmail"},
   {key: "ticketedShow", label: "Ticketed Show", family: "event", fields: NIGHTLIFE_EVENT_FIELDS, contactMode: "phoneOrEmail"},
@@ -120,7 +124,8 @@ const VENUE_TYPE_LABELS = {
   rooftopBar: "Rooftop Bar",
   dayClub: "Day Club",
   bar: "Bar",
-  club: "Club"
+  club: "Club",
+  liveVenue: "Live Venue"
 };
 
 const EVENT_TYPE_LABELS = {
@@ -339,7 +344,35 @@ function datapointPresent(record = {}, key = "") {
   }
 }
 
+/** Google place types of an establishment that hosts events. The first group is a hall even when it also counts as a club. */
+const HALL_PLACE_TYPES = ["concert_hall", "auditorium", "performing_arts_theater", "opera_house", "philharmonic_hall", "amphitheatre", "arena"];
+const HOST_PLACE_TYPES = [...HALL_PLACE_TYPES, "live_music_venue", "event_venue", "comedy_club", "dance_hall", "banquet_hall", "night_club", "convention_center", "cultural_center"];
+
+function hasPlaceType(record = {}, types = []) {
+  return [record.primaryType, ...(record.categories || []), ...(record.placesTypes || record.types || [])].some(type => types.includes(type));
+}
+
+function hasEventDate(record = {}) {
+  return !!(record.eventStartIso || record.proposedDate || record.eventDate);
+}
+
+/**
+ * Owner rule (Dec 31 2026): a venue is a club or any other establishment that hosts events.
+ * A place that hosts events and carries no date is that establishment, never an event, even when a
+ * "concert" search found it.
+ */
+function isHostPlace(record = {}) {
+  return !hasEventDate(record) && !record.parentPlacesId && hasPlaceType(record, HOST_PLACE_TYPES);
+}
+
+/** Owner rule (Dec 31 2026): every event must have a venue. */
+function eventHasVenue(record = {}) {
+  return [record.proposedLocationName, record.venueName, record.locationName, record.parentPlacesId, record.locationId, record.clubLocationId]
+    .some(value => clean(value));
+}
+
 function isEventRecord(record = {}) {
+  if (isHostPlace(record)) return false;
   if (String(record.entityKind || "").toLowerCase() === "event") return true;
   if (String(record.entityKind || "").toLowerCase() === "venue") return false;
   const type = `${record.proposedType || ""} ${(record.categories || []).join(" ")} ${record.proposedTitle || ""}`;
@@ -375,7 +408,7 @@ function missingContact(record = {}, mode = "phoneOrEmail") {
 
 function missingDatapoints(record = {}, gates = null) {
   const event = isEventRecord(record);
-  const missing = [];
+  const missing = event && !eventHasVenue(record) ? ["Venue"] : [];
   const bundle = gates && typeof gates === "object" ? gates : null;
   const hasPublishing = !!(bundle && (bundle.publishingRules || bundle.nightclub || bundle.beachClub));
   if (hasPublishing || !bundle || (!bundle.venue && !bundle.event)) {
@@ -442,7 +475,7 @@ function classifyEntity(record = {}) {
   const venueHint = /night_club|nightclub|beach club|lounge|rooftop|day club|\bbar\b|\bclub\b|night club/i.test(hay)
     || /NightClub|BarOrPub|Nightclub/i.test(jsonLd);
 
-  let entityKind = record.entityKind;
+  let entityKind = isHostPlace(record) ? "venue" : record.entityKind;
   if (entityKind !== "venue" && entityKind !== "event") {
     if (venueHint) entityKind = "venue";
     else if (eventHint || timed) entityKind = "event";
@@ -462,13 +495,15 @@ function classifyEntity(record = {}) {
     else if (/daytime|market|street fair/i.test(hay)) eventCategory = "daytimeEvent";
     else eventCategory = "event";
   } else {
-    if (/beach/i.test(hay)) venueCategory = "beachClub";
+    if (record.proposedType === "liveVenue" || hasPlaceType(record, HALL_PLACE_TYPES)) venueCategory = "liveVenue";
+    else if (/beach/i.test(hay)) venueCategory = "beachClub";
     else if (/rooftop/i.test(hay) && /bar/i.test(hay)) venueCategory = "rooftopBar";
     else if (/rooftop/i.test(hay)) venueCategory = "rooftopLounge";
     else if (/day\s*club|dayclub/i.test(hay)) venueCategory = "dayClub";
     else if (/lounge/i.test(hay)) venueCategory = "lounge";
     else if (/night_club|nightclub|night club/i.test(hay)) venueCategory = "nightclub";
     else if (/\bbar\b/i.test(hay) && !/club/i.test(hay)) venueCategory = "bar";
+    else if (hasPlaceType(record, HOST_PLACE_TYPES)) venueCategory = "liveVenue";
     else venueCategory = "nightclub";
   }
 
@@ -890,7 +925,8 @@ function applyDuplicateStamp(record = {}, matches = []) {
 
 function proposedTypeFromJobEventType(eventType = "") {
   const text = String(eventType || "");
-  if (/comedy/i.test(text)) return "comedyShow";
+  // The search finds places, so a show search returns the venues that host shows.
+  if (/comedy|concert|ticket/i.test(text)) return "liveVenue";
   if (/flea/i.test(text)) return "fleaMarket";
   if (/farmers/i.test(text)) return "farmersMarket";
   if (/community market/i.test(text)) return "communityMarket";
@@ -901,7 +937,6 @@ function proposedTypeFromJobEventType(eventType = "") {
   if (/rooftop/i.test(text)) return "rooftopLounge";
   if (/lounge/i.test(text)) return "lounge";
   if (/day\s*club|dayclub/i.test(text)) return "dayClub";
-  if (/concert|ticket|promoter event|dj event|brunch|pool party|summer party|^event$/i.test(text)) return "event";
   if (/night\s*club|nightclub|club|bar|venue/i.test(text)) return "nightclub";
   return "nightclub";
 }
@@ -956,6 +991,7 @@ function csvRowFromRecord(record = {}) {
     recordKind: kind,
     crawlType,
     name: record.proposedTitle || record.proposedLocationName || record.locationName || record.eventName || "",
+    venueName: kind === "event" ? record.proposedLocationName || record.locationName || "" : "",
     genres: listCell(record.genres),
     artistsOrDjs: listCell(record.artistsOrDjs || record.artists || record.djs),
     promoters: listCell(record.promoters || record.organizers),
@@ -1008,7 +1044,7 @@ function recordFromCsvRow(row = {}) {
     entityKind: kind === "event" ? "event" : "venue",
     proposedType: crawlType,
     proposedTitle: row.name || "",
-    proposedLocationName: kind === "club" ? (row.name || "") : "",
+    proposedLocationName: kind === "club" ? (row.name || "") : (row.venue || row.venueName || ""),
     genres,
     artistsOrDjs: artists,
     promoters,
@@ -1042,7 +1078,7 @@ function parseDiscoveryCsv(text = "") {
   const lines = raw.split(/\r?\n/).filter(line => line.trim());
   if (!lines.length) return {headers: [], rows: [], records: [], errors: ["Empty CSV"]};
   const headers = splitCsvLine(lines[0]).map(h => h.trim());
-  const expected = DISCOVERY_CSV_COLUMNS.map(col => col.header);
+  const expected = DISCOVERY_CSV_COLUMNS.filter(col => !col.optional).map(col => col.header);
   const missingHeaders = expected.filter(name => !headers.includes(name));
   const errors = [];
   if (missingHeaders.length) {
@@ -1084,6 +1120,9 @@ return {
   promoterNames,
   datapointPresent,
   isEventRecord,
+  isHostPlace,
+  eventHasVenue,
+  namesNearlyEqual,
   crawlTypeOf,
   publishingRuleFor,
   missingDatapoints,
