@@ -3,7 +3,7 @@
 const { describe, test, before, after, beforeEach } = require("node:test");
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
 const {
-  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, deleteField
 } = require("firebase/firestore");
 const { createEnv, contexts, seed } = require("./helpers");
 
@@ -220,6 +220,60 @@ describe("Mingl messaging (ADR 0066)", () => {
     await seed(env, {"users/alice": {displayName: "Alice"}});
     await assertSucceeds(setDoc(doc(who.alice.firestore(), "users/alice"), {languageSettings: {emojiSkinTone: "medium"}}, {merge: true}));
     await assertFails(setDoc(doc(who.bob.firestore(), "users/alice"), {languageSettings: {emojiSkinTone: "dark"}}, {merge: true}));
+  });
+});
+
+describe("Private chats (ADR 0067)", () => {
+  const SEALED = {v: 1, epoch: 0, rev: 0, data: "bG9ja2Vk"};
+  const LOCKED = {...MESSAGE, body: "", sealed: SEALED};
+  const PRIVATE_ROOM = {...ROOM, private: {sinceMs: 5}, lastMessage: ""};
+  const DATA = ["minglPrivateDevices", "minglPrivatePackages", "minglPrivateRooms", "minglPrivateCommits", "minglPrivateWelcomes", "minglPrivateResends", "minglPrivateBackups", "minglPrivateHistory", "minglPrivateThrottle"];
+  beforeEach(() => seed(env, {
+    "minglConnections/alice_bob": MUTUAL_CONNECTION, [`chatRooms/${ROOM_ID}`]: PRIVATE_ROOM,
+    "chatMessages/m1": LOCKED, "chatMessages/old": MESSAGE, ...Object.fromEntries(DATA.map(name => [`${name}/alice`, {uid: "alice"}]))
+  }));
+
+  test("only locked messages can be written, with nothing readable beside them", async () => {
+    await assertSucceeds(setDoc(msgRef(who.alice, "p1"), {...LOCKED, createdAt: serverTimestamp()}));
+    await assertFails(setDoc(msgRef(who.alice, "p2"), MESSAGE));
+    for (const extra of [{body: "hi"}, {mediaUrl: "https://x"}, {mediaFileName: "me.jpg"}, {emojiEffect: "x"}, {sealed: {...SEALED, note: "hi"}}, {sealed: "x"}]) {
+      await assertFails(setDoc(msgRef(who.alice, "p3"), {...LOCKED, ...extra}));
+    }
+    await assertFails(setDoc(msgRef(who.mallory, "p4"), {...LOCKED, senderUid: "mallory"}));
+  });
+
+  test("the chat list can't get the words, and nobody can undo or fake Private", async () => {
+    await assertFails(updateDoc(roomRef(who.alice), {lastMessage: "hello"}));
+    await assertSucceeds(updateDoc(roomRef(who.alice), {lastMessage: "", updatedAt: serverTimestamp()}));
+    await assertSucceeds(updateDoc(roomRef(who.alice), {lastMessage: "UnMingl: this chat is closed.", status: "closed"}));
+    await assertFails(updateDoc(roomRef(who.alice), {private: {sinceMs: 1}}));
+    await assertFails(updateDoc(roomRef(who.alice), {private: deleteField()}));
+    await assertFails(updateDoc(roomRef(who.bob), {privateAskedAtMs: 9}));
+  });
+
+  test("an edit stays locked, unsending removes the locked words, and the other person can only mark it read", async () => {
+    await assertSucceeds(updateDoc(msgRef(who.alice), {sealed: {...SEALED, rev: 1}, body: "", edited: true}));
+    await assertFails(updateDoc(msgRef(who.alice), {body: "readable"}));
+    await assertFails(updateDoc(msgRef(who.alice), {sealed: deleteField(), body: "readable", unsent: true}));
+    await assertFails(updateDoc(msgRef(who.bob), {sealed: {...SEALED, rev: 2}}));
+    await assertSucceeds(updateDoc(msgRef(who.bob), {readBy: {bob: true}, readAtBy: {bob: serverTimestamp()}, updatedAt: serverTimestamp()}));
+    await assertSucceeds(updateDoc(msgRef(who.alice), {sealed: deleteField(), body: "Message unsent.", unsent: true}));
+  });
+
+  test("keys, groups and backups are server-only, for their owner and Master Admin too", async () => {
+    for (const name of DATA) {
+      for (const ctx of [who.alice, who.bob, who.owner]) {
+        await assertFails(getDoc(doc(ctx.firestore(), `${name}/alice`)));
+        await assertFails(setDoc(doc(ctx.firestore(), `${name}/alice`), {uid: "alice"}));
+      }
+    }
+  });
+
+  test("a chat can't be created as private by a page", async () => {
+    await env.clearFirestore();
+    await seed(env, {"minglConnections/alice_bob": MUTUAL_CONNECTION});
+    await assertFails(setDoc(roomRef(who.alice), PRIVATE_ROOM));
+    await assertSucceeds(setDoc(roomRef(who.alice), ROOM));
   });
 });
 

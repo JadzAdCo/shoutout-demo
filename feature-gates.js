@@ -9,7 +9,7 @@
      PATRON_GATE_KEYS; a test keeps the two lists equal). Off = hidden and refused for everyone except Super Admin. */
   const PATRON_GATE_KEYS = Object.freeze([
     "shoutOut", "mingl", "bartr", "rydr", "floqCast", "botDee", "vipReservations", "passes", "siteChrome", "sinema",
-    "botDeeVoice", "botDeeFace", "botDeePortrait", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch", "translate", "minglMessaging"
+    "botDeeVoice", "botDeeFace", "botDeePortrait", "roomTravel", "smartViewMinis", "roomFloorPay", "botDeeWebSearch", "translate", "minglMessaging", "minglPrivate", "betaSite", "dataAccess"
   ]);
   const PATRON_GATE_ALIASES = Object.freeze({supRstar: "floqCast", floqAi: "botDee", traditionalTheme: "siteChrome"});
   const DEFAULT_PATRON_GATES = Object.freeze(Object.fromEntries(PATRON_GATE_KEYS.map(key => [key, true])));
@@ -45,7 +45,10 @@
     roomFloorPay: "Room FloorPlan + SharedPayment",
     botDeeWebSearch: "BOT DEE web answers",
     translate: "Translate",
-    minglMessaging: "Mingl messaging"
+    minglMessaging: "Mingl messaging",
+    minglPrivate: "Private Mingl chats",
+    betaSite: "Beta site (beta testers only)",
+    dataAccess: "Requests to see a patron's details"
   });
 
   const VENUE_GATE_LABELS = Object.freeze({

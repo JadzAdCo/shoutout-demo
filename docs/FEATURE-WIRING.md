@@ -522,7 +522,7 @@ Cache-bust: `display.css` / `display-app.js` `?v=s3.2.94`. Manual test: `s3-2-94
 
 | Layer | Wiring |
 |---|---|
-| Feature | `featureServices/siteChrome` — Release Control Enable Feature / Enable Beta Feature (default off/test); empty `buttonIds` (no Search tile). Alias: `traditionalTheme` → `siteChrome` |
+| Feature | `featureServices/siteChrome` — Release Control Stage (default Off, then Beta); empty `buttonIds` (no Search tile). Alias: `traditionalTheme` → `siteChrome` |
 | Access | Master Admin → Features Mgmt → **Release Control** row **Site chrome**; invite/assign `betaTesters.features.siteChrome=1` |
 | Preference | Firestore `users/{uid}.isSiteChrome` — `0` Nightlife, `1` Traditional, `2` Black Tiffany, `3` White/Black, `4` Purple & White, `5` Black & Dark Green (+ legacy `uiChrome` string). Browser-only `floqr.isSiteChromeAt` (not PII, not Firestore) timestamps the last picker write so a stale profile cache cannot revert Search/login |
 | Default | `0` / Nightlife for new patrons; last-used chrome is painted from localStorage / profile even when beta access is off (login + Search). Picker UI fail-closed until `FLOQRFeatureServices.canAccess("siteChrome")` |
@@ -703,13 +703,14 @@ Xibo’s *Trigger on page load error* is usually a **trigger code**; put the URL
 
 ## SOS2FA (Entity Management unlock)
 
-**Purpose:** Gate Master Admin Entity Management / onboarding with SMS and/or email OTP (and optional TOTP).
+**Purpose:** Gate Master Admin Entity Management / onboarding with a passkey or, until an account has two passkeys on floqr.app, an SMS and/or email code.
 
 | Layer | Wiring |
 |---|---|
 | UI | `master-admin.html` SOS2FA gate + channel radios (Both / SMS / Email) |
 | Styles | `admin.css` `.sos2fa-channel-option` (radio sizing); `styles.css` must not force radios to `width:100%` |
 | Backend | `functions/sos2fa-functions.js` (+ Twilio / mail paths as deployed) |
+| Passkeys (s3.7.010, ADR 0065) | `sos2fa-passkey.js` (gate button; list under Entity Management → Your SOS2FA passkeys) → `functions/sos2fa-passkey-functions.js`. Data: `sos2faPasskeyAccounts/{uid}`, `sos2faPasskeyChallenges` (TTL 5 min), both Functions-only. Two passkeys on floqr.app set `codesOff`, which also makes `requestSos2faCode`, `verifySos2faCode` and `verifySos2faRecoveryCode` refuse, and issue a one-time recovery key (`useSos2faRecoveryKey`, `replaceSos2faRecoveryKey`; only its hash is stored). Deploy `[firebase-deploy-sos2fa]`. |
 | Recovery | Break-glass `SOS2FA_RECOVERY_CODE` (Secret Manager). Window `RECOVERY_UNTIL_ISO` = **2027-01-16T05:00:00Z** (extended 30 days on 16 Dec 2026, owner request). Listed Super Admin + verified email only. Deploy `verifySos2faRecoveryCode` with `[firebase-deploy-sos2fa]`. |
 | Help | SOS2FA popouts + BOT DEE repository entries |
 
@@ -1102,7 +1103,7 @@ When adding a section, use this skeleton:
 | | |
 |---|---|
 | **NIC tab** | Parent **Features Mgmt** (`master.featuresServices`); sub-tabs: **Release Control** (`featuresReleaseControl`), **Beta & Testing** (`featuresBetaTesting`), **Audit Trail** (`featuresAuditTrail`) |
-| **Release Control** | Feature flag table + **Test → live** promotion; loads flags only |
+| **Release Control** | Feature list with one **Stage** each (Off, Test, Beta, Production) + **Test → live** promotion; loads flags only |
 | **Beta & Testing** | Search beside Find patron; select radio; Note + Invite; active/pending lists. Packaged Mingl default is Off; **live `featureServices/mingl` wins** (Master Admin using Mingl as beta means Enable Feature 1 + Enable Beta 1 — checkboxes are not disabled). **Find patron (s3.3.049):** `findBetaPatron` (SOS2FA Master Admin) uses Auth `getUserByEmail` then `users.email` / `floqrHandle` equality — no 120-doc scan. Returns uid/email/handle + active-tester flag; no IP stored; no new collection (`users` / `betaTesters` already classified). Client falls back to `users.where(email ==)` if the callable is not deployed yet. **Tester Save:** `setBetaTesterFeatures` rejects “Nothing changed” **before** the audit-head transaction; UI does not await Audit Trail after Save (that N+1 `users/{uid}` read was the “took forever” hang). |
 | **Save busy (s3.3.047)** | `floqr-save-busy.js` greys Save on click and sets **Command received…** when a callable/Firestore write starts. Loaded after `floqr-nav.js`. |
 | **Features SMARTview (s3.3.056 / Production s3.3.059)** | Eight products: **BOT-DEE, Mingl, ShoutOut, RydR, floqCast, VIP reserV, Si-nema, Si-tube** (exact display names; not Room SMARTview, not Version SMARTview, not FloqR cards). Git catalog `features-smartview/catalog.json` (+ Functions copy) is Pages truth. Core `features-smartview-core.js` is byte-identical with `functions/features-smartview-core.js`. Satellite `features-smartview.html` (`FLOQRSessionShell`). Patron badges: **Production** (`IsFeatureEnabled=1`, `IsTestFeature=0`; ShoutOut packaged default), **Testing**, **Beta**, **In development**. Coming Soon is In development only. Live `featureServices` flags preferred. BOT DEE retrieval via `isFeaturesSmartViewPrompt` + `buildSmartView` (citations to `features-smartview.html?feature=`; never treats a plan as shipped). Editorial SOS2FA callables `getFeaturesSmartViewCatalog` / `approveFeaturesSmartViewCopy` / `rollbackFeaturesSmartViewCopy`. Firestore `featuresSmartviewApprovals` / `Drafts` / `AuditLogs` Functions-write. Ingest `scripts/ingest-features-smartview.js` (local `gh`; cache gitignored). Every feature `statusVerified: false`; What's New empty; Si-tube `presentInRepo: false`. Help `help-features-smartview` / `-status` / `-botdee`. |
@@ -1240,6 +1241,47 @@ Visible order on Search (`index.html` `.search-icon-row`): **1 ShoutOut** · **2
 | Export and deletion | `functions/mingl-privacy.js`, called by `privacy-dsar-functions.js` and `account-unifier` |
 
 Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messaging.test.js`, `rules-tests/firestore-mingl-chat.test.js`.
+
+## FLOQR Beta (s3.7.014, ADR 0068)
+| Step | Wiring |
+|---|---|
+| Feature | `betaSite`, off by default. Not in the feature list: one line above it in Release Control, on the live site only. Applies to beta testers and Master Admins only, even if set live. No icon of its own |
+| Home page and menus | `FLOQRFeatureServices.betaHref`: icons and links with the Beta label → `beta.html?back=<page>` (beta site), which starts the sign-in, or goes straight to the page when signed in |
+| Code | `beta.html` (live) → `issueBetaSiteCode` → back to `beta.html` (beta site) |
+| Sign-in | `betaSiteSignIn` (beta) → `betaSiteExchange` (live, server to server) → `betaTesters` copy + custom token with `floqrBeta` |
+| Strip on beta pages | `floqr-nav.js` loads `floqr-beta-site.js`; asks the live list again after 12 hours |
+| Daily | `sweepBetaSite` (beta only) ends old sessions and erases after 30 days |
+
+Deploy tag for the live half: `[firebase-deploy-beta-site]`. Tests: `functions/beta-site.test.js`.
+
+## Data access requests, access flags and the Test stage (s3.7.015, ADR 0069)
+| What | Wiring |
+|---|---|
+| Feature | `dataAccess`, off by default, stage Test |
+| Ask, list, open, check | Master Admin → Security → Data access requests: `master-data-access.js` → `createDataAccessRequest`, `listDataAccessRequests`, `openDataAccess`, `checkDataAccess` |
+| Answer, stop | My Profile → My Privacy: `floqr-data-access.js` → `myDataAccessRequests`, `answerDataAccessRequest`, `stopDataAccess` |
+| Rules and words | `functions/data-access-core.js` (pure), `functions/data-access-text.js` (11 languages) |
+| Message | `functions/notice-sender.js`: `CHOSEN`, or `FLOQR_NOTICE_EMAIL` and `FLOQR_NOTICE_SMS` |
+| Flags | `accessFlags`, `mayOpen` in `functions/data-classification-core.js`; `functions/access-flags.json`; `scripts/check-access-flags.js` in CI. After changing the register run it with `--write` |
+| Older Master Admin screens (s3.7.016) | `floqr-admin-screens.js` (`FLOQRAdminScreens.rows`, `summary`, `find`) → `adminScreenList`, `adminFindPerson`; fields in `functions/admin-screens-core.js`; `masterReadsPatronData()` in `firestore.rules`. A new screen that shows patron records must use it |
+| Test stage | `IsTestOnly` in `featureServices`; `featureState` returns `testOnly`; `FLOQRFeatureServices.betaHref` opens the test version |
+
+Deploy tag `[firebase-deploy-data-access]`. Tests: `functions/data-access.test.js`, `functions/admin-screens.test.js`, `rules-tests/firestore-data-access-switch.test.js`.
+
+## Private Mingl chats (s3.7.013, ADR 0067)
+
+| What | Wiring |
+|---|---|
+| Feature | `minglPrivate`, off by default; also needs `minglMessaging` |
+| Encryption library | `mingl-private-mls.js` (`FLOQRMls`), built from `scripts/mingl-private-mls/` with `npm ci && node build.mjs`. Don't edit the built file |
+| Locking and opening | `mingl-private-core.js` (`FLOQRMinglPrivateCore`), no page or Firebase code in it |
+| Page part | `mingl-private.js` (`FLOQRMinglPrivate`): keys in IndexedDB, Chat settings → Private, backup, devices, safety numbers. Used by `mingl-chat-app.js` and `mingl-messaging.js` |
+| Server | `functions/mingl-private-core.js`, `functions/mingl-private-functions.js`: 13 callables named `minglPrivate…` |
+| Turning private | The first `minglPrivateCommit` sets `chatRooms.private.sinceMs`, once both people have a device. From then on `firestore.rules` refuses a readable message in that chat |
+| Other pages | `patron-portal-app.js` sends a private chat to `mingl-chat.html?room=` |
+| Export and deletion | `__minglPrivateHelpers.exportPrivate` / `erasePrivate`, called by `privacy-dsar-functions.js` and `account-unifier-functions.js` |
+
+Same deploy tag. Tests: `functions/mingl-private.test.js`, `rules-tests/firestore-mingl-chat.test.js`, `rules-tests/storage-mingl.test.js`.
 
 ## Chrome icon drafts (nightlife / traditional review)
 

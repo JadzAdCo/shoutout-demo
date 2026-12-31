@@ -178,6 +178,7 @@
     "featuresBotDee",
     "featuresAuditTrail",
     "dataClassification",
+    "dataAccessPanel",
     "adApprovalQueue",
     "adLiveCampaigns",
     "adStatsPanel",
@@ -216,6 +217,7 @@
     mailSenderPanel: "Features · Twilio / SendGrid · Email Sender",
     freeShoutoutPanel: "Features · ShoutOut · Free ShoutOut",
     minglReportsPanel: "Features · Mingl Reports",
+    dataAccessPanel: "Security · Data access requests",
     dataClassification: "Security · Data classification",
     adApprovalQueue: "Ads · Approval queue",
     adLiveCampaigns: "Ads · Live & scheduled",
@@ -406,6 +408,7 @@
         window.FLOQRAiCrawlDiagnostics.mount();
       }
       if (panelId === "freeShoutoutPanel") window.FLOQRFreeShoutouts?.mountMaster?.();
+      if (panelId === "dataAccessPanel") window.FLOQRDataAccessAdmin?.mount?.();
       if (panelId === "minglReportsPanel") window.FLOQRMinglReports?.mount?.();
       if (panelId === "mailSenderPanel") window.FLOQRMailSender?.mount?.();
       if ((panelId === "mailLogging" || panelId === "twilio_sendgridMailLogs") && window.FLOQRMailLogging) {
@@ -717,7 +720,7 @@
     const patron = networkUsers.find(row => {
       const uid = String(row.uid || row.id || "");
       return uid === raw || String(row.email || "").toLowerCase() === raw.toLowerCase();
-    }) || (raw ? {uid: raw, email: "", displayName: raw} : null);
+    }) || (raw && (await window.FLOQRAdminScreens.find(raw))[0]) || (raw && !raw.includes("@") ? {uid: raw, email: "", displayName: raw} : null);
     if (!patron?.uid && !patron?.id) {
       setText("floqrAdminAssignStatus", "Choose a patron uid or email first.");
       return;
@@ -741,7 +744,8 @@
     const raw = String(byId("floqrAdminPatronSearch")?.value || "").trim();
     const uid = networkUsers.find(row => String(row.uid || row.id) === raw || String(row.email || "").toLowerCase() === raw.toLowerCase())?.uid
       || networkUsers.find(row => String(row.uid || row.id) === raw || String(row.email || "").toLowerCase() === raw.toLowerCase())?.id
-      || raw;
+      || (raw && (await window.FLOQRAdminScreens.find(raw))[0]?.uid)
+      || (raw.includes("@") ? "" : raw);
     if (!uid) {
       setText("floqrAdminAssignStatus", "Choose a patron uid or email to revoke.");
       return;
@@ -784,6 +788,23 @@
     "uid", "email", "displayName", "fullName", "floqrHandle", "phone", "phoneNumber",
     "city", "favoriteGenres", "marketingConsent", "analyticsConsent", "photoURL"
   ];
+  let patronSummary = null;
+  /** ADR 0069: with the data access switch on, people come as handles or account IDs, and the reports use totals. */
+  async function peopleRows() {
+    try {
+      const [people, totals] = await Promise.all([
+        window.FLOQRAdminScreens.rows("people", () => getCollectionSafe("users", 200, USER_REPORT_FIELDS)),
+        window.FLOQRAdminScreens.summary()
+      ]);
+      patronSummary = totals;
+      return people;
+    } catch (error) {
+      console.warn("Could not read users:", error?.message || error);
+      return [];
+    }
+  }
+  const total = value => (value == null ? "Fewer than 5" : Number(value).toLocaleString());
+  const topTotals = rows => (rows || []).map(row => `${row.value} (${row.n})`).join(", ") || "Not enough data yet";
   let networkReportsPromise = null;
   let networkReportsLoadedAt = 0;
   let lightLocationsPromise = null;
@@ -2045,6 +2066,16 @@
   }
 
   function renderPatronDiagnostics(users = []) {
+    if (patronSummary) {
+      byId("patronDatapointSummary").innerHTML = simpleRows([
+        ["Patrons scanned", patronSummary.scanned.toLocaleString()],
+        ["Public profiles", total(patronSummary.publicProfiles)],
+        ...Object.entries(patronSummary.tops).map(([label, rows]) => [label, topTotals(rows)])
+      ]);
+      byId("patronDatapointTable").innerHTML = "<p class='sub'>Totals only. To see one patron's details, ask them in Security, Data access requests.</p>";
+      byId("patronOverlapReport").innerHTML = "<p class='sub'>Not shown: this list compares named patrons.</p>";
+      return;
+    }
     const patrons = users.filter(isPatronProfile);
     const rows = PATRON_DIAGNOSTIC_KEYS.map(key => [key, topList(countBy(patrons, p => datapointText(p, key)), 5)]);
     byId("patronDatapointSummary").innerHTML = simpleRows([
@@ -2096,15 +2127,15 @@
       ["Campaigns in pool (packaged + live paid)", campaigns.length.toLocaleString()],
       ["Draft / preview status", campaigns.filter(item => item.status === "preview").length.toLocaleString()],
       ["Needs verification", campaigns.filter(item => item.status === "needs-verification").length.toLocaleString()],
-      ["Patron profiles scanned", patrons.length.toLocaleString()],
-      ["Top campaign match", analytics.sort((a,b) => b.matchedPatrons - a.matchedPatrons)[0]?.title || "Not enough patron data"],
+      ["Patron profiles scanned", patronSummary ? "Not used while patrons' details are locked" : patrons.length.toLocaleString()],
+      ["Top campaign match", patronSummary ? "Not shown while patrons' details are locked" : analytics.sort((a,b) => b.matchedPatrons - a.matchedPatrons)[0]?.title || "Not enough patron data"],
       ["Inline package", window.FLOQRAdPricing?.packageFor?.("inline")?.packageLabel || "$45 / 7 days"],
       ["Mingl Gist package", window.FLOQRAdPricing?.packageFor?.("minglGist")?.packageLabel || "$25 / 7 days"]
     ]);
     window.FLOQRAdCampaigns.loadFirestoreSpotAds?.(db)
-      .then(() => window.FLOQRAdCampaigns.renderAdminCampaignManager("adCampaignManagementList", patrons))
+      .then(() => window.FLOQRAdCampaigns.renderAdminCampaignManager("adCampaignManagementList", patronSummary ? null : patrons))
       .catch(console.warn);
-    window.FLOQRAdCampaigns.renderAdminCampaignManager("adCampaignManagementList", patrons);
+    window.FLOQRAdCampaigns.renderAdminCampaignManager("adCampaignManagementList", patronSummary ? null : patrons);
   }
 
   async function loadNetworkPaymentLedger() {
@@ -2115,8 +2146,10 @@
     try {
       let rows = [];
       try {
-        const snap = await db.collection("paymentLedger").orderBy("paidAt", "desc").limit(250).get();
-        rows = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        rows = await window.FLOQRAdminScreens.rows("payments", async () => {
+          const snap = await db.collection("paymentLedger").orderBy("paidAt", "desc").limit(250).get();
+          return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        });
       } catch (_) {
         const orderSnap = await db.collection("serviceOrders").where("paymentStatus", "==", "paid").limit(250).get();
         rows = orderSnap.docs
@@ -2208,7 +2241,7 @@
     if (networkReportsPromise) return networkReportsPromise;
     networkReportsPromise = (async () => {
     const [users, shoutouts, liveDocs, locations, clubs, events, guestLists, onboardingRecords, discoveryRecords, promoterOnboarding, templateDocs] = await Promise.all([
-      getCollectionSafe("users", 200, USER_REPORT_FIELDS),
+      peopleRows(),
       getCollectionSafe("shoutouts", 250, ["status", "locationName", "clubName", "clubLocationId", "location", "createdAtMs"]),
       getCollectionSafe("liveContent", 100, ["locationId", "updatedAtMs"]),
       getCollectionSafe("clubLocations", 300),
@@ -2270,7 +2303,7 @@
     const revenue = pending.length * 10 + liveDocs.length * 25;
 
     setText("netLocations", locationRows.length.toLocaleString());
-    setText("netUsers", users.length.toLocaleString());
+    setText("netUsers", (patronSummary?.total ?? users.length).toLocaleString());
     setText("netPending", pending.length.toLocaleString());
     setText("netRevenue", money(revenue));
 
@@ -2285,13 +2318,14 @@
     const cityCounts = countBy(users, x => x.city);
     const genreCounts = {};
     users.forEach(u => (u.favoriteGenres || []).forEach(g => genreCounts[g] = (genreCounts[g] || 0) + 1));
+    patronSummary?.tops.Music.forEach(row => { genreCounts[row.value] = (genreCounts[row.value] || 0) + row.n; });
     locationRows.forEach(l => (l.genres || []).forEach(g => genreCounts[g] = (genreCounts[g] || 0) + 1));
 
     byId("networkAudienceReport").innerHTML = simpleRows([
-      ["Known patrons", users.length.toLocaleString()],
-      ["Top cities", topList(cityCounts)],
-      ["Marketing opt-ins", users.filter(u => u.marketingConsent).length.toLocaleString()],
-      ["Analytics opt-ins", users.filter(u => u.analyticsConsent).length.toLocaleString()]
+      ["Known patrons", (patronSummary?.total ?? users.length).toLocaleString()],
+      ["Top cities", patronSummary ? topTotals(patronSummary.tops.City) : topList(cityCounts)],
+      ["Marketing opt-ins", patronSummary ? total(patronSummary.marketing) : users.filter(u => u.marketingConsent).length.toLocaleString()],
+      ["Analytics opt-ins", patronSummary ? total(patronSummary.analytics) : users.filter(u => u.analyticsConsent).length.toLocaleString()]
     ]);
 
     renderClubAdminUrls(locationRows);
@@ -2489,6 +2523,17 @@
     byId("templatePreviewDisplayType")?.addEventListener("change", renderManagedTemplateDisplay);
     byId("entityClubSearch")?.addEventListener("input", renderEntityClubResults);
     byId("entityPatronSearch")?.addEventListener("input", renderEntityPatronResults);
+    // With the data access switch on, the list has no emails: leaving the box looks up the full one that was typed (ADR 0069).
+    byId("entityPatronSearch")?.addEventListener("change", async () => {
+      const query = String(byId("entityPatronSearch")?.value || "").trim();
+      if (!query.includes("@") && !query.startsWith("+")) return;
+      const [found] = await window.FLOQRAdminScreens.find(query).catch(() => []);
+      if (!found) return;
+      if (!networkUsers.some(row => row.uid === found.uid)) networkUsers.push(found);
+      byId("entityPatronSearch").value = found.uid;
+      renderEntityPatronResults();
+      updateEntityAssignmentSummary();
+    });
     byId("templateManagementSearch")?.addEventListener("input", renderTemplateManagement);
     byId("recommendationStatusFilter")?.addEventListener("change", renderRecommendationModeration);
     byId("recommendationModerationSearch")?.addEventListener("input", renderRecommendationModeration);

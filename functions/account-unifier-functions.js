@@ -9,6 +9,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertSuperAdmin} = require("./sos2fa-functions");
 const featureCore = require("./feature-services-core");
 const core = require("./account-unifier-core");
+const screens = require("./admin-screens-core");
 const dc = require("./data-classification-core");
 
 if (!admin.apps.length) admin.initializeApp();
@@ -625,7 +626,7 @@ exports.accountLinkSignInAsMain = onCall(PATRON_CALL_OPTS, async request => {
 exports.lookupPatronAccounts = onCall(CALL_OPTS, async request => {
   await assertAdmin(request, "account.lookup");
   const people = await resolvePatron(request.data?.query);
-  return {ok: true, people};
+  return {ok: true, people: (await screens.isOn(db)) ? people.map(screens.mergeCard) : people};
 });
 
 exports.previewPatronAccountMerge = onCall(CALL_OPTS, async request => {
@@ -647,13 +648,15 @@ exports.previewPatronAccountMerge = onCall(CALL_OPTS, async request => {
   }
   const rec = core.recommendSurvivor(left, right);
   const profilePatch = core.mergeProfileFields(left, right);
+  const lean = await screens.isOn(db);
   return {
     ok: true,
+    ...(lean ? {same: screens.sameContact(left, right)} : {}),
     dryRun: true,
     authDeleted: false,
     recommendedSurvivorUid: rec.survivorUid,
-    survivor: left,
-    duplicate: right,
+    survivor: lean ? screens.mergeCard(left) : left,
+    duplicate: lean ? screens.mergeCard(right) : right,
     scores: rec.scores,
     wouldMove: {
       profileFields: Object.keys(profilePatch),
@@ -731,6 +734,8 @@ async function performPatronMerge(request, {survivorUid, duplicateUid, reason, e
     }));
   });
 
+  // Private chat keys and backups belong to one account and can't move to another (ADR 0067).
+  await require("./mingl-private-functions").__minglPrivateHelpers.erasePrivate(ids.duplicate, {groups: false});
   const writes = [
     ...(await reassignMingl(ids.duplicate, ids.survivor)),
     ...(await require("./mingl-privacy").mergeRingl(db, ids.duplicate, ids.survivor)),

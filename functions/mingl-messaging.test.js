@@ -263,6 +263,33 @@ test("reports: open even with the feature off, one message only, never your own"
   await assert.rejects(run("resolveMinglReport", "don", {id: "m1_don", outcome: "removeMessage"}));
 });
 
+test("private chats: the phone hands over the words for one job, and nothing readable is stored", async () => {
+  setUp();
+  match();
+  agreed("translate", 1000);
+  agreed("botDee", 1000);
+  const sealed = {v: 1, epoch: 1, rev: 0, data: "LOCKED"};
+  say("p1", "ana", "", Date.now(), {sealed});
+  say("p2", "don", "", Date.now(), {sealed});
+  say("old", "ana", "", 5, {sealed});
+  answer = () => ({items: [{n: 1, from: "es", text: "Hi!"}]});
+  const got = await run("translateMinglMessages", "don", {roomId: ROOM, messageIds: ["p1", "old"], to: "en", words: {p1: "¡Hola!", old: "TOO EARLY", other: "x"}});
+  assert.deepEqual(got, {translations: {p1: {text: "Hi!", from: "es"}}});
+  assert.match(calls.at(-1).text, /Hola/);
+  assert.doesNotMatch(calls.at(-1).text, /TOO EARLY|LOCKED/);
+  answer = () => ({answer: "Try the blue door."});
+  const reply = await run("askMinglBotDee", "don", {roomId: ROOM, messageId: "p2", recentIds: ["p1"], lang: "en", words: {p1: "¡Hola!", p2: "BOT DEE where to?"}});
+  assert.equal(reply.ok, true);
+  assert.ok(reply.answer);
+  assert.equal(store.has("chatMessages/botdee_p2"), false, "the asker's phone locks and sends the answer");
+  await run("reportMinglMessage", "don", {messageId: "p1", reason: "harassment", words: "¡Hola!"});
+  const report = store.get("minglReports/p1_don");
+  assert.equal(report.body, "¡Hola!");
+  assert.equal(report.wordsFromPhone, true);
+  assert.equal(report.senderUid, "ana", "who sent it comes from the stored message");
+  store.delete("minglReports/p1_don");
+  assert.doesNotMatch(JSON.stringify([...store.entries()]), /Hola|blue door|where to/);
+});
 test("export: what the person wrote and did, not what others wrote", async () => {
   setUp();
   match();
@@ -295,13 +322,13 @@ test("erasure: the person's messages, codes and matches go; the other person's w
 });
 
 test("wiring: server-only room fields, screens, admin page, deploy tag, languages", () => {
-  assert.match(read("firestore.rules"), /hasAny\(\["botDee", "translate"\]\)/);
+  assert.match(read("firestore.rules"), /hasAny\(\["botDee", "translate", "private", "privateAskedAtMs"\]\)/);
   const page = read("mingl-chat.html");
   for (const file of ["mingl-messaging.js", "mingl-messaging.css", "floqr-emoji-tone.js", "floqr-age-gate.js", "floqr-age-gate.css", "floqr-qr.js"]) assert.ok(page.includes(`./${file}?v=`), file);
   assert.ok(page.indexOf("./mingl-messaging.js") < page.indexOf("./mingl-chat-app.js"));
   assert.match(read("master-admin.html"), /data-panel="minglReportsPanel"[\s\S]*id="minglReportsPanel"[\s\S]*master-mingl-reports\.js/);
   assert.match(read(".github/workflows/functions-ci.yml"), /firebase-deploy-mingl-messaging/);
-  const used = new Set([...read("mingl-messaging.js").matchAll(/\bT\("([\w.]+)", "/g)].map(m => (m[1].includes("minglChat.") ? m[1] : `mm.${m[1]}`)));
+  const used = new Set([...`${read("mingl-messaging.js")}${read("mingl-private.js")}`.matchAll(/\bT\("([\w.]+)", "/g)].map(m => (m[1].includes("minglChat.") ? m[1] : `mm.${m[1]}`)));
   const i18n = read("floqr-i18n.js");
   for (const key of used) assert.ok(i18n.split(`"${key}":`).length - 1 >= 11, `${key} in 11 languages`);
 });

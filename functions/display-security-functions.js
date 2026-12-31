@@ -1162,7 +1162,6 @@ exports.reportDisplayLoadError = onCall({
     logCategory: mismatch ? "security" : "diagnostic",
     source: "display-error",
     uid: request.auth?.uid || "anonymous-display-player",
-    email: text(request.auth?.token?.email, 200),
     href: pageUrl,
     userAgent,
     appVersion: text(data.appVersion, 40) || "29.09.90",

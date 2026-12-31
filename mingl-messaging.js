@@ -19,6 +19,7 @@
   };
   const icon = name => `<svg class="mm-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+  const priv = root.FLOQRMinglPrivate;
   let app = null;          // what mingl-chat-app.js gives us
   let on = false;          // the feature, for this person
   let dialog = null;
@@ -263,6 +264,7 @@
     if (!on) return;
     byId("minglChatSettingsBtn")?.classList.remove("hidden");
     watch = app.db.collection("chatRooms").doc(room.id).onSnapshot(snap => {
+      if (snap.exists && snap.data().privateAskedAtMs !== room.privateAskedAtMs) priv.askedAgain(); // a new phone of theirs needs a message again
       if (snap.exists) { room = {...room, ...snap.data(), id: snap.id, botDee: snap.data().botDee, translate: snap.data().translate}; paintRoom(); repaint(); }
     }, () => {});
     paintRoom();
@@ -282,6 +284,7 @@
     byId("minglChatSettingsBtn")?.classList.add("hidden");
     byId("minglBotDeeAsk")?.classList.add("hidden");
     byId("minglTranslateOffer")?.classList.add("hidden");
+    byId("minglBackupOffer")?.classList.add("hidden");
   }
   function paintRoom() {
     const state = helper("botDee");
@@ -290,8 +293,11 @@
     const status = byId("minglStandaloneRoomStatus");
     if (status) {
       status.textContent = [words.on ? T("trOnShort", "Translated by Gemini") : "", state.on ? T("botOnShort", "BOT DEE is on") : ""].filter(Boolean).join(" · ")
-        || app.T("minglChat.mutual", "Mutual Mingl chat");
+        || (priv.isPrivate(room) ? `🔒 ${T("priv", "Private")}` : "") || app.T("minglChat.mutual", "Mutual Mingl chat");
     }
+    byId("minglBackupOffer")?.classList.toggle("hidden", !priv.isPrivate(room) || !priv.needsBackup() || !!store.get("mingl.noBackup"));
+    const offerWords = byId("minglBackupOffer")?.querySelector("span");
+    if (offerWords && priv.hasLockedBackup()) offerWords.textContent = T("privOpenHow", "You have a locked backup from another phone. Open it to see your older private messages here.");
     const theirs = room.readLangs?.[otherUid()];
     const offer = byId("minglTranslateOffer");
     if (!offer) return;
@@ -302,7 +308,9 @@
       : T("offer", "You and {name} use different languages. Google Gemini can translate this chat once you both agree.", {name: app.nameOf(otherUid())});
   }
 
-  const translatable = msg => msg.senderUid !== app.uid() && msg.senderUid !== "system" && !msg.unsent && !["system", "backgroundConsent"].includes(msg.messageType) && /\p{L}/u.test(String(msg.body || ""));
+  /** A private message's words are only on this phone, so it hands them over for this one job. */
+  const wordsOf = list => Object.fromEntries(list.filter(m => m.sealed && !m.notOpened).map(m => [m.id, m.body]));
+  const translatable = msg => !msg.notOpened && msg.senderUid !== app.uid() && msg.senderUid !== "system" && !msg.unsent && !["system", "backgroundConsent"].includes(msg.messageType) && /\p{L}/u.test(String(msg.body || ""));
   const keyOf = (msg, to) => `${msg.id}|${to}|${msg.body}`;
 
   /** Called after each paint of the messages. */
@@ -342,7 +350,7 @@
     const roomId = room.id;
     waiting.forEach(m => asking.add(keyOf(m, to)));
     try {
-      const reply = await call("translateMinglMessages", {roomId, messageIds: waiting.map(m => m.id), to});
+      const reply = await call("translateMinglMessages", {roomId, messageIds: waiting.map(m => m.id), words: wordsOf(waiting), to});
       waiting.forEach(m => translated.set(keyOf(m, to), reply.translations?.[m.id] || {same: true}));
     } catch (error) {
       retryAt = Date.now() + 30000;
@@ -384,12 +392,14 @@
         : state.theirs ? T("botLineAsked", "{name} would like BOT DEE here. It sees nothing until you say yes too.", {name: other})
           : T("botLineOff", "Off. BOT DEE sees nothing here until you both turn it on.");
     open(T("settings", "Chat settings"), `
+      ${priv.settingsHtml(room, words.on || state.on)}
       <section class="mm-card"><label class="mm-switch"><span>${esc(T("translate", "Translate this chat"))}<small>${esc(wordsLine)}</small></span><input type="checkbox" role="switch" data-translate${words.mine ? " checked" : ""}></label>
         <label class="mm-inline"><span>${esc(T("iRead", "I read"))}</span><select data-lang>${names}</select></label>
         <label class="mm-switch"><span>${esc(T("original", "Show the original words"))}</span><input type="checkbox" role="switch" data-original${store.get("mingl.hideOriginal") === "1" ? "" : " checked"}></label></section>
       <section class="mm-card"><label class="mm-switch"><img class="mm-face" src="./images/botdee-chat-avatar.png" alt=""><span>${esc(T("botHere", "BOT DEE in this chat"))}<small>${esc(botLine)}</small></span><input type="checkbox" role="switch" data-bot${state.mine ? " checked" : ""}></label></section>
       <section class="mm-card"><h3>${esc(T("tone", "My emoji skin tone"))}</h3><div class="mm-tones">${Object.keys(root.FLOQREmoji.TONES).map(key => `<button type="button" data-tone="${key}" aria-pressed="${key === tone}" aria-label="${esc(app.T(...TONE_NAMES[key]))}">${root.FLOQREmoji.apply("👋", key)}</button>`).join("")}</div>
         <small>${esc(T("toneNote", "Used for every hand and person emoji you send in FLOQR. Never used for matches or ads."))}</small></section>`);
+    priv.bindSettings(room, showSettings);
     const box = (selector, work) => dialog.querySelector(selector).addEventListener("change", async event => {
       const input = event.target;
       input.disabled = true;
@@ -429,7 +439,11 @@
     if (!on || !messageId || !/@\s*bot[\s_-]*dee\b/i.test(body) || !helper("botDee").on) return;
     app.status(T("thinking", "BOT DEE is thinking…"));
     try {
-      const reply = await call("askMinglBotDee", {roomId: room.id, messageId, recentIds: rows.slice(-20).map(m => m.id), lang: readLang()});
+      const roomId = room.id;
+      // Only what was sent since BOT DEE was turned on; the server checks this again.
+      const recent = rows.filter(m => m.id !== messageId && (m.createdAt?.toMillis?.() ?? 0) >= room.botDee.sinceMs && !m.deleteAfterRead).slice(-20);
+      const reply = await call("askMinglBotDee", {roomId, messageId, recentIds: recent.map(m => m.id), words: {...wordsOf(recent), [messageId]: body}, lang: readLang()});
+      if (reply.answer) await app.postBotDee(roomId, messageId, reply.answer);
       app.status(reply.ok ? "" : T("botNoAnswer", "BOT DEE has no answer for that one."));
     } catch (error) { app.status(errorText(error)); }
   }
@@ -439,7 +453,7 @@
   function showReport(messageId) {
     const msg = rows.find(m => m.id === messageId);
     if (!msg || msg.unsent) return;
-    const mineToDelete = msg.senderUid === "botdee" && msg.askedByUid === app.uid();
+    const mineToDelete = (msg.senderUid === "botdee" || msg.viaBotDee) && msg.askedByUid === app.uid();
     open(T("report", "Report this message"), `
       <blockquote>${esc(String(msg.body || "").slice(0, 200))}</blockquote>
       <form><fieldset class="mm-reasons"><legend>${esc(T("reportWhy", "What is wrong?"))}</legend>${Object.entries(REASONS).map(([key, name], i) => `<label><input type="radio" name="reason" value="${key}"${i ? "" : " checked"}> ${esc(T(`reason.${key}`, name))}</label>`).join("")}</fieldset>
@@ -451,7 +465,7 @@
     form.addEventListener("submit", event => {
       event.preventDefault();
       run(form.querySelector("[type=submit]"), async () => {
-        await call("reportMinglMessage", {messageId, reason: form.elements.reason.value, note: form.elements.note.value});
+        await call("reportMinglMessage", {messageId, words: wordsOf([msg])[messageId], reason: form.elements.reason.value, note: form.elements.note.value});
         form.remove();
         note(T("reportDone", "Thank you. FLOQR staff will look at it. In an emergency, call your local emergency number."));
       });
@@ -480,6 +494,13 @@
     if (app.openRoom()) roomOpened(app.openRoom()); // opened by a link before we knew the feature is on
     byId("minglChatSettingsBtn").onclick = showSettings;
     byId("minglBotDeeAsk").onclick = () => app.addToDraft("@Bot Dee ");
+    byId("minglBackupOffer").onclick = event => {
+      const {choice} = event.target.dataset;
+      if (!choice) return;
+      byId("minglBackupOffer").classList.add("hidden");
+      if (choice === "no") store.set("mingl.noBackup", "1");
+      else priv.showBackup(showSettings);
+    };
     byId("minglTranslateOffer").onclick = async event => {
       const {choice} = event.target.dataset;
       if (!choice) return;
@@ -499,5 +520,6 @@
     return key.startsWith("mm.") ? app.T(key, msg.body || "", {name: msg.systemName || ""}) : msg.body || "";
   }
 
-  root.FLOQRMinglMessaging = {attach, start, roomOpened, roomClosed, rendered, sent, systemText};
+  const ui = {open, note, run, click, dialog: () => dialog};
+  root.FLOQRMinglMessaging = {attach, start, roomOpened, roomClosed, rendered, sent, systemText, ui};
 })(window);

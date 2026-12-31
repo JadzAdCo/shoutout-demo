@@ -94,6 +94,16 @@ for (const prefix of ["mingl-chat", "mingl-chat-backgrounds"]) {
   });
 }
 
+describe("storage mingl-chat — locked files (ADR 0067)", () => {
+  const LOCKED = { contentType: "application/octet-stream" };
+  test("a participant can upload one, an outsider can't, and backgrounds don't take them", async () => {
+    await seedRoomAndObjects([]);
+    await assertSucceeds(uploadBytes(objRef(who.alice, `mingl-chat/alice/${ROOM_ID}/locked`), PNG, LOCKED));
+    await assertFails(uploadBytes(objRef(who.mallory, `mingl-chat/mallory/${ROOM_ID}/locked`), PNG, LOCKED));
+    await assertFails(uploadBytes(objRef(who.alice, `mingl-chat-backgrounds/alice/${ROOM_ID}/locked`), PNG, LOCKED));
+  });
+});
+
 describe("storage mingl-chat — Master Admin diagnostics", () => {
   test("master admin can upload a Diagnostics smoke-test image with no room doc", async () => {
     await assertSucceeds(uploadBytes(

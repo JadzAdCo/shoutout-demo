@@ -324,13 +324,54 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export (`mingl`): what the person sent, matches, codes, requests and reports they made. Account deletion removes their messages, pictures, codes, matches and requests and closes the chats.
 - **ADR:** `docs/adr/0066-mingl-messaging.md`.
 
+### A37. Private Mingl chats (s3.7.013, ADR 0067)
+
+- **Purpose:** lock messages between two patrons so that FLOQR can't read them.
+- **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); security of processing (Art. 32). _Counsel to confirm._
+- **People:** patrons aged 18 or over.
+- **Data:** locked messages and pictures (`chatMessages.sealed`, files under `mingl-chat/`); public keys and dates of a patron's phones and computers (`minglPrivateDevices`, `minglPrivatePackages`); who is in a chat's group and its locked changes (`minglPrivateRooms`, `minglPrivateCommits`, `minglPrivateWelcomes`); which message a new phone asked for again (`minglPrivateResends`); a locked backup that only the patron's passkey or recovery key opens (`minglPrivateBackups`, `minglPrivateHistory`); counts (`minglPrivateThrottle`).
+- **What FLOQR still sees:** who writes to whom, when, how often, the size of each message, and how many devices each person has.
+- **Access:** all nine collections are Functions-only. Nobody at FLOQR holds a key.
+- **Recipients:** as in A36. The patron's phone sends the opened words for a translation, a BOT DEE question or a report, for that one job. FLOQR stores them only for a report.
+- **Retention:** packages 90 days; group changes 120 days; invitations 90 days; requests to send again 30 days; counts up to 1 day, by `expireAt` + automatic deletion. Devices, groups and backups until removed or the account is deleted.
+- **Residency:** US today (us-central1).
+- **Rights:** My Privacy export (`minglPrivate`) lists devices and backup methods. The words are locked, so the patron saves them from Chat settings on their own phone. Account deletion removes everything above.
+- **ADR:** `docs/adr/0067-private-mingl-chats.md`.
+
+### A38. FLOQR Beta sign-in (s3.7.014, ADR 0068)
+
+- **Purpose:** let people on the one beta list open the beta version with their FLOQR account.
+- **Legal basis:** performing the beta agreement the person accepted (Art. 6(1)(b)). _Counsel to confirm._
+- **People:** beta testers and Master Admins aged 18 or over. Residents of the EU, UK, EEA and Switzerland are refused until the EU project is ready.
+- **Data:** live site: hash of a one-time code and the account ID (`betaSiteCodes`). Beta site: account ID and name (Firebase Authentication), a copy of the beta row with the last sign-in time (`betaTesters`), and what the person enters there.
+- **Access:** `betaSiteCodes` is Functions-only. AI agents may not open testers' messages or records.
+- **Recipients:** none outside FLOQR. Google Cloud stores both sites.
+- **Retention:** code 1 hour or when used, by `expireAt` + automatic deletion. Beta data 30 days after the last sign-in, by the daily `sweepBetaSite`.
+- **Residency:** US (us-central1).
+- **Rights:** My Privacy on each site exports and deletes that site's data. Deleting the live account ends beta access within 12 hours; the beta data goes with the 30-day rule.
+- **Device storage:** `floqr-beta-consent:{account ID}` (localStorage, 90 days): the person pressed Open FLOQR Beta before. `floqr.betaSignIn` (sessionStorage): the secret of a sign-in in progress.
+
+### A39. Requests to see a patron's details (s3.7.015, ADR 0069)
+
+- **Purpose:** ask a patron before anyone at FLOQR sees their details, and keep proof of who was allowed what.
+- **Legal basis:** consent to the viewing (Art. 6(1)(a)), withdrawn with Stop; legitimate interest and accountability for the record (Art. 6(1)(f), 5(2)). _Counsel to confirm._
+- **People:** patrons who are asked; the Master Admin who asks.
+- **Data:** `dataAccessRequests`: account IDs, kinds of detail, reason, note, answer, times. Never the details. An Inbox row for the request and for each opening. The audit log holds the request ID, the kinds and the answer.
+- **Older admin screens (s3.7.016):** while the feature is on, Master Admin lists carry a handle or account ID, status and totals, without names, contact details or message text; each search for one patron is in the audit log without what was typed.
+- **Access:** server only. The person who asked opens what was ticked, for 15 minutes at a time and 24 hours at most. AI agents never.
+- **Recipients:** none today: no sender is connected. Later Twilio (SendGrid) or Microsoft 365 for a message without personal details.
+- **Retention:** one year by `expireAt` + automatic deletion; 90 days after account deletion, note removed at once. Inbox rows 30 days.
+- **Residency:** US (us-central1).
+- **Rights:** My Privacy export (`dataAccess`) and deletion.
+- **ADR:** `docs/adr/0069-access-flags-and-data-access-requests.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle betaSiteCodes dataAccessRequests privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -346,6 +387,7 @@ gcloud firestore fields ttls list
 | `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts, and Direct Ringl notices (30 days, s3.7.012), carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
+| `sos2faPasskeyChallenges` | One-time SOS2FA passkey challenges only (s3.7.010); every document carries `expireAt` (5 minutes) |
 | `adEventDedupe`, `adEventThrottle` | FloqMedia Ads view/click counting only (s3.5.001); hashed keys, every document carries `expireAt` (1 hour / 10 minutes) |
 | `botDeeWhatsNewSeen` | BOT DEE What's New log only; 12 months after the patron last asked |
 | `botDeeFounderTold` | BOT DEE founder-story marker only (a uid key and two timestamps); every document carries `expireAt` (24 hours) |
@@ -364,6 +406,9 @@ gcloud firestore fields ttls list
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
 | `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `ringlRequests`, `minglReports`, `minglThrottle` | Mingl messaging only (s3.7.012); every document carries `expireAt` |
+| `minglPrivatePackages`, `minglPrivateCommits`, `minglPrivateWelcomes`, `minglPrivateResends`, `minglPrivateThrottle` | Private Mingl chats only (s3.7.013); every document carries `expireAt` |
+| `betaSiteCodes` | FLOQR Beta sign-in only (s3.7.014); every document is a one-time code |
+| `dataAccessRequests` | Requests to see a patron's details only (s3.7.015); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
@@ -527,3 +572,15 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Purpose:** let a patron start a VIP reservation, show a pass or join a guest list from the venue card, and see the club's public photos.
 - **Data:** none new. The card links to existing screens and sends a sentence to BOT DEE. Photos are the club's own public gallery pictures, filtered by the club's "gallery" section switch.
 - **Retention and rights:** unchanged; the pictures stay with the club's public page.
+
+### A35. Master Admin passkeys (s3.7.010, ADR 0065)
+
+- **Purpose:** unlock SOS2FA with a passkey, so a stolen phone number or mailbox isn't enough.
+- **People:** Master Admins only.
+- **Data:** public key, use counter, how the key connects, whether it can sync to other devices, the name the person gave it, the site, when it was added and last used. A hash of the recovery key, and when it was made and last used; the key itself is shown once and not kept. No fingerprint, face or PIN: those never leave the device.
+- **Security log:** adding, using, failing and removing a passkey, and using, failing and replacing the recovery key, go to `entityManagementAuditLogs` (90 days).
+- **Retention:** until the person removes the passkey or the account is deleted. One-time challenges: 5 minutes (`expireAt`, TTL group `sos2faPasskeyChallenges`).
+- **Rights:** in the data export (without the public key or the hash) and removed on account deletion.
+- **Access:** server code only; rules deny every browser.
+- **Residency:** US (us-central1).
+- **ADR:** `docs/adr/0065-sos2fa-passkeys.md`.
