@@ -99,6 +99,7 @@
       start();
     }));
     $("sampleOrder").addEventListener("click", event => press(event.currentTarget, () => ask("sampleOrder")));
+    $("checkClover").addEventListener("click", event => press(event.currentTarget, () => call("guestAlertsClover", {boardId})));
     $("addParty").addEventListener("click", event => press(event.currentTarget, () => ask("add", {kind: "table"})));
     $("tableOpened").addEventListener("click", event => press(event.currentTarget, () => ask("tableOpened")));
     $("endBoard").addEventListener("click", () => leave(""));

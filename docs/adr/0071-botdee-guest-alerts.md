@@ -9,6 +9,7 @@ The idea is that BOT DEE tells a restaurant's guests "your order is ready", "you
 - One page, `guest-alerts.html`, with three views: staff, the restaurant's TV, and the guest's phone.
 - Two functions, `guestAlertsStaff` and `guestAlertsGuest`. Both refuse to run unless the project is `floqr-test-…` or the emulator, so merging this can't switch it on for the live site.
 - Orders are made up, but they arrive in the message format Clover documents (`merchants` → `O:<order id>`), through the same code a real webhook would use. No Clover account, key or endpoint is involved.
+- A second way in reads orders from a made-up shop in Clover's own test system (sandbox): `guestAlertsClover`, asked for by a button on the staff page. It keeps only the order's number. Its key is the secret `CLOVER_TEST_LOGIN` (`<merchant id>:<test API token>`). The function exists only in the test project, so the live project never needs the key.
 - The first guest to take an open table gets it. This is decided in a transaction. An offer ends after 5 minutes.
 - An alert holds a number and a state. No name, phone number, email, account or IP address. Everything ends after 24 hours.
 - A guest follows an alert with a random key in the part of the address after `#`, which browsers don't send to web servers.

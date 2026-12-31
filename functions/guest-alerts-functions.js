@@ -1,10 +1,11 @@
 /* BOT DEE guest alerts, test only (ADR 0071). Rules: ./guest-alerts-core.js. Page: guest-alerts.html.
- * Orders are made up in Clover's message format. Nothing here talks to Clover, texts or phones anyone. */
+ * Orders are made up, or read from a made-up shop in Clover's own test system (sandbox). Nobody is texted or phoned. */
 "use strict";
 const crypto = require("node:crypto");
 const admin = require("firebase-admin");
 const {Timestamp} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {defineSecret} = require("firebase-functions/params");
 const {isServerAdminAuth} = require("./admin-trust");
 const core = require("./guest-alerts-core");
 
@@ -56,7 +57,7 @@ async function add(board, {kind, number, source, externalId = "", lang = "en"}) 
 }
 
 /** Clover's message, then the order it names. The real order would come from Clover's Orders API. */
-async function takeCloverMessage(board, payload, orderOf) {
+async function takeCloverMessage(board, payload, orderOf, source = "cloverSample") {
   const added = [];
   for (const event of core.cloverOrderEvents(payload)) {
     if (event.merchantId !== board.merchantId) continue;
@@ -67,7 +68,7 @@ async function takeCloverMessage(board, payload, orderOf) {
       continue;
     }
     const order = orderOf(event.orderId);
-    added.push(await add(board, {kind: "order", number: order.number, source: "cloverSample", externalId: event.orderId}));
+    added.push(await add(board, {kind: "order", number: order.number, source, externalId: event.orderId}));
   }
   return added;
 }
@@ -131,6 +132,27 @@ async function staffHandler(request) {
   return act({board: await boardAt(data.boardId), data});
 }
 
+const CLOVER_TEST_API = "https://apisandbox.dev.clover.com/v3/merchants";
+
+/** Reads the newest orders from a shop in Clover's test system. login: "<merchant id>:<that shop's test API token>". */
+async function cloverHandler(request, {login, fetchImpl = fetch}) {
+  assertTest();
+  if (!request.auth?.uid) refuse("unauthenticated", "Sign in first.");
+  if (!isServerAdminAuth(request.auth)) refuse("permission-denied", "Only a Master Admin can run this test.");
+  const [, merchantId, token] = /^([A-Z0-9]{13}):(\S+)$/.exec(String(login || "").trim()) || [];
+  if (!token) refuse("failed-precondition", "Clover's test shop isn't connected yet.");
+  const board = await boardAt(request.data?.boardId);
+  const query = new URLSearchParams({filter: `createdTime>=${board.createdAtMs}`, limit: "50"});
+  const reply = await fetchImpl(`${CLOVER_TEST_API}/${merchantId}/orders?${query}`, {
+    headers: {authorization: `Bearer ${token}`, accept: "application/json", "user-agent": "guest-alerts-test"},
+    signal: AbortSignal.timeout(10000)
+  }).catch(() => null);
+  if (!reply?.ok) refuse("unavailable", `Clover's test system didn't answer${reply ? ` (${reply.status})` : ""}. Try again.`);
+  const {payload, numbers} = core.cloverOrdersAsMessage(merchantId, (await reply.json()).elements, board.createdAtMs);
+  const added = await takeCloverMessage({...board, merchantId}, payload, id => ({number: numbers.get(id)}), "cloverTest");
+  return {found: added.length};
+}
+
 async function ownAlert(data) {
   const id = core.text(data.alertId, 40);
   const ref = db.collection(ALERTS).doc(id || "none");
@@ -179,4 +201,9 @@ async function guestHandler(request) {
 
 exports.guestAlertsStaff = onCall(OPTS, staffHandler);
 exports.guestAlertsGuest = onCall(OPTS, guestHandler);
-exports.__test = {staffHandler, guestHandler, takeCloverMessage, boardAt};
+// Added only in the test project, so the live project is never asked for this key.
+if (core.isTestProject(process.env)) {
+  const login = defineSecret("CLOVER_TEST_LOGIN");
+  exports.guestAlertsClover = onCall({...OPTS, secrets: [login]}, request => cloverHandler(request, {login: login.value()}));
+}
+exports.__test = {cloverHandler, staffHandler, guestHandler, takeCloverMessage, boardAt};

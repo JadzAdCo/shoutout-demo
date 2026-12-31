@@ -7,7 +7,7 @@ const path = require("node:path");
 const {store, admin} = require("./test-support/memory-firestore");
 const core = require("./guest-alerts-core");
 const words = require("../guest-alerts-words");
-const {staffHandler, guestHandler, takeCloverMessage, boardAt} = require("./guest-alerts-functions").__test;
+const {cloverHandler, staffHandler, guestHandler, takeCloverMessage, boardAt} = require("./guest-alerts-functions").__test;
 
 const MASTER = {uid: "m", token: {masterAdmin: true}};
 const staff = (action, data = {}, auth = MASTER) => staffHandler({auth, data: {action, ...data}});
@@ -65,6 +65,38 @@ test("Clover messages: repeats add nothing, a deleted order ends, other shops an
   assert.equal((await staff("list", {boardId: b.boardId})).alerts.length, 1);
   await take(message("DELETE"));
   assert.equal((await follow(first)).state, "done");
+});
+
+test("orders in Clover's test shop arrive once each, with only their number kept", async () => {
+  const b = await board();
+  const made = store.get(`guestAlertBoards/${b.boardId}`).createdAtMs;
+  const asked = [];
+  const elements = [
+    {id: "ABCD1234EFGH5", title: "A-101", createdTime: made + 5, note: "for Ana", total: 1200},
+    {id: "ZZZZ1234EFGH9", createdTime: made + 6},
+    {id: "OLD01234EFGH5", title: "old", createdTime: made - 1}, {id: "../x", createdTime: made + 7}, null
+  ];
+  const run = (more = {}, auth = MASTER) => cloverHandler({auth, data: {boardId: b.boardId}}, {
+    login: "TESTSHOP12345:tok-en", fetchImpl: async (url, opts) => { asked.push([url, opts.headers.authorization]); return {ok: true, json: async () => ({elements})}; }, ...more});
+  await run(); await run();
+  const {alerts} = await staff("list", {boardId: b.boardId});
+  assert.deepEqual(alerts.map(one => [one.number, one.source]), [["A-101", "cloverTest"], ["FGH9", "cloverTest"]]);
+  assert.match(asked[0][0], /^https:\/\/apisandbox\.dev\.clover\.com\/v3\/merchants\/TESTSHOP12345\/orders\?/);
+  assert.equal(asked[0][1], "Bearer tok-en");
+  assert.ok(!JSON.stringify([...store]).includes("Ana"), "notes and totals are not kept");
+  await refused(run({}, {uid: "p", token: {}}), "permission-denied");
+  await refused(run({login: ""}), "failed-precondition");
+  await refused(run({fetchImpl: async () => ({ok: false, status: 401})}), "unavailable");
+  await refused(run({fetchImpl: async () => { throw new Error("tok-en leaked"); }}), "unavailable");
+  process.env.GCLOUD_PROJECT = "shoutoutdemo-5b402";
+  await refused(run(), "failed-precondition");
+});
+
+test("the live project never gets the Clover function or needs its key", () => {
+  const names = project => JSON.parse(require("node:child_process").execFileSync(process.execPath, ["-e",
+    'console.log(JSON.stringify(Object.keys(require("./guest-alerts-functions"))))'], {cwd: __dirname, env: {...process.env, FUNCTIONS_EMULATOR: "", GCLOUD_PROJECT: project}}));
+  assert.ok(!names("shoutoutdemo-5b402").includes("guestAlertsClover"));
+  assert.ok(names("floqr-test-54ec91").includes("guestAlertsClover"));
 });
 
 test("parties are numbered, and a table is ready when the host says so", async () => {

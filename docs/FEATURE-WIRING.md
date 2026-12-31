@@ -1709,6 +1709,7 @@ A new ad slot goes in `PLACEMENT_OF` in `ad-campaigns.js`; otherwise it counts a
 |---|---|
 | Rules: test-project gate, Clover message, what each page sees | `functions/guest-alerts-core.js` |
 | Staff: start a test, made-up order, waiting party, Ready, a table opened up | `guest-alerts.html` → `guestAlertsStaff` (Master Admin) |
+| Orders from Clover's test system | staff page → `guestAlertsClover`, test project only, secret `CLOVER_TEST_LOGIN` |
 | TV, guest's page, asking for and taking an open table | `guest-alerts.html#tv=`, `#a=`, `#join=` → `guestAlertsGuest` (random key, no sign-in) |
 | Words in 11 languages | `guest-alerts-words.js` |
 | Records | `guestAlertBoards`, `guestAlerts`: Functions-only, 24 hours |

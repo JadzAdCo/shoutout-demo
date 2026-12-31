@@ -571,7 +571,7 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Data:** a made-up restaurant name, order or party numbers, their state, the page language the guest picked, random page keys and times. No name, phone number, email, account or IP address is stored.
 - **People:** testers. The numbers are made up; real guests are not part of this.
 - **Access:** Functions-only. The staff view needs a Master Admin sign-in; a guest's page needs that alert's random key.
-- **Processors:** Google Firebase / Google Cloud. Nothing goes to Clover, Twilio, Gemini or a voice provider. The spoken words use the voice in the browser.
+- **Processors:** Google Firebase / Google Cloud. Clover's test system is asked for the orders of a made-up shop; only the order number is kept. Nothing goes to Twilio, Gemini or a voice provider. The spoken words use the voice in the browser.
 - **Retention:** 24 hours from the start of a test, by `expireAt`; a board also stops answering at that time.
 - **Residency:** US (us-central1), test project.
 - **Rights:** nothing links a record to a person, so there is nothing to find for an export or erasure request.

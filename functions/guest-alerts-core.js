@@ -36,6 +36,20 @@ function cloverOrderEvents(payload) {
   return found;
 }
 
+/** Orders read from Clover, as the message Clover's webhook would send, plus the number to call out for each.
+ *  A shop that prints no order title gets the last four characters of the order's id. Everything else is dropped. */
+function cloverOrdersAsMessage(merchantId, elements, sinceMs) {
+  const numbers = new Map(), updates = [];
+  for (const order of Array.isArray(elements) ? elements : []) {
+    const id = String(order?.id || "");
+    if (!/^[A-Za-z0-9]{4,40}$/.test(id) || !(Number(order.createdTime) >= sinceMs)) continue;
+    const title = text(order.title, 12).replace(/[^\p{L}\p{N} #-]/gu, "");
+    numbers.set(id, title || id.slice(-4).toUpperCase());
+    updates.push({objectId: `O:${id}`, type: "CREATE", ts: Number(order.createdTime)});
+  }
+  return {payload: {merchants: {[merchantId]: updates}}, numbers};
+}
+
 /** What a guest's page shows for one alert. */
 function guestView(alert, board, nowMs) {
   const base = {kind: alert.kind, number: alert.number, venue: board.name};
@@ -57,4 +71,4 @@ function tvView(alerts) {
   };
 }
 
-module.exports = {KINDS, LANGS, KEEP_MS, OFFER_MS, MAX_ALERTS, text, newKey, lang, sameKey, isTestProject, cloverOrderEvents, guestView, tvView};
+module.exports = {KINDS, LANGS, KEEP_MS, OFFER_MS, MAX_ALERTS, text, newKey, lang, sameKey, isTestProject, cloverOrderEvents, cloverOrdersAsMessage, guestView, tvView};
