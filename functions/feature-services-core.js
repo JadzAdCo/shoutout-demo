@@ -34,7 +34,9 @@ const FEATURE_CATALOG = Object.freeze([
   {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Translate beta (s3.4.026): Share earbuds / Phone to phone / Meeting room. Search tile spot 4.
   // Ships Off like every new feature; Master Admin sets On + Test so only Master Admins and granted beta testers see it.
-  {key: "translate", label: "Translate", patronGate: "", route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "translate", label: "Translate", patronGate: "", route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Mingl messaging beta (s3.7.012, ADR 0066): Ringl Codes, translated chats, BOT DEE in a chat. Needs mingl too. No Search tile.
+  {key: "minglMessaging", label: "Mingl messaging", patronGate: "", route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));

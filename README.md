@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.011 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.012 (stable)
 
+- s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere.
 - s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.
 - s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.
 - s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.

@@ -1227,6 +1227,21 @@ Visible order on Search (`index.html` `.search-icon-row`): **1 ShoutOut** · **2
 | **Data** | Reads existing `users.isSiteChrome` / `uiChrome` only. No new collection. No stored IP. |
 | **Diagnostics** | Manual Feature Test `s3-3-046-mingl-chat-site-chrome`. |
 
+## Mingl messaging, phase 1 (s3.7.012, ADR 0066)
+
+| What | Wiring |
+|---|---|
+| Feature | `minglMessaging`, off by default; in test only Master Admin and granted beta testers |
+| Rules: codes, countries, prompts, reports | `functions/mingl-messaging-core.js` |
+| Ringl Codes | `ringlHome`, `changeRinglCode`, `findRingl`, `saveRingl`, `sendDirectRingl`, `answerDirectRingl`. Link: `mingl-chat.html?ringl=<code>`; waiting requests: `?ringls=1` |
+| Translation and BOT DEE in a chat | `setMinglHelper({roomId, helper: "translate" or "botDee", on})` writes `chatRooms.{helper}.{yes, sinceMs}`; clients can't write those fields. `translateMinglMessages`, `askMinglBotDee`. `chatRooms.readLangs` tells each phone when to offer translation |
+| Reports | `reportMinglMessage`; Master Admin → Features → Mingl Reports: `master-mingl-reports.js`, `listMinglReports`, `resolveMinglReport` |
+| Screens | `mingl-messaging.js`, `mingl-messaging.css`, hooked into `mingl-chat-app.js`; `floqr-age-gate.js` |
+| Emoji skin tone | `floqr-emoji-tone.js` (`FLOQREmoji`), loaded before `floqr-nav.js`; saved in `users.languageSettings.emojiSkinTone` |
+| Export and deletion | `functions/mingl-privacy.js`, called by `privacy-dsar-functions.js` and `account-unifier` |
+
+Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messaging.test.js`, `rules-tests/firestore-mingl-chat.test.js`.
+
 ## Chrome icon drafts (nightlife / traditional review)
 
 | Piece | Where |

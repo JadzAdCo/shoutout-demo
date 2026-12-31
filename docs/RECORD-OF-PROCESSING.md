@@ -310,13 +310,27 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export (`freeShoutouts`, `shoutoutEvidence`). Account deletion deletes the ShoutOuts; the evidence goes within 90 days. A guest has no account and writes to the privacy contact with the ShoutOut's reference.
 - **ADR:** `docs/adr/0059-free-shoutouts.md`.
 
+### A36. Mingl messaging and Ringl Codes (s3.7.012, ADR 0066)
+
+- **Purpose:** let two patrons connect with a code and message each other, translate their chat or ask BOT DEE when both want that, and report a message.
+- **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); consent of both people for translation and BOT DEE (Art. 6(1)(a)); legitimate interest in keeping people safe for reports and limits (Art. 6(1)(f)). _Counsel to confirm._
+- **People:** patrons aged 18 or over.
+- **Data:** messages, pictures and matches (`chatMessages`, `chatRooms`, `minglConnections`); who agreed to translation and BOT DEE, when, and each person's reading language (on `chatRooms`); codes (`ringlCodes`, `ringlSettings`); saved Ringls (`ringlSaved`); requests with a short message (`ringlRequests`); a reported message, who sent it, who reported it and why (`minglReports`); counts per patron (`minglThrottle`); emoji skin tone (`users.languageSettings.emojiSkinTone`), never used for matching or ads.
+- **Access:** the two people in the chat. Everything under Ringl and reports is Functions-only. Staff see a reported message after the second sign-in step, and each visit is logged.
+- **Recipients:** the other person in the chat. When both agreed, Google Gemini gets messages sent after that: for translation the words only, for BOT DEE the question and recent messages with the names shown in the chat. Contact details are never added.
+- **Processors:** Google Firebase / Google Cloud and Gemini API.
+- **Retention:** messages until unsent or the account is deleted; requests 30 days; reports 1 year while open, 180 days after a decision, 90 days after the sender's account is deleted; counts up to 1 day. `expireAt` + automatic deletion. FLOQR stores no translations.
+- **Residency:** US today (us-central1). Translation and BOT DEE stay off when either person lives in the EU, EEA, UK or Switzerland, or gave no country, until Gemini's EU address is in use.
+- **Rights:** My Privacy export (`mingl`): what the person sent, matches, codes, requests and reports they made. Account deletion removes their messages, pictures, codes, matches and requests and closes the chats.
+- **ADR:** `docs/adr/0066-mingl-messaging.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -329,7 +343,7 @@ gcloud firestore fields ttls list
 | `venueFloorMapDrafts` | Only Spatial Studio floor-map drafts; every draft carries `expireAt` (180 days) |
 | `venueFloorMaps` | Only maps a venue admin turned off carry `expireAt` (180 days after Turn off); live maps have none |
 | `cloudUsageDaily` | Only Cloud Usage counters; every document carries `expireAt` (400 days); no personal data |
-| `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts carry `expireAt`; every other inbox row has no such field and is untouched |
+| `inboxNotifications` | Only Translate invites and tokenized receipts / ShoutOut status rows of deleted accounts, and Direct Ringl notices (30 days, s3.7.012), carry `expireAt`; every other inbox row has no such field and is untouched |
 | `privacyTokens` | Token map for deleted accounts; expires with the last receipt |
 | `doohSimPlays`, `doohFeedPlays`, `doohSimScreens` | DOOH test feed only (s3.4.040); every document carries `expireAt` |
 | `sos2faPasskeyChallenges` | One-time SOS2FA passkey challenges only (s3.7.010); every document carries `expireAt` (5 minutes) |
@@ -350,6 +364,7 @@ gcloud firestore fields ttls list
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
 | `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
+| `ringlRequests`, `minglReports`, `minglThrottle` | Mingl messaging only (s3.7.012); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |

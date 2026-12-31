@@ -27,6 +27,7 @@ const eventTracking = require("./event-tracking");
 const shoutoutEvidencePrivacy = require("./shoutout-evidence-privacy");
 const paymentIpPrivacy = require("./payment-ip-privacy");
 const freeShoutoutPrivacy = require("./free-shoutout-privacy");
+const minglPrivacy = require("./mingl-privacy");
 
 /** s3.4.033: erase the patron's Translate data. Never blocks the rest of the deletion; the result goes on the ticket. */
 /** s3.5.091: the hashed verified-email index entry and the verify reminders go with the account. */
@@ -122,6 +123,13 @@ async function eraseFeatureData(uid) {
     console.warn("eraseFreeShoutouts", err?.message || err);
     out.freeShoutouts = {error: text(err?.message, 200)};
   }
+  // s3.7.012: Mingl chats and Ringl Codes (ADR docs/adr/0066-mingl-messaging.md).
+  try {
+    out.mingl = await minglPrivacy.eraseMingl(db, {bucket: admin.storage().bucket(), Timestamp: admin.firestore.Timestamp}, uid);
+  } catch (err) {
+    console.warn("eraseMingl", err?.message || err);
+    out.mingl = {error: text(err?.message, 200)};
+  }
   // s3.6.059: IP addresses used at checkout (ADR docs/adr/0056-payment-ip-and-text-approvals.md): gone within 120 days.
   try {
     out.paymentIps = await paymentIpPrivacy.erasePaymentIps(db, admin.firestore.Timestamp, uid);
@@ -152,7 +160,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.paymentIps?.error || erased.passkeys?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.paymentIps?.error || erased.passkeys?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -277,6 +285,12 @@ exports.exportPatronData = onCall({
     bundles.freeShoutouts = await freeShoutoutPrivacy.exportFreeShoutouts(db, uid);
   } catch (err) {
     bundles.freeShoutouts = {_queryError: text(err?.message, 200)};
+  }
+  // s3.7.012: Mingl chats and Ringl Codes (ADR docs/adr/0066-mingl-messaging.md).
+  try {
+    bundles.mingl = await minglPrivacy.exportMingl(db, uid);
+  } catch (err) {
+    bundles.mingl = {_queryError: text(err?.message, 200)};
   }
   // s3.6.059: the IP address and browser used at each checkout (ADR docs/adr/0056-payment-ip-and-text-approvals.md).
   try {

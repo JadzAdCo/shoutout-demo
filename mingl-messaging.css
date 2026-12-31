@@ -1,0 +1,92 @@
+/* New Ringl, my codes, chat settings and reports in Mingl Chat. Colours come from the Site chrome. */
+.mm-icon{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mm-round{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:inline-grid;place-items:center}
+.mm-dialog{width:min(440px,100vw);max-width:100vw;max-height:100dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--floqr-ink);color:var(--text)}
+.mm-dialog::backdrop{background:rgba(0,0,0,.66)}
+.mm-sheet{display:flex;flex-direction:column;gap:14px;padding:16px;overflow-wrap:anywhere}
+.mm-sheet header{display:flex;align-items:center;gap:10px}
+.mm-sheet h2{flex:1;margin:0;font-size:22px}
+.mm-sheet h3{margin:0;font-size:16px}
+.mm-sheet p{margin:0;line-height:1.45}
+.mm-sheet small{display:block;font-size:13px;font-weight:500;line-height:1.4;color:var(--muted)}
+.mm-sheet button,.mm-sheet .buttonlike{min-height:46px;padding:8px 14px;border-radius:14px}
+.mm-sheet .mm-round{min-height:44px;padding:0;border-radius:12px}
+.mm-sheet input[type=text],.mm-sheet textarea,.mm-sheet select{width:100%;min-width:0;min-height:48px;margin:0;font-size:16px}
+.mm-sheet form{display:flex;flex-direction:column;gap:12px}
+.mm-note{min-height:1.4em;color:var(--accent);font-weight:600}
+.mm-card{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--text) 6%,transparent)}
+.mm-incoming{border-color:var(--accent)}
+.mm-find div{display:flex;gap:8px}
+.mm-found:empty{display:none}
+.mm-list{display:flex;flex-direction:column;gap:8px}
+.mm-person{display:flex;align-items:center;gap:10px}
+.mm-face{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-weight:800;background:color-mix(in srgb,var(--text) 16%,transparent)}
+.mm-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mm-buttons{display:flex;gap:8px}
+.mm-buttons button{flex:1}
+.mm-say{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.mm-sheet .mm-row{display:flex;align-items:center;gap:12px;min-height:58px;text-align:start}
+.mm-row span{flex:1}
+[dir=rtl] .mm-row .mm-icon:last-child,[dir=rtl] [data-back] .mm-icon{transform:scaleX(-1)}
+.mm-code{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px;border-radius:20px;background:#fff;color:#0b0b12;text-align:center}
+.mm-code strong{font-size:28px;letter-spacing:1px;direction:ltr;color:#0b0b12}
+.mm-code span{direction:ltr;color:#33334a}
+.mm-code small{color:#44445c}
+.mm-share{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mm-share a,.mm-sheet .mm-share button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:66px;padding:8px 2px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);font-size:12px;font-weight:600;text-decoration:none}
+.mm-prefix{display:flex;align-items:center;gap:6px;direction:ltr;font-weight:700}
+.mm-switch,.mm-inline{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
+.mm-switch>span{flex:1}
+.mm-inline select{width:auto;max-width:60%}
+.mm-switch input{appearance:none;flex:none;position:relative;width:56px;height:32px;min-height:0;margin:6px 0;padding:0;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--text) 26%,transparent);cursor:pointer}
+.mm-switch input::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.mm-switch input:checked{background:#2f80ed}
+.mm-switch input:checked::after{inset-inline-start:27px}
+.mm-tones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.mm-sheet .mm-tones button{padding:0;font-size:26px;line-height:1}
+.mm-tones [aria-pressed=true]{outline:3px solid var(--accent);outline-offset:-1px}
+.mm-bot{width:72px;height:72px;border-radius:18px;align-self:center}
+.mm-points{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:8px;line-height:1.45}
+.mm-sheet blockquote{margin:0;padding:10px 14px;border-inline-start:3px solid var(--accent);background:color-mix(in srgb,var(--text) 6%,transparent)}
+.mm-reasons{margin:0;padding:0;border:0;display:flex;flex-direction:column}
+.mm-reasons legend{padding:0;font-weight:700}
+.mm-reasons label{display:flex;align-items:center;gap:10px;min-height:42px}
+.mm-reasons input{width:20px;height:20px;min-height:0;margin:0}
+.mm-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.mm-list-head h2{margin:0}
+.mm-badge{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-inline-start:8px;padding:0 6px;border-radius:999px;background:#c42738;color:#fff;font-size:13px}
+.mm-notice{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:10px 14px;border:1px solid var(--accent);border-radius:14px;font-size:14px;line-height:1.4}
+.mm-notice div{display:flex;gap:8px}
+.mm-notice button{min-height:44px;padding:6px 16px}
+.mm-original{display:block;margin:2px 0 6px;font-size:13px;line-height:1.35}
+.mingl-chat-header .mm-round{margin-inline-start:auto}
+.mingl-chat-header .mm-round:not(.hidden)+.mingl-chat-close{margin-left:0}
+.mingl-message.botdee{max-width:100%;border-color:#5b2dff;background:linear-gradient(135deg,color-mix(in srgb,#5b2dff 26%,transparent),color-mix(in srgb,#c12dff 16%,transparent))}
+.mingl-message.botdee strong{display:flex;align-items:center;gap:8px}
+.mingl-message.botdee strong img{width:28px;height:28px;border-radius:50%}
+.mingl-compose-clean .mm-ask{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;overflow:hidden}
+.mm-ask img{width:100%;height:100%;object-fit:cover;display:block}
+.mingl-compose-clean.has-ask{grid-template-columns:auto minmax(0,1fr) auto auto}
+html[data-floqr-chrome=whiteBlack] .mm-dialog{background:#fff;color:#0a0a0a}
+@media(max-width:480px){.mm-dialog{width:100vw;height:100dvh;border:0;border-radius:0}}
+.mm-find button,.mm-prefix span,.mm-person>button,.mm-person>.buttonlike{flex:none;width:auto;white-space:nowrap}
+.mm-person{flex-wrap:wrap}
+.mm-person .mm-who{flex:1 1 120px}
+/* The open chat on a phone: full height, one-line composer, header clear of the profile button. */
+.mingl-chat-header>div:nth-child(2){min-width:0;flex:1}
+@media(max-width:900px){
+  .mingl-page .mingl-chat-popout{overflow:hidden}
+  .mingl-page .mingl-chat-popout .mingl-messages{flex:1;min-height:0;max-height:none;align-content:start}
+  .mingl-page .mingl-chat-header{gap:8px;margin-bottom:4px;padding-right:56px}
+  .mingl-page .mingl-chat-header h2{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mingl-page .mingl-compose-clean,.mingl-page .mingl-compose-clean.has-ask{display:flex;align-items:center;gap:8px;margin-top:4px;padding:8px}
+  .mingl-page .mingl-compose-clean input{flex:1;width:auto;min-width:0;margin:0}
+  .mingl-page .mingl-compose-clean>button{flex:none;width:auto;min-width:46px;margin:0;padding-inline:14px}
+  .mingl-page .mingl-compose-clean .mm-ask{padding:0}
+  .mingl-page .mingl-compose-menu{flex:none}
+}
+/* Message menus sit over the full-height chat and scroll when the screen is short. */
+.mingl-message-action-popout,.mingl-inline-edit-popout,.mingl-forward-popout{z-index:10030}
+.mingl-message-action-menu{max-height:min(420px,calc(100dvh - 24px));overflow:auto}
+.mingl-page #minglStandaloneRoomStatus{margin:0;line-height:1.25}
+.mm-reasons label{margin:0;padding:0}

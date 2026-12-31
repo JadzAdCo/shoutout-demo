@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.012",
+    "text": "s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere."
+  },
+  {
     "id": "s3.7.011",
     "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
     "audiences": [

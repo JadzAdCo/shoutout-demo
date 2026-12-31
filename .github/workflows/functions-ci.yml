@@ -601,6 +601,30 @@ jobs:
               listTranslateNotifications
             echo "Translate beta callables only"
           fi
+          # [firebase-deploy-mingl-messaging] deploys Ringl Codes, translated Mingl chats, BOT DEE in a chat and reports (ADR 0066).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-mingl-messaging\]'; then
+            SUBSET=1
+            add_fns \
+              ringlHome \
+              changeRinglCode \
+              findRingl \
+              saveRingl \
+              sendDirectRingl \
+              answerDirectRingl \
+              translateMinglMessages \
+              setMinglHelper \
+              askMinglBotDee \
+              reportMinglMessage \
+              listMinglReports \
+              resolveMinglReport \
+              exportPatronData \
+              requestPatronDelete \
+              fulfillPatronDelete \
+              getRetentionSettings \
+              saveRetentionSettings \
+              enableRetentionTtl
+            echo "Mingl messaging deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
             SUBSET=1
             add_fns startBotDeeFace startBotDeeCloneVoice

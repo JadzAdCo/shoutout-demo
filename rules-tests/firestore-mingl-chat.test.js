@@ -63,8 +63,8 @@ describe("chatRooms — read", () => {
     await assertSucceeds(getDoc(roomRef(who.alice)));
   });
 
-  test("master admin can read any room", async () => {
-    await assertSucceeds(getDoc(roomRef(who.owner)));
+  test("master admin cannot read a Mingl room", async () => {
+    await assertFails(getDoc(roomRef(who.owner)));
   });
 
   test("anonymous cannot read the Mingl room", async () => {
@@ -174,6 +174,52 @@ describe("chatMessages — read", () => {
       where("participants", "array-contains", "bob")
     );
     await assertSucceeds(getDocs(q));
+  });
+});
+
+describe("Mingl messaging (ADR 0066)", () => {
+  const ANSWER = {...MESSAGE, senderUid: "botdee", messageType: "botdee", askedByUid: "alice"};
+  beforeEach(() => seedMinglRoom({
+    "chatMessages/m1": MESSAGE, "chatMessages/botdee_m1": ANSWER, "chatMessages/gone": {...MESSAGE, unsent: true, removedByFloqr: true},
+    "ringlCodes/c-msalina": {uid: "alice"}, "ringlSettings/alice": {uid: "alice"}, "ringlSaved/alice_bob": {uid: "alice"},
+    "ringlRequests/alice_bob": {fromUid: "alice", toUid: "bob"}, "minglReports/m1_bob": {reporterUid: "bob"}, "minglThrottle/alice_find": {uid: "alice"}
+  }));
+
+  test("master admin cannot read or list Mingl messages", async () => {
+    await assertFails(getDoc(msgRef(who.owner)));
+    await assertFails(getDocs(query(collection(who.owner.firestore(), "chatMessages"), where("roomId", "==", ROOM_ID))));
+    await assertFails(getDocs(collection(who.owner.firestore(), "chatRooms")));
+  });
+
+  test("codes, saved codes, requests, reports and limits are server-only, for their own people too", async () => {
+    for (const path of ["ringlCodes/c-msalina", "ringlSettings/alice", "ringlSaved/alice_bob", "ringlRequests/alice_bob", "minglReports/m1_bob", "minglThrottle/alice_find"]) {
+      for (const ctx of [who.alice, who.bob, who.owner]) {
+        await assertFails(getDoc(doc(ctx.firestore(), path)));
+        await assertFails(setDoc(doc(ctx.firestore(), path), {uid: "alice"}));
+      }
+    }
+  });
+
+  test("nobody can turn BOT DEE or translation on by writing the room, or speak as BOT DEE", async () => {
+    await assertFails(updateDoc(roomRef(who.alice), {botDee: {yes: {alice: true, bob: true}, sinceMs: 1}}));
+    await assertFails(updateDoc(roomRef(who.alice), {translate: {yes: {alice: true, bob: true}, sinceMs: 1}}));
+    await assertSucceeds(setDoc(roomRef(who.alice), {readLangs: {alice: "en"}}, {merge: true}));
+    await assertFails(setDoc(msgRef(who.alice, "fake"), ANSWER));
+  });
+
+  test("only the person who asked can delete BOT DEE's answer", async () => {
+    await assertFails(deleteDoc(msgRef(who.bob, "botdee_m1")));
+    await assertSucceeds(deleteDoc(msgRef(who.alice, "botdee_m1")));
+  });
+
+  test("a message FLOQR removed cannot be written back by its sender", async () => {
+    await assertFails(updateDoc(msgRef(who.alice, "gone"), {body: "again", unsent: false}));
+  });
+
+  test("a patron can pick an emoji tone on their own record", async () => {
+    await seed(env, {"users/alice": {displayName: "Alice"}});
+    await assertSucceeds(setDoc(doc(who.alice.firestore(), "users/alice"), {languageSettings: {emojiSkinTone: "medium"}}, {merge: true}));
+    await assertFails(setDoc(doc(who.bob.firestore(), "users/alice"), {languageSettings: {emojiSkinTone: "dark"}}, {merge: true}));
   });
 });
 

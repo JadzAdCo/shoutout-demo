@@ -733,6 +733,7 @@ async function performPatronMerge(request, {survivorUid, duplicateUid, reason, e
 
   const writes = [
     ...(await reassignMingl(ids.duplicate, ids.survivor)),
+    ...(await require("./mingl-privacy").mergeRingl(db, ids.duplicate, ids.survivor)),
     ...(await reassignInbox(ids.duplicate, ids.survivor)),
     ...(await reassignBotDeeRooms(ids.duplicate, ids.survivor)),
     ...(await reassignBlocks(ids.duplicate, ids.survivor)),

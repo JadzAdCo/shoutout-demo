@@ -514,7 +514,7 @@ service cloud.firestore {
  }
 
  function isExistingMinglRoom() {
- return resource.data.type == "mingl";
+ return resource.data.get("type", "") == "mingl";
  }
 
  function sameMemberSet(a, b) {
@@ -528,6 +528,7 @@ service cloud.firestore {
  && isNewParticipant()
  && d.participants.size() == 2
  && d.connectionId is string
+ && !d.keys().hasAny(["botDee", "translate"])
  && roomId == "mingl_" + d.connectionId
  && isMutualMingl(d.connectionId)
  && sameMemberSet(d.participants, get(/databases/$(database)/documents/minglConnections/$(d.connectionId)).data.participants);
@@ -537,6 +538,7 @@ service cloud.firestore {
  return request.resource.data.get("type", "") == resource.data.get("type", "")
  && request.resource.data.get("connectionId", "") == resource.data.get("connectionId", "")
  && request.resource.data.get("id", "") == resource.data.get("id", "")
+ && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["botDee", "translate"])
  && sameMemberSet(request.resource.data.participants, resource.data.participants);
  }
 
@@ -616,6 +618,7 @@ service cloud.firestore {
  function isOwnMinglMessageEdit() {
  return isExistingMinglMessage()
  && resource.data.senderUid == request.auth.uid
+ && resource.data.get("removedByFloqr", false) != true
  && request.resource.data.senderUid == resource.data.senderUid
  && request.resource.data.roomId == resource.data.roomId
  && request.resource.data.roomType == resource.data.roomType
@@ -2045,6 +2048,13 @@ service cloud.firestore {
  match /freeShoutoutGuests/{id} { allow read, write: if false; }
  match /freeShoutoutSends/{id} { allow read, write: if false; }
  match /freeShoutoutApiCalls/{id} { allow read, write: if false; }
+ // Ringl Codes, Direct Ringls and reported Mingl messages (ADR 0066): server only.
+ match /ringlCodes/{id} { allow read, write: if false; }
+ match /ringlSettings/{id} { allow read, write: if false; }
+ match /ringlSaved/{id} { allow read, write: if false; }
+ match /ringlRequests/{id} { allow read, write: if false; }
+ match /minglReports/{id} { allow read, write: if false; }
+ match /minglThrottle/{id} { allow read, write: if false; }
  match /appApiClients/{id} { allow read, write: if false; }
 
  // History rows are added by the ShoutOut's sender or the venue's staff.
@@ -2439,12 +2449,23 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // Only Mingl rooms exist for patrons; any other room type is Master Admin only.
+ // Only Mingl rooms exist for patrons, and a Mingl room is open to its two members only (ADR 0066).
+ // Any other room type is a Master Admin diagnostic record, opened by its id. Lists are for members only: a "not Mingl"
+ // condition does not hold for list queries.
+ function isStaffChatResource() {
+ return isMasterAdmin() && !isExistingMinglRoom() && !isExistingMinglMessage();
+ }
+ function isStaffChatRequest() {
+ return isMasterAdmin()
+ && request.resource.data.get("type", "") != "mingl"
+ && request.resource.data.get("roomType", "") != "mingl";
+ }
  match /chatRooms/{roomId} {
- allow read: if isMasterAdmin() || isParticipant();
- allow create: if isMasterAdmin() || isValidNewMinglRoom(roomId);
+ allow get: if isParticipant() || isStaffChatResource();
+ allow list: if isParticipant();
+ allow create: if isStaffChatRequest() || isValidNewMinglRoom(roomId);
  // Closing a room (UnMingl) is allowed after the connection stops being mutual.
- allow update: if isMasterAdmin()
+ allow update: if (isStaffChatResource() && isStaffChatRequest())
  || (
  isExistingMinglRoom()
  && isParticipant()
@@ -2455,14 +2476,15 @@ service cloud.firestore {
  || request.resource.data.get("status", "") == "closed"
  )
  );
- allow delete: if isMasterAdmin()
+ allow delete: if isStaffChatResource()
  || (isExistingMinglRoom() && isDiagnosticParticipantResource());
  }
 
  // Room members only; patrons can only post into a Mingl room of a mutual connection, as themselves.
  match /chatMessages/{messageId} {
- allow read: if isMasterAdmin() || isParticipant();
- allow create: if isMasterAdmin()
+ allow get: if isParticipant() || isStaffChatResource();
+ allow list: if isParticipant();
+ allow create: if isStaffChatRequest()
  || (
  signedIn()
  && isNewMinglMessage()
@@ -2479,7 +2501,7 @@ service cloud.firestore {
  && sameMemberSet(request.resource.data.participants, get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.participants)
  && isMutualMingl(get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.connectionId)
  );
- allow update: if isMasterAdmin()
+ allow update: if (isStaffChatResource() && isStaffChatRequest())
  || (
  signedIn()
  && (
@@ -2490,12 +2512,14 @@ service cloud.firestore {
  (isExistingMinglMessage() && isDiagnosticParticipantResource())
  )
  );
- allow delete: if isMasterAdmin()
+ // Unsending a question also removes BOT DEE's answer to it.
+ allow delete: if isStaffChatResource()
  || (
  signedIn()
  && isExistingMinglMessage()
  && (
  resource.data.senderUid == request.auth.uid
+ || resource.data.get("askedByUid", "") == request.auth.uid
  || isDiagnosticParticipantResource()
  )
  );
