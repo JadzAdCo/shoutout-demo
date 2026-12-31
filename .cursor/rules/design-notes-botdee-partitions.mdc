@@ -1,0 +1,24 @@
+---
+description: Who may read which BOT DEE help (patron / service member / venue admin / master) — access adds up; service members read all patron help
+globs: botdee-help-repository.js,floqr-help-loader.js,intent-search.js,functions/data-classification-core.js
+alwaysApply: false
+---
+
+# Design notes: BOT DEE help access
+
+Owner rule, Dec 30 2026: "Service member should see all of patrons help text, since they are first and foremost, patrons. They have more access than patron."
+
+This replaces the August 2026 note (`design-notes-floqai-partitions.mdc`), which gave patron help to `IsPatron=1` only. Electing a service role sets `IsPatron` to 0, so that rule hid patron help from service members. It now matches the approved data classification design: tiers are cumulative upward.
+
+| Reader | Patron help | Service-member help | Venue-admin help | Master help |
+|---|---|---|---|---|
+| Patron | yes | no | no | no |
+| Service member (`IsServiceMember=1`, any `IsPatron`) | yes | yes | no | no |
+| Venue admin | yes | yes | yes | no |
+| Master Admin | yes | yes | yes | yes |
+
+- Do not "fix" this by setting `IsPatron` to 1 for service members. The Services tab depends on the 0.
+- Browser: `canAccessPartition` in `botdee-help-repository.js`. On Search, `floqr-help-loader.js` adds the service-member pack when the viewer is a service member.
+- Server: `resolveHelpRole` in `functions/data-classification-core.js`, used by `getBotDeeAccess`, `getHelpVerbiage` and `executeBotSession`. A member who elected but has no approved club yet reads service-member help. This tier is for help text only. A club's records use `resolveViewerRole`, which still needs a designation at that club.
+- Label an entry with every audience it is written for. An entry without `audiences` is labeled by its words, and "scheduling" or "club admin" in the text makes it venue-admin only.
+- Help text ships in public scripts, so never put secrets in it.

@@ -78,14 +78,18 @@
 
   /**
    * Partition access — design notes: .cursor/rules/design-notes-botdee-partitions.mdc
+   * s3.7.011 (owner rule, Dec 30 2026): every service member is a patron first, so access adds up.
+   * Service members read all patron help plus their own, whatever IsPatron says. Venue admins read both plus theirs.
    */
   function canAccessPartition(audienceKey, flags = viewerAccessFlags) {
     const f = flags || {};
     if (flagOn(f.IsMasterAdmin)) return true;
+    const venueAdmin = flagOn(f.IsVenueAdmin);
+    const serviceMember = venueAdmin || flagOn(f.IsServiceMember);
     switch (audienceKey) {
-      case "patron": return flagOn(f.IsPatron);
-      case "serviceMember": return flagOn(f.IsServiceMember);
-      case "venueAdmin": return flagOn(f.IsVenueAdmin);
+      case "patron": return serviceMember || flagOn(f.IsPatron);
+      case "serviceMember": return serviceMember;
+      case "venueAdmin": return venueAdmin;
       case "masterAdmin": return false;
       default: return false;
     }
@@ -188,6 +192,110 @@
     "lasttextenhun": {
       "title": "Version SMARTview tabs",
       "body": "Overview describes BOT DEE and opens Technical Details without leaving chat. What's New lists verified BOT DEE and Gemini changes only — not Master Admin, beta tester tools, or other FLOQR product notes. Help repeats the Ver / Vers / Version command. Switching tabs or expanding details keeps your unsent draft and scroll. The card uses your Site Chrome — there is no second theme."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.7.011": {
+    "id": "whatsnew-s3.7.011",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.7.011",
+      "body": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.7.005": {
+    "id": "whatsnew-s3.7.005",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.7.005",
+      "body": "s3.7.005: BOT DEE name lookup works: the club scan was never exported to the chat server, so every name search failed before it ran (Issue 15)."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.7.004": {
+    "id": "whatsnew-s3.7.004",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.7.004",
+      "body": "s3.7.004: Place SMARTview backup: a Master Admin action writes a dated JSON backup to a private Azure container, deleted after 90 days."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.7.003": {
+    "id": "whatsnew-s3.7.003",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.7.003",
+      "body": "s3.7.003: BOT DEE name lookup reports counts only (owner diagnostics with ?diag=1) so a missed match can be traced."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.7.002": {
+    "id": "whatsnew-s3.7.002",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.7.002",
+      "body": "s3.7.002: Place SMARTview records can hold typed lists (things, security, commute kinds, venues with type and address), and a place save is refused if someone saved it first."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.099": {
+    "id": "whatsnew-s3.6.099",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.099",
+      "body": "s3.6.099: BOT DEE finds a club by the name patrons use (Decades) even when the club record holds only its id, and offers its SMARTview card."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.090": {
+    "id": "whatsnew-s3.6.090",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.090",
+      "body": "s3.6.090: BOT DEE searches public venues and eligible people for a typed name first, and asks Want to see the SMARTview card for it, instead of guessing."
+    },
+    "locales": {},
+    "beenModsincelasttextenhun": 1
+  },
+  "whatsnew-s3.6.081": {
+    "id": "whatsnew-s3.6.081",
+    "audiences": [
+      "patron"
+    ],
+    "audienceLabel": "patron",
+    "lasttextenhun": {
+      "title": "What's New s3.6.081",
+      "body": "s3.6.081: BOT DEE names the city of the card it shows (Washington DC after Milan), and a new city card no longer takes an earlier city's background or tags."
     },
     "locales": {},
     "beenModsincelasttextenhun": 1
@@ -1387,110 +1495,6 @@
     },
     "locales": {},
     "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.092": {
-    "id": "whatsnew-s3.3.092",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.092",
-      "body": "s3.3.092: BOT DEE Room SMARTreservation mini card + 60/40 session popout (no Place on same command)"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.091": {
-    "id": "whatsnew-s3.3.091",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.091",
-      "body": "s3.3.091: BOT DEE Room and Place SMARTview session pop-out on botdee.html"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.090": {
-    "id": "whatsnew-s3.3.090",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.090",
-      "body": "s3.3.090: Room SMARTview and Place SMARTview fill the screen in the same BOT DEE chat. Close returns to that thread"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.089": {
-    "id": "whatsnew-s3.3.089",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.089",
-      "body": "s3.3.089: Place SMARTview tabs fill nights, age/dress, and address from onboarded clubs"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.088": {
-    "id": "whatsnew-s3.3.088",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.088",
-      "body": "s3.3.088: Place SMARTview hides patron tags"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.087": {
-    "id": "whatsnew-s3.3.087",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.087",
-      "body": "s3.3.087: Place SMARTview card then natural ask"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.085": {
-    "id": "whatsnew-s3.3.085",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.085",
-      "body": "s3.3.085: BOT DEE city and place tokens in all 11 languages"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
-  },
-  "whatsnew-s3.3.083": {
-    "id": "whatsnew-s3.3.083",
-    "audiences": [
-      "patron"
-    ],
-    "audienceLabel": "patron",
-    "lasttextenhun": {
-      "title": "What's New s3.3.083",
-      "body": "s3.3.083: Let's plan for Bali opens Bali Place SMARTview with the published SMARTbackground"
-    },
-    "locales": {},
-    "beenModsincelasttextenhun": 1
   }
 };
   /* help-verbiage-snapshot:end */
@@ -1731,7 +1735,8 @@
         {label: "Open FloqCAST", href: pageUrl("./floqcast-search.html", {from: "botdee"})}
       ],
       source: "help-repository-seed",
-      page: "index.html#botDeeHelpPopout"
+      page: "index.html#botDeeHelpPopout",
+      audiences: ["patron", "serviceMember", "venueAdmin"]
     },
     {
       id: "help-sinema-virtual-set",
@@ -2610,7 +2615,8 @@
       body: "See how Club Admin, DJ, Promoter, and hospitality roles work.",
       searchPhrases: ["role profiles", "role profiles overview", "how roles work", "service roles"],
       links: [{label: "Role profiles overview", href: pageUrl("./role-profiles.html", {from: "botdee"})}],
-      source: "help-repository-seed"
+      source: "help-repository-seed",
+      audiences: ["patron", "serviceMember", "venueAdmin"]
     },
     {
       id: "help-staff-scheduling",
@@ -2759,7 +2765,8 @@
         {label: "Message templates", href: pageUrl("./admin.html", {from: "botdee", tab: "notifications", notify: "templates"})}
       ],
       source: "help-repository-seed",
-      page: "patron-portal.html#portalWorkCalendar"
+      page: "patron-portal.html#portalWorkCalendar",
+      audiences: ["serviceMember", "venueAdmin"]
     },
     {
       id: "help-template-catalog-report",
@@ -2905,7 +2912,8 @@
         {label: "Work Sheet", href: pageUrl("./staff-worksheet.html", {from: "botdee"})}
       ],
       source: "help-repository-seed",
-      page: "staff-worksheet.html"
+      page: "staff-worksheet.html",
+      audiences: ["serviceMember", "venueAdmin"]
     },
     {
       id: "help-service-members",
@@ -2923,7 +2931,8 @@
         {label: "Club Admin Employee/Workers", href: pageUrl("./admin.html", {from: "botdee", tab: "employees"})}
       ],
       source: "help-repository-seed",
-      page: "patron-portal.html#portalServiceMembers"
+      page: "patron-portal.html#portalServiceMembers",
+      audiences: ["patron", "serviceMember", "venueAdmin"]
     },
     {
       id: "help-venue-website-ingest",

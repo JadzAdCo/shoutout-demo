@@ -1,11 +1,19 @@
 [
   {
-    "id": "s3.7.010",
-    "text": "s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.",
+    "id": "s3.7.013",
+    "text": "s3.7.013: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.",
     "audiences": [
       "botDee"
     ],
-    "whatsNewText": "s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code."
+    "whatsNewText": "s3.7.013: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code."
+  },
+  {
+    "id": "s3.7.011",
+    "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search."
   },
   {
     "id": "s3.7.009",

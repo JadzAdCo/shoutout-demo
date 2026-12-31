@@ -617,6 +617,13 @@ jobs:
             add_fns executeBotSession
             echo "executeBotSession only"
           fi
+          # [firebase-deploy-help] deploys who can read which help: the help text callable, its scheduled job,
+          # the BOT DEE access check and BOT DEE's answers (s3.7.011).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-help\]'; then
+            SUBSET=1
+            add_fns getHelpVerbiage scheduledHelpVerbiageEnhance getBotDeeAccess executeBotSession
+            echo "Help access deploy tagged"
+          fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-botdee\]'; then
             SUBSET=1
             add_fns \
