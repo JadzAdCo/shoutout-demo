@@ -9,12 +9,12 @@
  * A page that loads more shows while a person scrolls usually has month pages (/calendar/2027-05):
  * those are followed from the last month found.
  *
- * Rules: docs/adr/0065-venues-and-their-events.md. No network here: the caller passes fetchPage.
+ * Rules: docs/adr/0068-venues-and-their-events.md. No network here: the caller passes fetchPage.
  */
 
 "use strict";
 
-const MAX_EVENTS_PER_VENUE = 200;
+const MAX_EVENTS_PER_VENUE = 100;
 const MAX_EVENT_PAGES = 3;
 const MAX_CALENDAR_PAGES = 6;
 
@@ -198,19 +198,33 @@ function rawFromEmbedded(item = {}) {
 
 /**
  * Read the venue's programme pages.
- * @param {{html: string, url: string, fetchPage: (url: string) => Promise<string>, eventsOf: (html: string) => Object[], shouldStop?: () => boolean}} opts
- * @returns {Promise<{pages: {url: string, html: string}[], failed: {url: string, error: string}[]}>} programme pages only, not the page passed in
+ * @param {{html: string, url: string, fetchPage: (url: string) => Promise<string>, eventsOf: (html: string) => Object[], known?: {url: string, html: string}[], shouldStop?: () => boolean}} opts
+ * @returns {Promise<{pages: {url: string, html: string}[], failed: {url: string, error: string}[]}>} programme pages only; `known` pages were read already and are not returned again
  */
-async function readEventPages({html = "", url = "", fetchPage, eventsOf, shouldStop = () => false} = {}) {
+async function readEventPages({html = "", url = "", fetchPage, eventsOf: parse, known = [], shouldStop = () => false} = {}) {
+  const parsed = new Map();
+  const eventsOf = body => {
+    if (!parsed.has(body)) parsed.set(body, parse(body));
+    return parsed.get(body);
+  };
+  const clean = value => text(value).replace(/\/$/, "");
   const pages = [];
   const failed = [];
-  const tried = new Set([text(url).replace(/\/$/, "")]);
+  const seen = [];
+  const tried = new Set([clean(url)]);
   const read = async (target, quiet = false) => {
-    if (tried.has(target) || shouldStop()) return null;
+    if (tried.has(target)) return null;
     tried.add(target);
+    const before = known.find(page => clean(page.url) === target);
+    if (before) {
+      seen.push(before);
+      return before;
+    }
+    if (shouldStop()) return null;
     try {
       const page = {url: target, html: String(await fetchPage(target) || "")};
       pages.push(page);
+      seen.push(page);
       return page;
     } catch (error) {
       if (!quiet) failed.push({url: target, error: text(error?.message || error).slice(0, 160)});
@@ -227,9 +241,9 @@ async function readEventPages({html = "", url = "", fetchPage, eventsOf, shouldS
     // A guessed address that has events is the programme: no need to try the next guess.
     if (guessed && page && eventsOf(page.html).length) break;
   }
-  const monthUrl = [html, ...pages.map(page => page.html)].flatMap(body => listEventPageUrls(body, url)).find(item => MONTH_PATH_RE.test(item));
+  const monthUrl = [html, ...seen.map(page => page.html)].flatMap(body => listEventPageUrls(body, url)).find(item => MONTH_PATH_RE.test(item));
   if (monthUrl) {
-    const starts = [html, ...pages.map(page => page.html)].flatMap(body => eventsOf(body)).map(row => row.eventStartIso).filter(Boolean).sort();
+    const starts = [html, ...seen.map(page => page.html)].flatMap(body => eventsOf(body)).map(row => row.eventStartIso).filter(Boolean).sort();
     const from = starts.length ? starts[starts.length - 1] : new Date().toISOString();
     let empty = 0;
     for (const target of calendarUrlsAfter(monthUrl, from)) {

@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.020",
+    "text": "s3.7.020: The crawler reads every show on a venue's own website, and halls and theatres are venues, not events.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.020: The crawler reads every show on a venue's own website, and halls and theatres are venues, not events."
+  },
+  {
     "id": "s3.7.011",
     "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
     "audiences": [

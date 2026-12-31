@@ -23,6 +23,7 @@ const {isServerAdminAuth} = require("./admin-trust");
 const {evaluateOtpAttempt} = require("./otp-attempts");
 const venueDatapoints = require("./venue-datapoint-extract");
 const crawlCore = require("./discovery-crawl-core");
+const eventPages = require("./discovery-event-pages");
 const autoApprove = require("./discovery-auto-approve");
 const pastEvents = require("./discovery-past-events");
 const gatesCore = require("./discovery-gates-core");
@@ -237,7 +238,10 @@ function stampDiscoveryClassification(record = {}) {
     eventCategory: kind.eventCategory,
     kindLabel: kind.kindLabel,
     listingClass: kind.listingClass,
-    proposedType: record.proposedType || kind.proposedType
+    // A venue never keeps the type of the search that found it ("event", "comedyShow").
+    proposedType: kind.entityKind === "venue" && !gatesCore.isVenueType(record.proposedType)
+      ? kind.proposedType
+      : record.proposedType || kind.proposedType
   };
   const matches = gatesCore.findDuplicates(next, crawlContext.duplicateUniverse || []);
   next = gatesCore.applyDuplicateStamp(next, matches);
@@ -639,7 +643,8 @@ function extractDiscoveryRecordFromHtml(sourceUrl = "", html = "", fallbackText 
     proposedDescription:String(description || title).slice(0, 700),
     proposedDate:extractDate(dateText),
     proposedTime:extractTime(dateText) || extractTime(visibleText),
-    proposedLocationName:location.name || title,
+    // Every event needs its real venue: never repeat the event's title as its venue.
+    proposedLocationName:location.name || (daytime ? title : ""),
     proposedAddress:address,
     city:cityCountry.city,
     stateRegion:cityCountry.stateRegion,
@@ -679,6 +684,8 @@ function extractDiscoveryRecordFromHtml(sourceUrl = "", html = "", fallbackText 
     discoveryMode:"source-detail-extraction",
     extractionMethod:event ? "server-json-ld" : "server-html-text"
   };
+  // A page that lists several shows at one place is that venue's page, not one event.
+  Object.assign(record, crawlCore.venueFromProgrammePage(html) || {});
   Object.assign(record, venueDatapoints.enrichVenueRecord(record, {html, text: visibleText}));
   if (!record.email) record.email = extractEmail(visibleText) || extractEmail(html);
   Object.assign(record, stampDiscoveryClassification(record));
@@ -808,6 +815,34 @@ async function applyGeminiExtraction(record = {}, pages = [], {force = false} = 
   return normalizeGate.normalizeDiscoveryRecord(result.record);
 }
 
+/** The venue's own site, with one more try after a time-out or a server error. A refusal (4xx) is not retried. */
+async function fetchVenueSite(site = "") {
+  try {
+    return await fetchPublicSource(site);
+  } catch (error) {
+    if (/HTTP 4\d\d/.test(String(error.message || ""))) throw error;
+    return fetchPublicSource(site);
+  }
+}
+
+// Programme pages stop being read when this much of the run is left, so what was found still saves.
+const EVENT_PAGES_RESERVE_MS = 150000;
+const EVENT_PAGES_SINGLE_RESERVE_MS = 40000;
+
+async function readVenueProgramme(venue = {}, pages = [], reserveMs = EVENT_PAGES_RESERVE_MS) {
+  const own = String(venue.officialWebsite || venue.website || "");
+  const base = pages.find(page => page.url === own) || pages[0];
+  if (!base || venueDatapoints.isAggregatorWebsite?.(base.url)) return {pages: [], failed: []};
+  return eventPages.readEventPages({
+    html: base.html,
+    url: base.url,
+    known: pages,
+    fetchPage: fetchPublicSource,
+    eventsOf: crawlCore.extractJsonLdEventsFromHtml,
+    shouldStop: () => geminiDeadlineMs > 0 && Date.now() > geminiDeadlineMs - reserveMs
+  });
+}
+
 async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} = {}) {
   const site = String(record.officialWebsite || record.website || record.sourceUrl || "").trim();
   if (!/^https?:\/\//i.test(site) || /google\.(com|maps)|maps\.app\.goo\.gl/i.test(site)) {
@@ -822,7 +857,7 @@ async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} 
     website: site
   };
   try {
-    const html = await fetchPublicSource(site);
+    const html = await fetchVenueSite(site);
     pagesFetched.push(site);
     pages.push({url: site, html});
     combinedHtml += `\n${html}`;
@@ -868,9 +903,25 @@ async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} 
     }
   } catch (error) {
     console.warn(`Website enrich skipped (${site}):`, error.message);
-    return {venue: record, childEvents: [], combinedHtml: ""};
+    const reason = String(error.message || error).slice(0, 160);
+    await writeCrawlLog({
+      action: "website_read_failed",
+      level: "warn",
+      message: `Website not read: ${record.proposedTitle || site} (${reason})`,
+      details: {site, reason}
+    });
+    return {
+      venue: {
+        ...record,
+        websiteRead: {ok: false, error: reason, at: new Date().toISOString()},
+        aiRatingReasons: uniqueListLocal([...(record.aiRatingReasons || []), `The website could not be read (${reason}), so its events are missing`])
+      },
+      childEvents: [],
+      combinedHtml: ""
+    };
   }
-  next.socialPagesFetched = pagesFetched;
+  const programme = await readVenueProgramme(next, pages, forceGemini ? EVENT_PAGES_SINGLE_RESERVE_MS : EVENT_PAGES_RESERVE_MS);
+  next.socialPagesFetched = [...pagesFetched, ...programme.pages.map(page => page.url)];
   next = await applyGeminiExtraction(next, pages, {force: forceGemini});
   next.extractionMethod = `${record.extractionMethod || "public-page"}+website-social-pass`;
   if (hasUsefulSocialHandles(next)) {
@@ -879,8 +930,15 @@ async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} 
   if (venueDatapoints.isAggregatorWebsite?.(site) && !venueDatapoints.isAggregatorWebsite?.(next.officialWebsite || "")) {
     next.aiRatingReasons = uniqueListLocal([...(next.aiRatingReasons || []), "Official brand domain preferred over aggregator listing"]);
   }
-  // Venue stays identity-stable; dated Schema.org Events become child queue docs.
-  const attached = crawlCore.attachEventsFromHtml(next, combinedHtml);
+  // Venue stays identity-stable; its dated events become child queue docs.
+  const attached = crawlCore.attachEventsFromHtml(next, [...pages, ...programme.pages]);
+  attached.venue.websiteRead = {
+    ok: true,
+    at: new Date().toISOString(),
+    pages: next.socialPagesFetched.length,
+    events: attached.childEvents.length,
+    failed: programme.failed.slice(0, 5)
+  };
   return {venue: attached.venue, childEvents: attached.childEvents, combinedHtml};
 }
 
@@ -1063,7 +1121,7 @@ async function searchGooglePlaces(job, apiKey) {
     headers:{
       "content-type":"application/json",
       "x-goog-api-key":apiKey,
-      "x-goog-fieldmask":"places.id,places.displayName,places.formattedAddress,places.location,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.primaryType,places.types,places.regularOpeningHours,places.editorialSummary,places.rating,places.userRatingCount,places.businessStatus"
+      "x-goog-fieldmask":"places.id,places.displayName,places.formattedAddress,places.addressComponents,places.location,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.primaryType,places.types,places.regularOpeningHours,places.editorialSummary,places.rating,places.userRatingCount,places.businessStatus"
     },
     body:JSON.stringify(body)
   });
@@ -1089,8 +1147,7 @@ async function searchGooglePlaces(job, apiKey) {
       proposedDescription:editorial || `Discovered through a localized ${job.language || "native-language"} Google Places query for ${job.genre || (daytimeJob ? "daytime community event" : "nightlife")} in ${job.city || job.country || "the target market"}.`,
       proposedLocationName:place.displayName?.text || "",
       proposedAddress:place.formattedAddress || "",
-      city:job.city || "",
-      stateRegion:job.stateRegion || "",
+      ...crawlCore.placeCity(place.addressComponents, job),
       country:job.country || "",
       latitude: Number.isFinite(latitude) ? latitude : null,
       longitude: Number.isFinite(longitude) ? longitude : null,
@@ -1337,7 +1394,7 @@ async function resolveLiveLink(item = {}) {
       const data = doc.data() || {};
       return String(data.status || "active") !== "deleted" && isSameEvent(
         {...item, parentPlacesId: venueId},
-        {proposedTitle: data.eventName || data.title, eventStartIso: data.eventStartIso, locationId: venueId}
+        {proposedTitle: data.eventName || data.title, eventStartIso: data.eventStartIso, eventDate: data.eventDate, ticketUrl: data.ticketUrl, locationId: venueId}
       );
     });
     if (same) eventId = same.id;
@@ -1472,6 +1529,8 @@ function isSameEvent(a = {}, b = {}) {
   const right = sameEventKey(b);
   if (!left.venue || left.venue !== right.venue || !left.title || left.title !== right.title) return false;
   if (!Number.isFinite(left.start) || !Number.isFinite(right.start)) return false;
+  // Two nights of one tour at the same venue are two events.
+  if (crawlCore.differentShows(a, b)) return false;
   return Math.abs(left.start - right.start) <= 26 * 3600 * 1000;
 }
 
@@ -2462,6 +2521,7 @@ exports.aiExtractPublicSourceUrl = onCall({
       missingDatapoints:record.missingDatapoints || []
     };
   }
+  startGeminiBudget(120);
   await beginCrawlContext();
   const html = await fetchPublicSource(sourceUrl);
   let record = extractDiscoveryRecordFromHtml(sourceUrl, html, sourceText);

@@ -95,7 +95,7 @@ Full rules: `docs/adr/0064-duplicate-workflow.md`. The same or nearly the same *
 
 Each queue row is classified `entityKind` `venue` | `event` with `venueCategory` (nightclub, beachClub, lounge, rooftopLounge, rooftopBar, dayClub, bar) or `eventCategory` (comedyShow, daytimeEvent, fleaMarket, festival, …). Review cards show **Club · Beach Club** vs **Event · Comedy Show**. Dated JSON-LD children stay events; Places businesses stay venues.
 
-A venue is a club or any other establishment that hosts events (`liveVenue` for halls and theatres), and every event must have a venue (owner rule, Dec 31 2026). Programme pages, page data and month pages: `functions/discovery-event-pages.js`, `docs/adr/0065-venues-and-their-events.md`.
+A venue is a club or any other establishment that hosts events (`liveVenue` for halls and theatres), and every event must have a venue (owner rule, Dec 31 2026). Programme pages, page data and month pages: `functions/discovery-event-pages.js`, `docs/adr/0068-venues-and-their-events.md`.
 
 ## Security
 

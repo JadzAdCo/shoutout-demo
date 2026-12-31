@@ -43,3 +43,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0062](0062-service-switches.md) | Off switches for ads and event tracking in Master Admin, each change logged in the tamper-evident log | Proposed (s3.6.096) | — |
 | [0063](0063-ad-server.md) | Ads chosen, signed and counted on the server, off until each placement is moved | Proposed (s3.6.100) | — |
 | [0064](0064-duplicate-workflow.md) | Duplicate clubs, venues and events: scored matches, a Duplicates page, and marked records that never come back | Proposed (s3.7.006) | — |
+| [0068](0068-venues-and-their-events.md) | A venue is any establishment that hosts events, every event has a venue, and a venue's shows pages are read | Proposed (s3.7.020) | — |

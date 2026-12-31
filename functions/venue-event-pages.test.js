@@ -146,3 +146,39 @@ test("CSV keeps an event's venue, and files made before the column still import"
   const old = csv.split("\r\n").map(line => line.split(",").filter((_, i) => i !== 3).join(",")).join("\r\n");
   assert.deepEqual(gates.parseDiscoveryCsv(old).errors, []);
 });
+
+test("two nights of one tour are two events; the same night seen twice is one", () => {
+  const night = {proposedTitle: "World Tour", eventDate: `${YEAR}-04-09`, ticketUrl: ticket(1)};
+  assert.equal(crawl.differentShows(night, {...night, eventDate: `${YEAR}-04-10`, ticketUrl: ticket(2)}), true);
+  assert.equal(crawl.differentShows(night, {...night, ticketUrl: ""}), false);
+  assert.equal(crawl.differentShows({...night, eventDate: ""}, {...night, ticketUrl: ticket(2)}), true);
+});
+
+test("a suburb found by a city search keeps its own city, in the United States only", () => {
+  const parts = (city, state) => [{longText: city, types: ["locality", "political"]}, {longText: state, types: ["administrative_area_level_1"]}];
+  const dc = {city: "Washington, DC", stateRegion: "District of Columbia", country: "United States", language: "English"};
+  assert.deepEqual(crawl.placeCity(parts("Silver Spring", "Maryland"), dc), {city: "Silver Spring", stateRegion: "Maryland"});
+  assert.deepEqual(crawl.placeCity(parts("Washington", "District of Columbia"), dc), {city: "Washington, DC", stateRegion: "District of Columbia"});
+  assert.deepEqual(crawl.placeCity(parts("München", "Bayern"), {city: "Munich", stateRegion: "Bavaria", country: "Germany", language: "German"}), {city: "Munich", stateRegion: "Bavaria"});
+  assert.deepEqual(crawl.placeCity(undefined, dc), {city: "Washington, DC", stateRegion: "District of Columbia"});
+});
+
+test("a page that lists many shows at one place is that venue", () => {
+  const found = crawl.venueFromProgrammePage(shows);
+  assert.equal(found.entityKind, "venue");
+  assert.equal(found.proposedTitle, "The Hall Silver Spring");
+  assert.equal(found.city, "Silver Spring");
+  assert.equal(crawl.venueFromProgrammePage(ld(1)), null, "one show is an event");
+});
+
+test("the crawl reads programme pages and records a website it could not read", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "ai-discovery-functions.js"), "utf8");
+  assert.match(src, /attachEventsFromHtml\(next, \[\.\.\.pages, \.\.\.programme\.pages\]\)/);
+  assert.match(src, /action: "website_read_failed"/);
+  assert.match(src, /crawlCore\.placeCity\(place\.addressComponents, job\)/);
+});
+
+test("a programme page that was already read is not fetched again", async () => {
+  const read = await pages.readEventPages({html: home, url: SITE, known: [{url: `${SITE}shows`, html: ld(1)}], eventsOf: crawl.extractJsonLdEventsFromHtml, fetchPage: async () => { throw new Error("must not fetch"); }});
+  assert.deepEqual(read, {pages: [], failed: []});
+});

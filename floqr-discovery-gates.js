@@ -371,6 +371,11 @@ function eventHasVenue(record = {}) {
     .some(value => clean(value));
 }
 
+/** Is this crawl type a kind of venue (nightclub, lounge, liveVenue…)? */
+function isVenueType(type = "") {
+  return CRAWL_TYPE_CATALOG.some(row => row.key === type && row.family === "venue");
+}
+
 function isEventRecord(record = {}) {
   if (isHostPlace(record)) return false;
   if (String(record.entityKind || "").toLowerCase() === "event") return true;
@@ -1121,6 +1126,7 @@ return {
   datapointPresent,
   isEventRecord,
   isHostPlace,
+  isVenueType,
   eventHasVenue,
   namesNearlyEqual,
   crawlTypeOf,

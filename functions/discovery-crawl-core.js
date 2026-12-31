@@ -468,6 +468,60 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
   };
 }
 
+/** A page with two or more shows, all at one named place, describes that venue. Null for any other page. */
+function venueFromProgrammePage(html = "") {
+  const events = extractJsonLdEventsFromHtml(html);
+  const places = events.map(evt => evt.eventPlace).filter(Boolean);
+  if (events.length < 2 || places.length !== events.length || places.some(place => normalizedKey(place.name) !== normalizedKey(places[0].name))) return null;
+  const place = places[0];
+  return {
+    entityKind: "venue",
+    proposedType: "liveVenue",
+    proposedTitle: place.name,
+    proposedLocationName: place.name,
+    proposedDescription: "",
+    proposedDate: "",
+    proposedTime: "",
+    ticketUrl: "",
+    streetAddress: place.street,
+    proposedAddress: [place.street, place.city, [place.region, place.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", "),
+    city: place.city,
+    stateRegion: place.region,
+    ...(place.country ? {country: place.country} : {}),
+    latitude: place.latitude,
+    longitude: place.longitude,
+    categories: ["live venue", "public-source-extracted"],
+    genres: [...new Set(events.flatMap(evt => evt.genres || []))].slice(0, 6)
+  };
+}
+
+/**
+ * City and state of a Google place. A search for "Washington, DC" also returns the suburbs: the
+ * Fillmore is in Silver Spring, Maryland. United States only, because elsewhere Google answers in
+ * the search language ("München") and the searched name is the one FloqR uses.
+ */
+function placeCity(components = [], job = {}) {
+  const searched = {city: job.city || "", stateRegion: job.stateRegion || ""};
+  const part = type => (Array.isArray(components) ? components : []).find(item => (item?.types || []).includes(type))?.longText || "";
+  const city = part("locality") || part("postal_town");
+  if (!city || countryCanonical(job.country) !== "united states" || languageIsNotEnglish(job.language)) return searched;
+  const wanted = ` ${normalizedKey(job.city)} `;
+  if (wanted.includes(` ${normalizedKey(city)} `)) return searched;
+  return {city, stateRegion: part("administrative_area_level_1") || searched.stateRegion};
+}
+
+function languageIsNotEnglish(language = "") {
+  return !!language && !/^en(?:glish)?$/i.test(String(language).trim());
+}
+
+/** Same title, but not the same show: another local day, or another ticket page. */
+function differentShows(a = {}, b = {}) {
+  const day = row => String(row.eventDate || "").slice(0, 10);
+  if (day(a) && day(b)) return day(a) !== day(b);
+  const ticket = row => (sameShowKey(row).startsWith("ticket|") ? sameShowKey(row) : "");
+  return !!(ticket(a) && ticket(b) && ticket(a) !== ticket(b));
+}
+
 function mergeQueuePolicy(existing = {}, incoming = {}) {
   const status = String(existing.status || "");
   const protectedStatuses = new Set(["approved", "rejected", "deleted", "duplicate"]);
@@ -536,6 +590,9 @@ module.exports = {
   extractJsonLdNodes,
   extractJsonLdEventsFromHtml,
   attachEventsFromHtml,
+  venueFromProgrammePage,
+  placeCity,
+  differentShows,
   mergeQueuePolicy,
   toIsoStart
 };
