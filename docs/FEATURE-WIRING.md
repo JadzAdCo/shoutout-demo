@@ -1633,6 +1633,17 @@ A change to how ads are chosen goes in both files until the page stops choosing.
 
 A new ad slot goes in `PLACEMENT_OF` in `ad-campaigns.js`; otherwise it counts as Search. Deploy tag `[firebase-deploy-tracking]`. Tests: `functions/service-switches.test.js`, `rules-tests/firestore-event-tracking.test.js`.
 
+## BOT DEE guest alerts, test project only (ADR 0071)
+| What | Wiring |
+|---|---|
+| Rules: test-project gate, Clover message, what each page sees | `functions/guest-alerts-core.js` |
+| Staff: start a test, made-up order, waiting party, Ready, a table opened up | `guest-alerts.html` → `guestAlertsStaff` (Master Admin) |
+| TV, guest's page, asking for and taking an open table | `guest-alerts.html#tv=`, `#a=`, `#join=` → `guestAlertsGuest` (random key, no sign-in) |
+| Words in 11 languages | `guest-alerts-words.js` |
+| Records | `guestAlertBoards`, `guestAlerts`: Functions-only, 24 hours |
+
+Refused outside `floqr-test-…` and the emulator. Deploy tag `[firebase-deploy-guest-alerts]`. Tests: `functions/guest-alerts.test.js`, `rules-tests/firestore-free-shoutout.test.js`.
+
 ## Free ShoutOuts at bars (s3.6.079, ADR 0059)
 | What | Wiring |
 |---|---|

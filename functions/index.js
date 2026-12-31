@@ -215,6 +215,8 @@ module.exports = {
   checkShoutoutEvidence: require("./shoutout-evidence-functions").checkShoutoutEvidence,
   // Free ShoutOuts at bars (s3.6.079, ADR 0059). Off until Master Admin turns them on.
   ...(({__test, ...calls}) => calls)(require("./free-shoutout-functions")),
+  // BOT DEE guest alerts at restaurants (ADR 0071). They refuse to run outside the test project.
+  ...(({__test, ...calls}) => calls)(require("./guest-alerts-functions")),
   // Checkout IP addresses in their own locked log (s3.6.059, ADR 0056).
   getPaymentIp: require("./payment-ip-functions").getPaymentIp,
   cleanPaymentIpsDaily: require("./payment-ip-functions").cleanPaymentIpsDaily,

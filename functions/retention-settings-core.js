@@ -73,7 +73,10 @@ const TTL_GROUPS = Object.freeze([
   {group: "freeShoutoutGuestCodes", what: "Free ShoutOuts: hashed one-time codes and count of tries", period: "2 hours"},
   {group: "freeShoutoutGuests", what: "Free ShoutOuts: a guest's confirmed phone number or email", period: "2 hours"},
   {group: "freeShoutoutSends", what: "Free ShoutOuts: hashed key for the sender's own status page", period: "30 days"},
-  {group: "freeShoutoutApiCalls", what: "Free ShoutOuts: number of calls per app and minute (no personal data)", period: "1 hour"}
+  {group: "freeShoutoutApiCalls", what: "Free ShoutOuts: number of calls per app and minute (no personal data)", period: "1 hour"},
+  // ADR docs/adr/0071-botdee-guest-alerts.md. Test project only; stays empty on the live site.
+  {group: "guestAlertBoards", what: "BOT DEE guest alerts test: a made-up restaurant and its screen keys (no personal data)", period: "24 hours"},
+  {group: "guestAlerts", what: "BOT DEE guest alerts test: an order or party number and its state (no name or contact)", period: "24 hours"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

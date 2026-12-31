@@ -256,6 +256,8 @@
     ["freeShoutoutGuests", "master", 1, "Free ShoutOuts: a guest's confirmed phone number or email; Functions-only; expireAt TTL 2 hours"],
     ["freeShoutoutSends", "master", 0, "Free ShoutOuts: hashed key that lets a sender see their own ShoutOut's state; Functions-only; expireAt TTL 30 days"],
     ["freeShoutoutApiCalls", "master", 0, "Calls per app and minute to the free ShoutOut API; Functions-only; no personal data; expireAt TTL 1 hour"],
+    ["guestAlertBoards", "master", 0, "BOT DEE guest alerts, test project only: a made-up restaurant and its screen keys; Functions-only; no personal data; expireAt TTL 24 hours"],
+    ["guestAlerts", "master", 0, "BOT DEE guest alerts, test project only: an order or party number, its state, language and the guest page's random key; no name or contact; Functions-only; expireAt TTL 24 hours"],
     ["appApiClients", "master", 0, "Apps that may call FloqR's API: their Microsoft Entra identity and call limit; Functions-only; no keys, no personal data"],
     ["shoutoutComplianceLogs", "master", 1, "ShoutOut compliance logs (an IP address from before the evidence log is cleared at 12 months)"],
     ["shoutoutComplianceMeta", "master", 0, "ShoutOut compliance settings"],

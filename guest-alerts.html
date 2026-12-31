@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <meta name="referrer" content="no-referrer"/>
+  <title>BOT DEE guest alerts (test)</title>
+  <link rel="stylesheet" href="./guest-alerts.css?v=s3.7.011"/>
+</head>
+<body>
+<p class="testbar" lang="en" dir="ltr">Test version. Orders are made up and nobody is texted or called.</p>
+
+<main id="staff" class="view" hidden>
+  <h1>Guest alerts</h1>
+  <p id="staffNote" class="muted" role="status"></p>
+  <div id="staffStart" class="row" hidden>
+    <label>Restaurant name <input id="venueName" maxlength="40" value="Test restaurant"/></label>
+    <button id="createBoard" class="go" type="button">Start a test</button>
+  </div>
+  <div id="staffBoard" hidden>
+    <div class="row">
+      <button id="sampleOrder" class="go" type="button">Make a test Clover order</button>
+      <button id="addParty" type="button">Add a waiting party</button>
+      <button id="tableOpened" type="button">A table opened up</button>
+      <a id="tvLink" class="btn" target="_blank" rel="noopener">Open the TV screen</a>
+    </div>
+    <p id="offerNote" class="muted" role="status"></p>
+    <ul id="staffList"></ul>
+    <div id="code" hidden>
+      <p id="codeTitle"></p>
+      <div id="codeQr" class="qr"></div>
+      <p><a id="codeLink" target="_blank" rel="noopener" style="color:var(--accent)">Open the guest's page here</a></p>
+    </div>
+    <p><button id="endBoard" type="button">Leave this test</button></p>
+  </div>
+</main>
+
+<main id="tv" class="view" hidden>
+  <div id="tvSay"><img src="./images/botdee-chat-avatar.png" alt="BOT DEE"/><p id="tvWords" aria-live="assertive"></p></div>
+  <section><h2 id="tvReadyTitle"></h2><ul id="tvReady" class="numbers"></ul></section>
+  <section><h2 id="tvWaitTitle"></h2><ul id="tvWait" class="numbers"></ul></section>
+  <div id="tvFoot"><div id="tvQr" class="qr"></div><span id="tvJoin"></span><button id="tvSound" type="button"></button></div>
+</main>
+
+<main id="guest" class="view" hidden>
+  <img src="./images/botdee-chat-avatar.png" alt="BOT DEE"/>
+  <p id="guestVenue" class="muted"></p>
+  <h1 id="guestTitle" aria-live="assertive"></h1>
+  <p id="guestDo"></p>
+  <p id="guestNumber" class="muted" hidden></p>
+  <button id="guestGo" class="go" type="button" hidden></button>
+  <label><span id="guestLangLabel"></span> <select id="guestLang"></select></label>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
+<script src="./firebase-config.js?v=s3.7.011"></script>
+<script src="./floqr-qrcode-lib.js?v=s3.7.011"></script>
+<script src="./floqr-qr.js?v=s3.7.011"></script>
+<script src="./guest-alerts-words.js?v=s3.7.011"></script>
+<script src="./guest-alerts-app.js?v=s3.7.011"></script>
+</body>
+</html>

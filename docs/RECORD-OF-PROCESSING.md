@@ -316,7 +316,7 @@ CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in guestAlertBoards guestAlerts shoutouts freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -348,6 +348,7 @@ gcloud firestore fields ttls list
 | `shoutoutEvidence`, `shoutoutEvidenceDetails`, `shoutoutEvidenceSources` | ShoutOut evidence log only (s3.6.055); every document carries `expireAt` unless a legal hold is on |
 | `paymentIpLog` | Checkout IP addresses only (s3.6.059); every document carries `expireAt` unless a card dispute is open |
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
+| `guestAlertBoards`, `guestAlerts` | BOT DEE guest alerts test only (ADR 0071); every document carries a 24-hour `expireAt`; the live project never has any |
 | `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
@@ -489,6 +490,18 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Residency:** US today (us-central1); EU residency is not yet in place.
 - **Rights:** both collections are in the My Privacy export. On account deletion the invoice stays, as Art. 17(3)(b) allows, without name, email, phone or account id; ad contacts are deleted, or reduced to the Stripe reference while a monthly payment still has to be stopped. A company that uses its stop link gets the same.
 - **ADR:** `docs/adr/0043-ad-invoices.md`.
+
+### A35. BOT DEE guest alerts, test project only (ADR 0071)
+- **Purpose:** try out telling a restaurant guest that an order or table is ready, or that a table opened up.
+- **Data:** a made-up restaurant name, order or party numbers, their state, the page language the guest picked, random page keys and times. No name, phone number, email, account or IP address is stored.
+- **People:** testers. The numbers are made up; real guests are not part of this.
+- **Access:** Functions-only. The staff view needs a Master Admin sign-in; a guest's page needs that alert's random key.
+- **Processors:** Google Firebase / Google Cloud. Nothing goes to Clover, Twilio, Gemini or a voice provider. The spoken words use the voice in the browser.
+- **Retention:** 24 hours from the start of a test, by `expireAt`; a board also stops answering at that time.
+- **Residency:** US (us-central1), test project.
+- **Rights:** nothing links a record to a person, so there is nothing to find for an export or erasure request.
+- **Before real guests:** a real restaurant, phone numbers, texts or calls need their own entry here, consent wording, `privacy.html` in 11 languages, and export and erasure steps.
+- **ADR:** `docs/adr/0071-botdee-guest-alerts.md`.
 
 ### A33. Featured staff and DJs on the venue SMARTview (s3.6.061, ADR 0057)
 - **Purpose:** show a club's featured staff (photo, name, role) and DJs on the club's venue SMARTview, as it already does on the club's public page.

@@ -2040,6 +2040,9 @@ service cloud.firestore {
  match /freeShoutoutSends/{id} { allow read, write: if false; }
  match /freeShoutoutApiCalls/{id} { allow read, write: if false; }
  match /appApiClients/{id} { allow read, write: if false; }
+ // BOT DEE guest alerts (ADR 0071), test project only: server only.
+ match /guestAlertBoards/{id} { allow read, write: if false; }
+ match /guestAlerts/{id} { allow read, write: if false; }
 
  // History rows are added by the ShoutOut's sender or the venue's staff.
  function canAddShoutoutHistory(data) {
