@@ -1467,6 +1467,8 @@ function catalogTagsForBackground(backgroundId) {
 
 function applyPlaceVisualOverride(payload, override, rng) {
   if (!payload || !override) return payload;
+  /* A background saved on the place record is final (ADR 0065): no look override or tag rule replaces it. */
+  if (payload.floqrPublicData && payload.floqrPublicData.smartBackgroundLocked === 1) return payload;
   if (Array.isArray(override.backgroundIds) && override.backgroundIds.length > 1) {
     // Rotation (s3.5.075): pick one of the place's backgrounds for this view; the rest of the logic is unchanged.
     override = Object.assign({}, override, {backgroundId: pickRotationBackground(override, rng)});
@@ -1662,6 +1664,7 @@ function placeTagsOf(payload) {
 
 function applyTaggedCatalogBackground(payload, workflow) {
   if (!payload) return payload;
+  if (payload.floqrPublicData && payload.floqrPublicData.smartBackgroundLocked === 1) return payload;
   const tags = placeTagsOf(payload);
   const publicData = Object.assign({}, payload.floqrPublicData || {});
   if (isReserveCityOnlyWorkflow(workflow)) {
@@ -1770,6 +1773,7 @@ async function loadPublishedOverlay(id, tags, workflow) {
 
 async function attachPublishedBackgroundUrl(payload, workflow) {
   if (!payload) return payload;
+  if (payload.floqrPublicData && payload.floqrPublicData.smartBackgroundLocked === 1) return payload;
   applyTaggedCatalogBackground(payload, workflow);
   const publicData = payload.floqrPublicData || {};
   const id = String(publicData.smartBackgroundId || "").trim();
@@ -2076,9 +2080,16 @@ async function loadTopEventRows(placeId) {
   }
 }
 
-function applySmartViewPlaceDoc(dest, placeDoc) {
+function applySmartViewPlaceDoc(dest, placeDoc, rng) {
   if (!dest || !placeDoc) return dest;
   const pd = dest.floqrPublicData || {};
+  /* Saved backgrounds (ADR 0065): one is picked at random for this view and locked against tag rules. */
+  const savedBackground = require("./smartview-places-core").pickBackground(placeDoc.backgrounds, rng);
+  if (savedBackground) {
+    pd.smartBackgroundId = `place-${placeDoc.canonicalId}-${savedBackground.id}`;
+    pd.smartBackgroundUrl = savedBackground.url;
+    pd.smartBackgroundLocked = 1;
+  }
   if (placeDoc.displayName) dest.title = placeDoc.displayName;
   if (placeDoc.fullName) pd.placeFullName = String(placeDoc.fullName).slice(0, 160);
   pd.smartViewCanonicalId = placeDoc.canonicalId;
@@ -3108,6 +3119,7 @@ module.exports = {
   stampPlaceTabs,
   applyPlaceBackgroundOverride,
   applyPlaceVisualOverride,
+  applySmartViewPlaceDoc,
   pickRotationBackground,
   rotationBackgroundIds,
   loadExactVisualOverride,

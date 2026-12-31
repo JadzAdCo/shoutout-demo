@@ -314,6 +314,7 @@ module.exports = {
   saveSmartViewPlace: require("./smartview-places-functions").saveSmartViewPlace,
   publishSmartViewPlace: require("./smartview-places-functions").publishSmartViewPlace,
   backupSmartViewPlaces: require("./smartview-places-functions").backupSmartViewPlaces,
+  convertSmartViewPlaces: require("./smartview-places-functions").convertSmartViewPlaces,
   listPlaceEvents: require("./place-events-functions").listPlaceEvents,
   savePlaceEvent: require("./place-events-functions").savePlaceEvent,
   deletePlaceEvent: require("./place-events-functions").deletePlaceEvent

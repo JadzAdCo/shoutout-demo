@@ -147,16 +147,134 @@ function clubMatchesPlaceCanonical(data, canonicalId, catalog) {
   return false;
 }
 
+const MAX_BACKGROUNDS = 8;
+const STORAGE_PREFIX = "placeBackgrounds/";
+
+/**
+ * Saved backgrounds of one place: a short list of {id, path, url} (ADR 0065).
+ * path must sit under placeBackgrounds/<placeId>/ and url must be a Firebase Storage address,
+ * so the record cannot point at anything else. Returns null when the list is not valid.
+ */
+function sanitizeBackgrounds(placeId, raw) {
+  if (!Array.isArray(raw)) return null;
+  const out = [];
+  for (const item of raw) {
+    if (out.length >= MAX_BACKGROUNDS) break;
+    const id = text(item && item.id, 24);
+    const path = text(item && item.path, 200);
+    const url = text(item && item.url, 800);
+    if (!id && !path && !url) continue;
+    if (!/^[a-z0-9]{6,24}$/.test(id)) return null;
+    if (!path.startsWith(`${STORAGE_PREFIX}${placeId}/`) || path.includes("..")) return null;
+    if (!/^https:\/\/(firebasestorage\.googleapis\.com|storage\.googleapis\.com)\//.test(url)) return null;
+    if (!out.some(row => row.id === id)) out.push({id, path, url});
+  }
+  return out;
+}
+
+/** One saved background for this view. rng is injectable so tests can pin the pick. */
+function pickBackground(list, rng) {
+  const rows = Array.isArray(list) ? list.filter(row => row && row.id && row.url) : [];
+  if (!rows.length) return null;
+  const roll = typeof rng === "function" ? rng() : Math.random();
+  return rows[Math.min(rows.length - 1, Math.floor(roll * rows.length))];
+}
+
+/* ---------- Convert the old free-text fields to the typed lists (ADR 0060 Phase 2) ---------- */
+
+const COMMUTE_RULES = [
+  ["airport", /airport|terminal|\b(?:cdg|ory|jfk|lga|ewr|lax|lhr|lgw|mxp|lin|fco|ciu|bcn|mad|lis|dca|iad|bwi|mia|atl|sea|san|bkk|hkt|dxb)\b/i],
+  ["taxi", /\btaxi|\buber\b|\blyft\b|\bbolt\b|\bcab\b|ride-?share|rideshare/i],
+  ["late_night", /late[- ]night|after midnight|night bus|night service|last (?:train|metro|bus)|\b2 ?am\b|\b3 ?am\b/i],
+  ["transit", /metro|subway|train|rail|tram|\bbus\b|\brer\b|tube|underground|transit|ferry|\bline \d/i]
+];
+
+function guessCommuteKind(line) {
+  for (const [kind, re] of COMMUTE_RULES) if (re.test(line)) return kind;
+  return "other";
+}
+
+function splitLines(value) {
+  return String(value == null ? "" : value).split(/\n+/).map(line => text(line, 240)).filter(Boolean);
+}
+
+/**
+ * Pure: turn one old place record into typed lists plus a list of lines a person should look at.
+ * Nothing is dropped silently: lines past a list's limit, commute lines with no clear kind
+ * and venues with no type are all flagged.
+ */
+function convertToTyped(row) {
+  const src = row && typeof row === "object" ? row : {};
+  const flags = [];
+  const flag = (field, line, reason) => flags.push({field, line: text(line, 120), reason});
+  const eventsCore = require("./place-events-core");
+
+  const thingsRaw = Array.isArray(src.thingsToDo) ? src.thingsToDo.map(v => text(v, 240)).filter(Boolean) : [];
+  thingsRaw.slice(8).forEach(line => flag("things", line, "over_limit"));
+  const things = thingsRaw.slice(0, 8).map(value => ({id: entryId(""), text: value}));
+
+  const securityRaw = splitLines(src.securityDetails);
+  securityRaw.slice(12).forEach(line => flag("security", line, "over_limit"));
+  const security = securityRaw.slice(0, 12).map(value => ({id: entryId(""), text: value}));
+
+  const commuteRaw = splitLines(src.commuteDetails);
+  commuteRaw.slice(6).forEach(line => flag("commute", line, "over_limit"));
+  const commute = commuteRaw.slice(0, 6).map(value => {
+    const kind = guessCommuteKind(value);
+    if (kind === "other") flag("commute", value, "kind_unclear");
+    return {id: entryId(""), text: value, kind};
+  });
+
+  let venueRows = [];
+  const listLines = String(src.venueList == null ? "" : src.venueList).split(/\n+/).filter(line => line.trim());
+  if (listLines.length) {
+    const addressByName = new Map();
+    listLines.forEach(line => {
+      const parts = line.split("|");
+      const name = text(parts[0], 80).toLowerCase();
+      if (name && parts[2]) addressByName.set(name, text(parts[2], 160));
+    });
+    const parsed = eventsCore.parseVenueList(src.venueList);
+    venueRows = parsed.map(row => ({name: row.name, type: row.type, address: addressByName.get(row.name.toLowerCase()) || ""}));
+    listLines.slice(24).forEach(line => flag("venues", line, "over_limit"));
+    venueRows.forEach(row => {
+      const written = listLines.find(line => text(line.split("|")[0], 80).toLowerCase() === row.name.toLowerCase()) || "";
+      const rawType = text(written.split("|")[1], 24).toLowerCase().replace(/[^a-z]/g, "");
+      if (row.type === "other" && rawType !== "other") flag("venues", row.name, rawType ? "type_unknown" : "type_missing");
+    });
+  } else {
+    venueRows = eventsCore.venuesFromClubsAndLounges(src.clubs, src.lounges).map(row => ({name: row.name, type: row.type, address: ""}));
+  }
+  const venues = venueRows.slice(0, 24).map(row => ({id: entryId(""), name: row.name, type: row.type, address: row.address || ""}));
+  return {fields: {things, security, commute, venues}, flags};
+}
+
+/** The old text fields, rebuilt from the typed lists, so anything still reading them stays in step. */
+function oldFieldsFromTyped(fields) {
+  const out = {};
+  if (Array.isArray(fields.things)) out.thingsToDo = fields.things.map(item => item.text);
+  if (Array.isArray(fields.security)) out.securityDetails = fields.security.map(item => item.text).join("\n");
+  if (Array.isArray(fields.commute)) out.commuteDetails = fields.commute.map(item => item.text).join("\n");
+  if (Array.isArray(fields.venues)) {
+    out.venueList = fields.venues.map(item => [item.name, item.type, item.address].filter((v, i) => i < 2 || v).join("|")).join("\n");
+  }
+  return out;
+}
+
 function sanitizePlaceDoc(data, canonicalId) {
   const id = text(canonicalId || data.canonicalId || data.placeId, 64);
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)) return {ok: false, error: "canonical_id_invalid"};
   const displayName = text(data.displayName, 120) || id.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   const typed = sanitizeTypedFields(data);
   if (!typed.ok) return {ok: false, error: typed.error};
+  const derived = typed.any ? oldFieldsFromTyped(typed.fields) : {};
+  const backgrounds = sanitizeBackgrounds(id, data.backgrounds);
+  if (Array.isArray(data.backgrounds) && backgrounds === null) return {ok: false, error: "backgrounds_invalid"};
   return {
     ok: true,
     row: {
       ...(typed.any ? {schemaV: SCHEMA_V, ...typed.fields} : {}),
+      ...(backgrounds ? {backgrounds} : {}),
       canonicalId: id,
       SMARTtype: SMART_TYPE,
       SMARTviewCategory: CATEGORY,
@@ -164,13 +282,13 @@ function sanitizePlaceDoc(data, canonicalId) {
       fullName: text(data.fullName, 160),
       aliases: stringList(data.aliases, 32, 80),
       IsThingstodo: flag01(data.IsThingstodo, 1),
-      thingsToDo: stringList(data.thingsToDo, 8, 240),
+      thingsToDo: derived.thingsToDo || stringList(data.thingsToDo, 8, 240),
       Isbackground: flag01(data.Isbackground, 0),
       backgroundMedia: text(data.backgroundMedia, 120),
       smartViewCss: text(data.smartViewCss, 4000),
-      securityDetails: text(data.securityDetails, 2000),
-      commuteDetails: text(data.commuteDetails, 2000),
-      venueList: String(data.venueList == null ? "" : data.venueList).split(/\n+/).map(line => text(line, 110)).filter(Boolean).slice(0, 24).join("\n"),
+      securityDetails: derived.securityDetails != null ? text(derived.securityDetails, 2000) : text(data.securityDetails, 2000),
+      commuteDetails: derived.commuteDetails != null ? text(derived.commuteDetails, 2000) : text(data.commuteDetails, 2000),
+      venueList: String(derived.venueList != null ? derived.venueList : (data.venueList == null ? "" : data.venueList)).split(/\n+/).map(line => text(line, 110)).filter(Boolean).slice(0, 24).join("\n"),
       clubs: stringList(data.clubs, 4, 80),
       lounges: stringList(data.lounges, 4, 80),
       events: stringList(data.events, 4, 80),
@@ -238,6 +356,7 @@ function publicPatronSlice(row) {
     venueList: text(row.venueList, 3000),
     clubs: Array.isArray(row.clubs) ? row.clubs.slice(0, 4) : [],
     lounges: Array.isArray(row.lounges) ? row.lounges.slice(0, 4) : [],
+    backgrounds: sanitizeBackgrounds(row.canonicalId, row.backgrounds) || [],
     ...(row.schemaV === SCHEMA_V ? {
       schemaV: SCHEMA_V,
       things: Array.isArray(row.things) ? row.things.slice(0, 8) : [],
@@ -282,6 +401,12 @@ module.exports = {
   text,
   stringList,
   sanitizePlaceDoc,
+  sanitizeBackgrounds,
+  convertToTyped,
+  oldFieldsFromTyped,
+  guessCommuteKind,
+  pickBackground,
+  MAX_BACKGROUNDS,
   resolveCanonicalPlaceId,
   resolveCanonicalFromPlaceTokens,
   aliasSetForCanonical,

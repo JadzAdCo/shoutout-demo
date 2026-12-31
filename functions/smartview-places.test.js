@@ -123,7 +123,7 @@ test("published slice carries commute copy; drafts stay hidden", () => {
 
 test("Studio editors and the card merge are wired for commute", () => {
   const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
-  assert.ok(read("smartview-studio-v2.js").includes("svsPlaceCommute"));
+  assert.ok(read("smartview-studio-v2.js").includes('listEditorHtml("commute")'));
   assert.ok(read("smartvisuals-place-content.js").includes("svPlaceCommute"));
   assert.ok(read("functions/bot-dee-tools.js").includes("tabs.commute.length"));
 });
@@ -174,4 +174,110 @@ test("saveSmartViewPlace checks the revision in a transaction, and Studio sends 
   assert.match(fn, /failed-precondition/);
   const studio = fs.readFileSync(path.join(__dirname, "..", "smartview-studio-v2.js"), "utf8");
   assert.match(studio, /expectedRevision/);
+});
+
+/* ---- ADR 0065 place pictures, ADR 0060 Phase 2 conversion ---- */
+
+const GOOD_URL = "https://firebasestorage.googleapis.com/v0/b/x/o/placeBackgrounds%2Fparis%2Fabc123def456.jpg?alt=media";
+
+test("saved backgrounds: only pictures under this place's folder on Firebase Storage are kept", () => {
+  const ok = places.sanitizeBackgrounds("paris", [{id: "abc123def456", path: "placeBackgrounds/paris/abc123def456.jpg", url: GOOD_URL}]);
+  assert.equal(ok.length, 1);
+  assert.equal(places.sanitizeBackgrounds("paris", [{id: "abc123def456", path: "placeBackgrounds/london/abc123def456.jpg", url: GOOD_URL}]), null);
+  assert.equal(places.sanitizeBackgrounds("paris", [{id: "abc123def456", path: "placeBackgrounds/paris/../x.jpg", url: GOOD_URL}]), null);
+  assert.equal(places.sanitizeBackgrounds("paris", [{id: "abc123def456", path: "placeBackgrounds/paris/a.jpg", url: "https://evil.example/a.jpg"}]), null);
+  assert.equal(places.sanitizeBackgrounds("paris", [{id: "BAD ID", path: "placeBackgrounds/paris/a.jpg", url: GOOD_URL}]), null);
+  const many = Array.from({length: 12}, (_, i) => ({id: `pic${String(i).padStart(4, "0")}`, path: `placeBackgrounds/paris/pic${i}.jpg`, url: GOOD_URL}));
+  assert.equal(places.sanitizeBackgrounds("paris", many).length, places.MAX_BACKGROUNDS);
+  const bad = places.sanitizePlaceDoc({canonicalId: "paris", backgrounds: [{id: "x", path: "nope", url: "nope"}]}, "paris");
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error, "backgrounds_invalid");
+});
+
+test("pickBackground picks one of the saved pictures at random and nothing when there are none", () => {
+  const list = [{id: "aaaaaa", url: "u1"}, {id: "bbbbbb", url: "u2"}, {id: "cccccc", url: "u3"}];
+  assert.equal(places.pickBackground(list, () => 0).id, "aaaaaa");
+  assert.equal(places.pickBackground(list, () => 0.5).id, "bbbbbb");
+  assert.equal(places.pickBackground(list, () => 0.999).id, "cccccc");
+  assert.equal(places.pickBackground([], () => 0.5), null);
+  assert.equal(places.pickBackground(undefined), null);
+});
+
+test("conversion: old text becomes typed lists and unclear lines are flagged, not dropped", () => {
+  const out = places.convertToTyped({
+    thingsToDo: ["Eiffel Tower", "Louvre"],
+    securityDetails: "Watch bags on the metro\nUse licensed taxis",
+    commuteDetails: "CDG airport: RER B, 35 min\nMetro line 1 to the centre\nUber from the centre\nLast metro about 1 am\nWalk along the river",
+    venueList: "Club A|club|1 Rue X\nBar B|cocktail"
+  });
+  assert.deepEqual(out.fields.things.map(r => r.text), ["Eiffel Tower", "Louvre"]);
+  assert.equal(out.fields.security.length, 2);
+  assert.deepEqual(out.fields.commute.map(r => r.kind), ["airport", "transit", "taxi", "late_night", "other"]);
+  assert.equal(out.fields.venues[0].address, "1 Rue X");
+  assert.equal(out.fields.venues[1].type, "other");
+  const reasons = out.flags.map(f => `${f.field}:${f.reason}`).sort();
+  assert.deepEqual(reasons, ["commute:kind_unclear", "venues:type_unknown"]);
+  /* The converted record must pass the same checks as a normal save. */
+  const checked = places.sanitizePlaceDoc({canonicalId: "paris", ...out.fields}, "paris");
+  assert.equal(checked.ok, true);
+});
+
+test("conversion: lines past a list's limit are flagged and venues fall back to clubs and lounges", () => {
+  const out = places.convertToTyped({thingsToDo: Array.from({length: 10}, (_, i) => `Thing ${i}`), clubs: ["Club One"], lounges: ["Lounge Two"]});
+  assert.equal(out.fields.things.length, 8);
+  assert.equal(out.flags.filter(f => f.reason === "over_limit").length, 2);
+  assert.deepEqual(out.fields.venues.map(v => v.type), ["club", "lounge"]);
+});
+
+test("a typed save keeps the old text fields in step so nothing reads stale data", () => {
+  const checked = places.sanitizePlaceDoc({
+    canonicalId: "paris",
+    thingsToDo: ["old line"],
+    things: [{id: "t1", text: "New thing"}],
+    commute: [{id: "c1", text: "Metro to centre", kind: "transit"}],
+    venues: [{id: "v1", name: "Club A", type: "club", address: "1 Rue X"}]
+  }, "paris");
+  assert.equal(checked.ok, true);
+  assert.deepEqual(checked.row.thingsToDo, ["New thing"]);
+  assert.equal(checked.row.commuteDetails, "Metro to centre");
+  assert.equal(checked.row.venueList, "Club A|club|1 Rue X");
+});
+
+test("the public slice carries the saved pictures only for a published record", () => {
+  const row = {canonicalId: "paris", published: 1, backgrounds: [{id: "abc123def456", path: "placeBackgrounds/paris/abc123def456.jpg", url: GOOD_URL}]};
+  assert.equal(places.publicPatronSlice(row).backgrounds.length, 1);
+  assert.equal(places.publicPatronSlice({...row, published: 0}), null);
+});
+
+test("a saved picture beats every tag rule: Paris with fashion tags keeps its own picture", async () => {
+  const dest = {kind: "travel", title: "Paris", floqrPublicData: {smartTags: ["paris", "fashion"], smartBackgroundId: "bg-paris-fashion-week"}};
+  const slice = places.publicPatronSlice({canonicalId: "paris", published: 1, displayName: "Paris", backgrounds: [{id: "abc123def456", path: "placeBackgrounds/paris/abc123def456.jpg", url: GOOD_URL}]});
+  tools.applySmartViewPlaceDoc(dest, slice, () => 0);
+  assert.equal(dest.floqrPublicData.smartBackgroundUrl, GOOD_URL);
+  assert.equal(dest.floqrPublicData.smartBackgroundLocked, 1);
+  assert.equal(tools.applyTaggedCatalogBackground(dest, null).floqrPublicData.smartBackgroundId, "place-paris-abc123def456");
+  const lookOverride = tools.applyPlaceVisualOverride(dest, {backgroundId: "bg-london", backgroundIds: ["bg-london", "bg-milan"]}, () => 0);
+  assert.equal(lookOverride.floqrPublicData.smartBackgroundUrl, GOOD_URL);
+  const stamped = await tools.attachPublishedBackgroundUrl(dest, null);
+  assert.equal(stamped.floqrPublicData.smartBackgroundUrl, GOOD_URL);
+});
+
+test("no saved pictures: the tag rules and catalog backgrounds work as before", () => {
+  const dest = {kind: "travel", title: "Paris", floqrPublicData: {smartTags: ["paris", "fashion"]}};
+  tools.applySmartViewPlaceDoc(dest, places.publicPatronSlice({canonicalId: "paris", published: 1, displayName: "Paris"}), () => 0);
+  assert.notEqual(dest.floqrPublicData.smartBackgroundLocked, 1);
+  assert.equal(tools.applyTaggedCatalogBackground(dest, null).floqrPublicData.smartBackgroundId, "bg-paris-fashion-week");
+});
+
+test("Studio uploads pictures to the place folder, writes typed rows and the conversion callable is wired", () => {
+  const studio = fs.readFileSync(path.join(__dirname, "..", "smartview-studio-v2.js"), "utf8");
+  assert.match(studio, /placeBackgrounds\/\$\{id\}\//);
+  assert.match(studio, /type="file" id="svsPicFile"/);
+  assert.match(studio, /\.\.\.typed/);
+  assert.doesNotMatch(studio, /svsPlaceVenues/);
+  const idx = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
+  assert.match(idx, /convertSmartViewPlaces/);
+  const fn = fs.readFileSync(path.join(__dirname, "smartview-places-functions.js"), "utf8");
+  assert.match(fn, /acknowledgeFlags/);
+  assert.match(fn, /apply = request\.data\?\.apply === true/);
 });

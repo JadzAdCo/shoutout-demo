@@ -40,6 +40,7 @@
     look: {backgroundId: "", backgroundIds: [], stencilId: "", tags: []},
     scope: "one",
     eventIndex: 0,
+    edit: {things: [], security: [], commute: [], venues: [], backgrounds: [], removed: []},
     loaded: false
   };
 
@@ -175,8 +176,9 @@
   function placePayloadFromForm() {
     const id = state.selectedId || "place";
     const name = byId("svsPlaceName")?.value.trim() || id;
-    const things = lines(byId("svsPlaceThings")?.value);
-    const security = lines(byId("svsPlaceSecurity")?.value);
+    readPlaceRows();
+    const e = state.edit;
+    const pic = e.backgrounds[0] || null;
     return {
       kind: "travel",
       title: name,
@@ -185,19 +187,168 @@
       floqrPublicData: {
         city: name,
         placeFullName: byId("svsPlaceFullName")?.value.trim() || name,
-        smartBackgroundId: state.look.backgroundId,
-        smartBackgroundUrl: backgroundUrl(state.look.backgroundId),
+        smartBackgroundId: pic ? `place-${id}-${pic.id}` : state.look.backgroundId,
+        smartBackgroundUrl: pic ? pic.url : backgroundUrl(state.look.backgroundId),
+        smartBackgroundLocked: pic ? 1 : 0,
         smartStencilId: state.look.stencilId,
         smartTags: state.look.tags,
         placeTabs: {
-          things: things.map(title => ({title})),
-          security: security.map(title => ({title})),
-          commute: lines(byId("svsPlaceCommute")?.value).slice(0, 6).map(title => ({title}))
+          things: e.things.filter(r => r.text).map(r => ({title: r.text})),
+          security: e.security.filter(r => r.text).map(r => ({title: r.text})),
+          commute: e.commute.filter(r => r.text).slice(0, 6).map(r => ({title: r.text}))
         }
       },
       actions: [],
       sources: [{provider: "floqr", reuseRights: "place"}]
     };
+  }
+
+  /* ---------- Place content as typed rows (ADR 0060) and pictures (ADR 0065) ---------- */
+
+  const COMMUTE_KINDS = [["airport", "Airport"], ["transit", "Transit"], ["taxi", "Taxi"], ["late_night", "Late night"], ["other", "Other"]];
+  const VENUE_TYPES = [["bigroom", "Big-room club"], ["underground", "Underground"], ["beach", "Beach or rooftop"], ["lounge", "Lounge or cocktail bar"], ["live", "Live music"], ["club", "Club"], ["other", "Other"]];
+  const LIST_SPECS = {
+    things: {max: 8, label: "Things to do", textMax: 240},
+    security: {max: 12, label: "Security", textMax: 240},
+    commute: {max: 6, label: "Commute", textMax: 240, kinds: COMMUTE_KINDS},
+    venues: {max: 24, label: "Venues", textMax: 80, kinds: VENUE_TYPES}
+  };
+  const newId = () => Math.random().toString(36).slice(2, 10);
+
+  function editFromRow(r) {
+    const typed = r && r.schemaV === 2;
+    const old = field => String(r && r[field] || "").split(/\n+/).map(x => x.trim()).filter(Boolean);
+    const venueOld = old("venueList").map(line => {
+      const p = line.split("|").map(x => x.trim());
+      const type = VENUE_TYPES.some(v => v[0] === String(p[1] || "").toLowerCase()) ? p[1].toLowerCase() : "other";
+      return {id: newId(), name: p[0], type, address: p[2] || ""};
+    });
+    return {
+      things: typed && Array.isArray(r.things) ? r.things.map(x => ({...x})) : (r && Array.isArray(r.thingsToDo) ? r.thingsToDo : []).map(text => ({id: newId(), text})),
+      security: typed && Array.isArray(r.security) ? r.security.map(x => ({...x})) : old("securityDetails").map(text => ({id: newId(), text})),
+      commute: typed && Array.isArray(r.commute) ? r.commute.map(x => ({...x})) : old("commuteDetails").map(text => ({id: newId(), text, kind: "other"})),
+      venues: typed && Array.isArray(r.venues) ? r.venues.map(x => ({...x})) : venueOld,
+      backgrounds: r && Array.isArray(r.backgrounds) ? r.backgrounds.map(x => ({...x})) : [],
+      removed: []
+    };
+  }
+
+  function rowHtml(field, row) {
+    const spec = LIST_SPECS[field];
+    const sel = spec.kinds ? `<select data-svs-f="${field === "venues" ? "type" : "kind"}" aria-label="${esc(field === "venues" ? "Venue type" : "Kind")}">${spec.kinds.map(k => `<option value="${k[0]}"${k[0] === (row.type || row.kind) ? " selected" : ""}>${esc(k[1])}</option>`).join("")}</select>` : "";
+    const main = field === "venues"
+      ? `<input data-svs-f="name" maxlength="80" placeholder="Venue name" value="${esc(row.name || "")}"/>${sel}<input data-svs-f="address" maxlength="160" placeholder="Address (optional)" value="${esc(row.address || "")}"/>`
+      : `${sel}<input data-svs-f="text" maxlength="${spec.textMax}" placeholder="One short line" value="${esc(row.text || "")}"/>`;
+    return `<div class="svs-row" data-svs-row="${esc(row.id)}" style="display:flex;gap:.4rem;align-items:center;margin:.25rem 0">${main}<button type="button" data-svs-del="${field}" aria-label="Remove" title="Remove">×</button></div>`;
+  }
+
+  function listEditorHtml(field) {
+    const spec = LIST_SPECS[field];
+    const rows = state.edit[field];
+    return `<div class="svs-list" data-svs-list="${field}"><span style="display:block;font-weight:600">${esc(t(`svs.list.${field}`, spec.label))} <small>(${rows.length}/${spec.max})</small></span>
+      ${rows.map(r => rowHtml(field, r)).join("")}
+      ${rows.length < spec.max ? `<button type="button" data-svs-add="${field}">+ ${esc(t("svs.addRow", "Add"))}</button>` : ""}</div>`;
+  }
+
+  function readPlaceRows() {
+    const e = state.edit;
+    ["things", "security", "commute", "venues"].forEach(field => {
+      const host = document.querySelector(`[data-svs-list="${field}"]`);
+      if (!host) return;
+      e[field] = Array.from(host.querySelectorAll("[data-svs-row]")).map(row => {
+        const get = f => String(row.querySelector(`[data-svs-f="${f}"]`)?.value || "").trim();
+        const id = row.getAttribute("data-svs-row");
+        if (field === "venues") return {id, name: get("name"), type: get("type") || "other", address: get("address")};
+        if (field === "commute") return {id, text: get("text"), kind: get("kind") || "other"};
+        return {id, text: get("text")};
+      });
+    });
+  }
+
+  function typedPayload() {
+    readPlaceRows();
+    const e = state.edit;
+    return {
+      things: e.things.filter(r => r.text).slice(0, 8).map(r => ({id: r.id, text: r.text})),
+      security: e.security.filter(r => r.text).slice(0, 12).map(r => ({id: r.id, text: r.text})),
+      commute: e.commute.filter(r => r.text).slice(0, 6).map(r => ({id: r.id, text: r.text, kind: r.kind})),
+      venues: e.venues.filter(r => r.name).slice(0, 24).map(r => ({id: r.id, name: r.name, type: r.type, address: r.address || ""})),
+      backgrounds: e.backgrounds.map(b => ({id: b.id, path: b.path, url: b.url}))
+    };
+  }
+
+  function picturesHtml() {
+    const rows = state.edit.backgrounds;
+    return `<div class="svs-pics"><span style="display:block;font-weight:600">${esc(t("svs.pictures", "Pictures for this place"))} <small>(${rows.length}/8)</small></span>
+      <p class="sub small">${esc(rows.length > 1 ? t("svs.picturesRandom", "Each time the card is shown, one of these is picked at random.") : t("svs.picturesHint", "Browse to a picture on this computer. Add more and the card picks one at random each time."))}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:.5rem">${rows.map(b => `<span data-svs-pic="${esc(b.id)}" style="position:relative"><img src="${esc(b.url)}" alt="" style="width:6rem;height:4rem;object-fit:cover;border-radius:.4rem"/><button type="button" data-svs-picdel="${esc(b.id)}" aria-label="Remove picture" style="position:absolute;top:0;right:0">×</button></span>`).join("")}</div>
+      ${rows.length < 8 ? `<input type="file" id="svsPicFile" accept="image/jpeg,image/png,image/webp" multiple aria-label="${esc(t("svs.addPictures", "Add pictures"))}"/>` : ""}</div>`;
+  }
+
+  /* Shrink a picked picture so it fits the 512 KiB Storage rule, then return a JPEG blob. */
+  async function shrinkPicture(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Use a JPEG, PNG or WebP picture.");
+    const bitmap = await createImageBitmap(file);
+    let scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    for (let quality = 0.9; quality >= 0.5; quality -= 0.1) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size < 500 * 1024) return blob;
+      if (quality <= 0.55) scale *= 0.8;
+    }
+    throw new Error("That picture is too large to shrink. Try a smaller one.");
+  }
+
+  async function addPictures(files) {
+    const id = state.selectedId;
+    for (const file of Array.from(files || [])) {
+      if (state.edit.backgrounds.length >= 8) break;
+      try {
+        status(t("svs.uploading", "Uploading picture…"));
+        const blob = await shrinkPicture(file);
+        const picId = newId() + newId();
+        const path = `placeBackgrounds/${id}/${picId}.jpg`;
+        const ref = root.firebase.storage().ref().child(path);
+        await ref.put(blob, {contentType: "image/jpeg"});
+        const url = await ref.getDownloadURL();
+        state.edit.backgrounds.push({id: picId, path, url});
+      } catch (err) {
+        status(err?.message || t("svs.uploadFailed", "The picture could not be uploaded."));
+        return;
+      }
+    }
+    status(t("svs.pictureReady", "Picture added. It goes live when you save and publish."));
+    renderPlaceEditor();
+  }
+
+  function wirePlaceEditor(editor) {
+    editor.addEventListener("click", ev => {
+      const add = ev.target.closest("[data-svs-add]");
+      const del = ev.target.closest("[data-svs-del]");
+      const picDel = ev.target.closest("[data-svs-picdel]");
+      if (!add && !del && !picDel) return;
+      readPlaceRows();
+      if (add) {
+        const f = add.getAttribute("data-svs-add");
+        state.edit[f].push(f === "venues" ? {id: newId(), name: "", type: "club", address: ""} : (f === "commute" ? {id: newId(), text: "", kind: "transit"} : {id: newId(), text: ""}));
+      } else if (del) {
+        const f = del.getAttribute("data-svs-del");
+        const id = del.closest("[data-svs-row]").getAttribute("data-svs-row");
+        state.edit[f] = state.edit[f].filter(r => r.id !== id);
+      } else {
+        const id = picDel.getAttribute("data-svs-picdel");
+        const gone = state.edit.backgrounds.find(b => b.id === id);
+        if (gone) state.edit.removed.push(gone.path);
+        state.edit.backgrounds = state.edit.backgrounds.filter(b => b.id !== id);
+      }
+      renderPlaceEditor();
+    });
+    editor.addEventListener("change", ev => {
+      if (ev.target && ev.target.id === "svsPicFile") addPictures(ev.target.files);
+    });
   }
 
   function venuePayload(venue, kind) {
@@ -274,7 +425,7 @@
 
   /* ---------- look (background / stencil / tags) ---------- */
 
-  function lookHtml(scopeNote) {
+  function lookHtml(scopeNote, withoutBackgrounds) {
     const bgs = published("background");
     const sts = published("stencil");
     const opt = (rows, sel) => `<option value="">${esc(t("svs.none", "— none —"))}</option>` + rows.map(a => (
@@ -283,12 +434,13 @@
     return `<fieldset class="svs-fieldset">
       <legend>${esc(t("svs.stepLook", "2 · Look"))}</legend>
       <p class="sub small">${esc(scopeNote)}</p>
+      ${withoutBackgrounds ? "" : `
       <label>${esc(t("svs.background", "SMARTbackground"))}
         <select id="svsBackground">${opt(bgs, state.look.backgroundId)}</select></label>
       <div class="svs-more-bg">
         <span style="display:block;font-weight:600;margin:0 0 .35rem">${esc(t("svs.backgroundMore", "More SMARTbackgrounds (optional): one of all picked is shown at random each time"))}</span>
         <div id="svsBackgroundMore" role="group" aria-label="${esc(t("svs.backgroundMoreShort", "More SMARTbackgrounds"))}" style="max-height:9.5rem;overflow-y:auto;border:1px solid rgba(255,255,255,.25);border-radius:.6rem;padding:.25rem .5rem">${bgs.map(a => `<label data-bg="${esc(a.id)}" style="display:flex;flex-direction:row;align-items:center;gap:.6rem;padding:.4rem .1rem;cursor:pointer;color:inherit"${a.id === state.look.backgroundId ? " hidden" : ""}><input type="checkbox" value="${esc(a.id)}"${state.look.backgroundIds.includes(a.id) && a.id !== state.look.backgroundId ? " checked" : ""} style="width:1.1rem;height:1.1rem;flex:none"><span>${esc(a.name || a.id)}</span></label>`).join("")}</div>
-      </div>
+      </div>`}
       <label>${esc(t("svs.stencil", "SMARTstencil"))}
         <select id="svsStencil">${opt(sts, state.look.stencilId)}</select></label>
       <label>${esc(t("svs.tags", "Tags (comma separated)"))}
@@ -307,6 +459,16 @@
   }
 
   function readLook() {
+    /* The Place editor has no catalog picker (it has pictures): keep the saved catalog look as it is. */
+    if (!byId("svsBackground")) {
+      state.look = {
+        backgroundId: state.look.backgroundId,
+        backgroundIds: state.look.backgroundIds,
+        stencilId: byId("svsStencil")?.value || "",
+        tags: String(byId("svsTags")?.value || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean).slice(0, 12)
+      };
+      return;
+    }
     const mainBackground = byId("svsBackground")?.value || "";
     const moreBackgrounds = Array.from(byId("svsBackgroundMore")?.querySelectorAll("input:checked") || []).map(o => o.value).filter(id => id && id !== mainBackground);
     state.look = {
@@ -372,6 +534,7 @@
       } catch (_) { /* new place */ }
       state.row = row || {canonicalId: id, displayName: id.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase())};
       await loadLook(`placeSmartView:${id}`);
+      state.edit = editFromRow(state.row);
       renderPlaceEditor();
     } else if (state.type === "venue" || state.type === "event") {
       state.row = state.venues.find(v => v.id === id) || null;
@@ -390,12 +553,13 @@
         <label>${esc(t("svs.displayName", "Name on the card"))}<input id="svsPlaceName" maxlength="120" value="${esc(r.displayName || "")}"/></label>
         <label>${esc(t("svs.fullName", "Full name on the mini (e.g. Paris, France)"))}<input id="svsPlaceFullName" maxlength="160" value="${esc(r.fullName || "")}"/></label>
         <label>${esc(t("svs.aliases", "Other names people type (one per line)"))}<textarea id="svsPlaceAliases" rows="3">${esc((r.aliases || []).join("\n"))}</textarea></label>
-        <label>${esc(t("svs.things", "Things to do (one per line, max 8)"))}<textarea id="svsPlaceThings" rows="4">${esc((r.thingsToDo || []).join("\n"))}</textarea></label>
-        <label>${esc(t("svs.security", "Security notes (one per line)"))}<textarea id="svsPlaceSecurity" rows="3">${esc(r.securityDetails || "")}</textarea></label>
-        <label>${esc(t("svs.commute", "Getting there (one per line, max 6): airport and transit with time, late-night options"))}<textarea id="svsPlaceCommute" rows="4">${esc(r.commuteDetails || "")}</textarea></label>
-        <label>${esc(t("svs.venues", "Venues (one per line, Name | type; types: bigroom, underground, beach, lounge, live). The card shows 4 a day."))}<textarea id="svsPlaceVenues" rows="5">${esc(r.venueList || "")}</textarea></label>
+        ${listEditorHtml("things")}
+        ${listEditorHtml("security")}
+        ${listEditorHtml("commute")}
+        ${listEditorHtml("venues")}
+        ${picturesHtml()}
       </fieldset>
-      ${lookHtml(t("svs.lookPlace", "Applies to this place only."))}
+      ${lookHtml(t("svs.lookPlace", "Applies to this place only."), true)}
       <fieldset class="svs-fieldset">
         <legend>${esc(t("svs.stepSave", "3 · Save"))}</legend>
         <p class="button-row">
@@ -407,22 +571,20 @@
     editor.querySelectorAll("input, textarea, select").forEach(el => el.addEventListener("input", () => { readLook(); paintPreview(placePayloadFromForm()); }));
     byId("svsSaveDraft").addEventListener("click", () => savePlace(false));
     byId("svsSavePublish").addEventListener("click", () => savePlace(true));
+    if (!editor.dataset.svsWired) { editor.dataset.svsWired = "1"; wirePlaceEditor(editor); }
     paintPreview(placePayloadFromForm());
   }
 
   async function savePlace(publish) {
     const id = state.selectedId;
-    const things = lines(byId("svsPlaceThings")?.value).slice(0, 8);
+    const typed = typedPayload();
     const payload = {
       canonicalId: id,
       displayName: byId("svsPlaceName")?.value.trim(),
       fullName: byId("svsPlaceFullName")?.value.trim(),
       aliases: lines(byId("svsPlaceAliases")?.value),
-      thingsToDo: things,
-      IsThingstodo: things.length ? 1 : 0,
-      securityDetails: lines(byId("svsPlaceSecurity")?.value).join("\n"),
-      commuteDetails: lines(byId("svsPlaceCommute")?.value).slice(0, 6).join("\n"),
-      venueList: lines(byId("svsPlaceVenues")?.value).slice(0, 24).join("\n"),
+      ...typed,
+      IsThingstodo: typed.things.length ? 1 : 0,
       published: publish ? 1 : 0
     };
     const reason = await askReason(publish
@@ -439,6 +601,9 @@
         await call("setSmartVisualOverride", {roomKey: `placeSmartView:${id}`, ...state.look, reason});
       }
       if (publish) await call("publishSmartViewPlace", {canonicalId: id, reason});
+      for (const gone of state.edit.removed.splice(0)) {
+        try { await root.firebase.storage().ref().child(gone).delete(); } catch (_) { /* already gone */ }
+      }
       try {
         const fresh = await plainCall("getSmartViewPlace", {canonicalId: id});
         if (fresh?.data?.row) state.row = fresh.data.row;

@@ -344,7 +344,8 @@ jobs:
               getSmartViewPlace \
               saveSmartViewPlace \
               publishSmartViewPlace \
-              backupSmartViewPlaces
+              backupSmartViewPlaces \
+              convertSmartViewPlaces
             echo "Place SMARTview deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sos2fa\]'; then
@@ -691,6 +692,7 @@ jobs:
               saveSmartViewPlace \
               publishSmartViewPlace \
               backupSmartViewPlaces \
+              convertSmartViewPlaces \
               listPlaceEvents \
               savePlaceEvent \
               deletePlaceEvent \
@@ -839,6 +841,7 @@ jobs:
               saveSmartViewPlace \
               publishSmartViewPlace \
               backupSmartViewPlaces \
+              convertSmartViewPlaces \
               listPlaceEvents \
               savePlaceEvent \
               deletePlaceEvent \
