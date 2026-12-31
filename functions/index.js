@@ -9,6 +9,7 @@ const adFns = require("./ad-functions");
 
 module.exports = {
   ...require("./ai-discovery-functions"),
+  ...require("./ticketmaster-functions"),
   ...require("./master-admin-rollup-functions"),
   ...require("./commerce-functions"),
   ...require("./messaging-functions"),

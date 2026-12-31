@@ -2551,7 +2551,7 @@
           <header class="ai-portal-page-head"><h2>Run &amp; schedule</h2><p class="sub small">Set what to search for and when. The activity report shows what the last runs found.</p></header>
         <div class="card crawler-engine-card">
           <h2>Refined Discovery Search</h2>
-          <p class="sub small">Master Admin defines city, genre, and venue-or-event type. FLOQR runs a crawl (Google Places + public pages today). Ticketmaster Discovery API will be added later for extra confirmation — not required now.</p>
+          <p class="sub small">Master Admin defines city, genre, and venue-or-event type. FLOQR runs a crawl (Google Places + public pages today). Ticketmaster has its own import further down this page.</p>
           <div class="profile-grid">
             <label>First daily run (24-hour time)<input id="crawlPrimaryTime" type="time" value="00:00"/></label>
             <label>Time zone<select id="crawlTimeZone"><option value="America/New_York">America/New_York</option><option value="UTC">UTC</option><option value="Europe/London">Europe/London</option><option value="Europe/Paris">Europe/Paris</option><option value="Europe/Berlin">Europe/Berlin</option><option value="Europe/Madrid">Europe/Madrid</option><option value="Africa/Lagos">Africa/Lagos</option><option value="Asia/Dubai">Asia/Dubai</option><option value="Asia/Singapore">Asia/Singapore</option><option value="Asia/Tokyo">Asia/Tokyo</option></select></label>
@@ -2578,7 +2578,7 @@
           </div>
           <p class="sub small">Instant Crawl Now uses the <strong>saved schedule</strong> (or current form) and runs immediately with a short job cap — no waiting for the next 00/04/08 slot. The same Instant Crawl button also sits at the top of this page so you do not have to open this tab first.</p>
           <p class="sub small"><strong>Expected output:</strong> Name/Title, Genre, DJ(s)/Artist(s) or Organizer(s) for daytime, Promoter(s), Phone, Email, Instagram, Physical address (+ Date/Time for comedy and daytime events).</p>
-          <p class="sub small"><em>Ticketmaster confirmation: later</em></p>
+          <p class="sub small"><em>Ticketmaster has its own import, further down this page.</em></p>
           <div id="crawlSearchPlanReport" class="report-block"></div>
           <details class="admin-detail">
             <summary>How the multilingual algorithm works</summary>
@@ -2588,6 +2588,16 @@
         <div class="card">
           <h2>Crawl Activity Report</h2>
           <div id="crawlActivityReport" class="report-block"></div>
+        </div>
+        <div class="card" id="ticketmasterCard">
+          <h2>Ticketmaster</h2>
+          <p class="sub small">Four times a day FloqR reads music and comedy nights from Ticketmaster for the next six months, within 30 miles of each city in the saved schedule. A new venue goes to the Review queue with its shows listed on it. Once the venue is live, its shows are added as events at that venue. Anything FloqR already has is not added twice.</p>
+          <p id="ticketmasterStatus" class="sub small" role="status" aria-live="polite">Loading…</p>
+          <label class="consent-line"><input id="ticketmasterOn" type="checkbox" checked/> Import from Ticketmaster</label>
+          <div class="queue-actions">
+            <button id="saveTicketmasterBtn" type="button">Save Ticketmaster setting</button>
+            <button id="runTicketmasterBtn" class="primary" type="button">Import from Ticketmaster now</button>
+          </div>
         </div>
         </div>
 

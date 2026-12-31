@@ -116,7 +116,7 @@ test("master-admin refined discovery search UI copy", () => {
   const html = read("master-admin.html");
   assert.match(html, /Refined Discovery Search/);
   assert.match(html, /Run Discovery Crawl/);
-  assert.match(html, /Ticketmaster confirmation: later/);
+  assert.match(html, /id="runTicketmasterBtn"/);
   assert.match(html, /ai-discovery-service\.js\?v=(?:s)?\d+\.\d+\.\d+/);
   assert.match(html, /ai-diagnostics-service\.js\?v=(?:s)?\d+\.\d+\.\d+/);
   assert.match(html, /pool party/);
