@@ -1283,6 +1283,20 @@ Deploy tag `[firebase-deploy-data-access]`. Tests: `functions/data-access.test.j
 
 Same deploy tag. Tests: `functions/mingl-private.test.js`, `rules-tests/firestore-mingl-chat.test.js`, `rules-tests/storage-mingl.test.js`.
 
+## Mingl calls (s3.7.018, ADR 0070)
+
+| What | Wiring |
+|---|---|
+| Feature | `minglCalls`, off by default; also needs `minglMessaging` and `minglPrivate` |
+| Page part | `mingl-calls.js` (`FLOQRMinglCalls`), `mingl-calls.css`: call buttons in the chat header and New Ringl, ring and call screens. Used by `mingl-chat-app.js` and `mingl-messaging.js` |
+| Call library | `mingl-calls-livekit.js` and `mingl-calls-livekit-worker.js`: `livekit-client` 2.26.3 as published, loaded only when a call starts. Don't edit them |
+| Key | `FLOQRMinglPrivate.callKey(roomId, callId)`, from the chat's group (MLS exporter). It never leaves the phone |
+| Server | `functions/mingl-calls-core.js`, `functions/mingl-calls-functions.js`: `startMinglCall`, `answerMinglCall`, `minglCallAlive`, `endMinglCall` |
+| Secret | `LIVEKIT_ENV`: the three lines LiveKit's page offers to copy (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`). Without a real one, a call answers "Calls are not set up here yet". The secret must exist before a deploy |
+| Export and deletion | `__minglCallHelpers.exportCalls` / `eraseCalls`, called by `privacy-dsar-functions.js` and `account-unifier-functions.js` |
+
+Same deploy tag as Mingl messaging. Tests: `functions/mingl-calls.test.js`, `rules-tests/firestore-mingl-calls.test.js`.
+
 ## Chrome icon drafts (nightlife / traditional review)
 
 | Piece | Where |

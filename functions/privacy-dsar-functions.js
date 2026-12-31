@@ -29,6 +29,7 @@ const paymentIpPrivacy = require("./payment-ip-privacy");
 const freeShoutoutPrivacy = require("./free-shoutout-privacy");
 const minglPrivacy = require("./mingl-privacy");
 const minglPrivate = require("./mingl-private-functions").__minglPrivateHelpers;
+const minglCalls = require("./mingl-calls-functions").__minglCallHelpers;
 const betaSite = require("./beta-site-functions").__betaSiteHelpers;
 const dataAccess = require("./data-access-functions").__dataAccessHelpers;
 
@@ -140,6 +141,13 @@ async function eraseFeatureData(uid) {
     console.warn("erasePrivate", err?.message || err);
     out.minglPrivate = {error: text(err?.message, 200)};
   }
+  // s3.7.018: Mingl calls of the last day (ADR docs/adr/0070-mingl-calls.md).
+  try {
+    out.minglCalls = await minglCalls.eraseCalls(uid);
+  } catch (err) {
+    console.warn("eraseCalls", err?.message || err);
+    out.minglCalls = {error: text(err?.message, 200)};
+  }
   // s3.7.014: unused sign-in codes for the beta site and its copied beta row (ADR docs/adr/0068-one-beta-program.md).
   try {
     out.betaSite = await betaSite.eraseBetaSite(uid);
@@ -184,7 +192,7 @@ async function eraseFeatureData(uid) {
 /** Ticket status after erasure: "pending" (re-run with fulfillPatronDelete) while Inbox rows remain or a step failed. */
 function ticketStatus(erased = {}) {
   const r = erased.retention || {};
-  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.minglPrivate?.error || erased.betaSite?.error || erased.dataAccess?.error || erased.paymentIps?.error || erased.passkeys?.error) {
+  if (r.more || r.error || erased.translate?.error || erased.botDee?.error || erased.sinemaListings?.error || erased.clubAdSubscriptions?.error || erased.adBilling?.error || erased.passes?.error || erased.shoutoutEvidence?.error || erased.eventTracking?.error || erased.freeShoutouts?.error || erased.mingl?.error || erased.minglPrivate?.error || erased.minglCalls?.error || erased.betaSite?.error || erased.dataAccess?.error || erased.paymentIps?.error || erased.passkeys?.error) {
     return {status: "pending", pendingReason: r.more ? "inbox rows remain; re-run fulfillPatronDelete" : "a step failed; re-run fulfillPatronDelete"};
   }
   return {status: "completed", pendingReason: admin.firestore.FieldValue.delete(), completedAt: admin.firestore.FieldValue.serverTimestamp()};
@@ -321,6 +329,12 @@ exports.exportPatronData = onCall({
     bundles.minglPrivate = await minglPrivate.exportPrivate(uid);
   } catch (err) {
     bundles.minglPrivate = {_queryError: text(err?.message, 200)};
+  }
+  // s3.7.018: Mingl calls (ADR docs/adr/0070-mingl-calls.md).
+  try {
+    bundles.minglCalls = await minglCalls.exportCalls(uid);
+  } catch (err) {
+    bundles.minglCalls = {_queryError: text(err?.message, 200)};
   }
   // s3.7.014: whether the patron is on the beta list (ADR docs/adr/0068-one-beta-program.md).
   try {

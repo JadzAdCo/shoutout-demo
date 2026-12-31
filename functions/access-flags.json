@@ -68,6 +68,8 @@
   "minglPrivateResends": "11",
   "minglPrivateBackups": "11",
   "minglPrivateHistory": "11",
+  "minglCalls": "11",
+  "minglCallLines": "11",
   "minglPrivateThrottle": "10",
   "clubAdminAssignments": "11",
   "clubAdminNotifications": "10",

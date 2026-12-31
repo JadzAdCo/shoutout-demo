@@ -11,7 +11,7 @@ const mm = require("./mingl-messaging-core");
 const PAGE = 300;
 const MAX_PAGES = 100;
 const MEDIA_PREFIXES = ["mingl-chat/", "mingl-chat-backgrounds/"];
-const INBOX_TYPES = new Set(["directRingl", "minglRequest", "mingl_request", "minglRequestAccepted", "minglRequestDenied", "unminglConfirm"]);
+const INBOX_TYPES = new Set(["directRingl", "minglRequest", "mingl_request", "minglRequestAccepted", "minglRequestDenied", "unminglConfirm", "minglMissedCall"]);
 const TWO_WAY = "array-contains";
 
 async function rowsWhere(db, collection, field, uid, op = "==") {

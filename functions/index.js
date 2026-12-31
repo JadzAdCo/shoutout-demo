@@ -218,6 +218,8 @@ module.exports = {
   ...require("./mingl-messaging-functions"),
   // Private Mingl chats (s3.7.013, ADR 0067). Off until Master Admin turns them on.
   ...(({__minglPrivateHelpers, ...calls}) => calls)(require("./mingl-private-functions")),
+  // Mingl calls for two (s3.7.018, ADR 0070). Off until Master Admin turns them on.
+  ...(({__minglCallHelpers, ...calls}) => calls)(require("./mingl-calls-functions")),
   // One beta program: live sign-in for the beta site (ADR docs/adr/0068-one-beta-program.md).
   ...(({__betaSiteHelpers, ...calls}) => calls)(require("./beta-site-functions")),
   // Requests to see a patron's details, answered by the patron (s3.7.015, ADR 0069). Off until Master Admin turns them on.

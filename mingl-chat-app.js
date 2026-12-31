@@ -482,6 +482,7 @@
     applyBackground(room.localBackgrounds?.[currentUser.uid] || room.sharedBackgroundUrl || "");
     renderRooms();
     window.FLOQRMinglMessaging.roomOpened(room);
+    window.FLOQRMinglCalls.roomOpened(room);
     subscribeMessages();
     priv.roomOpened(roomId);
     chatCard?.scrollIntoView({behavior:"smooth", block:"nearest"});
@@ -490,6 +491,7 @@
   function closeRoom() {
     activeRoomId = "";
     window.FLOQRMinglMessaging.roomClosed();
+    window.FLOQRMinglCalls.roomClosed();
     if (unsubscribeMessages) {
       unsubscribeMessages();
       unsubscribeMessages = null;
@@ -669,6 +671,7 @@
     openRoom: () => rooms.find(room => room.id === activeRoomId),
     rooms: () => rooms.map(room => ({id: room.id, name: visibleRoomName(room)})),
     nameOf: uid => rooms.map(room => room.userSummaries?.[uid]?.displayName).find(Boolean) || T("minglChat.member", "Member"),
+    personIn: roomId => otherSummary(rooms.find(room => room.id === roomId)),
     status: text => setText("minglChatStatus", text),
     redraw: () => { drawMessages(lastRows); loadPreviews(); },
     /** BOT DEE's answer in a private chat: locked and sent by the phone that asked. */
@@ -1160,6 +1163,7 @@
     await window.FLOQRFeatureServices?.ensureLoaded?.({user}).catch(() => {});
     priv.start(messagingHooks, window.FLOQRMinglMessaging.ui).then(() => { if (priv.on()) loadPreviews(); });
     await loadRooms();
+    window.FLOQRMinglCalls.start(messagingHooks, window.FLOQRMinglMessaging.ui);
     await window.FLOQRMinglMessaging.start();
   });
 })();

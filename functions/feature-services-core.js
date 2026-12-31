@@ -39,6 +39,8 @@ const FEATURE_CATALOG = Object.freeze([
   {key: "minglMessaging", label: "Mingl messaging", patronGate: "", route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Private Mingl chats (s3.7.013, ADR 0067): only the two people's phones can open the messages. Needs minglMessaging too. Off until an outside security check.
   {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Mingl calls (s3.7.018, ADR 0070): audio and video between two matches in a private chat. Needs minglPrivate too. Off until an outside security check.
+  {key: "minglCalls", label: "Mingl calls", patronGate: "", route: "./mingl-chat.html", sortOrder: 27, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Beta site (s3.7.014, ADR 0068): while on, every icon with the Beta label opens its page on the beta site. Beta list only. No tile of its own.
   {key: "betaSite", label: "Beta site", patronGate: "", route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1},
   // s3.7.015 (ADR docs/adr/0069-access-flags-and-data-access-requests.md): asking a patron before anyone at FLOQR sees their details.

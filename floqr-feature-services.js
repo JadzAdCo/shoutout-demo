@@ -42,6 +42,8 @@
     {key: "minglMessaging", label: "Mingl messaging", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — private Mingl chats (ADR 0067). Needs minglMessaging too. Off until an outside security check.
     {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — audio and video calls in a private Mingl chat (ADR 0070). Needs minglPrivate too.
+    {key: "minglCalls", label: "Mingl calls", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 27, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No tile of its own — while on, every icon with the Beta label opens its page on the beta site (ADR 0068).
     {key: "betaSite", label: "Beta site", patronGate: "", buttonIds: [], route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1},
     {key: "dataAccess", label: "Requests to see a patron's details", patronGate: "", buttonIds: [], route: "./patron-portal.html#portalPrivacy", sortOrder: 100, IsFeatureEnabled: 0, IsTestFeature: 1, IsTestOnly: 1}
