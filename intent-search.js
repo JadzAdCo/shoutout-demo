@@ -1273,6 +1273,8 @@
 
   const NO_FLAGS = Object.freeze({IsPatron: 0, IsServiceMember: 0, IsVenueAdmin: 0, IsMasterAdmin: 0});
   let profileFlags = {...NO_FLAGS};
+  const VIEWER_RANK = Object.freeze({anonymous: 0, patron: 1, regular: 2, privileged: 3, clubAdmin: 4, master: 5});
+  const AUDIENCE_RANK = Object.freeze({public: 0, patron: 1, serviceMember: 2, privilegedEmployee: 3, venueAdmin: 4, masterAdmin: 5});
 
   /** Local tier from the help repository's viewer flags (UX only; the server callable is the control). */
   function localViewerRole(flags) {
@@ -1290,12 +1292,9 @@
       const row = DC.classifyAudiences(audiences, sourceId);
       return !!row && DC.access(row, {role: localViewerRole(flags)}) === "yes";
     }
-    const repo = global.FLOQRHelpRepository;
-    return audiences.some(key => {
-      if (key === "public") return true;
-      if (key === "privilegedEmployee") return repo?.canAccessHelpEntry?.({audiences: ["venueAdmin"]}, flags) === true;
-      return repo?.canAccessHelpEntry?.({audiences: [key]}, flags) === true;
-    });
+    // Search doesn't load the classification, and the help repository only arrives with the first ?. The tiers add up.
+    const rank = VIEWER_RANK[localViewerRole(flags)] || 0;
+    return audiences.some(key => key in AUDIENCE_RANK && rank >= AUDIENCE_RANK[key]);
   }
 
   /** Server verdict hook (botdee-access.js). Without it, the local classification decides. */
