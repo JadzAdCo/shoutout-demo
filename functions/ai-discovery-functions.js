@@ -914,7 +914,9 @@ async function enrichRecordFromPublicWebsite(record = {}, {forceGemini = false} 
       venue: {
         ...record,
         websiteRead: {ok: false, error: reason, at: new Date().toISOString()},
-        aiRatingReasons: uniqueListLocal([...(record.aiRatingReasons || []), `The website could not be read (${reason}), so its events are missing`])
+        aiRatingReasons: uniqueListLocal([...(record.aiRatingReasons || []), /HTTP (?:401|403|429)/.test(reason)
+          ? "The website blocks automated readers, so its events must come from another source such as Ticketmaster"
+          : `The website could not be read (${reason}), so its events are missing`])
       },
       childEvents: [],
       combinedHtml: ""
