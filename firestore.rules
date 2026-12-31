@@ -87,6 +87,20 @@ service cloud.firestore {
  );
  }
 
+ /* ADR 0069: while the data access switch is on, Master Admin gets patron records without personal details from Functions only,
+    or with the patron's yes. The switch is the featureServices/dataAccess record, written by Functions. */
+ function patronDataLocked() {
+ return exists(/databases/$(database)/documents/featureServices/dataAccess)
+ && get(/databases/$(database)/documents/featureServices/dataAccess).data.get("IsFeatureEnabled", 0) in [1, true];
+ }
+ function masterReadsPatronData() {
+ return isMasterAdmin() && !patronDataLocked();
+ }
+ /* A venue's own admin keeps the venue's records. A Master Admin counts as every venue's admin, so the switch applies to them here too. */
+ function venueReadsPatronData(clubId) {
+ return isMasterAdmin() ? !patronDataLocked() : isClubManager(clubId);
+ }
+
  /* Assigned FloqR Admin (platform template catalog) — claim or floqrAdmins/{uid} active. */
  function isFloqrAdmin() {
  return signedIn()
@@ -337,7 +351,7 @@ service cloud.firestore {
  function isServiceOrderReader() {
  return signedIn()
  && (
- isMasterAdmin()
+ masterReadsPatronData()
  || (
  resource.data.keys().hasAny(["ownerUid"])
  && resource.data.ownerUid == request.auth.uid
@@ -514,7 +528,7 @@ service cloud.firestore {
  }
 
  function isExistingMinglRoom() {
- return resource.data.type == "mingl";
+ return resource.data.get("type", "") == "mingl";
  }
 
  function sameMemberSet(a, b) {
@@ -528,6 +542,7 @@ service cloud.firestore {
  && isNewParticipant()
  && d.participants.size() == 2
  && d.connectionId is string
+ && !d.keys().hasAny(["botDee", "translate", "private", "privateAskedAtMs"])
  && roomId == "mingl_" + d.connectionId
  && isMutualMingl(d.connectionId)
  && sameMemberSet(d.participants, get(/databases/$(database)/documents/minglConnections/$(d.connectionId)).data.participants);
@@ -537,6 +552,8 @@ service cloud.firestore {
  return request.resource.data.get("type", "") == resource.data.get("type", "")
  && request.resource.data.get("connectionId", "") == resource.data.get("connectionId", "")
  && request.resource.data.get("id", "") == resource.data.get("id", "")
+ && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["botDee", "translate", "private", "privateAskedAtMs"])
+ && (!("private" in resource.data) || request.resource.data.get("lastMessage", "") in ["", "UnMingl: this chat is closed."])
  && sameMemberSet(request.resource.data.participants, resource.data.participants);
  }
 
@@ -613,9 +630,33 @@ service cloud.firestore {
  && request.auth.uid in request.resource.data.participants;
  }
 
+ // Private chats (ADR 0067): a message carries locked bytes, and no readable words, file address or emoji effect.
+ function isLockedMessage(d) {
+ return d.sealed is map
+ && d.sealed.keys().hasOnly(["v", "epoch", "rev", "data"])
+ && d.sealed.data is string
+ && d.sealed.data.size() < 100000
+ && d.get("body", "") == ""
+ && !d.keys().hasAny(["mediaUrl", "mediaType", "mediaFileName", "mediaStoragePath", "emojiEffect"]);
+ }
+
+ function fitsPrivateRoom(room) {
+ return !("private" in room) || request.resource.data.senderUid == "system" || isLockedMessage(request.resource.data);
+ }
+
  function isOwnMinglMessageEdit() {
  return isExistingMinglMessage()
+ && (
+ !("sealed" in resource.data)
+ || isLockedMessage(request.resource.data)
+ || (
+ !("sealed" in request.resource.data)
+ && request.resource.data.get("unsent", false) == true
+ && request.resource.data.get("body", "") == "Message unsent."
+ )
+ )
  && resource.data.senderUid == request.auth.uid
+ && resource.data.get("removedByFloqr", false) != true
  && request.resource.data.senderUid == resource.data.senderUid
  && request.resource.data.roomId == resource.data.roomId
  && request.resource.data.roomType == resource.data.roomType
@@ -634,7 +675,8 @@ service cloud.firestore {
  "deleteImmediately",
  "hiddenAt",
  "doNotForward",
- "doNotForwardSetAt"
+ "doNotForwardSetAt",
+ "sealed"
  ]);
  }
 
@@ -699,7 +741,7 @@ service cloud.firestore {
  && !hasBackendOnlyIdentityFields(request.resource.data)
  && !createsServiceMemberWithoutConsent();
  // Other patrons' profiles come from the getPeopleDirectory callable (private fields stripped).
- allow read: if isSelf(userId) || isMasterAdmin();
+ allow read: if isSelf(userId) || masterReadsPatronData();
  allow update: if isSelf(userId)
  && preservesBackendOnlyIdentityFields()
  && !startsServiceMembershipWithoutConsent();
@@ -749,12 +791,12 @@ service cloud.firestore {
  }
 
  match /betaTesters/{uid} {
- allow read: if isSelf(uid) || isMasterAdmin();
+ allow read: if isSelf(uid) || masterReadsPatronData();
  allow write: if false;
  }
 
  match /betaInvites/{inviteId} {
- allow read: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
  allow write: if false;
  }
 
@@ -1256,7 +1298,7 @@ service cloud.firestore {
 
  // Staff marketing media consent evidence: written only by recordStaffMarketingConsent.
  match /staffMarketingConsentLogs/{logId} {
- allow read: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
  allow write: if false;
  }
 
@@ -1626,34 +1668,34 @@ service cloud.firestore {
  }
 
  match /systemMailLogs/{id} {
- allow read: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
  allow create, update, delete: if false;
  }
 
  // Twilio SMS / WhatsApp / feature / GRC compliance logs. Functions write.
  // Master Admin: all rows. Club managers: SMS/WhatsApp for their clubLocationId only.
  match /twilioSmsLogs/{id} {
- allow read: if isMasterAdmin()
+ allow read: if masterReadsPatronData()
  || (
  resource.data.clubLocationId is string
- && isClubManager(resource.data.clubLocationId)
+ && venueReadsPatronData(resource.data.clubLocationId)
  );
  allow create, update, delete: if false;
  }
  match /twilioWhatsAppLogs/{id} {
- allow read: if isMasterAdmin()
+ allow read: if masterReadsPatronData()
  || (
  resource.data.clubLocationId is string
- && isClubManager(resource.data.clubLocationId)
+ && venueReadsPatronData(resource.data.clubLocationId)
  );
  allow create, update, delete: if false;
  }
  match /twilioFeatureLogs/{id} {
- allow read: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
  allow create, update, delete: if false;
  }
  match /twilioComplianceLogs/{id} {
- allow read: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
  allow create, update, delete: if false;
  }
 
@@ -1667,16 +1709,22 @@ service cloud.firestore {
  match /sos2faRecoveryAttempts/{uid} {
  allow read, write: if false;
  }
+ match /sos2faPasskeyAccounts/{uid} {
+ allow read, write: if false;
+ }
+ match /sos2faPasskeyChallenges/{id} {
+ allow read, write: if false;
+ }
  match /sos2faTotp/{uid} {
  allow read, write: if false;
  }
 
  // FloqR platform payment ledger (ShoutOut and future FloqR-sold services). Backend writes only.
  match /paymentLedger/{id} {
- allow read: if isMasterAdmin()
+ allow read: if masterReadsPatronData()
  || (
  resource.data.clubLocationId is string
- && isClubManager(resource.data.clubLocationId)
+ && venueReadsPatronData(resource.data.clubLocationId)
  );
  allow create, update, delete: if false;
  }
@@ -1692,7 +1740,7 @@ service cloud.firestore {
 
  // Follow docs are {entityId}_{uid}; reading a missing doc only tells the caller they do not follow yet.
  match /entityFollows/{id} {
- allow read: if isMasterAdmin()
+ allow read: if masterReadsPatronData()
  || (signedIn() && resource == null)
  || (signedIn() && resource.data.followerUid == request.auth.uid);
  allow create: if signedIn() && request.resource.data.followerUid == request.auth.uid;
@@ -1707,7 +1755,7 @@ service cloud.firestore {
  }
 
  match /pickupRequests/{id} {
- allow read: if isMasterAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+ allow read: if masterReadsPatronData() || (signedIn() && resource.data.ownerUid == request.auth.uid);
  allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
  allow update: if signedIn()
  && resource.data.ownerUid == request.auth.uid
@@ -1752,12 +1800,12 @@ service cloud.firestore {
  }
 
  match /clubMessageDeliveries/{id} {
- allow read: if isMasterAdmin() || isClubManager(resource.data.clubLocationId);
+ allow read: if masterReadsPatronData() || venueReadsPatronData(resource.data.clubLocationId);
  allow create, update, delete: if false;
  }
 
  match /clubMessageInbound/{id} {
- allow read: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
  allow create, update, delete: if false;
  }
 
@@ -1798,7 +1846,7 @@ service cloud.firestore {
  }
 
  match /messages/{id} {
- allow read: if isMasterAdmin() || isMessageParty(resource.data);
+ allow read: if masterReadsPatronData() || isMessageParty(resource.data);
  // System Messages (senderUid "system") are written by Functions (Admin SDK) only.
  allow create: if isMasterAdmin()
  || (signedIn()
@@ -1811,7 +1859,7 @@ service cloud.firestore {
  allow create: if signedIn()
  && request.resource.data.uid is string
  && request.resource.data.uid == request.auth.uid;
- allow read: if isMasterAdmin()
+ allow read: if masterReadsPatronData()
  || (signedIn()
  && resource.data.uid is string
  && resource.data.uid == request.auth.uid);
@@ -1819,16 +1867,19 @@ service cloud.firestore {
  }
 
  match /friendRequests/{id} {
- allow create, read, update, delete: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
+ allow create, update, delete: if isMasterAdmin();
  }
 
  match /friendships/{id} {
- allow create, read, update, delete: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
+ allow create, update, delete: if isMasterAdmin();
  }
 
  // Legacy collection with no client reader or writer; Master Admin only.
  match /notifications/{id} {
- allow create, read, update, delete: if isMasterAdmin();
+ allow read: if masterReadsPatronData();
+ allow create, update, delete: if isMasterAdmin();
  }
 
  match /roleRequests/{id} {
@@ -1872,13 +1923,14 @@ service cloud.firestore {
  }
 
  match /inboxNotifications/{id} {
- allow read, update, delete: if isMasterAdmin() || isInboxRecipient(resource.data);
+ allow read: if masterReadsPatronData() || isInboxRecipient(resource.data);
+ allow update, delete: if isMasterAdmin() || isInboxRecipient(resource.data);
  allow create: if isMasterAdmin() || isConstrainedInboxCreate();
  }
 
  // Door Passes (QR) — server callables write; patrons may read their own rows.
  match /passes/{passId} {
-   allow read: if isMasterAdmin()
+   allow read: if masterReadsPatronData()
      || (signedIn() && resource.data.patronUid == request.auth.uid)
      || (signedIn() && resource.data.issuedByUid == request.auth.uid);
    allow write: if false;
@@ -1923,7 +1975,7 @@ service cloud.firestore {
  }
 
  match /suprstrEntitlements/{uid} {
- allow read: if signedIn() && (request.auth.uid == uid || isMasterAdmin());
+ allow read: if signedIn() && (request.auth.uid == uid || masterReadsPatronData());
  allow write: if false;
  }
 
@@ -2039,6 +2091,34 @@ service cloud.firestore {
  match /freeShoutoutGuests/{id} { allow read, write: if false; }
  match /freeShoutoutSends/{id} { allow read, write: if false; }
  match /freeShoutoutApiCalls/{id} { allow read, write: if false; }
+ // Ringl Codes, Direct Ringls and reported Mingl messages (ADR 0066): server only.
+ match /ringlCodes/{id} { allow read, write: if false; }
+ match /ringlSettings/{id} { allow read, write: if false; }
+ match /ringlSaved/{id} { allow read, write: if false; }
+ match /ringlRequests/{id} { allow read, write: if false; }
+ match /minglReports/{id} { allow read, write: if false; }
+ match /minglThrottle/{id} { allow read, write: if false; }
+ // Private Mingl chats (ADR 0067): public keys, locked group changes and locked backups. Server only.
+ match /minglPrivateDevices/{id} { allow read, write: if false; }
+ match /minglPrivatePackages/{id} { allow read, write: if false; }
+ match /minglPrivateRooms/{id} { allow read, write: if false; }
+ match /minglPrivateCommits/{id} { allow read, write: if false; }
+ match /minglPrivateWelcomes/{id} { allow read, write: if false; }
+ match /minglPrivateResends/{id} { allow read, write: if false; }
+ match /minglPrivateBackups/{id} { allow read, write: if false; }
+ match /minglPrivateHistory/{id} { allow read, write: if false; }
+ match /minglPrivateThrottle/{id} { allow read, write: if false; }
+ // Mingl calls (ADR 0070): written by the server. Only the two people of a call read it, and only they see what rings for them. No Master Admin read.
+ match /minglCalls/{id} {
+  allow get: if request.auth != null && request.auth.uid in resource.data.participants;
+  allow list, write: if false;
+ }
+ match /minglCallLines/{uid} {
+  allow get: if request.auth != null && request.auth.uid == uid;
+  allow list, write: if false;
+ }
+ // Requests to see a patron's details (ADR 0069). Server only: the answer is checked there.
+ match /dataAccessRequests/{id} { allow read, write: if false; }
  match /appApiClients/{id} { allow read, write: if false; }
  // BOT DEE guest alerts (ADR 0071), test project only: server only.
  match /guestAlertBoards/{id} { allow read, write: if false; }
@@ -2156,7 +2236,8 @@ service cloud.firestore {
  }
 
  match /aiMediaEdits/{id} {
- allow read, update, delete: if ownsResourceUid() || isMasterAdmin() || isFloqrAdmin();
+ allow read: if ownsResourceUid() || masterReadsPatronData() || (!isMasterAdmin() && isFloqrAdmin());
+ allow update, delete: if ownsResourceUid() || isMasterAdmin() || isFloqrAdmin();
  allow create: if createsOwnUid();
  }
 
@@ -2436,12 +2517,23 @@ service cloud.firestore {
  allow read, write: if false;
  }
 
- // Only Mingl rooms exist for patrons; any other room type is Master Admin only.
+ // Only Mingl rooms exist for patrons, and a Mingl room is open to its two members only (ADR 0066).
+ // Any other room type is a Master Admin diagnostic record, opened by its id. Lists are for members only: a "not Mingl"
+ // condition does not hold for list queries.
+ function isStaffChatResource() {
+ return isMasterAdmin() && !isExistingMinglRoom() && !isExistingMinglMessage();
+ }
+ function isStaffChatRequest() {
+ return isMasterAdmin()
+ && request.resource.data.get("type", "") != "mingl"
+ && request.resource.data.get("roomType", "") != "mingl";
+ }
  match /chatRooms/{roomId} {
- allow read: if isMasterAdmin() || isParticipant();
- allow create: if isMasterAdmin() || isValidNewMinglRoom(roomId);
+ allow get: if isParticipant() || (isStaffChatResource() && !patronDataLocked());
+ allow list: if isParticipant();
+ allow create: if isStaffChatRequest() || isValidNewMinglRoom(roomId);
  // Closing a room (UnMingl) is allowed after the connection stops being mutual.
- allow update: if isMasterAdmin()
+ allow update: if (isStaffChatResource() && isStaffChatRequest())
  || (
  isExistingMinglRoom()
  && isParticipant()
@@ -2452,14 +2544,15 @@ service cloud.firestore {
  || request.resource.data.get("status", "") == "closed"
  )
  );
- allow delete: if isMasterAdmin()
+ allow delete: if isStaffChatResource()
  || (isExistingMinglRoom() && isDiagnosticParticipantResource());
  }
 
  // Room members only; patrons can only post into a Mingl room of a mutual connection, as themselves.
  match /chatMessages/{messageId} {
- allow read: if isMasterAdmin() || isParticipant();
- allow create: if isMasterAdmin()
+ allow get: if isParticipant() || (isStaffChatResource() && !patronDataLocked());
+ allow list: if isParticipant();
+ allow create: if isStaffChatRequest()
  || (
  signedIn()
  && isNewMinglMessage()
@@ -2475,8 +2568,9 @@ service cloud.firestore {
  && request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.participants
  && sameMemberSet(request.resource.data.participants, get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.participants)
  && isMutualMingl(get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.connectionId)
+ && fitsPrivateRoom(get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data)
  );
- allow update: if isMasterAdmin()
+ allow update: if (isStaffChatResource() && isStaffChatRequest())
  || (
  signedIn()
  && (
@@ -2487,12 +2581,14 @@ service cloud.firestore {
  (isExistingMinglMessage() && isDiagnosticParticipantResource())
  )
  );
- allow delete: if isMasterAdmin()
+ // Unsending a question also removes BOT DEE's answer to it.
+ allow delete: if isStaffChatResource()
  || (
  signedIn()
  && isExistingMinglMessage()
  && (
  resource.data.senderUid == request.auth.uid
+ || resource.data.get("askedByUid", "") == request.auth.uid
  || isDiagnosticParticipantResource()
  )
  );

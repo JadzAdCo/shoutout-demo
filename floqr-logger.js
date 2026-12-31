@@ -33,12 +33,16 @@
     return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
   }
 
+  /** Logs hold the account ID, never contact details: diagnostics stay apart from patrons' details (ADR 0069). */
+  const masked = value => String(value).replace(/[^\s<>"'@=&?/]+(?:@|%40)[^\s<>"',;&/]+\.[a-z]{2,}/gi, "[email]").replace(/(?:\+|%2B)\d[\d\s().-]{7,}\d/gi, "[number]");
+
   function safeDetails(details) {
     if (details == null) return null;
     try {
       const json = JSON.stringify(details, (_, value) => {
+        if (typeof value === "string") value = masked(value);
         if (typeof value === "string" && value.length > 500) return `${value.slice(0, 500)}…`;
-        if (value instanceof Error) return { name: value.name, message: value.message, code: value.code || "" };
+        if (value instanceof Error) return { name: value.name, message: masked(value.message), code: value.code || "" };
         return value;
       });
       if (json.length <= MAX_DETAILS_JSON) return JSON.parse(json);
@@ -59,7 +63,7 @@
     const level = LEVELS.has(entry.level) ? entry.level : "info";
     const category = String(entry.category || "general").slice(0, 80);
     const action = String(entry.action || "").slice(0, 120);
-    const message = String(entry.message || "No message").slice(0, MAX_MESSAGE);
+    const message = masked(entry.message || "No message").slice(0, MAX_MESSAGE);
     const user = byAuth();
     const payload = {
       level,
@@ -70,8 +74,7 @@
       correlationId: String(entry.correlationId || correlationId()).slice(0, 80),
       sessionId: ensureSessionId(),
       uid: user?.uid || "anonymous",
-      email: String(user?.email || "").slice(0, 200),
-      href: String(entry.href || (typeof location !== "undefined" ? location.href : "")).slice(0, 500),
+      href: masked(entry.href || (typeof location !== "undefined" ? location.href : "")).slice(0, 500),
       userAgent: String(typeof navigator !== "undefined" ? navigator.userAgent : "").slice(0, 300),
       appVersion: String(entry.appVersion || "29.09.4").slice(0, 40),
       source: String(entry.source || "client").slice(0, 40),

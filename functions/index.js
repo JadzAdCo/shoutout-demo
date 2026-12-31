@@ -1,6 +1,7 @@
 const featureGateFns = require("./feature-gate-functions");
 const displaySecurityFns = require("./display-security-functions");
 const sos2faFns = require("./sos2fa-functions");
+const sos2faPasskeyFns = require("./sos2fa-passkey-functions");
 const twilioDebuggerFns = require("./twilio-debugger-webhook");
 const mailLogFns = require("./mail-log-functions");
 const featureServiceFns = require("./feature-services-functions");
@@ -175,7 +176,7 @@ module.exports = {
   passTransfer: require("./passes-functions").passTransfer,
   distributePass: require("./passes-functions").distributePass,
   listPassFriends: require("./passes-functions").listPassFriends,
-  ...require("./privacy-dsar-functions"),
+  ...(({__dsarHelpers, ...calls}) => calls)(require("./privacy-dsar-functions")),
   ...require("./retention-settings-functions"),
   ...require("./age-rules-functions"),
   ...require("./age-review-functions"),
@@ -213,6 +214,17 @@ module.exports = {
   getShoutoutEvidence: require("./shoutout-evidence-functions").getShoutoutEvidence,
   setShoutoutLegalHold: require("./shoutout-evidence-functions").setShoutoutLegalHold,
   checkShoutoutEvidence: require("./shoutout-evidence-functions").checkShoutoutEvidence,
+  // Mingl messaging, phase 1 (s3.7.012, ADR 0066). Off until Master Admin turns it on.
+  ...require("./mingl-messaging-functions"),
+  // Private Mingl chats (s3.7.013, ADR 0067). Off until Master Admin turns them on.
+  ...(({__minglPrivateHelpers, ...calls}) => calls)(require("./mingl-private-functions")),
+  // Mingl calls for two (s3.7.018, ADR 0070). Off until Master Admin turns them on.
+  ...(({__minglCallHelpers, ...calls}) => calls)(require("./mingl-calls-functions")),
+  // One beta program: live sign-in for the beta site (ADR docs/adr/0068-one-beta-program.md).
+  ...(({__betaSiteHelpers, ...calls}) => calls)(require("./beta-site-functions")),
+  // Requests to see a patron's details, answered by the patron (s3.7.015, ADR 0069). Off until Master Admin turns them on.
+  ...(({__dataAccessHelpers, ...calls}) => calls)(require("./data-access-functions")),
+  ...require("./admin-screens-functions"),
   // Free ShoutOuts at bars (s3.6.079, ADR 0059). Off until Master Admin turns them on.
   ...(({__test, ...calls}) => calls)(require("./free-shoutout-functions")),
   // BOT DEE guest alerts at restaurants (ADR 0071). They refuse to run outside the test project.
@@ -263,6 +275,14 @@ module.exports = {
   requestSos2faCode: sos2faFns.requestSos2faCode,
   verifySos2faCode: sos2faFns.verifySos2faCode,
   verifySos2faRecoveryCode: sos2faFns.verifySos2faRecoveryCode,
+  getSos2faPasskeys: sos2faPasskeyFns.getSos2faPasskeys,
+  startSos2faPasskeyAdd: sos2faPasskeyFns.startSos2faPasskeyAdd,
+  finishSos2faPasskeyAdd: sos2faPasskeyFns.finishSos2faPasskeyAdd,
+  startSos2faPasskeyUnlock: sos2faPasskeyFns.startSos2faPasskeyUnlock,
+  finishSos2faPasskeyUnlock: sos2faPasskeyFns.finishSos2faPasskeyUnlock,
+  removeSos2faPasskey: sos2faPasskeyFns.removeSos2faPasskey,
+  useSos2faRecoveryKey: sos2faPasskeyFns.useSos2faRecoveryKey,
+  replaceSos2faRecoveryKey: sos2faPasskeyFns.replaceSos2faRecoveryKey,
   logEntityManagementActivity: sos2faFns.logEntityManagementActivity,
   assignVenueEmployee: sos2faFns.assignVenueEmployee,
   removeVenueEmployee: sos2faFns.removeVenueEmployee,

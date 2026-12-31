@@ -323,7 +323,7 @@ exports.offboardEntity = onCall({region:"us-central1", timeoutSeconds:60, memory
     await protectSuperAdminEntity(user, "offboard");
     const expected = text(user.displayName || user.fullName || user.floqrHandle || user.email || user.uid, 200);
     if (confirmName.toLowerCase() !== expected.toLowerCase() && confirmName.toLowerCase() !== text(user.email, 200).toLowerCase() && confirmName.toLowerCase() !== user.uid.toLowerCase()) {
-      throw new HttpsError("failed-precondition", `Confirmation name must match "${expected}", email, or uid.`);
+      throw new HttpsError("failed-precondition", "That doesn't match this account. Type its name, email or account ID.");
     }
     await db.collection("users").doc(user.uid).set({
       appEnabled: false,

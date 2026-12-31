@@ -129,7 +129,7 @@
       <p>SendGrid message id: ${esc(row.sendgridMessageId || "—")}</p>
       ${row.error ? `<p>Error: ${esc(row.error)}</p>` : ""}
       ${row.bodyRedacted ? `<p class="sub small">Sign-in / SOS2FA mail: the body is not stored. Template: ${esc(row.bodyTemplateId || row.kind || "—")}</p>${row.bodyPreview ? `<h3>Masked preview</h3><pre class="report-block">${esc(row.bodyPreview)}</pre>` : ""}` : ""}
-      <h3>Request headers</h3>
+      ${row.lean ? "" : `<h3>Request headers</h3>
       <pre class="report-block">${esc(headerBlock(row.requestHeaders))}</pre>
       <h3>Response headers</h3>
       <pre class="report-block">${esc(headerBlock(row.responseHeaders))}</pre>
@@ -137,32 +137,42 @@
       <pre class="report-block">${esc(row.textBody || "")}</pre>
       <h3>HTML body</h3>
       <pre class="report-block">${esc(row.htmlBody || "")}</pre>
-      ${row.attachmentNames && row.attachmentNames.length ? `<p>Attachments: ${esc(row.attachmentNames.join(", "))}</p>` : ""}
+      ${row.attachmentNames && row.attachmentNames.length ? `<p>Attachments: ${esc(row.attachmentNames.join(", "))}</p>` : ""}`}
       <h3>Delivery events</h3>
       ${eventHtml}
     `;
   }
 
-  function startFeed() {
+  function show(next) {
+    rows = next;
+    fillKindFilter();
+    if (selectedId && !rows.some((row) => row.id === selectedId)) selectedId = rows[0]?.id || "";
+    else if (!selectedId && rows[0]) selectedId = rows[0].id;
+    renderList();
+    renderDetail();
+  }
+
+  async function startFeed() {
     const host = byId("mailLogList");
     if (!host || !global.firebase) return;
+    setText("mailLoggingStatus", "Loading system mail logs…");
+    const locked = await global.FLOQRAdminScreens.on(); // ADR 0069: the data access switch
     if (unsub) {
       try { unsub(); } catch (_) {}
       unsub = null;
     }
-    setText("mailLoggingStatus", "Loading system mail logs…");
     try {
+      if (locked) {
+        show(await global.FLOQRAdminScreens.rows("mail"));
+        setText("mailLoggingStatus", `${rows.length} recent system mails, without the address or the text. Press Refresh for newer ones.`);
+        return;
+      }
       unsub = firebase.firestore()
         .collection(COLLECTION)
         .orderBy("createdAtMs", "desc")
         .limit(300)
         .onSnapshot((snap) => {
-          rows = snap.docs.map((doc) => ({id: doc.id, ...(doc.data() || {})}));
-          fillKindFilter();
-          if (selectedId && !rows.some((row) => row.id === selectedId)) selectedId = rows[0]?.id || "";
-          else if (!selectedId && rows[0]) selectedId = rows[0].id;
-          renderList();
-          renderDetail();
+          show(snap.docs.map((doc) => ({id: doc.id, ...(doc.data() || {})})));
           setText("mailLoggingStatus", `${rows.length} recent system mails (90-day retention).`);
         }, (err) => {
           setText("mailLoggingStatus", err?.message || "Could not listen for mail logs.");

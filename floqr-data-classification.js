@@ -14,6 +14,8 @@
   /** Platform server identity (Admin SDK jobs, BOT DEE resolver). Always 1, never editable, never a client role. */
   const SYSTEM_FLAG = "isSystemAccessible";
   const LEVELS = ["public", "internal", "clubConfidential", "restricted", "secret"];
+  /** Owner's firm rule, Dec 31 2026 (ADR 0069): data at 1 is not opened by AI agents or by staff. A missing flag counts as 1. */
+  const ACCESS_FLAGS = ["noAccessByAI", "noAccessByStaff"];
   const ROLES = ["anonymous", "patron", "regular", "privileged", "clubAdmin", "master", "system"];
   const CLIENT_ROLES = ROLES.filter(role => role !== "system");
   const ROLE_RANK = {patron: 1, regular: 2, privileged: 3, clubAdmin: 4};
@@ -28,6 +30,7 @@
     clubAdmin: [0, 0, 0, 0, 1, 1, 0],
     master: [0, 0, 0, 0, 0, 1, 0],
     secret: [0, 0, 0, 0, 0, 0, 0],
+    own: [0, 0, 0, 0, 0, 0, 1],
     ownMaster: [0, 0, 0, 0, 0, 1, 1],
     ownClubStaff: [0, 0, 1, 1, 1, 1, 1],
     ownClubPrivileged: [0, 0, 0, 1, 1, 1, 1],
@@ -81,9 +84,28 @@
     ["approvedShoutOutLibrary", "public", 0, "Approved ShoutOut ideas"],
     ["audienceCampaigns", "clubAdmin", 0, "Club audience campaigns"],
     ["betaInvites", "master", 1, "Beta tester invitations"],
-    ["betaTesters", "ownMaster", 0, "Beta testers and their features"],
-    ["chatMessages", "ownMaster", 1, "Private chat messages (participants only)"],
-    ["chatRooms", "ownMaster", 0, "Private chat rooms (participants only)"],
+    ["betaTesters", "ownMaster", 0, "Beta testers and their features. On the beta site: a copy of the live list that runs out after 12 hours"],
+    ["dataAccessRequests", "ownMaster", 1, "Requests by Master Admin to see some of a patron's details: which details, the reason, the patron's answer and each opening, never the details themselves; Functions-only; expireAt TTL 1 year, 90 days after the account is deleted"],
+    ["betaSiteCodes", "secret", 0, "Beta site sign-in: hash of a code that works once for a minute, with the account id; Functions-only; deleted when used, expireAt TTL 1 hour"],
+    ["chatMessages", "own", 1, "Private Mingl messages: the two people in the chat only. Staff see a message only when one of them reports it (minglReports)"],
+    ["chatRooms", "own", 1, "Private Mingl rooms: names, last message line, reading languages, who agreed to translation and to BOT DEE; the two people in the chat only"],
+    ["ringlCodes", "secret", 0, "Ringl Code to account id; Functions-only; deleted when the code is changed or the account is deleted"],
+    ["ringlSettings", "ownMaster", 0, "A patron's own Ringl Codes and whether others may use them; Functions-only; deleted with the account"],
+    ["ringlSaved", "ownMaster", 0, "Ringls a patron saved for later (account ids and code); Functions-only; deleted with either account"],
+    ["ringlRequests", "ownMaster", 1, "Direct Ringl waiting for an answer, with its short message; Functions-only; expireAt TTL 30 days"],
+    ["minglReports", "master", 1, "One Mingl message a patron reported, who sent it, who reported it and why; Functions-only, each opening is logged; expireAt TTL 1 year, 180 days after a decision, 90 days after account deletion"],
+    ["minglThrottle", "master", 0, "Count of Ringl and Mingl chat calls per patron; Functions-only; expireAt TTL up to 1 day"],
+    ["minglPrivateDevices", "own", 0, "Private Mingl chats: public key and dates of a patron's phones and computers; Functions-only; deleted with the account"],
+    ["minglPrivatePackages", "own", 0, "Private Mingl chats: one-time public keys of a device; Functions-only; deleted when used, expireAt TTL 90 days"],
+    ["minglPrivateRooms", "own", 0, "Private Mingl chats: public state of a chat's group; Functions-only; deleted with either account"],
+    ["minglPrivateCommits", "own", 0, "Private Mingl chats: locked group changes; Functions-only; expireAt TTL 120 days"],
+    ["minglPrivateWelcomes", "own", 0, "Private Mingl chats: locked invitation for a device; Functions-only; expireAt TTL 90 days"],
+    ["minglPrivateResends", "own", 0, "Private Mingl chats: message ids a new device asked for again; Functions-only; expireAt TTL 30 days"],
+    ["minglPrivateBackups", "secret", 0, "Private Mingl chats: backup key, locked by the patron's passkey or recovery key, which FLOQR never has; Functions-only; deleted with the account"],
+    ["minglPrivateHistory", "own", 1, "Private Mingl chats: a patron's locked message copies, which FLOQR can't open; Functions-only; deleted with the account"],
+    ["minglCalls", "own", 0, "Mingl calls: who called whom, when and for how long, never sound or picture; Functions-write, read by its two people; expireAt TTL 1 day"],
+    ["minglCallLines", "own", 0, "Mingl calls: the call that rings for a patron; Functions-write, read by that patron; deleted when the call ends, expireAt TTL 1 day"],
+    ["minglPrivateThrottle", "master", 0, "Count of private chat calls per patron; Functions-only; expireAt TTL up to 1 day"],
     ["clubAdminAssignments", "clubAdmin", 1, "Who administers each club"],
     ["clubAdminNotifications", "clubAdmin", 0, "Club Admin alerts"],
     ["clubDailyAuthCodes", "clubPrivileged", 0, "Daily door / staff codes"],
@@ -273,6 +295,8 @@
     ["smartVisualPublished", "master", 1, "Studio-published SMARTbackground overlay keyed by catalog id (bg-miami); raster/svg for Place SMARTview; Functions-write; patrons never read; no IP"],
     ["smartVisualSelections", "secret", 0, "Cached classification hash → approved asset IDs (Functions-write; no titles stored)"],
     ["sos2faChallenges", "secret", 1, "SOS2FA sign-in challenges"],
+    ["sos2faPasskeyAccounts", "secret", 1, "SOS2FA passkeys of each Master Admin: public key, the name given to it, site and times, and a hash of the recovery key; no fingerprint, face or PIN; kept until removed or the account is deleted; Functions-only"],
+    ["sos2faPasskeyChallenges", "secret", 0, "One-time SOS2FA passkey challenges; expireAt 5 minutes, TTL; Functions-only"],
     ["sos2faRecoveryAttempts", "secret", 0, "SOS2FA recovery code attempts"],
     ["sos2faSessions", "secret", 0, "SOS2FA unlocked sessions"],
     ["sos2faTotp", "secret", 0, "SOS2FA authenticator secrets"],
@@ -462,7 +486,7 @@
   const CATALOG = ROWS.map(presetRow);
   const FIELD_CATALOG = FIELD_ROWS.map(([collection, field, preset, pii, description]) => {
     const row = cumulative(presetRow([`${collection}.${field}`, preset, pii, description]));
-    return {...row, parent: collection, field, [SYSTEM_FLAG]: 1, classificationLevel: deriveLevel(row)};
+    return {...row, parent: collection, field, [SYSTEM_FLAG]: 1, classificationLevel: deriveLevel(row), ...accessFlags(row)};
   });
   const BY_COLLECTION = Object.fromEntries(CATALOG.map(row => [row.collection, row]));
   const COLLECTIONS = CATALOG.map(row => row.collection);
@@ -484,6 +508,39 @@
     if (row.isPatronAccessible) return "internal";
     if (row.isRegularEmployeeAccessible || row.isPrivilegedEmployeeAccessible) return "clubConfidential";
     return "restricted";
+  }
+
+  /**
+   * Both access flags for a row. Worked out from the label, never read from the saved register, so a saved edit can't loosen one.
+   * Staff includes Master Admin. Restricted data that isn't about a person (settings, totals, logs) stays open to staff.
+   */
+  function accessFlags(row) {
+    const level = row ? row.classificationLevel || deriveLevel(row) : "";
+    const personal = !!(row && (row.containsPII || row.ownRecordReadable));
+    if (level === "public") return {noAccessByAI: 0, noAccessByStaff: 0};
+    if (level === "internal") return {noAccessByAI: personal ? 1 : 0, noAccessByStaff: 0};
+    if (level === "clubConfidential") return {noAccessByAI: 1, noAccessByStaff: 0};
+    if (level === "restricted") return {noAccessByAI: 1, noAccessByStaff: personal ? 1 : 0};
+    return {noAccessByAI: 1, noAccessByStaff: 1};
+  }
+
+  /** May this kind of viewer open the row? who: "ai" | "staff". consent: the person said yes to this very detail. Secret never opens. */
+  function mayOpen(row, {who, consent = false} = {}) {
+    const flags = {noAccessByAI: 1, noAccessByStaff: 1, ...(row || {})};
+    if (who === "ai") return flags.noAccessByAI === 0;
+    if (who !== "staff") return false;
+    if (flags.noAccessByStaff === 0) return true;
+    return consent === true && !!row && row.classificationLevel !== "secret";
+  }
+
+  /** Register row for one field ("users.email"), or for the collection it is in. */
+  function fieldRow(collection, field) {
+    return FIELD_CATALOG.find(row => row.parent === collection && row.field === field) || normalize(collection, null);
+  }
+
+  /** Every packaged flag as {"users.email": "11"}: AI first, then staff. The release check compares it (scripts/check-access-flags.js). */
+  function accessFlagList() {
+    return Object.fromEntries([...CATALOG.map(row => normalize(row.collection, null)), ...FIELD_CATALOG].map(row => [row.collection, ACCESS_FLAGS.map(key => row[key]).join("")]));
   }
 
   function docIdFor(collection) {
@@ -509,6 +566,9 @@
     const out = cumulative(row);
     out[SYSTEM_FLAG] = 1;
     out.classificationLevel = deriveLevel(out);
+    const packaged = accessFlags(cumulative(base));
+    const edited = accessFlags(out);
+    ACCESS_FLAGS.forEach(key => { out[key] = Math.max(packaged[key], edited[key]); });
     out.revision = Math.max(0, Math.floor(Number(data.revision) || 0));
     out.updatedByEmail = String(data.updatedByEmail || "");
     out.updatedAtMs = Number(data.updatedAtMs || 0);
@@ -803,6 +863,8 @@
     messageOptOut: {purpose: "Check consent and opt-outs before a text, WhatsApp, marketing email or marketing Inbox message, and record a stop", collections: ["messageOptOuts", "adIntakeOptOuts", "users", "privacyConsents", "outreachSettings", "inboxNotifications"]},
     eventTracking: {purpose: "Check consent and age, then send counts of pages, searches, chats, ShoutOuts, bookings and rides to Twilio Segment without names, contact details or typed words", collections: ["trackingSettings", "trackingIds", "adClicks", "users", "shoutouts", "pickupRequests", "translateRooms", "minglConnections"]},
     adServer: {purpose: "Choose an ad on the server and count its views and clicks once", collections: ["adCampaigns", "adControls", "adHourly", "adDaily", "adStatsDaily", "featureServiceAuditLogs", "featureServiceAuditHead", "adEventDedupe", "adEventThrottle", "spotAdCampaigns", "users"]},
+    dataAccess: {purpose: "Open the details a patron agreed to show FLOQR, for 15 minutes at a time", collections: ["dataAccessRequests", "users", "featureServices", "messageOptOuts", "inboxNotifications", "featureServiceAuditLogs"]},
+    adminScreens: {purpose: "Rows for Master Admin's older screens without names, contact details or message text, while the data access switch is on", collections: ["users", "systemMailLogs", "twilioSmsLogs", "twilioWhatsAppLogs", "twilioFeatureLogs", "twilioComplianceLogs", "clubMessageDeliveries", "paymentLedger", "serviceOrders", "pickupRequests", "betaTesters", "betaInvites"]},
     serviceSwitches: {purpose: "Turn ads and event tracking on or off for Master Admins, and log each change", collections: ["adControls", "trackingSettings", "featureServiceAuditLogs", "featureServiceAuditHead"]},
     shoutoutStories: {purpose: "Show approved ShoutOuts as Mingl Gist stories without the submitter's contact details", collections: ["shoutouts"]},
     smsRedirect: {purpose: "Send a patron who types a verified email to mobile sign-in: show the last two digits, check the full number, count wrong tries (3, then 24 h lock) and throttle per device", collections: ["emailIndex", "users", "smsRedirectAttempts", "smsRedirectThrottle"]},
@@ -920,7 +982,7 @@
     return (Array.isArray(denied) ? denied : []).filter(row => LOGGED_DENIAL_LEVELS.includes(row?.level));
   }
 
-  const CSV_COLUMNS = ["collection", "classificationLevel", "scope", ...FLAGS, SYSTEM_FLAG, "retentionDays", "description", "revision", "updatedByEmail", "updatedAtMs", "lastChangeReason"];
+  const CSV_COLUMNS = ["collection", "classificationLevel", "scope", ...FLAGS, SYSTEM_FLAG, ...ACCESS_FLAGS, "retentionDays", "description", "revision", "updatedByEmail", "updatedAtMs", "lastChangeReason"];
 
   function csvCell(value) {
     const s = String(value == null ? "" : value);
@@ -933,8 +995,8 @@
   }
 
   return {
-    COLLECTION, TIERS, FLAGS, SYSTEM_FLAG, LEVELS, ROLES, CLIENT_ROLES, PRESETS, CATALOG, FIELD_CATALOG, COLLECTIONS, SYSTEM_JOBS, AUDIENCE_FLAG,
-    flag, normalize, cumulative, deriveLevel, validateChange, diff, docIdFor, collectionFromDocId,
+    COLLECTION, TIERS, FLAGS, SYSTEM_FLAG, ACCESS_FLAGS, LEVELS, ROLES, CLIENT_ROLES, PRESETS, CATALOG, FIELD_CATALOG, COLLECTIONS, SYSTEM_JOBS, AUDIENCE_FLAG,
+    flag, normalize, cumulative, deriveLevel, accessFlags, mayOpen, fieldRow, accessFlagList, validateChange, diff, docIdFor, collectionFromDocId,
     MAX_TX_WRITES, validateSaveAll, planSaveAll, REVIEW_RECOMMENDATIONS, reviewNotes, rowStatus, FIX_GROUPS, fixGroupFor, fixList,
     access, simulate, exprBreadth, parseRulesAccess, exposureReport, toCsv,
     systemJob, resolveViewerRole, resolveHelpRole, classifyAudiences, contentRow, filterContent,

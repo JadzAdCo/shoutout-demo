@@ -12,6 +12,8 @@ const DAY_MS = 86400000;
 const GEMINI_FEATURES = Object.freeze({
   translate: "Translate (text)",
   translateSpeech: "Translate (spoken reply)",
+  minglTranslate: "Mingl chat (translation)",
+  minglBotDee: "Mingl chat (BOT DEE)",
   botDeeWeb: "BOT DEE web answers",
   portrait: "My AI portrait",
   discoveryCrawl: "AI Crawling (contacts and line-ups)",

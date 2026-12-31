@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertSos2faSession} = require("./sos2fa-functions");
 const core = require("./feature-services-core");
+const screens = require("./admin-screens-core");
 const pkg = require("./package.json");
 
 if (!admin.apps.length) admin.initializeApp();
@@ -224,6 +225,7 @@ function featureDoc(feature, request, actorEmail, reason, nowMs) {
     sortOrder: feature.sortOrder,
     IsFeatureEnabled: feature.IsFeatureEnabled,
     IsTestFeature: feature.IsTestFeature,
+    IsTestOnly: feature.IsTestOnly,
     ...core.featureLinkFields(feature),
     revision: feature.revision,
     lastChangeReason: reason,
@@ -244,7 +246,7 @@ exports.setFeatureServiceFlags = onCall(CALL_OPTS, async request => {
       const snap = await tx.get(ref);
       const head = await tx.get(headRef());
       const before = core.normalizeFeature(featureKey, snap.exists ? snap.data() : null);
-      const flags = {...before, ...next};
+      const flags = core.withStage({...before, ...next});
       const after = {...flags, ...core.featureLinkFields(flags), revision: before.revision + 1};
       const eventType = core.flagEventType(before, after);
       if (!eventType) throw new HttpsError("failed-precondition", "Nothing changed — the feature already has those values.");
@@ -252,6 +254,7 @@ exports.setFeatureServiceFlags = onCall(CALL_OPTS, async request => {
       const auditFields = row => ({
         IsFeatureEnabled: row.IsFeatureEnabled,
         IsTestFeature: row.IsTestFeature,
+        IsTestOnly: row.IsTestOnly,
         enableFeatureLink: row.enableFeatureLink,
         enableBetaFeatureLink: row.enableBetaFeatureLink,
         revision: row.revision
@@ -341,6 +344,10 @@ exports.seedFeatureServices = onCall(CALL_OPTS, async request => {
 
 exports.createBetaInvite = onCall(CALL_OPTS, async request => {
   const {email, sessionId} = await assertAdmin(request, "beta.invite");
+  // One beta list (owner, Dec 31 2026, ADR 0068): the beta site copies it from the live site and never keeps its own.
+  if (require("./beta-site-functions").__betaSiteHelpers.isBetaSite()) {
+    throw new HttpsError("failed-precondition", "Invite beta testers on the live FLOQR site. This site uses the same list.");
+  }
   const targetUid = text(request.data?.targetUid, 128);
   const note = text(request.data?.note, 300);
   if (!targetUid) throw new HttpsError("invalid-argument", "Choose a patron to invite.");
@@ -672,7 +679,9 @@ exports.findBetaPatron = onCall({...CALL_OPTS, timeoutSeconds: 60}, async reques
       }
     }
   }
-  if (people.length < PATRON_RESULT_LIMIT) {
+  // ADR 0069: with the data access switch on, only a full email or handle finds someone, and no name or email comes back.
+  const lean = await screens.isOn(db);
+  if (!lean && people.length < PATRON_RESULT_LIMIT) {
     const matches = await scanPatronsByName(query, seen);
     matches.forEach(row => push(row.uid, row.data));
   }
@@ -681,6 +690,7 @@ exports.findBetaPatron = onCall({...CALL_OPTS, timeoutSeconds: 60}, async reques
     const row = beta.exists ? beta.data() : null;
     return {
       ...person,
+      ...(lean ? {email: "", displayName: screens.labelOf(person.uid, person), floqrHandle: screens.handleOf(person)} : {}),
       isActiveBetaTester: core.isActiveBetaTester(row),
       grantedFeatures: core.betaGrantsFrom(row)
     };

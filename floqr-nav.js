@@ -4,7 +4,7 @@
 
   /* CURRENT PACKAGE. Bump this whenever README CURRENT PACKAGE bumps.
      Asset cache-bust only (script/link tags). Page links never carry ?v= (owner decision Oct 10 2026). */
-  const APP_V = "s3.7.011";
+  const APP_V = "s3.7.018";
   function navT(key, fallback) {
     try {
       const fn = global.FLOQRI18n?.t;
@@ -91,9 +91,12 @@
     },
     /** Absolute form of shoutoutLink for iframes on club websites and copied links. */
     shoutoutUrl(target = {}) {
-      const href = this.shoutoutLink(target);
-      try { return new URL(href, global.location.href).toString(); }
-      catch (e) { return href; }
+      return this.publicUrl(this.shoutoutLink(target));
+    },
+    /** Absolute link for patrons and boards. The admin addresses set FLOQR_PUBLIC_BASE, so links copied there open the public site. */
+    publicUrl(href = "") {
+      try { return new URL(href, global.FLOQR_PUBLIC_BASE || global.location.href).toString(); }
+      catch (e) { return String(href || ""); }
     },
     adminHome(extra = {}) {
       const extraLocation = extra.location;
@@ -326,6 +329,12 @@
       try { FLOQRNav.applyGlobalBack("floqrGlobalBack"); } catch (_) {}
     });
     const bootNav = () => {
+      // The beta site (ADR 0068): every page there carries a strip with the way back to FLOQR.
+      if (global.location?.origin === "https://floqr-test-54ec91-web.web.app" && !global.document.querySelector('script[src*="floqr-beta-site.js"]')) {
+        const script = global.document.createElement("script");
+        script.src = `./floqr-beta-site.js?v=${APP_V}`;
+        global.document.head.appendChild(script);
+      }
       try { FLOQRNav.applyGlobalBack("floqrGlobalBack"); } catch (_) {}
       try { FLOQRNav.bindHomeLogos(); } catch (_) {}
     };

@@ -38,7 +38,7 @@
   }
 
   function liveUrl(slug) {
-    return new URL(`./legal.html?doc=${encodeURIComponent(slug)}`, location.href).toString();
+    return new URL(`./legal.html?doc=${encodeURIComponent(slug)}`, window.FLOQR_PUBLIC_BASE || location.href).toString();
   }
 
   function readForm() {

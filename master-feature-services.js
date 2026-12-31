@@ -4,6 +4,8 @@
   "use strict";
 
   const SCOPE = "entityManagement";
+  // Without this, a stuck connection reads as an empty list: "No active beta testers" while they are all still there.
+  const FROM_SERVER = {source: "server"};
   const PANEL_IDS = Object.freeze([
     "featuresReleaseControl",
     "featuresBetaTesting",
@@ -62,6 +64,7 @@
   }
 
   function errorText(error) {
+    if (error?.code === "unavailable") return "FLOQR couldn't reach its database from this tab. Nothing is lost. Reload the page to try again.";
     return String(error?.message || error || "Request failed.").replace(/^.*?:\s(?=[A-Z])/, "");
   }
 
@@ -92,7 +95,7 @@
   }
 
   async function loadFeatures() {
-    const snap = await db().collection("featureServices").get();
+    const snap = await db().collection("featureServices").get(FROM_SERVER);
     const next = {};
     const canon = key => root.FLOQRFeatureServices?.canonicalizeFeatureKey?.(key) || key;
     catalog().forEach(base => { next[base.key] = root.FLOQRFeatureServices.normalize(base.key, null); });
@@ -109,30 +112,44 @@
     return snap.size;
   }
 
-  const FIELD_LABEL = {IsFeatureEnabled: "Enable Feature", IsTestFeature: "Enable Beta Feature"};
+  /** Each stage as the three saved switches. Off keeps the other two, so a feature comes back at the stage it had. */
+  const STAGE_FLAGS = {off: {IsFeatureEnabled: 0}, testOnly: {IsFeatureEnabled: 1, IsTestFeature: 1, IsTestOnly: 1}, test: {IsFeatureEnabled: 1, IsTestFeature: 1, IsTestOnly: 0}, live: {IsFeatureEnabled: 1, IsTestFeature: 0, IsTestOnly: 0}};
 
-  function flagToggle(key, field, value) {
-    const checked = value === 1 ? " checked" : "";
-    const label = `${featureLabel(key)}: ${FIELD_LABEL[field]}`;
-    return `<label class="toggle-inline feature-flag-toggle"><input type="checkbox" data-feature-key="${esc(key)}" data-feature-field="${field}" aria-label="${esc(label)}"${checked}/> <span>${value === 1 ? "1" : "0"}</span></label>`;
+  function stagePicker(base, row) {
+    const current = stateOf(row);
+    return `<select data-feature-stage="${esc(base.key)}" aria-label="${esc(`${base.label}: Stage`)}">${Object.keys(STAGE_FLAGS).map(state => `<option value="${state}"${state === current ? " selected" : ""}>${STAGE_NAME[state]}</option>`).join("")}</select>`;
+  }
+
+  /** The switch that sends Beta and Test icons to the test branch's version. It is not a feature, and on that version it does nothing. */
+  const BETA_SWITCH = "betaSite";
+  const onTestVersion = () => /^floqr-(test|stage)-/.test(root.location?.hostname || "");
+
+  function renderBetaSwitch() {
+    const host = byId("betaIconsSwitch");
+    if (!host) return;
+    host.innerHTML = onTestVersion() ? "" : `<div class="profile-grid"><label class="consent-checkbox"><input type="checkbox" data-beta-icons${Number(features[BETA_SWITCH]?.IsFeatureEnabled) === 1 ? " checked" : ""}/><span>Beta icons open the beta version</span></label></div><p class="sub small">Off: every icon opens its page here. On: icons marked Beta or Test open the version released from the test branch. This moves all of them at once.</p>`;
   }
 
   const STATE_TEXT = {
-    off: "Off for everyone",
-    test: "Testing — granted beta testers see it on Search; Master Admins use the link here",
-    live: "Live — every patron sees it on Search"
+    off: "Off: nobody sees it",
+    testOnly: "Test: Master Admins only. Opens the test version, which has its own accounts and made-up data",
+    test: "Beta: granted beta testers see it on Search; Master Admins use the link here",
+    live: "Production: every patron sees it on Search"
   };
 
   const SITE_CHROME_STATE_TEXT = {
-    off: "Off for everyone — Nightlife stays the only site look",
-    test: "Testing — granted beta testers (and Master Admins) choose Nightlife / Traditional / Black Tiffany / White-Black / Purple & White / Black & Dark Green via isSiteChrome in My Profile",
-    live: "Live — every patron can choose Site chrome (isSiteChrome) in My Profile"
+    off: "Off: Nightlife stays the only site look",
+    testOnly: "Test: Master Admins only",
+    test: "Beta: granted beta testers (and Master Admins) choose Nightlife / Traditional / Black Tiffany / White-Black / Purple & White / Black & Dark Green via isSiteChrome in My Profile",
+    live: "Production: every patron can choose Site chrome (isSiteChrome) in My Profile"
   };
 
   function stateTextFor(base, state) {
     if (base?.key === "siteChrome") return SITE_CHROME_STATE_TEXT[state] || STATE_TEXT[state];
     return STATE_TEXT[state];
   }
+
+  const STAGE_NAME = {off: "Off", testOnly: "Test", test: "Beta", live: "Production"};
 
   function revisionText(row) {
     return `<span class="feature-revision" title="Number of saved changes to this feature">Revision ${esc(row.revision)}</span>`;
@@ -142,7 +159,7 @@
     const state = stateOf(row);
     const isSiteChrome = base.key === "siteChrome";
     const link = state === "off"
-      ? `<small class="feature-open-note">Off — set Enable Feature to 1 to open it.</small>`
+      ? `<small class="feature-open-note">Choose a stage to open it.</small>`
       : isSiteChrome
         ? `<a class="feature-open-link" href="${esc(testLink(base))}" target="_blank" rel="noopener">Open Appearance</a><small class="feature-open-note">isSiteChrome: 0 Nightlife · 1 Traditional · 2 Black Tiffany · 3 White/Black · 4 Purple & White · 5 Black & Dark Green</small>`
         : `<a class="feature-open-link" href="${esc(testLink(base))}" target="_blank" rel="noopener">Open ${esc(base.label)}</a>`;
@@ -164,15 +181,15 @@
   function renderFeatures() {
     const tbody = byId("featureServicesRows");
     if (!tbody) return;
-    tbody.innerHTML = catalog().map(base => {
+    renderBetaSwitch();
+    tbody.innerHTML = catalog().filter(base => base.key !== BETA_SWITCH).map(base => {
       const row = features[base.key] || base;
       const last = row.revision
         ? `<div>${revisionText(row)} · ${esc(row.updatedByEmail || "system")} · ${esc(formatWhen(row.updatedAtMs))}<small class="feature-reason">${esc(row.lastChangeReason || "")}</small></div>`
         : "<div><small>Packaged default (not saved yet)</small></div>";
       return `<tr>
         <td data-label="Feature" class="feature-name-cell">${featureCell(base, row)}</td>
-        <td data-label="Enable Feature" class="feature-flag-cell">${flagToggle(base.key, "IsFeatureEnabled", row.IsFeatureEnabled)}</td>
-        <td data-label="Enable Beta Feature" class="feature-flag-cell">${flagToggle(base.key, "IsTestFeature", row.IsTestFeature)}</td>
+        <td data-label="Stage" class="feature-flag-cell">${stagePicker(base, row)}</td>
         <td data-label="Last change" class="feature-last-cell">${last}</td>
       </tr>`;
     }).join("");
@@ -180,16 +197,17 @@
     syncSaveAllState();
   }
 
-  /** Rows whose ticked switches differ from the saved flags. */
+  /** Features whose chosen stage differs from the saved one, as the switches to save. */
   function pendingFeatureChanges() {
     return catalog().map(base => {
-      const inputs = document.querySelectorAll(`#featureServicesRows input[data-feature-key="${CSS.escape(base.key)}"]`);
-      if (!inputs.length) return null;
-      const payload = {featureKey: base.key};
-      inputs.forEach(input => { payload[input.dataset.featureField] = input.checked ? 1 : 0; });
       const row = features[base.key] || {};
-      const changed = Object.keys(FIELD_LABEL).some(field => Object.prototype.hasOwnProperty.call(payload, field) && Number(row[field]) !== payload[field]);
-      return changed ? payload : null;
+      const input = document.querySelector(base.key === BETA_SWITCH ? "#betaIconsSwitch [data-beta-icons]" : `#featureServicesRows [data-feature-stage="${CSS.escape(base.key)}"]`);
+      if (!input) return null;
+      const stage = base.key === BETA_SWITCH ? (input.checked ? "test" : "off") : input.value;
+      if (stage === stateOf(row)) return null;
+      const payload = {featureKey: base.key};
+      ["IsFeatureEnabled", "IsTestFeature", "IsTestOnly"].forEach(field => { payload[field] = STAGE_FLAGS[stage][field] ?? Number(row[field] || 0); });
+      return payload;
     }).filter(Boolean);
   }
 
@@ -211,7 +229,7 @@
       const state = stateOf(features[key]);
       const checked = Number(granted[key]) === 1 && state !== "off" ? " checked" : "";
       const disabled = state === "off" ? " disabled" : "";
-      const hint = STATE_TEXT[state] ? ` <small>(${esc(state)})</small>` : "";
+      const hint = STATE_TEXT[state] ? ` <small>(${esc(STAGE_NAME[state])})</small>` : "";
       return `<label class="toggle-inline"><input type="checkbox" ${attrs} data-feature-key="${esc(key)}"${checked}${disabled}/> ${esc(featureLabel(key))}${hint}</label>`;
     }).join(" ");
   }
@@ -237,7 +255,7 @@
     return map[key] || featureLabel(key);
   }
 
-  const OFF_COLUMN_HINT = "Off for everyone, so it can't be granted. Set it to Beta or Live in Release Control first.";
+  const OFF_COLUMN_HINT = "Off for everyone, so it can't be granted. Set it to Beta or Production in Release Control first.";
 
   /** FloqR profile name for a beta tester (users/{uid}); empty when the profile has none. */
   function profileName(profile) {
@@ -250,6 +268,10 @@
   /** Reads each tester's own users/{uid} doc (Master Admin may read; no collection scan). */
   async function loadTesterNames(uids) {
     const names = {};
+    if (await window.FLOQRAdminScreens.on()) {
+      (await window.FLOQRAdminScreens.rows("people", null, {uids})).forEach(row => { names[row.uid] = row.displayName; });
+      return names;
+    }
     const results = await Promise.allSettled(uids.map(uid => db().collection("users").doc(uid).get()));
     results.forEach((result, i) => {
       if (result.status !== "fulfilled" || !result.value?.exists) return;
@@ -259,10 +281,17 @@
     return names;
   }
 
+  /** The same shape as a database answer, from the server's list while the data access switch is on (ADR 0069). */
+  async function listDocs(list, direct) {
+    if (!(await window.FLOQRAdminScreens.on())) return direct();
+    const docs = (await window.FLOQRAdminScreens.rows(list)).map(row => ({id: row.id, data: () => row}));
+    return {docs, empty: !docs.length};
+  }
+
   function featureTableHeaders() {
     return betaKeys().map(key => {
       const state = stateOf(features[key]);
-      const hint = STATE_TEXT[state] ? ` (${state})` : "";
+      const hint = STATE_TEXT[state] ? ` (${STAGE_NAME[state]})` : "";
       const off = state === "off";
       const title = off ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}` : `${featureLabel(key)}${hint}`;
       const badge = off ? "<span class=\"beta-feat-off-badge\">Off</span>" : "";
@@ -277,7 +306,7 @@
       const disabled = state === "off" ? " disabled" : "";
       const title = state === "off"
         ? `${featureLabel(key)}: ${OFF_COLUMN_HINT}`
-        : `${featureLabel(key)}${STATE_TEXT[state] ? ` (${state})` : ""}`;
+        : `${featureLabel(key)}${STATE_TEXT[state] ? ` (${STAGE_NAME[state]})` : ""}`;
       return `<td class="beta-feat-cell${state === "off" ? " is-off" : ""}"><label class="beta-feat-check" title="${esc(title)}"><input type="checkbox" data-tester-feature="${esc(uid)}" data-feature-key="${esc(key)}"${checked}${disabled}/><span class="visually-hidden">${esc(title)}</span></label></td>`;
     }).join("");
   }
@@ -333,10 +362,8 @@
 
   function flagChangeSummary(key, payload) {
     const row = features[key] || {};
-    const changes = Object.keys(FIELD_LABEL)
-      .filter(field => Object.prototype.hasOwnProperty.call(payload, field) && Number(row[field]) !== payload[field])
-      .map(field => `${FIELD_LABEL[field]} ${Number(row[field]) === 1 ? 1 : 0} → ${payload[field]}`);
-    return `${featureLabel(key)}: ${changes.join(", ") || "no change"}`;
+    if (key === BETA_SWITCH) return `Beta icons open the beta version: ${payload.IsFeatureEnabled ? "off → on" : "on → off"}`;
+    return `${featureLabel(key)}: ${STAGE_NAME[stateOf(row)]} → ${STAGE_NAME[stateOf(payload)]}`;
   }
 
   /** One Save for every changed row: one reason, one callable per feature (each keeps its own audit record). */
@@ -354,7 +381,7 @@
     if (savingFeatures) return;
     const changes = pendingFeatureChanges();
     if (!changes.length) {
-      setStatus("featureServicesStatus", "Nothing changed — tick or untick a switch first.");
+      setStatus("featureServicesStatus", "Nothing changed. Choose another stage first.");
       return;
     }
     savingFeatures = true;
@@ -374,6 +401,7 @@
           failed.push(`${featureLabel(payload.featureKey)}: ${errorText(error)}`);
         }
       }
+      root.FLOQRAdminScreens?.forget?.();
       await refreshFeatures();
       const parts = [];
       if (saved.length) parts.push(`Saved ${saved.join(", ")}.`);
@@ -473,12 +501,14 @@
         const result = await withTimeout(call("findBetaPatron", {query: raw}), "Patron search");
         hits = Array.isArray(result.people) ? result.people.slice(0, RESULT_LIMIT) : [];
       } catch (error) {
-        if (!raw.includes("@")) throw error;
+        if (!raw.includes("@") || await window.FLOQRAdminScreens.on()) throw error;
         hits = await withTimeout(searchPatronsByEmailFallback(raw), "Patron search");
       }
       out.innerHTML = hits.length
         ? patronHitsHeader(hits.length) + renderPatronHits(hits)
-        : "<p class=\"sub small\">No patrons match that name, FLOQR handle or email. Try part of the name or the sign-in email.</p>";
+        : (await window.FLOQRAdminScreens.on())
+          ? "<p class=\"sub small\">No patron has that email or FLOQR handle. Type the full one.</p>"
+          : "<p class=\"sub small\">No patrons match that name, FLOQR handle or email. Try part of the name or the sign-in email.</p>";
     } catch (error) {
       out.innerHTML = `<p class="sub small">${esc(errorText(error))}</p>`;
     }
@@ -507,14 +537,14 @@
     const featureKeys = checkedKeys("#betaInviteFeatures input[data-invite-feature]")
       .filter(key => stateOf(features[key]) !== "off");
     if (!featureKeys.length) {
-      setStatus("betaInviteStatus", "Tick at least one Live or Beta feature (Off features cannot be granted).");
+      setStatus("betaInviteStatus", "Tick at least one Production or Beta feature (Off features cannot be granted).");
       syncInviteFeaturesVisibility();
       return;
     }
     setStatus("betaInviteStatus", "Sending invitation…");
     try {
       const result = await call("createBetaInvite", {targetUid, featureKeys, note});
-      const url = new URL(result.invitePath, location.href).href;
+      const url = new URL(result.invitePath, window.FLOQR_PUBLIC_BASE || location.href).href;
       const copied = await copyText(url);
       const granted = featureKeys.map(featureLabel).join(", ");
       setStatus("betaInviteStatus", `Invitation for ${granted} sent to ${result.targetEmailMasked || "the patron"}'s Inbox. ${copied ? "Link copied to clipboard." : `Link: ${url}`} Expires ${formatWhen(result.expiresAtMs)} UTC.`);
@@ -535,8 +565,8 @@
     if (testersEl && !(keepVisible && testersEl.querySelector("table"))) testersEl.innerHTML = "<p class=\"sub small\">Loading beta testers…</p>";
     if (invitesEl && !(keepVisible && invitesEl.querySelector(".queue-item, p"))) invitesEl.innerHTML = "<p class=\"sub small\">Loading pending invites…</p>";
     const [testersResult, invitesResult] = await Promise.allSettled([
-      withTimeout(db().collection("betaTesters").where("status", "==", "active").limit(100).get(), "Beta testers"),
-      withTimeout(db().collection("betaInvites").where("status", "==", "pending").limit(100).get(), "Pending invites")
+      withTimeout(listDocs("testers", () => db().collection("betaTesters").where("status", "==", "active").limit(100).get(FROM_SERVER)), "Beta testers"),
+      withTimeout(listDocs("invites", () => db().collection("betaInvites").where("status", "==", "pending").limit(100).get(FROM_SERVER)), "Pending invites")
     ]);
     if (testersEl) {
       if (testersResult.status === "rejected") {
@@ -570,7 +600,7 @@
               <tbody>${body}</tbody>
             </table>
           </div>
-          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" data-floqr-save="skip" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Live in Release Control first.</p>` : ""}`;
+          <div class="queue-actions beta-testers-save-all"><button type="button" id="betaTestersSaveAllBtn" class="primary" data-floqr-save="skip" disabled aria-disabled="true">Save all tester changes</button></div>${betaKeys().some(key => stateOf(features[key]) === "off") ? `<p class="sub small beta-off-note">Greyed columns marked <span class="beta-feat-off-badge">Off</span> are off for everyone, so they can't be granted. Set the feature to Beta or Production in Release Control first.</p>` : ""}`;
         }
       }
     }
@@ -744,6 +774,11 @@
         .filter(row => String(row.targetType || "") === "patron" && row.targetId)
         .map(row => String(row.targetId))
     )].slice(0, AUDIT_LIMIT);
+    if (await window.FLOQRAdminScreens.on()) {
+      const people = await withTimeout(window.FLOQRAdminScreens.rows("people", null, {uids: patronUids}), "Audit patron labels", 8000).catch(() => []);
+      people.forEach(row => { labels[row.uid] = row.displayName; });
+      return labels;
+    }
     await withTimeout(Promise.all(patronUids.map(async uid => {
       try {
         const snap = await db().collection("users").doc(uid).get();
@@ -852,7 +887,7 @@
     bound = true;
     PANEL_IDS.forEach(id => byId(id)?.addEventListener("click", onPanelClick));
     byId("featureServicesReloadBtn")?.addEventListener("click", () => refreshFeatures());
-    byId("featureServicesRows")?.addEventListener("change", () => syncSaveAllState());
+    ["featureServicesRows", "betaIconsSwitch"].forEach(id => byId(id)?.addEventListener("change", () => syncSaveAllState()));
     byId("betaTesterList")?.addEventListener("change", () => syncTesterSaveAllState());
     byId("betaPatronSearchBtn")?.addEventListener("click", () => searchPatrons());
     byId("betaPatronSearch")?.addEventListener("keydown", event => { if (event.key === "Enter") searchPatrons(); });

@@ -1,11 +1,75 @@
 [
   {
+    "id": "s3.7.018",
+    "text": "s3.7.018: Mingl calls (off, for testing): two Mingl matches can call each other with sound or video from their private chat. The call is locked with a key only their two phones hold, and nothing is recorded.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.018: Mingl calls (off, for testing): two Mingl matches can call each other with sound or video from their private chat. The call is locked with a key only their two phones hold, and nothing is recorded."
+  },
+  {
+    "id": "s3.7.017",
+    "text": "s3.7.017: Release Control shows one Stage for each feature: Off, Test, Beta or Production. The switch that sends beta icons to the beta version is now one line above the list, on the live site only.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.017: Release Control shows one Stage for each feature: Off, Test, Beta or Production. The switch that sends beta icons to the beta version is now one line above the list, on the live site only."
+  },
+  {
+    "id": "s3.7.016",
+    "text": "s3.7.016: While requests to see a patron's details are on, the older Master Admin pages show a FLOQR handle or an account ID instead of names, contact details and message text. Venue work and approvals stay as they are. It is off until Master Admin turns it on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.016: While requests to see a patron's details are on, the older Master Admin pages show a FLOQR handle or an account ID instead of names, contact details and message text. Venue work and approvals stay as they are. It is off until Master Admin turns it on."
+  },
+  {
+    "id": "s3.7.015",
+    "text": "s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only."
+  },
+  {
+    "id": "s3.7.014",
+    "text": "s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.014: One home page for live and beta: for people on the beta list, icons with the Beta label open the beta version, signed in with the same FLOQR account. It is off until Master Admin turns it on."
+  },
+  {
+    "id": "s3.7.013",
+    "text": "s3.7.013: Mingl chats can be private: messages are locked on the two phones, FLOQR cannot read them, and only the patron can open the backup. It is off until Master Admin turns it on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.013: Mingl chats can be private: messages are locked on the two phones, FLOQR cannot read them, and only the patron can open the backup. It is off until Master Admin turns it on."
+  },
+  {
+    "id": "s3.7.012",
+    "text": "s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere."
+  },
+  {
     "id": "s3.7.011",
     "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
     "audiences": [
       "botDee"
     ],
     "whatsNewText": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search."
+  },
+  {
+    "id": "s3.7.010",
+    "text": "s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.010: Master Admins can unlock SOS2FA with a passkey or security key instead of a texted or emailed code."
   },
   {
     "id": "s3.7.009",

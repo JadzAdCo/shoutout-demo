@@ -33,7 +33,7 @@ test("Entity Management venue links open a copyable output panel instead of navi
 
 test("Xibo Diag links use display-error.html per board with no cache-bust", () => {
   const src = read("entity-management.js");
-  assert.match(src, /new URL\("\.\/display-error\.html", window\.location\.href\)/);
+  assert.match(src, /new URL\(absoluteUrl\("\.\/display-error\.html"\)\)/);
   assert.match(src, /searchParams\.set\("reason", "xibo_page_load_error"\)/);
   assert.match(src, /xiboDiagUrl\(id, 1\)/);
   assert.match(src, /xiboDiagUrl\(id, 2\)/);

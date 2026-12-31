@@ -34,7 +34,17 @@ const FEATURE_CATALOG = Object.freeze([
   {key: "botDeeWebSearch", label: "BOT DEE web answers (Gemini)", patronGate: "", route: "./botdee.html", sortOrder: 98, IsFeatureEnabled: 0, IsTestFeature: 1},
   // Translate beta (s3.4.026): Share earbuds / Phone to phone / Meeting room. Search tile spot 4.
   // Ships Off like every new feature; Master Admin sets On + Test so only Master Admins and granted beta testers see it.
-  {key: "translate", label: "Translate", patronGate: "", route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1}
+  {key: "translate", label: "Translate", patronGate: "", route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Mingl messaging beta (s3.7.012, ADR 0066): Ringl Codes, translated chats, BOT DEE in a chat. Needs mingl too. No Search tile.
+  {key: "minglMessaging", label: "Mingl messaging", patronGate: "", route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Private Mingl chats (s3.7.013, ADR 0067): only the two people's phones can open the messages. Needs minglMessaging too. Off until an outside security check.
+  {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Mingl calls (s3.7.018, ADR 0070): audio and video between two matches in a private chat. Needs minglPrivate too. Off until an outside security check.
+  {key: "minglCalls", label: "Mingl calls", patronGate: "", route: "./mingl-chat.html", sortOrder: 27, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // Beta site (s3.7.014, ADR 0068): while on, every icon with the Beta label opens its page on the beta site. Beta list only. No tile of its own.
+  {key: "betaSite", label: "Beta site", patronGate: "", route: "./beta.html", sortOrder: 99, IsFeatureEnabled: 0, IsTestFeature: 1},
+  // s3.7.015 (ADR docs/adr/0069-access-flags-and-data-access-requests.md): asking a patron before anyone at FLOQR sees their details.
+  {key: "dataAccess", label: "Requests to see a patron's details", patronGate: "", route: "./patron-portal.html#portalPrivacy", sortOrder: 100, IsFeatureEnabled: 0, IsTestFeature: 1, IsTestOnly: 1}
 ].map(row => Object.freeze(row)));
 
 const FEATURE_KEYS = Object.freeze(FEATURE_CATALOG.map(row => row.key));
@@ -207,15 +217,21 @@ function linkFieldsDrifted(raw) {
     || flag(raw.enableBetaFeatureLink) !== want.enableBetaFeatureLink;
 }
 
+/** IsTestOnly narrows a beta feature to Master Admins, so it only counts together with IsTestFeature. Code that doesn't know it sees beta, never live. */
+function withStage(flags) {
+  return {...flags, IsTestOnly: flag(flags.IsTestFeature) === 1 && flag(flags.IsTestOnly) === 1 ? 1 : 0};
+}
+
 function normalizeFeature(key, raw = null) {
   const base = catalogEntry(key);
   if (!base) return null;
   const data = raw && typeof raw === "object" ? raw : {};
   const has = field => Object.prototype.hasOwnProperty.call(data, field);
-  const flags = {
+  const flags = withStage({
     IsFeatureEnabled: has("IsFeatureEnabled") ? flag(data.IsFeatureEnabled) : base.IsFeatureEnabled,
-    IsTestFeature: has("IsTestFeature") ? flag(data.IsTestFeature) : base.IsTestFeature
-  };
+    IsTestFeature: has("IsTestFeature") ? flag(data.IsTestFeature) : base.IsTestFeature,
+    IsTestOnly: has("IsTestOnly") ? data.IsTestOnly : !has("IsTestFeature") && base.IsTestOnly
+  });
   return {
     ...base,
     ...flags,
@@ -225,17 +241,20 @@ function normalizeFeature(key, raw = null) {
   };
 }
 
-const BETA_ELIGIBLE_KEYS = Object.freeze(FEATURE_KEYS.filter(key => key !== "shoutOut"));
+const BETA_ELIGIBLE_KEYS = Object.freeze(FEATURE_KEYS.filter(key => !["shoutOut", "betaSite"].includes(key)));
 
-/** off = nobody (kill switch) · test = Master Admin (Features & Services) + granted beta testers · live = everyone. */
+/** off = nobody (kill switch) · testOnly = Master Admin (stage "Test") · test = Master Admin + granted beta testers (stage "Beta") · live = everyone (stage "Production"). */
 function featureState(feature) {
   if (!feature || flag(feature.IsFeatureEnabled) !== 1) return "off";
-  return flag(feature.IsTestFeature) === 1 ? "test" : "live";
+  if (flag(feature.IsTestFeature) === 1 && flag(feature.IsTestOnly) === 1) return "testOnly";
+  // The beta site is for the beta list only, so it never becomes "live".
+  return flag(feature.IsTestFeature) === 1 || feature.key === "betaSite" ? "test" : "live";
 }
 
 /** Beta testers are never Master Admins; access is per feature, not a blanket role. */
 function hasBetaGrant(viewer = {}, featureKey = "") {
   if (viewer.isMasterAdmin === true || viewer.isBetaTester !== true) return false;
+  if (featureKey === "betaSite") return true;
   const grants = viewer.betaFeatures && typeof viewer.betaFeatures === "object" ? viewer.betaFeatures : {};
   return flag(grants[featureKey]) === 1;
 }
@@ -245,7 +264,7 @@ function canAccessFeature(feature, viewer = {}) {
   const state = featureState(feature);
   if (state === "off") return false;
   if (state === "live") return true;
-  return viewer.isMasterAdmin === true || hasBetaGrant(viewer, feature.key);
+  return viewer.isMasterAdmin === true || (state === "test" && hasBetaGrant(viewer, feature.key));
 }
 
 /**
@@ -254,14 +273,12 @@ function canAccessFeature(feature, viewer = {}) {
  * Master Admins must see enabled test tiles on Search so floqCast / VIP / BOT DEE marks are QA-able.
  */
 function searchTileVisible(feature, viewer = {}) {
-  const state = featureState(feature);
-  if (state === "off") return false;
-  if (state === "live") return true;
-  return viewer.isMasterAdmin === true || hasBetaGrant(viewer, feature.key);
+  return canAccessFeature(feature, viewer);
 }
 
-function isActiveBetaTester(row) {
-  return !!row && flag(row.IsBetaTester) === 1 && row.status === "active";
+/** On the beta site the row is a copy of the live list that runs out (expiresAtMs, ADR 0068). The live list has no end date. */
+function isActiveBetaTester(row, nowMs = Date.now()) {
+  return !!row && flag(row.IsBetaTester) === 1 && row.status === "active" && !(row.expiresAtMs && Number(row.expiresAtMs) <= nowMs);
 }
 
 function betaGrantsFrom(row) {
@@ -308,13 +325,14 @@ function validateFlagChange(input = {}) {
   const featureKey = canonicalizeFeatureKey(input.featureKey);
   if (!catalogEntry(featureKey)) throw validationError("invalid-argument", "Unknown feature.");
   const next = {};
-  ["IsFeatureEnabled", "IsTestFeature"].forEach(field => {
+  ["IsFeatureEnabled", "IsTestFeature", "IsTestOnly"].forEach(field => {
     if (!Object.prototype.hasOwnProperty.call(input, field)) return;
     const raw = input[field];
     if (![0, 1, true, false, "0", "1"].includes(raw)) throw validationError("invalid-argument", `${field} must be 0 or 1.`);
     next[field] = flag(raw);
   });
-  if (!Object.keys(next).length) throw validationError("invalid-argument", "Send IsFeatureEnabled and/or IsTestFeature.");
+  if (!Object.keys(next).length) throw validationError("invalid-argument", "Send IsFeatureEnabled, IsTestFeature or IsTestOnly.");
+  if (next.IsTestOnly === 1) next.IsTestFeature = 1;
   return {featureKey, next, reason: validateReason(input.reason)};
 }
 
@@ -322,6 +340,7 @@ function flagEventType(before, after) {
   const changes = [];
   if (before.IsFeatureEnabled !== after.IsFeatureEnabled) changes.push(after.IsFeatureEnabled ? "feature.enabled" : "feature.disabled");
   if (before.IsTestFeature !== after.IsTestFeature) changes.push(after.IsTestFeature ? "feature.test_on" : "feature.test_off");
+  if (flag(before.IsTestOnly) !== flag(after.IsTestOnly)) changes.push(after.IsTestOnly ? "feature.test_only_on" : "feature.test_only_off");
   if (!changes.length) return "";
   return changes.length === 1 ? changes[0] : "feature.flags_changed";
 }
@@ -510,7 +529,7 @@ module.exports = {
   catalogEntry,
   featureLinkFields,
   linkFieldsDrifted,
-  normalizeFeature,
+  normalizeFeature, withStage,
   BETA_ELIGIBLE_KEYS,
   featureState,
   hasBetaGrant,
