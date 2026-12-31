@@ -362,7 +362,7 @@ function listSocialSecondaryUrls(html = "", baseUrl = "", context = {}) {
     if (/follow|social|reseaux|r[eé]seaux|redes|community|newsletter|actualit/i.test(path)) score += 4;
     if (/about|a-propos|qui-sommes|presse|press|team|equipe|footer|mentions/i.test(path)) score += 3;
     // Lineup / residents pages often hold DJ + promoter data missing from Places.
-    if (/\b(?:events?|agenda|program(?:me)?|line[- ]?up|residents?|djs?|artists?|calendar|showtimes?)\b/i.test(path)) score += 8;
+    if (/\b(?:shows?|concerts?|whats-on|schedule|events?|agenda|program(?:me)?|line[- ]?up|residents?|djs?|artists?|calendar|showtimes?)\b/i.test(path)) score += 8;
     if (!sameOrigin) {
       // Off-site brand pages (e.g. charlotte-club.fr from Privateaser, buddhabar.com from SBM).
       const hostHit = hints.some(hint => hint.length >= 4 && path.includes(hint));

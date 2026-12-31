@@ -6,6 +6,8 @@ Why move: GitHub Pages may not host a commercial site, the repository has to bec
 
 Nothing in part 1 has been run yet. The live site is still GitHub Pages.
 
+**Both routes until the cutover (owner, 30 Dec 2026).** Every FloqR release goes through Azure DevOps and to GitHub Pages (github.io). No one switches either off, or moves the live address, as part of other work. The cutover is its own task, with a firm plan and one agent. Today the Azure DevOps route reaches the test environment; the live site and its functions are released from GitHub. Test comes first, and every merge or go-live still needs the owner's yes.
+
 ## What is in the repo
 
 | Piece | File |
@@ -21,7 +23,7 @@ Nothing in part 1 has been run yet. The live site is still GitHub Pages.
 
 ## Part 1: the website
 
-Each step needs the owner's yes, because each one changes the live Firebase project or the live address.
+Each step needs the owner's yes, because each one changes the live Firebase project or the live address. **Steps 6 to 10 belong to the cutover task** and don't start before it.
 
 1. **Create the site.** Run the workflow on `main` with `create`. If the name `floqr-web` is taken, change it in `firebase.hosting.json`.
 2. **Publish to the test address.** Run it with `publish`. The pages appear at `https://floqr-web.web.app`, hidden from search engines. Patrons still use GitHub Pages.
@@ -62,7 +64,7 @@ Each step needs the owner's yes, because each one changes the live Firebase proj
 ## Part 2: releases, code and monitoring
 
 11. **Azure DevOps.** FloqR's project, boards and release pipeline. One commit goes to **test**, then **staging**, then **production** (owner, 30 Dec 2026), each a separate Firebase project made or connected by Terraform. Test and staging pages use their own project's data, never the live data (`scripts/stage-hosting-site.js --project`). It signs in to Google with a short-lived sign-in in place of the stored `FIREBASE_TOKEN`. The owner approves the step to staging and the step to production.
-12. **Rebuild the GitHub jobs still needed:** tests, security-rule tests, the Firebase release with its `[firebase-deploy...]` tags, and maintenance. After two clean releases, turn the GitHub ones off, so only one system can publish.
+12. **Rebuild the GitHub jobs still needed:** tests, security-rule tests, the Firebase release with its `[firebase-deploy...]` tags, and maintenance. Turning the GitHub ones off is part of the cutover task, after two clean releases.
 13. **Move the code to Azure Repos with its history.** Update what reads GitHub: `scripts/next-version.js`, `CLAUDE.md`, `docs/agents/COORDINATION.md`. Decide first how Claude works on the code, because its cloud sessions reach GitHub only.
 14. **Terraform for the Google resources,** starting with a test project. The first run on the live project must show no changes, and any plan that deletes or replaces a database stops.
 15. **Monitoring.** Errors and timings go to Application Insights with customer details removed first. The privacy page and `docs/RECORD-OF-PROCESSING.md` are updated before it is switched on.
