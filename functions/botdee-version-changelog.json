@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.018",
+    "text": "s3.7.018: Mingl calls (off, for testing): two Mingl matches can call each other with sound or video from their private chat. The call is locked with a key only their two phones hold, and nothing is recorded.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.018: Mingl calls (off, for testing): two Mingl matches can call each other with sound or video from their private chat. The call is locked with a key only their two phones hold, and nothing is recorded."
+  },
+  {
     "id": "s3.7.017",
     "text": "s3.7.017: Release Control shows one Stage for each feature: Off, Test, Beta or Production. The switch that sends beta icons to the beta version is now one line above the list, on the live site only.",
     "audiences": [

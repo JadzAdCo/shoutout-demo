@@ -103,6 +103,8 @@
     ["minglPrivateResends", "own", 0, "Private Mingl chats: message ids a new device asked for again; Functions-only; expireAt TTL 30 days"],
     ["minglPrivateBackups", "secret", 0, "Private Mingl chats: backup key, locked by the patron's passkey or recovery key, which FLOQR never has; Functions-only; deleted with the account"],
     ["minglPrivateHistory", "own", 1, "Private Mingl chats: a patron's locked message copies, which FLOQR can't open; Functions-only; deleted with the account"],
+    ["minglCalls", "own", 0, "Mingl calls: who called whom, when and for how long, never sound or picture; Functions-write, read by its two people; expireAt TTL 1 day"],
+    ["minglCallLines", "own", 0, "Mingl calls: the call that rings for a patron; Functions-write, read by that patron; deleted when the call ends, expireAt TTL 1 day"],
     ["minglPrivateThrottle", "master", 0, "Count of private chat calls per patron; Functions-only; expireAt TTL up to 1 day"],
     ["clubAdminAssignments", "clubAdmin", 1, "Who administers each club"],
     ["clubAdminNotifications", "clubAdmin", 0, "Club Admin alerts"],

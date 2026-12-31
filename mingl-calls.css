@@ -1,0 +1,64 @@
+/* Mingl calls: the ring, the call and the small window over the chat. Always dark, like the camera picture behind it. */
+.mc-screen{position:fixed;inset:0;z-index:13000;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;display:flex;flex-direction:column;gap:12px;padding:max(16px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#14142a,#0b0b12);color:#fff;overflow:hidden}
+.mc-screen::backdrop{background:#0b0b12}
+.mc-screen h2{margin:0;font-size:22px;line-height:1.2;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);overflow-wrap:anywhere}
+.mc-screen p{margin:0;color:#e6e6f0}
+/* !important: the site themes recolour every button, and End has to stay red. */
+#minglCall#minglCall button{color:#fff!important;border:0!important;box-shadow:none!important;cursor:pointer}
+.mc-screen button:focus-visible{outline:3px solid #7fe3ff;outline-offset:2px}
+body.mc-open:not(:has(.mc-small)){overflow:hidden}
+.mc-ringing{background:linear-gradient(180deg,#2a1440,#0b0b12 60%);justify-content:space-between;align-items:center;overflow:auto}
+.mc-who{display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:9vh;text-align:center}
+.mc-who h2{font-size:32px}
+.mc-face{width:150px;height:150px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:60px;font-weight:800;color:#fff;background:#3a2a78;border:6px solid #5b2dff}
+.mc-answers{width:min(420px,100%);display:flex;flex-direction:column;gap:10px}
+#minglCall#minglCall .mc-wide{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:18px;background:#2a2a40!important;font-size:17px;font-weight:800}
+#minglCall#minglCall .mc-wide.yes{background:#1b7a42!important}
+#minglCall#minglCall .no{background:#c42738!important}
+.mc-picture,.mc-back{position:absolute;inset:0;z-index:0}
+.mc-picture video{width:100%;height:100%;object-fit:cover;background:#000}
+.mc-back{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:12vh}
+.mc-seen .mc-back{display:none}
+.mc-screen header{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mc-line{display:inline-block;margin-top:6px!important;padding:6px 12px;border-radius:999px;background:rgba(11,11,18,.82);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#minglCall#minglCall .mc-grow{display:none;flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:#2a2a40!important;place-items:center}
+.mc-self{position:relative;z-index:1;align-self:flex-end;width:104px}
+.mc-self video{display:block;width:104px;height:142px;object-fit:cover;border-radius:18px;border:2px solid #0b0b12;background:#000}
+.mc-mirror video{transform:scaleX(-1)}
+.mc-sound{display:none}
+#minglCall#minglCall .mc-hear{position:relative;z-index:1;align-self:center;min-height:48px;padding:0 20px;border-radius:999px;background:#5b2dff!important;font-weight:700}
+.mc-hear[hidden]{display:none!important}
+.mc-tools{position:relative;z-index:1;margin-top:auto;align-self:center;width:min(440px,100%);display:flex;justify-content:space-between;padding:14px 12px 12px;border-radius:26px;background:rgba(11,11,18,.86)}
+.mc-tool{width:58px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.mc-tool small{font-size:12px;font-weight:600;color:#e6e6f0;text-align:center}
+#minglCall#minglCall .mc-tool button{width:52px;height:52px;min-height:52px;padding:0;margin:0;border-radius:50%;background:#2a2a40!important;display:grid;place-items:center}
+#minglCall#minglCall .mc-tool button.no{background:#c42738!important}
+#minglCall#minglCall .mc-tool button.off{background:#fff!important;color:#111!important}
+.mc-screen .mc-tool button:disabled{opacity:.4}
+/* While the chat is open, the call sits in a corner. */
+.mc-screen.mc-small{inset:auto 10px auto auto;top:max(10px,env(safe-area-inset-top));width:200px;height:260px;padding:10px;gap:8px;border-radius:22px;border:1px solid #5b2dff;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+[dir=rtl] .mc-screen.mc-small{inset:auto auto auto 10px;top:max(10px,env(safe-area-inset-top))}
+.mc-small h2{font-size:15px}
+.mc-small .mc-line{font-size:12px;padding:4px 8px}
+.mc-small .mc-grow{display:grid!important}
+.mc-small .mc-self{display:none}
+.mc-small .mc-face{width:84px;height:84px;font-size:34px;border-width:4px}
+.mc-small .mc-back{padding:0}
+.mc-small .mc-tools{justify-content:center;gap:10px;padding:6px;background:none}
+.mc-small .mc-tool{width:44px}
+.mc-small .mc-tool small,.mc-small .mc-tool:has([data-cam],[data-flip],[data-chat]){display:none}
+.mc-screen.mc-small .mc-tool button{width:44px;height:44px;min-height:44px}
+@media(max-height:480px){.mc-who{padding-top:0}.mc-answers{width:min(640px,100%);display:grid;grid-template-columns:1fr 1fr}.mc-face{width:84px;height:84px;font-size:34px}.mc-back{padding-bottom:0}}
+.mm-sheet .mm-round[data-call]{width:44px;min-width:44px}
+#minglCallButtons{display:flex;gap:6px;flex:none}
+#minglCallButtons:empty{display:none}
+/* A phone's chat header: the name keeps its room, so the picture gives way to the call buttons. */
+@media(max-width:480px){
+  .mingl-page .mingl-chat-header:has(#minglCallButtons:not(:empty)){gap:4px}
+  .mingl-chat-header:has(#minglCallButtons:not(:empty)) .mingl-chat-avatar{display:none}
+  #minglCallButtons{gap:4px}
+  .mingl-chat-header:has(#minglCallButtons:not(:empty)) :is(.mm-round,.mingl-chat-close){width:40px;margin-inline-start:0}
+  .mingl-chat-header:has(#minglCallButtons:not(:empty)) #minglStandaloneRoomStatus{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* The profile button and the picture reminder come back after the call. */
+body.mc-open :is(#floqrGlobalProfileStatus,#floqrPhotoReminder){display:none!important}

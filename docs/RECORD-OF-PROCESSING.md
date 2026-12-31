@@ -365,13 +365,27 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export (`dataAccess`) and deletion.
 - **ADR:** `docs/adr/0069-access-flags-and-data-access-requests.md`.
 
+### A40. Mingl calls (s3.7.018, ADR 0070)
+
+- **Purpose:** let two patrons who matched on Mingl call each other with sound or video.
+- **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); security of processing (Art. 32). _Counsel to confirm._
+- **People:** patrons aged 18 or over, in a private Mingl chat.
+- **Data:** who called whom, in which chat, sound or video, and when it rang, was answered and ended (`minglCalls`); the call that rings for a patron (`minglCallLines`); a line in the chat with the kind of call and its length; a missed-call note in the Inbox; a count of calls (`minglThrottle`). A decline is stored as "not answered".
+- **Not stored:** sound, pictures, the call's key, IP addresses. Nothing is recorded.
+- **Access:** only the call's two people can read `minglCalls`; only the patron can read their own `minglCallLines` document. Master Admin and AI agents can't read either.
+- **Recipients:** LiveKit (call server) passes on the locked sound and picture. It gets a made-up name for each person and call. It sees each phone's IP address and the size and time of the traffic. _A data processing agreement and its retention of those details have to be settled before launch._
+- **Retention:** `minglCalls` 1 day after the call; `minglCallLines` until the call ends, 1 day at most; by `expireAt` + automatic deletion. The line in the chat stays as long as the chat.
+- **Residency:** US today. Refused when either person lives in the EU, EEA, UK or Switzerland (no European call server yet) or in the UAE (internet calling is regulated there).
+- **Rights:** My Privacy export (`minglCalls`) lists the calls of the last day. Account deletion ends a running call and removes the records.
+- **ADR:** `docs/adr/0070-mingl-calls.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle betaSiteCodes dataAccessRequests privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle minglCalls minglCallLines betaSiteCodes dataAccessRequests privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -406,6 +420,7 @@ gcloud firestore fields ttls list
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
 | `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `ringlRequests`, `minglReports`, `minglThrottle` | Mingl messaging only (s3.7.012); every document carries `expireAt` |
+| `minglCalls`, `minglCallLines` | Mingl calls only (s3.7.018); every document carries `expireAt` |
 | `minglPrivatePackages`, `minglPrivateCommits`, `minglPrivateWelcomes`, `minglPrivateResends`, `minglPrivateThrottle` | Private Mingl chats only (s3.7.013); every document carries `expireAt` |
 | `betaSiteCodes` | FLOQR Beta sign-in only (s3.7.014); every document is a one-time code |
 | `dataAccessRequests` | Requests to see a patron's details only (s3.7.015); every document carries `expireAt` |

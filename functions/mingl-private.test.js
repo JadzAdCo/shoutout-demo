@@ -291,6 +291,25 @@ test("with no packages left, the other phone joins by itself and unread messages
   assert.deepEqual(await chat.bodies(ben), ["hi"]);
 });
 
+test("both phones make the same key for a call, another one for the next call and after a new device joins; the server never sees it", async () => {
+  const {server, ana, ben, chat} = await two();
+  await assert.rejects(newDevice(server, "ana").engine.callKey(ROOM, "call-1"));
+  await chat.send(ana, "hi");
+  await chat.bodies(ben);
+  const hex = made => Buffer.from(made.key).toString("hex");
+  const [a, b] = [await ana.engine.callKey(ROOM, "call-1"), await ben.engine.callKey(ROOM, "call-1")];
+  assert.equal(a.key.length, 32);
+  assert.deepEqual([hex(a), a.epoch], [hex(b), b.epoch]);
+  assert.notEqual(hex(await ben.engine.callKey(ROOM, "call-2")), hex(b));
+  const tablet = newDevice(server, "ben");
+  await tablet.engine.start();
+  const c = await tablet.engine.callKey(ROOM, "call-1");
+  assert.ok(c.epoch > a.epoch);
+  assert.notEqual(hex(c), hex(a));
+  assert.equal(hex(await ana.engine.callKey(ROOM, "call-1")), hex(c));
+  for (const made of [a, c]) assert.ok(!everything(server).includes(hex(made)) && !everything(server).includes(Buffer.from(made.key).toString("base64url")));
+});
+
 test("export shows no words or keys, and deletion leaves nothing of the person behind", async () => {
   const {server, ana, ben, chat} = await two();
   await chat.send(ana, "hi");

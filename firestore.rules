@@ -2108,6 +2108,15 @@ service cloud.firestore {
  match /minglPrivateBackups/{id} { allow read, write: if false; }
  match /minglPrivateHistory/{id} { allow read, write: if false; }
  match /minglPrivateThrottle/{id} { allow read, write: if false; }
+ // Mingl calls (ADR 0070): written by the server. Only the two people of a call read it, and only they see what rings for them. No Master Admin read.
+ match /minglCalls/{id} {
+  allow get: if request.auth != null && request.auth.uid in resource.data.participants;
+  allow list, write: if false;
+ }
+ match /minglCallLines/{uid} {
+  allow get: if request.auth != null && request.auth.uid == uid;
+  allow list, write: if false;
+ }
  // Requests to see a patron's details (ADR 0069). Server only: the answer is checked there.
  match /dataAccessRequests/{id} { allow read, write: if false; }
  match /appApiClients/{id} { allow read, write: if false; }

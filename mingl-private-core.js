@@ -567,12 +567,20 @@
     const exportAll = () => exclusive(async () => (await store.list("msg:")).map(([key, m]) => ({id: key.slice(4), ...m})));
 
     const backupState = () => exclusive(async () => ({on: !!(await store.get("history"))?.backedUp}));
+    /** The key of one call. Every device in the chat's group makes the same one at the same epoch; it is never sent to anyone. */
+    const callKey = (roomId, callId) => exclusive(async () => {
+      const at = await ready(roomId);
+      if (!leaves(at.state.ratchetTree).some(l => l.uid !== uid)) throw fail("alone");
+      const key = await mls.mlsExporter(at.state.keySchedule.exporterSecret, "floqr mingl call", utf8(JSON.stringify([LABEL, roomId, callId])), 32, suite);
+      return {key, epoch: epochOf(at.state), notices: at.notices};
+    });
+
     const prepare = roomId => exclusive(async () => {
       const at = await ready(roomId);
       return {notices: at.notices, resend: (at.info.resend || []).length, alone: !leaves(at.state.ratchetTree).some(l => l.uid !== uid)};
     });
 
-    return {start, prepare, seal, open, markOpened, answerResends, safetyCode, addWay, unlockWith, backUp, backupState, forget, exportAll};
+    return {start, prepare, callKey, seal, open, markOpened, answerResends, safetyCode, addWay, unlockWith, backUp, backupState, forget, exportAll};
   }
 
   /** `call(name, data)` runs a FloqR callable and gives back its data. */

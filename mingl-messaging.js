@@ -20,6 +20,7 @@
   const icon = name => `<svg class="mm-icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
   const priv = root.FLOQRMinglPrivate;
+  const calls = root.FLOQRMinglCalls;
   let app = null;          // what mingl-chat-app.js gives us
   let on = false;          // the feature, for this person
   let dialog = null;
@@ -129,7 +130,9 @@
         ${saved.length ? `<h3>${esc(T("save", "Save for later"))}</h3><div class="mm-list">${saved.map(s => s.gone
           ? `<div class="mm-person"><span class="mm-who"><small>${esc(T("codeGone", "This code no longer works."))}</small></span><button type="button" data-remove="${esc(s.id)}">${esc(T("remove", "Remove"))}</button></div>`
           : personRow(s.person, s.code, `<button type="button" data-use="${esc(s.code)}">${esc(T("open", "Open"))}</button><button type="button" class="mm-round" data-remove="${esc(s.id)}" aria-label="${esc(T("removeName", "Remove {name}", {name: s.person.displayName}))}">${icon("x")}</button>`)).join("")}</div>` : ""}
+        ${calls.on() && app.rooms().length ? `<h3>${esc(T("callMatch", "Or call a match"))}</h3><div class="mm-list">${app.rooms().map(r => personRow({displayName: r.name, photoURL: app.personIn(r.id).photoURL}, "", calls.buttonsFor(r.id, r.name))).join("")}</div>` : ""}
         <button type="button" class="mm-row" data-mine>${icon("qr")}<span>${esc(T("showMine", "Show my code"))}</span>${icon("right")}</button>`);
+      calls.bindButtons(dialog);
       click("[data-mine]", () => showMine());
       click("[data-answer]", async b => {
         const answer = await call("answerDirectRingl", {connectionId: b.dataset.answer, accept: !!b.dataset.yes});
@@ -162,11 +165,12 @@
     }
     const {state, person} = found;
     const line = {none: T("notMatch", "Not a match yet"), sent: T("sent", "Direct Ringl sent"), received: T("answerAbove", "Sent you a Direct Ringl. Answer it above."), mutual: T("match", "Your Mingl match")}[state];
-    slot.innerHTML = `<section class="mm-card">${personRow(person, line)}
+    slot.innerHTML = `<section class="mm-card">${personRow(person, line, state === "mutual" ? calls.buttonsFor(found.roomId, person.displayName) : "")}
       ${state === "none" ? `<label class="mm-say">${esc(T("sayHello", "Say hello (optional)"))}<input id="mmHello" type="text" maxlength="200"></label>` : ""}
       <div class="mm-buttons">${found.saved ? "" : `<button type="button" data-save>${esc(T("save", "Save for later"))}</button>`}
         ${state === "none" ? `<button type="button" class="primary" data-send>${esc(T("send", "Send Direct Ringl"))}</button>` : ""}
         ${state === "mutual" ? `<button type="button" class="primary" data-chat>${esc(T("openChat", "Open chat"))}</button>` : ""}</div></section>`;
+    calls.bindButtons(slot);
     click("[data-save]", async b => { await call("saveRingl", {code}); b.remove(); note(T("savedNote", "Saved. {name} is not told.", {name: person.displayName})); });
     click("[data-chat]", async () => { dialog.close(); await app.openRoomById(found.roomId); });
     click("[data-send]", async b => {
@@ -517,7 +521,7 @@
   /** The words of a message FLOQR itself wrote, in the reader's language. */
   function systemText(msg) {
     const key = String(msg.systemKey || "");
-    return key.startsWith("mm.") ? app.T(key, msg.body || "", {name: msg.systemName || ""}) : msg.body || "";
+    return key.startsWith("mm.") ? app.T(key, msg.body || "", {name: msg.systemName || "", time: msg.systemTime || ""}) : msg.body || "";
   }
 
   const ui = {open, note, run, click, dialog: () => dialog};

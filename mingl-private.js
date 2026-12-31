@@ -216,6 +216,15 @@
     return out;
   }
 
+  /** Calls (mingl-calls.js): the key both phones make for one call. Null when this chat or browser can't be private. */
+  async function callKey(id, callId) {
+    await settled();
+    if (state !== "ready" || !await join(id)) return null;
+    const made = await engine.callKey(id, callId);
+    await note(id, made.notices);
+    return made;
+  }
+
   /** What to store for a private message instead of its words. `file` is a picture or video that is locked first. */
   async function lockMessage(id, messageId, {body = "", emojiEffect = "", file = null, media = null, botDee = false, rev = 0}, upload) {
     await settled();
@@ -417,7 +426,7 @@
   let settingsBack = null;
 
   root.FLOQRMinglPrivate = {
-    start, on, isPrivate, locks, roomOpened, askedAgain: () => { if (roomId) answerAgain(roomId).catch(() => {}); },
+    start, on, isPrivate, locks, callKey, roomOpened, askedAgain: () => { if (roomId) answerAgain(roomId).catch(() => {}); },
     openRows, lockMessage, showMedia, previews, settingsHtml, bindSettings, needsBackup: () => state === "ready" && !backup.on, hasLockedBackup: () => backup.exists && !backup.on, showBackup
   };
 })(window);
