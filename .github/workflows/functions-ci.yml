@@ -624,6 +624,13 @@ jobs:
               checkDataAccess \
               myDataAccessRequests \
               answerDataAccessRequest \
+              adminScreenList \
+              adminFindPerson \
+              findBetaPatron \
+              lookupPatronAccounts \
+              previewPatronAccountMerge \
+              listAgeReviews \
+              offboardEntity \
               stopDataAccess \
               setFeatureServiceFlags \
               seedFeatureServices \

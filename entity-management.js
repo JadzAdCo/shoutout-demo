@@ -281,7 +281,7 @@
       entityMeta(row, type),
       row.id, row.uid, row.email, row.floqrHandle, row.username,
       row.streetAddress, row.address, row.brandName, row.locationLabel,
-      ...(row.genres || [])
+      ...(row.genres || []), ...(row.foundBy || [])
     ].join(" ").toLowerCase();
     return q.split(/\s+/).every(token => blob.includes(token));
   }
@@ -340,8 +340,10 @@
 
     const users = [];
     try {
-      const snap = await db.collection("users").limit(400).get();
-      snap.forEach(doc => users.push({uid:doc.id, id:doc.id, ...doc.data()}));
+      users.push(...await window.FLOQRAdminScreens.rows("people", async () => {
+        const snap = await db.collection("users").limit(400).get();
+        return snap.docs.map(doc => ({uid:doc.id, id:doc.id, ...doc.data()}));
+      }));
     } catch (e) {}
 
     catalog = {clubs, events, users};
@@ -362,6 +364,27 @@
       catalog.users.filter(row => matchesQuery(row, "user", q)).slice(0, 30).forEach(row => rows.push({type:"user", row}));
     }
     return rows;
+  }
+
+  let findTimer = 0;
+  /** With the data access switch on, the rows have no email or number, so the server looks up the full one that was typed (ADR 0069). */
+  function findTyped() {
+    clearTimeout(findTimer);
+    const query = String(byId("entityManageSearch")?.value || "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$|^\+[\d\s().-]{8,}$|^@[\w.-]{2,}$|^[\w-]{20,}$/.test(query)) return;
+    findTimer = setTimeout(async () => {
+      try {
+        const found = await window.FLOQRAdminScreens.find(query);
+        if (!found.length) return;
+        found.forEach(row => {
+          const known = catalog.users.find(user => user.uid === row.uid);
+          const target = known || row;
+          target.foundBy = [...(target.foundBy || []), query.toLowerCase()];
+          if (!known) catalog.users.push(target);
+        });
+        if (String(byId("entityManageSearch")?.value || "").trim() === query) renderSearchResults();
+      } catch (e) { setStatus(e.message || String(e)); }
+    }, 600);
   }
 
   function renderSearchResults() {
@@ -547,10 +570,15 @@
         return;
       }
       const permanent = type === "club";
+      // A row without personal details shows a handle or a short account ID, so the page checks what was typed and sends the ID.
+      if (row.lean && confirmName.trim().toLowerCase() !== entityTitle(row, type).toLowerCase()) {
+        setStatus("That doesn't match. Type the name shown above.");
+        return;
+      }
       if (!window.confirm(`${permanent ? "Permanently remove" : "Offboard"} "${entityTitle(row, type)}"? Public profile fields will be cleared. This cannot be undone from this tool.`)) return;
       try {
         setStatus(permanent ? "Removing venue..." : "Offboarding entity...");
-        await invokeCallable("offboardEntity", {entityType:type, entityId:id, confirmName, email:row.email || "", permanent, entityName:entityTitle(row, type)});
+        await invokeCallable("offboardEntity", {entityType:type, entityId:id, confirmName:row.lean ? id : confirmName, email:row.email || "", permanent, entityName:entityTitle(row, type)});
         if (permanent) row.retired = true;
         row.offboarded = true;
         row.appEnabled = false;
@@ -741,7 +769,7 @@
     renderManagePanel();
     renderClubAdminUrlFilter();
 
-    byId("entityManageSearch")?.addEventListener("input", renderSearchResults);
+    byId("entityManageSearch")?.addEventListener("input", () => { renderSearchResults(); findTyped(); });
     byId("entityManageTypeFilter")?.addEventListener("change", renderSearchResults);
     byId("entityManageRefreshBtn")?.addEventListener("click", async () => {
       setStatus("Refreshing entity catalog...");

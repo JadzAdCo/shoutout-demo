@@ -54,7 +54,7 @@ test("chatRooms / chatMessages: no non-Mingl escape branch, members only", () =>
   });
   // s3.7.012 (ADR 0066): a Mingl chat is open to its two members only.
   for (const rule of [rooms, messages]) {
-    assert.match(rule, /allow get: if isParticipant\(\) \|\| isStaffChatResource\(\);\n\s*allow list: if isParticipant\(\);/);
+    assert.match(rule, /allow get: if isParticipant\(\) \|\| \(isStaffChatResource\(\) && !patronDataLocked\(\)\);\n\s*allow list: if isParticipant\(\);/);
     assert.doesNotMatch(rule, /allow read/);
   }
   assert.match(rooms, /allow create: if isStaffChatRequest\(\) \|\| isValidNewMinglRoom\(roomId\);/);

@@ -1263,9 +1263,10 @@ Deploy tag for the live half: `[firebase-deploy-beta-site]`. Tests: `functions/b
 | Rules and words | `functions/data-access-core.js` (pure), `functions/data-access-text.js` (11 languages) |
 | Message | `functions/notice-sender.js`: `CHOSEN`, or `FLOQR_NOTICE_EMAIL` and `FLOQR_NOTICE_SMS` |
 | Flags | `accessFlags`, `mayOpen` in `functions/data-classification-core.js`; `functions/access-flags.json`; `scripts/check-access-flags.js` in CI. After changing the register run it with `--write` |
+| Older Master Admin screens (s3.7.016) | `floqr-admin-screens.js` (`FLOQRAdminScreens.rows`, `summary`, `find`) → `adminScreenList`, `adminFindPerson`; fields in `functions/admin-screens-core.js`; `masterReadsPatronData()` in `firestore.rules`. A new screen that shows patron records must use it |
 | Test stage | `IsTestOnly` in `featureServices`; `featureState` returns `testOnly`; `FLOQRFeatureServices.betaHref` opens the test version |
 
-Deploy tag `[firebase-deploy-data-access]`. Tests: `functions/data-access.test.js`.
+Deploy tag `[firebase-deploy-data-access]`. Tests: `functions/data-access.test.js`, `functions/admin-screens.test.js`, `rules-tests/firestore-data-access-switch.test.js`.
 
 ## Private Mingl chats (s3.7.013, ADR 0067)
 

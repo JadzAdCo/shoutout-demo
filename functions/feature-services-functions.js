@@ -6,6 +6,7 @@ const admin = require("firebase-admin");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertSos2faSession} = require("./sos2fa-functions");
 const core = require("./feature-services-core");
+const screens = require("./admin-screens-core");
 const pkg = require("./package.json");
 
 if (!admin.apps.length) admin.initializeApp();
@@ -678,7 +679,9 @@ exports.findBetaPatron = onCall({...CALL_OPTS, timeoutSeconds: 60}, async reques
       }
     }
   }
-  if (people.length < PATRON_RESULT_LIMIT) {
+  // ADR 0069: with the data access switch on, only a full email or handle finds someone, and no name or email comes back.
+  const lean = await screens.isOn(db);
+  if (!lean && people.length < PATRON_RESULT_LIMIT) {
     const matches = await scanPatronsByName(query, seen);
     matches.forEach(row => push(row.uid, row.data));
   }
@@ -687,6 +690,7 @@ exports.findBetaPatron = onCall({...CALL_OPTS, timeoutSeconds: 60}, async reques
     const row = beta.exists ? beta.data() : null;
     return {
       ...person,
+      ...(lean ? {email: "", displayName: screens.labelOf(person.uid, person), floqrHandle: screens.handleOf(person)} : {}),
       isActiveBetaTester: core.isActiveBetaTester(row),
       grantedFeatures: core.betaGrantsFrom(row)
     };

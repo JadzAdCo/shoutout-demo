@@ -222,6 +222,7 @@ module.exports = {
   ...(({__betaSiteHelpers, ...calls}) => calls)(require("./beta-site-functions")),
   // Requests to see a patron's details, answered by the patron (s3.7.015, ADR 0069). Off until Master Admin turns them on.
   ...(({__dataAccessHelpers, ...calls}) => calls)(require("./data-access-functions")),
+  ...require("./admin-screens-functions"),
   // Free ShoutOuts at bars (s3.6.079, ADR 0059). Off until Master Admin turns them on.
   ...(({__test, ...calls}) => calls)(require("./free-shoutout-functions")),
   // Checkout IP addresses in their own locked log (s3.6.059, ADR 0056).

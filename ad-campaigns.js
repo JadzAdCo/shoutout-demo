@@ -960,7 +960,8 @@
   function renderAdminCampaignManager(targetId, profileRows = []) {
     const wrap = document.getElementById(targetId);
     if (!wrap) return;
-    const analytics = campaignAnalytics(profileRows);
+    // null: patrons' details are locked (ADR 0069), so there is nothing to match against.
+    const analytics = campaignAnalytics(profileRows || []);
     const list = campaigns();
     if (!list.length) {
       wrap.innerHTML = `<p class="sub">No campaigns in the live pool yet.</p>`;
@@ -981,7 +982,7 @@
         </div>
         <p class="sub small ad-campaign-badge-legend">${esc(campaignBadgeTitle(campaign))}</p>
         <p>${esc(campaign.body)}</p>
-        <p class="sub small"><strong>Potential audience:</strong> ${Number(stat.matchedPatrons || 0).toLocaleString()} patron match(es)${campaign.minimumAge ? ` · ${esc(campaign.minimumAge)}+ only` : ""}${campaign.targetMode === "all" ? " · all patrons (slot/age still apply)" : ""}</p>
+        <p class="sub small"><strong>Potential audience:</strong> ${profileRows ? `${Number(stat.matchedPatrons || 0).toLocaleString()} patron match(es)` : "not shown while patrons' details are locked"}${campaign.minimumAge ? ` · ${esc(campaign.minimumAge)}+ only` : ""}${campaign.targetMode === "all" ? " · all patrons (slot/age still apply)" : ""}</p>
         ${campaign.demoLabel ? `<p class="sub small">${esc(campaign.demoLabel)}</p>` : ""}
         ${campaign.aiTargetingPrompt ? `<p class="sub small">${esc(campaign.aiTargetingPrompt)}</p>` : ""}
         ${campaign.canva?.editUrl ? `<p class="sub small">Canva: <a class="message-inline-link" href="${esc(campaign.canva.editUrl)}" target="_blank" rel="noopener">${esc(campaign.canva.designId || "Open design")}</a></p>` : ""}

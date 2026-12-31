@@ -357,12 +357,13 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Legal basis:** consent to the viewing (Art. 6(1)(a)), withdrawn with Stop; legitimate interest and accountability for the record (Art. 6(1)(f), 5(2)). _Counsel to confirm._
 - **People:** patrons who are asked; the Master Admin who asks.
 - **Data:** `dataAccessRequests`: account IDs, kinds of detail, reason, note, answer, times. Never the details. An Inbox row for the request and for each opening. The audit log holds the request ID, the kinds and the answer.
+- **Older admin screens (s3.7.016):** while the feature is on, Master Admin lists carry a handle or account ID, status and totals, without names, contact details or message text; each search for one patron is in the audit log without what was typed.
 - **Access:** server only. The person who asked opens what was ticked, for 15 minutes at a time and 24 hours at most. AI agents never.
 - **Recipients:** none today: no sender is connected. Later Twilio (SendGrid) or Microsoft 365 for a message without personal details.
 - **Retention:** one year by `expireAt` + automatic deletion; 90 days after account deletion, note removed at once. Inbox rows 30 days.
 - **Residency:** US (us-central1).
 - **Rights:** My Privacy export (`dataAccess`) and deletion.
-- **ADR:** `docs/adr/0068-one-beta-program.md`.
+- **ADR:** `docs/adr/0069-access-flags-and-data-access-requests.md`.
 
 ## TTL policies (owner switches these on)
 

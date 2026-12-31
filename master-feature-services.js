@@ -262,6 +262,10 @@
   /** Reads each tester's own users/{uid} doc (Master Admin may read; no collection scan). */
   async function loadTesterNames(uids) {
     const names = {};
+    if (await window.FLOQRAdminScreens.on()) {
+      (await window.FLOQRAdminScreens.rows("people", null, {uids})).forEach(row => { names[row.uid] = row.displayName; });
+      return names;
+    }
     const results = await Promise.allSettled(uids.map(uid => db().collection("users").doc(uid).get()));
     results.forEach((result, i) => {
       if (result.status !== "fulfilled" || !result.value?.exists) return;
@@ -269,6 +273,13 @@
       if (name) names[uids[i]] = name;
     });
     return names;
+  }
+
+  /** The same shape as a database answer, from the server's list while the data access switch is on (ADR 0069). */
+  async function listDocs(list, direct) {
+    if (!(await window.FLOQRAdminScreens.on())) return direct();
+    const docs = (await window.FLOQRAdminScreens.rows(list)).map(row => ({id: row.id, data: () => row}));
+    return {docs, empty: !docs.length};
   }
 
   function featureTableHeaders() {
@@ -485,12 +496,14 @@
         const result = await withTimeout(call("findBetaPatron", {query: raw}), "Patron search");
         hits = Array.isArray(result.people) ? result.people.slice(0, RESULT_LIMIT) : [];
       } catch (error) {
-        if (!raw.includes("@")) throw error;
+        if (!raw.includes("@") || await window.FLOQRAdminScreens.on()) throw error;
         hits = await withTimeout(searchPatronsByEmailFallback(raw), "Patron search");
       }
       out.innerHTML = hits.length
         ? patronHitsHeader(hits.length) + renderPatronHits(hits)
-        : "<p class=\"sub small\">No patrons match that name, FLOQR handle or email. Try part of the name or the sign-in email.</p>";
+        : (await window.FLOQRAdminScreens.on())
+          ? "<p class=\"sub small\">No patron has that email or FLOQR handle. Type the full one.</p>"
+          : "<p class=\"sub small\">No patrons match that name, FLOQR handle or email. Try part of the name or the sign-in email.</p>";
     } catch (error) {
       out.innerHTML = `<p class="sub small">${esc(errorText(error))}</p>`;
     }
@@ -547,8 +560,8 @@
     if (testersEl && !(keepVisible && testersEl.querySelector("table"))) testersEl.innerHTML = "<p class=\"sub small\">Loading beta testers…</p>";
     if (invitesEl && !(keepVisible && invitesEl.querySelector(".queue-item, p"))) invitesEl.innerHTML = "<p class=\"sub small\">Loading pending invites…</p>";
     const [testersResult, invitesResult] = await Promise.allSettled([
-      withTimeout(db().collection("betaTesters").where("status", "==", "active").limit(100).get(), "Beta testers"),
-      withTimeout(db().collection("betaInvites").where("status", "==", "pending").limit(100).get(), "Pending invites")
+      withTimeout(listDocs("testers", () => db().collection("betaTesters").where("status", "==", "active").limit(100).get()), "Beta testers"),
+      withTimeout(listDocs("invites", () => db().collection("betaInvites").where("status", "==", "pending").limit(100).get()), "Pending invites")
     ]);
     if (testersEl) {
       if (testersResult.status === "rejected") {
@@ -756,6 +769,11 @@
         .filter(row => String(row.targetType || "") === "patron" && row.targetId)
         .map(row => String(row.targetId))
     )].slice(0, AUDIT_LIMIT);
+    if (await window.FLOQRAdminScreens.on()) {
+      const people = await withTimeout(window.FLOQRAdminScreens.rows("people", null, {uids: patronUids}), "Audit patron labels", 8000).catch(() => []);
+      people.forEach(row => { labels[row.uid] = row.displayName; });
+      return labels;
+    }
     await withTimeout(Promise.all(patronUids.map(async uid => {
       try {
         const snap = await db().collection("users").doc(uid).get();

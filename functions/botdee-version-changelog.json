@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.016",
+    "text": "s3.7.016: While requests to see a patron's details are on, the older Master Admin pages show a FLOQR handle or an account ID instead of names, contact details and message text. Venue work and approvals stay as they are. It is off until Master Admin turns it on.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.016: While requests to see a patron's details are on, the older Master Admin pages show a FLOQR handle or an account ID instead of names, contact details and message text. Venue work and approvals stay as they are. It is off until Master Admin turns it on."
+  },
+  {
     "id": "s3.7.015",
     "text": "s3.7.015: Before anyone at FLOQR looks at a patron's details, the patron is asked and says yes or no in My Profile, My Privacy. It is off until Master Admin turns it on. Features also have a Test stage, for Master Admins only.",
     "audiences": [

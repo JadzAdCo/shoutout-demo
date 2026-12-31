@@ -3621,8 +3621,10 @@
     try {
       let rows = [];
       try {
-        const snap = await db.collection("paymentLedger").where("clubLocationId", "==", locationId).limit(200).get();
-        rows = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        rows = await window.FLOQRAdminScreens.rows("payments", async () => {
+          const snap = await db.collection("paymentLedger").where("clubLocationId", "==", locationId).limit(200).get();
+          return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        }, {clubLocationId: locationId});
       } catch (_) {
         const orderSnap = await db.collection("serviceOrders").where("clubLocationId", "==", locationId).limit(200).get();
         rows = orderSnap.docs
