@@ -99,7 +99,7 @@ test("cloud usage: Master Admin page, callable, deploy tag and meter calls are w
   assert.match(read("functions/index.js"), /getCloudUsage: require\("\.\/cloud-usage-functions"\)\.getCloudUsage/);
   assert.match(read(".github/workflows/functions-ci.yml"), /firebase-deploy-cloudusage[\s\S]{0,300}add_fns getCloudUsage/);
   assert.match(read("functions/cloud-usage-functions.js"), /requireMaster\(request\)/);
-  assert.match(read("functions/translate-functions.js"), /recordGeminiUsage\("translate", response\)/);
+  assert.match(read("functions/translate-functions.js"), /meterAs = "translate"[\s\S]{0,900}recordGeminiUsage\(meterAs, response\)/);
   assert.match(read("functions/translate-functions.js"), /recordGeminiUsage\("translateSpeech", response\)/);
   assert.match(read("functions/botdee-portrait-functions.js"), /recordGeminiUsage\("portrait"/);
   assert.match(read("functions/botdee-web-functions.js"), /recordGeminiUsage\("botDeeWeb"/);

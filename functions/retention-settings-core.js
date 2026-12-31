@@ -73,7 +73,11 @@ const TTL_GROUPS = Object.freeze([
   {group: "freeShoutoutGuestCodes", what: "Free ShoutOuts: hashed one-time codes and count of tries", period: "2 hours"},
   {group: "freeShoutoutGuests", what: "Free ShoutOuts: a guest's confirmed phone number or email", period: "2 hours"},
   {group: "freeShoutoutSends", what: "Free ShoutOuts: hashed key for the sender's own status page", period: "30 days"},
-  {group: "freeShoutoutApiCalls", what: "Free ShoutOuts: number of calls per app and minute (no personal data)", period: "1 hour"}
+  {group: "freeShoutoutApiCalls", what: "Free ShoutOuts: number of calls per app and minute (no personal data)", period: "1 hour"},
+  // s3.7.012 (ADR docs/adr/0066-mingl-messaging.md).
+  {group: "ringlRequests", what: "Direct Ringls waiting for an answer, with their short message", period: "30 days, or when answered"},
+  {group: "minglReports", what: "Mingl messages a patron reported: that one message, who sent it and who reported it", period: "1 year while open; 180 days after a decision; 90 days after the sender's account is deleted"},
+  {group: "minglThrottle", what: "Ringl and Mingl chat: how often a patron tried a code, translated or asked BOT DEE", period: "1 hour to 1 day"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

@@ -52,8 +52,11 @@ test("chatRooms / chatMessages: no non-Mingl escape branch, members only", () =>
     assert.doesNotMatch(block, /!isExistingMinglRoom\(\)|!isNewMinglRoom\(\)|!isExistingMinglMessage\(\)|!isNewMinglMessage\(\)/);
     assert.doesNotMatch(block, /allow (read|create|update|delete): if signedIn\(\);/);
   });
-  assert.match(rooms, /allow read: if isMasterAdmin\(\) \|\| isParticipant\(\);/);
-  assert.match(rooms, /allow create: if isMasterAdmin\(\) \|\| isValidNewMinglRoom\(roomId\);/);
+  // s3.7.012 (ADR 0066): a Mingl chat is open to its two members only.
+  assert.match(rooms, /allow read: if isParticipant\(\) \|\| isStaffChatResource\(\);/);
+  assert.match(rooms, /allow create: if isStaffChatRequest\(\) \|\| isValidNewMinglRoom\(roomId\);/);
+  [rooms, messages].forEach(block => assert.doesNotMatch(block, /isMasterAdmin\(\)/));
+  assert.match(fn("isStaffChatResource"), /!isExistingMinglRoom\(\) && !isExistingMinglMessage\(\)/);
   assert.match(rooms, /keepsMinglRoomIdentity\(\)/);
   const valid = fn("isValidNewMinglRoom");
   assert.match(valid, /roomId == "mingl_" \+ /);
