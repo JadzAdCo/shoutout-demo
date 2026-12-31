@@ -39,14 +39,14 @@ describe("storage placeBackgrounds/{placeId} — public read, Master Admin write
     await assertFails(deleteObject(objRef(who.alice, "placeBackgrounds/paris/existing.jpg")));
   });
 
-  test("Master Admin can upload a picture and delete it", async () => {
-    await assertSucceeds(uploadBytes(objRef(who.master, "placeBackgrounds/paris/new.jpg"), JPEG, JPEG_META));
-    await assertSucceeds(deleteObject(objRef(who.master, "placeBackgrounds/paris/new.jpg")));
+  test("Master Admin (verified owner) can upload a picture and delete it", async () => {
+    await assertSucceeds(uploadBytes(objRef(who.owner, "placeBackgrounds/paris/new.jpg"), JPEG, JPEG_META));
+    await assertSucceeds(deleteObject(objRef(who.owner, "placeBackgrounds/paris/new.jpg")));
   });
 
   test("Master Admin cannot upload a non-picture or a file of 512 KiB or more", async () => {
-    await assertFails(uploadBytes(objRef(who.master, "placeBackgrounds/paris/note.txt"), JPEG, { contentType: "text/plain" }));
+    await assertFails(uploadBytes(objRef(who.owner, "placeBackgrounds/paris/note.txt"), JPEG, { contentType: "text/plain" }));
     const big = new Uint8Array(512 * 1024);
-    await assertFails(uploadBytes(objRef(who.master, "placeBackgrounds/paris/big.jpg"), big, JPEG_META));
+    await assertFails(uploadBytes(objRef(who.owner, "placeBackgrounds/paris/big.jpg"), big, JPEG_META));
   });
 });
