@@ -70,7 +70,7 @@ Tests: `functions/admin-screens.test.js`, `rules-tests/firestore-data-access-swi
 - Counsel: court orders, safety cases and people who can't sign in. There is no way around the patron's yes in this build.
 
 ## Known limits
-- Step 2 (below) covers patron records. Business records that Master Admin works with, such as advertisers, venue and promoter onboarding, club admin assignments and requests to work at a venue, stay as they are until the owner decides.
+- Step 2 (below) covers patron records. **Exception, owner's decision of Dec 31 2026:** business contacts stay visible to Master Admin without a request: advertisers, venue and promoter onboarding, club admin assignments and requests to work at a venue. They gave these details for that business, and approvals and invoices need them. Their `noAccessByStaff` flag stays 1, their personal profiles stay locked, and AI agents stay out.
 - An AI agent is recognized by how it identifies itself. The passkey is the stronger barrier. Nobody should have an agent working in the browser while details are open.
 - Someone can still photograph a screen.
 - With SendGrid, FLOQR's mail log keeps the address the notice went to, as for all system mail.
