@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.015",
+    "text": "s3.7.015: Keep out all sure matches keeps one copy of each club that is not live yet, and a copy of a copy never hides the original.",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.015: Keep out all sure matches keeps one copy of each club that is not live yet, and a copy of a copy never hides the original."
+  },
+  {
     "id": "s3.7.011",
     "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
     "audiences": [

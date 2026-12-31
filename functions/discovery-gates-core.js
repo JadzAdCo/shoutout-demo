@@ -782,6 +782,15 @@ function findDuplicates(record = {}, candidates = []) {
   // "Not a duplicate" answers, from the record or from its saved row when a crawl finds it again.
   const cleared = new Set([record, ...found.filter(isOwnRow)].flatMap(row => row.notDuplicateOf || []).map(String));
   const ownIds = [record, ...found.filter(isOwnRow)].flatMap(row => [row.id, row.queueDocId]).filter(Boolean).map(String);
+  // The record a marked copy stands for, also through copies of copies (A of B, B of C: the original is C).
+  const foundById = new Map(found.map(row => [String(row.id || row.queueDocId || ""), row]));
+  const originalIdOf = row => {
+    let id = String(row.duplicateOf?.id || "");
+    for (let step = 0; step < 20 && foundById.has(id) && isConfirmedDuplicate(foundById.get(id)) && foundById.get(id).duplicateOf?.id; step += 1) {
+      id = String(foundById.get(id).duplicateOf.id);
+    }
+    return id;
+  };
   found.forEach(other => {
     const id = other.id || other.queueDocId || other.placesId || "";
     const confirmed = !isLive(other) && isConfirmedDuplicate(other);
@@ -791,7 +800,7 @@ function findDuplicates(record = {}, candidates = []) {
     if (cleared.has(String(id))) return;
     if (ownIds.some(own => (other.notDuplicateOf || []).map(String).includes(own))) return;
     // A copy marked as a duplicate of this very record: this record is the original and stays.
-    if (confirmed && ownIds.includes(String(other.duplicateOf?.id || ""))) return;
+    if (confirmed && ownIds.includes(originalIdOf(other))) return;
     const base = {
       id,
       collection: collectionOf(other),

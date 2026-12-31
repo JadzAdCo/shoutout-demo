@@ -16,7 +16,7 @@ The owner marked a crawled "Zebbie's Garden" as a duplicate of the live Zebbies 
 - **Events** match on venue, day and title. Two parties at one venue on one night are two events.
 - **Status `duplicate`.** Set by a person, or by a sure match to a record a person marked. Crawls, auto-publish, Import to FloqR and CSV import never bring it back. Records marked before this change count too.
 - **Not a duplicate** is stored in `notDuplicateOf` and holds for both records.
-- **Originals stay.** A copy marked as a duplicate of a record never hides that record.
+- **Originals stay.** A copy marked as a duplicate of a record never hides that record. This holds for copies of copies too. "Keep out all sure matches" groups the copies of a club that is not live yet and keeps the most complete one.
 - **Page:** Master Admin, AI Mgmt Portal, Review & import, Duplicates. It shows both records side by side, and what was kept out can be put back.
 
 ## Data
