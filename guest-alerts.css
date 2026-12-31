@@ -39,3 +39,4 @@ body{min-height:100vh;min-height:100dvh;background-attachment:fixed}
 #guest select{width:auto;margin:0}
 #guest.alert #guestCard{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 42px color-mix(in srgb,var(--accent) 45%,transparent)}
 @media(prefers-reduced-motion:no-preference){#guest.alert .mark{animation:nod 1s ease-in-out 3}@keyframes nod{50%{transform:scale(1.08)}}}
+#codeLink{color:var(--accent)}
