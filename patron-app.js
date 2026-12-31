@@ -4366,7 +4366,7 @@ var FLOQR_PATRON_L = function (key, en, vars) {
   function minglReadReceiptHtml(msg = {}, mine = false) {
     if (!mine || msg.senderUid === "system" || msg.messageType === "system" || msg.unsent) return "";
     return minglMessageReadByOther(msg)
-      ? ` <span class="mingl-read-receipt" title="${esc(L("pa.readByRecipient", "Read by recipient"))}">👍 ${esc(L("pa.read", "Read"))}</span>`
+      ? ` <span class="mingl-read-receipt" title="${esc(L("pa.readByRecipient", "Read by recipient"))}">${window.FLOQREmoji?.tone("👍") || "👍"} ${esc(L("pa.read", "Read"))}</span>`
       : ` <span class="mingl-read-receipt unread" title="${esc(L("pa.notReadYet", "Not read yet"))}">${esc(L("pa.sent", "Sent"))}</span>`;
   }
 

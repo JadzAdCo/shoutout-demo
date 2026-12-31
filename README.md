@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.009 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.012 (stable)
 
+- s3.7.012: Mingl Chat can translate messages, share Ringl Codes and Direct Ringls, bring in BOT DEE when both people agree, and report a message. It is off until Master Admin turns it on. One emoji skin tone now applies everywhere.
 - s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.
 - s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.
 - s3.7.006: Duplicate clubs, venues and events: a Duplicates page in Master Admin compares possible copies side by side, and a record marked duplicate is never brought back by a crawl or import.

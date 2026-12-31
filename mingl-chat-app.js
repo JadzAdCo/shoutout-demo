@@ -149,7 +149,8 @@
     byId("minglStandaloneImproveBtn")?.remove();
     document.querySelector(".chat-plus-button")?.remove();
     composer.classList.add("mingl-compose-clean");
-    composer.innerHTML = "";
+    composer.innerHTML = `<button id="minglBotDeeAsk" class="mm-ask hidden" type="button" aria-label="${esc(T("mm.askBot", "Ask BOT DEE"))}"><img src="./images/botdee-chat-avatar.png" alt=""></button>`;
+    composer.classList.add("has-ask");
     composer.appendChild(input);
     composer.appendChild(send);
     const menu = document.createElement("details");
@@ -240,16 +241,9 @@
     input.setSelectionRange(start + emoji.length, start + emoji.length);
   }
 
-  function emojiSkinModifier() {
-    const tone = currentProfile?.languageSettings?.emojiSkinTone || "yellow";
-    if (tone === "light-brown") return "\u{1F3FD}";
-    if (tone === "dark-brown") return "\u{1F3FF}";
-    return "";
-  }
-
   function emojiForButton(button, code = 0) {
     if (!button) return "";
-    if (button.dataset.minglEmojiHuman === "middle-finger") return `🖕${emojiSkinModifier()}`;
+    if (button.dataset.minglEmojiHuman === "middle-finger") return window.FLOQREmoji.tone("🖕");
     if (button.dataset.minglEmojiValue) return button.dataset.minglEmojiValue;
     return code ? String.fromCodePoint(code) : "";
   }
@@ -282,20 +276,23 @@
   function renderMessages(rows = []) {
     const wrap = byId("minglStandaloneMessages");
     if (!wrap || !activeRoomId) return;
-    rows.sort((a,b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+    const sentAt = msg => msg.createdAt?.toMillis?.() ?? Infinity; // just sent: no server time yet, so last
+    rows.sort((a,b) => (sentAt(a) === sentAt(b) ? 0 : sentAt(a) - sentAt(b)));
     markRead(rows);
     wrap.innerHTML = rows.length ? rows.map(msg => {
       const mine = msg.senderUid === currentUser.uid;
       const system = msg.senderUid === "system" || msg.messageType === "system";
       const backgroundConsent = msg.messageType === "backgroundConsent";
       const label = system ? T("minglChat.systemMessage", "System Message") : (mine ? "" : (msg.senderName || T("minglChat.member", "Member")));
+      const botDee = msg.senderUid === "botdee";
+      const theirs = !mine && !system && !msg.unsent && !!msg.id;
       const emojiClass = shouldAnimateEmoji(msg) ? emojiEffectClass(msg.emojiEffect) : "";
-      return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${messageAnimationClass(msg.animationType)} ${emojiClass} ${msg.unsent ? "unsent" : ""} ${msg.doNotForward ? "no-forward" : ""}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'data-own-message="1"' : ""}>
-        ${label ? `<strong>${esc(label)}</strong>` : ""}
-        <p>${esc(msg.body || "")}</p>
+      return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${botDee ? "botdee" : ""} ${messageAnimationClass(msg.animationType)} ${emojiClass} ${msg.unsent ? "unsent" : ""} ${msg.doNotForward ? "no-forward" : ""}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'data-own-message="1"' : ""} ${theirs ? 'data-theirs="1"' : ""}>
+        ${botDee ? `<strong><img src="./images/botdee-chat-avatar.png" alt="">${esc(T("mm.botSays", "BOT DEE says:"))}</strong>` : label ? `<strong>${esc(label)}</strong>` : ""}
+        <p>${esc(system ? window.FLOQRMinglMessaging.systemText(msg) : msg.body || "")}</p>
         ${mediaHtml(msg)}
         ${backgroundConsent ? backgroundConsentHtml(msg) : ""}
-        <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? ` - ${esc(T("minglChat.edited", "edited"))}` : ""}${msg.doNotForward ? ` - ${esc(T("minglChat.doNotForwardTag", "do not forward"))}` : ""}${msg.deleteAfterRead ? ` - ${esc(T("minglChat.disappearing", "disappearing"))}` : ""}${esc(readReceiptHtml(msg, mine))}${mine && !system && !msg.unsent ? ` - ${esc(T("minglChat.tapForActions", "tap for actions"))}` : ""}</small>
+        <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? ` - ${esc(T("minglChat.edited", "edited"))}` : ""}${msg.doNotForward ? ` - ${esc(T("minglChat.doNotForwardTag", "do not forward"))}` : ""}${msg.deleteAfterRead ? ` - ${esc(T("minglChat.disappearing", "disappearing"))}` : ""}${esc(readReceiptHtml(msg, mine))}${mine && !system && !msg.unsent ? ` - ${esc(T("minglChat.tapForActions", "tap for actions"))}` : ""}${theirs ? ` - ${esc(T("mm.tapToReport", "tap to report"))}` : ""}</small>
       </div>`;
     }).join("") : `<p class='mingl-empty-state'>${esc(T("minglChat.startConversation", "Start the conversation."))}</p>`;
     wrap.querySelectorAll("[data-own-message='1']").forEach(node => {
@@ -304,6 +301,7 @@
     wrap.querySelectorAll("[data-background-consent]").forEach(button => {
       button.addEventListener("click", () => respondToBackgroundConsent(button.dataset.backgroundConsent, button.dataset.response));
     });
+    window.FLOQRMinglMessaging.rendered(rows, wrap);
     wrap.scrollTop = wrap.scrollHeight;
     setTimeout(() => { wrap.scrollTop = wrap.scrollHeight; }, 80);
   }
@@ -458,12 +456,14 @@
     }
     applyBackground(room.localBackgrounds?.[currentUser.uid] || room.sharedBackgroundUrl || "");
     renderRooms();
+    window.FLOQRMinglMessaging.roomOpened(room);
     subscribeMessages();
     chatCard?.scrollIntoView({behavior:"smooth", block:"nearest"});
   }
 
   function closeRoom() {
     activeRoomId = "";
+    window.FLOQRMinglMessaging.roomClosed();
     if (unsubscribeMessages) {
       unsubscribeMessages();
       unsubscribeMessages = null;
@@ -622,6 +622,30 @@
     };
   }
 
+  /** What the messaging module may use of this page. */
+  const messagingHooks = {
+    T, esc, db,
+    uid: () => currentUser?.uid || "",
+    profile: () => currentProfile,
+    openRoom: () => rooms.find(room => room.id === activeRoomId),
+    rooms: () => rooms.map(room => ({id: room.id, name: visibleRoomName(room)})),
+    nameOf: uid => rooms.map(room => room.userSummaries?.[uid]?.displayName).find(Boolean) || T("minglChat.member", "Member"),
+    status: text => setText("minglChatStatus", text),
+    addToDraft: insertEmoji,
+    toneChanged() {
+      document.querySelectorAll("[data-mingl-emoji-human]").forEach(button => { button.textContent = emojiForButton(button); });
+    },
+    async openRoomById(roomId) {
+      if (!rooms.some(room => room.id === roomId)) await loadRooms();
+      await openRoom(roomId);
+    },
+    async sendTo(roomId, body) {
+      if (roomId !== activeRoomId) await openRoom(roomId);
+      await sendMessage({bodyOverride: body});
+    }
+  };
+  window.FLOQRMinglMessaging.attach(messagingHooks);
+
   async function sendMessage(options = {}) {
     const input = byId("minglStandaloneMessageInput");
     const usedBodyOverride = typeof options.bodyOverride === "string";
@@ -643,7 +667,7 @@
       (room.participants || []).forEach(uid => { if (uid !== currentUser.uid) unreadCounts[uid] = Number(unreadCounts[uid] || 0) + 1; });
       if (!usedBodyOverride && input) input.value = "";
       clearAttachment();
-      await db.collection("chatMessages").add({
+      const saved = await db.collection("chatMessages").add({
         roomId:activeRoomId,
         roomType:"mingl",
         connectionId:room.connectionId || "",
@@ -662,6 +686,7 @@
         updatedAt:firebase.firestore.FieldValue.serverTimestamp()
       }, {merge:true});
       setText("minglChatStatus", "");
+      window.FLOQRMinglMessaging.sent(saved.id, body || "");
     } catch(e) {
       setText("minglChatStatus", uploadErrorMessage(e));
     }
@@ -698,7 +723,7 @@
   function placeFloatingPopout(popout, anchor, width = 320) {
     const rect = anchor.getBoundingClientRect();
     popout.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 12))}px`;
-    popout.style.top = `${Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 260))}px`;
+    popout.style.top = `${Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - (popout.classList.contains("mingl-message-action-popout") ? 432 : 260)))}px`;
   }
 
   async function editMessage(messageId, anchor) {
@@ -765,6 +790,8 @@
       edited:true,
       editedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
+    // BOT DEE's answer to it goes too, when there is one.
+    await db.collection("chatMessages").doc(`botdee_${messageId}`).delete().catch(() => {});
   }
 
   async function animateMessage(messageId, animationType) {
@@ -1051,7 +1078,10 @@
     }
     const profileSnap = await db.collection("users").doc(user.uid).get().catch(() => null);
     currentProfile = profileSnap?.exists ? profileSnap.data() : {};
+    window.FLOQREmoji.fromProfile(currentProfile);
+    messagingHooks.toneChanged();
     await hydrateSiteChrome(user);
     await loadRooms();
+    await window.FLOQRMinglMessaging.start();
   });
 })();

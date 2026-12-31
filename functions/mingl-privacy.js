@@ -81,7 +81,9 @@ async function eraseMingl(db, {bucket = null, Timestamp}, uid, nowMs = Date.now(
     delete summaries[uid];
     const local = {...(room.localBackgrounds || {})};
     delete local[uid];
-    await d.ref.update({status: "closed", lastMessage: "", userSummaries: summaries, localBackgrounds: local, sharedBackgroundUrl: "", backgroundConsentUrl: "", botDee: {yes: {}, sinceMs: 0}, updatedAtMs: nowMs});
+    const langs = {...(room.readLangs || {})};
+    delete langs[uid];
+    await d.ref.update({status: "closed", lastMessage: "", userSummaries: summaries, localBackgrounds: local, sharedBackgroundUrl: "", backgroundConsentUrl: "", botDee: {yes: {}, sinceMs: 0}, translate: {yes: {}, sinceMs: 0}, readLangs: langs, updatedAtMs: nowMs});
     out.rooms += 1;
   }
   out.matches = await deleteAll(db, connections);

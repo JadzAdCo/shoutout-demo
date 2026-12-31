@@ -1,7 +1,8 @@
 /* Mingl messaging, phase 1 (feature key "minglMessaging") — pure rules, no I/O.
  *   Ringl Codes      a number code (482*915#307) and a chosen code (ringl/Ms./Alina). "/" is a space in speech.
  *   Direct Ringl     a request by text; accepting it makes the two people a Mingl match.
- *   Translation      text only, never stored; off for EU, UK, EEA and unknown-country patrons until the EU endpoint is live.
+ *   Translation      off until BOTH patrons agree, then only what is sent after that; never stored; off for EU, UK, EEA and
+ *                    unknown-country patrons until the EU endpoint is live.
  *   BOT DEE          reads a chat only after BOTH patrons turned it on, and only what was sent after that.
  *   Reports          staff see the one message a patron reported, never the chat around it.
  * ADR: docs/adr/0066-mingl-messaging.md */
@@ -139,12 +140,9 @@ function euCovered(profile = {}) {
   return isEuUkOrUnknown({countryCode: home});
 }
 
-/** "" when this chat's text may go to the translator, else why not. Both people count: it is both people's data. */
-function translateBlock(me, other, {euAiReady = false} = {}) {
-  if (me?.minglTranslateOff === true) return "off_by_you";
-  if (other?.minglTranslateOff === true) return "off_by_them";
-  if (!euAiReady && (euCovered(me) || euCovered(other))) return "country";
-  return "";
+/** True while Gemini may not get this chat's words. Both people count: it is both people's data. */
+function countryBlock(me, other, {euAiReady = false} = {}) {
+  return !euAiReady && (euCovered(me) || euCovered(other));
 }
 
 function readable(msg) {
@@ -152,9 +150,9 @@ function readable(msg) {
     && msg.unsent !== true && msg.deletedAfterRead !== true && msg.deleteImmediately !== true && /\p{L}/u.test(String(msg.body || ""));
 }
 
-/** Messages of this room, from the other person or BOT DEE, that have words in them. */
-function translatable(rows, roomId, meUid) {
-  return rows.filter(m => m.roomId === roomId && Array.isArray(m.participants) && m.participants.includes(meUid) && m.senderUid !== meUid && readable(m)).slice(0, BATCH_MAX);
+/** Messages of this room, from the other person or BOT DEE, with words in them, sent after both agreed. */
+function translatable(rows, roomId, meUid, sinceMs) {
+  return rows.filter(m => m.roomId === roomId && sinceMs > 0 && millis(m.createdAt) >= sinceMs && Array.isArray(m.participants) && m.participants.includes(meUid) && m.senderUid !== meUid && readable(m)).slice(0, BATCH_MAX);
 }
 
 const TRANSLATE_SCHEMA = Object.freeze({
@@ -183,10 +181,26 @@ function normalizeTranslations(reply, messages, to) {
   return out;
 }
 
-// ---------------------------------------------------------------- BOT DEE in a chat
+// ---------------------------------------------------------------- what both people must agree to
 
-function botDeeState(room = {}) {
-  const row = room.botDee && typeof room.botDee === "object" ? room.botDee : {};
+/** The room keeps {yes: {uid: true}, sinceMs} for each helper. It is on only while both said yes. */
+const HELPERS = Object.freeze({
+  botDee: {
+    on: () => "BOT DEE is on. It can read messages sent from now on in this chat.",
+    asked: name => `${name} would like BOT DEE in this chat. It stays off until you both turn it on.`,
+    off: name => `${name} turned BOT DEE off. It can no longer read this chat.`,
+    keys: {on: "mm.botOn", asked: "mm.botAsked", off: "mm.botOff"}
+  },
+  translate: {
+    on: () => "Translation is on. Google Gemini translates messages sent from now on in this chat.",
+    asked: name => `${name} would like Google Gemini to translate this chat. It stays off until you both agree.`,
+    off: name => `${name} turned translation off. New messages no longer go to Google Gemini.`,
+    keys: {on: "mm.trOn", asked: "mm.trAsked", off: "mm.trOff"}
+  }
+});
+
+function helperState(room = {}, helper) {
+  const row = room[helper] && typeof room[helper] === "object" ? room[helper] : {};
   const people = room.participants || [];
   const yes = people.filter(uid => row.yes?.[uid] === true);
   return {yes, on: people.length === 2 && yes.length === 2, sinceMs: Number(row.sinceMs) || 0};
@@ -236,6 +250,6 @@ module.exports = {
   REQUEST_TTL_MS, REPORT_OPEN_TTL_MS, REPORT_CLOSED_TTL_MS, REPORT_ERASED_TTL_MS, DENIED_WAIT_MS,
   MAX_TEXT, MAX_SAVED, BATCH_MAX, CONTEXT_MAX, LIMITS, REASONS, OUTCOMES, TRANSLATE_SCHEMA,
   text, pairId, millis, newNumberCode, parseCode, isBotDeeCode, chosenCodeBlock, chosenCodesOpen,
-  ringlState, rateVerdict, personCard, euCovered, translateBlock, readable, translatable, translatePrompt, normalizeTranslations,
-  botDeeState, botDeeContext, botDeeChatPrompt, reportBlock, reportRow
+  ringlState, rateVerdict, personCard, euCovered, countryBlock, readable, translatable, translatePrompt, normalizeTranslations,
+  HELPERS, helperState, botDeeContext, botDeeChatPrompt, reportBlock, reportRow
 };

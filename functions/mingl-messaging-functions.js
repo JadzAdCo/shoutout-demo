@@ -1,7 +1,8 @@
 /* Mingl messaging, phase 1 — callables. Feature key "minglMessaging" (Off by default), 18+.
  *   ringlHome / changeRinglCode / findRingl / saveRingl / sendDirectRingl / answerDirectRingl   Ringl Codes
- *   translateMinglMessages                       text translation; nothing is stored or logged
- *   setMinglBotDee / askMinglBotDee              BOT DEE in a chat, only after both patrons turned it on
+ *   setMinglHelper                               a yes or no to translation or BOT DEE in one chat; on only while both say yes
+ *   translateMinglMessages                       text translation; no copy is stored or logged
+ *   askMinglBotDee                               BOT DEE answers one message
  *   reportMinglMessage                           always open to a signed-in member of the chat
  *   listMinglReports / resolveMinglReport        Master Admin; each opening and decision is in the audit log
  * Deploy tag: [firebase-deploy-mingl-messaging]. Pure rules: ./mingl-messaging-core.js. ADR: docs/adr/0066-mingl-messaging.md */
@@ -320,43 +321,43 @@ exports.translateMinglMessages = onCall(AI_OPTS, async request => {
   const uid = await assertAccess(request);
   const to = tr.normalizeLang(request.data?.to);
   if (!to) throw new HttpsError("invalid-argument", "bad_language");
-  const {id, other} = await openRoom(request.data?.roomId, uid);
+  const {id, room, other} = await openRoom(request.data?.roomId, uid);
+  const state = mm.helperState(room, "translate");
+  if (!state.on) throw new HttpsError("failed-precondition", "translate_off");
   const [me, them] = await profiles(uid, other);
-  const off = mm.translateBlock(me, them, await ai().aiRoutingSettings());
-  if (off) return {off, translations: {}};
-  const messages = mm.translatable(await messagesById(request.data?.messageIds), id, uid);
-  if (!messages.length) return {off: "", translations: {}};
+  if (mm.countryBlock(me, them, await ai().aiRoutingSettings())) throw new HttpsError("failed-precondition", "country");
+  const messages = mm.translatable(await messagesById(request.data?.messageIds), id, uid, state.sinceMs);
+  if (!messages.length) return {translations: {}};
   await throttle(uid, "translate", Date.now());
   const reply = await ai().askJson([{text: JSON.stringify(messages.map((m, i) => ({n: i + 1, message: String(m.body).slice(0, 2000)})))}], {
     systemInstruction: mm.translatePrompt(tr.languageName(to)) + await ai().lexiconFor([to]), schema: mm.TRANSLATE_SCHEMA, meterAs: "minglTranslate"
   });
-  return {off: "", translations: mm.normalizeTranslations(reply, messages, to)};
+  return {translations: mm.normalizeTranslations(reply, messages, to)};
 });
 
-exports.setMinglBotDee = onCall(OPTS, async request => {
+/** Say yes or no to BOT DEE or to translation in this chat. It is on only while both people say yes, and both see every change. */
+exports.setMinglHelper = onCall(OPTS, async request => {
   const uid = await assertAccess(request);
+  const helper = Object.hasOwn(mm.HELPERS, String(request.data?.helper)) ? request.data.helper : "";
+  if (!helper) throw new HttpsError("invalid-argument", "bad_helper");
   const {ref, other, id} = await openRoom(request.data?.roomId, uid);
   const on = request.data?.on === true;
   const [me, them] = await profiles(uid, other);
-  if (on && !(await ai().aiRoutingSettings()).euAiReady && (mm.euCovered(me) || mm.euCovered(them))) throw new HttpsError("failed-precondition", "country");
+  if (on && mm.countryBlock(me, them, await ai().aiRoutingSettings())) throw new HttpsError("failed-precondition", "country");
   const name = mm.personCard(uid, me).displayName;
   return db().runTransaction(async tx => {
     const room = (await tx.get(ref)).data() || {};
-    const before = mm.botDeeState(room);
+    const before = mm.helperState(room, helper);
     const yes = Object.fromEntries(before.yes.filter(p => p !== uid).map(p => [p, true]));
     if (on) yes[uid] = true;
-    const after = mm.botDeeState({...room, botDee: {yes}});
+    const after = mm.helperState({...room, [helper]: {yes}}, helper);
     if (before.on === after.on && before.yes.length === after.yes.length) return {yes: before.yes, on: before.on};
-    tx.update(ref, {botDee: {yes, sinceMs: after.on ? Date.now() : 0}, updatedAt: FieldValue.serverTimestamp()});
-    const systemKey = after.on ? "mm.botOn" : on ? "mm.botAsked" : "mm.botOff";
-    const body = {
-      "mm.botOn": "BOT DEE is on. It can read messages sent from now on in this chat.",
-      "mm.botAsked": `${name} would like BOT DEE in this chat. It stays off until you both turn it on.`,
-      "mm.botOff": `${name} turned BOT DEE off. It can no longer read this chat.`
-    }[systemKey];
+    tx.update(ref, {[helper]: {yes, sinceMs: after.on ? Date.now() : 0}, updatedAt: FieldValue.serverTimestamp()});
+    const step = after.on ? "on" : on ? "asked" : "off";
+    const words = mm.HELPERS[helper];
     tx.set(col("chatMessages").doc(), {
       roomId: id, roomType: "mingl", messageType: "system", connectionId: room.connectionId || "", participants: room.participants,
-      senderUid: "system", senderName: "System Message", systemKey, systemName: name, body, createdAt: FieldValue.serverTimestamp()
+      senderUid: "system", senderName: "System Message", systemKey: words.keys[step], systemName: name, body: words[step](name), createdAt: FieldValue.serverTimestamp()
     });
     return {yes: after.yes, on: after.on};
   });
@@ -366,11 +367,10 @@ exports.setMinglBotDee = onCall(OPTS, async request => {
 exports.askMinglBotDee = onCall({...AI_OPTS, timeoutSeconds: 120}, async request => {
   const uid = await assertAccess(request);
   const {id, ref, room, other} = await openRoom(request.data?.roomId, uid);
-  const state = mm.botDeeState(room);
+  const state = mm.helperState(room, "botDee");
   if (!state.on) throw new HttpsError("failed-precondition", "botdee_off");
   const [me, them] = await profiles(uid, other);
-  const routing = await ai().aiRoutingSettings();
-  if (!routing.euAiReady && (mm.euCovered(me) || mm.euCovered(them))) throw new HttpsError("failed-precondition", "country");
+  if (mm.countryBlock(me, them, await ai().aiRoutingSettings())) throw new HttpsError("failed-precondition", "country");
   const [asked] = await messagesById([request.data?.messageId]);
   if (!asked || asked.roomId !== id || asked.senderUid !== uid || !mm.readable(asked) || mm.millis(asked.createdAt) < state.sinceMs) throw new HttpsError("not-found", "message_not_found");
   const answerRef = col("chatMessages").doc(`botdee_${asked.id}`);
@@ -400,7 +400,7 @@ exports.askMinglBotDee = onCall({...AI_OPTS, timeoutSeconds: 120}, async request
   const written = await db().runTransaction(async tx => {
     const [q, r] = await Promise.all([tx.get(col("chatMessages").doc(asked.id)), tx.get(ref)]);
     // Unsent, or BOT DEE turned off, while it was thinking: nothing is written.
-    if (!q.exists || !mm.readable(q.data()) || !mm.botDeeState(r.data()).on) return false;
+    if (!q.exists || !mm.readable(q.data()) || !mm.helperState(r.data(), "botDee").on) return false;
     tx.set(answerRef, {
       roomId: id, roomType: "mingl", connectionId: room.connectionId || "", participants: room.participants, senderUid: "botdee", senderName: "BOT DEE",
       messageType: "botdee", askedByUid: uid, forMessageId: asked.id, body: reply.transcript, edited: false, createdAt: FieldValue.serverTimestamp()

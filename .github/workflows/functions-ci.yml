@@ -601,7 +601,7 @@ jobs:
               sendDirectRingl \
               answerDirectRingl \
               translateMinglMessages \
-              setMinglBotDee \
+              setMinglHelper \
               askMinglBotDee \
               reportMinglMessage \
               listMinglReports \

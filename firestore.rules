@@ -528,7 +528,7 @@ service cloud.firestore {
  && isNewParticipant()
  && d.participants.size() == 2
  && d.connectionId is string
- && !d.keys().hasAny(["botDee"])
+ && !d.keys().hasAny(["botDee", "translate"])
  && roomId == "mingl_" + d.connectionId
  && isMutualMingl(d.connectionId)
  && sameMemberSet(d.participants, get(/databases/$(database)/documents/minglConnections/$(d.connectionId)).data.participants);
@@ -538,7 +538,7 @@ service cloud.firestore {
  return request.resource.data.get("type", "") == resource.data.get("type", "")
  && request.resource.data.get("connectionId", "") == resource.data.get("connectionId", "")
  && request.resource.data.get("id", "") == resource.data.get("id", "")
- && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["botDee"])
+ && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["botDee", "translate"])
  && sameMemberSet(request.resource.data.participants, resource.data.participants);
  }
 
@@ -2444,7 +2444,8 @@ service cloud.firestore {
  }
 
  // Only Mingl rooms exist for patrons, and a Mingl room is open to its two members only (ADR 0066).
- // Any other room type is a Master Admin diagnostic record.
+ // Any other room type is a Master Admin diagnostic record, opened by its id. Lists are for members only: a "not Mingl"
+ // condition does not hold for list queries.
  function isStaffChatResource() {
  return isMasterAdmin() && !isExistingMinglRoom() && !isExistingMinglMessage();
  }
@@ -2454,7 +2455,8 @@ service cloud.firestore {
  && request.resource.data.get("roomType", "") != "mingl";
  }
  match /chatRooms/{roomId} {
- allow read: if isParticipant() || isStaffChatResource();
+ allow get: if isParticipant() || isStaffChatResource();
+ allow list: if isParticipant();
  allow create: if isStaffChatRequest() || isValidNewMinglRoom(roomId);
  // Closing a room (UnMingl) is allowed after the connection stops being mutual.
  allow update: if (isStaffChatResource() && isStaffChatRequest())
@@ -2474,7 +2476,8 @@ service cloud.firestore {
 
  // Room members only; patrons can only post into a Mingl room of a mutual connection, as themselves.
  match /chatMessages/{messageId} {
- allow read: if isParticipant() || isStaffChatResource();
+ allow get: if isParticipant() || isStaffChatResource();
+ allow list: if isParticipant();
  allow create: if isStaffChatRequest()
  || (
  signedIn()

@@ -2079,7 +2079,7 @@
       highlightGrammarSuggestions:profile.languageSettings?.highlightGrammarSuggestions !== false,
       preferredLanguage:profile.languageSettings?.preferredLanguage || profile.preferredLanguage || defaultPreferredLanguage(profile) || "auto",
       tonePreference:profile.languageSettings?.tonePreference || "keepTone",
-      emojiSkinTone:profile.languageSettings?.emojiSkinTone || "yellow",
+      emojiSkinTone:window.FLOQREmoji.fromProfile(profile),
       personalDictionary:Array.isArray(profile.languageSettings?.personalDictionary) ? profile.languageSettings.personalDictionary : [],
       personalCorrections:Array.isArray(profile.languageSettings?.personalCorrections) ? profile.languageSettings.personalCorrections : []
     };
@@ -2120,7 +2120,7 @@
       highlightGrammarSuggestions:!!byId("languageHighlightGrammarSuggestions")?.checked,
       preferredLanguage:byId("languagePreferredLanguage")?.value || "auto",
       tonePreference:byId("languageTonePreference")?.value || "keepTone",
-      emojiSkinTone:byId("languageEmojiSkinTone")?.value || "yellow",
+      emojiSkinTone:window.FLOQREmoji.set(byId("languageEmojiSkinTone")?.value),
       personalDictionary:splitCSV(byId("languagePersonalDictionary")?.value || "").slice(0, 120),
       personalCorrections:parsePersonalCorrections(byId("languagePersonalCorrections")?.value || "")
     };
@@ -2161,8 +2161,11 @@
   function emojiSkinLabel(value) {
     const map = {
       yellow: "lang.emojiYellow",
-      "light-brown": "lang.emojiLight",
-      "dark-brown": "lang.emojiDark"
+      light: "mm.toneLight",
+      "medium-light": "mm.toneMediumLight",
+      medium: "mm.toneMedium",
+      "medium-dark": "mm.toneMediumDark",
+      dark: "mm.toneDark"
     };
     return tt(map[value] || "lang.emojiYellow", {}, value || "yellow");
   }
@@ -4191,7 +4194,7 @@
   function portalMinglReadReceiptHtml(msg = {}, mine = false) {
     if (!mine || msg.senderUid === "system" || msg.messageType === "system" || msg.unsent) return "";
     return portalMinglMessageReadByOther(msg)
-      ? ` <span class="mingl-read-receipt" title="Read by recipient">👍 Read</span>`
+      ? ` <span class="mingl-read-receipt" title="Read by recipient">${window.FLOQREmoji?.tone("👍") || "👍"} Read</span>`
       : ` <span class="mingl-read-receipt unread" title="Not read yet">Sent</span>`;
   }
 
