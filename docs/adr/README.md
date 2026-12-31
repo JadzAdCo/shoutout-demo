@@ -45,3 +45,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0064](0064-duplicate-workflow.md) | Duplicate clubs, venues and events: scored matches, a Duplicates page, and marked records that never come back | Proposed (s3.7.006) | — |
 | [0065](0065-sos2fa-passkeys.md) | SOS2FA with passkeys; text and email codes turn off once an account has two | Proposed (s3.7.010) | — |
 | [0066](0066-mingl-messaging.md) | Mingl messaging, phase 1: Ringl Codes, translation and BOT DEE only once both people agree, reports, one emoji skin tone | Proposed (s3.7.012) | — |
+| [0067](0067-private-mingl-chats.md) | Private Mingl chats: messages locked on the patrons' phones with MLS, keys FLOQR never holds, a backup only the patron can open | Proposed (s3.7.013) | — |

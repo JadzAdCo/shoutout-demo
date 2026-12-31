@@ -1242,6 +1242,21 @@ Visible order on Search (`index.html` `.search-icon-row`): **1 ShoutOut** · **2
 
 Deploy tag `[firebase-deploy-mingl-messaging]`. Tests: `functions/mingl-messaging.test.js`, `rules-tests/firestore-mingl-chat.test.js`.
 
+## Private Mingl chats (s3.7.013, ADR 0067)
+
+| What | Wiring |
+|---|---|
+| Feature | `minglPrivate`, off by default; also needs `minglMessaging` |
+| Encryption library | `mingl-private-mls.js` (`FLOQRMls`), built from `scripts/mingl-private-mls/` with `npm ci && node build.mjs`. Don't edit the built file |
+| Locking and opening | `mingl-private-core.js` (`FLOQRMinglPrivateCore`), no page or Firebase code in it |
+| Page part | `mingl-private.js` (`FLOQRMinglPrivate`): keys in IndexedDB, Chat settings → Private, backup, devices, safety numbers. Used by `mingl-chat-app.js` and `mingl-messaging.js` |
+| Server | `functions/mingl-private-core.js`, `functions/mingl-private-functions.js`: 13 callables named `minglPrivate…` |
+| Turning private | The first `minglPrivateCommit` sets `chatRooms.private.sinceMs`, once both people have a device. From then on `firestore.rules` refuses a readable message in that chat |
+| Other pages | `patron-portal-app.js` sends a private chat to `mingl-chat.html?room=` |
+| Export and deletion | `__minglPrivateHelpers.exportPrivate` / `erasePrivate`, called by `privacy-dsar-functions.js` and `account-unifier-functions.js` |
+
+Same deploy tag. Tests: `functions/mingl-private.test.js`, `rules-tests/firestore-mingl-chat.test.js`, `rules-tests/storage-mingl.test.js`.
+
 ## Chrome icon drafts (nightlife / traditional review)
 
 | Piece | Where |

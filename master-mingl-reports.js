@@ -25,6 +25,7 @@
     return `<article class="queue-item" data-report="${esc(r.id)}">
       <strong>${esc(REASONS[r.reason] || r.reason)}</strong> <small>Reported ${esc(when(r.createdAtMs))}</small>
       <blockquote>${esc(r.body)}</blockquote>${media}
+      ${r.wordsFromPhone ? `<p class="sub small">Private chat: these words came from the phone of the person who reported it. FLOQR can't check them, and pictures aren't included.</p>` : ""}
       <p class="sub small">From ${esc(r.senderName || "Member")}, sent ${esc(when(r.sentAtMs))}</p>
       ${r.note ? `<p>Note from the person who reported it: ${esc(r.note)}</p>` : ""}
       ${r.status === "closed" ? `<p class="sub small">${esc(OUTCOMES[r.outcome] || "Closed")}, ${esc(when(r.closedAtMs))}</p>` : `<div class="queue-actions">

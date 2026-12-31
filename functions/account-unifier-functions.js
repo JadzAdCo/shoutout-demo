@@ -731,6 +731,8 @@ async function performPatronMerge(request, {survivorUid, duplicateUid, reason, e
     }));
   });
 
+  // Private chat keys and backups belong to one account and can't move to another (ADR 0067).
+  await require("./mingl-private-functions").__minglPrivateHelpers.erasePrivate(ids.duplicate, {groups: false});
   const writes = [
     ...(await reassignMingl(ids.duplicate, ids.survivor)),
     ...(await require("./mingl-privacy").mergeRingl(db, ids.duplicate, ids.survivor)),

@@ -150,6 +150,13 @@ function readable(msg) {
     && msg.unsent !== true && msg.deletedAfterRead !== true && msg.deleteImmediately !== true && /\p{L}/u.test(String(msg.body || ""));
 }
 
+/** Private chats (ADR 0067): the server can't open a locked message, so the phone sends its words for this one job.
+ *  Who sent it, when and where still come from the stored message, never from the phone. */
+function withWords(rows, words) {
+  const given = words && typeof words === "object" && !Array.isArray(words) ? words : {};
+  return rows.map(m => (m.sealed ? {...m, body: typeof given[m.id] === "string" ? given[m.id].slice(0, 2000) : ""} : m));
+}
+
 /** Messages of this room, from the other person or BOT DEE, with words in them, sent after both agreed. */
 function translatable(rows, roomId, meUid, sinceMs) {
   return rows.filter(m => m.roomId === roomId && sinceMs > 0 && millis(m.createdAt) >= sinceMs && Array.isArray(m.participants) && m.participants.includes(meUid) && m.senderUid !== meUid && readable(m)).slice(0, BATCH_MAX);
@@ -210,7 +217,7 @@ function helperState(room = {}, helper) {
 function botDeeContext(rows, sinceMs) {
   return rows.filter(m => readable(m) && m.deleteAfterRead !== true && sinceMs > 0 && millis(m.createdAt) >= sinceMs)
     .sort((a, b) => millis(a.createdAt) - millis(b.createdAt)).slice(-CONTEXT_MAX)
-    .map(m => ({who: m.senderUid === "botdee" ? "BOT DEE" : text(m.senderName, 40) || "Member", said: text(m.body, 600)}));
+    .map(m => ({who: m.senderUid === "botdee" || String(m.id).startsWith("botdee_") ? "BOT DEE" : text(m.senderName, 40) || "Member", said: text(m.body, 600)}));
 }
 
 function botDeeChatPrompt(context) {
@@ -237,6 +244,7 @@ function reportRow(msg, {uid, reason, note, nowMs}) {
     body: String(msg.body || "").slice(0, 2000),
     mediaUrl: /^https:\/\//.test(String(msg.mediaUrl || "")) ? String(msg.mediaUrl).slice(0, 2000) : "",
     mediaType: ["image", "video"].includes(msg.mediaType) ? msg.mediaType : "",
+    ...(msg.sealed ? {wordsFromPhone: true} : {}), // the reporter's phone sent the words of a private message; FLOQR can't check them
     sentAtMs: millis(msg.createdAt),
     reason: REASONS.includes(reason) ? reason : "other",
     note: text(note, 500),
@@ -250,6 +258,6 @@ module.exports = {
   REQUEST_TTL_MS, REPORT_OPEN_TTL_MS, REPORT_CLOSED_TTL_MS, REPORT_ERASED_TTL_MS, DENIED_WAIT_MS,
   MAX_TEXT, MAX_SAVED, BATCH_MAX, CONTEXT_MAX, LIMITS, REASONS, OUTCOMES, TRANSLATE_SCHEMA,
   text, pairId, millis, newNumberCode, parseCode, isBotDeeCode, chosenCodeBlock, chosenCodesOpen,
-  ringlState, rateVerdict, personCard, euCovered, countryBlock, readable, translatable, translatePrompt, normalizeTranslations,
+  ringlState, rateVerdict, personCard, euCovered, countryBlock, readable, withWords, translatable, translatePrompt, normalizeTranslations,
   HELPERS, helperState, botDeeContext, botDeeChatPrompt, reportBlock, reportRow
 };

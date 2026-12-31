@@ -52,9 +52,9 @@ async function exportMingl(db, uid) {
   return {
     messagesYouSent: sent.map(d => {
       const m = d.data() || {};
-      return {id: d.id, chat: m.roomId || "", sentAtMs: mm.millis(m.createdAt), text: m.body || "", picture: m.mediaUrl || "", edited: m.edited === true, unsent: m.unsent === true};
+      return {id: d.id, chat: m.roomId || "", sentAtMs: mm.millis(m.createdAt), text: m.sealed ? "(private: save a copy from Chat settings on your own phone)" : m.body || "", picture: m.mediaUrl || "", edited: m.edited === true, unsent: m.unsent === true};
     }),
-    botDeeAnswersYouAskedFor: answers.map(d => ({id: d.id, chat: d.data().roomId || "", atMs: mm.millis(d.data().createdAt), text: d.data().body || ""})),
+    botDeeAnswersYouAskedFor: answers.map(d => ({id: d.id, chat: d.data().roomId || "", atMs: mm.millis(d.data().createdAt), text: d.data().sealed ? "(private: save a copy from Chat settings on your own phone)" : d.data().body || ""})),
     matches: connections.map(d => {
       const c = d.data() || {};
       const other = (c.participants || []).find(p => p !== uid) || "";

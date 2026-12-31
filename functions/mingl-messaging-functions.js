@@ -326,7 +326,7 @@ exports.translateMinglMessages = onCall(AI_OPTS, async request => {
   if (!state.on) throw new HttpsError("failed-precondition", "translate_off");
   const [me, them] = await profiles(uid, other);
   if (mm.countryBlock(me, them, await ai().aiRoutingSettings())) throw new HttpsError("failed-precondition", "country");
-  const messages = mm.translatable(await messagesById(request.data?.messageIds), id, uid, state.sinceMs);
+  const messages = mm.translatable(mm.withWords(await messagesById(request.data?.messageIds), request.data?.words), id, uid, state.sinceMs);
   if (!messages.length) return {translations: {}};
   await throttle(uid, "translate", Date.now());
   const reply = await ai().askJson([{text: JSON.stringify(messages.map((m, i) => ({n: i + 1, message: String(m.body).slice(0, 2000)})))}], {
@@ -371,12 +371,13 @@ exports.askMinglBotDee = onCall({...AI_OPTS, timeoutSeconds: 120}, async request
   if (!state.on) throw new HttpsError("failed-precondition", "botdee_off");
   const [me, them] = await profiles(uid, other);
   if (mm.countryBlock(me, them, await ai().aiRoutingSettings())) throw new HttpsError("failed-precondition", "country");
-  const [asked] = await messagesById([request.data?.messageId]);
+  const words = request.data?.words;
+  const [asked] = mm.withWords(await messagesById([request.data?.messageId]), words);
   if (!asked || asked.roomId !== id || asked.senderUid !== uid || !mm.readable(asked) || mm.millis(asked.createdAt) < state.sinceMs) throw new HttpsError("not-found", "message_not_found");
   const answerRef = col("chatMessages").doc(`botdee_${asked.id}`);
   if ((await answerRef.get()).exists) return {ok: true, messageId: answerRef.id};
   await throttle(uid, "botDee", Date.now());
-  const recent = (await messagesById(request.data?.recentIds)).filter(m => m.roomId === id && m.id !== asked.id);
+  const recent = mm.withWords(await messagesById(request.data?.recentIds), words).filter(m => m.roomId === id && m.id !== asked.id);
   const lang = tr.normalizeLang(request.data?.lang) || "en";
   const question = tr.botQuestion(asked.body) || tr.cleanText(asked.body, 500);
   const inputs = await ai().groundingInputs();
@@ -397,6 +398,12 @@ exports.askMinglBotDee = onCall({...AI_OPTS, timeoutSeconds: 120}, async request
   const prompt = tr.botReplyPrompt({grounding, question, findings, targets: [lang], askerName: asked.senderName, askerLang: lang}) + mm.botDeeChatPrompt(mm.botDeeContext(recent, state.sinceMs));
   const reply = tr.normalizeBotReply(await ai().askJson([{text: prompt}], {meterAs: "minglBotDee"}), [lang]);
   if (reply.empty) return {ok: false, empty: true};
+  if (asked.sealed) {
+    // Private chat: the answer goes back to the phone, which locks it for both people. FLOQR keeps no readable copy.
+    const [q, r] = await Promise.all([col("chatMessages").doc(asked.id).get(), ref.get()]);
+    const still = q.exists && q.data().unsent !== true && mm.helperState(r.data(), "botDee").on;
+    return still ? {ok: true, answer: reply.transcript} : {ok: false};
+  }
   const written = await db().runTransaction(async tx => {
     const [q, r] = await Promise.all([tx.get(col("chatMessages").doc(asked.id)), tx.get(ref)]);
     // Unsent, or BOT DEE turned off, while it was thinking: nothing is written.
@@ -418,7 +425,9 @@ exports.reportMinglMessage = onCall(OPTS, async request => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in to report a message.");
   const nowMs = Date.now();
-  const [msg] = await messagesById([request.data?.messageId]);
+  const [msg] = mm.withWords(await messagesById([request.data?.messageId]), {[request.data?.messageId]: request.data?.words});
+  // In a private chat the phone that asked BOT DEE also sends the answer.
+  if (msg?.sealed && msg.senderUid === uid && msg.id.startsWith("botdee_")) msg.senderUid = "botdee";
   const block = mm.reportBlock(msg, uid);
   if (block) throw new HttpsError(block === "not_found" ? "not-found" : "failed-precondition", block);
   const ref = col(mm.REPORTS).doc(`${msg.id}_${uid}`);
@@ -461,7 +470,7 @@ exports.resolveMinglReport = onCall(OPTS, async request => {
     if (msg.exists) {
       await msgRef.update({
         body: "Message removed by FLOQR.", unsent: true, removedByFloqr: true, mediaUrl: FieldValue.delete(), mediaType: FieldValue.delete(),
-        mediaFileName: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp()
+        mediaFileName: FieldValue.delete(), sealed: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp()
       });
     }
   }

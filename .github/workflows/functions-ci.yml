@@ -601,7 +601,7 @@ jobs:
               listTranslateNotifications
             echo "Translate beta callables only"
           fi
-          # [firebase-deploy-mingl-messaging] deploys Ringl Codes, translated Mingl chats, BOT DEE in a chat and reports (ADR 0066).
+          # [firebase-deploy-mingl-messaging] deploys Ringl Codes, translated Mingl chats, BOT DEE in a chat, reports (ADR 0066) and private chats (ADR 0067).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-mingl-messaging\]'; then
             SUBSET=1
             add_fns \
@@ -617,6 +617,19 @@ jobs:
               reportMinglMessage \
               listMinglReports \
               resolveMinglReport \
+              minglPrivateDevice \
+              minglPrivateRemoveDevice \
+              minglPrivateAddPackages \
+              minglPrivateClaimPackages \
+              minglPrivateRoom \
+              minglPrivateCommit \
+              minglPrivateAskResend \
+              minglPrivateResendDone \
+              minglPrivateBackup \
+              minglPrivateAddWay \
+              minglPrivateResetBackup \
+              minglPrivatePutHistory \
+              minglPrivateGetHistory \
               exportPatronData \
               requestPatronDelete \
               fulfillPatronDelete \

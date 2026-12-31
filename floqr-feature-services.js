@@ -39,7 +39,9 @@
     // Search tile `translateBtnCard` (spot 4) — Master Admin / granted beta see it while it is a test feature.
     {key: "translate", label: "Translate", patronGate: "", buttonIds: ["translateBtnCard"], route: "./translate.html?from=search", sortOrder: 65, IsFeatureEnabled: 0, IsTestFeature: 1},
     // No Search tile — Mingl messaging (Ringl Codes, translated chats, BOT DEE in a chat) lives in mingl-chat.html.
-    {key: "minglMessaging", label: "Mingl messaging", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1}
+    {key: "minglMessaging", label: "Mingl messaging", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 25, IsFeatureEnabled: 0, IsTestFeature: 1},
+    // No Search tile — private Mingl chats (ADR 0067). Needs minglMessaging too. Off until an outside security check.
+    {key: "minglPrivate", label: "Private Mingl chats", patronGate: "", buttonIds: [], route: "./mingl-chat.html", sortOrder: 26, IsFeatureEnabled: 0, IsTestFeature: 1}
   ].map(row => Object.freeze(row)));
 
   const BETA_ELIGIBLE_KEYS = Object.freeze(CATALOG.map(row => row.key).filter(key => key !== "shoutOut"));

@@ -90,3 +90,6 @@ html[data-floqr-chrome=whiteBlack] .mm-dialog{background:#fff;color:#0a0a0a}
 .mingl-message-action-menu{max-height:min(420px,calc(100dvh - 24px));overflow:auto}
 .mingl-page #minglStandaloneRoomStatus{margin:0;line-height:1.25}
 .mm-reasons label{margin:0;padding:0}
+.mm-safety{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px;border-radius:14px;background:#fff;color:#0b0b12;font:700 19px/1.3 ui-monospace,Menlo,Consolas,monospace;text-align:center}
+.mm-sheet .mm-safety span{color:#0b0b12}
+@media print{body:has(.mm-key)>*:not(.mm-dialog){display:none}body:has(.mm-key) .mm-buttons,body:has(.mm-key) .mm-round{display:none}}

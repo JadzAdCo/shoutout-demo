@@ -3848,7 +3848,7 @@
       connectionId,
       participants,
       userSummaries:summaries,
-      lastMessage:"Friend or Mingl Request approved.",
+      lastMessage:"",
       unreadCounts:{},
       updatedAt:fieldValue(),
       createdAt:fieldValue()
@@ -4462,6 +4462,8 @@
 
   async function openPortalMinglChat(room) {
     if (!room?.id) return;
+    // Private chats (ADR 0067) are opened only where their keys are: the Mingl Chat page.
+    if (room.private) { window.location.href = `./mingl-chat.html?room=${encodeURIComponent(room.id)}`; return; }
     activePortalMinglRoomId = room.id;
     showPortalPanel("portalMinglChatPage", "portalChats");
     const panel = byId("portalMinglChatPanel");

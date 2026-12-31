@@ -216,6 +216,8 @@ module.exports = {
   checkShoutoutEvidence: require("./shoutout-evidence-functions").checkShoutoutEvidence,
   // Mingl messaging, phase 1 (s3.7.012, ADR 0066). Off until Master Admin turns it on.
   ...require("./mingl-messaging-functions"),
+  // Private Mingl chats (s3.7.013, ADR 0067). Off until Master Admin turns them on.
+  ...(({__minglPrivateHelpers, ...calls}) => calls)(require("./mingl-private-functions")),
   // Free ShoutOuts at bars (s3.6.079, ADR 0059). Off until Master Admin turns them on.
   ...(({__test, ...calls}) => calls)(require("./free-shoutout-functions")),
   // Checkout IP addresses in their own locked log (s3.6.059, ADR 0056).

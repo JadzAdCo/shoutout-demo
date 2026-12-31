@@ -79,7 +79,13 @@ const TTL_GROUPS = Object.freeze([
   // s3.7.012 (ADR docs/adr/0066-mingl-messaging.md).
   {group: "ringlRequests", what: "Direct Ringls waiting for an answer, with their short message", period: "30 days, or when answered"},
   {group: "minglReports", what: "Mingl messages a patron reported: that one message, who sent it and who reported it", period: "1 year while open; 180 days after a decision; 90 days after the sender's account is deleted"},
-  {group: "minglThrottle", what: "Ringl and Mingl chat: how often a patron tried a code, translated or asked BOT DEE", period: "1 hour to 1 day"}
+  {group: "minglThrottle", what: "Ringl and Mingl chat: how often a patron tried a code, translated or asked BOT DEE", period: "1 hour to 1 day"},
+  // s3.7.013 (ADR docs/adr/0067-private-mingl-chats.md).
+  {group: "minglPrivatePackages", what: "Private Mingl chats: one-time public keys a phone leaves so others can write to it", period: "90 days, or when used"},
+  {group: "minglPrivateCommits", what: "Private Mingl chats: locked changes to who can read a chat", period: "120 days"},
+  {group: "minglPrivateWelcomes", what: "Private Mingl chats: locked invitations for a phone to join a chat", period: "90 days"},
+  {group: "minglPrivateResends", what: "Private Mingl chats: which message a new phone asked for again", period: "30 days, or when sent"},
+  {group: "minglPrivateThrottle", what: "Private Mingl chats: how often a patron added phones, joined chats or changed the backup", period: "up to 1 day"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

@@ -528,7 +528,7 @@ service cloud.firestore {
  && isNewParticipant()
  && d.participants.size() == 2
  && d.connectionId is string
- && !d.keys().hasAny(["botDee", "translate"])
+ && !d.keys().hasAny(["botDee", "translate", "private", "privateAskedAtMs"])
  && roomId == "mingl_" + d.connectionId
  && isMutualMingl(d.connectionId)
  && sameMemberSet(d.participants, get(/databases/$(database)/documents/minglConnections/$(d.connectionId)).data.participants);
@@ -538,7 +538,8 @@ service cloud.firestore {
  return request.resource.data.get("type", "") == resource.data.get("type", "")
  && request.resource.data.get("connectionId", "") == resource.data.get("connectionId", "")
  && request.resource.data.get("id", "") == resource.data.get("id", "")
- && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["botDee", "translate"])
+ && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["botDee", "translate", "private", "privateAskedAtMs"])
+ && (!("private" in resource.data) || request.resource.data.get("lastMessage", "") in ["", "UnMingl: this chat is closed."])
  && sameMemberSet(request.resource.data.participants, resource.data.participants);
  }
 
@@ -615,8 +616,31 @@ service cloud.firestore {
  && request.auth.uid in request.resource.data.participants;
  }
 
+ // Private chats (ADR 0067): a message carries locked bytes, and no readable words, file address or emoji effect.
+ function isLockedMessage(d) {
+ return d.sealed is map
+ && d.sealed.keys().hasOnly(["v", "epoch", "rev", "data"])
+ && d.sealed.data is string
+ && d.sealed.data.size() < 100000
+ && d.get("body", "") == ""
+ && !d.keys().hasAny(["mediaUrl", "mediaType", "mediaFileName", "mediaStoragePath", "emojiEffect"]);
+ }
+
+ function fitsPrivateRoom(room) {
+ return !("private" in room) || request.resource.data.senderUid == "system" || isLockedMessage(request.resource.data);
+ }
+
  function isOwnMinglMessageEdit() {
  return isExistingMinglMessage()
+ && (
+ !("sealed" in resource.data)
+ || isLockedMessage(request.resource.data)
+ || (
+ !("sealed" in request.resource.data)
+ && request.resource.data.get("unsent", false) == true
+ && request.resource.data.get("body", "") == "Message unsent."
+ )
+ )
  && resource.data.senderUid == request.auth.uid
  && resource.data.get("removedByFloqr", false) != true
  && request.resource.data.senderUid == resource.data.senderUid
@@ -637,7 +661,8 @@ service cloud.firestore {
  "deleteImmediately",
  "hiddenAt",
  "doNotForward",
- "doNotForwardSetAt"
+ "doNotForwardSetAt",
+ "sealed"
  ]);
  }
 
@@ -2055,6 +2080,16 @@ service cloud.firestore {
  match /ringlRequests/{id} { allow read, write: if false; }
  match /minglReports/{id} { allow read, write: if false; }
  match /minglThrottle/{id} { allow read, write: if false; }
+ // Private Mingl chats (ADR 0067): public keys, locked group changes and locked backups. Server only.
+ match /minglPrivateDevices/{id} { allow read, write: if false; }
+ match /minglPrivatePackages/{id} { allow read, write: if false; }
+ match /minglPrivateRooms/{id} { allow read, write: if false; }
+ match /minglPrivateCommits/{id} { allow read, write: if false; }
+ match /minglPrivateWelcomes/{id} { allow read, write: if false; }
+ match /minglPrivateResends/{id} { allow read, write: if false; }
+ match /minglPrivateBackups/{id} { allow read, write: if false; }
+ match /minglPrivateHistory/{id} { allow read, write: if false; }
+ match /minglPrivateThrottle/{id} { allow read, write: if false; }
  match /appApiClients/{id} { allow read, write: if false; }
 
  // History rows are added by the ShoutOut's sender or the venue's staff.
@@ -2500,6 +2535,7 @@ service cloud.firestore {
  && request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.participants
  && sameMemberSet(request.resource.data.participants, get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.participants)
  && isMutualMingl(get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data.connectionId)
+ && fitsPrivateRoom(get(/databases/$(database)/documents/chatRooms/$(request.resource.data.roomId)).data)
  );
  allow update: if (isStaffChatResource() && isStaffChatRequest())
  || (

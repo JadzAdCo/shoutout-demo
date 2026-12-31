@@ -324,13 +324,27 @@ Gen Z / Gen Alpha style mirroring (same ADR) stores nothing: BOT DEE reads the p
 - **Rights:** My Privacy export (`mingl`): what the person sent, matches, codes, requests and reports they made. Account deletion removes their messages, pictures, codes, matches and requests and closes the chats.
 - **ADR:** `docs/adr/0066-mingl-messaging.md`.
 
+### A37. Private Mingl chats (s3.7.013, ADR 0067)
+
+- **Purpose:** lock messages between two patrons so that FLOQR can't read them.
+- **Legal basis:** performing the service the person asks for (Art. 6(1)(b)); security of processing (Art. 32). _Counsel to confirm._
+- **People:** patrons aged 18 or over.
+- **Data:** locked messages and pictures (`chatMessages.sealed`, files under `mingl-chat/`); public keys and dates of a patron's phones and computers (`minglPrivateDevices`, `minglPrivatePackages`); who is in a chat's group and its locked changes (`minglPrivateRooms`, `minglPrivateCommits`, `minglPrivateWelcomes`); which message a new phone asked for again (`minglPrivateResends`); a locked backup that only the patron's passkey or recovery key opens (`minglPrivateBackups`, `minglPrivateHistory`); counts (`minglPrivateThrottle`).
+- **What FLOQR still sees:** who writes to whom, when, how often, the size of each message, and how many devices each person has.
+- **Access:** all nine collections are Functions-only. Nobody at FLOQR holds a key.
+- **Recipients:** as in A36. The patron's phone sends the opened words for a translation, a BOT DEE question or a report, for that one job. FLOQR stores them only for a report.
+- **Retention:** packages 90 days; group changes 120 days; invitations 90 days; requests to send again 30 days; counts up to 1 day, by `expireAt` + automatic deletion. Devices, groups and backups until removed or the account is deleted.
+- **Residency:** US today (us-central1).
+- **Rights:** My Privacy export (`minglPrivate`) lists devices and backup methods. The words are locked, so the patron saves them from Chat settings on their own phone. Account deletion removes everything above.
+- **ADR:** `docs/adr/0067-private-mingl-chats.md`.
+
 ## TTL policies (owner switches these on)
 
 CI doesn't deploy Firestore indexes or TTL policies, because a full index deploy can delete live indexes. Step-by-step guide: `docs/wiki/Data-Retention-Setup.md`. Run these once in **Google Cloud Shell** (console.cloud.google.com, top-right terminal icon), project `shoutoutdemo-5b402`. They take effect within about a day and only delete documents that have an `expireAt` timestamp.
 
 ```bash
 gcloud config set project shoutoutdemo-5b402
-for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
+for g in shoutouts sos2faPasskeyChallenges freeShoutoutTurns freeShoutoutGuestCodes freeShoutoutGuests freeShoutoutSends freeShoutoutApiCalls trackingIds adClicks paymentIpLog clubTextApprovals shoutoutEvidence shoutoutEvidenceDetails shoutoutEvidenceSources messageOptOuts translateRooms turns translateBackgrounds translateRoomCodes translateRoomPrivate translateThrottle inboxNotifications ringlRequests minglReports minglThrottle minglPrivatePackages minglPrivateCommits minglPrivateWelcomes minglPrivateResends minglPrivateThrottle privacyTokens sinemaAdListings sinemaAdListingPrivate clubAdSubscriptions adInvoices adCampaignPrivate placeEvents botDeeFounderTold doohSimPlays doohFeedPlays doohSimScreens adGamSettings translateAnchorHistory botDeeWhatsNewSeen botDeePatronFeedback cloudUsageDaily venueFloorMapDrafts venueFloorMaps accountLinkRequests smsRedirectAttempts smsRedirectThrottle adEventDedupe adHourly adEventThrottle pageUpdateLinks pageUpdates providerContacts pageUpdateThrottle botDeeNameConsents botDeeConsentProof; do
   gcloud firestore fields ttls update expireAt --collection-group="$g" --enable-ttl --async
 done
 gcloud firestore fields ttls list
@@ -365,6 +379,7 @@ gcloud firestore fields ttls list
 | `shoutouts` | Only free ShoutOuts at bars carry `expireAt` (12 months); paid ones have no such field, and pages can't set it |
 | `freeShoutoutTurns`, `freeShoutoutGuestCodes`, `freeShoutoutGuests`, `freeShoutoutSends`, `freeShoutoutApiCalls` | Free ShoutOuts only (s3.6.079); every document carries `expireAt` |
 | `ringlRequests`, `minglReports`, `minglThrottle` | Mingl messaging only (s3.7.012); every document carries `expireAt` |
+| `minglPrivatePackages`, `minglPrivateCommits`, `minglPrivateWelcomes`, `minglPrivateResends`, `minglPrivateThrottle` | Private Mingl chats only (s3.7.013); every document carries `expireAt` |
 | `clubTextApprovals` | Numbers in ShoutOut alerts and tries per phone (s3.6.059); every document carries `expireAt` (7 or 30 days) |
 | `adInvoices` | Advertising invoices (s3.6.014); invoices from before that have no `expireAt` and stay |
 | `adCampaignPrivate` | Private side of each ad (s3.6.014): contact, accepted terms, Stripe references; 2 years after the last payment. Records from before that have no `expireAt` |
