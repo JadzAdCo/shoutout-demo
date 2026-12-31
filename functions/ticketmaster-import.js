@@ -79,13 +79,14 @@ function tieToVenue(record, live) {
 }
 
 /**
- * @param {Object} options db, pipeline, client, markets, lookupPlace, documentId, serverTime, now, deadlineMs
+ * Cities first, then every known Ticketmaster venue that no city covered.
+ * @param {Object} options db, pipeline, client, markets, venueIds, lookupPlace, documentId, serverTime, now, deadlineMs
  */
 async function importMarkets(options) {
   const {db, pipeline, client, markets, documentId, serverTime, runId = "", now = Date.now, deadlineMs = Infinity} = options;
   const lookupPlace = options.lookupPlace || (async () => null);
   const counts = {
-    marketsDone: 0, showsFound: 0, leftOut: 0, venuesNew: 0, venuesUpdated: 0, eventsAdded: 0, eventsUpdated: 0,
+    marketsDone: 0, venuesRead: 0, showsFound: 0, leftOut: 0, venuesNew: 0, venuesUpdated: 0, eventsAdded: 0, eventsUpdated: 0,
     unchanged: 0, alreadyListed: 0, waitingForVenue: 0, canceled: 0, turnedDown: 0, venuesNextRun: 0, failed: 0
   };
   const universe = await loadUniverse(db, documentId);
@@ -223,30 +224,48 @@ async function importMarkets(options) {
   }
 
   const problems = [];
-  for (const market of markets) {
-    if (now() >= deadlineMs) break;
-    let raw;
-    try { raw = await client.readMarket(market); } catch (error) {
-      problems.push(`${market.city}: ${error.message}`);
-      if (["key", "quota", "deadline"].includes(error.code)) break;
-      counts.marketsDone += 1;
-      continue;
-    }
+  const seen = new Set();
+  let stopped = false;
+  /** False when the time ran out before the last venue. */
+  async function handleShows(raw) {
     const {venues, skipped} = core.groupByVenue(raw);
     counts.showsFound += raw.length;
     counts.leftOut += skipped;
     // The busiest venues first, in case the run has to stop.
     venues.sort((a, b) => b.length - a.length);
-    let finished = true;
     for (const events of venues) {
-      if (now() >= deadlineMs) { finished = false; break; }
+      if (now() >= deadlineMs) return false;
+      seen.add(events[0].ticketmasterVenueId);
       try { await handleVenue(events); } catch (error) {
         counts.failed += 1;
         console.warn(`Ticketmaster venue skipped (${events[0].ticketmasterVenueId}):`, error.message);
       }
     }
-    if (!finished) break;
+    return true;
+  }
+  for (const market of markets) {
+    if (now() >= deadlineMs) break;
+    let raw;
+    try { raw = await client.readMarket(market); } catch (error) {
+      problems.push(`${market.city}: ${error.message}`);
+      if (["key", "quota", "deadline"].includes(error.code)) { stopped = true; break; }
+      counts.marketsDone += 1;
+      continue;
+    }
+    if (!await handleShows(raw)) break;
     counts.marketsDone += 1;
+  }
+  const knownIds = markets.length ? [...byVenueId].filter(([, row]) => !isClosed(row)).map(([id]) => id) : [];
+  for (const venueId of new Set([...(options.venueIds || []), ...knownIds].map(core.venueIdOf).filter(Boolean))) {
+    if (stopped || now() >= deadlineMs) break;
+    if (seen.has(venueId)) continue;
+    try {
+      if (!await handleShows(await client.readMarket({venueId}))) break;
+      counts.venuesRead += 1;
+    } catch (error) {
+      problems.push(`Venue ${venueId}: ${error.message}`);
+      stopped = ["key", "quota", "deadline"].includes(error.code);
+    }
   }
   return {counts, problems, calls: client.stats.calls, remainingToday: client.stats.remainingToday};
 }

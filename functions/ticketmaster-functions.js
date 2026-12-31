@@ -59,7 +59,7 @@ async function lookupPlace(venue) {
 function summary({counts, problems}, configured = true) {
   if (!configured) return "Ticketmaster is ready and waiting for its key.";
   const parts = [
-    `${counts.showsFound} shows read in ${counts.marketsDone} cities`,
+    `${counts.showsFound} shows read in ${counts.marketsDone} cities and ${counts.venuesRead} single venues`,
     `${counts.venuesNew} new venues to review`, `${counts.eventsAdded} events added at live venues`,
     `${counts.alreadyListed} already in FloqR`, `${counts.waitingForVenue} waiting for their venue to go live`
   ];
@@ -69,7 +69,7 @@ function summary({counts, problems}, configured = true) {
   return `${parts.join(", ")}.${problems.length ? ` Problems: ${problems.slice(0, 3).join("; ")}.` : ""}`;
 }
 
-async function run({trigger, seconds, uid = "system"}) {
+async function run({trigger, seconds, uid = "system", venueId = ""}) {
   const startedMs = Date.now();
   const [settings, state, schedule] = await Promise.all([
     db.collection("aiDiscoveryRatingCriteria").doc("defaultNightlifeRating").get(),
@@ -85,7 +85,8 @@ async function run({trigger, seconds, uid = "system"}) {
   }
   const pipeline = crawler.crawlPipeline;
   if (!pipeline) throw new Error("The crawler steps are not available to the Ticketmaster import");
-  const markets = core.marketsFromCriteria(schedule.data()?.criteria || {});
+  // One named venue, or every city of the plan.
+  const markets = venueId ? [] : core.marketsFromCriteria(schedule.data()?.criteria || {});
   const from = Number(state.data()?.nextMarketIndex || 0);
   const runRef = db.collection("aiCrawlRuns").doc();
   await runRef.set({trigger, mode: "ticketmaster-import", status: "running", requestedByUid: uid, startedAt: serverTime()});
@@ -97,17 +98,18 @@ async function run({trigger, seconds, uid = "system"}) {
       db, pipeline, lookupPlace, serverTime, deadlineMs, runId: runRef.id,
       client: core.createClient({apiKey, deadlineMs}),
       markets: rotate(markets, from),
+      venueIds: venueId ? [venueId] : [],
       documentId: admin.firestore.FieldPath.documentId()
     });
     const {counts, problems} = result;
-    const failed = counts.marketsDone === 0 && problems.length > 0;
+    const failed = counts.marketsDone + counts.venuesRead === 0 && problems.length > 0;
     const message = summary(result);
     const written = counts.venuesNew + counts.venuesUpdated + counts.eventsAdded + counts.eventsUpdated;
     await pipeline.digest({runId: runRef.id, trigger: "ticketmaster-import"});
     await runRef.set({status: failed ? "failed" : "completed", ...(failed ? {error: problems[0]} : {}), resultCount: written, counts, problems, note: message, completedAt: serverTime()}, {merge: true});
     await stateRef().set({
       configured: true, message, counts, failed, remainingToday: result.remainingToday,
-      nextMarketIndex: markets.length ? (from + counts.marketsDone) % markets.length : 0, updatedAt: serverTime()
+      nextMarketIndex: markets.length ? (from + counts.marketsDone) % markets.length : from, updatedAt: serverTime()
     }, {merge: true});
     await pipeline.log({action: failed ? "run_failed" : "run_complete", level: failed ? "error" : "info", message, details: {counts, problems, calls: result.calls}, uid, runId: runRef.id});
     return {configured: true, enabled: true, failed, message, counts};
@@ -126,8 +128,10 @@ exports.scheduledTicketmasterImport = onSchedule({
 exports.runTicketmasterImport = onCall({region: "us-central1", secrets, timeoutSeconds: MANUAL_SECONDS, memory: "1GiB"}, async request => {
   if (!request.auth) throw new HttpsError("unauthenticated", "Master Admin sign-in is required.");
   if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin access is required.");
+  const venueId = core.venueIdOf(request.data?.venueId);
+  if (request.data?.venueId && !venueId) throw new HttpsError("invalid-argument", "That is not a Ticketmaster venue id.");
   try {
-    return await run({trigger: "manual", seconds: MANUAL_SECONDS, uid: request.auth.uid});
+    return await run({trigger: "manual", seconds: MANUAL_SECONDS, uid: request.auth.uid, venueId});
   } catch (error) {
     throw new HttpsError("internal", `Ticketmaster import failed: ${error?.message || error}`);
   }

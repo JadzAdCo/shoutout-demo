@@ -226,6 +226,40 @@ test("a venue known to Google under another name is recognised by its Google id"
   assert.equal([...db.data.aiDiscoveryQueue.values()][0].onboardedListingId, "old-name");
 });
 
+test("one venue is asked for by its Ticketmaster id, in one question", async () => {
+  const asked = [];
+  const client = core.createClient({apiKey: KEY, wait: async () => {}, now: () => NOW, fetchImpl: async href => {
+    asked.push(new URL(href).searchParams);
+    return {ok: true, headers: new Map(), json: async () => ({page: {totalElements: 1, totalPages: 1}, _embedded: {events: [show("AAA1", "N")]}})};
+  }});
+  assert.equal((await client.readMarket({venueId: "KovZpZA6tFlA"})).length, 1);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].get("venueId"), "KovZpZA6tFlA");
+  assert.equal(asked[0].get("geoPoint") || asked[0].get("city"), null);
+  assert.equal(core.venueIdOf("https://example.org/x"), "");
+});
+
+test("a known venue no city covered is read by its id; covered and turned-down venues are not", async () => {
+  const row = (id, status) => ({entityKind: "venue", status, ticketmasterVenueId: id, proposedLocationName: `Hall ${id}`, city: "Reno", country: "United States"});
+  const db = memoryDb({aiDiscoveryQueue: {a: row("KovFarAway1", "pendingReview"), b: row("KovRejected", "rejected")}});
+  const asked = [];
+  const client = {stats: {calls: 1}, readMarket: async place => { asked.push(place.venueId || place.city); return place.venueId ? [] : [show("AAA1", "Night Act Live")]; }};
+  const {counts} = await runImport(db, [], {client, venueIds: ["KovZpZA1"]});
+  assert.deepEqual(asked, ["Washington", "KovFarAway1"]);
+  assert.equal(counts.venuesRead, 1);
+  asked.length = 0;
+  await runImport(memoryDb(), [], {client, markets: [], venueIds: ["KovZpZA1"]});
+  assert.deepEqual(asked, ["KovZpZA1"]);
+});
+
+test("two nights under one title are two events", async () => {
+  const db = memoryDb({clubLocations: {"fillmore": liveFillmore}});
+  const second = show("BBB2", "Night Act Live", {dates: {start: {localDate: "2027-01-16", dateTime: "2027-01-17T01:00:00Z"}, status: {code: "onsale"}}});
+  const {counts} = await runImport(db, [show("AAA1", "Night Act Live"), second]);
+  assert.equal(counts.eventsAdded, 2);
+  assert.deepEqual([...db.data.aiDiscoveryQueue.values()].map(row => row.eventDate).sort(), ["2027-01-15", "2027-01-16"]);
+});
+
 test("cities take turns, and a refused key stops the run", async () => {
   assert.deepEqual(rotate(["a", "b", "c"], 4), ["b", "c", "a"]);
   const refused = Object.assign(new Error("Ticketmaster refused the key"), {code: "key"});

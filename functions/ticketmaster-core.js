@@ -67,6 +67,9 @@ function geohash(latitude, longitude, length = 7) {
   return out;
 }
 
+/** A Ticketmaster venue id, such as KovZpZA6tFlA. */
+const venueIdOf = value => (/^[A-Za-z0-9_-]{6,40}$/.test(clean(value)) ? clean(value) : "");
+
 /** Every city of the saved crawl plan once, whatever number of genres and languages it is searched in. */
 function marketsFromCriteria(criteria = {}) {
   const jobs = Array.isArray(criteria.structuredPlan?.jobs) ? criteria.structuredPlan.jobs : [];
@@ -90,7 +93,8 @@ function searchUrl({market, startMs, endMs, page = 0, apiKey}) {
     apikey: apiKey, locale: "*", size: PAGE_SIZE, page, sort: "date,asc", classificationName: "Music,Comedy",
     startDateTime: apiTime(startMs), endDateTime: apiTime(endMs), includeTest: "no"
   };
-  if (market.point) Object.assign(params, {geoPoint: geohash(...market.point), radius: RADIUS_MILES, unit: "miles"});
+  if (market.venueId) params.venueId = market.venueId;
+  else if (market.point) Object.assign(params, {geoPoint: geohash(...market.point), radius: RADIUS_MILES, unit: "miles"});
   else Object.assign(params, {city: market.city, countryCode: market.countryCode});
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
   return url;
@@ -142,8 +146,10 @@ function createClient({apiKey, fetchImpl = fetch, wait = sleep, now = Date.now, 
   async function readMarket(market, {startMs = now(), daysAhead = DAYS_AHEAD} = {}) {
     const events = new Map();
     const endMs = startMs + daysAhead * DAY_MS;
-    for (let from = startMs; from < endMs; from += WINDOW_DAYS * DAY_MS) {
-      await readWindow(market, from, Math.min(from + WINDOW_DAYS * DAY_MS, endMs), events);
+    // One venue fits in one question; a city is asked month by month.
+    const step = (market.venueId ? daysAhead : WINDOW_DAYS) * DAY_MS;
+    for (let from = startMs; from < endMs; from += step) {
+      await readWindow(market, from, Math.min(from + step, endMs), events);
     }
     return [...events.values()];
   }
@@ -354,6 +360,7 @@ function fingerprint(record = {}) {
 }
 
 module.exports = {
+  venueIdOf,
   API_ROOT, SOURCE_NAME, DAYS_AHEAD, CITY_POINTS,
   usableKey, geohash, marketsFromCriteria, searchUrl, createClient, isNightlifeEvent, ticketLinkId,
   eventRecord, venueRecord, groupByVenue, fingerprint, isHalted

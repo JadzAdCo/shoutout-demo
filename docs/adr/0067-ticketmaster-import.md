@@ -4,6 +4,7 @@ Status: proposed. Owner request, Dec 31 2026: "We must also start integrating ti
 
 ## Decision
 - **Source.** Ticketmaster Discovery API v2: music and comedy, next 180 days, within 30 miles of each city in the saved crawl schedule. Family shows, classical, religious and children's music, parking and add-ons are left out.
+- **By venue.** Any open or live venue whose queue row holds a `ticketmasterVenueId`, and that no city covered in the run, is read by that id. `runTicketmasterImport({venueId})` reads one venue only. This matters where a venue website refuses our crawler, as the Fillmore's does.
 - **Venue first.** A venue FloqR does not have goes to the Review queue as `entityKind: venue`, `proposedType: liveVenue`, with its shows in `relatedEvents`. Shows become events only at a live venue, tied by `onboardedListingId`. A show without a venue or a date is not imported.
 - **Duplicates.** The import compares with every club, event and queue row, using ADR 0064's rules, plus two exact keys: the event id in the Ticketmaster link (the venue's own website carries the same link) and the venue's Google Places id. A match only fills empty fields. What a person rejected, deleted or marked duplicate stays out.
 - **Publishing.** The crawler's own classify, queue and auto-publish steps decide. This import adds no publishing rule.
