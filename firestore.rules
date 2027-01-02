@@ -1667,6 +1667,12 @@ service cloud.firestore {
  match /sos2faRecoveryAttempts/{uid} {
  allow read, write: if false;
  }
+ match /sos2faPasskeyAccounts/{uid} {
+ allow read, write: if false;
+ }
+ match /sos2faPasskeyChallenges/{id} {
+ allow read, write: if false;
+ }
  match /sos2faTotp/{uid} {
  allow read, write: if false;
  }

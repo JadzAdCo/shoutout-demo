@@ -271,6 +271,8 @@
     ["smartVisualPublished", "master", 1, "Studio-published SMARTbackground overlay keyed by catalog id (bg-miami); raster/svg for Place SMARTview; Functions-write; patrons never read; no IP"],
     ["smartVisualSelections", "secret", 0, "Cached classification hash → approved asset IDs (Functions-write; no titles stored)"],
     ["sos2faChallenges", "secret", 1, "SOS2FA sign-in challenges"],
+    ["sos2faPasskeyAccounts", "secret", 1, "SOS2FA passkeys of each Master Admin: public key, the name given to it, site and times, and a hash of the recovery key; no fingerprint, face or PIN; kept until removed or the account is deleted; Functions-only"],
+    ["sos2faPasskeyChallenges", "secret", 0, "One-time SOS2FA passkey challenges; expireAt 5 minutes, TTL; Functions-only"],
     ["sos2faRecoveryAttempts", "secret", 0, "SOS2FA recovery code attempts"],
     ["sos2faSessions", "secret", 0, "SOS2FA unlocked sessions"],
     ["sos2faTotp", "secret", 0, "SOS2FA authenticator secrets"],

@@ -1,6 +1,7 @@
 const featureGateFns = require("./feature-gate-functions");
 const displaySecurityFns = require("./display-security-functions");
 const sos2faFns = require("./sos2fa-functions");
+const sos2faPasskeyFns = require("./sos2fa-passkey-functions");
 const twilioDebuggerFns = require("./twilio-debugger-webhook");
 const mailLogFns = require("./mail-log-functions");
 const featureServiceFns = require("./feature-services-functions");
@@ -261,6 +262,14 @@ module.exports = {
   requestSos2faCode: sos2faFns.requestSos2faCode,
   verifySos2faCode: sos2faFns.verifySos2faCode,
   verifySos2faRecoveryCode: sos2faFns.verifySos2faRecoveryCode,
+  getSos2faPasskeys: sos2faPasskeyFns.getSos2faPasskeys,
+  startSos2faPasskeyAdd: sos2faPasskeyFns.startSos2faPasskeyAdd,
+  finishSos2faPasskeyAdd: sos2faPasskeyFns.finishSos2faPasskeyAdd,
+  startSos2faPasskeyUnlock: sos2faPasskeyFns.startSos2faPasskeyUnlock,
+  finishSos2faPasskeyUnlock: sos2faPasskeyFns.finishSos2faPasskeyUnlock,
+  removeSos2faPasskey: sos2faPasskeyFns.removeSos2faPasskey,
+  useSos2faRecoveryKey: sos2faPasskeyFns.useSos2faRecoveryKey,
+  replaceSos2faRecoveryKey: sos2faPasskeyFns.replaceSos2faRecoveryKey,
   logEntityManagementActivity: sos2faFns.logEntityManagementActivity,
   assignVenueEmployee: sos2faFns.assignVenueEmployee,
   removeVenueEmployee: sos2faFns.removeVenueEmployee,

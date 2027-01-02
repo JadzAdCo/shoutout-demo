@@ -703,13 +703,14 @@ Xibo’s *Trigger on page load error* is usually a **trigger code**; put the URL
 
 ## SOS2FA (Entity Management unlock)
 
-**Purpose:** Gate Master Admin Entity Management / onboarding with SMS and/or email OTP (and optional TOTP).
+**Purpose:** Gate Master Admin Entity Management / onboarding with a passkey or, until an account has two passkeys on floqr.app, an SMS and/or email code.
 
 | Layer | Wiring |
 |---|---|
 | UI | `master-admin.html` SOS2FA gate + channel radios (Both / SMS / Email) |
 | Styles | `admin.css` `.sos2fa-channel-option` (radio sizing); `styles.css` must not force radios to `width:100%` |
 | Backend | `functions/sos2fa-functions.js` (+ Twilio / mail paths as deployed) |
+| Passkeys (s3.7.013, ADR 0065) | `sos2fa-passkey.js` (gate button; list under Entity Management → Your SOS2FA passkeys) → `functions/sos2fa-passkey-functions.js`. Data: `sos2faPasskeyAccounts/{uid}`, `sos2faPasskeyChallenges` (TTL 5 min), both Functions-only. Two passkeys on floqr.app set `codesOff`, which also makes `requestSos2faCode`, `verifySos2faCode` and `verifySos2faRecoveryCode` refuse, and issue a one-time recovery key (`useSos2faRecoveryKey`, `replaceSos2faRecoveryKey`; only its hash is stored). Deploy `[firebase-deploy-sos2fa]`. |
 | Recovery | Break-glass `SOS2FA_RECOVERY_CODE` (Secret Manager). Window `RECOVERY_UNTIL_ISO` = **2027-01-16T05:00:00Z** (extended 30 days on 16 Dec 2026, owner request). Listed Super Admin + verified email only. Deploy `verifySos2faRecoveryCode` with `[firebase-deploy-sos2fa]`. |
 | Help | SOS2FA popouts + BOT DEE repository entries |
 
