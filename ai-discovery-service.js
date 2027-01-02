@@ -991,7 +991,7 @@
       status: "duplicate",
       duplicateMarked: true,
       duplicateFlag: true,
-      duplicateOf: match?.matchId && match.matchId !== item.id
+      duplicateOf: item.keepOutAs ? item.keepOutAs : match?.matchId && match.matchId !== item.id
         ? {id: match.matchId, collection: match.collection || "", name: match.matchName || ""}
         : (item.duplicateOf || null),
       crawlResultStatus: "marked-duplicate",
@@ -1044,15 +1044,30 @@
     await afterDuplicateChange(`${name} is back in the Review queue and will not be matched to the same record again.`);
   }
 
-  /** Pure: the sure matches to keep out together. Of copies that only match each other, one always stays. Exposed for tests. */
+  /** Pure: the sure matches to keep out together, each with the record it is a copy of. Copies of a club that is not
+   *  live yet form one group, and the most complete copy of each group always stays. Exposed for tests. */
   function sureToKeepOut(rows = []) {
-    const out = new Set();
-    return rows.filter(item => {
-      const match = item.duplicateMatch;
-      if (!match?.sure || (match.kind !== "live" && out.has(String(match.matchId)))) return false;
-      out.add(String(item.id));
-      return true;
+    const sure = rows.filter(item => item.duplicateMatch?.sure);
+    const live = sure.filter(item => item.duplicateMatch.kind === "live");
+    const queued = new Map(sure.filter(item => item.duplicateMatch.kind !== "live").map(item => [String(item.id), item]));
+    const parent = new Map([...queued.keys()].map(id => [id, id]));
+    const root = id => {
+      while (parent.get(id) !== id) id = parent.get(id);
+      return id;
+    };
+    queued.forEach((item, id) => [item.duplicateMatch.matchId, ...(item.duplicateMatch.sureIds || [])].map(String)
+      .filter(other => queued.has(other)).forEach(other => parent.set(root(id), root(other))));
+    const groups = new Map();
+    queued.forEach((item, id) => groups.set(root(id), [...(groups.get(root(id)) || []), item]));
+    const out = live.map(item => ({...item, keepOutAs: {id: item.duplicateMatch.matchId, collection: item.duplicateMatch.collection || "", name: item.duplicateMatch.matchName || ""}}));
+    groups.forEach(group => {
+      const filled = item => ["telephone", "email", "officialWebsite", "proposedAddress", "genres", "artistsOrDjs", "promoters", "eventDate", "eventTime", "instagramHandle", "placesId"]
+        .filter(key => Array.isArray(item[key]) ? item[key].length : item[key]).length;
+      const keep = group.reduce((best, item) => filled(item) > filled(best) ? item : best);
+      group.filter(item => item !== keep).forEach(item => out.push({...item,
+        keepOutAs: {id: keep.id, collection: "aiDiscoveryQueue", name: keep.proposedTitle || keep.proposedLocationName || ""}}));
     });
+    return out;
   }
 
   async function keepOutAllSure() {
@@ -1061,7 +1076,7 @@
       setStatus("There are no sure matches to keep out.");
       return;
     }
-    if (!confirm(`Keep out ${sure.length} record(s) that match by name or Google Places id? You can put any of them back from Kept out.`)) return;
+    if (!confirm(`Keep out ${sure.length} record(s) that match by name or Google Places id? One copy of each club that is not live yet stays. You can put any of them back from Kept out.`)) return;
     for (let i = 0; i < sure.length; i += 400) {
       const batch = db.batch();
       sure.slice(i, i + 400).forEach(item => batch.set(db.collection("aiDiscoveryQueue").doc(item.id), duplicatePatch(item), {merge: true}));
