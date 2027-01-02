@@ -25,6 +25,7 @@
     "featuresBotDee",
     "featuresAuditTrail",
     "dataClassification",
+    "dataAccessPanel",
     "adApprovalQueue",
     "adLiveCampaigns",
     "adStatsPanel",
@@ -264,9 +265,20 @@
     }
   }
 
+  /** Opens the panel with an unlock the server has already confirmed. */
+  async function openSession(data, via) {
+    unlock("entityManagement", data);
+    challengeRequested = false;
+    setStatus("SOS2FA unlocked for this browser session.");
+    syncGateUi("entityManagement", true);
+    await logActivity("entity_management_unlocked", {panel: activeEntityPanel()?.id || "entityManagement", via});
+    fireUnlock("entityManagement");
+  }
+
   async function verifyRecoveryCode() {
     const authUser = firebase.auth().currentUser;
     if (!authUser) throw new Error("Sign in as a Master Admin before SOS2FA.");
+    if (root.FLOQRSos2faPasskey?.usesRecoveryKey()) return root.FLOQRSos2faPasskey.unlockWithRecoveryKey();
     if (!canUseRecoveryCode(authUser)) {
       throw new Error("The recovery code is limited to the listed Super Admin accounts with a verified email. Use Request SOS2FA Code.");
     }
@@ -303,6 +315,7 @@
     }
     byId("sos2faActions")?.classList.remove("hidden");
     byId("sos2faSendBtn")?.classList.remove("hidden");
+    document.dispatchEvent(new CustomEvent("floqr:sos2fa-gate", {detail: {scope}}));
     if (isUnlocked(scope)) {
       syncGateUi(scope, true);
       return true;
@@ -347,7 +360,7 @@
     byId("sos2faLockBtn")?.addEventListener("click", async () => {
       lock(scope);
       syncGateUi(scope, false);
-      setStatus("Entity Management locked. Request a new SOS2FA code to continue.");
+      setStatus("Entity Management locked. Unlock with SOS2FA to continue.");
       try {
         await logActivity("entity_management_locked", {});
       } catch (_) {}
@@ -399,6 +412,7 @@
     sendCode,
     verifyCode,
     verifyRecoveryCode,
+    openSession,
     requireUnlock,
     onPanelActivate,
     mount,

@@ -204,13 +204,19 @@
     setStatus("dataClassSummary", fill(t("dataClass.summary", "{saved} saved · {defaults} default (not saved) · {edited} edited · {review} need review"), counts));
   }
 
+  /** The two access flags (ADR 0069). They are worked out from the label, so nobody can loosen one here. */
+  function flagsText(row) {
+    const {noAccessByAI, noAccessByStaff} = DC().accessFlags(row);
+    return `noAccessByAI ${noAccessByAI} · noAccessByStaff ${noAccessByStaff}`;
+  }
+
   function renderFields() {
     const tbody = byId("dataClassFieldRows");
     if (!tbody) return;
     tbody.innerHTML = DC().FIELD_CATALOG.map(row => {
       const readers = ["isPublicAccessible", ...DC().TIERS].filter(key => row[key]).map(key => key.replace(/^is|Accessible$/g, "")).join(", ");
       const own = row.ownRecordReadable ? ` · ${esc(t("dataClass.colOwn", "Own record"))}` : "";
-      return `<tr><td><strong>${esc(row.collection)}</strong><br/><small>${esc(row.description)}</small></td><td>${esc(levelLabel(row.classificationLevel))}</td><td><small>${esc(readers)}${own} · ${esc(t("dataClass.colSystem", "System"))}</small></td></tr>`;
+      return `<tr><td><strong>${esc(row.collection)}</strong><br/><small>${esc(row.description)}</small></td><td>${esc(levelLabel(row.classificationLevel))}<br/><small>${esc(flagsText(row))}</small></td><td><small>${esc(readers)}${own} · ${esc(t("dataClass.colSystem", "System"))}</small></td></tr>`;
     }).join("");
   }
 

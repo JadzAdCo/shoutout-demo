@@ -5,12 +5,12 @@ const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
 const { doc, getDoc, setDoc, updateDoc } = require("firebase/firestore");
 const helpers = require("./helpers");
 
-test("nobody reads or writes the free ShoutOut records from a page", async t => {
+test("nobody reads or writes the free ShoutOut or guest alert records from a page", async t => {
   const env = await helpers.createEnv();
   t.after(() => env.cleanup());
   const who = helpers.contexts(env);
   for (const name of ["freeShoutoutSettings", "freeShoutoutVenues", "freeShoutoutTurns", "freeShoutoutGuestCodes", "freeShoutoutGuests",
-    "freeShoutoutSends", "freeShoutoutApiCalls", "appApiClients"]) {
+    "freeShoutoutSends", "freeShoutoutApiCalls", "appApiClients", "guestAlertBoards", "guestAlerts"]) {
     for (const person of ["alice", "owner"]) {
       await assertFails(getDoc(doc(who[person].firestore(), name, "x")));
       await assertFails(setDoc(doc(who[person].firestore(), name, "x"), { on: true }));

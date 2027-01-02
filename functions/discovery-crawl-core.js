@@ -3,7 +3,7 @@
  * - Bounded Places job concurrency (pool of 3)
  * - Per-host HTML crawl delay with jitter
  * - Deterministic queue doc ids (placesId / event hash)
- * - JSON-LD Event extraction → child dated event records
+ * - Event extraction from a venue's pages → child dated event records (discovery-event-pages.js)
  * - Provenance / legalCompliance metadata
  *
  * Architecture: venues stay identity-stable on placesId; dated events are
@@ -14,7 +14,8 @@
 
 const crypto = require("crypto");
 const normalizeGate = require("./discovery-normalize");
-const {isConfirmedDuplicate} = require("./discovery-gates-core");
+const {isConfirmedDuplicate, isHostPlace, countryCanonical, namesNearlyEqual} = require("./discovery-gates-core");
+const eventPages = require("./discovery-event-pages");
 
 const CRAWL_USER_AGENT = "FLOQR public discovery bot/1.0 (+https://floqr.app)";
 const PLACES_JOB_CONCURRENCY = 3;
@@ -123,6 +124,8 @@ function resolveQueueDocId(record = {}) {
 }
 
 function isTimedEventRecord(record = {}) {
+  // A venue stays a venue, whatever search found it ("concert", "comedy show").
+  if (record.entityKind === "venue" || isHostPlace(record)) return false;
   const type = String(record.proposedType || "");
   if (/daytimeEvent|comedyShow|^event$/i.test(type)) return true;
   if (record.eventStartIso || (record.proposedDate && /event|festival|party|market|show/i.test(type))) return true;
@@ -181,7 +184,7 @@ function jsonLdTypeText(node = {}) {
 }
 
 function isJsonLdEventType(typeText = "") {
-  return /(?:^|\s)(Event|MusicEvent|ComedyEvent|Festival|SocialEvent|DanceEvent|FoodEvent)(?:\s|$)/i.test(typeText);
+  return /(?:^|\s)(Event|MusicEvent|ComedyEvent|TheaterEvent|Festival|SocialEvent|DanceEvent|FoodEvent)(?:\s|$)/i.test(typeText);
 }
 
 function performerNames(node = {}) {
@@ -233,57 +236,146 @@ function splitDateTime(iso = "") {
   return {proposedDate, proposedTime: `${hh}:${mm} UTC`};
 }
 
-/**
- * Pull Schema.org Event nodes from HTML. Returns normalized event stubs
- * (not full queue records) for the caller to attach parent venue identity.
- */
-function extractJsonLdEventsFromHtml(html = "") {
-  const nodes = extractJsonLdNodes(html);
+/** Event nodes, also those nested in a Place ("event"), a series ("subEvent") or an ItemList. */
+function jsonLdEventNodes(html = "") {
   const out = [];
-  const seen = new Set();
-  nodes.forEach(node => {
-    if (!node || typeof node !== "object") return;
-    if (!isJsonLdEventType(jsonLdTypeText(node))) return;
-    const title = String(node.name || "").trim();
-    const startRaw = String(node.startDate || node.doorTime || "").trim();
-    const startIso = toIsoStart(startRaw);
-    if (!title || !startIso) return;
-    const key = `${normalizedKey(title)}|${startRaw}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    // Provisional UTC reading; attachEventsFromHtml re-reads startRaw at the venue's
-    // time zone (a page time without an offset is local wall-clock, not UTC).
-    const {proposedDate, proposedTime} = splitDateTime(startIso);
-    const endRaw = String(node.endDate || "").trim();
-    const endIso = toIsoStart(endRaw);
-    const typeText = jsonLdTypeText(node);
-    let proposedType = "event";
-    if (/comedy/i.test(typeText) || /comedy/i.test(title)) proposedType = "comedyShow";
-    else if (/festival|market|fair|flea/i.test(`${typeText} ${title}`)) proposedType = "daytimeEvent";
-    out.push({
-      proposedType,
-      proposedTitle: title.slice(0, 180),
-      proposedDescription: String(node.description || "").slice(0, 2000),
-      eventStartIso: startIso,
-      eventEndIso: endIso || "",
-      eventStartRaw: startRaw,
-      eventEndRaw: endRaw,
-      proposedDate,
-      proposedTime,
-      ticketUrl: offerUrl(node) || "",
-      artistsOrDjs: performerNames(node),
-      promoters: organizerNames(node),
-      extractedImages: Array.isArray(node.image) ? node.image.slice(0, 8) : (node.image ? [node.image] : []),
-      crawlerDateSource: "schema.org JSON-LD Event.startDate",
-      extractionMethod: "html-jsonld-event",
-      lifecycleStatus: new Date(startIso).getTime() < Date.now() ? "past" : "upcoming"
-    });
-  });
-  return out.slice(0, 12);
+  const visit = (node, depth) => {
+    if (!node || typeof node !== "object" || depth > 4) return;
+    if (Array.isArray(node)) {
+      node.forEach(item => visit(item, depth));
+      return;
+    }
+    if (isJsonLdEventType(jsonLdTypeText(node))) out.push(node);
+    ["event", "events", "subEvent", "itemListElement", "item", "mainEntity"].forEach(key => visit(node[key], depth + 1));
+  };
+  extractJsonLdNodes(html).forEach(node => visit(node, 0));
+  return out;
 }
 
+function rawFromJsonLd(node = {}) {
+  if (/cancel/i.test(String(node.eventStatus || ""))) return null;
+  const description = eventPages.plain(node.description || "");
+  return {
+    title: eventPages.plain(node.name || "", 180),
+    start: String(node.startDate || node.doorTime || "").trim(),
+    end: String(node.endDate || "").trim(),
+    link: offerUrl(node) || (typeof node.url === "string" ? node.url : ""),
+    description,
+    artists: performerNames(node).map(eventPages.decodeEntities),
+    promoters: organizerNames(node).map(eventPages.decodeEntities),
+    genres: [],
+    images: eventPages.imageUrls(node.image),
+    age: eventPages.ageRule(`${node.typicalAgeRange || ""} ${description}`),
+    status: /reschedul/i.test(String(node.eventStatus || "")) ? "rescheduled" : "",
+    place: eventPages.placeOf(node.location),
+    typeText: jsonLdTypeText(node)
+  };
+}
+
+function eventStub(raw, method, source) {
+  const startIso = toIsoStart(raw?.start);
+  if (!raw || !raw.title || !startIso) return null;
+  // Provisional UTC reading; attachEventsFromHtml re-reads eventStartRaw at the venue's
+  // time zone (a page time without an offset is local wall-clock, not UTC).
+  const {proposedDate, proposedTime} = splitDateTime(startIso);
+  const kindText = `${raw.typeText || ""} ${raw.title}`;
+  let proposedType = "event";
+  if (/comedy/i.test(`${kindText} ${(raw.genres || []).join(" ")}`)) proposedType = "comedyShow";
+  else if (/festival|market|fair|flea/i.test(kindText)) proposedType = "daytimeEvent";
+  else if (/MusicEvent/i.test(kindText)) proposedType = "concert";
+  return {
+    proposedType,
+    proposedTitle: raw.title,
+    proposedDescription: raw.description || "",
+    eventStartIso: startIso,
+    eventEndIso: toIsoStart(raw.end) || "",
+    eventStartRaw: raw.start,
+    eventEndRaw: raw.end || "",
+    proposedDate,
+    proposedTime,
+    ticketUrl: raw.link || "",
+    artistsOrDjs: raw.artists || [],
+    promoters: raw.promoters || [],
+    genres: raw.genres || [],
+    agePolicy: raw.age || "",
+    eventStatus: raw.status || "",
+    extractedImages: raw.images || [],
+    eventPlace: raw.place || null,
+    crawlerDateSource: source,
+    extractionMethod: method,
+    lifecycleStatus: new Date(startIso).getTime() < Date.now() ? "past" : "upcoming"
+  };
+}
+
+/** One show listed twice: the ticket link decides, else the title and the local day. */
+function sameShowKey(evt = {}) {
+  const ticketId = String(evt.ticketUrl || "").match(/\/event\/([A-Za-z0-9]{8,})/);
+  if (ticketId) return `ticket|${ticketId[1].toUpperCase()}`;
+  return `${normalizedKey(evt.proposedTitle)}|${String(evt.eventStartRaw || "").slice(0, 16)}`;
+}
+
+/** Keep the first copy and fill its blanks from the second. */
+function fillEvent(target, extra) {
+  Object.entries(extra).forEach(([key, value]) => {
+    const current = target[key];
+    if (current === "" || current == null || (Array.isArray(current) && !current.length)) target[key] = value;
+  });
+}
+
+/**
+ * Events in a page: Schema.org Event nodes, plus the data a Next.js page carries for itself.
+ * Returns normalized event stubs (not full queue records) for the caller to attach a venue to.
+ */
+function extractJsonLdEventsFromHtml(html = "") {
+  const stubs = [
+    ...jsonLdEventNodes(html).map(node => eventStub(rawFromJsonLd(node), "html-jsonld-event", "schema.org JSON-LD Event.startDate")),
+    ...eventPages.embeddedEventObjects(html).map(item => eventStub(eventPages.rawFromEmbedded(item), "html-page-data-event", "page data start date"))
+  ].filter(Boolean);
+  const byKey = new Map();
+  stubs.forEach(stub => {
+    const key = sameShowKey(stub);
+    if (byKey.has(key)) fillEvent(byKey.get(key), stub);
+    else byKey.set(key, stub);
+  });
+  // Coming shows first, so a long archive never pushes them out.
+  return [...byKey.values()]
+    .sort((a, b) => (a.lifecycleStatus === "past") - (b.lifecycleStatus === "past") || a.eventStartIso.localeCompare(b.eventStartIso))
+    .slice(0, eventPages.MAX_EVENTS_PER_VENUE);
+}
+
+function streetStart(value = "") {
+  const match = normalizedKey(value).match(/^(\d+[a-z]?) (?:(?:north|south|east|west|n|s|e|w|ne|nw|se|sw) )?([a-z0-9]+)/);
+  return match ? `${match[1]} ${match[2]}` : "";
+}
+
+/** Is the place an event names the venue whose website lists it? */
+function isSamePlace(venue = {}, place = null) {
+  if (!place) return true;
+  const strip = value => normalizedKey(value).replace(/^the /, "");
+  const own = strip(venue.proposedLocationName || venue.proposedTitle || "");
+  const other = strip(place.name);
+  if (own && other && (own === other || own.startsWith(`${other} `) || other.startsWith(`${own} `) || namesNearlyEqual(own, other))) return true;
+  const street = streetStart(venue.streetAddress || venue.proposedAddress);
+  if (street && street === streetStart(place.street)) return true;
+  if (place.latitude != null && place.longitude != null && venue.latitude != null && venue.longitude != null) {
+    return Math.abs(place.latitude - venue.latitude) < 0.0015 && Math.abs(place.longitude - venue.longitude) < 0.002;
+  }
+  return false;
+}
+
+/**
+ * Attach the events of one page, or of several ({url, html}[]), to the venue whose site they are on.
+ * Every event leaves with a venue: this one, or the other place its own data names.
+ */
 function attachEventsFromHtml(venueRecord = {}, html = "") {
-  const events = extractJsonLdEventsFromHtml(html);
+  const pages = Array.isArray(html) ? html : [{url: "", html}];
+  const byKey = new Map();
+  pages.forEach(page => extractJsonLdEventsFromHtml(page?.html || "").forEach(evt => {
+    const key = sameShowKey(evt);
+    if (byKey.has(key)) fillEvent(byKey.get(key), evt);
+    else byKey.set(key, {...evt, sourceUrl: page.url || ""});
+  }));
+  const events = [...byKey.values()].slice(0, eventPages.MAX_EVENTS_PER_VENUE);
   if (!events.length) {
     return {
       venue: {
@@ -294,41 +386,47 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
       childEvents: []
     };
   }
-  const parentPlacesId = String(venueRecord.placesId || "").replace(/^places\//i, "");
-  const childEvents = events.map(rawEvt => {
+  const venuePlacesId = String(venueRecord.placesId || "").replace(/^places\//i, "");
+  const childEvents = events.map(({eventPlace, ...rawEvt}) => {
+    const here = isSamePlace(venueRecord, eventPlace);
+    const sameCountry = !eventPlace?.country || countryCanonical(eventPlace.country) === countryCanonical(venueRecord.country);
+    // The event's own address is exact; the venue record may carry the city that was searched.
+    const where = {
+      proposedLocationName: here ? (venueRecord.proposedLocationName || venueRecord.proposedTitle || eventPlace?.name || "") : eventPlace.name,
+      proposedAddress: eventPlace?.street
+        ? [eventPlace.street, eventPlace.city, [eventPlace.region, eventPlace.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", ")
+        : (here ? venueRecord.proposedAddress || "" : ""),
+      streetAddress: eventPlace?.street || (here ? venueRecord.streetAddress || "" : ""),
+      city: eventPlace?.city || venueRecord.city || "",
+      stateRegion: eventPlace?.region || (eventPlace?.city ? "" : venueRecord.stateRegion || ""),
+      country: sameCountry ? venueRecord.country || eventPlace?.country || "" : eventPlace.country,
+      latitude: eventPlace?.latitude ?? (here ? venueRecord.latitude ?? null : null),
+      longitude: eventPlace?.longitude ?? (here ? venueRecord.longitude ?? null : null)
+    };
+    const parentPlacesId = here ? venuePlacesId : "";
     // Dates at the venue's zone: eventStartIso (UTC instant), eventDate / eventTime (local).
-    const dated = normalizeGate.eventDateFields({
-      ...rawEvt,
-      country: venueRecord.country || "",
-      stateRegion: venueRecord.stateRegion || "",
-      city: venueRecord.city || "",
-      timeZone: venueRecord.timeZone || ""
-    });
+    const dated = normalizeGate.eventDateFields({...rawEvt, ...where, timeZone: here ? venueRecord.timeZone || "" : ""});
     const evt = {...rawEvt, ...dated};
     if (dated.eventStartIso) {
       evt.lifecycleStatus = normalizeGate.eventEndMs(evt) < Date.now() ? "past" : "upcoming";
     }
+    const own = here ? venueRecord : {};
     const merged = {
       ...evt,
+      ...where,
       parentPlacesId,
       placesId: parentPlacesId,
-      proposedLocationName: venueRecord.proposedLocationName || venueRecord.proposedTitle || "",
-      proposedAddress: venueRecord.proposedAddress || "",
-      city: venueRecord.city || "",
-      stateRegion: venueRecord.stateRegion || "",
-      country: venueRecord.country || "",
-      latitude: venueRecord.latitude ?? null,
-      longitude: venueRecord.longitude ?? null,
-      telephone: venueRecord.telephone || venueRecord.phone || "",
-      phone: venueRecord.phone || venueRecord.telephone || "",
-      email: venueRecord.email || "",
-      officialWebsite: venueRecord.officialWebsite || venueRecord.website || "",
-      website: venueRecord.website || venueRecord.officialWebsite || "",
-      socialMediaHandles: venueRecord.socialMediaHandles || {},
-      instagramHandle: venueRecord.instagramHandle || venueRecord.socialMediaHandles?.instagram || "",
-      genres: venueRecord.genres || [],
+      ...(here ? {} : {venueId: `name_${normalizedKey(`${eventPlace.name} ${where.city}`).replace(/ /g, "-")}`}),
+      telephone: own.telephone || own.phone || "",
+      phone: own.phone || own.telephone || "",
+      email: own.email || "",
+      officialWebsite: own.officialWebsite || own.website || "",
+      website: own.website || own.officialWebsite || "",
+      socialMediaHandles: own.socialMediaHandles || {},
+      instagramHandle: own.instagramHandle || own.socialMediaHandles?.instagram || "",
+      genres: evt.genres?.length ? evt.genres : venueRecord.genres || [],
       categories: [evt.proposedType, "jsonld-event", ...(venueRecord.categories || []).slice(0, 4)],
-      sourceUrl: venueRecord.officialWebsite || venueRecord.sourceUrl || "",
+      sourceUrl: evt.sourceUrl || venueRecord.officialWebsite || venueRecord.sourceUrl || "",
       sourceName: venueRecord.sourceName || "Google Places API",
       sourceConfirmations: {
         ...(venueRecord.sourceConfirmations || {}),
@@ -345,6 +443,7 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
     };
     merged.queueDocId = eventDocId({
       placesId: parentPlacesId,
+      venueId: merged.venueId || "",
       startIso: evt.eventStartIso,
       title: evt.proposedTitle
     });
@@ -353,7 +452,7 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
   return {
     venue: {
       ...venueRecord,
-      relatedEvents: childEvents.map(e => ({
+      relatedEvents: childEvents.filter(e => e.lifecycleStatus !== "past" && e.parentPlacesId === venuePlacesId).map(e => ({
         queueDocId: e.queueDocId,
         proposedTitle: e.proposedTitle,
         eventStartIso: e.eventStartIso,
@@ -367,6 +466,60 @@ function attachEventsFromHtml(venueRecord = {}, html = "") {
     },
     childEvents
   };
+}
+
+/** A page with two or more shows, all at one named place, describes that venue. Null for any other page. */
+function venueFromProgrammePage(html = "") {
+  const events = extractJsonLdEventsFromHtml(html);
+  const places = events.map(evt => evt.eventPlace).filter(Boolean);
+  if (events.length < 2 || places.length !== events.length || places.some(place => normalizedKey(place.name) !== normalizedKey(places[0].name))) return null;
+  const place = places[0];
+  return {
+    entityKind: "venue",
+    proposedType: "liveVenue",
+    proposedTitle: place.name,
+    proposedLocationName: place.name,
+    proposedDescription: "",
+    proposedDate: "",
+    proposedTime: "",
+    ticketUrl: "",
+    streetAddress: place.street,
+    proposedAddress: [place.street, place.city, [place.region, place.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", "),
+    city: place.city,
+    stateRegion: place.region,
+    ...(place.country ? {country: place.country} : {}),
+    latitude: place.latitude,
+    longitude: place.longitude,
+    categories: ["live venue", "public-source-extracted"],
+    genres: [...new Set(events.flatMap(evt => evt.genres || []))].slice(0, 6)
+  };
+}
+
+/**
+ * City and state of a Google place. A search for "Washington, DC" also returns the suburbs: the
+ * Fillmore is in Silver Spring, Maryland. United States only, because elsewhere Google answers in
+ * the search language ("München") and the searched name is the one FloqR uses.
+ */
+function placeCity(components = [], job = {}) {
+  const searched = {city: job.city || "", stateRegion: job.stateRegion || ""};
+  const part = type => (Array.isArray(components) ? components : []).find(item => (item?.types || []).includes(type))?.longText || "";
+  const city = part("locality") || part("postal_town");
+  if (!city || countryCanonical(job.country) !== "united states" || languageIsNotEnglish(job.language)) return searched;
+  const wanted = ` ${normalizedKey(job.city)} `;
+  if (wanted.includes(` ${normalizedKey(city)} `)) return searched;
+  return {city, stateRegion: part("administrative_area_level_1") || searched.stateRegion};
+}
+
+function languageIsNotEnglish(language = "") {
+  return !!language && !/^en(?:glish)?$/i.test(String(language).trim());
+}
+
+/** Same title, but not the same show: another local day, or another ticket page. */
+function differentShows(a = {}, b = {}) {
+  const day = row => String(row.eventDate || "").slice(0, 10);
+  if (day(a) && day(b)) return day(a) !== day(b);
+  const ticket = row => (sameShowKey(row).startsWith("ticket|") ? sameShowKey(row) : "");
+  return !!(ticket(a) && ticket(b) && ticket(a) !== ticket(b));
 }
 
 function mergeQueuePolicy(existing = {}, incoming = {}) {
@@ -437,6 +590,9 @@ module.exports = {
   extractJsonLdNodes,
   extractJsonLdEventsFromHtml,
   attachEventsFromHtml,
+  venueFromProgrammePage,
+  placeCity,
+  differentShows,
   mergeQueuePolicy,
   toIsoStart
 };

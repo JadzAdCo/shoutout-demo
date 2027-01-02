@@ -30,6 +30,10 @@
   let unsubscribeMessages = null;
   let attachmentFile = null;
   let blockedUids = new Set();
+  let lastRows = [];          // as stored
+  let drawTurn = 0;
+  const priv = window.FLOQRMinglPrivate;
+  const senderName = () => currentProfile.displayName || currentUser.displayName || T("minglChat.member", "Member"); // never the email address
   const HIDDEN_ROOM_NAMES = new Set(["diagnostics peer", "mingl chat"]);
 
   function fmtDate(value) {
@@ -149,7 +153,8 @@
     byId("minglStandaloneImproveBtn")?.remove();
     document.querySelector(".chat-plus-button")?.remove();
     composer.classList.add("mingl-compose-clean");
-    composer.innerHTML = "";
+    composer.innerHTML = `<button id="minglBotDeeAsk" class="mm-ask hidden" type="button" aria-label="${esc(T("mm.askBot", "Ask BOT DEE"))}"><img src="./images/botdee-chat-avatar.png" alt=""></button>`;
+    composer.classList.add("has-ask");
     composer.appendChild(input);
     composer.appendChild(send);
     const menu = document.createElement("details");
@@ -240,16 +245,9 @@
     input.setSelectionRange(start + emoji.length, start + emoji.length);
   }
 
-  function emojiSkinModifier() {
-    const tone = currentProfile?.languageSettings?.emojiSkinTone || "yellow";
-    if (tone === "light-brown") return "\u{1F3FD}";
-    if (tone === "dark-brown") return "\u{1F3FF}";
-    return "";
-  }
-
   function emojiForButton(button, code = 0) {
     if (!button) return "";
-    if (button.dataset.minglEmojiHuman === "middle-finger") return `🖕${emojiSkinModifier()}`;
+    if (button.dataset.minglEmojiHuman === "middle-finger") return window.FLOQREmoji.tone("🖕");
     if (button.dataset.minglEmojiValue) return button.dataset.minglEmojiValue;
     return code ? String.fromCodePoint(code) : "";
   }
@@ -264,6 +262,10 @@
   }
 
   function mediaHtml(msg = {}) {
+    if (msg.media && !msg.unsent) { // locked: mingl-private.js opens it into this slot
+      const name = esc(msg.media.name || T("minglChat.sharedPicture", "Shared picture"));
+      return `<figure class="mingl-message-media">${msg.media.type === "video" ? "<video data-locked-media controls playsinline></video>" : `<img data-locked-media alt="${name}">`}<figcaption>${name}</figcaption></figure>`;
+    }
     if (!msg.mediaUrl || msg.unsent) return "";
     const fileName = esc(msg.mediaFileName || (msg.mediaType === "video" ? T("minglChat.sharedVideo", "Shared video") : T("minglChat.sharedPicture", "Shared picture")));
     const media = msg.mediaType === "video"
@@ -279,23 +281,35 @@
     return otherRead ? ` - ${T("minglChat.read", "Read")}` : "";
   }
 
+  /** Private messages are opened on this device first; a newer update wins over an older one. */
+  async function drawMessages(rows = []) {
+    const turn = ++drawTurn;
+    const roomId = activeRoomId;
+    lastRows = rows;
+    const opened = await priv.openRows(roomId, rows);
+    if (turn === drawTurn && roomId === activeRoomId) renderMessages(opened);
+  }
+
   function renderMessages(rows = []) {
     const wrap = byId("minglStandaloneMessages");
     if (!wrap || !activeRoomId) return;
-    rows.sort((a,b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+    const sentAt = msg => msg.createdAt?.toMillis?.() ?? Infinity; // just sent: no server time yet, so last
+    rows.sort((a,b) => (sentAt(a) === sentAt(b) ? 0 : sentAt(a) - sentAt(b)));
     markRead(rows);
     wrap.innerHTML = rows.length ? rows.map(msg => {
-      const mine = msg.senderUid === currentUser.uid;
+      const mine = msg.senderUid === currentUser.uid && !msg.viaBotDee;
       const system = msg.senderUid === "system" || msg.messageType === "system";
       const backgroundConsent = msg.messageType === "backgroundConsent";
       const label = system ? T("minglChat.systemMessage", "System Message") : (mine ? "" : (msg.senderName || T("minglChat.member", "Member")));
+      const botDee = msg.senderUid === "botdee" || msg.viaBotDee === true;
+      const theirs = !mine && !system && !msg.unsent && !!msg.id && !msg.notOpened;
       const emojiClass = shouldAnimateEmoji(msg) ? emojiEffectClass(msg.emojiEffect) : "";
-      return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${messageAnimationClass(msg.animationType)} ${emojiClass} ${msg.unsent ? "unsent" : ""} ${msg.doNotForward ? "no-forward" : ""}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent ? 'data-own-message="1"' : ""}>
-        ${label ? `<strong>${esc(label)}</strong>` : ""}
-        <p>${esc(msg.body || "")}</p>
+      return `<div class="mingl-message ${mine ? "mine" : ""} ${system ? "system" : ""} ${botDee ? "botdee" : ""} ${messageAnimationClass(msg.animationType)} ${emojiClass} ${msg.unsent ? "unsent" : ""} ${msg.doNotForward ? "no-forward" : ""}" data-message-id="${esc(msg.id || "")}" ${mine && !system && !msg.unsent && !msg.notOpened ? 'data-own-message="1"' : ""} ${theirs ? 'data-theirs="1"' : ""}>
+        ${botDee ? `<strong><img src="./images/botdee-chat-avatar.png" alt="">${esc(T("mm.botSays", "BOT DEE says:"))}</strong>` : label ? `<strong>${esc(label)}</strong>` : ""}
+        <p dir="auto">${esc(system ? window.FLOQRMinglMessaging.systemText(msg) : msg.body || "")}</p>
         ${mediaHtml(msg)}
         ${backgroundConsent ? backgroundConsentHtml(msg) : ""}
-        <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? ` - ${esc(T("minglChat.edited", "edited"))}` : ""}${msg.doNotForward ? ` - ${esc(T("minglChat.doNotForwardTag", "do not forward"))}` : ""}${msg.deleteAfterRead ? ` - ${esc(T("minglChat.disappearing", "disappearing"))}` : ""}${esc(readReceiptHtml(msg, mine))}${mine && !system && !msg.unsent ? ` - ${esc(T("minglChat.tapForActions", "tap for actions"))}` : ""}</small>
+        <small>${esc(fmtDate(msg.createdAt))}${msg.edited ? ` - ${esc(T("minglChat.edited", "edited"))}` : ""}${msg.doNotForward ? ` - ${esc(T("minglChat.doNotForwardTag", "do not forward"))}` : ""}${msg.deleteAfterRead ? ` - ${esc(T("minglChat.disappearing", "disappearing"))}` : ""}${esc(readReceiptHtml(msg, mine))}${mine && !system && !msg.unsent && !msg.notOpened ? ` - ${esc(T("minglChat.tapForActions", "tap for actions"))}` : ""}${theirs ? ` - ${esc(T("mm.tapToReport", "tap to report"))}` : ""}</small>
       </div>`;
     }).join("") : `<p class='mingl-empty-state'>${esc(T("minglChat.startConversation", "Start the conversation."))}</p>`;
     wrap.querySelectorAll("[data-own-message='1']").forEach(node => {
@@ -304,6 +318,8 @@
     wrap.querySelectorAll("[data-background-consent]").forEach(button => {
       button.addEventListener("click", () => respondToBackgroundConsent(button.dataset.backgroundConsent, button.dataset.response));
     });
+    window.FLOQRMinglMessaging.rendered(rows, wrap);
+    priv.showMedia(rows, wrap);
     wrap.scrollTop = wrap.scrollHeight;
     setTimeout(() => { wrap.scrollTop = wrap.scrollHeight; }, 80);
   }
@@ -394,16 +410,16 @@
       unsubscribeMessages = db.collection("chatMessages")
         .where("roomId", "==", activeRoomId)
         .where("participants", "array-contains", currentUser.uid)
-        .onSnapshot(snap => renderMessages(snap.docs.map(doc => ({id:doc.id, ...doc.data()}))), () => {
-          getCollectionSafe("chatMessages", msg => msg.roomId === activeRoomId).then(renderMessages);
+        .onSnapshot(snap => drawMessages(snap.docs.map(doc => ({id:doc.id, ...doc.data()}))), () => {
+          getCollectionSafe("chatMessages", msg => msg.roomId === activeRoomId).then(drawMessages);
         });
     } catch(e) {
-      getCollectionSafe("chatMessages", msg => msg.roomId === activeRoomId).then(renderMessages);
+      getCollectionSafe("chatMessages", msg => msg.roomId === activeRoomId).then(drawMessages);
     }
   }
 
   function markRead(rows = []) {
-    const unread = rows.filter(msg => msg.senderUid !== currentUser.uid && msg.senderUid !== "system" && !(msg.readBy || {})[currentUser.uid]);
+    const unread = rows.filter(msg => msg.senderUid !== currentUser.uid && msg.senderUid !== "system" && !msg.notOpened && !(msg.readBy || {})[currentUser.uid]);
     unread.forEach(msg => {
       db.collection("chatMessages").doc(msg.id).set({
         readBy:{[currentUser.uid]:true},
@@ -418,6 +434,13 @@
         updatedAt:firebase.firestore.FieldValue.serverTimestamp()
       }, {merge:true}).catch(() => {});
     }
+  }
+
+  /** The last words of private chats are only on this device. */
+  async function loadPreviews() {
+    const words = await priv.previews();
+    rooms.forEach(room => { if (priv.isPrivate(room)) room.lastMessage = words[room.id] || ""; });
+    renderRooms();
   }
 
   function renderRooms() {
@@ -458,12 +481,17 @@
     }
     applyBackground(room.localBackgrounds?.[currentUser.uid] || room.sharedBackgroundUrl || "");
     renderRooms();
+    window.FLOQRMinglMessaging.roomOpened(room);
+    window.FLOQRMinglCalls.roomOpened(room);
     subscribeMessages();
+    priv.roomOpened(roomId);
     chatCard?.scrollIntoView({behavior:"smooth", block:"nearest"});
   }
 
   function closeRoom() {
     activeRoomId = "";
+    window.FLOQRMinglMessaging.roomClosed();
+    window.FLOQRMinglCalls.roomClosed();
     if (unsubscribeMessages) {
       unsubscribeMessages();
       unsubscribeMessages = null;
@@ -550,7 +578,8 @@
       if (row && isVisiblePatronRoom(row) && !row.blocked && String(row.status || "").toLowerCase() !== "closed") createdRooms.push(row);
     }
     const byRoom = new Map();
-    [...existingRooms, ...createdRooms].forEach(room => {
+    // The stored chat wins: a created one has no last message, unread count or Private mark.
+    [...createdRooms, ...existingRooms].forEach(room => {
       const normalized = {...room, participants:normalizedParticipants(room)};
       const other = otherUid(normalized);
       if (other && blockedUids.has(other)) return;
@@ -564,6 +593,7 @@
     else if (requested && !rooms.some(room => room.id === requested)) {
       setText("minglChatStatus", T("minglChat.closedBlocked", "That Mingl Chat is closed or UnMingl-blocked."));
     }
+    loadPreviews();
     setText("minglChatStatus", rooms.length ? T("minglChat.ready", "Mingl chats ready.") : T("minglChat.noneFound", "No mutual Mingl chats found yet."));
   }
 
@@ -607,11 +637,22 @@
     return message;
   }
 
-  async function uploadMedia(roomId, file) {
-    if (!file) return {};
+  function checkMedia(file) {
     if (!/^(image|video)\//.test(file.type)) throw new Error(T("minglChat.mediaTypes", "Mingl chat media accepts image or video files only."));
     const max = file.type.startsWith("video/") ? 30 * 1024 * 1024 : 8 * 1024 * 1024;
     if (file.size > max) throw new Error(file.type.startsWith("video/") ? T("minglChat.videoSize", "Mingl chat videos must be 30MB or smaller.") : T("minglChat.pictureSize", "Mingl chat pictures must be 8MB or smaller."));
+  }
+
+  /** Locked bytes; the real name and type travel inside the message. */
+  async function uploadLocked(roomId, blob) {
+    const path = `mingl-chat/${currentUser.uid}/${roomId}/${crypto.randomUUID()}`;
+    const snap = await storage.ref().child(path).put(blob, {contentType:"application/octet-stream", customMetadata:{uploadedBy:currentUser.uid, roomId}});
+    return {url: await snap.ref.getDownloadURL(), path};
+  }
+
+  async function uploadMedia(roomId, file) {
+    if (!file) return {};
+    checkMedia(file);
     const path = `mingl-chat/${currentUser.uid}/${roomId}/${Date.now()}-${safeStorageFileName(file.name)}`;
     const snap = await storage.ref().child(path).put(file, {contentType:file.type, customMetadata:{uploadedBy:currentUser.uid, roomId}});
     return {
@@ -622,46 +663,89 @@
     };
   }
 
+  /** What the messaging module may use of this page. */
+  const messagingHooks = {
+    T, esc, db,
+    uid: () => currentUser?.uid || "",
+    profile: () => currentProfile,
+    openRoom: () => rooms.find(room => room.id === activeRoomId),
+    rooms: () => rooms.map(room => ({id: room.id, name: visibleRoomName(room)})),
+    nameOf: uid => rooms.map(room => room.userSummaries?.[uid]?.displayName).find(Boolean) || T("minglChat.member", "Member"),
+    personIn: roomId => otherSummary(rooms.find(room => room.id === roomId)),
+    status: text => setText("minglChatStatus", text),
+    redraw: () => { drawMessages(lastRows); loadPreviews(); },
+    /** BOT DEE's answer in a private chat: locked and sent by the phone that asked. */
+    async postBotDee(roomId, askedId, body) {
+      const ref = db.collection("chatMessages").doc(`botdee_${askedId}`);
+      const room = rooms.find(row => row.id === roomId) || {};
+      await ref.set({
+        roomId, roomType:"mingl", connectionId:room.connectionId || "", participants:room.participants || [], senderUid:currentUser.uid, senderName:senderName(),
+        askedByUid:currentUser.uid, forMessageId:askedId, edited:false, ...await priv.lockMessage(roomId, ref.id, {body, botDee:true}),
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()
+      });
+    },
+    addToDraft: insertEmoji,
+    toneChanged() {
+      document.querySelectorAll("[data-mingl-emoji-human]").forEach(button => { button.textContent = emojiForButton(button); });
+    },
+    async openRoomById(roomId) {
+      if (!rooms.some(room => room.id === roomId)) await loadRooms();
+      await openRoom(roomId);
+    },
+    async sendTo(roomId, body) {
+      if (roomId !== activeRoomId) await openRoom(roomId);
+      await sendMessage({bodyOverride: body});
+    }
+  };
+  window.FLOQRMinglMessaging.attach(messagingHooks);
+
   async function sendMessage(options = {}) {
     const input = byId("minglStandaloneMessageInput");
     const usedBodyOverride = typeof options.bodyOverride === "string";
     const body = usedBodyOverride ? options.bodyOverride : input?.value.trim();
     const file = attachmentFile || byId("minglStandaloneImageInput")?.files?.[0] || null;
-    if (!activeRoomId || (!body && !file)) return;
+    const roomId = activeRoomId; // another chat may be opened while this one is still sending
+    if (!roomId || (!body && !file)) return;
     try {
-      const roomSnap = await db.collection("chatRooms").doc(activeRoomId).get();
+      const roomSnap = await db.collection("chatRooms").doc(roomId).get();
       if (!roomSnap.exists) throw new Error(T("minglChat.roomNotFound", "Mingl chat room was not found."));
-      const room = roomSnap.data();
+      const room = {...roomSnap.data(), id:roomSnap.id};
       if (!(room.participants || []).includes(currentUser.uid)) throw new Error(T("minglChat.participantsOnly", "Mingl chat is available only to approved participants."));
       if (room.blocked || String(room.status || "").toLowerCase() === "closed") {
         throw new Error(T("minglChat.closedUnmingl", "This Mingl Chat is closed after UnMingl."));
       }
       const peer = (room.participants || []).find(uid => uid !== currentUser.uid);
       if (peer && blockedUids.has(peer)) throw new Error(T("minglChat.blockActive", "UnMingl block is active. Chat is unavailable."));
-      const mediaPayload = file ? await uploadMedia(activeRoomId, file) : {};
+      const locked = await priv.locks(room);
+      if (file) checkMedia(file);
+      const words = body || (file ? (file.type.startsWith("video/") ? "Shared a video." : "Shared a picture.") : "");
+      const ref = db.collection("chatMessages").doc();
+      const content = locked
+        ? await priv.lockMessage(roomId, ref.id, {body:words, emojiEffect:options.emojiEffect || "", file}, blob => uploadLocked(roomId, blob))
+        : {body:words, emojiEffect:options.emojiEffect || "", ...(file ? await uploadMedia(roomId, file) : {})};
       const unreadCounts = {...(room.unreadCounts || {})};
       (room.participants || []).forEach(uid => { if (uid !== currentUser.uid) unreadCounts[uid] = Number(unreadCounts[uid] || 0) + 1; });
       if (!usedBodyOverride && input) input.value = "";
       clearAttachment();
-      await db.collection("chatMessages").add({
-        roomId:activeRoomId,
+      await ref.set({
+        roomId,
         roomType:"mingl",
         connectionId:room.connectionId || "",
         participants:room.participants || [],
         senderUid:currentUser.uid,
-        senderName:currentProfile.displayName || currentUser.displayName || currentUser.email || "Member",
-        body:body || (mediaPayload.mediaType === "video" ? "Shared a video." : "Shared a picture."),
-        emojiEffect:options.emojiEffect || "",
-        ...mediaPayload,
+        senderName:senderName(),
+        ...content,
         edited:false,
         createdAt:firebase.firestore.FieldValue.serverTimestamp()
       });
-      await db.collection("chatRooms").doc(activeRoomId).set({
-        lastMessage:body || (mediaPayload.mediaType === "video" ? "Shared a video." : "Shared a picture."),
+      await db.collection("chatRooms").doc(roomId).set({
+        lastMessage:locked ? "" : words,
         unreadCounts,
         updatedAt:firebase.firestore.FieldValue.serverTimestamp()
       }, {merge:true});
       setText("minglChatStatus", "");
+      window.FLOQRMinglMessaging.sent(ref.id, body || "");
+      if (locked) loadPreviews();
     } catch(e) {
       setText("minglChatStatus", uploadErrorMessage(e));
     }
@@ -698,18 +782,30 @@
   function placeFloatingPopout(popout, anchor, width = 320) {
     const rect = anchor.getBoundingClientRect();
     popout.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 12))}px`;
-    popout.style.top = `${Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - 260))}px`;
+    popout.style.top = `${Math.max(8, Math.min(rect.bottom + 8, window.innerHeight - (popout.classList.contains("mingl-message-action-popout") ? 432 : 260)))}px`;
+  }
+
+  /** One message with its words, opened when it is a private one. */
+  async function readMessage(messageId) {
+    const snap = await db.collection("chatMessages").doc(messageId).get();
+    if (!snap.exists) return null;
+    return (await priv.openRows(snap.data().roomId, [{id:snap.id, ...snap.data()}])).find(row => row.id === messageId);
+  }
+  /** The same message with other words; a private one is locked again. */
+  async function changeWords(msg, body) {
+    await updateOwnMessage(msg.id, msg.sealed
+      ? await priv.lockMessage(msg.roomId, msg.id, {body, emojiEffect:msg.emojiEffect, media:msg.media, rev:msg.sealed.rev + 1}) : {body});
   }
 
   async function editMessage(messageId, anchor) {
-    const snap = await db.collection("chatMessages").doc(messageId).get();
-    if (!snap.exists || snap.data().senderUid !== currentUser.uid) return;
+    const msg = await readMessage(messageId);
+    if (!msg || msg.senderUid !== currentUser.uid || msg.notOpened) return;
     removeMessageActionPopouts();
     const popout = document.createElement("div");
     popout.className = "mingl-inline-edit-popout";
     popout.innerHTML = `<div class="mingl-inline-edit-card">
       <strong>Edit Mingl Message</strong>
-      <textarea id="minglInlineEditText" rows="3">${esc(snap.data().body || "")}</textarea>
+      <textarea id="minglInlineEditText" rows="3">${esc(msg.body || "")}</textarea>
       <div class="button-row">
         <button type="button" data-inline-edit-save>Save</button>
         <button type="button" data-inline-edit-cancel>Cancel</button>
@@ -723,7 +819,7 @@
     popout.querySelector("[data-inline-edit-cancel]")?.addEventListener("click", () => popout.remove());
     popout.querySelector("[data-inline-edit-save]")?.addEventListener("click", async () => {
       const next = textarea?.value.trim() || "";
-      await updateOwnMessage(messageId, {body:next});
+      await changeWords(msg, next);
       popout.remove();
     });
     setTimeout(() => {
@@ -736,10 +832,14 @@
     }, 0);
   }
 
+  // The grammar check sends the words to Google Gemini, so a private chat doesn't use it.
+  const noGrammar = () => T("mm.privNoGrammar", "The grammar check isn't used in private chats, because it would send your words to Google Gemini.");
+
   async function correctMessage(messageId) {
-    const snap = await db.collection("chatMessages").doc(messageId).get();
-    if (!snap.exists || snap.data().senderUid !== currentUser.uid) return;
-    const body = snap.data().body || "";
+    const msg = await readMessage(messageId);
+    if (!msg || msg.senderUid !== currentUser.uid || msg.notOpened) return;
+    if (msg.sealed) { setText("minglChatStatus", noGrammar()); return; }
+    const body = msg.body || "";
     if (!body.trim() || !window.FLOQRGrammar?.suggestGrammarCorrection) return;
     const settings = currentProfile.languageSettings || {};
     const result = await window.FLOQRGrammar.suggestGrammarCorrection(body, {
@@ -760,11 +860,14 @@
 
   async function unsendMessage(messageId) {
     await patchOwnMessage(messageId, {
+      sealed:firebase.firestore.FieldValue.delete(),
       body:"Message unsent.",
       unsent:true,
       edited:true,
       editedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
+    // BOT DEE's answer to it goes too, when there is one.
+    await db.collection("chatMessages").doc(`botdee_${messageId}`).delete().catch(() => {});
   }
 
   async function animateMessage(messageId, animationType) {
@@ -800,26 +903,28 @@
 
   async function forwardMessage(messageId, targetRoomId) {
     if (!messageId || !targetRoomId) return;
-    const snap = await db.collection("chatMessages").doc(messageId).get();
-    if (!snap.exists) return;
-    const msg = snap.data();
+    const msg = await readMessage(messageId);
+    if (!msg || msg.notOpened) return;
     if (msg.doNotForward) {
       setText("minglChatStatus", T("minglChat.markedNoForward", "This message is marked do not forward."));
       return;
     }
     const roomSnap = await db.collection("chatRooms").doc(targetRoomId).get();
     if (!roomSnap.exists || !(roomSnap.data().participants || []).includes(currentUser.uid)) return;
-    const room = roomSnap.data();
-    await db.collection("chatMessages").add({
+    const room = {...roomSnap.data(), id:targetRoomId};
+    const ref = db.collection("chatMessages").doc();
+    const locked = await priv.locks(room);
+    if (msg.media && !locked) return; // a locked picture never moves into a chat FLOQR can read
+    const content = locked
+      ? await priv.lockMessage(targetRoomId, ref.id, {body:msg.body || "", media:msg.media || null})
+      : {body:msg.body || "Forwarded Mingl message.", mediaUrl:msg.mediaUrl || "", mediaType:msg.mediaType || "", mediaFileName:msg.mediaFileName || ""};
+    await ref.set({
       roomId:targetRoomId,
       roomType:"mingl",
       participants:room.participants || [],
       senderUid:currentUser.uid,
-      senderName:currentProfile.displayName || currentUser.displayName || currentUser.email || "Member",
-      body:msg.body || "Forwarded Mingl message.",
-      mediaUrl:msg.mediaUrl || "",
-      mediaType:msg.mediaType || "",
-      mediaFileName:msg.mediaFileName || "",
+      senderName:senderName(),
+      ...content,
       forwardedFrom:messageId,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
@@ -899,6 +1004,7 @@
     const input = byId("minglStandaloneMessageInput");
     const draft = input?.value.trim();
     if (!input || !draft) return;
+    if (priv.isPrivate(rooms.find(room => room.id === activeRoomId))) { setText("minglChatStatus", noGrammar()); return; }
     if (!window.FLOQRGrammar?.suggestGrammarCorrection) {
       setText("minglChatStatus", T("minglChat.grammarUnavailable", "AI grammar correction is not available yet."));
       return;
@@ -1051,7 +1157,13 @@
     }
     const profileSnap = await db.collection("users").doc(user.uid).get().catch(() => null);
     currentProfile = profileSnap?.exists ? profileSnap.data() : {};
+    window.FLOQREmoji.fromProfile(currentProfile);
+    messagingHooks.toneChanged();
     await hydrateSiteChrome(user);
+    await window.FLOQRFeatureServices?.ensureLoaded?.({user}).catch(() => {});
+    priv.start(messagingHooks, window.FLOQRMinglMessaging.ui).then(() => { if (priv.on()) loadPreviews(); });
     await loadRooms();
+    window.FLOQRMinglCalls.start(messagingHooks, window.FLOQRMinglMessaging.ui);
+    await window.FLOQRMinglMessaging.start();
   });
 })();

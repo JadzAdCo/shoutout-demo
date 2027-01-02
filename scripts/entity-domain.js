@@ -6,8 +6,8 @@
  *   node scripts/entity-domain.js --execute  create the site and the domain when missing */
 
 const PROJECT = "shoutoutdemo-5b402";
-const SITE = require("../firebase.entity.json").hosting.site;
-const DOMAIN = "entity.floqr.app";
+const ENTITY_SITE = require("../firebase.entity.json").hosting.site;
+const ENTITY_DOMAIN = "entity.floqr.app";
 const API = `https://firebasehosting.googleapis.com/v1beta1/projects/${PROJECT}/sites`;
 
 function dnsLines(domain = {}) {
@@ -24,7 +24,7 @@ function dnsLines(domain = {}) {
   return rows;
 }
 
-async function connectDomain({call, execute = false, log = console.log}) {
+async function connectDomain({call, execute = false, log = console.log, site: SITE = ENTITY_SITE, domain: DOMAIN = ENTITY_DOMAIN, redirectTo = ""}) {
   let site = await call("GET", `/${SITE}`);
   if (!site) {
     if (!execute) return log(`Hosting site ${SITE} does not exist yet.`);
@@ -34,7 +34,7 @@ async function connectDomain({call, execute = false, log = console.log}) {
   let domain = await call("GET", `/${SITE}/customDomains/${DOMAIN}`);
   if (!domain) {
     if (!execute) return log(`${DOMAIN} is not connected yet.`);
-    await call("POST", `/${SITE}/customDomains?customDomainId=${DOMAIN}`, {});
+    await call("POST", `/${SITE}/customDomains?customDomainId=${DOMAIN}`, redirectTo ? {redirectTarget: redirectTo} : {});
     domain = await call("GET", `/${SITE}/customDomains/${DOMAIN}`) || {};
     log(`${DOMAIN} added to ${SITE}.`);
   }
@@ -43,13 +43,14 @@ async function connectDomain({call, execute = false, log = console.log}) {
   log(rows.length ? `DNS changes needed:\n${rows.join("\n")}` : "No DNS changes reported. If the state is still pending, run this again in a few minutes.");
 }
 
-async function main() {
+/** Signed-in calls to the Hosting API for this project's sites. Also used by scripts/hosting-site.js. */
+async function hostingApi() {
   const path = require("path");
   const {firebaseToolsLibDir} = require("./firestore-adc");
   const lib = firebaseToolsLibDir();
   const {CLOUD_PLATFORM} = require(path.join(lib, "scopes"));
   const token = await require(path.join(lib, "auth")).getAccessToken(process.env.FIREBASE_TOKEN, [CLOUD_PLATFORM]);
-  const call = async (method, suffix, body) => {
+  return async (method, suffix, body) => {
     const res = await fetch(API + suffix, {
       method,
       headers: {Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json"},
@@ -60,7 +61,10 @@ async function main() {
     if (!res.ok) throw new Error(`${method} ${suffix}: ${res.status} ${data.error?.message || ""}`);
     return data;
   };
-  await connectDomain({call, execute: process.argv.includes("--execute")});
+}
+
+async function main() {
+  await connectDomain({call: await hostingApi(), execute: process.argv.includes("--execute")});
 }
 
 if (require.main === module) {
@@ -70,4 +74,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = {connectDomain, dnsLines};
+module.exports = {connectDomain, dnsLines, hostingApi};

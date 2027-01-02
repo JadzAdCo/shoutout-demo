@@ -3,7 +3,7 @@
 const { describe, test, before, after, beforeEach } = require("node:test");
 const { assertFails, assertSucceeds } = require("@firebase/rules-unit-testing");
 const {
-  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, deleteField
 } = require("firebase/firestore");
 const { createEnv, contexts, seed } = require("./helpers");
 
@@ -63,8 +63,8 @@ describe("chatRooms — read", () => {
     await assertSucceeds(getDoc(roomRef(who.alice)));
   });
 
-  test("master admin can read any room", async () => {
-    await assertSucceeds(getDoc(roomRef(who.owner)));
+  test("master admin cannot read a Mingl room", async () => {
+    await assertFails(getDoc(roomRef(who.owner)));
   });
 
   test("anonymous cannot read the Mingl room", async () => {
@@ -174,6 +174,106 @@ describe("chatMessages — read", () => {
       where("participants", "array-contains", "bob")
     );
     await assertSucceeds(getDocs(q));
+  });
+});
+
+describe("Mingl messaging (ADR 0066)", () => {
+  const ANSWER = {...MESSAGE, senderUid: "botdee", messageType: "botdee", askedByUid: "alice"};
+  beforeEach(() => seedMinglRoom({
+    "chatMessages/m1": MESSAGE, "chatMessages/botdee_m1": ANSWER, "chatMessages/gone": {...MESSAGE, unsent: true, removedByFloqr: true},
+    "ringlCodes/c-msalina": {uid: "alice"}, "ringlSettings/alice": {uid: "alice"}, "ringlSaved/alice_bob": {uid: "alice"},
+    "ringlRequests/alice_bob": {fromUid: "alice", toUid: "bob"}, "minglReports/m1_bob": {reporterUid: "bob"}, "minglThrottle/alice_find": {uid: "alice"}
+  }));
+
+  test("master admin cannot read or list Mingl messages", async () => {
+    await assertFails(getDoc(msgRef(who.owner)));
+    await assertFails(getDocs(query(collection(who.owner.firestore(), "chatMessages"), where("roomId", "==", ROOM_ID))));
+    await assertFails(getDocs(collection(who.owner.firestore(), "chatRooms")));
+  });
+
+  test("codes, saved codes, requests, reports and limits are server-only, for their own people too", async () => {
+    for (const path of ["ringlCodes/c-msalina", "ringlSettings/alice", "ringlSaved/alice_bob", "ringlRequests/alice_bob", "minglReports/m1_bob", "minglThrottle/alice_find"]) {
+      for (const ctx of [who.alice, who.bob, who.owner]) {
+        await assertFails(getDoc(doc(ctx.firestore(), path)));
+        await assertFails(setDoc(doc(ctx.firestore(), path), {uid: "alice"}));
+      }
+    }
+  });
+
+  test("nobody can turn BOT DEE or translation on by writing the room, or speak as BOT DEE", async () => {
+    await assertFails(updateDoc(roomRef(who.alice), {botDee: {yes: {alice: true, bob: true}, sinceMs: 1}}));
+    await assertFails(updateDoc(roomRef(who.alice), {translate: {yes: {alice: true, bob: true}, sinceMs: 1}}));
+    await assertSucceeds(setDoc(roomRef(who.alice), {readLangs: {alice: "en"}}, {merge: true}));
+    await assertFails(setDoc(msgRef(who.alice, "fake"), ANSWER));
+  });
+
+  test("only the person who asked can delete BOT DEE's answer", async () => {
+    await assertFails(deleteDoc(msgRef(who.bob, "botdee_m1")));
+    await assertSucceeds(deleteDoc(msgRef(who.alice, "botdee_m1")));
+  });
+
+  test("a message FLOQR removed cannot be written back by its sender", async () => {
+    await assertFails(updateDoc(msgRef(who.alice, "gone"), {body: "again", unsent: false}));
+  });
+
+  test("a patron can pick an emoji tone on their own record", async () => {
+    await seed(env, {"users/alice": {displayName: "Alice"}});
+    await assertSucceeds(setDoc(doc(who.alice.firestore(), "users/alice"), {languageSettings: {emojiSkinTone: "medium"}}, {merge: true}));
+    await assertFails(setDoc(doc(who.bob.firestore(), "users/alice"), {languageSettings: {emojiSkinTone: "dark"}}, {merge: true}));
+  });
+});
+
+describe("Private chats (ADR 0067)", () => {
+  const SEALED = {v: 1, epoch: 0, rev: 0, data: "bG9ja2Vk"};
+  const LOCKED = {...MESSAGE, body: "", sealed: SEALED};
+  const PRIVATE_ROOM = {...ROOM, private: {sinceMs: 5}, lastMessage: ""};
+  const DATA = ["minglPrivateDevices", "minglPrivatePackages", "minglPrivateRooms", "minglPrivateCommits", "minglPrivateWelcomes", "minglPrivateResends", "minglPrivateBackups", "minglPrivateHistory", "minglPrivateThrottle"];
+  beforeEach(() => seed(env, {
+    "minglConnections/alice_bob": MUTUAL_CONNECTION, [`chatRooms/${ROOM_ID}`]: PRIVATE_ROOM,
+    "chatMessages/m1": LOCKED, "chatMessages/old": MESSAGE, ...Object.fromEntries(DATA.map(name => [`${name}/alice`, {uid: "alice"}]))
+  }));
+
+  test("only locked messages can be written, with nothing readable beside them", async () => {
+    await assertSucceeds(setDoc(msgRef(who.alice, "p1"), {...LOCKED, createdAt: serverTimestamp()}));
+    await assertFails(setDoc(msgRef(who.alice, "p2"), MESSAGE));
+    for (const extra of [{body: "hi"}, {mediaUrl: "https://x"}, {mediaFileName: "me.jpg"}, {emojiEffect: "x"}, {sealed: {...SEALED, note: "hi"}}, {sealed: "x"}]) {
+      await assertFails(setDoc(msgRef(who.alice, "p3"), {...LOCKED, ...extra}));
+    }
+    await assertFails(setDoc(msgRef(who.mallory, "p4"), {...LOCKED, senderUid: "mallory"}));
+  });
+
+  test("the chat list can't get the words, and nobody can undo or fake Private", async () => {
+    await assertFails(updateDoc(roomRef(who.alice), {lastMessage: "hello"}));
+    await assertSucceeds(updateDoc(roomRef(who.alice), {lastMessage: "", updatedAt: serverTimestamp()}));
+    await assertSucceeds(updateDoc(roomRef(who.alice), {lastMessage: "UnMingl: this chat is closed.", status: "closed"}));
+    await assertFails(updateDoc(roomRef(who.alice), {private: {sinceMs: 1}}));
+    await assertFails(updateDoc(roomRef(who.alice), {private: deleteField()}));
+    await assertFails(updateDoc(roomRef(who.bob), {privateAskedAtMs: 9}));
+  });
+
+  test("an edit stays locked, unsending removes the locked words, and the other person can only mark it read", async () => {
+    await assertSucceeds(updateDoc(msgRef(who.alice), {sealed: {...SEALED, rev: 1}, body: "", edited: true}));
+    await assertFails(updateDoc(msgRef(who.alice), {body: "readable"}));
+    await assertFails(updateDoc(msgRef(who.alice), {sealed: deleteField(), body: "readable", unsent: true}));
+    await assertFails(updateDoc(msgRef(who.bob), {sealed: {...SEALED, rev: 2}}));
+    await assertSucceeds(updateDoc(msgRef(who.bob), {readBy: {bob: true}, readAtBy: {bob: serverTimestamp()}, updatedAt: serverTimestamp()}));
+    await assertSucceeds(updateDoc(msgRef(who.alice), {sealed: deleteField(), body: "Message unsent.", unsent: true}));
+  });
+
+  test("keys, groups and backups are server-only, for their owner and Master Admin too", async () => {
+    for (const name of DATA) {
+      for (const ctx of [who.alice, who.bob, who.owner]) {
+        await assertFails(getDoc(doc(ctx.firestore(), `${name}/alice`)));
+        await assertFails(setDoc(doc(ctx.firestore(), `${name}/alice`), {uid: "alice"}));
+      }
+    }
+  });
+
+  test("a chat can't be created as private by a page", async () => {
+    await env.clearFirestore();
+    await seed(env, {"minglConnections/alice_bob": MUTUAL_CONNECTION});
+    await assertFails(setDoc(roomRef(who.alice), PRIVATE_ROOM));
+    await assertSucceeds(setDoc(roomRef(who.alice), ROOM));
   });
 });
 

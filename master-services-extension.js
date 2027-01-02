@@ -13,6 +13,9 @@
     try { const snap = await db.collection(name).limit(limit).get(); return snap.docs.map(doc => ({id:doc.id, ...doc.data()})); } catch (error) { return []; }
   }
 
+  /** Without the buyer's contact details while the data access switch is on (ADR 0069). */
+  const leanRows = (list, name) => window.FLOQRAdminScreens.rows(list, () => collection(name, 750)).catch(() => []);
+
   function render() {
     const paid = orders.filter(order => order.paymentStatus === "paid");
     byId("serviceOrderCount").textContent = String(paid.length);
@@ -54,7 +57,7 @@
     await load();
   }
 
-  async function load() { [orders, campaigns, pickups] = await Promise.all([collection("serviceOrders", 750), collection("audienceCampaigns", 750), collection("pickupRequests", 750)]); render(); }
+  async function load() { [orders, campaigns, pickups] = await Promise.all([leanRows("orders", "serviceOrders"), collection("audienceCampaigns", 750), leanRows("pickups", "pickupRequests")]); render(); }
 
   let mounted = false;
   let loading = null;
