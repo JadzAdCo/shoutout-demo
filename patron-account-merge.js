@@ -36,9 +36,9 @@
     return `<div class="report-block">
       <p><strong>${esc(label)}</strong></p>
       <p>uid: <code>${esc(row.uid)}</code></p>
-      <p>email: ${esc(row.email || row.authEmail || "—")}</p>
+      ${row.lean ? "" : `<p>email: ${esc(row.email || row.authEmail || "—")}</p>`}
       <p>handle: ${esc(row.floqrHandle || "—")}</p>
-      <p>phone: ${esc(row.phoneE164 || "—")}</p>
+      ${row.lean ? "" : `<p>phone: ${esc(row.phoneE164 || "—")}</p>`}
       <p>profile completed: ${row.profileCompleted ? "yes" : "no"} · Mingl grant: ${row.minglGrant ? "1" : "0"} · Mingl friends: ${Number(row.minglCount || 0)} · Inbox: ${Number(row.inboxCount || 0)}</p>
       <p>status: ${esc(row.accountStatus || "active")}</p>
     </div>`;
@@ -88,6 +88,7 @@
           `<p class="sub small">Recommended survivor: <code>${esc(data.recommendedSurvivorUid)}</code>. Auth deleted: ${data.authDeleted ? "yes" : "no"}.</p>`,
           cardHtml(t("master.accountMerge.survivor", "Keep this uid"), data.survivor),
           cardHtml(t("master.accountMerge.duplicate", "Merge this uid away"), data.duplicate),
+          data.same ? `<p>Same email: ${data.same.email ? "yes" : "no"}. Same phone number: ${data.same.phone ? "yes" : "no"}.</p>` : "",
           `<p class="sub small">Would move: profile ${esc((data.wouldMove?.profileFields || []).join(", ") || "—")}; Mingl ${Number(data.wouldMove?.minglConnections || 0)}; Inbox ${Number(data.wouldMove?.inbox || 0)}.</p>`
         ].join("");
       }

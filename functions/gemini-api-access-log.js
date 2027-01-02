@@ -48,7 +48,6 @@ async function logGeminiApiAccess(db, entry = {}) {
     failureReason: failureReason || null,
     errorCode: text(entry.errorCode || "", 80) || null,
     uid: text(entry.uid || "system", 128) || "system",
-    email: text(entry.email || "", 200),
     mediaStoragePath: text(entry.mediaStoragePath || "", 500) || null,
     referenceNumber: text(entry.referenceNumber || "", 120) || null,
     details: entry.details && typeof entry.details === "object" ? entry.details : null,
@@ -88,7 +87,6 @@ async function logGeminiApiAccess(db, entry = {}) {
         ...(record.details || {})
       },
       uid: record.uid,
-      email: record.email,
       source: "functions",
       userAgent: "firebase-functions",
       appVersion: text(entry.appVersion || "s3.2.90", 40),

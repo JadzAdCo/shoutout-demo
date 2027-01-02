@@ -4,7 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Seed v29.09.14 · Spot ads + Lucy BartR | FLOQR</title>
-  <link rel="stylesheet" href="./admin.css?v=s3.7.011"/></head>
+  <link rel="stylesheet" href="./admin.css?v=s3.7.018"/></head>
 <body>
 <main class="app admin-shell" style="max-width:920px;margin:24px auto;padding:18px">
   <h1>Execute v29.09.14 seeds</h1>
@@ -14,6 +14,7 @@
     <h2>SOS2FA unlock</h2>
     <p class="sub small">The BartR catalog seed needs an unlocked SOS2FA session (same as Entity Management).</p>
     <div id="sos2faActions" class="queue-actions" style="flex-wrap:wrap;gap:8px">
+      <span id="sos2faPasskeyRow" class="hidden"><button id="sos2faPasskeyBtn" class="primary" type="button">Unlock with passkey</button></span>
       <button id="sos2faSendBtn" type="button">Request SOS2FA code</button>
       <input id="sos2faCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="one-time-code"/>
       <button id="sos2faVerifyBtn" type="button">Verify code</button>
@@ -34,13 +35,14 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-functions-compat.js"></script>
-<script src="./firebase-config.js?v=s3.7.011"></script>
-<script src="./floqr-session-shell.js?v=s3.7.011"></script>
+<script src="./firebase-config.js?v=s3.7.018"></script>
+<script src="./floqr-session-shell.js?v=s3.7.018"></script>
 <script>
   window.SHOUTOUT_SUPER_ADMIN_EMAILS = window.SHOUTOUT_SUPER_ADMIN_EMAILS || ["bans.don@gmail.com", "don.b@jadzholdings.com"];
 </script>
-<script src="./sos2fa.js?v=s3.7.011"></script>
-<script src="./dc-spot-ad-campaigns.js?v=s3.7.011"></script><script>
+<script src="./sos2fa.js?v=s3.7.018"></script>
+<script src="./sos2fa-passkey.js?v=s3.7.018"></script>
+<script src="./dc-spot-ad-campaigns.js?v=s3.7.018"></script><script>
 (function () {
   if (!firebase.apps.length) firebase.initializeApp(window.firebaseConfig);
   const auth = firebase.auth();

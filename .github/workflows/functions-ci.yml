@@ -62,6 +62,19 @@ jobs:
         working-directory: .
         run: node scripts/sync-botdee-shared.js --check
 
+      # Owner's firm rule (ADR 0069): data closed to AI agents and staff stays closed unless the owner approved the change.
+      - name: No access flag loosened
+        working-directory: .
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          case "$BASE" in ""|0000000000000000000000000000000000000000) BASE=$(git ls-remote origin refs/heads/main | cut -f1) ;; esac
+          git fetch --no-tags --depth=1 origin "$BASE"
+          if git cat-file -e FETCH_HEAD:functions/access-flags.json 2>/dev/null; then
+            git show FETCH_HEAD:functions/access-flags.json > "$RUNNER_TEMP/older-flags.json"
+          fi
+          node scripts/check-access-flags.js "$RUNNER_TEMP/older-flags.json"
+
       - name: Run tests
         run: npm test
 
@@ -349,8 +362,19 @@ jobs:
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-sos2fa\]'; then
             SUBSET=1
-            add_fns verifySos2faRecoveryCode
-            echo "SOS2FA recovery deploy tagged"
+            add_fns \
+              requestSos2faCode \
+              verifySos2faCode \
+              getSos2faPasskeys \
+              startSos2faPasskeyAdd \
+              finishSos2faPasskeyAdd \
+              startSos2faPasskeyUnlock \
+              finishSos2faPasskeyUnlock \
+              removeSos2faPasskey \
+              useSos2faRecoveryKey \
+              replaceSos2faRecoveryKey \
+              verifySos2faRecoveryCode
+            echo "SOS2FA deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-spatial\]'; then
             SUBSET=1
@@ -495,6 +519,12 @@ jobs:
               exportPatronData requestPatronDelete fulfillPatronDelete getRetentionSettings saveRetentionSettings enableRetentionTtl
             echo "Free ShoutOuts deploy tagged"
           fi
+          # [firebase-deploy-guest-alerts] deploys BOT DEE's guest alerts (ADR 0071). They refuse to run in the live project.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-guest-alerts\]'; then
+            SUBSET=1
+            add_fns guestAlertsStaff guestAlertsGuest
+            echo "Guest alerts deploy tagged"
+          fi
           # [firebase-deploy-demoseed] deploys only seedTempDemoPack (temp demo accounts, own made-up phones).
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-demoseed\]'; then
             SUBSET=1
@@ -589,6 +619,96 @@ jobs:
               translateBotDeeIdea \
               listTranslateNotifications
             echo "Translate beta callables only"
+          fi
+          # [firebase-deploy-data-access] deploys the requests to see a patron's details (ADR 0069), export, erasure and retention.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-data-access\]'; then
+            SUBSET=1
+            add_fns \
+              createDataAccessRequest \
+              listDataAccessRequests \
+              openDataAccess \
+              checkDataAccess \
+              myDataAccessRequests \
+              answerDataAccessRequest \
+              adminScreenList \
+              adminFindPerson \
+              findBetaPatron \
+              lookupPatronAccounts \
+              previewPatronAccountMerge \
+              listAgeReviews \
+              offboardEntity \
+              stopDataAccess \
+              setFeatureServiceFlags \
+              seedFeatureServices \
+              setDataClassification \
+              saveAllDataClassifications \
+              exportPatronData \
+              requestPatronDelete \
+              fulfillPatronDelete \
+              getRetentionSettings \
+              saveRetentionSettings \
+              enableRetentionTtl
+            echo "Data access requests deploy tagged"
+          fi
+          # [firebase-deploy-beta-site] deploys the live half of the one beta program (ADR 0068), export, erasure and retention.
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-beta-site\]'; then
+            SUBSET=1
+            add_fns \
+              issueBetaSiteCode \
+              betaSiteExchange \
+              setFeatureServiceFlags \
+              seedFeatureServices \
+              createBetaInvite \
+              setPatronFeatureGates \
+              logFeatureAccessAttempt \
+              exportPatronData \
+              requestPatronDelete \
+              fulfillPatronDelete \
+              getRetentionSettings \
+              saveRetentionSettings \
+              enableRetentionTtl
+            echo "FLOQR Beta deploy tagged"
+          fi
+          # [firebase-deploy-mingl-messaging] deploys Ringl Codes, translated Mingl chats, BOT DEE in a chat, reports (ADR 0066) private chats (ADR 0067) and calls (ADR 0070).
+          if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-mingl-messaging\]'; then
+            SUBSET=1
+            add_fns \
+              ringlHome \
+              changeRinglCode \
+              findRingl \
+              saveRingl \
+              sendDirectRingl \
+              answerDirectRingl \
+              translateMinglMessages \
+              setMinglHelper \
+              askMinglBotDee \
+              reportMinglMessage \
+              listMinglReports \
+              resolveMinglReport \
+              minglPrivateDevice \
+              minglPrivateRemoveDevice \
+              minglPrivateAddPackages \
+              minglPrivateClaimPackages \
+              minglPrivateRoom \
+              minglPrivateCommit \
+              minglPrivateAskResend \
+              minglPrivateResendDone \
+              minglPrivateBackup \
+              minglPrivateAddWay \
+              minglPrivateResetBackup \
+              minglPrivatePutHistory \
+              minglPrivateGetHistory \
+              startMinglCall \
+              answerMinglCall \
+              minglCallAlive \
+              endMinglCall \
+              exportPatronData \
+              requestPatronDelete \
+              fulfillPatronDelete \
+              getRetentionSettings \
+              saveRetentionSettings \
+              enableRetentionTtl
+            echo "Mingl messaging deploy tagged"
           fi
           if echo "$COMMIT_MSG" | grep -q '\[firebase-deploy-face\]'; then
             SUBSET=1

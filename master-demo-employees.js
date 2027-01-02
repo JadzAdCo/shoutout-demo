@@ -107,6 +107,12 @@
   async function loadProfiles() {
     let rows = seedRoster();
     try {
+      if (await window.FLOQRAdminScreens?.on?.()) {
+        roster = rows.sort((a, b) => a.n - b.n || a.roleKey.localeCompare(b.roleKey));
+        loaded = true;
+        setStatus(`${rows.length} demo workers.`);
+        return;
+      }
       const snap = await db.collection("users").where("email", ">=", "temp_").where("email", "<", "temp`").limit(400).get();
       snap.forEach(doc => { rows = mergeProfile(rows, doc.id, doc.data() || {}); });
       setStatus(`${rows.length} demo workers · ${rows.filter(row => row.hasProfile).length} with a FLOQR profile.`);
@@ -218,7 +224,7 @@
     issued = {email: data.email, code: data.code, expiresAtMs: Number(data.expiresAtMs) || Date.now() + 600000};
     byId("demoEmpResultEmail").textContent = issued.email;
     byId("demoEmpCode").textContent = issued.code;
-    byId("demoEmpSearchUrl").textContent = new URL("./", location.href).href;
+    byId("demoEmpSearchUrl").textContent = new URL("./", window.FLOQR_PUBLIC_BASE || location.href).href;
     byId("demoEmpResult").classList.remove("hidden");
     clearInterval(countdownTimer);
     countdownTimer = setInterval(tickCountdown, 1000);

@@ -146,7 +146,7 @@
         <div><dt>GRC</dt><dd>${row.securityRelevant === true || entry.collection === COLLECTIONS.compliance ? "yes" : "no"}</dd></div>
       </dl>
       <h4>Diagnostic body</h4>
-      <pre class="report-block">${esc(diag.body || row.body || "(empty)")}</pre>
+      <pre class="report-block">${esc(row.lean ? "Not shown: the message belongs to the patron." : diag.body || row.body || "(empty)")}</pre>
     `;
   }
 
@@ -162,7 +162,7 @@
     });
   }
 
-  function mountPanel(panelId, opts = {}) {
+  async function mountPanel(panelId, opts = {}) {
     const db = firebase.firestore();
     const collection = opts.collection || PANEL_COLLECTION[panelId] || COLLECTIONS.sms;
     const clubLocationId = String(opts.clubLocationId || "").trim();
@@ -180,8 +180,7 @@
     const orderField = collection === COLLECTIONS.deliveries ? "createdAt" : "createdAtMs";
     query = query.orderBy(orderField, "desc").limit(200);
 
-    const unsub = query.onSnapshot(snap => {
-      const rows = snap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+    const show = (rows, unsub) => {
       listeners.set(panelId, {
         ...(listeners.get(panelId) || {}),
         unsub,
@@ -195,6 +194,22 @@
       render(panelId);
       if (listeners.get(panelId)?.selectedId) renderDetail(panelId);
       setText(ids.status, `${rows.length} recent ${collection} row(s)${clubLocationId ? ` · club ${clubLocationId}` : ""}.`);
+    };
+    // ADR 0069: with the data access switch on, a Master Admin gets the rows without the message or the number. A venue's own admin keeps the live list.
+    const locked = await window.FLOQRAdminScreens.on();
+    stopPanel(panelId); // a second opening may have started while we waited
+    if (locked) {
+      try {
+        const lean = await window.FLOQRAdminScreens.rows(collection, () => null, {clubLocationId});
+        if (lean) return show(lean, null);
+      } catch (err) {
+        setText(ids.status, err?.message || `Could not load ${collection}.`);
+        return;
+      }
+    }
+    let unsub = null;
+    unsub = query.onSnapshot(snap => {
+      show(snap.docs.map(doc => ({id: doc.id, ...doc.data()})), unsub);
     }, err => {
       setText(ids.status, err?.message || `Could not load ${collection}.`);
     });

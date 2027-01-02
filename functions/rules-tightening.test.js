@@ -45,13 +45,13 @@ test("Stage 1: every Stage 1 collection is off the exposure report and the total
 
 test("users: only self and Master Admin read; other members come from getPeopleDirectory", () => {
   const users = block("users");
-  assert.match(users, /allow read: if isSelf\(userId\) \|\| isMasterAdmin\(\);/);
+  assert.match(users, /allow read: if isSelf\(userId\) \|\| masterReadsPatronData\(\);/);
   assert.ok(!/allow read: if signedIn\(\);/.test(users));
 });
 
 test("messages: parties read; senders create as themselves; parties cannot be rewritten", () => {
   const messages = block("messages");
-  assert.match(messages, /allow read: if isMasterAdmin\(\) \|\| isMessageParty\(resource\.data\);/);
+  assert.match(messages, /allow read: if masterReadsPatronData\(\) \|\| isMessageParty\(resource\.data\);/);
   assert.ok(messages.includes('request.resource.data.get("senderUid", "") == request.auth.uid'));
   assert.ok(!/== "system"/.test(messages), "clients cannot write senderUid \"system\" (Functions only)");
   assert.match(messages, /keepsMessageParties\(\)/);
@@ -60,7 +60,8 @@ test("messages: parties read; senders create as themselves; parties cannot be re
 
 test("inboxNotifications: recipient-only reads; creates are attributed, server kinds refused, links stay on FLOQR", () => {
   const inbox = block("inboxNotifications");
-  assert.match(inbox, /allow read, update, delete: if isMasterAdmin\(\) \|\| isInboxRecipient\(resource\.data\);/);
+  assert.match(inbox, /allow read: if masterReadsPatronData\(\) \|\| isInboxRecipient\(resource\.data\);/);
+  assert.match(inbox, /allow update, delete: if isMasterAdmin\(\) \|\| isInboxRecipient\(resource\.data\);/);
   assert.match(inbox, /allow create: if isMasterAdmin\(\) \|\| isConstrainedInboxCreate\(\);/);
   const fn = rules.slice(rules.indexOf("function isConstrainedInboxCreate"), rules.indexOf("function suprstrSessionAcceptsCandidates"));
   ["betaInvite", "paidShoutoutReceipt", "adInvoice", "suprstarApproved", "entityCampaign"].forEach(kind => assert.ok(fn.includes(`"${kind}"`), kind));
@@ -87,7 +88,7 @@ test("clubDailyAuthCodes and club message logs: server writes only; club manager
   [["clubDailyAuthCodes", true], ["clubMessageDeliveries", true], ["clubMessageInbound", false]].forEach(([name, club]) => {
     const body = block(name);
     assert.match(body, /allow create, update, delete: if false;/);
-    if (club) assert.ok(body.includes("isClubManager(resource.data.clubLocationId)"));
+    if (club) assert.match(body, /(isClubManager|venueReadsPatronData)\(resource\.data\.clubLocationId\)/);
   });
 });
 

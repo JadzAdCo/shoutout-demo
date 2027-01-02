@@ -178,6 +178,7 @@
       } catch(e) {}
     }
     if (token !== renderToken) return;
+    window.FLOQREmoji?.fromProfile(profile);
     const photo = profile.photoURL || user?.photoURL || "";
     const badge = photo ? `<img src="${esc(photo)}" alt="">` : esc(initials(user, profile));
     const avatar = button?.querySelector(".avatar-circle");

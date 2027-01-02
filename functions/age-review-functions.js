@@ -11,6 +11,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const core = require("./age-review-core");
 const ageGate = require("./age-gate-functions");
 const {isServerAdminEmail} = require("./admin-trust");
+const screens = require("./admin-screens-core");
 
 if (!admin.apps.length) admin.initializeApp();
 
@@ -83,7 +84,10 @@ exports.listAgeReviews = onCall(OPTS, async request => {
     }
     if (!uid) return {rows: [], note: "No patron found for that email or id."};
     const snap = await db().collection("users").doc(uid).get();
-    return {rows: snap.exists ? [row(uid, snap.data())] : [], note: snap.exists ? "" : "No patron found for that email or id."};
+    // ADR 0069: a patron who asked for the review gave their details for it. Anyone else shows as a handle or an account ID.
+    const found = snap.exists ? row(uid, snap.data()) : null;
+    if (found && found.review?.status !== "pending" && await screens.isOn(db())) Object.assign(found, {name: screens.labelOf(uid, snap.data()), email: ""});
+    return {rows: found ? [found] : [], note: snap.exists ? "" : "No patron found for that email or id."};
   }
   const snap = await db().collection("users").where("ageReview.status", "==", "pending").limit(50).get();
   return {rows: snap.docs.map(d => row(d.id, d.data())), note: ""};

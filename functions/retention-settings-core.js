@@ -34,6 +34,8 @@ const TTL_GROUPS = Object.freeze([
   {group: "botDeeNameConsents", what: "Friends' first names BOT DEE may remember (with their consent)", period: "24 hours if not agreed; 12 months after agreeing"},
   {group: "botDeeConsentProof", what: "Proof of each friend's consent (statement, and voice clip for spoken consent)", period: "Same as the consent: 12 months after agreeing"},
   {group: "botDeeSkillUsage", what: "BOT DEE skill answer counts per month (no patron data)", period: "25 months"},
+  // s3.7.010 (ADR docs/adr/0065-sos2fa-passkeys.md).
+  {group: "sos2faPasskeyChallenges", what: "SOS2FA passkey: one-time challenges (Master Admin only)", period: "5 minutes"},
   {group: "adEventDedupe", what: "FloqMedia Ads: hashed keys that stop a view or click being counted twice", period: "1 hour"},
   {group: "adHourly", what: "Ad server: views and clicks per campaign, slot and hour (no patron data)", period: "35 days; day totals stay"},
   {group: "adEventThrottle", what: "FloqMedia Ads: per-device rate limit for view and click counts", period: "10 minutes"},
@@ -73,7 +75,27 @@ const TTL_GROUPS = Object.freeze([
   {group: "freeShoutoutGuestCodes", what: "Free ShoutOuts: hashed one-time codes and count of tries", period: "2 hours"},
   {group: "freeShoutoutGuests", what: "Free ShoutOuts: a guest's confirmed phone number or email", period: "2 hours"},
   {group: "freeShoutoutSends", what: "Free ShoutOuts: hashed key for the sender's own status page", period: "30 days"},
-  {group: "freeShoutoutApiCalls", what: "Free ShoutOuts: number of calls per app and minute (no personal data)", period: "1 hour"}
+  {group: "freeShoutoutApiCalls", what: "Free ShoutOuts: number of calls per app and minute (no personal data)", period: "1 hour"},
+  // s3.7.012 (ADR docs/adr/0066-mingl-messaging.md).
+  {group: "ringlRequests", what: "Direct Ringls waiting for an answer, with their short message", period: "30 days, or when answered"},
+  {group: "minglReports", what: "Mingl messages a patron reported: that one message, who sent it and who reported it", period: "1 year while open; 180 days after a decision; 90 days after the sender's account is deleted"},
+  {group: "minglThrottle", what: "Ringl and Mingl chat: how often a patron tried a code, translated or asked BOT DEE", period: "1 hour to 1 day"},
+  // s3.7.013 (ADR docs/adr/0067-private-mingl-chats.md).
+  {group: "minglPrivatePackages", what: "Private Mingl chats: one-time public keys a phone leaves so others can write to it", period: "90 days, or when used"},
+  {group: "minglPrivateCommits", what: "Private Mingl chats: locked changes to who can read a chat", period: "120 days"},
+  {group: "minglPrivateWelcomes", what: "Private Mingl chats: locked invitations for a phone to join a chat", period: "90 days"},
+  {group: "minglPrivateResends", what: "Private Mingl chats: which message a new phone asked for again", period: "30 days, or when sent"},
+  {group: "minglPrivateThrottle", what: "Private Mingl chats: how often a patron added phones, joined chats or changed the backup", period: "up to 1 day"},
+  // s3.7.018 (ADR docs/adr/0070-mingl-calls.md).
+  {group: "minglCalls", what: "Mingl calls: who called whom, when and for how long, never sound or picture", period: "1 day"},
+  {group: "minglCallLines", what: "Mingl calls: the call that rings for a patron", period: "Until the call ends; 1 day at most"},
+  // s3.7.014 (ADR docs/adr/0068-one-beta-program.md).
+  {group: "betaSiteCodes", what: "Beta site sign-in: hash of a one-time code and the account id", period: "1 hour, or when used"},
+  // s3.7.015 (ADR docs/adr/0069-access-flags-and-data-access-requests.md).
+  {group: "dataAccessRequests", what: "Requests to see a patron's details: which details, why, the patron's answer and each opening, never the details", period: "1 year; 90 days after the account is deleted"},
+  // ADR docs/adr/0071-botdee-guest-alerts.md. Test project only; stays empty on the live site.
+  {group: "guestAlertBoards", what: "BOT DEE guest alerts test: a made-up restaurant and its screen keys (no personal data)", period: "24 hours"},
+  {group: "guestAlerts", what: "BOT DEE guest alerts test: an order or party number and its state (no name or contact)", period: "24 hours"}
 ]);
 
 const COUNSEL_REVIEW = Object.freeze(["later", "done"]);

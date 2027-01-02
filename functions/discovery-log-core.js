@@ -10,7 +10,7 @@ const CATEGORY = "aiCrawl";
 
 const LOG_FAMILIES = {
   run: {label: "Runs", actions: ["run_start", "run_complete", "run_failed"]},
-  discover: {label: "Discoveries", actions: ["discover", "queue_write"]},
+  discover: {label: "Discoveries", actions: ["discover", "queue_write", "website_read_failed"]},
   duplicate: {label: "Duplicates", actions: ["duplicate_flag"]},
   autoPublish: {label: "Auto-publish", actions: ["auto_publish", "auto_publish_denied"]},
   csv: {label: "CSV", actions: ["csv_import", "csv_export", "csv_template"]},

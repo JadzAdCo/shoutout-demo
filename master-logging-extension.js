@@ -211,9 +211,8 @@
 
   async function loadUnpaid() {
     try {
-      const snap = await db.collection("serviceOrders").where("paymentStatus", "==", "unpaid").limit(200).get();
-      unpaidOrders = snap.docs
-        .map(doc => ({ id: doc.id, ...doc.data() }))
+      const direct = async () => (await db.collection("serviceOrders").where("paymentStatus", "==", "unpaid").limit(200).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      unpaidOrders = (await window.FLOQRAdminScreens.rows("unpaid", direct))
         .filter(order => ["checkout-created", "checkout-failed", "checkout-expired", "payment-failed"].includes(String(order.status || "")));
       unpaidOrders.sort((a, b) => Number(b.createdAt?.seconds || 0) - Number(a.createdAt?.seconds || 0));
       renderUnpaid();

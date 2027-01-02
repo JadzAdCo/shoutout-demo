@@ -122,19 +122,21 @@ const SHOUTOUT_CHECKOUT_EXPIRY_SECONDS = 31 * 60;
 const SHOUTOUT_CLUB_SHARE_PERCENT = 20;
 const UNPAID_CLEARABLE_STATUSES = new Set(["checkout-created", "checkout-failed", "checkout-expired", "payment-failed"]);
 
+/** Logs hold the account ID, never contact details (ADR 0069). */
+const maskContacts = value => String(value || "").replace(/[^\s<>"'@=&?/]+(?:@|%40)[^\s<>"',;&/]+\.[a-z]{2,}/gi, "[email]").replace(/(?:\+|%2B)\d[\d\s().-]{7,}\d/gi, "[number]");
+
 async function writeAppLog(entry = {}) {
   try {
     await db.collection("appLogs").add({
       level:text(entry.level || "info", 20) || "info",
       category:text(entry.category || "functions", 80) || "functions",
       action:text(entry.action || "", 120),
-      message:text(entry.message || "No message", 2000) || "No message",
-      details:entry.details && typeof entry.details === "object" ? entry.details : null,
+      message:text(maskContacts(entry.message), 2000) || "No message",
+      details:entry.details && typeof entry.details === "object" ? Object.fromEntries(Object.entries(entry.details).map(([key, value]) => [key, typeof value === "string" ? maskContacts(value) : value])) : null,
       correlationId:text(entry.correlationId || "", 80),
       sessionId:text(entry.sessionId || "", 80),
       uid:text(entry.uid || "system", 120) || "system",
-      email:text(entry.email || "", 200),
-      href:text(entry.href || "", 500),
+      href:text(maskContacts(entry.href), 500),
       userAgent:text(entry.userAgent || "firebase-functions", 300),
       appVersion:text(entry.appVersion || "29.09.4", 40),
       source:text(entry.source || "functions", 40) || "functions",

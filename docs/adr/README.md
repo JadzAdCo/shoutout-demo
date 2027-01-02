@@ -43,3 +43,10 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0062](0062-service-switches.md) | Off switches for ads and event tracking in Master Admin, each change logged in the tamper-evident log | Proposed (s3.6.096) | — |
 | [0063](0063-ad-server.md) | Ads chosen, signed and counted on the server, off until each placement is moved | Proposed (s3.6.100) | — |
 | [0064](0064-duplicate-workflow.md) | Duplicate clubs, venues and events: scored matches, a Duplicates page, and marked records that never come back | Proposed (s3.7.006) | — |
+| [0065](0065-sos2fa-passkeys.md) | SOS2FA with passkeys; text and email codes turn off once an account has two | Proposed (s3.7.010) | — |
+| [0066](0066-mingl-messaging.md) | Mingl messaging, phase 1: Ringl Codes, translation and BOT DEE only once both people agree, reports, one emoji skin tone | Proposed (s3.7.012) | — |
+| [0067](0067-private-mingl-chats.md) | Private Mingl chats: messages locked on the patrons' phones with MLS, keys FLOQR never holds, a backup only the patron can open | Proposed (s3.7.013) | — |
+| [0068](0068-one-beta-program.md) | One beta program: live accounts and one beta list, and a beta site that runs the code from the test pipeline | Proposed |
+| [0069](0069-access-flags-and-data-access-requests.md) | Two access flags (AI, staff), a patron's yes before anyone sees their details, and a Test stage for features | Proposed |
+| [0070](0070-mingl-calls.md) | Mingl calls for two: sound and video through LiveKit, locked with a key only the two phones hold | Proposed |
+| [0071](0071-botdee-guest-alerts.md) | BOT DEE tells restaurant guests when an order or table is ready: test version with made-up Clover orders, refused on the live project | Proposed | — |

@@ -112,7 +112,7 @@ function aiClient() {
 
 /** One model call that must return a JSON object. s3.6.021: a failed call or an unreadable reply is tried once more
  *  before the patron sees an error. Only the error code and the attempt number are logged, never the speech or text. */
-async function askJson(parts, {systemInstruction = "", schema = null} = {}) {
+async function askJson(parts, {systemInstruction = "", schema = null, meterAs = "translate"} = {}) {
   const ai = aiClient();
   const config = {temperature: 0.2, responseMimeType: "application/json"};
   if (systemInstruction) config.systemInstruction = systemInstruction;
@@ -129,7 +129,7 @@ async function askJson(parts, {systemInstruction = "", schema = null} = {}) {
       console.warn("Translate Gemini call failed", {code: "translate_unavailable", attempt: n, status: err?.status || err?.code || ""});
       throw new HttpsError("unavailable", "translate_unavailable");
     }
-    meter.recordGeminiUsage("translate", response);
+    meter.recordGeminiUsage(meterAs, response);
     const body = (response?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
     const parsed = tr.parseJsonReply(body);
     if (!parsed) {
@@ -955,4 +955,5 @@ exports.listTranslateNotifications = onCall(ROOM_OPTS, async request => {
   return {ok: true, notifications: notifications.slice(0, 5)};
 });
 
-exports.__translateHelpers = {assertAccess, loadRoom, resetAnchorCache: () => { anchorCache = {at: 0, value: null}; }};
+// s3.7.012: Mingl chats use the same model call, EU lock, knowledge and Pidgin lexicon (mingl-messaging-functions.js).
+exports.__translateHelpers = {askJson, aiRoutingSettings, groundingInputs, lexiconFor, apiKey, assertAccess, loadRoom, resetAnchorCache: () => { anchorCache = {at: 0, value: null}; }};
