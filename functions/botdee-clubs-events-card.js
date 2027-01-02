@@ -16,12 +16,41 @@ const EDM_GENRES = Object.freeze(["edm", "electronic", "techno", "house", "elect
 const MAX_CARDS = 4;
 
 function norm(value) {
-  return String(value == null ? "" : value).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+  return String(value == null ? "" : value).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+
+/* Words patrons use in the 11 supported languages, mapped to the English names the records use.
+   Both sides go through norm(), so accents and case never matter. Anything not listed falls
+   back to a plain text match on the patron's own word, as before. */
+const GENRE_ALIASES = Object.freeze({
+  edm: ["elektronische musik", "musique electronique", "musica electronica", "musica elettronica", "elektronische muziek", "muzyka elektroniczna", "musica eletronica", "электронная музыка", "ηλεκτρονικη μουσικη", "الكترونية", "электроника", "elektro"],
+  techno: ["техно", "τεχνο", "تكنو"],
+  house: ["хаус", "χαουζ", "هاوس"],
+  "hip hop": ["hiphop", "rap", "хип хоп", "хип-хоп", "χιπ χοπ", "هيب هوب"],
+  jazz: ["джаз", "τζαζ", "جاز"],
+  rock: ["рок", "ροκ", "روك"],
+  latin: ["latino", "latina", "латино", "λατινο", "لاتيني"]
+});
+const CATEGORY_ALIASES = Object.freeze({
+  music: ["musique", "musica", "musik", "muziek", "muzyka", "konzert", "concert", "concierto", "concerto", "koncert", "konsert", "музыка", "концерт", "μουσικη", "συναυλια", "موسيقى", "حفلة موسيقية", "حفل", "live"],
+  comedy: ["comedie", "komodie", "humour", "spectacle d humour", "stand up", "standup", "comedia", "humor", "monologo", "kabarett", "commedia", "cabaret", "komedia", "komedie", "комедия", "стендап", "стенд ап", "юмор", "κωμωδια", "σταντ απ", "كوميديا", "ستاند اب", "ستاند آب"],
+  "club night": ["soiree", "soiree club", "fiesta", "party", "festa", "clubnacht", "nuit club", "noche de club", "serata", "impreza", "feest", "вечеринка", "βραδια", "ليلة"]
+});
+
+/** Return the canonical English key for a word the patron typed, or the normalised word itself. */
+function canon(table, word) {
+  const w = norm(word);
+  if (!w) return "";
+  for (const key of Object.keys(table)) {
+    if (norm(key) === w || table[key].some(a => norm(a) === w)) return key;
+  }
+  return w;
 }
 
 /** Does a venue or event genre match what the patron asked for? "EDM" covers its sub-genres. */
 function genreMatches(recordGenres, wanted) {
-  const want = norm(wanted);
+  const want = canon(GENRE_ALIASES, wanted);
   if (!want) return true;
   const have = (Array.isArray(recordGenres) ? recordGenres : [recordGenres]).map(norm).filter(Boolean);
   if (!have.length) return false;
@@ -96,7 +125,7 @@ function dateWindow(dateKind, now) {
 }
 
 function categoryMatches(ev, wanted) {
-  const want = norm(wanted);
+  const want = canon(CATEGORY_ALIASES, wanted);
   if (!want) return true;
   const have = [ev.category, ev.genre].map(norm).filter(Boolean);
   if (want === "music") return have.some(h => ["music", "concert", "club night", "dj"].includes(h)) || !!ev.genre && norm(ev.category) !== "comedy";
@@ -160,4 +189,4 @@ function buildEventsCard({city, category, dateKind, events, now, limit} = {}) {
   };
 }
 
-module.exports = {EDM_GENRES, MAX_CARDS, genreMatches, clubStatus, dateWindow, buildClubsCard, buildEventsCard};
+module.exports = {canon, GENRE_ALIASES, CATEGORY_ALIASES, EDM_GENRES, MAX_CARDS, genreMatches, clubStatus, dateWindow, buildClubsCard, buildEventsCard};

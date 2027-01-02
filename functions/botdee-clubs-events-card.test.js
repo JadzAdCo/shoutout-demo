@@ -109,3 +109,41 @@ test("parser: no city means no card, low confidence means fall back, invented da
   assert.equal(parser.resolveParsedIntent(parser.validateParsed({intent: "event_search", placeMention: "Paris", placeCanonicalEnglish: "Paris", language: "en", confidence: 0.4})), null);
   assert.equal(parser.validateParsed({intent: "event_search", dateKind: "next century", language: "en", confidence: 0.9}).dateKind, "none");
 });
+
+test("words in the 11 supported languages map to the English genre and category", () => {
+  const cases = [
+    ["elektronische Musik", "edm"], ["musique électronique", "edm"], ["música electrónica", "edm"], ["музыка", "music"],
+    ["техно", "techno"], ["τεχνο", "techno"], ["تكنو", "techno"], ["хип-хоп", "hip hop"]
+  ];
+  for (const [w, k] of [cases[0], cases[1], cases[2]]) assert.equal(card.canon(card.GENRE_ALIASES, w), k, w);
+  for (const [w, k] of cases.slice(4)) assert.equal(card.canon(card.GENRE_ALIASES, w), k, w);
+  const cat = [["comédie", "comedy"], ["comedia", "comedy"], ["commedia", "comedy"], ["komedia", "comedy"], ["komedie", "comedy"], ["комедия", "comedy"], ["κωμωδία", "comedy"], ["كوميديا", "comedy"],
+    ["Konzert", "music"], ["concierto", "music"], ["concerto", "music"], ["koncert", "music"], ["концерт", "music"], ["συναυλία", "music"], ["موسيقى", "music"]];
+  for (const [w, k] of cat) {
+    const got = card.canon(card.CATEGORY_ALIASES, w);
+    assert.equal(got, k, w);
+  }
+});
+
+test("Clubs card: a Russian, Greek or Arabic genre word finds the English-tagged club", () => {
+  const venues = [{id: "v1", name: "Rex Club", city: "Paris", genres: ["Techno"]}, {id: "v2", name: "Jazz Hall", city: "Paris", genres: ["Jazz"]}];
+  for (const g of ["техно", "τεχνο", "تكنو", "Techno"]) {
+    const c = card.buildClubsCard({city: "Paris", genre: g, venues});
+    assert.deepEqual(c.cards.map(x => x.id), ["v1"], g);
+  }
+  assert.deepEqual(card.buildClubsCard({city: "Paris", genre: "джаз", venues}).cards.map(x => x.id), ["v2"]);
+});
+
+test("Events card: category words from other languages filter like the English ones", () => {
+  const evs = [
+    {id: "a", name: "Stand-up night", venueName: "Le Point Virgule", city: "Paris", category: "Comedy", start: new Date(2027, 0, 1, 21, 0).toISOString(), end: new Date(2027, 0, 1, 22, 30).toISOString()},
+    {id: "b", name: "Live set", venueName: "Rex Club", city: "Paris", category: "Concert", genre: "Techno", start: new Date(2027, 0, 1, 23, 0).toISOString(), end: new Date(2027, 0, 2, 5, 0).toISOString()}
+  ];
+  const at = new Date(2027, 0, 1, 18, 0);
+  for (const w of ["comédie", "comedia", "комедия", "كوميديا", "κωμωδία"]) {
+    assert.deepEqual(card.buildEventsCard({city: "Paris", category: w, dateKind: "tonight", events: evs, now: at}).cards.map(x => x.id), ["a"], w);
+  }
+  for (const w of ["Konzert", "concierto", "концерт", "συναυλία", "موسيقى"]) {
+    assert.deepEqual(card.buildEventsCard({city: "Paris", category: w, dateKind: "tonight", events: evs, now: at}).cards.map(x => x.id), ["b"], w);
+  }
+});
