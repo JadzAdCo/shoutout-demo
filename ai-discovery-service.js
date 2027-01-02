@@ -2091,6 +2091,8 @@
     if (byId("aiDiscoveryRetireDays")) byId("aiDiscoveryRetireDays").value = String(pastEventPolicy.retireAfterDays ?? 14);
     if (byId("aiDiscoveryRemoveDays")) byId("aiDiscoveryRemoveDays").value = String(pastEventPolicy.removeAfterDays ?? 14);
     if (byId("aiDiscoveryGeminiOn")) byId("aiDiscoveryGeminiOn").checked = criteria.geminiExtraction?.enabled !== false;
+    if (byId("ticketmasterOn")) byId("ticketmasterOn").checked = criteria.ticketmaster?.enabled !== false;
+    loadTicketmasterStatus();
     renderImportGateCheckboxes(criteria.importGates || DEFAULT_CRITERIA.importGates);
   }
 
@@ -2256,6 +2258,46 @@
       : "Gemini is off for crawl runs. Fill missing with Gemini still works on a single card.");
   }
 
+  /** Master Admin → AI Mgmt Portal → Find → Run & schedule → Ticketmaster (ADR 0067). */
+  function setTicketmasterStatus(text) {
+    if (byId("ticketmasterStatus")) byId("ticketmasterStatus").textContent = text;
+  }
+
+  async function loadTicketmasterStatus() {
+    if (!byId("ticketmasterStatus")) return;
+    try {
+      const snap = await db.collection("aiCrawlerSchedules").doc("ticketmaster").get();
+      const state = snap.exists ? snap.data() || {} : {};
+      const at = state.updatedAt?.toDate?.();
+      setTicketmasterStatus(state.message ? `${at ? `${at.toLocaleString()}: ` : ""}${state.message}` : "No import has run yet.");
+    } catch (error) {
+      setTicketmasterStatus(`Could not read the last import: ${error.message}`);
+    }
+  }
+
+  async function saveTicketmasterSetting() {
+    const enabled = !!byId("ticketmasterOn")?.checked;
+    try {
+      await db.collection("aiDiscoveryRatingCriteria").doc("defaultNightlifeRating").set({
+        ticketmaster: {enabled, updatedByUid: auth.currentUser?.uid || ""},
+        updatedAt: nowField()
+      }, {merge: true});
+      setTicketmasterStatus(enabled ? "Saved. The Ticketmaster import is on." : "Saved. The Ticketmaster import is off.");
+    } catch (error) {
+      setTicketmasterStatus(`Not saved: ${error.message}`);
+    }
+  }
+
+  async function runTicketmasterNow() {
+    setTicketmasterStatus("Reading Ticketmaster. This can take up to 15 minutes, and it goes on if you leave this page.");
+    try {
+      const call = firebase.app().functions("us-central1").httpsCallable("runTicketmasterImport", {timeout: 910000});
+      setTicketmasterStatus((await call({})).data?.message || "Import finished.");
+    } catch (error) {
+      setTicketmasterStatus(error.message || "The import did not finish.");
+    }
+  }
+
   async function withBusyButton(button, work, busyText) {
     if (!button) return work();
     if (button.classList.contains("is-busy")) return;
@@ -2366,6 +2408,8 @@
         byId("saveAiDiscoveryPastPolicyBtn")?.addEventListener("click", savePastEventPolicy);
         byId("saveAiDiscoveryGeminiBtn")?.addEventListener("click", saveGeminiExtractionSetting);
         byId("aiDiscoveryCleanPastBtn")?.addEventListener("click", cleanPastEventsNow);
+        byId("saveTicketmasterBtn")?.addEventListener("click", saveTicketmasterSetting);
+        byId("runTicketmasterBtn")?.addEventListener("click", event => withBusyButton(event.currentTarget, runTicketmasterNow, "Importing…"));
         byId("aiDiscoveryCriteriaJson")?.addEventListener("change", () => {
           try {
             syncCriteriaWeightsToForm(JSON.parse(byId("aiDiscoveryCriteriaJson").value || "{}"));

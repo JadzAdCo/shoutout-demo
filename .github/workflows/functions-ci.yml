@@ -276,6 +276,40 @@ jobs:
           echo "Creating XIBO_API_KEY placeholder"
           printf 'not-configured' | firebase functions:secrets:set XIBO_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
 
+      - name: Put TICKETMASTER_API_KEY in place (repository secret, else a placeholder)
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+          TICKETMASTER_API_KEY: ${{ secrets.TICKETMASTER_API_KEY }}
+        run: |
+          # The Ticketmaster import binds this secret, so a deploy fails if it is missing (ADR 0067).
+          # The real key is pasted once as a GitHub repository secret and copied here. No value is read back or printed.
+          # Version 1 is the placeholder, so the real key is written while there is at most one version.
+          # A later key change is set by hand. Only a 404 answer counts as missing.
+          set -euo pipefail
+          set +x
+          set +e
+          firebase functions:secrets:get TICKETMASTER_API_KEY --project shoutoutdemo-5b402 --non-interactive >/tmp/ticketmaster-secret.err 2>&1
+          GET_STATUS=$?
+          set -e
+          VERSIONS=0
+          if [ "$GET_STATUS" -eq 0 ]; then
+            VERSIONS=$(grep -c 'ENABLED' /tmp/ticketmaster-secret.err || true)
+          elif ! grep -q 'HTTP Error: 404' /tmp/ticketmaster-secret.err; then
+            echo "Could not check TICKETMASTER_API_KEY (not a not-found error); leaving it alone."
+            sed -E 's/[A-Za-z0-9_-]{24,}/[redacted]/g' /tmp/ticketmaster-secret.err | head -5
+            exit 1
+          fi
+          if [ -n "${TICKETMASTER_API_KEY:-}" ] && [ "$VERSIONS" -le 1 ]; then
+            echo "Writing TICKETMASTER_API_KEY from the repository secret (value not logged)"
+            printf '%s' "$TICKETMASTER_API_KEY" | firebase functions:secrets:set TICKETMASTER_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file - >/dev/null
+          elif [ "$GET_STATUS" -ne 0 ]; then
+            echo "Creating TICKETMASTER_API_KEY placeholder"
+            printf 'not-configured' | firebase functions:secrets:set TICKETMASTER_API_KEY --project shoutoutdemo-5b402 --non-interactive --data-file -
+          else
+            echo "TICKETMASTER_API_KEY already exists"
+          fi
+
       - name: Recreate OIDC HTTP functions without plaintext secret env
         # Only when this job will also deploy those two HTTP functions.
         # A BOT DEE / crawl / SOS2FA subset must not delete them (s3.3.031).
@@ -515,6 +549,8 @@ jobs:
               retirePastCrawledEvents \
               runFloqrDiscoveryCrawl \
               runInstantDiscoveryCrawl \
+              scheduledTicketmasterImport \
+              runTicketmasterImport \
               previewDiscoveryAutoApprove \
               aiExtractPublicSourceUrl \
               venuePublicFeed \
@@ -762,6 +798,8 @@ jobs:
             # Redeploy from origin/main after Instant Crawl merge cancelled the first batch run.
             # First-time Cloud Usage callable (s3.4.082): a full deploy only saw it once functions:list could.
             for f in \
+              scheduledTicketmasterImport \
+              runTicketmasterImport \
               messageStop \
               trackEvent \
               saveAdClick \

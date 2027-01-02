@@ -1565,6 +1565,22 @@ async function writeDiscoveryQueueItem(record) {
   return docId;
 }
 
+/**
+ * The crawl steps other event sources use (ticketmaster-functions.js, ADR 0067), so every source gets the same
+ * classification, duplicate check, queue and auto-publish rules. Not enumerable: index.js must not publish it as a function.
+ */
+Object.defineProperty(exports, "crawlPipeline", {value: {
+  begin: async runId => {
+    await beginCrawlContext();
+    crawlContext.correlationId = String(runId || "");
+  },
+  setUniverse: rows => { crawlContext.duplicateUniverse = rows; },
+  classify: classifyDiscoveryRecord,
+  write: writeDiscoveryQueueItem,
+  log: writeCrawlLog,
+  digest: emailAutoPublishedDigest
+}});
+
 function optionalGeminiSecretValue() {
   try {
     return GEMINI_API_KEY.value() || process.env.GEMINI_API_KEY || "";

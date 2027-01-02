@@ -1673,3 +1673,16 @@ Tests: `functions/payment-ip.test.js`, `functions/text-approvals.test.js`, `rule
 | Daily check of the chain | `checkShoutoutEvidence` → `shoutoutComplianceMeta/evidence` |
 
 New code that changes a ShoutOut needs nothing extra: the trigger sees it. Code that acts for a signed-in person should also call `recordSession`. IP addresses come from `functions/trusted-client-ip.js`. Tests: `functions/shoutout-evidence.test.js`, `rules-tests/firestore-shoutout-evidence.test.js`.
+
+---
+
+## Ticketmaster import (s3.7.016)
+
+| Part | Where |
+|---|---|
+| Page | Master Admin → AI Mgmt Portal → Find → Run & schedule → Ticketmaster (`#ticketmasterCard`); `ai-discovery-service.js` |
+| Functions | `scheduledTicketmasterImport` (01:40, 07:40, 13:40, 19:40 UTC), `runTicketmasterImport` (Master Admin). Deploy tag `[firebase-deploy-crawl]` |
+| Code | `ticketmaster-core.js` (reading, mapping), `ticketmaster-import.js` (venue first, duplicates), `ticketmaster-functions.js`. The crawler's own steps come through `crawlPipeline` |
+| Key | `TICKETMASTER_API_KEY`: GitHub repository secret, copied to Firebase by the deploy. Placeholder = idle |
+| Data | `aiDiscoveryQueue`, `aiCrawlRuns`, `aiCrawlerSchedules/ticketmaster` (last result, next city), switch in `aiDiscoveryRatingCriteria/defaultNightlifeRating.ticketmaster.enabled` |
+| Test | `functions/ticketmaster.test.js`; ADR 0067 |
