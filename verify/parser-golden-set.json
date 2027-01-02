@@ -1201,6 +1201,86 @@
     "place:paris"
    ],
    "note": "Chitchat with city mention may still parse as place_info or chat+mini in prod"
+  },
+  {
+   "id": "en-club-200",
+   "lang": "en",
+   "category": "club",
+   "prompt": "What clubs are there in Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "en-club-201",
+   "lang": "en",
+   "category": "club",
+   "prompt": "What EDM clubs are there in Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "en-event-202",
+   "lang": "en",
+   "category": "event",
+   "prompt": "What events are going on tonight in Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "en-event-203",
+   "lang": "en",
+   "category": "event",
+   "prompt": "Any comedy shows in Paris this weekend",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "fr-club-204",
+   "lang": "fr",
+   "category": "club",
+   "prompt": "Quelles boîtes de nuit y a-t-il à Paris ?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "es-club-205",
+   "lang": "es",
+   "category": "club",
+   "prompt": "¿Qué clubes de música electrónica hay en Madrid?",
+   "expect": [
+    "venue:madrid"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "de-event-206",
+   "lang": "de",
+   "category": "event",
+   "prompt": "Welche Events gibt es heute Abend in Berlin?",
+   "expect": [
+    "venue:berlin"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "it-event-207",
+   "lang": "it",
+   "category": "event",
+   "prompt": "Che eventi ci sono stasera a Milano?",
+   "expect": [
+    "venue:milan"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
   }
  ]
 }

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOT DEE Clubs and Events SMARTview cards: preview</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--cyan:#00c8ff;--chr:linear-gradient(180deg,#3a3a3a 0%,#2a2a2a 52%,#1c1c1c 100%)}
+body{margin:0;min-height:100vh;color:#f4fbff;font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;background:radial-gradient(circle at 16% 10%,rgba(0,200,255,.1),transparent 34%),radial-gradient(circle at 84% 18%,rgba(255,46,184,.08),transparent 38%),linear-gradient(165deg,#3a3a3a 0%,#2a2a2a 42%,#141414 100%)}
+main{max-width:980px;margin:0 auto;padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+h1{grid-column:1/-1;font-size:20px;margin:0}p.note{grid-column:1/-1;margin:0;color:#cfe9f2;font-size:14px}
+.sv{border-radius:18px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.hd{display:flex;align-items:center;gap:8px;padding:0 4px;font-size:15px;font-weight:800}.hd small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);font-weight:700}.hd em{font-style:normal;font-size:13px;font-weight:500;color:#b9c9cf}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{height:30px;padding:0 13px;border-radius:999px;display:inline-flex;align-items:center;font-size:13px;font-weight:800;background:var(--chr);color:var(--cyan);border:1px solid rgba(255,255,255,.16)}.chip.on{background:linear-gradient(90deg,#00c8ff,#1a7aff);color:#06101c;border-color:transparent}
+.mini{height:88px;box-sizing:border-box;padding:0 10px 0 12px;border-radius:14px;display:flex;align-items:center;gap:10px;background:var(--chr);border:1px solid rgba(255,255,255,.16);color:#fff;cursor:pointer;text-align:left;width:100%;font:inherit}
+.pic{width:44px;height:44px;background:#fff;color:#1c1c1c;display:flex;align-items:center;justify-content:center;flex:none}.pic.circle{border-radius:50%}.pic.square{border-radius:10px}
+.nm{flex:1 0 88px;min-width:0;display:flex;flex-direction:column;gap:1px}.nm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm span{font-size:13px;color:rgba(255,255,255,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box{flex:0 1 auto;min-width:0;max-width:68%;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 10px}.tx{min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+.l1{font-size:14px;font-weight:700;white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;gap:7px}.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.l2{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0;font-size:12px;color:rgba(255,255,255,.75)}.l2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;line-height:18px;color:var(--cyan);background:rgba(0,200,255,.14);border:1px solid rgba(0,200,255,.45);border-radius:9px;padding:0 8px;white-space:nowrap;flex:none}
+.arw{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(0,200,255,.75);background:rgba(0,200,255,.12);color:var(--cyan);display:flex;align-items:center;justify-content:center}
+a.more{padding:2px 4px;font-size:14px;font-weight:700;color:var(--cyan)}
+.menu{display:none;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 4px 2px}.menu.open{display:flex}
+.menu button{height:40px;padding:0 18px;border-radius:999px;font-weight:800;font-size:14px;font-family:inherit;color:var(--cyan);background:var(--chr);border:1px solid rgba(255,255,255,.16);white-space:nowrap}.menu button:first-child{background:linear-gradient(90deg,#00c8ff,#1a7aff);color:#06101c}
+</style></head><body><main>
+<h1>BOT DEE Clubs and Events SMARTview cards (beta preview)</h1>
+<p class="note">Sample data only. Nothing here reads the live database. Tap a card's arrow to see its actions.</p>
+<section class="sv" id="clubs" aria-label="Clubs SMARTview"></section>
+<section class="sv" id="events" aria-label="Events SMARTview"></section>
+</main>
+<script>
+var DOT={green:"#3ddc84",amber:"#f5c542",red:"#ff5a5f",grey:"#9aa3ab"};
+var ICON={building:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-5h6v5"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01"/></svg>',mic:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',note:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'};
+var ACT={visit_page:"Visit FloqR page",vip_reserv:"VIP Reserv",vip_pass:"VIP Pass",shoutout:"Throw a ShoutOut",contact:"Contact / Ringl",website:"Visit official website",event_page:"Open event page",event_ticket:"Get Event Ticket",vip_table:"VIP Table",calendar:"Add to calendar"};
+var CLUBS={title:"Clubs in Paris",countLabel:"9 EDM",filters:[{label:"EDM",active:true},{label:"Open tonight"},{label:"Techno"},{label:"House"}],more:"See all 9 EDM clubs in Paris",cards:[
+{name:"Rex Club",subtitle:"Paris, France",statusDot:"green",line1:"Open 23:30 to 06:00",line2:"DJ Guest DJ",chip:"Techno",picture:{shape:"circle",icon:"building"},actions:["visit_page","vip_reserv","vip_pass","shoutout","contact","website"]},
+{name:"Concrete",subtitle:"Paris, France",statusDot:"green",line1:"Open 23:59 to 06:00",line2:"Afterhours",chip:"Techno",picture:{shape:"circle",icon:"building"},actions:["visit_page","vip_reserv","vip_pass","shoutout","contact","website"]},
+{name:"Badaboum",subtitle:"Paris, France",statusDot:"amber",line1:"Closed: private event",line2:"No DJ listed",chip:"Electro",picture:{shape:"circle",icon:"building"},actions:["visit_page","vip_reserv","vip_pass","shoutout","contact","website"]},
+{name:"Silencio",subtitle:"Paris, France",statusDot:"red",line1:"Closed today",line2:"No DJ listed",chip:"House",picture:{shape:"circle",icon:"building"},actions:["visit_page","vip_reserv","vip_pass","shoutout","contact","website"]}]};
+var EVENTS={title:"Events in Paris",countLabel:"5 tonight",filters:[{label:"Tonight",active:true},{label:"Music"},{label:"Comedy"},{label:"Free"}],more:"See all 5 events tonight",cards:[
+{name:"Stand-up Night",subtitle:"Le Point Virgule, Paris",statusDot:"green",line1:"21:00 to 22:30",line2:"Tickets",chip:"Comedy",picture:{shape:"square",icon:"mic"},actions:["event_page","event_ticket","vip_table","shoutout","contact","calendar"]},
+{name:"Guest DJ NYE",subtitle:"Rex Club, Paris",statusDot:"green",line1:"23:30 to 06:00",line2:"Tickets",chip:"Techno",picture:{shape:"square",icon:"note"},actions:["event_page","event_ticket","vip_table","shoutout","contact","calendar"]},
+{name:"Live Concert",subtitle:"Olympia, Paris",statusDot:"amber",line1:"20:00 to 23:00",line2:"Few left",chip:"Concert",picture:{shape:"square",icon:"note"},actions:["event_page","event_ticket","vip_table","shoutout","contact","calendar"]},
+{name:"Open Mic",subtitle:"Paname Art Café, Paris",statusDot:"green",line1:"19:30 to 22:00",line2:"Free entry",chip:"Comedy",picture:{shape:"square",icon:"mic"},actions:["event_page","event_ticket","vip_table","shoutout","contact","calendar"]}]};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function render(el,d,kind){
+ var h='<div class="hd"><small>SMARTview</small>'+esc(d.title)+'<em>· '+esc(d.countLabel)+'</em></div><div class="chips">'+d.filters.map(function(f){return '<span class="chip'+(f.active?' on':'')+'">'+esc(f.label)+'</span>'}).join('')+'</div>';
+ d.cards.forEach(function(c,i){
+  h+='<div class="mini" data-i="'+i+'"><span class="pic '+c.picture.shape+'">'+ICON[c.picture.icon]+'</span><span class="nm"><b>'+esc(c.name)+'</b><span>'+esc(c.subtitle)+'</span></span><span class="box"><span class="tx"><span class="l1"><i class="dot" style="background:'+DOT[c.statusDot]+'"></i>'+esc(c.line1)+'</span><span class="l2"><span>'+esc(c.line2)+'</span><em class="tag" style="font-style:normal">'+esc(c.chip)+'</em></span></span><button type="button" class="arw" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for '+esc(c.name)+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></span></div><div class="menu" role="menu" id="'+kind+'m'+i+'">'+c.actions.map(function(a){return '<button type="button" role="menuitem">'+esc(ACT[a])+'</button>'}).join('')+'</div>';
+ });
+ h+='<a class="more" href="#">'+esc(d.more)+' \u2197</a>';
+ el.innerHTML=h;
+ el.addEventListener('click',function(e){var b=e.target.closest('.arw');if(!b)return;var m=document.getElementById(kind+'m'+b.closest('.mini').getAttribute('data-i'));var o=m.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false');});
+}
+render(document.getElementById('clubs'),CLUBS,'c');render(document.getElementById('events'),EVENTS,'e');
+</script></body></html>

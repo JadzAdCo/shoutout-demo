@@ -43,3 +43,4 @@ One file per significant feature or platform decision: `NNNN-short-name.md`. Eac
 | [0062](0062-service-switches.md) | Off switches for ads and event tracking in Master Admin, each change logged in the tamper-evident log | Proposed (s3.6.096) | — |
 | [0063](0063-ad-server.md) | Ads chosen, signed and counted on the server, off until each placement is moved | Proposed (s3.6.100) | — |
 | [0064](0064-duplicate-workflow.md) | Duplicate clubs, venues and events: scored matches, a Duplicates page, and marked records that never come back | Proposed (s3.7.006) | — |
+| [0072](0072-botdee-clubs-events-cards.md) | BOT DEE answers with Clubs and Events SMARTview cards: two intents, pure card builders, beta | Proposed (s3.7.021) | [Lucidchart](https://lucid.app/lucidchart/7ec403e1-1a29-4e00-aedb-0f011c1e0a11/view) |
