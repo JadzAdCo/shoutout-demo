@@ -1201,6 +1201,306 @@
     "place:paris"
    ],
    "note": "Chitchat with city mention may still parse as place_info or chat+mini in prod"
+  },
+  {
+   "id": "en-club-200",
+   "lang": "en",
+   "category": "club",
+   "prompt": "What clubs are there in Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "en-club-201",
+   "lang": "en",
+   "category": "club",
+   "prompt": "What EDM clubs are there in Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "en-event-202",
+   "lang": "en",
+   "category": "event",
+   "prompt": "What events are going on tonight in Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "en-event-203",
+   "lang": "en",
+   "category": "event",
+   "prompt": "Any comedy shows in Paris this weekend",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "fr-club-204",
+   "lang": "fr",
+   "category": "club",
+   "prompt": "Quelles boîtes de nuit y a-t-il à Paris ?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "es-club-205",
+   "lang": "es",
+   "category": "club",
+   "prompt": "¿Qué clubes de música electrónica hay en Madrid?",
+   "expect": [
+    "venue:madrid"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "de-event-206",
+   "lang": "de",
+   "category": "event",
+   "prompt": "Welche Events gibt es heute Abend in Berlin?",
+   "expect": [
+    "venue:berlin"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "it-event-207",
+   "lang": "it",
+   "category": "event",
+   "prompt": "Che eventi ci sono stasera a Milano?",
+   "expect": [
+    "venue:milan"
+   ],
+   "note": "Clubs/Events card intent (Jan 2027)"
+  },
+  {
+   "id": "de-club-210",
+   "lang": "de",
+   "category": "club",
+   "prompt": "Welche Techno-Clubs gibt es in Berlin?",
+   "expect": [
+    "venue:berlin"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "fr-event-211",
+   "lang": "fr",
+   "category": "event",
+   "prompt": "Quels spectacles d'humour il y a ce soir à Paris ?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "es-event-212",
+   "lang": "es",
+   "category": "event",
+   "prompt": "¿Qué conciertos hay esta noche en Madrid?",
+   "expect": [
+    "venue:madrid"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "it-club-213",
+   "lang": "it",
+   "category": "club",
+   "prompt": "Quali club ci sono a Milano?",
+   "expect": [
+    "venue:milan"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "pt-club-214",
+   "lang": "pt",
+   "category": "club",
+   "prompt": "Que clubes de música eletrónica há em Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "pt-event-215",
+   "lang": "pt",
+   "category": "event",
+   "prompt": "Que eventos há hoje à noite em Paris?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "ru-club-216",
+   "lang": "ru",
+   "category": "club",
+   "prompt": "Какие техно-клубы есть в Берлине?",
+   "expect": [
+    "venue:berlin"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "ru-event-217",
+   "lang": "ru",
+   "category": "event",
+   "prompt": "Какие концерты сегодня вечером в Париже?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "el-club-218",
+   "lang": "el",
+   "category": "club",
+   "prompt": "Ποια κλαμπ υπάρχουν στο Παρίσι;",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "el-event-219",
+   "lang": "el",
+   "category": "event",
+   "prompt": "Τι εκδηλώσεις γίνονται απόψε στο Παρίσι;",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "pl-club-220",
+   "lang": "pl",
+   "category": "club",
+   "prompt": "Jakie kluby są w Paryżu?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "pl-event-221",
+   "lang": "pl",
+   "category": "event",
+   "prompt": "Jakie koncerty są dziś wieczorem w Paryżu?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "nl-club-222",
+   "lang": "nl",
+   "category": "club",
+   "prompt": "Welke clubs zijn er in Berlijn?",
+   "expect": [
+    "venue:berlin"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "nl-event-223",
+   "lang": "nl",
+   "category": "event",
+   "prompt": "Welke evenementen zijn er vanavond in Parijs?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "ar-club-224",
+   "lang": "ar",
+   "category": "club",
+   "prompt": "ما هي النوادي الليلية في باريس؟",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "ar-event-225",
+   "lang": "ar",
+   "category": "event",
+   "prompt": "ما هي الفعاليات الليلة في باريس؟",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, other languages (Jan 2027)"
+  },
+  {
+   "id": "en-club-226",
+   "lang": "en",
+   "category": "club",
+   "prompt": "clubs in paris pls, techno one",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, non-native English (Jan 2027)"
+  },
+  {
+   "id": "en-club-227",
+   "lang": "en",
+   "category": "club",
+   "prompt": "Where I can go dance in Paris, electronic music?",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, non-native English (Jan 2027)"
+  },
+  {
+   "id": "en-event-228",
+   "lang": "en",
+   "category": "event",
+   "prompt": "what happen tonight in paris? some comedy",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, non-native English (Jan 2027)"
+  },
+  {
+   "id": "en-event-229",
+   "lang": "en",
+   "category": "event",
+   "prompt": "Is there concert tonite at Paris",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, non-native English (Jan 2027)"
+  },
+  {
+   "id": "en-event-230",
+   "lang": "en",
+   "category": "event",
+   "prompt": "events paris ce soir",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, non-native English (Jan 2027)"
+  },
+  {
+   "id": "en-club-231",
+   "lang": "en",
+   "category": "club",
+   "prompt": "Paris clubs EDM por favor",
+   "expect": [
+    "venue:paris"
+   ],
+   "note": "Clubs/Events card intent, non-native English (Jan 2027)"
   }
  ]
 }

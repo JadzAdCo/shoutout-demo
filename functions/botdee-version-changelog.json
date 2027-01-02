@@ -1,5 +1,13 @@
 [
   {
+    "id": "s3.7.021",
+    "text": "s3.7.021: BOT DEE can answer with Clubs and Events cards: new club and event intents, card builders and a preview page (beta, parser off by default).",
+    "audiences": [
+      "botDee"
+    ],
+    "whatsNewText": "s3.7.021: BOT DEE can answer with Clubs and Events cards: new club and event intents, card builders and a preview page (beta, parser off by default)."
+  },
+  {
     "id": "s3.7.011",
     "text": "s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.",
     "audiences": [
