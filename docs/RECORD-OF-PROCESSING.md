@@ -512,3 +512,11 @@ Status: **on** (owner confirmed 13 Dec 2026). From s3.4.035 a Master Admin can s
 - **Purpose:** let a patron start a VIP reservation, show a pass or join a guest list from the venue card, and see the club's public photos.
 - **Data:** none new. The card links to existing screens and sends a sentence to BOT DEE. Photos are the club's own public gallery pictures, filtered by the club's "gallery" section switch.
 - **Retention and rights:** unchanged; the pictures stay with the club's public page.
+
+### A35. Place SMARTview pictures and typed place records (ADR 0065, ADR 0060 Phase 2)
+
+- **Purpose:** show a picture of a city on its public Place SMARTview card; hold the card's lists as fixed fields.
+- **Data:** pictures of cities in Firebase Storage (`placeBackgrounds/<placeId>/...`) and their addresses on `smartViewPlaces/<placeId>.backgrounds`; typed lists of things to do, security, commute and venues. No patron data.
+- **Retention:** a picture stays while it is on the record and is deleted when removed in Studio. No TTL (no personal data).
+- **Recipients:** public read; Master Admin write.
+- **ADR:** `docs/adr/0065-place-pictures.md`.

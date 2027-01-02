@@ -1,5 +1,6 @@
-# CURRENT PACKAGE: FLOQR ShoutOut s3.7.011 (stable)
+# CURRENT PACKAGE: FLOQR ShoutOut s3.7.014 (stable)
 
+- s3.7.014: Master Admin can upload pictures for a place in SMARTview Studio, and a saved place picture now always wins; Studio edits Things to do, Security, Commute and Venues as typed rows.
 - s3.7.011: Service members can find all patron help as well as their own service help in BOT DEE and on Search.
 - s3.7.009: Taxi pickup address asks for the street number and name in one box, Street # & Name.
 - s3.7.007: Crawls get more time and memory, and a crawl that is cut off is marked failed instead of running for ever.

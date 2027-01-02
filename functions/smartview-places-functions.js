@@ -170,6 +170,73 @@ exports.publishSmartViewPlace = onCall(CALL_OPTS, async request => {
   }
 });
 
+/* ADR 0060 Phase 2: convert the old free-text fields of every place to the typed lists.
+   Dry run by default: it returns what would be written and the lines a person should look at.
+   Apply adds the typed lists next to the old fields (which stay as they are) and needs the flags acknowledged. */
+exports.convertSmartViewPlaces = onCall({...CALL_OPTS, timeoutSeconds: 120}, async request => {
+  try {
+    if (!request.auth?.uid) throw new HttpsError("unauthenticated", "Sign in as Master Admin.");
+    if (!isServerAdminAuth(request.auth)) throw new HttpsError("permission-denied", "Master Admin only.");
+    const {email, sessionId} = await assertSos2faSession(request);
+    const reason = String(request.data?.reason || "").trim();
+    if (reason.length < REASON_MIN) throw new HttpsError("invalid-argument", `Enter a reason of at least ${REASON_MIN} characters.`);
+    const apply = request.data?.apply === true;
+    const acknowledge = request.data?.acknowledgeFlags === true;
+    const only = Array.isArray(request.data?.only) ? request.data.only.map(v => core.text(v, 64)).filter(Boolean).slice(0, 100) : null;
+    const snap = await db.collection(COL).limit(500).get();
+    const report = [];
+    for (const doc of snap.docs) {
+      if (only && !only.includes(doc.id)) continue;
+      const row = doc.data() || {};
+      if (row.schemaV === core.SCHEMA_V) { report.push({canonicalId: doc.id, status: "already_typed", flags: []}); continue; }
+      const converted = core.convertToTyped(row);
+      const checked = core.sanitizePlaceDoc({...row, ...converted.fields, canonicalId: doc.id}, doc.id);
+      if (!checked.ok) { report.push({canonicalId: doc.id, status: "refused", error: checked.error, flags: converted.flags}); continue; }
+      const entry = {canonicalId: doc.id, status: "would_convert", flags: converted.flags,
+        counts: Object.fromEntries(Object.entries(converted.fields).map(([k, v]) => [k, v.length]))};
+      if (!apply) entry.preview = converted.fields;
+      if (apply) {
+        if (converted.flags.length && !acknowledge) {
+          entry.status = "needs_review";
+        } else {
+          const nowMs = Date.now();
+          const patch = {
+            schemaV: core.SCHEMA_V,
+            ...checked.row,
+            revision: Number(row.revision || 0) + 1,
+            updatedAtMs: nowMs,
+            updatedAtIso: new Date(nowMs).toISOString(),
+            updatedByUid: request.auth.uid,
+            updatedByEmail: email || request.auth.token?.email || "",
+            lastChangeReason: `Typed fields conversion: ${reason}`.slice(0, 500),
+            sos2faSessionHash: String(sessionId || "").slice(0, 16),
+            updatedAt: FieldValue.serverTimestamp()
+          };
+          /* Only the typed lists are added. The old fields, the published flag and the backgrounds stay as they are. */
+          const typedOnly = {schemaV: patch.schemaV, things: patch.things, security: patch.security, commute: patch.commute, venues: patch.venues,
+            revision: patch.revision, updatedAtMs: patch.updatedAtMs, updatedAtIso: patch.updatedAtIso, updatedByUid: patch.updatedByUid,
+            updatedByEmail: patch.updatedByEmail, lastChangeReason: patch.lastChangeReason, sos2faSessionHash: patch.sos2faSessionHash, updatedAt: patch.updatedAt};
+          await doc.ref.set(typedOnly, {merge: true});
+          await audit.writeChainedAudit(audit.auditRecord(request, {
+            eventType: "smartview.place_converted",
+            outcome: "success",
+            targetType: COL,
+            targetId: doc.id,
+            before: {schemaV: row.schemaV || 1},
+            after: {schemaV: core.SCHEMA_V, counts: entry.counts, flags: converted.flags.length},
+            reason: patch.lastChangeReason
+          }));
+          entry.status = "converted";
+        }
+      }
+      report.push(entry);
+    }
+    return {ok: true, apply, report};
+  } catch (error) {
+    throw asHttps(error);
+  }
+});
+
 /* ADR 0060 Phase 0: dated JSON backup of every place record, its look and the city catalog, written to a private Azure Blob container. */
 exports.backupSmartViewPlaces = onCall({...CALL_OPTS, timeoutSeconds: 120, memory: "512MiB", secrets: [PLACE_BACKUP_SAS_URL]}, async request => {
   try {
